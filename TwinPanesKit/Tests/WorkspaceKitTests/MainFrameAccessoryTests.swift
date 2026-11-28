@@ -22,7 +22,8 @@ import Testing
 
     func panelsHeight(_ frame: MainFrameViewController) -> CGFloat {
         frame.view.layoutSubtreeIfNeeded()
-        return frame.children.first { $0 is NSSplitViewController }?.view.frame.height ?? 0
+        return frame.children.first?.children[1].view.subviews
+            .compactMap { $0 as? NSSplitView }.first?.frame.height ?? 0
     }
 
     @Test func anAccessoryTakesItsOwnHeightFromThePanels() {

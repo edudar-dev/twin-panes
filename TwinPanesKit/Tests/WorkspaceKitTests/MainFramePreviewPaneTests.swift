@@ -210,7 +210,7 @@ import Testing
         #expect(frame.panelSlot(at: center(of: sidebarVC.view)) == nil)
         #expect(frame.panelSlot(at: center(of: previewVC.view)) == nil)
         #expect(frame.panelSlot(at: NSPoint(x: -10, y: -10)) == nil)
-        #expect(frame.panelSlot(at: NSPoint(x: frame.view.bounds.midX, y: 2)) == nil)
+        #expect(frame.panelSlot(at: NSPoint(x: frame.view.bounds.midX, y: 2)) != nil)
 
         let rightItem = TestItem("zoomed", slot: .rightPanel)
         frame.layout.insert(rightItem, in: .rightPanel)

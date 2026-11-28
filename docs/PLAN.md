@@ -832,8 +832,8 @@ editor item in QuickView's panel, exiting zoom if needed.
   accepted: a fresh launch opens one window with a Browser tab per panel.
 - **As built (M5, docs/plans/M5.md):** D45–D47. `MainFrameLayout` takes a
   `PanelFiller` from the app (WorkspaceKit doesn't know browsers) and keeps both
-  panels filled; each item gets its own host, which passes status messages on only
-  while the item is in front. `MainWindow` reports first-responder changes and the
+  panels filled; each item gets its own host, which retains its latest status for
+  the selected tab in its panel. `MainWindow` reports first-responder changes and the
   frame activates the panel that holds the new one. Tabs drag on a private pasteboard
   type and select on mouse-up, since selecting rebuilds the tab bar. A window saves
   `WindowState` through its controller's `window(_:willEncodeRestorableState:)` and is
@@ -843,6 +843,10 @@ editor item in QuickView's panel, exiting zoom if needed.
   `LaunchRecovery` keeps the sessions alive, since the registry holds them weakly.
   The sidebar is hosted at the leading edge; its toggle is `toggleSidebarShown:`,
   because the panels' split views answer AppKit's `toggleSidebar:` first.
+- **Per-panel status:** each panel owns a bottom status line for its selected tab,
+  including selection details and folder totals, regardless of active-panel focus. Status
+  follows tab selection and moves; zoom shows the zoomed item's status. The sidebar and
+  preview extend to the bottom; function keys and the operations strip stay between them.
 - **As built (M5 review fixes):** Focusing nested controls (Find bar, path field) in the
   inactive panel activates the panel without stealing first responder; collapsing the
   sidebar wraps AppKit's `NSSplitViewController` subclass (`SidebarSplitViewController`) so

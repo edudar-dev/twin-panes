@@ -39,7 +39,7 @@ public enum SlotID: String, Hashable, Sendable, CaseIterable, Codable {
 /// Services the main frame offers to the items it hosts.
 @MainActor
 public protocol WorkspaceHost: AnyObject {
-    /// Shows a short message in the main frame's status line.
+    /// Shows a short message in this item's panel status line.
     func showStatus(_ message: String)
     /// Shows a message on the leading side and a summary pinned to the trailing edge.
     func showStatus(_ message: String, trailing: String)

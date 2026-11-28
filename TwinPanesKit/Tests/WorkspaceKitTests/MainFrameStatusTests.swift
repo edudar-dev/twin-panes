@@ -3,8 +3,7 @@ import Testing
 
 @testable import WorkspaceKit
 
-/// The status line shows what the item in front says, not what a tab behind it or the
-/// other panel's tab says (docs/plans/M5.md, D-a: both panels are always there).
+/// Each panel shows its selected tab's status, independently of keyboard focus.
 @MainActor
 @Suite struct MainFrameStatusTests {
     let layout = MainFrameLayout(filler: .testBrowsers)
@@ -22,14 +21,20 @@ import Testing
         return frame
     }
 
-    func statusLine(of frame: MainFrameViewController) -> String? {
-        frame.view.subviews.compactMap { $0 as? NSTextField }
-            .first { $0.accessibilityIdentifier() == "statusLine" }?.stringValue
+    func find(_ id: String, in view: NSView) -> NSView? {
+        if view.accessibilityIdentifier() == id { return view }
+        return view.subviews.lazy.compactMap { find(id, in: $0) }.first
     }
 
-    func trailingStatus(of frame: MainFrameViewController) -> String? {
-        frame.view.subviews.compactMap { $0 as? NSTextField }
-            .first { $0.accessibilityIdentifier() == "statusTrailing" }?.stringValue
+    func statusLine(of frame: MainFrameViewController, in slot: SlotID = .leftPanel) -> String? {
+        guard let panel = find(slot.rawValue, in: frame.view) else { return nil }
+        return (find("statusLine", in: panel) as? NSTextField)?.stringValue
+    }
+
+    func trailingStatus(of frame: MainFrameViewController, in slot: SlotID = .leftPanel) -> String?
+    {
+        guard let panel = find(slot.rawValue, in: frame.view) else { return nil }
+        return (find("statusTrailing", in: panel) as? NSTextField)?.stringValue
     }
 
     @Test func theActivePanelsTabWritesTheStatusLine() {
@@ -48,12 +53,17 @@ import Testing
         #expect(trailingStatus(of: frame) == "")
     }
 
-    @Test func theOtherPanelsTabDoesntWriteTheStatusLine() {
+    @Test func bothPanelsShowTheirOwnStatusWithoutChangingFocus() {
         let frame = frame()
         left.host?.showStatus("from the left", trailing: "left stats")
         right.host?.showStatus("from the right", trailing: "right stats")
         #expect(statusLine(of: frame) == "from the left")
         #expect(trailingStatus(of: frame) == "left stats")
+        #expect(statusLine(of: frame, in: .rightPanel) == "from the right")
+        #expect(trailingStatus(of: frame, in: .rightPanel) == "right stats")
+        layout.activate(.rightPanel)
+        #expect(statusLine(of: frame) == "from the left")
+        #expect(statusLine(of: frame, in: .rightPanel) == "from the right")
     }
 
     @Test func aTabBehindTheSelectedOneDoesntWriteTheStatusLine() {
@@ -70,6 +80,38 @@ import Testing
         let frame = frame()
         layout.toggleZoom(right.id)
         right.host?.showStatus("zoomed")
-        #expect(statusLine(of: frame) == "zoomed")
+        let zoom = find("zoomStatus", in: frame.view)
+        #expect(zoom?.isHidden == false)
+        #expect(
+            zoom.flatMap { find("statusLine", in: $0) as? NSTextField }?.stringValue == "zoomed")
+        layout.exitZoom()
+        #expect(zoom?.isHidden == true)
+        #expect(statusLine(of: frame, in: .rightPanel) == "zoomed")
+    }
+
+    @Test func selectingATabRestoresItsLatestStatus() {
+        let frame = frame()
+        left.host?.showStatus("left", trailing: "left stats")
+        let front = TestItem("front")
+        layout.insert(front)
+        #expect(statusLine(of: frame) == "")
+        front.host?.showStatus("front")
+        left.host?.showStatus("updated behind", trailing: "updated stats")
+        #expect(statusLine(of: frame) == "front")
+        layout.select(left.id)
+        #expect(statusLine(of: frame) == "updated behind")
+        #expect(trailingStatus(of: frame) == "updated stats")
+    }
+
+    @Test func movingATabMovesItsStatusAndRestoresThePreviousTabsStatus() {
+        let frame = frame()
+        left.host?.showStatus("left")
+        let moving = TestItem("moving")
+        layout.insert(moving)
+        moving.host?.showStatus("moving", trailing: "moving stats")
+        layout.move(moving.id, to: .rightPanel)
+        #expect(statusLine(of: frame) == "left")
+        #expect(statusLine(of: frame, in: .rightPanel) == "moving")
+        #expect(trailingStatus(of: frame, in: .rightPanel) == "moving stats")
     }
 }

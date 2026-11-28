@@ -485,14 +485,23 @@ struct SmokeTest {
         await browser.listed()
     }
 
+    private func statusRoot(of controller: MainWindowController) -> NSView? {
+        let id =
+            controller.layout.zoomedItemID == nil
+            ? controller.layout.activePanel.rawValue : "zoomStatus"
+        return Self.view(in: controller.frameController.view, id: id)
+    }
+
     func status(of controller: MainWindowController) -> String {
-        controller.frameController.view.subviews.compactMap { $0 as? NSTextField }
-            .first { $0.accessibilityIdentifier() == "statusLine" }?.stringValue ?? ""
+        statusRoot(of: controller).flatMap {
+            Self.view(in: $0, id: "statusLine") as? NSTextField
+        }?.stringValue ?? ""
     }
 
     func trailingStatus(of controller: MainWindowController) -> String {
-        controller.frameController.view.subviews.compactMap { $0 as? NSTextField }
-            .first { $0.accessibilityIdentifier() == "statusTrailing" }?.stringValue ?? ""
+        statusRoot(of: controller).flatMap {
+            Self.view(in: $0, id: "statusTrailing") as? NSTextField
+        }?.stringValue ?? ""
     }
 
     /// M1: open a real file, draw it, move and copy, and refuse a folder.

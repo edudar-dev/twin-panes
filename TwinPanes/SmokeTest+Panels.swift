@@ -35,6 +35,7 @@ extension SmokeTest {
             browser.go(to: FileManager.default.temporaryDirectory)
             await browser.listed()
         }
+        panelStatusChecks(check, in: controller)
         window.makeKeyAndOrderFront(nil)
         window.layoutIfNeeded()
         for (panel, browser) in [(SlotID.rightPanel, right), (.leftPanel, left)] {
@@ -122,6 +123,37 @@ extension SmokeTest {
         guard let down = event(.leftMouseDown), let up = event(.leftMouseUp) else { return }
         NSApp.postEvent(up, atStart: false)
         window.sendEvent(down)
+    }
+
+    private func panelStatusChecks(
+        _ check: (Bool, String) -> Void, in controller: MainWindowController
+    ) {
+        let frame = controller.frameController
+        guard let window = controller.window, let content = window.contentView else { return }
+        let previewWasShown = frame.isPreviewPaneShown
+        if !previewWasShown { frame.togglePreviewPane(nil) }
+        defer { if !previewWasShown { frame.togglePreviewPane(nil) } }
+        window.layoutIfNeeded()
+        for slot in [SlotID.leftPanel, .rightPanel] {
+            guard let panel = Self.view(in: content, id: slot.rawValue),
+                let leading = Self.view(in: panel, id: "statusLine"),
+                let trailing = Self.view(in: panel, id: "statusTrailing") as? NSTextField
+            else { check(false, "each panel contains its status line"); continue }
+            let statusBounds = leading.convert(leading.bounds, to: panel)
+            check(
+                statusBounds.minX >= 0 && statusBounds.maxX <= panel.bounds.maxX
+                    && abs(statusBounds.minY - panel.bounds.minY - 4) <= 1
+                    && !trailing.stringValue.isEmpty,
+                "\(slot.rawValue) shows folder stats within its bottom boundary")
+        }
+        for (id, side) in [("sidebar", frame.sidebar?.view), ("preview", frame.previewPane?.view)] {
+            guard let side else {
+                check(false, "\(id) is present for full-height layout check"); continue
+            }
+            check(
+                abs(side.convert(side.bounds, to: content).minY - content.bounds.minY) <= 1,
+                "\(id) reaches the bottom of the window")
+        }
     }
 
     /// The tab titled `title`: tabs are radio buttons labelled with their item's title.

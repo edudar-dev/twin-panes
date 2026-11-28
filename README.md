@@ -36,7 +36,7 @@ Twin Panes is early and changing quickly. Right now it offers:
 - **Responsive folder browsing:** Handles folders with 100,000+ files without
   stalling the UI, streaming rows as they load, tracking external changes live,
   and supporting sorting, history, type-to-select, and package inspection. A status
-  bar shows the selection's size and the folder's totals.
+  bar within each panel shows its selection's size and folder totals.
 - **Multi-gigabyte hex viewer:** Opens 4 GB+ files near-instantly with smooth
   scrolling and low memory use, reading only the visible slice of the file.
 - **Search and data inspection:** Searches hex or text (UTF-8, UTF-16 LE/BE)

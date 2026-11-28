@@ -8,8 +8,8 @@ extension NSToolbarItem.Identifier {
 }
 
 /// Renders a `MainFrameLayout`: panel slots with tab bars, optional sidebar and trailing
-/// preview pane, the zoom overlay, bottom accessory, and status line. Also the responder
-/// for frame-level commands (close tab, zoom, tab switching).
+/// preview pane, the zoom overlay, bottom accessory, and per-panel status lines. Also
+/// the responder for frame-level commands (close tab, zoom, tab switching).
 ///
 /// The bottom drawer (M12) exists in the model but isn't drawn yet.
 @MainActor
@@ -64,15 +64,14 @@ public final class MainFrameViewController: NSViewController, WorkspaceHost,
     private var wantsPreviewShown = false
     private var isPlacingSidePanes = false
     private var lastNotifiedPreviewShown: Bool?
-    private let statusLabel = NSTextField(labelWithString: "")
-    private let trailingStatusLabel = NSTextField(labelWithString: "")
+    private let zoomStatus = PanelStatusView()
     private var token: ObservationToken?
     private var lastFocusedItemID: ItemID?
     /// Set once the divider is placed, when the window first appears.
     private var hasPlacedDivider = false
     private var restoredDividerFraction: Double?
     /// Each item's own host; items hold theirs weakly.
-    private var itemHosts: [ItemID: FrontItemHost] = [:]
+    private var itemHosts: [ItemID: ItemStatusHost] = [:]
 
     /// With a `dispatcher`, the frame shows the function-key bar (docs/plans/M6.md, D-b).
     public init(
@@ -128,22 +127,9 @@ public final class MainFrameViewController: NSViewController, WorkspaceHost,
         zoomHost.view.translatesAutoresizingMaskIntoConstraints = false
         zoomHost.view.isHidden = true
 
-        statusLabel.translatesAutoresizingMaskIntoConstraints = false
-        statusLabel.textColor = .secondaryLabelColor
-        statusLabel.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
-        statusLabel.lineBreakMode = .byTruncatingTail
-        statusLabel.setContentHuggingPriority(.defaultLow, for: .horizontal)
-        statusLabel.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
-        statusLabel.setAccessibilityIdentifier("statusLine")
-
-        trailingStatusLabel.translatesAutoresizingMaskIntoConstraints = false
-        trailingStatusLabel.textColor = .secondaryLabelColor
-        trailingStatusLabel.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
-        trailingStatusLabel.alignment = .right
-        trailingStatusLabel.lineBreakMode = .byTruncatingTail
-        trailingStatusLabel.setContentHuggingPriority(.required, for: .horizontal)
-        trailingStatusLabel.setContentCompressionResistancePriority(.defaultHigh, for: .horizontal)
-        trailingStatusLabel.setAccessibilityIdentifier("statusTrailing")
+        zoomStatus.translatesAutoresizingMaskIntoConstraints = false
+        zoomStatus.setAccessibilityIdentifier("zoomStatus")
+        zoomStatus.isHidden = true
 
         let titlebarSeparator = NSBox(frame: NSRect(x: 0, y: 0, width: 100, height: 1))
         titlebarSeparator.boxType = .separator
@@ -153,7 +139,10 @@ public final class MainFrameViewController: NSViewController, WorkspaceHost,
         let contentView = contentController.view
         contentView.addSubview(split)
         contentView.addSubview(zoomHost.view)
+        contentView.addSubview(zoomStatus)
         contentView.addSubview(titlebarSeparator)
+        accessoryHolder.translatesAutoresizingMaskIntoConstraints = false
+        contentView.addSubview(accessoryHolder)
         NSLayoutConstraint.activate([
             titlebarSeparator.leadingAnchor.constraint(equalTo: contentView.leadingAnchor),
             titlebarSeparator.trailingAnchor.constraint(equalTo: contentView.trailingAnchor),
@@ -163,11 +152,14 @@ public final class MainFrameViewController: NSViewController, WorkspaceHost,
             split.leadingAnchor.constraint(equalTo: contentView.leadingAnchor),
             split.trailingAnchor.constraint(equalTo: contentView.trailingAnchor),
             split.topAnchor.constraint(equalTo: titlebarSeparator.bottomAnchor),
-            split.bottomAnchor.constraint(equalTo: contentView.bottomAnchor),
+            split.bottomAnchor.constraint(equalTo: accessoryHolder.topAnchor),
             zoomHost.view.leadingAnchor.constraint(equalTo: split.leadingAnchor),
             zoomHost.view.trailingAnchor.constraint(equalTo: split.trailingAnchor),
             zoomHost.view.topAnchor.constraint(equalTo: split.topAnchor),
-            zoomHost.view.bottomAnchor.constraint(equalTo: split.bottomAnchor),
+            zoomHost.view.bottomAnchor.constraint(equalTo: zoomStatus.topAnchor),
+            zoomStatus.leadingAnchor.constraint(equalTo: split.leadingAnchor),
+            zoomStatus.trailingAnchor.constraint(equalTo: split.trailingAnchor),
+            zoomStatus.bottomAnchor.constraint(equalTo: split.bottomAnchor),
         ])
 
         splitViewController.splitView.dividerStyle = .thin
@@ -181,15 +173,9 @@ public final class MainFrameViewController: NSViewController, WorkspaceHost,
         addChild(splitViewController)
         splitViewController.view.translatesAutoresizingMaskIntoConstraints = false
         root.addSubview(splitViewController.view)
-        root.addSubview(statusLabel)
-        root.addSubview(trailingStatusLabel)
-        // The function-key bar sits between the panels and the status line; hidden, it
-        // takes no height.
         let bar = functionKeyBar ?? NSView()
         bar.translatesAutoresizingMaskIntoConstraints = false
-        root.addSubview(bar)
-        accessoryHolder.translatesAutoresizingMaskIntoConstraints = false
-        root.addSubview(accessoryHolder)
+        contentView.addSubview(bar)
         // Empty, it takes no height; a strip's content sets it, hugging its rows.
         let barHeight = bar.heightAnchor.constraint(equalToConstant: 0)
         functionKeyBarHeight = barHeight
@@ -198,24 +184,15 @@ public final class MainFrameViewController: NSViewController, WorkspaceHost,
             splitViewController.view.leadingAnchor.constraint(equalTo: root.leadingAnchor),
             splitViewController.view.trailingAnchor.constraint(equalTo: root.trailingAnchor),
             splitViewController.view.topAnchor.constraint(equalTo: root.topAnchor),
-            splitViewController.view.bottomAnchor.constraint(equalTo: accessoryHolder.topAnchor),
-            accessoryHolder.leadingAnchor.constraint(equalTo: root.leadingAnchor),
-            accessoryHolder.trailingAnchor.constraint(equalTo: root.trailingAnchor),
-            accessoryHolder.bottomAnchor.constraint(equalTo: bar.topAnchor, constant: -2),
+            splitViewController.view.bottomAnchor.constraint(equalTo: root.bottomAnchor),
+            accessoryHolder.leadingAnchor.constraint(equalTo: contentView.leadingAnchor),
+            accessoryHolder.trailingAnchor.constraint(equalTo: contentView.trailingAnchor),
+            accessoryHolder.bottomAnchor.constraint(equalTo: bar.topAnchor),
             emptyAccessoryHeight,
-
-            bar.leadingAnchor.constraint(equalTo: root.leadingAnchor, constant: 4),
-            bar.trailingAnchor.constraint(equalTo: root.trailingAnchor, constant: -4),
-            bar.bottomAnchor.constraint(equalTo: statusLabel.topAnchor, constant: -2),
+            bar.leadingAnchor.constraint(equalTo: contentView.leadingAnchor, constant: 4),
+            bar.trailingAnchor.constraint(equalTo: contentView.trailingAnchor, constant: -4),
+            bar.bottomAnchor.constraint(equalTo: contentView.bottomAnchor),
             barHeight,
-            statusLabel.leadingAnchor.constraint(equalTo: root.leadingAnchor, constant: 8),
-            statusLabel.bottomAnchor.constraint(equalTo: root.bottomAnchor, constant: -4),
-            trailingStatusLabel.leadingAnchor.constraint(
-                greaterThanOrEqualTo: statusLabel.trailingAnchor, constant: 12),
-            trailingStatusLabel.trailingAnchor.constraint(
-                equalTo: root.trailingAnchor, constant: -8),
-            trailingStatusLabel.firstBaselineAnchor.constraint(
-                equalTo: statusLabel.firstBaselineAnchor),
             root.widthAnchor.constraint(greaterThanOrEqualToConstant: 481),
             root.heightAnchor.constraint(greaterThanOrEqualToConstant: 320),
         ])
@@ -243,12 +220,13 @@ public final class MainFrameViewController: NSViewController, WorkspaceHost,
         let items = layout.allItems
         itemHosts = Dictionary(
             uniqueKeysWithValues: items.map { item in
-                (item.id, itemHosts[item.id] ?? FrontItemHost(itemID: item.id, frame: self))
+                (item.id, itemHosts[item.id] ?? ItemStatusHost(frame: self))
             })
         for item in items {
             item.host = itemHosts[item.id]
             item.onChange = { [weak self] in self?.render() }
         }
+        refreshStatus()
         focusCurrentItemIfChanged()
         view.window?.invalidateRestorableState()
         onUpdate?()
@@ -278,13 +256,19 @@ public final class MainFrameViewController: NSViewController, WorkspaceHost,
     }
 
     public func showStatus(_ message: String, trailing: String) {
-        statusLabel.stringValue = message
-        trailingStatusLabel.stringValue = trailing
+        guard let item = layout.zoomedItem ?? layout.focusedPanelItem else { return }
+        itemHosts[item.id]?.showStatus(message, trailing: trailing)
     }
 
-    /// Whether `id` is the item in front: the zoomed item, or the active panel's tab.
-    fileprivate func isInFront(_ id: ItemID) -> Bool {
-        (layout.zoomedItem ?? layout.focusedPanelItem)?.id == id
+    fileprivate func refreshStatus() {
+        for (slot, controller) in slotControllers {
+            let status = layout.selection[slot].flatMap { itemHosts[$0] }
+            controller.status.update(
+                message: status?.message ?? "", trailing: status?.trailing ?? "")
+        }
+        let status = layout.zoomedItemID.flatMap { itemHosts[$0] }
+        zoomStatus.update(message: status?.message ?? "", trailing: status?.trailing ?? "")
+        zoomStatus.isHidden = layout.zoomedItemID == nil
     }
 
     public override func viewDidAppear() {
@@ -823,13 +807,14 @@ public final class MainFrameViewController: NSViewController, WorkspaceHost,
     }
 }
 
-/// One panel slot: its tab bar plus the selected item's view.
+/// One panel slot: its tab bar, selected item's view, and status line.
 @MainActor
 final class SlotViewController: NSViewController, CommandScopeProviding {
     let slot: SlotID
     private weak var frame: MainFrameViewController?
     private let tabBar = TabBarView()
     private let host = ItemHostViewController()
+    let status = PanelStatusView()
 
     init(slot: SlotID, frame: MainFrameViewController) {
         self.slot = slot
@@ -855,6 +840,8 @@ final class SlotViewController: NSViewController, CommandScopeProviding {
         host.view.translatesAutoresizingMaskIntoConstraints = false
         root.addSubview(tabBar)
         root.addSubview(host.view)
+        status.translatesAutoresizingMaskIntoConstraints = false
+        root.addSubview(status)
         NSLayoutConstraint.activate([
             tabBar.leadingAnchor.constraint(equalTo: root.leadingAnchor),
             tabBar.trailingAnchor.constraint(equalTo: root.trailingAnchor),
@@ -862,7 +849,10 @@ final class SlotViewController: NSViewController, CommandScopeProviding {
             host.view.leadingAnchor.constraint(equalTo: root.leadingAnchor),
             host.view.trailingAnchor.constraint(equalTo: root.trailingAnchor),
             host.view.topAnchor.constraint(equalTo: tabBar.bottomAnchor),
-            host.view.bottomAnchor.constraint(equalTo: root.bottomAnchor),
+            host.view.bottomAnchor.constraint(equalTo: status.topAnchor),
+            status.leadingAnchor.constraint(equalTo: root.leadingAnchor),
+            status.trailingAnchor.constraint(equalTo: root.trailingAnchor),
+            status.bottomAnchor.constraint(equalTo: root.bottomAnchor),
             root.widthAnchor.constraint(greaterThanOrEqualToConstant: Self.minimumWidth),
         ])
         root.setAccessibilityIdentifier(slot.rawValue)
@@ -888,16 +878,14 @@ final class SlotViewController: NSViewController, CommandScopeProviding {
     }
 }
 
-/// The host one item sees. Its status messages reach the status line only while the item
-/// is in front, so a browser updating in the other panel, or in a tab behind, doesn't
-/// overwrite what the item you're looking at said.
+/// Keeps each tab's latest status so selection, moving tabs, and zoom can restore it.
 @MainActor
-private final class FrontItemHost: WorkspaceHost {
-    let itemID: ItemID
+private final class ItemStatusHost: WorkspaceHost {
+    private(set) var message = ""
+    private(set) var trailing = ""
     private weak var frame: MainFrameViewController?
 
-    init(itemID: ItemID, frame: MainFrameViewController) {
-        self.itemID = itemID
+    init(frame: MainFrameViewController) {
         self.frame = frame
     }
 
@@ -906,8 +894,9 @@ private final class FrontItemHost: WorkspaceHost {
     }
 
     func showStatus(_ message: String, trailing: String) {
-        guard let frame, frame.isInFront(itemID) else { return }
-        frame.showStatus(message, trailing: trailing)
+        self.message = message
+        self.trailing = trailing
+        frame?.refreshStatus()
     }
 }
 
