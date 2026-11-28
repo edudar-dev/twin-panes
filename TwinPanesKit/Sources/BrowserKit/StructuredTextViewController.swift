@@ -1,4 +1,5 @@
 import AppKit
+import Synchronization
 import TwinPanesCore
 
 /// Read-only, syntax-colored text view for structured and plain-text Quick View files
@@ -14,7 +15,9 @@ final class StructuredTextViewController: NSViewController {
     private let noticeBox = NSBox()
     private let noticeLabel = NSTextField(labelWithString: "")
 
-    private var generation: UInt64 = 0
+    private let loadingQueue: DispatchQueue
+    private let loadDocument: @Sendable (URL, StructuredFormat?, Bool) throws -> StructuredDocument
+    nonisolated private let generation = Mutex<UInt64>(0)
     private var currentDocument: StructuredDocument?
     private var currentScope: SecurityScope?
 
@@ -24,7 +27,20 @@ final class StructuredTextViewController: NSViewController {
     var displayedText: String { textView.string }
     var displayedNotice: String? { noticeBox.isHidden ? nil : noticeLabel.stringValue }
 
-    init() {
+    convenience init() {
+        self.init(loadQueue: Self.loadQueue) { url, format, pretty in
+            try StructuredPreviewLoader.load(url: url, format: format, pretty: pretty)
+        }
+    }
+
+    /// Injects a serial queue and synchronous loader for deterministic cancellation tests.
+    init(
+        loadQueue: DispatchQueue,
+        loadDocument:
+            @escaping @Sendable (URL, StructuredFormat?, Bool) throws -> StructuredDocument
+    ) {
+        self.loadingQueue = loadQueue
+        self.loadDocument = loadDocument
         super.init(nibName: nil, bundle: nil)
     }
 
@@ -49,7 +65,10 @@ final class StructuredTextViewController: NSViewController {
 
     /// Loads and displays `url`; `nil` clears the view. Any in-flight load is superseded.
     func show(_ url: URL?, format: StructuredFormat?, pretty: Bool, scope: SecurityScope?) {
-        generation &+= 1
+        let expected = generation.withLock {
+            $0 &+= 1
+            return $0
+        }
         guard let url else {
             currentDocument = nil
             currentScope = nil
@@ -59,13 +78,15 @@ final class StructuredTextViewController: NSViewController {
         }
         currentScope = scope
         applyWrapping(!pretty)
-        let expected = generation
-        Self.loadQueue.async { [weak self] in
+        let loadDocument = loadDocument
+        loadingQueue.async { [weak self] in
+            guard self?.generation.withLock({ $0 }) == expected else { return }
             let result = withExtendedLifetime(scope) {
                 Result {
-                    try StructuredPreviewLoader.load(url: url, format: format, pretty: pretty)
+                    try loadDocument(url, format, pretty)
                 }
             }
+            guard self?.generation.withLock({ $0 }) == expected else { return }
             Task { @MainActor [weak self] in
                 self?.finishLoad(result, generation: expected)
             }
@@ -73,7 +94,7 @@ final class StructuredTextViewController: NSViewController {
     }
 
     private func finishLoad(_ result: Result<StructuredDocument, any Error>, generation: UInt64) {
-        guard generation == self.generation else { return }
+        guard generation == self.generation.withLock({ $0 }) else { return }
         switch result {
         case .success(let document):
             currentDocument = document

@@ -770,7 +770,9 @@ formatting stops at 2 Mi UTF-16 output units or 128 Ki syntax tokens. Over-budge
 shows original text with a formatting-limit notice; token overflow disables coloring.
 Format override stores read current preferences on every lookup and mutation so existing
 QuickView tabs preserve other tabs' settings and see remember/reset changes on their next
-classification.
+classification. Structured preview loads check a lock-protected generation before I/O,
+after parsing, and before applying results. Superseded queued loads are skipped; already
+running loads retain their scope until they finish and never publish a stale result.
 
 ### 4.8 Single main frame: workspace model (D7)
 

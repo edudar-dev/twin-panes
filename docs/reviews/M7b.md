@@ -1,7 +1,7 @@
 # M7b implementation and test review
 
-_Status: issues 1–2 committed (`cbdf053`, `79f1904`); issue 3 approved for commit.
-Issues 4–12 remain open._
+_Status: issues 1–3 committed (`cbdf053`, `79f1904`, `2d2de50`); issue 4 implemented,
+awaiting review. Issues 5–12 remain open._
 
 Review of structured QuickView (D61), its M7 integration, and tests against
 [the milestone plan](../plans/M7b.md) and [PLAN.md](../PLAN.md).
@@ -152,3 +152,29 @@ smoke (`SMOKE OK`). All test-process completion checks passed. Diff review and
 `git diff --check` passed. No Config/project changes; entitlements checking was not
 required. The earlier intermittent FolderWatcher failure did not recur in this run.
 No new dependencies or interfaces. The maintainer approved committing fix 3.
+
+## Fix 4: skip superseded structured loads
+
+Use a lock-protected generation, checked before a queued read/parse starts, after it
+finishes, and before its result reaches the view. Keep the production serial queue
+shared and bounded. A small internal initializer injects a serial queue and synchronous
+loader for deterministic tests; the default initializer still uses the bounded loader.
+Queued blocks hold scopes until they are skipped; a running read retains its scope
+until completion. This does not attempt to interrupt synchronous file reads or parsers.
+
+Tests gate the queue using continuations and semaphores, without sleeps. They cover
+superseded queued work, clearing the viewer, deallocated viewers, and a superseded
+running load that retains then releases its scope without publishing a stale result.
+The interface stub failed first; with the injection seam and original behavior, three
+cancellation regressions failed while the existing stale-result behavior passed.
+The lifecycle portions of issue 9 covered here are queued cancellation, stale-result
+ordering and scope release; error presentation and appearance tests remain pending.
+Verification (`build/review-m7b/fix4-*.log`): full lint, parallel package tests,
+CoverageReport tests, x86_64 build, app build and sandboxed smoke (`SMOKE OK`) passed.
+All test-process completion checks passed. All four new tests passed ordinarily and
+under TSan. The full TSan run failed only the existing intermittent
+`FolderWatcherTests.createDeleteAndRenameAreReported` test. Diff review and
+`git diff --check` passed. No Config/project changes; entitlements checking was not
+required. Tests keep weak probes as `weak var` for older Swift compatibility; the local
+compiler suggests the newer `weak let` spelling.
+The maintainer approved committing fix 4 and proceeding to issue 5.
