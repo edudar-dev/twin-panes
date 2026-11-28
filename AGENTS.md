@@ -125,6 +125,12 @@ delegate method), and APIs modelled on the standard library may follow its shape
     - No commented-out code, no changelogs or author notes in comments (that's what
       version control is for), no `TODO` without where it's tracked.
 
+11. **Meaningful numbers have names.** Do not scatter magic numbers through source or
+    test files. Express meaningful numeric values as constants with names describing
+    what they represent (limits, sizes, durations, offsets, or fixture dimensions).
+    Keep constants close to the behavior they govern; share them when they represent
+    the same contract. Ordinary counting and indexing literals need no extra names.
+
 Before handing back a change, check its diff against this list and fix what it
 breaks, or say why you didn't.
 
