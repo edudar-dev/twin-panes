@@ -765,7 +765,9 @@ Window layout — one `NSSplitViewController` with three collapsible regions:
   the divider with both modes showing a real file.
 
 M7b review fixes ([review](reviews/M7b.md)): the TOML lexer skips unexpected C0
-controls outside strings so malformed input cannot stop subsequent preview loads.
+controls outside strings so malformed input cannot stop subsequent preview loads. JSON
+formatting stops at 2 Mi UTF-16 output units or 128 Ki syntax tokens. Over-budget input
+shows original text with a formatting-limit notice; token overflow disables coloring.
 
 ### 4.8 Single main frame: workspace model (D7)
 

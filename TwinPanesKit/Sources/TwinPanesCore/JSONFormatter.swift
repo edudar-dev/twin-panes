@@ -2,6 +2,12 @@ import Foundation
 
 /// Token-based JSON pretty-printer and UTF-16 syntax tokenizer (`docs/plans/M7b.md`, D-c).
 enum JSONFormatter {
+    // Bound both UTF-16 output storage and the token/attribute work handed to AppKit.
+    private static let maximumOutputUTF16Units = 2 * 1024 * 1024
+    private static let maximumSyntaxTokens = 128 * 1024
+    private static let limitNotice = "JSON preview exceeds formatting limits — showing raw"
+    private enum FormattingLimit: Error { case exceeded }
+
     private enum RawKind {
         case lBrace, rBrace, lBracket, rBracket, colon, comma, string, number, keyword
     }
@@ -21,19 +27,31 @@ enum JSONFormatter {
         guard pretty else { return (text, [], false, nil) }
 
         let units = Array(text.utf16)
-        let (raw, lexValid) = lex(units)
+        let raw: [RawToken]
+        let lexValid: Bool
+        do {
+            (raw, lexValid) = try lex(units)
+        } catch {
+            return (text, [], false, limitNotice)
+        }
         if isTruncated { return (text, bestEffortTokens(raw), false, nil) }
 
         if lexValid && !raw.isEmpty {
             var printer = PrettyPrinter(units: units, raw: raw)
-            if printer.printDocument() {
-                return (String(decoding: printer.output, as: UTF16.self), printer.tokens, true, nil)
+            do {
+                if try printer.printDocument() {
+                    return (
+                        String(decoding: printer.output, as: UTF16.self), printer.tokens, true, nil
+                    )
+                }
+            } catch {
+                return (text, bestEffortTokens(raw), false, limitNotice)
             }
         }
         return (text, bestEffortTokens(raw), false, "Invalid JSON — showing raw")
     }
 
-    private static func lex(_ units: [UInt16]) -> (tokens: [RawToken], valid: Bool) {
+    private static func lex(_ units: [UInt16]) throws -> (tokens: [RawToken], valid: Bool) {
         var tokens: [RawToken] = []
         var (valid, i) = (true, 0)
         while i < units.count {
@@ -65,6 +83,7 @@ enum JSONFormatter {
                 valid = false
                 i += 1
             }
+            if tokens.count > maximumSyntaxTokens { throw FormattingLimit.exceeded }
         }
         return (tokens, valid)
     }
@@ -149,76 +168,81 @@ enum JSONFormatter {
 
     private struct PrettyPrinter {
         private static let maxDepth = 512
+        private static let indentWidth = 2
+        private static let space: UInt16 = 0x20
+        private static let lineFeed: UInt16 = 0x0A
         let units: [UInt16]
         let raw: [RawToken]
         var index = 0
         var output: [UInt16] = []
         var tokens: [SyntaxToken] = []
 
-        mutating func printDocument() -> Bool {
-            output.reserveCapacity(units.count + units.count / 4)
+        mutating func printDocument() throws -> Bool {
+            output.reserveCapacity(min(units.count, maximumOutputUTF16Units))
             tokens.reserveCapacity(raw.count)
-            return parseValue(depth: 0) && index == raw.count
+            return try parseValue(depth: 0) && index == raw.count
         }
 
         private func peek(_ kind: RawKind) -> Bool { index < raw.count && raw[index].kind == kind }
 
-        private mutating func parseValue(depth: Int) -> Bool {
+        private mutating func parseValue(depth: Int) throws -> Bool {
             guard index < raw.count else { return false }
             switch raw[index].kind {
-            case .lBrace: return parseObject(depth: depth)
-            case .lBracket: return parseArray(depth: depth)
-            case .string: return emitCurrent(as: .string)
-            case .number: return emitCurrent(as: .number)
-            case .keyword: return emitCurrent(as: .keyword)
+            case .lBrace: return try parseObject(depth: depth)
+            case .lBracket: return try parseArray(depth: depth)
+            case .string: return try emitCurrent(as: .string)
+            case .number: return try emitCurrent(as: .number)
+            case .keyword: return try emitCurrent(as: .keyword)
             case .rBrace, .rBracket, .colon, .comma: return false
             }
         }
 
-        private mutating func parseObject(depth: Int) -> Bool {
+        private mutating func parseObject(depth: Int) throws -> Bool {
             guard depth < Self.maxDepth else { return false }
-            emitCurrent(as: .punctuation)
-            if peek(.rBrace) { return emitCurrent(as: .punctuation) }
+            try emitCurrent(as: .punctuation)
+            if peek(.rBrace) { return try emitCurrent(as: .punctuation) }
             while true {
-                emitIndent(depth + 1)
-                guard peek(.string), emitCurrent(as: .key), peek(.colon),
-                    emitCurrent(as: .punctuation)
+                try emitIndent(depth + 1)
+                guard peek(.string), try emitCurrent(as: .key), peek(.colon),
+                    try emitCurrent(as: .punctuation)
                 else { return false }
-                output.append(0x20)
-                guard parseValue(depth: depth + 1),
-                    let closed = consumeCommaOrClose(.rBrace, depth: depth)
+                try checkOutputBudget(adding: 1)
+                output.append(Self.space)
+                guard try parseValue(depth: depth + 1),
+                    let closed = try consumeCommaOrClose(.rBrace, depth: depth)
                 else { return false }
                 if closed { return true }
             }
         }
 
-        private mutating func parseArray(depth: Int) -> Bool {
+        private mutating func parseArray(depth: Int) throws -> Bool {
             guard depth < Self.maxDepth else { return false }
-            emitCurrent(as: .punctuation)
-            if peek(.rBracket) { return emitCurrent(as: .punctuation) }
+            try emitCurrent(as: .punctuation)
+            if peek(.rBracket) { return try emitCurrent(as: .punctuation) }
             while true {
-                emitIndent(depth + 1)
-                guard parseValue(depth: depth + 1),
-                    let closed = consumeCommaOrClose(.rBracket, depth: depth)
+                try emitIndent(depth + 1)
+                guard try parseValue(depth: depth + 1),
+                    let closed = try consumeCommaOrClose(.rBracket, depth: depth)
                 else { return false }
                 if closed { return true }
             }
         }
 
-        private mutating func consumeCommaOrClose(_ close: RawKind, depth: Int) -> Bool? {
+        private mutating func consumeCommaOrClose(_ close: RawKind, depth: Int) throws -> Bool? {
             if peek(.comma) {
-                emitCurrent(as: .punctuation)
+                try emitCurrent(as: .punctuation)
                 return false
             }
             guard peek(close) else { return nil }
-            emitIndent(depth)
-            emitCurrent(as: .punctuation)
+            try emitIndent(depth)
+            try emitCurrent(as: .punctuation)
             return true
         }
 
         @discardableResult
-        private mutating func emitCurrent(as kind: SyntaxTokenKind) -> Bool {
+        private mutating func emitCurrent(as kind: SyntaxTokenKind) throws -> Bool {
             let tok = raw[index]
+            try checkOutputBudget(adding: tok.end - tok.start)
             index += 1
             let range = NSRange(location: output.count, length: tok.end - tok.start)
             output.append(contentsOf: units[tok.start..<tok.end])
@@ -226,9 +250,17 @@ enum JSONFormatter {
             return true
         }
 
-        private mutating func emitIndent(_ depth: Int) {
-            output.append(0x0A)
-            for _ in 0..<(depth * 2) { output.append(0x20) }
+        private mutating func emitIndent(_ depth: Int) throws {
+            let spaces = depth * Self.indentWidth
+            try checkOutputBudget(adding: spaces + 1)
+            output.append(Self.lineFeed)
+            for _ in 0..<spaces { output.append(Self.space) }
+        }
+
+        private func checkOutputBudget(adding count: Int) throws {
+            guard count <= maximumOutputUTF16Units - output.count else {
+                throw FormattingLimit.exceeded
+            }
         }
     }
 }

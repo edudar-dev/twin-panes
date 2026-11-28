@@ -75,6 +75,38 @@ import Testing
         }
     }
 
+    @Test func deeplyNestedJSONFallsBackToRawWhenIndentationExceedsOutputBudget() {
+        let nestingDepth = 500
+        let valueCount = 10_000
+        let input =
+            String(repeating: "[", count: nestingDepth)
+            + Array(repeating: "0", count: valueCount).joined(separator: ",")
+            + String(repeating: "]", count: nestingDepth)
+        let result = JSONFormatter.format(input, pretty: true, isTruncated: false)
+        #expect(!result.isPrettified && result.text == input)
+        #expect(result.notice == "JSON preview exceeds formatting limits — showing raw")
+    }
+
+    @Test(arguments: [0, 1])
+    func outputBudgetIncludesStringDelimiters(_ extraUnits: Int) {
+        let outputBudgetUTF16Units = 2 * 1024 * 1024
+        let stringDelimiterUnits = 2
+        let contentUnits = outputBudgetUTF16Units - stringDelimiterUnits + extraUnits
+        let input = "\"" + String(repeating: "a", count: contentUnits) + "\""
+        let result = JSONFormatter.format(input, pretty: true, isTruncated: false)
+        #expect(result.text == input)
+        #expect(result.isPrettified == (extraUnits == 0))
+        #expect((result.notice != nil) == (extraUnits > 0))
+    }
+
+    @Test func wideJSONFallsBackToUncoloredRawWhenTokenBudgetIsExceeded() {
+        let valueCount = 100_000
+        let input = "[" + Array(repeating: "0", count: valueCount).joined(separator: ",") + "]"
+        let result = JSONFormatter.format(input, pretty: true, isTruncated: false)
+        #expect(!result.isPrettified && result.text == input && result.tokens.isEmpty)
+        #expect(result.notice == "JSON preview exceeds formatting limits — showing raw")
+    }
+
     @Test func rawModeReturnsOriginalTextWithEmptyTokens() throws {
         let raw = #"{"k":1}"#
         let formatted = JSONFormatter.format(raw, pretty: false, isTruncated: false)

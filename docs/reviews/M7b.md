@@ -1,6 +1,7 @@
 # M7b implementation and test review
 
-_Status: issue 1 approved for commit; issue 2 next. Issues 2–12 remain open._
+_Status: issue 1 committed (`cbdf053`); issue 2 implemented, awaiting review.
+Issues 3–12 remain open._
 
 Review of structured QuickView (D61), its M7 integration, and tests against
 [the milestone plan](../plans/M7b.md) and [PLAN.md](../PLAN.md).
@@ -109,3 +110,25 @@ Lint, parallel package tests, CoverageReport tests, x86_64 build, app build, and
 (`SMOKE OK`) passed. All test-process summaries were present. TSan failed only
 `FolderWatcherTests.createDeleteAndRenameAreReported`; the lexer regression passed.
 The maintainer authorized committing and proceeding after the earlier failure report.
+
+## Fix 2: bounded JSON formatting
+
+Use a 2 Mi UTF-16-unit output budget (4 MiB of UTF-16 payload) and a 128 Ki token
+budget, checked while lexing/emitting. No additional public interface is needed.
+If indentation or literal output exceeds the budget, return original text with bounded
+best-effort coloring and a formatting-limit notice. Token overflow returns original
+uncolored text with the same notice. Raw and malformed/truncated behavior otherwise stays
+as before. Deep and wide regression tests failed before implementation; boundary tests
+cover string delimiters at exactly the output budget and one unit beyond.
+
+The review's 20,999-byte/depth-500 fixture previously generated 10,530,998 output bytes;
+after this change it returns the original 20,999 bytes and a limit notice.
+Verification (`build/review-m7b/fix2-*.log`): full lint, parallel package tests,
+CoverageReport tests, x86_64 build, app build and smoke (`SMOKE OK`) passed.
+The test-run completion checker passed for all ordinary, CoverageReport and TSan runs.
+TSan failed only the existing `FolderWatcherTests.createDeleteAndRenameAreReported`
+test; all JSON regression cases passed. No Config/project changes; entitlements checking
+was not required. Diff review and `git diff --check` passed.
+
+The requested named-constants rule was committed separately in `AGENTS.md` (`4a4399c`).
+The maintainer approved committing fix 2 and proceeding to issue 3.
