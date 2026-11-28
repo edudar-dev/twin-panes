@@ -1,0 +1,111 @@
+# M7b implementation and test review
+
+_Status: issue 1 approved for commit; issue 2 next. Issues 2–12 remain open._
+
+Review of structured QuickView (D61), its M7 integration, and tests against
+[the milestone plan](../plans/M7b.md) and [PLAN.md](../PLAN.md).
+Findings below record the reviewed source locations; line numbers may move during fixes.
+
+## Findings and commit sequence
+
+Work top to bottom, one independently verified logical change per commit. Stop after
+each fix for maintainer review under AGENTS.md; do not commit without authorization.
+
+1. **P1: TOML lexer can block all structured previews.**
+   `TOMLTokenizer.swift:63`: unhandled C0 controls satisfy `isDelim` without advancing
+   the cursor, repeatedly emitting empty tokens. A form feed after a value reproduced
+   the hang (the probe was killed after 15 seconds). The serial preview queue then
+   cannot load subsequent files. Fix cursor progress for unexpected controls and test
+   every affected control with exact token ranges for subsequent content.
+2. **P1: formatted JSON has no output budget.**
+   `JSONFormatter.swift:229`: indentation expanded a valid 20,999-byte document at
+   depth 500 to 10,530,998 bytes. The 2 MiB input cap does not bound output allocations
+   or subsequent main-thread rendering. Cap output and token counts while formatting;
+   fall back to raw text with a notice. Test deep and wide inputs under the input cap.
+3. **P1: concurrent QuickView stores overwrite remembered overrides.**
+   `PreviewFormatOverrides.swift:45`: each tab caches a dictionary and writes it back
+   wholesale. Two live stores reproduced stale reads and loss of another extension's
+   setting. Share an app-owned store or refresh and merge persisted values on mutation.
+   Test simultaneously existing stores/tabs, including reset and unrelated writes.
+4. **P2: generation cancellation discards results but still executes queued work.**
+   `StructuredTextViewController.swift:63`: superseded and closed viewers still read,
+   parse, and retain scopes on the shared serial queue. Check generation before work
+   starts, following the hex viewer. Use a blocked injected loader to verify ordering,
+   cancellation, and scope release without timing sleeps.
+5. **P2: truncated UTF-16 can fall back to garbled Latin-1.**
+   `StructuredDocument.swift:129`: even byte counts can end in an incomplete surrogate
+   pair. A split emoji reproduced invalid decoded text. Trim trailing high surrogates
+   and test both byte orders at odd-byte and surrogate boundaries.
+6. **P2: valid UTF-16 XML is reported as invalid.**
+   `XMLFormatter.swift:29`: UTF-8 re-encoding retains the UTF-16 XML declaration.
+   A valid UTF-16 fixture reproduced the raw fallback and invalid-XML notice. Parse
+   original bytes or normalize encoding consistently; test declared encodings.
+7. **P2: CRLF prefixes retain partial lines.**
+   `StructuredDocument.swift:145`: Swift treats CRLF as one character, so searching
+   for the LF character misses it. The probe returned a partial second line. Handle
+   LF, CRLF, and CR, with exact prefix tests.
+8. **P2: structured rendering performance is insufficiently exercised.**
+   `SmokeTest+Preview.swift:678`: sweep fixtures contain four bytes each. Its completion
+   condition checks URL/metadata rather than structured rendering. Keep navigation
+   coverage and add representative near-limit structured files with load completion
+   inside the calibrated stall gate.
+9. **P2: structured viewer lifecycle coverage is incomplete.**
+   Add deterministic stale-result ordering, cancellation, read-error presentation,
+   scope-release, and appearance-change tests (recolor without another read).
+10. **P2: YAML/TOML assertions allow extra or overlapping tokens.**
+    `YAMLAndTOMLTokenizerTests.swift:13`: membership checks mostly assert expected pairs
+    occur somewhere. Add smaller behavior cases with exact ranges and kinds, including
+    malformed lexical boundaries. Preserve loader integration coverage.
+11. **P3: raw formatter branches are only used by tests.**
+    `JSONFormatterTests.swift:80` and `DelimitedFormatterTests.swift:99` directly test
+    raw-mode branches that production bypasses. Remove unused branches and their
+    direct assertions; preserve public loader-level raw-mode tests.
+12. **P3: external-entity test contains a redundant environment-dependent case.**
+    `XMLFormatterTests.swift:95`: remove the `/etc/hosts` portion; retain the controlled
+    temporary-file sentinel case. The suite has little outright bloat otherwise.
+
+## Verification
+
+Original read-only review: unrestricted focused M7b tests passed (31 Core tests and
+16 BrowserKit tests); `scripts/check-test-runs.sh` confirmed both processes finished.
+The restricted attempt encountered sandbox service denials and aborted. Standalone
+probes reproduced issues 1, 2, 3, 5, 6, and 7; issue 4 follows from queue/generation code.
+Full-suite, TSan, cross-architecture and app smoke checks were not run in that review.
+
+Fix 1: existing interfaces retained. Unexpected C0 controls outside strings are skipped
+as uncolored characters, preserving source text and allowing later tokens to be colored.
+Before the fix, a bounded standalone reproduction of the existing lexer timed out after
+2 seconds and was killed. The new parameterized regression test passed all 29 cases in
+both the ordinary package run and TSan run. No new interfaces were needed.
+
+Required checks run for fix 1 (logs in the gitignored `build/review-m7b/` folder):
+
+- `swift format lint --strict --recursive TwinPanesKit TwinPanes Tools/CoverageReport`:
+  failed on four formatting diagnostics in the separate panel-layout work. Lint on the
+  two changed Swift files passed; `git diff --check` passed.
+- `swift test --parallel --package-path TwinPanesKit`: failed. WorkspaceKit and
+  BrowserKit processes aborted with a constraint/common-ancestor exception;
+  `FolderWatcherTests.createDeleteAndRenameAreReported` failed. The completion checker
+  reported only four of six test runs finished. The lexer regression passed.
+- `swift test --package-path Tools/CoverageReport`: passed; completion checker passed.
+- `swift test --sanitize=thread --package-path TwinPanesKit`: failed. Three WorkspaceKit
+  layout tests and the same FolderWatcher test failed. All six process summaries were
+  present; completion checker passed. The lexer regression passed.
+- `swift build --package-path TwinPanesKit --triple x86_64-apple-macosx15.0`: passed.
+- `xcodebuild -project TwinPanes.xcodeproj -scheme TwinPanes -destination
+  'platform=macOS,arch=arm64' -derivedDataPath build/DerivedData build`: passed.
+- Built app executable with `--smoke-test`: failed two QuickView divider-drag checks
+  (35% and 65% left width); printed `SMOKE FAIL: 2 check(s)`, not `SMOKE OK`.
+
+Other working-tree files continued changing during verification. These results describe
+that combined tree at execution time, not a verified final version of the parallel work.
+No Config or project changes belong to this fix; the entitlements check was not needed.
+
+Existing unrelated working-tree changes cover panel layout, smoke tests, tests and docs;
+these are preserved and are not part of fix 1.
+
+Before committing fix 1, repeated all required checks after the parallel changes landed.
+Lint, parallel package tests, CoverageReport tests, x86_64 build, app build, and smoke
+(`SMOKE OK`) passed. All test-process summaries were present. TSan failed only
+`FolderWatcherTests.createDeleteAndRenameAreReported`; the lexer regression passed.
+The maintainer authorized committing and proceeding after the earlier failure report.

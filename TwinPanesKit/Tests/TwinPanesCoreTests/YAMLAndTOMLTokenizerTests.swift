@@ -51,6 +51,21 @@ import Testing
         try check("config.yaml", sample, .yaml, YAMLTokenizer.tokenize(sample), expected)
     }
 
+    @Test(arguments: Array(UInt16(0)...UInt16(31)).filter { ![9, 10, 13].contains($0) })
+    func tomlSkipsUnexpectedControlCharactersAndContinuesTokenizing(_ control: UInt16) {
+        let character = String(decoding: [control], as: UTF16.self)
+        let text = "key = 1\(character)\nnext = true"
+        #expect(
+            TOMLTokenizer.tokenize(text) == [
+                SyntaxToken(range: NSRange(location: 0, length: 3), kind: .key),
+                SyntaxToken(range: NSRange(location: 4, length: 1), kind: .punctuation),
+                SyntaxToken(range: NSRange(location: 6, length: 1), kind: .number),
+                SyntaxToken(range: NSRange(location: 9, length: 4), kind: .key),
+                SyntaxToken(range: NSRange(location: 14, length: 1), kind: .punctuation),
+                SyntaxToken(range: NSRange(location: 16, length: 4), kind: .keyword),
+            ])
+    }
+
     @Test func tomlTokenizesSyntaxUnicodeAndRawMode() throws {
         let sample = """
             # top comment

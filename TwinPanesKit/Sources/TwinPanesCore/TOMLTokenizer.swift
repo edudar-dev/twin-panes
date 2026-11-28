@@ -9,8 +9,8 @@ enum TOMLTokenizer {
         while i < u.count {
             let c = u[i]
             switch c {
-            case 0x20, 0x09: i += 1
             case 0x0A, 0x0D: (i, lineStart) = (i + 1, true)
+            case 0x00...0x20: i += 1
             case 0x23:
                 let e = u[i...].firstIndex { $0 == 0x0A || $0 == 0x0D } ?? u.count
                 emit(i, e, .comment, &out)

@@ -764,6 +764,9 @@ Window layout — one `NSSplitViewController` with three collapsible regions:
   position. Regression tests cover Pretty and Text in either panel; the smoke test drags
   the divider with both modes showing a real file.
 
+M7b review fixes ([review](reviews/M7b.md)): the TOML lexer skips unexpected C0
+controls outside strings so malformed input cannot stop subsequent preview loads.
+
 ### 4.8 Single main frame: workspace model (D7)
 
 **Prior art.**

@@ -2,6 +2,8 @@
 
 _Status: complete 2026-11-28; frozen (as-built record is in `docs/PLAN.md`)._
 
+Post-milestone fixes: [M7b review](../reviews/M7b.md).
+
 ## Context
 
 M7 shipped `QuickViewItem` (`F3` / `⇧F3`) with a two-way `Quick Look | Hex` toggle
