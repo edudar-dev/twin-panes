@@ -582,6 +582,28 @@ import WorkspaceKit
         #expect(overrides.override(forExtension: "cfg") == nil && item.activeMode == .hex)
     }
 
+    @Test func existingTabsUseRememberedOverridesAndResetsOnTheirNextClassification() throws {
+        defer { cleanUp() }
+        let (first, _, _) = makeItem()
+        let (second, _, _) = makeItem()
+        defer {
+            first.willClose()
+            second.willClose()
+        }
+        let entry = try makeFileEntry(name: "shared.cfg", content: Data("key=value".utf8))
+        first.show(entry, scope: nil)
+        second.show(entry, scope: nil)
+        #expect(second.activeMode == .hex)
+
+        first.rememberOverrideForCurrentExtension(.plainText)
+        second.show(entry, scope: nil)
+        #expect(second.activeMode == .text)
+
+        second.rememberOverrideForCurrentExtension(nil)
+        first.show(entry, scope: nil)
+        #expect(first.activeMode == .hex)
+    }
+
     @Test func willCloseReleasesStructuredController() async throws {
         defer { cleanUp() }
         let (item, _, _) = makeItem()

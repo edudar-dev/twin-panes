@@ -1,7 +1,7 @@
 # M7b implementation and test review
 
-_Status: issue 1 committed (`cbdf053`); issue 2 implemented, awaiting review.
-Issues 3–12 remain open._
+_Status: issues 1–2 committed (`cbdf053`, `79f1904`); issue 3 approved for commit.
+Issues 4–12 remain open._
 
 Review of structured QuickView (D61), its M7 integration, and tests against
 [the milestone plan](../plans/M7b.md) and [PLAN.md](../PLAN.md).
@@ -132,3 +132,23 @@ was not required. Diff review and `git diff --check` passed.
 
 The requested named-constants rule was committed separately in `AGENTS.md` (`4a4399c`).
 The maintainer approved committing fix 2 and proceeding to issue 3.
+
+## Fix 3: current format override preferences
+
+Remove the store's private cached dictionary. Lookups read the current injected
+`UserDefaults`; set/remove take a fresh dictionary and change only the requested
+extension. These operations remain serialized on the main actor within the app. There
+is no new interface and no preference observation: other existing tabs apply changes
+on their next classification, preserving the current mode until then.
+
+Five focused store regressions cover stale reads, unrelated writes, removing a newly
+added extension, preserving unrelated entries on removal, and avoiding resurrection of
+removed entries. A BrowserKit regression covers two existing tabs remembering and
+resetting an override. All failed before the implementation.
+
+Verification (`build/review-m7b/fix3-*.log`): all required checks passed: full lint,
+parallel package tests, CoverageReport tests, TSan, x86_64 build, app build and sandboxed
+smoke (`SMOKE OK`). All test-process completion checks passed. Diff review and
+`git diff --check` passed. No Config/project changes; entitlements checking was not
+required. The earlier intermittent FolderWatcher failure did not recur in this run.
+No new dependencies or interfaces. The maintainer approved committing fix 3.

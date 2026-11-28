@@ -30,6 +30,76 @@ import Testing
         #expect(PreviewFormatOverride(rawValue: "") == nil)
     }
 
+    @Test func existingStoreReadsChangesFromAnotherStore() throws {
+        let (defaults, dir) = try makeIsolatedDefaults()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let writer = PreviewFormatOverrides(defaults: defaults)
+        let reader = PreviewFormatOverrides(defaults: defaults)
+
+        writer.set(.structured(.json), forExtension: "conf")
+        #expect(reader.override(forExtension: "conf") == .structured(.json))
+        writer.remove(forExtension: "conf")
+        #expect(reader.override(forExtension: "conf") == nil)
+    }
+
+    @Test func existingStorePreservesOtherExtensionsWhenWriting() throws {
+        let (defaults, dir) = try makeIsolatedDefaults()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let first = PreviewFormatOverrides(defaults: defaults)
+        let second = PreviewFormatOverrides(defaults: defaults)
+
+        first.set(.structured(.json), forExtension: "conf")
+        second.set(.plainText, forExtension: "env")
+        #expect(first.override(forExtension: "env") == .plainText)
+        #expect(second.override(forExtension: "conf") == .structured(.json))
+        #expect(
+            PreviewFormatOverrides(defaults: defaults).override(forExtension: "conf")
+                == .structured(.json))
+    }
+
+    @Test func existingStoreRemovesAnOverrideAddedAfterItWasCreated() throws {
+        let (defaults, dir) = try makeIsolatedDefaults()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let first = PreviewFormatOverrides(defaults: defaults)
+        first.set(.structured(.json), forExtension: "conf")
+        let second = PreviewFormatOverrides(defaults: defaults)
+
+        first.remove(forExtension: "conf")
+        first.set(.plainText, forExtension: "env")
+        second.remove(forExtension: "env")
+        let reloaded = PreviewFormatOverrides(defaults: defaults)
+        #expect(reloaded.override(forExtension: "conf") == nil)
+        #expect(reloaded.override(forExtension: "env") == nil)
+    }
+
+    @Test func removingAnOverridePreservesExtensionsAddedByAnotherStore() throws {
+        let (defaults, dir) = try makeIsolatedDefaults()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let first = PreviewFormatOverrides(defaults: defaults)
+        first.set(.structured(.json), forExtension: "conf")
+        let second = PreviewFormatOverrides(defaults: defaults)
+        first.set(.plainText, forExtension: "env")
+
+        second.remove(forExtension: "conf")
+        let reloaded = PreviewFormatOverrides(defaults: defaults)
+        #expect(reloaded.override(forExtension: "conf") == nil)
+        #expect(reloaded.override(forExtension: "env") == .plainText)
+    }
+
+    @Test func writingDoesNotRestoreAnOverrideRemovedByAnotherStore() throws {
+        let (defaults, dir) = try makeIsolatedDefaults()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let first = PreviewFormatOverrides(defaults: defaults)
+        first.set(.structured(.json), forExtension: "conf")
+        let second = PreviewFormatOverrides(defaults: defaults)
+        first.remove(forExtension: "conf")
+
+        second.set(.plainText, forExtension: "env")
+        let reloaded = PreviewFormatOverrides(defaults: defaults)
+        #expect(reloaded.override(forExtension: "conf") == nil)
+        #expect(reloaded.override(forExtension: "env") == .plainText)
+    }
+
     @Test func persistsNormalizesAndIgnoresInvalidValues() throws {
         let (defaults, dir) = try makeIsolatedDefaults()
         defer { try? FileManager.default.removeItem(at: dir) }

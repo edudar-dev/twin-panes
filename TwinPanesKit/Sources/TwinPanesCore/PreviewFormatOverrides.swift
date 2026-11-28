@@ -34,7 +34,9 @@ public enum PreviewFormatOverride: Equatable, Sendable, RawRepresentable, Codabl
 public final class PreviewFormatOverrides {
     private let defaults: UserDefaults
     private let key: String
-    private var entries: [String: String]
+    private var entries: [String: String] {
+        defaults.dictionary(forKey: key) as? [String: String] ?? [:]
+    }
 
     public init(
         defaults: UserDefaults = .standard,
@@ -42,7 +44,6 @@ public final class PreviewFormatOverrides {
     ) {
         self.defaults = defaults
         self.key = key
-        self.entries = defaults.dictionary(forKey: key) as? [String: String] ?? [:]
     }
 
     public func override(forExtension ext: String) -> PreviewFormatOverride? {
@@ -54,13 +55,16 @@ public final class PreviewFormatOverrides {
     public func set(_ override: PreviewFormatOverride, forExtension ext: String) {
         let normalized = Self.normalize(ext)
         guard !normalized.isEmpty else { return }
+        var entries = self.entries
         entries[normalized] = override.rawValue
         defaults.set(entries, forKey: key)
     }
 
     public func remove(forExtension ext: String) {
         let normalized = Self.normalize(ext)
-        guard !normalized.isEmpty, entries.removeValue(forKey: normalized) != nil else { return }
+        guard !normalized.isEmpty else { return }
+        var entries = self.entries
+        guard entries.removeValue(forKey: normalized) != nil else { return }
         if entries.isEmpty {
             defaults.removeObject(forKey: key)
         } else {

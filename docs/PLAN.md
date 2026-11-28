@@ -768,6 +768,9 @@ M7b review fixes ([review](reviews/M7b.md)): the TOML lexer skips unexpected C0
 controls outside strings so malformed input cannot stop subsequent preview loads. JSON
 formatting stops at 2 Mi UTF-16 output units or 128 Ki syntax tokens. Over-budget input
 shows original text with a formatting-limit notice; token overflow disables coloring.
+Format override stores read current preferences on every lookup and mutation so existing
+QuickView tabs preserve other tabs' settings and see remember/reset changes on their next
+classification.
 
 ### 4.8 Single main frame: workspace model (D7)
 
