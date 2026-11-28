@@ -98,7 +98,8 @@ final class StructuredTextViewController: NSViewController {
         let length = attributed.length
         for token in document.tokens where NSMaxRange(token.range) <= length {
             attributed.addAttribute(
-                .foregroundColor, value: Self.color(for: token.kind), range: token.range)
+                .foregroundColor, value: StructuredSyntaxPalette.color(for: token.kind),
+                range: token.range)
             if token.kind == .header {
                 attributed.addAttribute(
                     .font, value: NSFont.monospacedSystemFont(ofSize: 12, weight: .bold),
@@ -106,20 +107,6 @@ final class StructuredTextViewController: NSViewController {
             }
         }
         textView.textStorage?.setAttributedString(attributed)
-    }
-
-    private static func color(for kind: SyntaxTokenKind) -> NSColor {
-        switch kind {
-        case .key: .systemBlue
-        case .string: .systemGreen
-        case .number: .systemOrange
-        case .keyword: .systemPurple
-        case .comment, .punctuation: .secondaryLabelColor
-        case .tag: .systemTeal
-        case .attribute: .systemIndigo
-        case .header: .labelColor
-        case .columnAlt: .systemTeal
-        }
     }
 
     private func setNotice(_ notice: String?) {

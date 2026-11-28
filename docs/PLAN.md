@@ -74,7 +74,7 @@ viewer/editor that opens, inspects, searches and edits files up to 4 GB. Offsets
 | D58 | **O(1) `FileMetadata` and `PreviewClassifier`** (M7) | `FileMetadata` reads POSIX stat/permissions/owner/group, symlink target, BSD flags and xattr names/sizes (capped at 64) in O(1) without reading file bytes. `PreviewClassifier` chooses Quick Look vs. hex vs. placeholder; a dirty open session always selects `.hex`. See docs/plans/M7.md, D-c. |
 | D59 | **Collapsible trailing preview pane** (M7) | Hosted in `MainFrameViewController` as a regular trailing `NSSplitViewItem` (never `inspectorWithViewController:`, avoiding `toggleInspector:` collisions with the hex Data Inspector). Toggled on `⇧⌘P` or the trailing toolbar button; `WindowState` persists `previewShown` and `previewWidth`; default window size is `1120x700`. Collapsed panes suspend loading and clear Quick Look resources. See docs/plans/M7.md, D-d. |
 | D60 | **QuickView (`F3` / `⇧F3`) and opposite-panel `F4`** (M7) | `F3` (`⌘Y` / `⌃⌘V`) opens or retargets a non-restorable `QuickViewItem` in the opposite panel without stealing focus (surfacing it if buried, toggling closed when frontmost); `⇧F3` (`⇧⌃⌘V`) opens a standalone `Keep`-detached QuickView in the active panel. Browser file opens (`F4` / `⌃⌘E`, `Return`, double-click) open `HexEditorItem` in the opposite panel by default (disabled on folders, packages, `".."` and broken symlinks); `F4` from QuickView opens or focuses the editor in QuickView's panel, and opening an already-open file exits zoom and focuses its tab. See docs/plans/M7.md, D-e, D-f. |
-| D61 | **Structured QuickView** (M7b) | `PreviewClassification` replaces the two-way mode with `PreviewMode` `.pretty` / `.text` / `.preview` / `.hex`: JSON, XML, plist, YAML, TOML, CSV/TSV and `.properties` open `Pretty \| Text \| Hex`, plain text `Text \| Hex`, Quick Look types `Preview \| Hex`, unknown files Hex only (control hidden). `PreviewFormatOverrides` (injected `UserDefaults`) and a header format menu reclassify a file transiently or remember an override per extension. Formatters and tokenizers are pure Swift in `TwinPanesCore` (no new dependencies; XML never loads external entities); `StructuredTextViewController` colors them with semantic `NSColor`s. Files up to 2 MiB are formatted in full off the main actor, larger ones show only the first 128 KiB with a truncation notice; no `EditorSession` is created. See docs/plans/M7b.md. |
+| D61 | **Structured QuickView** (M7b) | `PreviewClassification` replaces the two-way mode with `PreviewMode` `.pretty` / `.text` / `.preview` / `.hex`: JSON, XML, plist, YAML, TOML, CSV/TSV and `.properties` open `Pretty \| Text \| Hex`, plain text `Text \| Hex`, Quick Look types `Preview \| Hex`, unknown files Hex only (control hidden). `PreviewFormatOverrides` (injected `UserDefaults`) and a header format menu reclassify a file transiently or remember an override per extension. Formatters and tokenizers are pure Swift in `TwinPanesCore` (no new dependencies; XML never loads external entities); `StructuredTextViewController` colors them with a muted, appearance-adaptive syntax palette and semantic label colors. Files up to 2 MiB are formatted in full off the main actor, larger ones show only the first 128 KiB with a truncation notice; no `EditorSession` is created. See docs/plans/M7b.md. |
 
 ## 3. Constraints that drive the design
 
@@ -746,7 +746,15 @@ Window layout — one `NSSplitViewController` with three collapsible regions:
   `PreviewClassification` (available modes, default mode, structured format) from the
   `UTType`, extension, flags and any override, with rich Quick Look types checked before
   generic text. `StructuredTextViewController` loads off the main actor by generation and
-  re-colors on appearance change without re-parsing; `QuickViewViewController` rebuilds
+  re-colors on appearance change without re-parsing. `StructuredSyntaxPalette` supplies
+  one built-in, Nord-inspired muted palette: dusty blue keys, sage strings, peach numbers,
+  mauve keywords/attributes and teal tags/alternate columns. Light Mode uses deeper shades
+  for contrast against the native background; punctuation, comments and headers retain
+  semantic label colors. Theme selection is deferred. Palette references:
+  [Nord](https://www.nordtheme.com/docs/colors-and-palettes/),
+  [Catppuccin](https://catppuccin.com/palette/) and
+  [Rosé Pine](https://github.com/rose-pine/rose-pine-palette).
+  `QuickViewViewController` rebuilds
   its segments per classification and adds the format menu. The smoke test opens real
   minified and malformed JSON, minified XML, a binary plist, CSV, YAML, an unknown binary
   and a 2.1 MiB JSON file in a following Quick View, checks Pretty / Text / Hex behaviour,

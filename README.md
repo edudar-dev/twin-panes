@@ -57,7 +57,8 @@ In progress now:
   overwritten, and saving a file whose length changed stays fast and safe. The edit
   model and save path are in place; the editor controls come next.
 - **Structured Quick View:** Quick View shows JSON, XML, property lists, CSV, TSV, YAML,
-  TOML, `.properties` and plain text with syntax coloring and, where it applies,
+  TOML, `.properties` and plain text with muted syntax colors for light and dark
+  appearances and, where it applies,
   pretty-printing, with a per-extension choice of how a format is shown.
 
 After that, in rough order:

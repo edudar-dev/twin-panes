@@ -378,6 +378,7 @@ extension SmokeTest {
                 && hasColoredText(textView(of: qv)),
             "minified .json opens Pretty with Pretty | Text | Hex, indented, colored, exact numbers"
         )
+        structuredPaletteCheck(check, textView: textView(of: qv), in: window)
         quickViewDividerDragCheck(check, in: window, leftFraction: 0.35)
         choose(1, of: qv)
         let rawShown = await open("min.json") { $0.string == minifiedJSON }
