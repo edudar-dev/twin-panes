@@ -17,8 +17,8 @@ the same window, so you never juggle a pile of separate windows.
 Twin Panes is early and changing quickly. Right now it offers:
 
 - **Two-panel, tabbed workspace:** Side-by-side browser panels with a draggable
-  split, keyboard focus switching, and Safari-style tabs in each panel that you
-  can reorder or move between sides.
+  split that keeps its position with Quick View open, keyboard focus switching, and
+  Safari-style tabs in each panel that you can reorder or move between sides.
 - **Sidebar, restore and path completion:** A Finder-style sidebar of favorites
   and mounted volumes (with eject), windows that come back after a relaunch with
   their panels and tabs, and Tab completion in the path field, like a shell's.

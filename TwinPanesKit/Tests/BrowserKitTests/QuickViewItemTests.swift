@@ -458,6 +458,47 @@ import WorkspaceKit
         return PreviewFormatOverrides(defaults: UserDefaults(suiteName: suite) ?? .standard)
     }
 
+    @Test(arguments: [PreviewMode.pretty, .text], [SlotID.leftPanel, .rightPanel])
+    func panelDividerRetainsPositionWithStructuredQuickView(
+        mode: PreviewMode, slot: SlotID
+    ) async throws {
+        defer { cleanUp() }
+        let defaults = try #require(
+            UserDefaults(suiteName: root.appendingPathComponent("panel-defaults.plist").path))
+        let grants = FolderGrants(defaults: defaults)
+        let layout = MainFrameLayout(
+            filler: PanelFiller(kind: .browser) { _, _ in
+                BrowserItem(folder: root, grants: grants, openFile: { _, _ in })
+            })
+        layout.fillEmptyPanels()
+        let (item, _, _) = makeItem()
+        layout.insert(item, in: slot)
+        defer { for item in layout.allItems { item.willClose() } }
+        let controller = MainWindowController(
+            layout: layout, workspace: WorkspaceRegistry(),
+            dispatcher: CommandDispatcher(registry: CommandRegistry()),
+            closeCoordinator: CloseCoordinator(openItems: { [] }) { _ in .discard })
+        let window = try #require(controller.window)
+        let frame = controller.frameController
+        window.layoutIfNeeded()
+        frame.viewDidAppear()
+        let panel: NSView = try #require(view(withID: slot.rawValue, in: frame.view))
+        let split = try #require(panel.superview as? NSSplitView)
+        let entry = try makeFileEntry(
+            name: "sample.xml", content: Data("<root><name>Example</name></root>".utf8))
+        try await awaitStructuredLoad(item) { item.show(entry, scope: nil) }
+        if mode == .text {
+            try await awaitStructuredLoad(item) { item.selectMode(.text) }
+        }
+
+        for fraction in [0.35, 0.65] {
+            let position = round((split.bounds.width - split.dividerThickness) * fraction)
+            split.setPosition(position, ofDividerAt: 0)
+            window.layoutIfNeeded()
+            #expect(abs(split.arrangedSubviews[0].frame.width - position) <= 1)
+        }
+    }
+
     /// Runs `action` and suspends until the structured viewer finishes its next load.
     private func awaitStructuredLoad(_ item: QuickViewItem, _ action: () -> Void) async throws {
         await withCheckedContinuation { (done: CheckedContinuation<Void, Never>) in

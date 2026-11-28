@@ -53,7 +53,8 @@ The smoke test drives the built app. It opens two windows, browses a real
 folder, and opens a 4 GiB sparse file to check open time, frame time and memory.
 It clicks, tabs and moves tabs between both panels, uses the sidebar and Tab
 completion in the path field with real key events, tests multi-selection and the
-function-key bar, exercises the preview pane (`⇧⌘P`, preserving the panel split ratio)
+function-key bar, drags the panel divider with Pretty and Text Quick View open,
+exercises the preview pane (`⇧⌘P`, preserving the panel split ratio)
 and panel drop routing, F3/`⇧F3` Quick View, opposite-panel and QuickView F4, live
 dirty-session sync and a 1,000-file cursor sweep with zero editor sessions and no
 `/dev/fd` leak, runs file operations with real keys, sheets, conflicts and undo, tests

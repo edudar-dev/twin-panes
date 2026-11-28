@@ -122,6 +122,9 @@ public final class MainFrameViewController: NSViewController, WorkspaceHost,
             contentController.addChild(controller)
             split.addArrangedSubview(controller.view)
         }
+        // Outrank content hugging (250) while letting the surrounding side panes hold at 260.
+        split.setHoldingPriority(.init(251), forSubviewAt: 0)
+        split.setHoldingPriority(.init(251), forSubviewAt: 1)
 
         contentController.addChild(zoomHost)
         zoomHost.view.translatesAutoresizingMaskIntoConstraints = false

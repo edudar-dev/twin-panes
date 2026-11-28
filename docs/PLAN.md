@@ -751,7 +751,10 @@ Window layout — one `NSSplitViewController` with three collapsible regions:
   minified and malformed JSON, minified XML, a binary plist, CSV, YAML, an unknown binary
   and a 2.1 MiB JSON file in a following Quick View, checks Pretty / Text / Hex behaviour,
   truncation and overrides (with a temp-folder `UserDefaults` suite), and asserts zero
-  `EditorSession`s.
+  `EditorSession`s. Panel holding priorities are 251, above hosted controls' content
+  hugging (250) and below the surrounding side panes (260), so layout preserves the divider
+  position. Regression tests cover Pretty and Text in either panel; the smoke test drags
+  the divider with both modes showing a real file.
 
 ### 4.8 Single main frame: workspace model (D7)
 

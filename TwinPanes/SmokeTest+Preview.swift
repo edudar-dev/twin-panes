@@ -378,11 +378,13 @@ extension SmokeTest {
                 && hasColoredText(textView(of: qv)),
             "minified .json opens Pretty with Pretty | Text | Hex, indented, colored, exact numbers"
         )
+        quickViewDividerDragCheck(check, in: window, leftFraction: 0.35)
         choose(1, of: qv)
         let rawShown = await open("min.json") { $0.string == minifiedJSON }
         check(
             rawShown && qv.activeMode == .text && !hasColoredText(textView(of: qv)),
             "Text segment shows the raw minified .json uncolored")
+        quickViewDividerDragCheck(check, in: window, leftFraction: 0.65)
         choose(0, of: qv)
 
         let badReady = await open("bad.json") { $0.string == "{\"a\":1," }
@@ -421,6 +423,45 @@ extension SmokeTest {
         await structuredOverrideChecks(check, folder: folder, browser: browser)
         check(
             app.sessions.sessions.isEmpty, "structured Quick View checks create zero EditorSessions"
+        )
+    }
+
+    private func quickViewDividerDragCheck(
+        _ check: (Bool, String) -> Void, in window: NSWindow, leftFraction: CGFloat
+    ) {
+        window.makeKeyAndOrderFront(nil)
+        window.layoutIfNeeded()
+        guard let content = window.contentView,
+            let left = Self.view(in: content, id: SlotID.leftPanel.rawValue),
+            let split = left.superview as? NSSplitView
+        else { return check(false, "Quick View has a panel divider to drag") }
+        let savedPosition = left.frame.width
+        defer { split.setPosition(savedPosition, ofDividerAt: 0) }
+        let position = round((split.bounds.width - split.dividerThickness) * leftFraction)
+        let start = split.convert(
+            NSPoint(x: left.frame.maxX + split.dividerThickness / 2, y: split.bounds.midY),
+            to: nil)
+        let end = split.convert(NSPoint(x: position, y: split.bounds.midY), to: nil)
+        func event(_ type: NSEvent.EventType, at point: NSPoint) -> NSEvent? {
+            NSEvent.mouseEvent(
+                with: type, location: point, modifierFlags: [],
+                timestamp: ProcessInfo.processInfo.systemUptime,
+                windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1,
+                pressure: type == .leftMouseUp ? 0 : 1)
+        }
+        guard let down = event(.leftMouseDown, at: start),
+            let dragged = event(.leftMouseDragged, at: end),
+            let up = event(.leftMouseUp, at: end)
+        else { return check(false, "create panel-divider drag events") }
+        // Split-view mouse-down tracks synchronously, so its remaining events must be queued.
+        NSApp.postEvent(up, atStart: true)
+        NSApp.postEvent(dragged, atStart: true)
+        // Synthetic window events can be consumed by activation; drive native divider tracking.
+        split.mouseDown(with: down)
+        window.layoutIfNeeded()
+        check(
+            abs(left.frame.width - position) <= 1,
+            "Quick View divider drag retains \(Int(position)) pt left width after layout (got \(left.frame.width))"
         )
     }
 
