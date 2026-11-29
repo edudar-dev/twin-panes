@@ -432,6 +432,10 @@ volume/grant capability matrix (M0 spike, §5).
     undo/revert after a save would restore the new bytes. With a clone, the undo
     history keeps referencing the old generation and nothing needs remapping.
 - Optional "keep backup" preference later (both strategies).
+- **As built (M8, step 13):** deterministic mixed edits, undo and redo round-trip
+  through repeated real-file saves with both strategies. Undo across a length-changing
+  save restores the original file; growing and shrinking saves preserve xattrs, Finder
+  tags, permissions and creation date.
 - **Insert/delete (M8)** reuses strategy A with a streamed rewrite of the staging
   file instead of a range patch; no separate save path.
 - Files without write permission, locked (`uchg`) or root-owned files open read-only

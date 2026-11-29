@@ -77,6 +77,38 @@ struct SaverTests {
         return (buffer, opened)
     }
 
+    @Test(arguments: [false, true])
+    func lengthChangingSaveKeepsMetadata(grows: Bool) throws {
+        defer { cleanUp() }
+        let attribute = "test.saver.length"
+        let value = "kept", valueLength = 4
+        #expect(setxattr(url.path, attribute, value, valueLength, 0, 0) == 0)
+        try (url as NSURL).setResourceValue(["Saver"], forKey: .tagNamesKey)
+        let created = Date(timeIntervalSince1970: 1_000_000_000)
+        let permissions = 0o640
+        try FileManager.default.setAttributes(
+            [.posixPermissions: permissions, .creationDate: created], ofItemAtPath: url.path)
+        let buffer = EditBuffer(original: try ByteSource(url: url))
+        let opened = buffer.tree
+        let changedBytes: UInt64 = 100
+        if grows {
+            try buffer.replace(0..<0, with: Data(repeating: 0xAA, count: Int(changedBytes)))
+        } else {
+            try buffer.replace(0..<changedBytes, with: Data())
+        }
+        _ = try Saver().save(
+            buffer.snapshot(),
+            plan: SavePlan(saved: opened, current: buffer.tree, diskMatchesSaved: true), to: url)
+        var actual = [UInt8](repeating: 0, count: valueLength)
+        #expect(getxattr(url.path, attribute, &actual, actual.count, 0, 0) == valueLength)
+        #expect(Data(actual) == Data(value.utf8))
+        let resources = try url.resourceValues(forKeys: [.tagNamesKey, .creationDateKey])
+        #expect(resources.tagNames == ["Saver"] && resources.creationDate == created)
+        #expect(
+            try FileManager.default.attributesOfItem(atPath: url.path)[.posixPermissions] as? Int
+                == permissions)
+    }
+
     @Test func patchesTheFileAndKeepsItsMetadata() throws {
         defer { cleanUp() }
         #expect(setxattr(url.path, "test.saver", "kept", 4, 0, 0) == 0)
