@@ -22,10 +22,8 @@ enum JSONFormatter {
     /// Formats and tokenizes JSON text, preserving key order and exact numeric/string literals.
     /// Falls back to raw text with best-effort tokens when `isTruncated` is true or JSON is invalid.
     static func format(
-        _ text: String, pretty: Bool, isTruncated: Bool
+        _ text: String, isTruncated: Bool
     ) -> (text: String, tokens: [SyntaxToken], isPrettified: Bool, notice: String?) {
-        guard pretty else { return (text, [], false, nil) }
-
         let units = Array(text.utf16)
         let raw: [RawToken]
         let lexValid: Bool

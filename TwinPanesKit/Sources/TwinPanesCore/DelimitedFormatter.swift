@@ -5,12 +5,11 @@ import Foundation
 enum DelimitedFormatter {
     static let maxColumnWidth = 48
 
-    /// Formats and tokenizes delimited text into padded monospaced columns when `pretty` is true.
+    /// Formats and tokenizes delimited text into padded monospaced columns.
     /// Falls back to raw text with delimiter tokens when `isTruncated` is true or input is invalid.
     static func format(
-        _ text: String, delimiter: Character, pretty: Bool, isTruncated: Bool
+        _ text: String, delimiter: Character, isTruncated: Bool
     ) -> (text: String, tokens: [SyntaxToken], isPrettified: Bool, notice: String?) {
-        guard pretty else { return (text, [], false, nil) }
         if isTruncated {
             return (text, delimiterTokens(text, delimiter: delimiter), false, nil)
         }

@@ -27,7 +27,7 @@ import Testing
             + "\"Ada, L.\",\"say \"\"hi\"\"\nnext\",🌍ok\r\n"
             + "Bob,short,end\r\n"
         let result = DelimitedFormatter.format(
-            input, delimiter: ",", pretty: true, isTruncated: false)
+            input, delimiter: ",", isTruncated: false)
         let expected =
             "name    │ note          │ tag\n"
             + "Ada, L. │ say \"hi\" next │ 🌍ok\n"
@@ -50,7 +50,7 @@ import Testing
         let capped = String(repeating: "x", count: DelimitedFormatter.maxColumnWidth - 1) + "…"
         let input = "id\tdescription\tflag\n1\t\(wide)\tyes\n"
         let result = DelimitedFormatter.format(
-            input, delimiter: "\t", pretty: true, isTruncated: false)
+            input, delimiter: "\t", isTruncated: false)
         let lines = result.text.split(separator: "\n", omittingEmptySubsequences: false)
         #expect(result.isPrettified && result.notice == nil && lines.count == 2)
         #expect(lines[0] == "id │ description" + String(repeating: " ", count: 37) + " │ flag")
@@ -64,7 +64,7 @@ import Testing
     ])
     func malformedCSVFallsBackToRawWithDelimiterTokens(_ raw: String) {
         let result = DelimitedFormatter.format(
-            raw, delimiter: ",", pretty: true, isTruncated: false)
+            raw, delimiter: ",", isTruncated: false)
         #expect(!result.isPrettified && result.text == raw)
         #expect(result.notice == "Invalid CSV — showing raw")
         let pairs = tokenPairs(result.text, result.tokens)
@@ -74,7 +74,7 @@ import Testing
     @Test func malformedTSVReportsTSVNotice() {
         let raw = "a\tb\n\"unclosed\t2"
         let result = DelimitedFormatter.format(
-            raw, delimiter: "\t", pretty: true, isTruncated: false)
+            raw, delimiter: "\t", isTruncated: false)
         #expect(!result.isPrettified && result.text == raw)
         #expect(result.notice == "Invalid TSV — showing raw")
         let pairs = tokenPairs(result.text, result.tokens)
@@ -94,23 +94,24 @@ import Testing
         }
     }
 
-    @Test func rawModeAndEmptyInputReturnUnalignedTextWithoutNotice() throws {
-        let raw = "k,v\n1,2\n"
-        let formatted = DelimitedFormatter.format(
-            raw, delimiter: ",", pretty: false, isTruncated: false)
-        #expect(formatted.text == raw && formatted.tokens.isEmpty)
-        #expect(!formatted.isPrettified && formatted.notice == nil)
+    @Test func emptyInputReturnsEmptyTextWithoutNotice() {
+        let empty = DelimitedFormatter.format("", delimiter: ",", isTruncated: false)
+        #expect(empty.text.isEmpty && empty.tokens.isEmpty && !empty.isPrettified)
+        #expect(empty.notice == nil)
+    }
 
-        let empty = DelimitedFormatter.format("", delimiter: ",", pretty: true, isTruncated: false)
-        #expect(
-            empty.text.isEmpty && empty.tokens.isEmpty && !empty.isPrettified && empty.notice == nil
-        )
+    @Test func loaderRawTSVPreservesOriginalTextWithoutTokens() throws {
+        let raw = "k\tv\n1\t2\n"
+        try withTempFile("small.tsv", content: raw) { file in
+            let document = try StructuredPreviewLoader.load(url: file, format: .tsv, pretty: false)
+            #expect(document.text == raw && document.tokens.isEmpty && !document.isPrettified)
+        }
+    }
 
+    @Test func loaderPrettyTSVUsesTabsAsDelimiters() throws {
         try withTempFile("small.tsv", content: "k\tv\n1\t2\n") { file in
-            let rawDoc = try StructuredPreviewLoader.load(url: file, format: .tsv, pretty: false)
-            #expect(rawDoc.text == "k\tv\n1\t2\n" && rawDoc.tokens.isEmpty && !rawDoc.isPrettified)
-            let prettyDoc = try StructuredPreviewLoader.load(url: file, format: .tsv, pretty: true)
-            #expect(prettyDoc.isPrettified && prettyDoc.text == "k │ v\n1 │ 2")
+            let document = try StructuredPreviewLoader.load(url: file, format: .tsv, pretty: true)
+            #expect(document.isPrettified && document.text == "k │ v\n1 │ 2")
         }
     }
 }

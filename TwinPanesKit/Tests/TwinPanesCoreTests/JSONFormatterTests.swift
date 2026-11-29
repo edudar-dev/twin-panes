@@ -24,7 +24,7 @@ import Testing
     @Test func prettyPrintsNestedJSONPreservingOrderExactNumbersAndCompactEmpties() {
         let input =
             #"{"z":9007199254740993,"a":{"ratio":1.500,"emptyObj":{},"emptyArr":[]},"m":[true,false,null,-2.5e+4]}"#
-        let result = JSONFormatter.format(input, pretty: true, isTruncated: false)
+        let result = JSONFormatter.format(input, isTruncated: false)
         let expected =
             "{\n  \"z\": 9007199254740993,\n  \"a\": {\n    \"ratio\": 1.500,\n"
             + "    \"emptyObj\": {},\n    \"emptyArr\": []\n  },\n  \"m\": [\n"
@@ -34,7 +34,7 @@ import Testing
 
     @Test func emitsExactUTF16TokenRangesWithUnicodeEmojiAndEscapes() {
         let input = #"{"emoji🌍":"say \"hi\" \\ \u0041","n":42,"ok":true}"#
-        let result = JSONFormatter.format(input, pretty: true, isTruncated: false)
+        let result = JSONFormatter.format(input, isTruncated: false)
         let pairs = tokenPairs(result.text, result.tokens)
         let expected: [(SyntaxTokenKind, String)] = [
             (.punctuation, "{"), (.key, #""emoji🌍""#), (.punctuation, ":"),
@@ -51,7 +51,7 @@ import Testing
         #"{"a": "unclosed"#, #"{"a": 01}"#, #"{"a": 1} extra"#,
     ])
     func malformedJSONFallsBackToRawWithBestEffortTokens(_ raw: String) {
-        let result = JSONFormatter.format(raw, pretty: true, isTruncated: false)
+        let result = JSONFormatter.format(raw, isTruncated: false)
         #expect(!result.isPrettified && result.text == raw)
         #expect(result.notice == "Invalid JSON — showing raw")
         let pairs = tokenPairs(result.text, result.tokens)
@@ -82,7 +82,7 @@ import Testing
             String(repeating: "[", count: nestingDepth)
             + Array(repeating: "0", count: valueCount).joined(separator: ",")
             + String(repeating: "]", count: nestingDepth)
-        let result = JSONFormatter.format(input, pretty: true, isTruncated: false)
+        let result = JSONFormatter.format(input, isTruncated: false)
         #expect(!result.isPrettified && result.text == input)
         #expect(result.notice == "JSON preview exceeds formatting limits — showing raw")
     }
@@ -93,7 +93,7 @@ import Testing
         let stringDelimiterUnits = 2
         let contentUnits = outputBudgetUTF16Units - stringDelimiterUnits + extraUnits
         let input = "\"" + String(repeating: "a", count: contentUnits) + "\""
-        let result = JSONFormatter.format(input, pretty: true, isTruncated: false)
+        let result = JSONFormatter.format(input, isTruncated: false)
         #expect(result.text == input)
         #expect(result.isPrettified == (extraUnits == 0))
         #expect((result.notice != nil) == (extraUnits > 0))
@@ -102,17 +102,13 @@ import Testing
     @Test func wideJSONFallsBackToUncoloredRawWhenTokenBudgetIsExceeded() {
         let valueCount = 100_000
         let input = "[" + Array(repeating: "0", count: valueCount).joined(separator: ",") + "]"
-        let result = JSONFormatter.format(input, pretty: true, isTruncated: false)
+        let result = JSONFormatter.format(input, isTruncated: false)
         #expect(!result.isPrettified && result.text == input && result.tokens.isEmpty)
         #expect(result.notice == "JSON preview exceeds formatting limits — showing raw")
     }
 
     @Test func rawModeReturnsOriginalTextWithEmptyTokens() throws {
         let raw = #"{"k":1}"#
-        let formatted = JSONFormatter.format(raw, pretty: false, isTruncated: false)
-        #expect(formatted.text == raw && formatted.tokens.isEmpty)
-        #expect(!formatted.isPrettified && formatted.notice == nil)
-
         try withTempFile("small.json", content: raw) { file in
             let doc = try StructuredPreviewLoader.load(url: file, format: .json, pretty: false)
             #expect(doc.text == raw && doc.tokens.isEmpty && !doc.isPrettified && doc.notice == nil)

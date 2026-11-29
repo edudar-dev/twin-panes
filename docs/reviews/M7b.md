@@ -270,3 +270,11 @@ UTF-16 ranges, including a quoted emoji key and trailing comment. Extra, overlap
 misordered or misplaced tokens now fail these cases. Keep broad syntax samples and
 loader/raw-mode integration tests for their separate coverage. All required checks
 passed, including full TSan and smoke; completion checks passed (`fix10-*.log`).
+
+## Fix 11: remove unreachable raw formatter branches
+
+Remove the private JSON/CSV formatter `pretty` flags and their test-only raw branches.
+Keep raw-mode behavior tested through the public loader; preserve TSV delimiter routing
+and empty input coverage as separate behaviors. No user-visible change. All required
+checks passed, including full TSan and smoke; completion checks passed (`fix11-*.log`). The maintainer chose to retain full display and plan a larger viewer redesign
+for issue 8 rather than reduce the display budget.

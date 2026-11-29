@@ -76,7 +76,7 @@ public enum StructuredPreviewLoader {
         }
 
         if pretty && format == .json {
-            let formatted = JSONFormatter.format(text, pretty: true, isTruncated: isTruncated)
+            let formatted = JSONFormatter.format(text, isTruncated: isTruncated)
             return StructuredDocument(
                 text: formatted.text, tokens: formatted.tokens,
                 isPrettified: formatted.isPrettified, isTruncated: isTruncated,
@@ -94,7 +94,7 @@ public enum StructuredPreviewLoader {
         if pretty, format == .csv || format == .tsv {
             let delimiter: Character = format == .tsv ? "\t" : ","
             let formatted = DelimitedFormatter.format(
-                text, delimiter: delimiter, pretty: true, isTruncated: isTruncated)
+                text, delimiter: delimiter, isTruncated: isTruncated)
             return StructuredDocument(
                 text: formatted.text, tokens: formatted.tokens,
                 isPrettified: formatted.isPrettified, isTruncated: isTruncated,
