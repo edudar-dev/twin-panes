@@ -168,6 +168,19 @@ extension SmokeTest {
                 && NSPasteboard.general.string(forType: .string) == "DE AD",
             "Cut copies before zeroing the selection")
         hex.discardChanges()
+        hex.hexView.isInsertMode = true
+        let end = hex.length
+        hex.hexView.go(to: end)
+        type("AB", in: window)
+        check(
+            hex.length == end + 1 && bytes(end..<(end + 1)) == [0xAB],
+            "insert typing appends through the session")
+        check(menu(undo, key: "z", in: window), "Undo reaches the insert edit")
+        check(
+            hex.length == end && hex.hexView.selection.range.isEmpty,
+            "Undo restores the end position")
+        hex.discardChanges()
+        hex.hexView.isInsertMode = false
 
     }
 

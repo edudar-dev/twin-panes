@@ -56,13 +56,18 @@ extension HexEditorItem {
                     && $0.column == request.column && now - $0.time < Self.typingPause
                     && selectionBefore.count <= 1 && selectionBefore.lowerBound == $0.cursorAfter
             } ?? false
-        let after = request.cursorAfter..<(request.cursorAfter + 1)
+        let newLength: UInt64
+        switch request.replacement {
+        case .bytes(let bytes):
+            newLength = length - UInt64(request.range.count) + UInt64(bytes.count)
+        case .zeros: newLength = length
+        }
+        let after = request.cursorAfter..<min(request.cursorAfter + 1, newLength)
         do {
             switch request.replacement {
             case .bytes(let bytes):
-                guard request.range.count == bytes.count else { return false }
-                try session.overwrite(
-                    bytes, at: request.range.lowerBound,
+                try session.replace(
+                    request.range, with: bytes,
                     selectionBefore: selectionBefore, selectionAfter: after, coalescing: continues)
             case .zeros:
                 try session.zero(

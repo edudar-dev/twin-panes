@@ -5,6 +5,63 @@ import Testing
 @testable import HexViewKit
 
 extension HexEditorEditingTests {
+    @Test func insertHexPairAtEOFIsOneUndoStep() throws {
+        defer { try? FileManager.default.removeItem(at: url) }
+        let item = try makeItem()
+        item.hexView.isInsertMode = true
+        let end = item.length
+        item.hexView.go(to: end)
+        item.hexView.insertText("AB")
+        #expect(try item.read(end..<(end + 1)) == Data([0xAB]))
+        #expect(item.hexView.selection.range.isEmpty && item.session.undoStack.undoCount == 1)
+    }
+
+    @Test func undoInsertRestoresTheEmptyEndSelection() throws {
+        defer { try? FileManager.default.removeItem(at: url) }
+        let item = try makeItem()
+        item.hexView.isInsertMode = true
+        let end = item.length
+        item.hexView.go(to: end)
+        item.hexView.insertText("AB")
+        item.controller.undo(nil)
+        #expect(item.length == end && item.hexView.selection.range == end..<end)
+    }
+
+    @Test func redoInsertRestoresTheAppendedByte() throws {
+        defer { try? FileManager.default.removeItem(at: url) }
+        let item = try makeItem()
+        item.hexView.isInsertMode = true
+        let end = item.length
+        item.hexView.go(to: end)
+        item.hexView.insertText("AB")
+        item.controller.undo(nil)
+        item.controller.redo(nil)
+        #expect(try item.read(end..<(end + 1)) == Data([0xAB]))
+        #expect(item.hexView.selection.range == (end + 1)..<(end + 1))
+    }
+
+    @Test func pasteAtEOFAppendsTheParsedByte() async throws {
+        defer { try? FileManager.default.removeItem(at: url) }
+        let item = try makeItem()
+        item.hexView.isInsertMode = true
+        let end = item.length
+        item.hexView.go(to: end)
+        await item.hexView.pasteString("CD")?.value
+        #expect(try item.read(end..<(end + 1)) == Data([0xCD]))
+        #expect(item.hexView.selection.range.isEmpty)
+    }
+
+    @Test func undoBackspaceRestoresTheEmptyEndSelection() throws {
+        defer { try? FileManager.default.removeItem(at: url) }
+        let item = try makeItem()
+        item.hexView.isInsertMode = true
+        let end = item.length
+        item.hexView.go(to: end)
+        item.hexView.deleteBackward(nil)
+        item.controller.undo(nil)
+        #expect(item.length == end && item.hexView.selection.range == end..<end)
+    }
+
     @Test func forwardDeletionZeroesThroughTheSessionAndUndoes() throws {
         defer { try? FileManager.default.removeItem(at: url) }
         let item = try makeItem()

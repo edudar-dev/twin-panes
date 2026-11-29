@@ -510,6 +510,9 @@ volume/grant capability matrix (M0 spike, §5).
   validates editing access and selection; its app menu item arrives in step 12.
 - **As built (M8, step 9c):** Cut/Paste share one background job. Cut copies before editing.
   Pending edits refuse changed source, selection, column, mode or focus.
+- **As built (M8, step 10a):** editor byte requests use `session.replace`, including
+  insert typing, Cut/Paste and deletion. Undo retains an empty selection at the end
+  position. The per-tab default, status control and restoration remain step 10b.
 - Copy as hex/text of a huge selection is capped (e.g. 64 MB of output) with a
   prompt offering "Save selection to file…" instead.
 - **View options (D18)**, in the View menu and the editor toolbar, per editor item,

@@ -107,7 +107,10 @@ delegate method), and APIs modelled on the standard library may follow its shape
    parameters (group related ones into a type past about three); no Boolean flag
    that switches a function between two behaviours: write two functions.
 9. **Tests are code too.** Each test checks one behaviour, has a name that states
-   it, and is fast, independent and repeatable. Test through public behaviour,
+   it, and is fast, independent and repeatable. A unit test asserts one specific
+   operation (or a closely related chain) and its result. Split scenarios that exercise
+   independent operations so a failure identifies the broken behaviour immediately;
+   keep broader scenarios in integration or smoke tests. Test through public behaviour,
    not private details (see also "Verifying" below).
 10. **Every comment has a reason to exist.** A comment that restates what the code
     already says is noise: it costs reading time and goes stale when the code
