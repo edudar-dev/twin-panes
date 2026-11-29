@@ -66,6 +66,29 @@ import Testing
             ])
     }
 
+    @Test func yamlEmitsOnlyTheExpectedUTF16TokenRanges() {
+        let input = "\"key🌍\": true # note"
+        let source = input as NSString
+        let expected: [(SyntaxTokenKind, String)] = [
+            (.key, "\"key🌍\""), (.punctuation, ":"), (.keyword, "true"), (.comment, "# note"),
+        ]
+        #expect(
+            YAMLTokenizer.tokenize(input)
+                == expected.map { SyntaxToken(range: source.range(of: $0.1), kind: $0.0) })
+    }
+
+    @Test func tomlEmitsOnlyTheExpectedUTF16TokenRanges() {
+        let input = "[server]\n\"key🌍\" = true # note"
+        let source = input as NSString
+        let expected: [(SyntaxTokenKind, String)] = [
+            (.header, "[server]"), (.key, "\"key🌍\""), (.punctuation, "="),
+            (.keyword, "true"), (.comment, "# note"),
+        ]
+        #expect(
+            TOMLTokenizer.tokenize(input)
+                == expected.map { SyntaxToken(range: source.range(of: $0.1), kind: $0.0) })
+    }
+
     @Test func tomlTokenizesSyntaxUnicodeAndRawMode() throws {
         let sample = """
             # top comment

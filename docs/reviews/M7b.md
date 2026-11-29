@@ -262,3 +262,11 @@ syntax colors with unchanged text and no additional loader calls. No production 
 is needed. Issue 8's failing performance patch is preserved separately while the
 maintainer decides whether to change its full-display contract. All required checks
 passed, including full TSan and smoke; completion checks passed (`fix9-*.log`).
+
+## Fix 10: exact tokenizer assertions
+
+Add small pure YAML and TOML cases that compare the entire token sequence, kinds and
+UTF-16 ranges, including a quoted emoji key and trailing comment. Extra, overlapping,
+misordered or misplaced tokens now fail these cases. Keep broad syntax samples and
+loader/raw-mode integration tests for their separate coverage. All required checks
+passed, including full TSan and smoke; completion checks passed (`fix10-*.log`).
