@@ -33,7 +33,8 @@ extension PieceTree {
 
     /// Whether `second` continues `first` in the same source.
     static func continues(_ first: Piece, _ second: Piece) -> Bool {
-        first.source == second.source && first.offset + first.length == second.offset
+        first.source == second.source
+            && (first.source == .zeros || first.offset + first.length == second.offset)
     }
 
     static func lastPiece(_ node: PieceNode) -> Piece {

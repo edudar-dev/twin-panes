@@ -231,6 +231,18 @@ public final class EditorSession {
         }
     }
 
+    /// Zeroes `range` without storing its bytes, recording the selections for undo.
+    /// Refusals and coalescing follow `replace`; an empty range records no edit.
+    public func zero(
+        _ range: Range<UInt64>, selectionBefore: Range<UInt64>,
+        selectionAfter: Range<UInt64>, coalescing: Bool = false
+    ) throws {
+        guard !range.isEmpty else { return }
+        try edit(from: selectionBefore, to: selectionAfter, coalescing: coalescing) {
+            try buffer.zero(range)
+        }
+    }
+
     /// Makes `change` to the buffer one edit: refused while read-only, after the first
     /// edit's protection (the clone), then recorded for undo, journaled and announced.
     /// A `change` that throws leaves the tree, history and observers untouched.

@@ -60,7 +60,9 @@ public struct SavePlan: Equatable, Sendable {
         while i < a.count, j < b.count {
             let pa = a[i], pb = b[j]
             let step = min(pa.length - intoA, pb.length - intoB)
-            if pa.source != pb.source || pa.offset + intoA != pb.offset + intoB {
+            if pa.source != pb.source
+                || (pa.source != .zeros && pa.offset + intoA != pb.offset + intoB)
+            {
                 if let last = result.last, last.upperBound == position {
                     result[result.count - 1] = last.lowerBound..<(position + step)
                 } else {

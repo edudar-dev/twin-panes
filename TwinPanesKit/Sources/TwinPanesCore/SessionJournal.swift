@@ -88,7 +88,7 @@ final class SessionJournal {
         var (pieceA, pieceB) = (iteratorA.next(), iteratorB.next())
         var intoA: UInt64 = 0, intoB: UInt64 = 0, shared: UInt64 = 0
         while let pa = pieceA, let pb = pieceB, pa.source == pb.source,
-            place(pa, intoA) == place(pb, intoB)
+            (pa.source == .zeros || place(pa, intoA) == place(pb, intoB))
         {
             let step = min(pa.length - intoA, pb.length - intoB)
             shared += step

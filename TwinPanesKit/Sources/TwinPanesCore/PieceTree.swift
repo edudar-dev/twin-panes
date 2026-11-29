@@ -1,21 +1,23 @@
-/// A run of bytes taken from one of the edit model's two sources (PLAN.md §4.2).
+/// A run of bytes taken from a stored source or implicit zeros (PLAN.md §4.2).
 public struct Piece: Equatable, Sendable, CustomStringConvertible {
-    public enum Source: Equatable, Sendable {
+    public enum Source: UInt8, Equatable, Sendable {
         /// The file as opened (or, from M3b, its clone).
-        case original
+        case original = 0
         /// The append-only add buffer holding every byte typed or pasted.
-        case add
+        case add = 1
+        /// Zero bytes with no backing storage (docs/plans/M8.md, D-j).
+        case zeros = 2
     }
 
     public var source: Source
-    /// Where the run starts in `source`.
+    /// Where the run starts in `source`; unused and initialized to zero for `.zeros`.
     public var offset: UInt64
     /// Never zero inside a tree.
     public var length: UInt64
 
     public init(_ source: Source, offset: UInt64, length: UInt64) {
         self.source = source
-        self.offset = offset
+        self.offset = source == .zeros ? 0 : offset
         self.length = length
     }
 
@@ -117,7 +119,7 @@ public struct PieceTree: Sendable {
         let lower = max(range.lowerBound, leftLength), upper = min(range.upperBound, pieceEnd)
         if lower < upper {
             var piece = node.piece
-            piece.offset += lower - leftLength
+            if piece.source != .zeros { piece.offset += lower - leftLength }
             piece.length = upper - lower
             result.append(piece)
         }
@@ -142,7 +144,7 @@ public struct PieceTree: Sendable {
         let cut = offset - leftLength
         var head = node.piece, tail = node.piece
         head.length = cut
-        tail.offset += cut
+        if tail.source != .zeros { tail.offset += cut }
         tail.length -= cut
         return (join(node.left, head, nil), join(nil, tail, node.right))
     }

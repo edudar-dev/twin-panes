@@ -121,6 +121,29 @@ extension SmokeTest {
         check(!hex.isDirty && bytes(0x10..<0x11) == [0x10], "Discard drops the edits")
         type("\t", in: window)  // back to the hex column
 
+        let zeroedRange: Range<UInt64> = 0x20..<0x30
+        do {
+            try hex.session.zero(
+                zeroedRange, selectionBefore: hex.hexView.selection.range,
+                selectionAfter: zeroedRange.lowerBound..<(zeroedRange.lowerBound + 1))
+            hex.hexView.select(zeroedRange)
+            hex.hexView.display()
+            let zeros = [UInt8](repeating: 0, count: zeroedRange.count)
+            check(bytes(zeroedRange) == zeros, "zero pieces read and draw in the sandboxed editor")
+            check(
+                hex.modifiedRanges(in: zeroedRange) == [zeroedRange],
+                "zeroed bytes are marked dirty")
+            check(menu(undo, key: "z", in: window), "Undo reaches the zero edit")
+            check(bytes(0x20..<0x22) == [0x20, 0x21], "Undo restores the zeroed bytes")
+            check(
+                menu(redo, key: "z", modifiers: [.command, .shift], in: window),
+                "Redo reaches the zero edit")
+            check(bytes(zeroedRange) == zeros, "Redo restores zero pieces")
+        } catch {
+            check(false, "zeroing in the sandboxed editor: \(error)")
+        }
+        hex.discardChanges()
+
     }
 
     /// M3b saving in the running app, on a file of its own: a save swaps in a new file,

@@ -135,7 +135,7 @@ opening an editor from the browser) goes through a protocol or factory defined i
 | `ByteSource` | M1 | read-only file access: pread + LRU page cache, plus an uncached sequential read path (§4.1) |
 | `Searcher` | M2 | streaming hex/text search, cancellable, with progress (§4.5) |
 | `Inspector` | M2 | decode bytes at the cursor: ints, floats, dates, text (§4.6) |
-| `PieceTree` | M3a | the edit model's pieces over the original file and the add-buffer file; persistent AVL tree (§4.2, D26) |
+| `PieceTree` | M3a | the edit model's pieces over the original file, add buffer and implicit zeros; persistent AVL tree (§4.2, D26) |
 | `AddBuffer` | M3a | append-only file of typed and pasted bytes, with in-memory recent pages (D27) |
 | `EditBuffer`, `EditSnapshot` | M3a | one file's original + add buffer + current tree; immutable `Sendable` snapshots that implement `ByteReading` (D28) |
 | `UndoStack` | M3a | stack of earlier piece-tree roots plus selection, with coalescing |
@@ -335,6 +335,13 @@ opening an editor from the browser) goes through a protocol or factory defined i
   in the same column within 2 s, and a tab is clean again when undo reaches the tree
   it opened with. Fuzz tests: random splits/joins, random edits with snapshots, random
   overwrites through every read path, random undo/redo against the full history.
+- **As built (M8, step 4c):** `.zeros` pieces represent zeroed ranges without a backing
+  file or add-buffer bytes. `EditBuffer.zero` and `EditorSession.zero` keep the file's
+  length; zero pieces merge and read as zeros through normal, sequential and cached
+  reads. Dirty ranges, save planning, undo and journal replay include them; smoke checks
+  zeroing, drawing, and menu-driven undo/redo in the sandboxed editor. The journal
+  source ID is 2 (existing 0/1 records still read); older builds cannot safely recover a
+  session containing zero pieces, so downgrading with an open session is unsupported.
 - **Crash recovery (D15):** each session's directory holds the add-buffer file, the
   clone (if any) and an append-only **operation journal**: one record per edit
   (offset, length, add-buffer range, kind), not tree nodes, so replay is

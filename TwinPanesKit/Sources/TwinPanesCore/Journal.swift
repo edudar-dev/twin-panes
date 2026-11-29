@@ -26,7 +26,7 @@ public enum JournalFormat {
             append(range.upperBound, to: &body)
             append(UInt32(pieces.count), to: &body)
             for piece in pieces {
-                body.append(piece.source == .original ? 0 : 1)
+                body.append(piece.source.rawValue)
                 append(piece.offset, to: &body)
                 append(piece.length, to: &body)
             }
@@ -71,11 +71,14 @@ public enum JournalFormat {
             guard body.count == 21 + count * 17 else { return nil }
             let lower = read(UInt64.self, body, 1), upper = read(UInt64.self, body, 9)
             guard lower <= upper else { return nil }
-            let pieces = (0..<count).map { index in
+            var pieces: [Piece] = []
+            for index in 0..<count {
                 let at = 21 + index * 17
-                return Piece(
-                    body[at] == 0 ? .original : .add, offset: read(UInt64.self, body, at + 1),
-                    length: read(UInt64.self, body, at + 9))
+                guard let source = Piece.Source(rawValue: body[at]) else { return nil }
+                pieces.append(
+                    Piece(
+                        source, offset: read(UInt64.self, body, at + 1),
+                        length: read(UInt64.self, body, at + 9)))
             }
             return .replace(lower..<upper, pieces)
         default: return nil

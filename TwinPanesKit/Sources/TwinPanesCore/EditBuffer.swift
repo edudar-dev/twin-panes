@@ -21,6 +21,10 @@ public struct EditSnapshot: ByteReading {
     public func read(_ range: Range<UInt64>) throws -> Data {
         var out = Data(capacity: clampedCount(range))
         for (_, piece) in spans(range) {
+            if piece.source == .zeros {
+                out.append(Data(count: Int(piece.length)))
+                continue
+            }
             let range = piece.offset..<(piece.offset + piece.length)
             out.append(try piece.source == .original ? original.read(range) : add!.read(range))
         }
@@ -31,6 +35,10 @@ public struct EditSnapshot: ByteReading {
     public func readSequential(_ range: Range<UInt64>) throws -> Data {
         var out = Data(capacity: clampedCount(range))
         for (_, piece) in spans(range) {
+            if piece.source == .zeros {
+                out.append(Data(count: Int(piece.length)))
+                continue
+            }
             let range = piece.offset..<(piece.offset + piece.length)
             let data =
                 try piece.source == .original
@@ -46,6 +54,10 @@ public struct EditSnapshot: ByteReading {
     public func cachedBytes(_ range: Range<UInt64>) -> Data? {
         var out = Data(capacity: clampedCount(range))
         for (_, piece) in spans(range) {
+            if piece.source == .zeros {
+                out.append(Data(count: Int(piece.length)))
+                continue
+            }
             let range = piece.offset..<(piece.offset + piece.length)
             let data =
                 piece.source == .original ? original.cachedBytes(range) : add!.cachedBytes(range)
@@ -83,7 +95,7 @@ public struct EditSnapshot: ByteReading {
     /// The parts of `range` that hold edited bytes, in order and merged.
     public func modifiedRanges(in range: Range<UInt64>) -> [Range<UInt64>] {
         var result: [Range<UInt64>] = []
-        for (start, piece) in spans(range) where piece.source == .add {
+        for (start, piece) in spans(range) where piece.source != .original {
             let end = start + piece.length
             if let last = result.last, last.upperBound == start {
                 result[result.count - 1] = last.lowerBound..<end
@@ -225,6 +237,17 @@ public final class EditBuffer {
         let count = UInt64(bytes.count)
         tree = tree.replacing(range, with: Piece(.add, offset: added.lowerBound, length: count))
         return range.lowerBound..<(range.lowerBound + count)
+    }
+
+    /// Sets an in-file range to zero without appending bytes. An empty range changes
+    /// nothing; an out-of-bounds range throws `ByteSourceError.truncated`.
+    public func zero(_ range: Range<UInt64>) throws {
+        guard range.upperBound <= length else {
+            throw ByteSourceError.truncated(expected: range.upperBound, available: length)
+        }
+        guard !range.isEmpty else { return }
+        tree = tree.replacing(
+            range, with: Piece(.zeros, offset: 0, length: range.upperBound - range.lowerBound))
     }
 
     /// Makes `version` current (an undo or redo).
