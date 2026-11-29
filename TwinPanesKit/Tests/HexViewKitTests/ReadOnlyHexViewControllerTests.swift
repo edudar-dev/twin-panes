@@ -144,7 +144,7 @@ private struct LocalFileSystem: FileSystem {
             regular?.hexView.delegate?.hexView(
                 regular!.hexView,
                 apply: HexEditRequest(
-                    range: 0..<1, bytes: Data([0xAA]), column: .hex, cursorAfter: 0))
+                    range: 0..<1, replacement: .bytes(Data([0xAA])), column: .hex, cursorAfter: 0))
                 == false)
     }
 

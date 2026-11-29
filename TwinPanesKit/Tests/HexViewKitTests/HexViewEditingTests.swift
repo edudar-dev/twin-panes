@@ -177,8 +177,8 @@ import Testing
         #expect(byte(999) == 0xAC && view.pendingNibble == nil && view.selection.cursor == 999)
     }
 
-    @Test func emptyFileTabReloadAndDeleteKeysAreSafe() {
-        // Tab and reloadData drop pendingNibble; Backspace/Delete are no-ops.
+    @Test func emptyFileTabAndReloadAreSafe() {
+        // Tab and reloadData drop pendingNibble.
         view.go(to: 5)
         view.insertText("A")
         #expect(view.pendingNibble == 5)
@@ -189,12 +189,6 @@ import Testing
         #expect(view.pendingNibble == 5)
         view.reloadData()
         #expect(view.pendingNibble == nil)
-
-        view.go(to: 5)
-        let before = byte(5)
-        view.deleteBackward(nil)
-        view.deleteForward(nil)
-        #expect(byte(5) == before && view.selection.cursor == 5)
 
         // Empty (0-byte) file accepts no edits in either column.
         let emptySource = FakeHexSource(count: 0)

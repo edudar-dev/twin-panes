@@ -143,6 +143,14 @@ extension SmokeTest {
             check(false, "zeroing in the sandboxed editor: \(error)")
         }
         hex.discardChanges()
+        hex.hexView.go(to: 0x20)
+        type("\u{7F}", in: window)
+        check(
+            bytes(0x1F..<0x20) == [0] && hex.hexView.selection.cursor == 0x1F,
+            "Backspace zeroes the previous byte through the responder chain")
+        check(menu(undo, key: "z", in: window), "Undo reaches the Backspace edit")
+        check(bytes(0x1F..<0x20) == [0x1F], "Undo restores the Backspace byte")
+        hex.discardChanges()
 
     }
 

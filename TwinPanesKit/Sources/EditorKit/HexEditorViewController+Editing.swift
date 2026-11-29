@@ -6,17 +6,17 @@ import TwinPanesCore
 /// bytes; the item writes them into its session, which keeps the history.
 extension HexEditorViewController {
     func hexView(_ view: HexView, apply request: HexEditRequest) -> Bool {
-        guard let item, request.range.count == request.bytes.count else { return false }
+        guard let item else { return false }
         // Set before writing: the session tells the item about the edit at once, and the
         // item leaves the status line and inspector to `hexViewSelectionDidChange`, which
         // `HexView` calls right after with the new cursor (and which clears the flag).
         applyingTypingEdit = true
-        let written = item.overwrite(
-            request.bytes, at: request.range.lowerBound, column: request.column,
-            selectionBefore: view.selection.range, cursorAfter: request.cursorAfter)
+        let written = item.apply(request, selectionBefore: view.selection.range)
         if !written { applyingTypingEdit = false }
         return written
     }
+
+    func hexViewCanEdit(_ view: HexView) -> Bool { item?.canSave == true }
 
     func hexView(_ view: HexView, cannotEncode character: Character) {
         let encoding = view.options.textEncoding == .ascii ? "ASCII" : "Latin-1"

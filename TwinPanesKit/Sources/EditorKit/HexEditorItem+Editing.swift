@@ -44,29 +44,50 @@ extension HexEditorItem {
         }
     }
 
-    /// Overwrites `bytes` at `offset` and records the undo step, from `selectionBefore` to
-    /// a cursor at `cursorAfter`. Returns false (and shows why) if the write failed or the
-    /// file is read-only.
+    /// Applies a view edit with undo and burst coalescing; false reports a refusal.
+    func apply(
+        _ request: HexEditRequest, selectionBefore: Range<UInt64>,
+        now: ContinuousClock.Instant = .now
+    ) -> Bool {
+        let continues =
+            lastTyping.map {
+                request.kind != .selectionDeletion && $0.kind == request.kind
+                    && $0.column == request.column && now - $0.time < Self.typingPause
+                    && selectionBefore.count <= 1 && selectionBefore.lowerBound == $0.cursorAfter
+            } ?? false
+        let after = request.cursorAfter..<(request.cursorAfter + 1)
+        do {
+            switch request.replacement {
+            case .bytes(let bytes):
+                guard request.range.count == bytes.count else { return false }
+                try session.overwrite(
+                    bytes, at: request.range.lowerBound,
+                    selectionBefore: selectionBefore, selectionAfter: after, coalescing: continues)
+            case .zeros:
+                try session.zero(
+                    request.range, selectionBefore: selectionBefore,
+                    selectionAfter: after, coalescing: continues)
+            }
+        } catch {
+            reportEditError(error, at: request.range.lowerBound)
+            return false
+        }
+        lastTyping = Typing(
+            kind: request.kind, column: request.column,
+            cursorAfter: request.cursorAfter, time: now)
+        return true
+    }
+
     func overwrite(
         _ bytes: Data, at offset: UInt64, column: HexLayout.Column,
         selectionBefore: Range<UInt64>, cursorAfter: UInt64,
         now: ContinuousClock.Instant = .now
     ) -> Bool {
-        let continues =
-            lastTyping.map {
-                $0.column == column && now - $0.time < Self.typingPause
-                    && selectionBefore == $0.cursorAfter..<($0.cursorAfter + 1)
-            } ?? false
-        do {
-            try session.overwrite(
-                bytes, at: offset, selectionBefore: selectionBefore,
-                selectionAfter: cursorAfter..<(cursorAfter + 1), coalescing: continues)
-        } catch {
-            reportEditError(error, at: offset)
-            return false
-        }
-        lastTyping = Typing(column: column, cursorAfter: cursorAfter, time: now)
-        return true
+        apply(
+            HexEditRequest(
+                range: offset..<(offset + UInt64(bytes.count)), replacement: .bytes(bytes),
+                column: column, cursorAfter: cursorAfter),
+            selectionBefore: selectionBefore, now: now)
     }
 
     private func reportEditError(_ error: Error, at offset: UInt64?) {

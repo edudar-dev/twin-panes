@@ -503,7 +503,12 @@ volume/grant capability matrix (M0 spike, §5).
   restrictions as typing. It refuses the whole input on malformed hex, an
   unrepresentable character, empty input, or more than `HexCopy.maxBytes` decoded
   bytes. It is not connected to Paste yet. Maximum-size parsing takes 585–937 ms in
-  an optimized build; step 9b will run it on a bounded background queue.
+  an optimized build; step 9c will run it on a bounded background queue.
+- **As built (M8, step 9b):** Backspace and forward Delete zero ranges in overwrite
+  mode; the view also emits deletion requests in insert mode. `HexEditRequest` carries
+  bytes or implicit zeros and an undo-burst kind. Repeated delete keys coalesce by
+  direction, column, cursor and pause, separately from typing. The Delete selector
+  validates editing access and selection; its app menu item arrives in step 12.
 - Copy as hex/text of a huge selection is capped (e.g. 64 MB of output) with a
   prompt offering "Save selection to file…" instead.
 - **View options (D18)**, in the View menu and the editor toolbar, per editor item,

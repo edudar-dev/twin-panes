@@ -27,16 +27,29 @@ extension HexViewDataSource {
     public func modifiedRanges(in range: Range<UInt64>) -> [Range<UInt64>] { [] }
 }
 
-/// One replacement requested by typing; an empty range inserts before the cursor.
+/// One edit requested by the view; an empty range inserts before the cursor.
 public struct HexEditRequest: Sendable {
     public let range: Range<UInt64>
-    public let bytes: Data
+    public enum Replacement: Equatable, Sendable {
+        case bytes(Data)
+        /// Zeroes the request's range without allocating replacement bytes.
+        case zeros
+    }
+    public enum Kind: Sendable {
+        case typing, backwardDeletion, forwardDeletion, selectionDeletion
+    }
+    public let replacement: Replacement
+    public let kind: Kind
     public let column: HexLayout.Column
     public let cursorAfter: UInt64
 
-    public init(range: Range<UInt64>, bytes: Data, column: HexLayout.Column, cursorAfter: UInt64) {
+    public init(
+        range: Range<UInt64>, replacement: Replacement, column: HexLayout.Column,
+        cursorAfter: UInt64, kind: Kind = .typing
+    ) {
         self.range = range
-        self.bytes = bytes
+        self.replacement = replacement
+        self.kind = kind
         self.column = column
         self.cursorAfter = cursorAfter
     }
@@ -56,6 +69,8 @@ public protocol HexViewDelegate: AnyObject {
     /// refuse (for example, starting an iCloud download before a synchronous read would
     /// block). Return false to refuse (the view beeps).
     func hexViewWillBeginEdit(_ view: HexView) -> Bool
+    /// Whether edit menu commands are enabled. Defaults to read-only.
+    func hexViewCanEdit(_ view: HexView) -> Bool
     /// Applies the replacement before returning true; the data source must expose its
     /// new length and bytes immediately. False refuses the edit. Defaults to read-only.
     func hexView(_ view: HexView, apply request: HexEditRequest) -> Bool
@@ -71,6 +86,7 @@ extension HexViewDelegate {
     public func hexView(_ view: HexView, didFailToRead error: Error) {}
     public func hexViewDidLoadBytes(_ view: HexView) {}
     public func hexViewWillBeginEdit(_ view: HexView) -> Bool { true }
+    public func hexViewCanEdit(_ view: HexView) -> Bool { false }
     public func hexView(_ view: HexView, apply request: HexEditRequest) -> Bool { false }
     public func hexView(_ view: HexView, cannotEncode character: Character) {}
     public func hexViewDidChangeColumn(_ view: HexView) {}

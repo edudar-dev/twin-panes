@@ -41,6 +41,7 @@ public final class HexEditorItem: WorkspaceItem {
     /// The last typed byte, for coalescing a typing burst into one undo step.
     var lastTyping: Typing?
     struct Typing {
+        let kind: HexEditRequest.Kind
         let column: HexLayout.Column
         let cursorAfter: UInt64
         let time: ContinuousClock.Instant

@@ -44,7 +44,8 @@ Twin Panes is early and changing quickly. Right now it offers:
   decodes bytes under the cursor in a live data inspector.
 - **Fast, safe hex editing:** Overwrites bytes in hex or text with unlimited
   undo/redo, patches only changed ranges on save, protects against concurrent
-  external edits, and recovers unsaved changes after a crash.
+  external edits, and recovers unsaved changes after a crash. Backspace and forward
+  Delete zero bytes without changing the file's length.
 - **Native and sandboxed:** Built in AppKit with light/dark appearance support,
   custom file icons, and macOS App Sandbox protection with remembered folder
   grants.

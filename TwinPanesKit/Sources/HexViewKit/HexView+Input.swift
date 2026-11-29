@@ -175,6 +175,8 @@ extension HexView: NSMenuItemValidation {
     public func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
         switch menuItem.action {
         case #selector(copy(_:)): return !selection.range.isEmpty
+        case #selector(delete(_:)):
+            return !selection.range.isEmpty && delegate?.hexViewCanEdit(self) == true
         case #selector(selectAll(_:)): return layout.length > 0
         default: return true
         }

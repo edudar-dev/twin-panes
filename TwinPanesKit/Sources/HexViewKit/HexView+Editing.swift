@@ -12,10 +12,6 @@ extension HexView {
         }
     }
 
-    /// Insert and delete come in M8; in overwrite mode these just beep.
-    public override func deleteBackward(_ sender: Any?) { NSSound.beep() }
-    public override func deleteForward(_ sender: Any?) { NSSound.beep() }
-
     /// Types one character at the start of the selection. Returns false if the key
     /// means nothing in the active column or the delegate refused the write.
     @discardableResult
@@ -72,17 +68,22 @@ extension HexView {
             byte = encoded
             cursorAfter = next
         }
-        let column = activeColumn
-        guard
-            delegate?.hexView(
-                self,
-                apply: HexEditRequest(
-                    range: range, bytes: Data([byte]),
-                    column: column, cursorAfter: cursorAfter))
-                == true
-        else { return false }
-        if layout.length != dataSource.length { contentLengthDidChange() }
-        selection.move(to: cursorAfter)
+        return apply(
+            HexEditRequest(
+                range: range, replacement: .bytes(Data([byte])),
+                column: activeColumn, cursorAfter: cursorAfter), pendingNibble: nibble)
+    }
+
+    @discardableResult
+    func apply(_ request: HexEditRequest, pendingNibble nibble: UInt64? = nil) -> Bool {
+        guard delegate?.hexView(self, apply: request) == true else { return false }
+        if selection.length != length {
+            selection = HexSelection(length: length, includesEndPosition: isInsertMode)
+            pendingPrefetch = nil
+            failedPrefetch = nil
+            relayout(keepingRow: true)
+        }
+        selection.move(to: request.cursorAfter)
         selectionChanged(reveal: true, pendingNibble: nibble)
         return true
     }

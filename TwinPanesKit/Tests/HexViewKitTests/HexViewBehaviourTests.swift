@@ -64,7 +64,9 @@ final class DelegateSpy: HexViewDelegate {
     var errors = 0
     var tooLargeRanges: [Range<UInt64>] = []
     var loadedCount = 0
-    func hexViewSelectionDidChange(_ view: HexView) {}
+    var selectionChanges = 0
+    func hexViewSelectionDidChange(_ view: HexView) { selectionChanges += 1 }
+    func hexViewCanEdit(_ view: HexView) -> Bool { !readOnly }
     func hexView(_ view: HexView, selectionTooLargeToCopy range: Range<UInt64>) {
         tooLargeRanges.append(range)
     }
@@ -86,10 +88,14 @@ final class DelegateSpy: HexViewDelegate {
     func hexView(_ view: HexView, apply request: HexEditRequest) -> Bool {
         guard !readOnly, let source else { return false }
         requests.append(request)
-        writes.append(
-            (request.range.lowerBound, request.bytes, request.column, request.cursorAfter))
+        let bytes: Data
+        switch request.replacement {
+        case .bytes(let replacement): bytes = replacement
+        case .zeros: bytes = Data(count: request.range.count)
+        }
+        writes.append((request.range.lowerBound, bytes, request.column, request.cursorAfter))
         source.data.replaceSubrange(
-            Int(request.range.lowerBound)..<Int(request.range.upperBound), with: request.bytes)
+            Int(request.range.lowerBound)..<Int(request.range.upperBound), with: bytes)
         return true
     }
     func hexView(_ view: HexView, cannotEncode character: Character) {
