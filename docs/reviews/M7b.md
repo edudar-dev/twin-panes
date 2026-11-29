@@ -231,3 +231,16 @@ this an ordering assumption rather than three independent behavior checks. Separ
 creation, rename and deletion into fresh watched-folder scenarios, retaining each
 notification assertion and the bounded failure deadline. All required checks passed,
 including full TSan and smoke (`ci-watcher-*.log`); all process summaries were present.
+
+## CI: navigation cleanup after large deletions
+
+The earlier macOS 26 smoke run recorded 176.6 ms of navigation CPU time while deleting
+100k shown files (240.8 ms in the full gap, over its calibrated 170 ms limit). Navigation
+already defers the old listing's destruction, but cleared pending event/read collections
+on the main actor. Retain these collections in the existing `Garbage` holder and empty
+it on the utility queue after reset. The existing real-file 100k deletion stall gate is
+the regression check; no threshold is changed. All required checks passed, including
+TSan and smoke (`ci-navigation-*.log`). The local deletion check used 39.8 ms CPU
+(previous local run: 33.7 ms); both are below the gate, so local runs do not establish
+a speedup. The change removes the identified synchronous destruction path; a macOS 26
+CI run is still needed to confirm that platform's reported stall is gone.

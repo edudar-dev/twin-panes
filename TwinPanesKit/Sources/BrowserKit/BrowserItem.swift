@@ -247,6 +247,11 @@ public final class BrowserItem: WorkspaceItem {
     }
 
     func stopListing() {
+        let obsolete = Garbage(
+            (
+                latestReadSequence, pendingBatch, pendingRemovals, pendingReplacement,
+                changedWhileListing
+            ))
         activeTasks.cancelAll()
         lister = nil
         relistLister = nil
@@ -268,6 +273,7 @@ public final class BrowserItem: WorkspaceItem {
         isMerging = false
         isListing = false
         finishWaiting()
+        DispatchQueue.global(qos: .utility).async { obsolete.empty() }
     }
 
     /// The order the rows are in, or are being sorted into; it outlives navigation. Set

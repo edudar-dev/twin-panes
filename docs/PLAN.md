@@ -776,7 +776,8 @@ running loads retain their scope until they finish and never publish a stale res
 UTF-16 prefixes align to complete code units and drop a trailing high surrogate before
 decoding, preserving complete surrogate pairs in either byte order. XML parses original
 bytes using their declared encoding and serializes formatted output as UTF-8. Prefix
-line trimming recognizes LF, CRLF and CR as whole newline characters.
+line trimming recognizes LF, CRLF and CR as whole newline characters. Navigation drops
+pending event/read collections on a background queue, as it already does for listings.
 
 ### 4.8 Single main frame: workspace model (D7)
 
