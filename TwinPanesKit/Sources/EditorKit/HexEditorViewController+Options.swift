@@ -4,6 +4,8 @@ import HexViewKit
 /// View options from the View menu, and menu validation (checkmarks on the current
 /// choice). The menu item's `representedObject` carries the chosen value.
 extension HexEditorViewController: NSMenuItemValidation {
+    @objc func toggleInsertMode(_ sender: Any?) { item?.isInsertMode.toggle() }
+
     @objc func setBytesPerRow(_ sender: Any?) {
         guard let value = (sender as? NSMenuItem)?.representedObject as? Int else { return }
         hexView.options.bytesPerRow = value == 0 ? .autoFit : .fixed(value)
@@ -40,6 +42,9 @@ extension HexEditorViewController: NSMenuItemValidation {
         let options = hexView.options
         let value = menuItem.representedObject
         switch menuItem.action {
+        case #selector(toggleInsertMode(_:)):
+            menuItem.state = item?.isInsertMode == true ? .on : .off
+            return item != nil
         case #selector(setBytesPerRow(_:)):
             let current: Int
             if case .fixed(let count) = options.bytesPerRow { current = count } else { current = 0 }

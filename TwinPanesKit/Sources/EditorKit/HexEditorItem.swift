@@ -83,7 +83,11 @@ public final class HexEditorItem: WorkspaceItem {
 
     /// Status line text for the current cursor and selection.
     public var statusText: String {
-        guard length > 0 else { return "\(title) · empty file" }
+        guard length > 0 else {
+            let saving =
+                session.isSaving ? " · " + Self.savingStatus(progress: session.saveProgress) : ""
+            return "\(title) · empty file" + saving
+        }
         let cursor = hexView.selection.cursor
         let range = hexView.selection.range
         var parts = ["Offset \(Self.hex(cursor)) (\(cursor))"]
@@ -92,10 +96,10 @@ public final class HexEditorItem: WorkspaceItem {
             parts.append("Selected \(range.count) bytes (\(Self.hex(range.lowerBound))…\(last))")
         }
         parts.append("Size \(Self.byteCount(length))")
-        if case .readOnly(let reason) = session.access {
+        if session.isSaving {
+            parts.append(Self.savingStatus(progress: session.saveProgress))
+        } else if case .readOnly(let reason) = session.access {
             parts.append("Read-only: \(reason)")
-        } else if session.isSaving {
-            parts.append("Saving…")
         } else if isDirty {
             parts.append(session.wasRecovered ? "Recovered unsaved changes" : "Modified")
         }
@@ -106,6 +110,13 @@ public final class HexEditorItem: WorkspaceItem {
         case .deleted: parts.append("Deleted on disk")
         }
         return parts.joined(separator: " · ")
+    }
+
+    /// Formats the core's normalized save fraction; nil means progress is pending.
+    static func savingStatus(progress: Double?) -> String {
+        guard let progress else { return "Saving…" }
+        let percentScale = 100.0
+        return "Saving… \(Int((progress * percentScale).rounded()))%"
     }
 
     /// The offset Go to Offset means by `text` (decimal, hex or relative to `cursor`,

@@ -35,6 +35,24 @@ import WorkspaceKit
         return tab
     }
 
+    @Test func insertModeCommandTogglesTheTabMode() {
+        defer { cleanUp() }
+        let before = item.isInsertMode
+        item.controller.toggleInsertMode(nil)
+        #expect(item.isInsertMode != before)
+    }
+
+    @Test(arguments: [false, true])
+    func insertModeMenuReflectsTheTabMode(insertMode: Bool) {
+        defer { cleanUp() }
+        item.isInsertMode = insertMode
+        let menu = NSMenuItem(
+            title: "Insert Mode", action: #selector(HexEditorViewController.toggleInsertMode(_:)),
+            keyEquivalent: "")
+        #expect(item.controller.validateMenuItem(menu))
+        #expect(menu.state == (insertMode ? .on : .off))
+    }
+
     @Test(arguments: [false, true])
     func restoredTabKeepsItsEditingMode(insertMode: Bool) throws {
         defer { cleanUp() }

@@ -55,6 +55,29 @@ extension SmokeTest {
         }
         let undo = #selector(HexEditorActions.undo(_:)), redo = #selector(HexEditorActions.redo(_:))
         window.makeFirstResponder(hex.hexView)
+        let insertKey = String(decoding: [UInt16(NSInsertFunctionKey)], as: UTF16.self)
+        if let edit = NSApp.mainMenu?.items.first(where: { $0.title == "Edit" })?.submenu,
+            let mode = edit.items.firstIndex(where: {
+                $0.action == #selector(HexEditorActions.toggleInsertMode(_:))
+            })
+        {
+            check(
+                mode > 0 && mode + 1 < edit.items.count
+                    && edit.items[mode - 1].isSeparatorItem && edit.items[mode + 1].isSeparatorItem,
+                "Insert Mode occupies its own menu section")
+            check(edit.items[mode].toolTip == "Insert", "Insert key is named in the menu tooltip")
+        } else {
+            check(false, "Edit menu contains Insert Mode")
+        }
+
+        check(
+            menu(
+                #selector(HexEditorActions.toggleInsertMode(_:)), key: "", modifiers: [],
+                in: window),
+            "Edit Insert Mode reaches the editor")
+        check(hex.isInsertMode, "Insert Mode enables insertion")
+        check(dispatch(KeyChord(insertKey), in: window), "Insert key dispatches its editor command")
+        check(!hex.isInsertMode, "Insert key returns to overwrite mode")
         hex.hexView.go(to: 0x10)
         type("AB", in: window)
         check(
@@ -151,6 +174,12 @@ extension SmokeTest {
         check(menu(undo, key: "z", in: window), "Undo reaches the Backspace edit")
         check(bytes(0x1F..<0x20) == [0x1F], "Undo restores the Backspace byte")
         hex.discardChanges()
+        hex.hexView.select(0x20..<0x22)
+        check(
+            menu(#selector(NSText.delete(_:)), key: "", modifiers: [], in: window),
+            "Edit Delete reaches the editor")
+        check(bytes(0x20..<0x22) == [0, 0], "Edit Delete zeroes the selected range")
+        check(menu(undo, key: "z", in: window), "Undo reaches the Delete menu edit")
         hex.hexView.go(to: 0x20)
         NSPasteboard.general.clearContents()
         check(
@@ -168,7 +197,11 @@ extension SmokeTest {
                 && NSPasteboard.general.string(forType: .string) == "DE AD",
             "Cut copies before zeroing the selection")
         hex.discardChanges()
-        hex.hexView.isInsertMode = true
+        check(
+            menu(
+                #selector(HexEditorActions.toggleInsertMode(_:)), key: "", modifiers: [],
+                in: window),
+            "the real menu enables insert typing")
         let end = hex.length
         hex.hexView.go(to: end)
         type("AB", in: window)

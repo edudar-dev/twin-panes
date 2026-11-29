@@ -62,6 +62,7 @@ public final class MenuBindingUpdater: NSObject, NSMenuDelegate {
 
     private func apply(_ chord: KeyChord?, to item: NSMenuItem) {
         let (key, mask) = chord?.menuKeyEquivalent ?? ("", [])
+        item.toolTip = key.isEmpty ? chord?.description : nil
         item.keyEquivalent = key
         item.keyEquivalentModifierMask = mask
     }

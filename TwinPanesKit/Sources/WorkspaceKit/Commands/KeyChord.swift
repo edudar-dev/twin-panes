@@ -52,7 +52,11 @@ public struct KeyChord: Hashable, Sendable, CustomStringConvertible {
 
     /// Menu item representation (`keyEquivalent`, `keyEquivalentModifierMask`).
     public var menuKeyEquivalent: (key: String, mask: NSEvent.ModifierFlags) {
-        (key, modifiers.eventFlags)
+        // AppKit has no menu glyph for Insert; dispatch still uses the original key.
+        if key == String(decoding: [UInt16(NSInsertFunctionKey)], as: UTF16.self) {
+            return ("", [])
+        }
+        return (key, modifiers.eventFlags)
     }
 
     public var description: String {
@@ -74,6 +78,7 @@ public struct KeyChord: Hashable, Sendable, CustomStringConvertible {
     private static func displayName(of key: String) -> String {
         guard let scalar = key.unicodeScalars.first else { return key }
         switch scalar.value {
+        case UInt32(NSInsertFunctionKey): return "Insert"
         case 0x09: return "Tab"
         case 0x0D: return "↩"
         case 0x1B: return "Esc"

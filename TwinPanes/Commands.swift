@@ -34,6 +34,9 @@ extension CommandID {
     static let newWindow: CommandID = "app.newWindow"
     static let openFile: CommandID = "file.open"
     static let goToOffset: CommandID = "editor.goToOffset"
+    static let editorInsertMode: CommandID = "editor.insertMode"
+    static let cut: CommandID = "edit.cut"
+    static let deleteSelection: CommandID = "edit.delete"
     static let copyAsHex: CommandID = "editor.copyAsHex"
     static let copyAsText: CommandID = "editor.copyAsText"
     static let saveSelection: CommandID = "editor.saveSelection"
@@ -109,6 +112,9 @@ enum DefaultCommands {
         add(.newWindow, "New Window", #selector(AppActions.newMainWindow(_:)))
         add(.openFile, "Open…", #selector(NSDocumentController.openDocument(_:)))
         add(.goToOffset, "Go to Offset…", #selector(HexEditorActions.goToOffset(_:)))
+        add(.editorInsertMode, "Insert Mode", #selector(HexEditorActions.toggleInsertMode(_:)))
+        add(.cut, "Cut", #selector(NSText.cut(_:)))
+        add(.deleteSelection, "Delete", #selector(NSText.delete(_:)))
         add(.copyAsHex, "Copy as Hex", #selector(HexEditorActions.copyAsHex(_:)))
         add(.copyAsText, "Copy as Text", #selector(HexEditorActions.copyAsText(_:)))
         add(.save, "Save", #selector(HexEditorActions.editorSave(_:)))
@@ -208,6 +214,9 @@ enum DefaultCommands {
         let findBar = BindingScope.item(.editor, part: "findBar")
         let quickView = BindingScope.item(.quickView)
 
+        registry.bind(KeyChord("x", .command), to: .cut)
+        registry.bind(
+            KeyChord(Self.keyCharacter(NSInsertFunctionKey)), to: .editorInsertMode, in: editor)
         registry.bind(KeyChord("q", .command), to: .quit)
         registry.bind(KeyChord("n", .command), to: .newWindow)
         registry.bind(KeyChord("o", .command), to: .openFile)
@@ -266,15 +275,17 @@ enum DefaultCommands {
         registry.bind(.returnKey, to: .browserOpen, in: fileList)
         registry.bind(KeyChord("\r", .command), to: .browserOpenInEditor, in: pathField)
         registry.bind(
-            KeyChord(Self.arrow(NSDownArrowFunctionKey), .command), to: .browserOpen, in: browser)
+            KeyChord(Self.keyCharacter(NSDownArrowFunctionKey), .command), to: .browserOpen,
+            in: browser)
         registry.bind(
-            KeyChord(Self.arrow(NSUpArrowFunctionKey), .command), to: .browserParent, in: browser)
+            KeyChord(Self.keyCharacter(NSUpArrowFunctionKey), .command), to: .browserParent,
+            in: browser)
         registry.bind(KeyChord("\u{7f}"), to: .browserParent, in: fileList)
         registry.bind(KeyChord("g", [.command, .shift]), to: .browserGoToFolder, in: browser)
         registry.bind(KeyChord(">", .command), to: .browserToggleHidden, in: browser)  // ⇧⌘.
         registry.bind(KeyChord("[", .command), to: .browserBack, in: browser)
         registry.bind(
-            KeyChord(Self.arrow(NSDownArrowFunctionKey), [.command, .option]),
+            KeyChord(Self.keyCharacter(NSDownArrowFunctionKey), [.command, .option]),
             to: .browserShowPackageContents, in: browser)
         registry.bind(KeyChord("]", .command), to: .browserForward, in: browser)
         registry.bind(KeyChord("s", .command), to: .save, in: editor)
@@ -292,7 +303,7 @@ enum DefaultCommands {
         return registry
     }
 
-    private static func arrow(_ key: Int) -> String {
+    private static func keyCharacter(_ key: Int) -> String {
         String(Character(UnicodeScalar(UInt32(key))!))
     }
 }

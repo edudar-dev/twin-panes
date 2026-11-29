@@ -517,6 +517,15 @@ volume/grant capability matrix (M0 spike, §5).
   Editor state v2 saves it; v1 states without a mode restore in insert mode. Restoration
   retains the EOF position in insert mode and clamps it in overwrite mode. The new-tab
   default and clickable status control remain step 10c.
+- **As built (M8, step 11):** the status line shows rounded whole-percent save progress,
+  including empty-file saves, and falls back to "Saving…" before a fraction arrives.
+  Smoke pauses a real save at its background flush to verify the visible status.
+- **As built (M8, step 12):** Edit › Insert Mode and the Insert key toggle the tab's
+  mode through `editor.insertMode`; the menu reflects its checkmark in a separate
+  section before Cut/Copy. Insert is named in the tooltip because AppKit cannot draw
+  its key-equivalent glyph. Cut and Delete
+  are catalog commands, with Edit › Delete using the mode-specific range operation.
+  New-tab defaults and the clickable status control remain step 10c.
 - Copy as hex/text of a huge selection is capped (e.g. 64 MB of output) with a
   prompt offering "Save selection to file…" instead.
 - **View options (D18)**, in the View menu and the editor toolbar, per editor item,

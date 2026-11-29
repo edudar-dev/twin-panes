@@ -45,6 +45,15 @@ private final class StatusLog: WorkspaceHost {
 
     func disk(_ offset: Int) throws -> UInt8 { try Data(contentsOf: url)[offset] }
 
+    @Test(
+        arguments: [
+            (nil, "Saving…"), (0, "Saving… 0%"), (0.37, "Saving… 37%"), (1, "Saving… 100%"),
+        ] as [(Double?, String)])
+    func saveProgressFormatsAsWholePercent(progress: Double?, expected: String) {
+        defer { cleanUp() }
+        #expect(HexEditorItem.savingStatus(progress: progress) == expected)
+    }
+
     @Test func saveWritesTheFileAndCleansTheTab() async throws {
         defer { cleanUp() }
         let (item, log) = try makeItem()
