@@ -26,7 +26,7 @@ enum XMLFormatter {
         }
         guard pretty else { return (text, [], false, nil) }
         if isTruncated { return (text, tokenize(text), false, nil) }
-        if let prettyText = prettyPrint(xmlData: Data(text.utf8)) {
+        if let prettyText = prettyPrint(xmlData: data) {
             return (prettyText, tokenize(prettyText), true, nil)
         }
         return (text, tokenize(text), false, "Invalid XML — showing raw")
@@ -91,6 +91,7 @@ enum XMLFormatter {
         // Explicitly disable external entity / DTD network or file loads (XXE-safe).
         let options: XMLNode.Options = [.nodePreserveAll, .nodeLoadExternalEntitiesNever]
         guard let doc = try? XMLDocument(data: xmlData, options: options) else { return nil }
+        doc.characterEncoding = "UTF-8"
         return String(data: doc.xmlData(options: [.nodePrettyPrint]), encoding: .utf8)
     }
 

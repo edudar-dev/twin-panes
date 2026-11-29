@@ -774,7 +774,8 @@ classification. Structured preview loads check a lock-protected generation befor
 after parsing, and before applying results. Superseded queued loads are skipped; already
 running loads retain their scope until they finish and never publish a stale result.
 UTF-16 prefixes align to complete code units and drop a trailing high surrogate before
-decoding, preserving complete surrogate pairs in either byte order.
+decoding, preserving complete surrogate pairs in either byte order. XML parses original
+bytes using their declared encoding and serializes formatted output as UTF-8.
 
 ### 4.8 Single main frame: workspace model (D7)
 

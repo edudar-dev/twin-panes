@@ -80,6 +80,19 @@ import Testing
         #expect(res.notice == "Invalid binary property list — open in Hex")
     }
 
+    @Test(arguments: [String.Encoding.utf16BigEndian, .utf16LittleEndian])
+    func declaredUTF16XMLPrettifiesWithoutCorruptingText(_ encoding: String.Encoding) throws {
+        let input = "<?xml version=\"1.0\" encoding=\"UTF-16\"?><root>日本語🌍</root>"
+        let bom = Data(encoding == .utf16BigEndian ? [0xFE, 0xFF] : [0xFF, 0xFE])
+        let data = bom + (try #require(input.data(using: encoding)))
+        try withTempFile("encoded.xml", data: data) { file in
+            let document = try StructuredPreviewLoader.load(url: file, format: .xml, pretty: true)
+            #expect(document.isPrettified)
+            #expect(document.notice == nil)
+            #expect(document.text.contains("日本語🌍"))
+        }
+    }
+
     @Test func malformedXMLFallsBackToRawWithBestEffortTokens() {
         let raw = #"<root attr="ok"><unclosed></root>"#
         let result = XMLFormatter.format(

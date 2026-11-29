@@ -205,3 +205,11 @@ uses real layout without changing app behavior. Full lint, ordinary/CoverageRepo
 tests, both builds and smoke passed; TSan failed only the existing FolderWatcher test.
 All test-run completion checks passed. macOS 26 rerun requires a future push by the
 maintainer; no push was made.
+
+## Fix 6: declared XML encodings
+
+Parse original bytes instead of UTF-8 re-encoded text with an unchanged declaration.
+Serialize the parsed document as UTF-8 explicitly. Both UTF-16 byte-order regressions
+failed before implementation and check successful formatting and preserved Unicode.
+External-entity loading remains disabled. All required checks passed, including TSan
+and smoke (`SMOKE OK`); completion checks passed (`fix6-*.log`).
