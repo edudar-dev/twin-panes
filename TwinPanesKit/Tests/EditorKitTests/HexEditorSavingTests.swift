@@ -29,6 +29,7 @@ private final class StatusLog: WorkspaceHost {
 
     fileprivate func makeItem() throws -> (HexEditorItem, StatusLog) {
         let item = try HexEditorItem(url: url)
+        item.isInsertMode = false
         _ = item.controller.view
         let log = StatusLog()
         item.host = log
@@ -178,6 +179,7 @@ private final class StatusLog: WorkspaceHost {
             url: url, sessionsRoot: folder.appendingPathComponent("Sessions"))
         session.startWatching()
         let item = HexEditorItem(session: session)
+        item.isInsertMode = false
         defer { item.willClose() }
         _ = item.controller.view
         let asked = AsyncSignal(), reloaded = AsyncSignal()

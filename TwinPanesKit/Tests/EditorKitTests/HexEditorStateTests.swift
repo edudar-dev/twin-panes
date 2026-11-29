@@ -35,6 +35,18 @@ import WorkspaceKit
         return tab
     }
 
+    @Test func newTabsStartInInsertMode() {
+        defer { cleanUp() }
+        #expect(item.isInsertMode)
+    }
+
+    @Test(arguments: [false, true])
+    func statusControlNamesTheCurrentMode(insertMode: Bool) {
+        defer { cleanUp() }
+        item.isInsertMode = insertMode
+        #expect(item.statusAction?.title == (insertMode ? "Insert" : "Overwrite"))
+    }
+
     @Test func insertModeCommandTogglesTheTabMode() {
         defer { cleanUp() }
         let before = item.isInsertMode
@@ -134,7 +146,7 @@ import WorkspaceKit
         var state = try savedState()
         (state.selectionStart, state.selectionEnd) = (5000, 6000)
         let tab = restoredTab(state)
-        #expect(tab.hexView.selection.range == 4095..<4096)
+        #expect(tab.hexView.selection.range == 4096..<4096)
     }
 
     @Test func optionsThisBuildDoesntKnowKeepTheirDefaults() throws {
@@ -181,7 +193,7 @@ import WorkspaceKit
         maxState.selectionStart = UInt64.max
         maxState.selectionEnd = UInt64.max
         let maxTab = restoredTab(maxState)
-        #expect(maxTab.hexView.selection.range == 4095..<4096)
+        #expect(maxTab.hexView.selection.range == 4096..<4096)
     }
 
     @Test func emptyFileSavesAndRestoresSafely() throws {

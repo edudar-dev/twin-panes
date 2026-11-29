@@ -525,7 +525,9 @@ volume/grant capability matrix (M0 spike, §5).
   section before Cut/Copy. Insert is named in the tooltip because AppKit cannot draw
   its key-equivalent glyph. Cut and Delete
   are catalog commands, with Edit › Delete using the mode-specific range operation.
-  New-tab defaults and the clickable status control remain step 10c.
+- **As built (M8, step 10c):** new tabs start in insert mode. A per-item status
+  button shows Insert or Overwrite and invokes the same editor action as the menu.
+  Status controls follow tab selection and zoom; browser tabs have no mode button.
 - Copy as hex/text of a huge selection is capped (e.g. 64 MB of output) with a
   prompt offering "Save selection to file…" instead.
 - **View options (D18)**, in the View menu and the editor toolbar, per editor item,

@@ -21,6 +21,7 @@ private final class StatusSpy: WorkspaceHost {
     func makeItem() throws -> HexEditorItem {
         try Data((0..<256).map { UInt8($0) }).write(to: url)
         let item = try HexEditorItem(url: url)
+        item.isInsertMode = false
         _ = item.controller.view
         return item
     }

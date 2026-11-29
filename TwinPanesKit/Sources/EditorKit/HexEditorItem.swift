@@ -81,6 +81,10 @@ public final class HexEditorItem: WorkspaceItem {
         set { hexView.isInsertMode = newValue }
     }
 
+    public var statusAction: (title: String, action: Selector)? {
+        (isInsertMode ? "Insert" : "Overwrite", #selector(HexEditorActions.toggleInsertMode(_:)))
+    }
+
     /// Status line text for the current cursor and selection.
     public var statusText: String {
         guard length > 0 else {

@@ -83,6 +83,7 @@ final class HexEditorViewController: NSViewController, CommandScopeProviding, He
         self.item = item
         self.preferences = preferences
         super.init(nibName: nil, bundle: nil)
+        hexView.isInsertMode = true
         if let preferences {
             hexView.options = preferences.options
             preferences.observe(self) { [weak self] options in

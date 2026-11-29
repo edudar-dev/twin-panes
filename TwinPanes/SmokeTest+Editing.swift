@@ -70,6 +70,16 @@ extension SmokeTest {
             check(false, "Edit menu contains Insert Mode")
         }
 
+        check(hex.isInsertMode, "new editor starts in insert mode")
+        if let frame = app.controller(containing: hex.id),
+            let button = Self.view(in: frame.frameController.view, id: "statusAction") as? NSButton
+        {
+            check(button.title == "Insert", "status control shows Insert")
+            button.performClick(nil)
+            check(!hex.isInsertMode && button.title == "Overwrite", "status control toggles mode")
+        } else {
+            check(false, "editor has a status mode control")
+        }
         check(
             menu(
                 #selector(HexEditorActions.toggleInsertMode(_:)), key: "", modifiers: [],
@@ -373,6 +383,7 @@ extension SmokeTest {
         guard (try? Data(count: 256).write(to: url)) != nil, let hex = app.openFile(url),
             let controller = app.controller(containing: hex.id), let window = controller.window
         else { return check(false, "open a sample for outside changes") }
+        hex.isInsertMode = false
         defer {
             controller.layout.remove(hex.id)
             hex.willClose()
@@ -456,6 +467,7 @@ extension SmokeTest {
             return check(false, "the 4 GiB tab has a window")
         }
         window.makeFirstResponder(item.hexView)
+        item.isInsertMode = false
         let last = item.length - 1
         // Typing a hex digit on an uncached offset falls back to a 1-byte read cleanly.
         item.hexView.go(to: last)

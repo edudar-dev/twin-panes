@@ -42,6 +42,7 @@ private final class ResizableSource: HexViewDataSource {
         try bytes.write(to: url)
         let session = try EditorSession(url: url, sessionsRoot: root)
         let item = HexEditorItem(session: session)
+        item.isInsertMode = false
         item.host = host
         item.controller.view.frame = NSRect(x: 0, y: 0, width: 600, height: 400)
         item.controller.view.layoutSubtreeIfNeeded()
