@@ -1,7 +1,7 @@
 # M7b implementation and test review
 
-_Status: fixes 1–7 committed; fix 9 complete. Fix 8 awaits a display-contract decision;
-fixes 10–12 remain open. CI corrections are committed; no push has been made._
+_Status: fixes 1–7 and 9–12 complete; issue 8 moves to the full-content viewer redesign
+requested by the maintainer. CI corrections are committed; nothing has been pushed._
 
 Review of structured QuickView (D61), its M7 integration, and tests against
 [the milestone plan](../plans/M7b.md) and [PLAN.md](../PLAN.md).
@@ -278,3 +278,11 @@ Keep raw-mode behavior tested through the public loader; preserve TSV delimiter 
 and empty input coverage as separate behaviors. No user-visible change. All required
 checks passed, including full TSan and smoke; completion checks passed (`fix11-*.log`). The maintainer chose to retain full display and plan a larger viewer redesign
 for issue 8 rather than reduce the display budget.
+
+## Fix 12: controlled external-entity regression
+
+Remove the redundant `/etc/hosts` fixture and its environment-dependent content
+assumptions. Keep the temporary-file secret sentinel case: the entity target is readable
+in the test process, so expansion would expose the sentinel and fail the assertion.
+No production change. All required checks passed, including full TSan and smoke;
+completion checks passed (`fix12-*.log`).

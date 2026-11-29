@@ -105,15 +105,7 @@ import Testing
         #expect(pairs.contains { $0.0 == .string && $0.1 == #""ok""# })
     }
 
-    @Test func doesNotExpandExternalEntities() throws {
-        let xxeHosts =
-            "<?xml version=\"1.0\"?><!DOCTYPE foo [<!ENTITY xxe SYSTEM \"file:///etc/hosts\">]>"
-            + "<root>&xxe;</root>"
-        let hostsRes = XMLFormatter.format(
-            data: Data(xxeHosts.utf8), text: xxeHosts, format: .xml, pretty: true,
-            isTruncated: false)
-        #expect(!hostsRes.text.contains("127.0.0.1") && !hostsRes.text.contains("localhost"))
-
+    @Test func doesNotExpandExternalEntitiesFromControlledFile() throws {
         let secret = "XXE_SECRET_SENTINEL_999"
         try withTempFile("secret.txt", data: Data(secret.utf8)) { secretURL in
             let xxeLocal =
