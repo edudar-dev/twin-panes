@@ -10,6 +10,7 @@ extension HexView: NSMenuItemValidation {
     }
 
     public override func resignFirstResponder() -> Bool {
+        clipboardDestinationRevision &+= 1
         needsDisplay = true
         return true
     }
@@ -177,6 +178,12 @@ extension HexView: NSMenuItemValidation {
         case #selector(copy(_:)): return !selection.range.isEmpty
         case #selector(delete(_:)):
             return !selection.range.isEmpty && delegate?.hexViewCanEdit(self) == true
+        case #selector(cut(_:)):
+            return canEditClipboard && !selection.range.isEmpty
+                && selection.range.count <= HexCopy.maxBytes
+        case #selector(paste(_:)):
+            return canEditClipboard && (isInsertMode || length > 0)
+                && NSPasteboard.general.availableType(from: [.string]) != nil
         case #selector(selectAll(_:)): return layout.length > 0
         default: return true
         }

@@ -45,7 +45,8 @@ Twin Panes is early and changing quickly. Right now it offers:
 - **Fast, safe hex editing:** Overwrites bytes in hex or text with unlimited
   undo/redo, patches only changed ranges on save, protects against concurrent
   external edits, and recovers unsaved changes after a crash. Backspace and forward
-  Delete zero bytes without changing the file's length.
+  Delete zero bytes without changing the file's length; Cut and Paste support hex
+  and text selections.
 - **Native and sandboxed:** Built in AppKit with light/dark appearance support,
   custom file icons, and macOS App Sandbox protection with remembered folder
   grants.

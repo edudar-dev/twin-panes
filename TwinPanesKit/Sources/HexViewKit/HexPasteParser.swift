@@ -2,11 +2,20 @@ import Foundation
 
 /// Paste formats and the decoded-byte limit from docs/plans/M8.md, D-i.
 enum HexPasteParser {
-    enum Failure: Error, Equatable {
+    enum Failure: Error, Equatable, LocalizedError {
         case empty
         case invalidHex
         case unencodable(Character)
         case tooLarge
+        var errorDescription: String? {
+            switch self {
+            case .empty: return "There are no bytes to paste"
+            case .invalidHex: return "Paste requires pairs of hex digits"
+            case .unencodable(let character):
+                return "“\(character)” cannot be pasted in this text encoding"
+            case .tooLarge: return "Paste exceeds the \(HexCopy.maxBytes)-byte limit"
+            }
+        }
     }
 
     /// Refuses the whole input on malformed hex, an unrepresentable text character,

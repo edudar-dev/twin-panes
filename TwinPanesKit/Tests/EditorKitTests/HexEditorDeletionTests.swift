@@ -9,7 +9,9 @@ extension HexEditorEditingTests {
         defer { try? FileManager.default.removeItem(at: url) }
         let item = try makeItem()
         item.hexView.go(to: 5)
+        let revision = item.contentRevision
         item.hexView.deleteForward(nil)
+        #expect(item.contentRevision != revision)
         #expect(try byte(item, 5) == 0 && item.length == 256)
         #expect((item.buffer.add?.length ?? 0) == 0 && item.hexView.selection.cursor == 6)
         item.controller.undo(nil)

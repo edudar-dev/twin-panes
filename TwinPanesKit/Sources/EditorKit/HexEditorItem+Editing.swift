@@ -51,7 +51,8 @@ extension HexEditorItem {
     ) -> Bool {
         let continues =
             lastTyping.map {
-                request.kind != .selectionDeletion && $0.kind == request.kind
+                request.kind != .selectionDeletion && request.kind != .clipboard
+                    && $0.kind == request.kind
                     && $0.column == request.column && now - $0.time < Self.typingPause
                     && selectionBefore.count <= 1 && selectionBefore.lowerBound == $0.cursorAfter
             } ?? false
@@ -117,6 +118,7 @@ extension HexEditorItem {
     /// hex view then moves the cursor, which refreshes the status line and inspector
     /// once. Anything else also ends the typing burst and drops a half-typed byte.
     func sessionChanged(_ change: EditorSession.Change) {
+        if change != .saving { contentRevision &+= 1 }
         guard change == .edited else {  // a save, or the file changing on disk
             updateStatus()
             onChange?()

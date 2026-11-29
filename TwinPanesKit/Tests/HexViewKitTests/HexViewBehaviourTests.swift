@@ -6,7 +6,22 @@ import Testing
 /// A data source whose cache, prefetch results and short reads the test controls.
 @MainActor
 final class FakeHexSource: HexViewDataSource {
-    var data: Data
+    var contentRevision: UInt64 = 0
+    var data: Data { didSet { contentRevision &+= 1 } }
+    var copyShortBy = 0
+    var pendingCopy: (() -> Void)?
+    var copyStarted: (() -> Void)?
+    func readForCopy(
+        _ range: Range<UInt64>, completion: @escaping @MainActor (Result<Data, Error>) -> Void
+    ) {
+        let result = Result { try read(range).dropLast(copyShortBy) }
+        if let copyStarted {
+            pendingCopy = { completion(result) }
+            copyStarted()
+        } else {
+            completion(result)
+        }
+    }
     /// Returned by `modifiedRanges`, clamped to the asked range.
     var modified: [Range<UInt64>] = []
     /// Whether `cachedBytes` answers; prefetch success turns it on.
@@ -61,6 +76,10 @@ final class FakeHexSource: HexViewDataSource {
 
 @MainActor
 final class DelegateSpy: HexViewDelegate {
+    var clipboardFailures: [String] = []
+    func hexView(_ view: HexView, didRefuseClipboard message: String) {
+        clipboardFailures.append(message)
+    }
     var errors = 0
     var tooLargeRanges: [Range<UInt64>] = []
     var loadedCount = 0
@@ -84,9 +103,11 @@ final class DelegateSpy: HexViewDelegate {
         willBeginEditCalls += 1
         return willBeginEdit
     }
+    var beforeApplying: (() -> Void)?
     var requests: [HexEditRequest] = []
     func hexView(_ view: HexView, apply request: HexEditRequest) -> Bool {
         guard !readOnly, let source else { return false }
+        beforeApplying?()
         requests.append(request)
         let bytes: Data
         switch request.replacement {

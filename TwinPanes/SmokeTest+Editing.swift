@@ -151,6 +151,23 @@ extension SmokeTest {
         check(menu(undo, key: "z", in: window), "Undo reaches the Backspace edit")
         check(bytes(0x1F..<0x20) == [0x1F], "Undo restores the Backspace byte")
         hex.discardChanges()
+        hex.hexView.go(to: 0x20)
+        NSPasteboard.general.clearContents()
+        check(
+            NSPasteboard.general.setString("DE AD", forType: .string),
+            "put hex bytes on the clipboard")
+        check(
+            menu(#selector(NSText.paste(_:)), key: "v", in: window), "Paste reaches the hex editor")
+        await waitFor { bytes(0x20..<0x22) == [0xDE, 0xAD] }
+        check(bytes(0x20..<0x22) == [0xDE, 0xAD], "Paste applies parsed bytes")
+        hex.hexView.select(0x20..<0x22)
+        check(menu(#selector(NSText.cut(_:)), key: "x", in: window), "Cut reaches the hex editor")
+        await waitFor { bytes(0x20..<0x22) == [0, 0] }
+        check(
+            bytes(0x20..<0x22) == [0, 0]
+                && NSPasteboard.general.string(forType: .string) == "DE AD",
+            "Cut copies before zeroing the selection")
+        hex.discardChanges()
 
     }
 

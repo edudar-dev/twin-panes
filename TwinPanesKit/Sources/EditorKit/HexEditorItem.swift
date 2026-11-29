@@ -65,6 +65,7 @@ public final class HexEditorItem: WorkspaceItem {
         session.observe(self) { [weak self] change in self?.sessionChanged(change) }
     }
 
+    public internal(set) var contentRevision: UInt64 = 0
     /// The current version, for reading on any thread.
     public var snapshot: EditSnapshot { buffer.snapshot() }
 

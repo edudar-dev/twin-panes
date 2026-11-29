@@ -6,6 +6,8 @@ import AppKit
 @MainActor
 public protocol HexViewDataSource: AnyObject {
     var length: UInt64 { get }
+    /// Editable sources advance this after every content, identity or lifetime change.
+    var contentRevision: UInt64 { get }
     func cachedBytes(_ range: Range<UInt64>) -> Data?
     func prefetch(_ range: Range<UInt64>, completion: @escaping @MainActor (Error?) -> Void)
     /// Blocking read, used for small synchronous reads.
@@ -18,6 +20,7 @@ public protocol HexViewDataSource: AnyObject {
 }
 
 extension HexViewDataSource {
+    public var contentRevision: UInt64 { 0 }
     public func readForCopy(
         _ range: Range<UInt64>, completion: @escaping @MainActor (Result<Data, Error>) -> Void
     ) {
@@ -36,7 +39,7 @@ public struct HexEditRequest: Sendable {
         case zeros
     }
     public enum Kind: Sendable {
-        case typing, backwardDeletion, forwardDeletion, selectionDeletion
+        case typing, backwardDeletion, forwardDeletion, selectionDeletion, clipboard
     }
     public let replacement: Replacement
     public let kind: Kind
@@ -71,6 +74,7 @@ public protocol HexViewDelegate: AnyObject {
     func hexViewWillBeginEdit(_ view: HexView) -> Bool
     /// Whether edit menu commands are enabled. Defaults to read-only.
     func hexViewCanEdit(_ view: HexView) -> Bool
+    func hexView(_ view: HexView, didRefuseClipboard message: String)
     /// Applies the replacement before returning true; the data source must expose its
     /// new length and bytes immediately. False refuses the edit. Defaults to read-only.
     func hexView(_ view: HexView, apply request: HexEditRequest) -> Bool
@@ -87,6 +91,7 @@ extension HexViewDelegate {
     public func hexViewDidLoadBytes(_ view: HexView) {}
     public func hexViewWillBeginEdit(_ view: HexView) -> Bool { true }
     public func hexViewCanEdit(_ view: HexView) -> Bool { false }
+    public func hexView(_ view: HexView, didRefuseClipboard message: String) {}
     public func hexView(_ view: HexView, apply request: HexEditRequest) -> Bool { false }
     public func hexView(_ view: HexView, cannotEncode character: Character) {}
     public func hexViewDidChangeColumn(_ view: HexView) {}
@@ -105,7 +110,12 @@ public final class HexView: NSView {
     public weak var delegate: HexViewDelegate?
 
     public var options = HexViewOptions() {
-        didSet { if options != oldValue { relayout(keepingRow: true) } }
+        didSet {
+            if options != oldValue {
+                clipboardDestinationRevision &+= 1
+                relayout(keepingRow: true)
+            }
+        }
     }
 
     private static let defaultFont = NSFont.monospacedSystemFont(ofSize: 13, weight: .regular)
@@ -119,7 +129,9 @@ public final class HexView: NSView {
     }
 
     public internal(set) var layout = HexLayout(options: HexViewOptions(), length: 0)
-    public internal(set) var selection = HexSelection(length: 0)
+    public internal(set) var selection = HexSelection(length: 0) {
+        didSet { clipboardDestinationRevision &+= 1 }
+    }
     /// Ranges drawn with the find highlight (all matches), sorted and non-overlapping.
     public var highlights: [Range<UInt64>] = [] {
         didSet { needsDisplay = true }
@@ -137,7 +149,12 @@ public final class HexView: NSView {
         }
     }
     /// The column the cursor and copy work in; Tab switches it.
-    public internal(set) var activeColumn: HexLayout.Column = .hex
+    public internal(set) var activeColumn: HexLayout.Column = .hex {
+        didSet { clipboardDestinationRevision &+= 1 }
+    }
+
+    var clipboardDestinationRevision: UInt64 = 0
+    var parsePaste: @Sendable (String, HexCopy.Format) async throws -> Data = ClipboardWork.parse
 
     var position = HexScrollPosition(rowCount: 1, rowHeight: 16, viewHeight: 0)
     var horizontalOffset: Double = 0

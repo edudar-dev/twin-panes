@@ -18,6 +18,10 @@ extension HexEditorViewController {
 
     func hexViewCanEdit(_ view: HexView) -> Bool { item?.canSave == true }
 
+    func hexView(_ view: HexView, didRefuseClipboard message: String) {
+        item?.host?.showStatus(message)
+    }
+
     func hexView(_ view: HexView, cannotEncode character: Character) {
         let encoding = view.options.textEncoding == .ascii ? "ASCII" : "Latin-1"
         item?.host?.showStatus("“\(character)” can't be typed in the \(encoding) text column")
