@@ -436,6 +436,9 @@ volume/grant capability matrix (M0 spike, §5).
   through repeated real-file saves with both strategies. Undo across a length-changing
   save restores the original file; growing and shrinking saves preserve xattrs, Finder
   tags, permissions and creation date.
+- **As built (M8, step 14):** fault injection sweeps every save operation for growing
+  and shrinking files under both strategies, with process-kill and power-loss models.
+  Recovery must leave complete old or new bytes, including the file length.
 - **Insert/delete (M8)** reuses strategy A with a streamed rewrite of the staging
   file instead of a range patch; no separate save path.
 - Files without write permission, locked (`uchg`) or root-owned files open read-only
