@@ -43,6 +43,11 @@ this file, then [docs/PLAN.md](docs/PLAN.md), then the patterns in existing code
    stop for approval.
 3. **Plan before big work.** For multi-part work, write a plan with severity or priority,
    get it reviewed, then implement.
+   - Put controls needed for real-app verification early in the commit sequence:
+     toggles, menu items, buttons and other entry points. Deliver them as soon as the
+     underlying path can safely run, so the maintainer can enable, disable and exercise
+     each increment. Don't leave a milestone effectively inaccessible until its final
+     steps; unit tests and smoke-only entry points don't replace manual verification.
    - A milestone starts with its plan saved as `docs/plans/<milestone>.md` (for example
      `docs/plans/M3a.md`): context, decisions, behaviour, the commit sequence and how
      it's verified.

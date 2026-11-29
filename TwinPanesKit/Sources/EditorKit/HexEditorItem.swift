@@ -75,6 +75,12 @@ public final class HexEditorItem: WorkspaceItem {
     public var preferredFirstResponder: NSView? { controller.hexView }
     public var hexView: HexView { controller.hexView }
 
+    /// Per-tab presentation mode; true permits insertion at the end position.
+    public var isInsertMode: Bool {
+        get { hexView.isInsertMode }
+        set { hexView.isInsertMode = newValue }
+    }
+
     /// Status line text for the current cursor and selection.
     public var statusText: String {
         guard length > 0 else { return "\(title) · empty file" }

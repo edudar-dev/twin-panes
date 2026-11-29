@@ -18,11 +18,12 @@ public struct EditorState: Codable, Equatable, Sendable {
     var grouping: Int
     var offsetBase: String
     var textEncoding: String
+    var isInsertMode: Bool? = nil
 }
 
 extension HexEditorItem {
     /// The `EditorState` format this build writes and reads.
-    public static let stateVersion = 1
+    public static let stateVersion = 2
 
     /// Nil when no bookmark can be made for the file: the tab is then left out.
     public var restorableState: ItemState? {
@@ -48,7 +49,8 @@ extension HexEditorItem {
             fileBookmark: bookmark, selectionStart: selection.lowerBound,
             selectionEnd: selection.upperBound, topRow: hexView.topRow, topOffset: topOffset,
             bytesPerRow: bytesPerRow, grouping: options.grouping,
-            offsetBase: options.offsetBase.rawValue, textEncoding: options.textEncoding.rawValue)
+            offsetBase: options.offsetBase.rawValue, textEncoding: options.textEncoding.rawValue,
+            isInsertMode: isInsertMode)
         // Encoding numbers, strings and data doesn't fail; if it did, the tab would only
         // be left out of the saved window.
         guard let payload = try? JSONEncoder().encode(state) else { return nil }
@@ -70,13 +72,16 @@ extension HexEditorItem {
         // The app restores a tab before showing it. Until the view loads, the hex view
         // has no data source and takes the file as empty, clamping the selection to 0.
         _ = controller.view
+        isInsertMode = state.isInsertMode ?? true
         hexView.options = Self.options(from: state)
         guard length > 0 else {
             controller.pendingScroll = nil
             return
         }
-        let start = min(state.selectionStart, length - 1)
-        let end = min(max(state.selectionEnd, start + 1), length)
+        let lastPosition = isInsertMode ? length : length - 1
+        let start = min(state.selectionStart, lastPosition)
+        let minimumEnd = start < length ? start + 1 : start
+        let end = min(max(state.selectionEnd, minimumEnd), length)
         hexView.select(start..<end)
         let targetRow =
             state.topOffset.map { $0 / UInt64(max(hexView.layout.bytesPerRow, 1)) }

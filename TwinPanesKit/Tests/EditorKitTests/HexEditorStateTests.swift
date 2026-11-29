@@ -35,6 +35,43 @@ import WorkspaceKit
         return tab
     }
 
+    @Test(arguments: [false, true])
+    func restoredTabKeepsItsEditingMode(insertMode: Bool) throws {
+        defer { cleanUp() }
+        item.isInsertMode = insertMode
+        let tab = restoredTab(try savedState())
+        #expect(tab.isInsertMode == insertMode)
+    }
+
+    @Test func legacyStateWithoutModeRestoresInsertMode() throws {
+        defer { cleanUp() }
+        var state = try savedState()
+        state.isInsertMode = nil
+        let legacyVersion = 1
+        let legacy = ItemState(
+            kind: .editor, version: legacyVersion, payload: try JSONEncoder().encode(state))
+        let decoded = try #require(HexEditorItem.editorState(from: legacy))
+        #expect(restoredTab(decoded).isInsertMode)
+    }
+
+    @Test func restoringInsertModeKeepsTheEndPosition() throws {
+        defer { cleanUp() }
+        item.isInsertMode = true
+        item.hexView.go(to: item.length)
+        let tab = restoredTab(try savedState())
+        #expect(tab.hexView.selection.range == item.length..<item.length)
+    }
+
+    @Test func restoringOverwriteModeClampsTheEndPosition() throws {
+        defer { cleanUp() }
+        item.isInsertMode = true
+        item.hexView.go(to: item.length)
+        var state = try savedState()
+        state.isInsertMode = false
+        let tab = restoredTab(state)
+        #expect(tab.hexView.selection.range == (item.length - 1)..<item.length)
+    }
+
     @Test func theStateIsAnEditorsCurrentVersion() throws {
         defer { cleanUp() }
         let state = try #require(item.restorableState)

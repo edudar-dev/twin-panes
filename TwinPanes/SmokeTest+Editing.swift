@@ -180,7 +180,15 @@ extension SmokeTest {
             hex.length == end && hex.hexView.selection.range.isEmpty,
             "Undo restores the end position")
         hex.discardChanges()
-        hex.hexView.isInsertMode = false
+        guard let state = hex.restorableState,
+            let modeState = HexEditorItem.editorState(from: state)
+        else { return check(false, "capture insert mode for restoration") }
+        hex.isInsertMode = false
+        hex.restoreView(modeState)
+        check(
+            hex.isInsertMode && hex.hexView.selection.range == end..<end,
+            "restoration keeps insert mode and its end position")
+        hex.isInsertMode = false
 
     }
 

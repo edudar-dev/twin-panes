@@ -513,6 +513,10 @@ volume/grant capability matrix (M0 spike, §5).
 - **As built (M8, step 10a):** editor byte requests use `session.replace`, including
   insert typing, Cut/Paste and deletion. Undo retains an empty selection at the end
   position. The per-tab default, status control and restoration remain step 10b.
+- **As built (M8, step 10b):** `HexEditorItem.isInsertMode` exposes per-tab mode.
+  Editor state v2 saves it; v1 states without a mode restore in insert mode. Restoration
+  retains the EOF position in insert mode and clamps it in overwrite mode. The new-tab
+  default and clickable status control remain step 10c.
 - Copy as hex/text of a huge selection is capped (e.g. 64 MB of output) with a
   prompt offering "Save selection to file…" instead.
 - **View options (D18)**, in the View menu and the editor toolbar, per editor item,
