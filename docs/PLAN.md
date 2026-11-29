@@ -491,6 +491,12 @@ volume/grant capability matrix (M0 spike, §5).
   typing replaces a selection of two or more bytes. The view refreshes its length
   after the delegate applies an edit. Editor tabs still use overwrite mode until M8
   step 10 connects the tab mode and length-changing requests to the session.
+- **As built (M8, step 9a):** `HexPasteParser` accepts hex pairs with whitespace,
+  commas and `0x` prefixes, or printable ASCII/Latin-1 text with the same character
+  restrictions as typing. It refuses the whole input on malformed hex, an
+  unrepresentable character, empty input, or more than `HexCopy.maxBytes` decoded
+  bytes. It is not connected to Paste yet. Maximum-size parsing takes 585–937 ms in
+  an optimized build; step 9b will run it on a bounded background queue.
 - Copy as hex/text of a huge selection is capped (e.g. 64 MB of output) with a
   prompt offering "Save selection to file…" instead.
 - **View options (D18)**, in the View menu and the editor toolbar, per editor item,
