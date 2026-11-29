@@ -1,5 +1,6 @@
 import AppKit
 import TwinPanesCore
+
 import enum WorkspaceKit.OperationsIndicatorState
 
 /// The file operations' activity popover: newest operations at the top, up to 4 rows
@@ -18,6 +19,7 @@ public final class OperationsPopoverViewController: NSViewController {
 
     private let queue: FileOperationQueue
     private let linger: Duration
+    private let sleep: AutoHide.Sleep
     private let shows: (QueuedOperation) -> Bool
     private let onDiscard: ((QueuedOperation.ID) -> Void)?
 
@@ -46,7 +48,7 @@ public final class OperationsPopoverViewController: NSViewController {
     private var hadActiveOperations = false
     private var openedManually = false
     private var lastIndicatorState: OperationsIndicatorState?
-    private lazy var autoHide = AutoHide(linger: linger) { [weak self] in
+    private lazy var autoHide = AutoHide(linger: linger, sleep: sleep) { [weak self] in
         self?.finishAutoHide()
     }
     private var token: ObservationToken?
@@ -61,6 +63,21 @@ public final class OperationsPopoverViewController: NSViewController {
         self.linger = linger
         self.shows = shows
         self.onDiscard = onDiscard
+        self.sleep = { try await Task.sleep(for: $0) }
+        super.init(nibName: nil, bundle: nil)
+    }
+
+    /// Injects the cancellable linger wait for deterministic integration tests.
+    init(
+        queue: FileOperationQueue, linger: Duration,
+        shows: @escaping (QueuedOperation) -> Bool,
+        sleep: @escaping AutoHide.Sleep
+    ) {
+        self.queue = queue
+        self.linger = linger
+        self.shows = shows
+        self.onDiscard = nil
+        self.sleep = sleep
         super.init(nibName: nil, bundle: nil)
     }
 

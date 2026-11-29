@@ -720,6 +720,9 @@ Window layout — one `NSSplitViewController` with three collapsible regions:
   The smoke test drives F5 to ⇧F8 and undo with real keys and sheets, copies 10,000
   files with both panels watching (busiest gaps 8–29 ms) and deletes a shown 100k
   folder (22–28 ms), under the stall gate.
+  The popover integration test injects its linger wait (D53) to verify scheduling and
+  completion without racing a real timer. The public initializer keeps its real
+  three-second default; see [the macOS 15 CI fix](reviews/CI-macOS15.md).
 - **As built (M7, docs/plans/M7.md, docs/reviews/M7.md):** D56–D60.
   `PreviewPaneViewController` stacks a frame-sized `QuickLookHostView`
   (`shouldCloseWithWindow = false`, explicit `close()`, 60 ms coalesced resize refresh)

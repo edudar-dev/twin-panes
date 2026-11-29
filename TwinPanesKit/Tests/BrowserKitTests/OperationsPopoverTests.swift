@@ -176,8 +176,11 @@ import WorkspaceKit
         defer { cleanUp() }
         var hideCount = 0
         var hideContinuation: CheckedContinuation<Void, Never>?
+        let sleep = AutoHideTests.HeldSleep()
+        let linger: Duration = .seconds(3)
         let lingering = OperationsPopoverViewController(
-            queue: queue, linger: .milliseconds(30), shows: { _ in true })
+            queue: queue, linger: linger, shows: { _ in true },
+            sleep: { try await sleep.sleep($0) })
         lingering.onRequestHide = {
             hideCount += 1
             hideContinuation?.resume()
@@ -190,6 +193,8 @@ import WorkspaceKit
         }
         _ = await op.finished()
         #expect(lingering.isAutoHideScheduled)
+        #expect(hideCount == 0)
+        sleep.release()
 
         await withCheckedContinuation { continuation in
             if hideCount > 0 {
@@ -198,6 +203,7 @@ import WorkspaceKit
                 hideContinuation = continuation
             }
         }
+        #expect(sleep.requested == [linger])
         #expect(hideCount == 1)
         #expect(!lingering.isAutoHideScheduled)
     }
