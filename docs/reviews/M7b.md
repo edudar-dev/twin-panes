@@ -213,3 +213,11 @@ Serialize the parsed document as UTF-8 explicitly. Both UTF-16 byte-order regres
 failed before implementation and check successful formatting and preserved Unicode.
 External-entity loading remains disabled. All required checks passed, including TSan
 and smoke (`SMOKE OK`); completion checks passed (`fix6-*.log`).
+
+## Fix 7: complete newline characters
+
+Trim at the last newline character, including CRLF grapheme clusters and CR. Public
+loader tests failed for CRLF and CR before implementation; LF was already correct.
+Read and decode limits stay unchanged. Full lint, ordinary/CoverageReport tests, both
+builds and smoke passed. TSan passed this regression and failed only the existing
+FolderWatcher test; all process summaries were present (`fix7-*.log`).

@@ -153,8 +153,7 @@ public enum StructuredPreviewLoader {
     }
 
     private static func trimToLineBoundary(_ text: String) -> String {
-        guard let nl = text.lastIndex(of: "\n") else { return text }
-        let line = text[..<nl]
-        return String(line.hasSuffix("\r") ? line.dropLast() : line)
+        guard let newline = text.lastIndex(where: { $0.isNewline }) else { return text }
+        return String(text[..<newline])
     }
 }

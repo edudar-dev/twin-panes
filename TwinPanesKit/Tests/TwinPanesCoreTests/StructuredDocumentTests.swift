@@ -78,6 +78,21 @@ import Testing
         }
     }
 
+    @Test(arguments: ["\n", "\r\n", "\r"])
+    func truncatedPrefixesDiscardThePartialLastLine(_ ending: String) throws {
+        let dir = try makeTempDir()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let file = dir.appendingPathComponent("lines.txt")
+        try "alpha\(ending)beta\(ending)gamma".write(to: file, atomically: true, encoding: .utf8)
+        let prefixBytes = "alpha\(ending)be".utf8.count
+        let prefixOnlyThreshold = 0
+        let document = try StructuredPreviewLoader.load(
+            url: file, format: nil, pretty: false, maxPrettyBytes: prefixOnlyThreshold,
+            maxPrefixBytes: prefixBytes)
+        #expect(document.text == "alpha")
+        #expect(document.isTruncated)
+    }
+
     @Test func decodeTextHandlesBOMsUTF8AndLatin1Fallback() {
         let decode = StructuredPreviewLoader.decodeText
         #expect(decode(Data([0xEF, 0xBB, 0xBF]) + Data("café".utf8)) == "café")
