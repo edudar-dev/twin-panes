@@ -150,8 +150,13 @@ extension SmokeTest {
             guard let side else {
                 check(false, "\(id) is present for full-height layout check"); continue
             }
+            // macOS 26 insets sidebar content inside its full-height split-item wrapper.
+            var pane = side
+            while let parent = pane.superview, !(parent is NSSplitView) { pane = parent }
+            let edgeTolerance: CGFloat = 1
             check(
-                abs(side.convert(side.bounds, to: content).minY - content.bounds.minY) <= 1,
+                abs(pane.convert(pane.bounds, to: content).minY - content.bounds.minY)
+                    <= edgeTolerance,
                 "\(id) reaches the bottom of the window")
         }
     }

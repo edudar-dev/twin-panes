@@ -194,3 +194,14 @@ All required checks ran (`build/review-m7b/fix5-*.log`). Lint, ordinary and Cove
 tests, x86_64 build, app build and smoke (`SMOKE OK`) passed. Completion checks passed.
 TSan passed the UTF-16 regression but failed the previously reported intermittent
 FolderWatcher test. The maintainer authorized continuing and committing each fix.
+
+## CI: sidebar full-height smoke measurement
+
+Run 46191587654 failed only macOS 26's sidebar-bottom smoke assertion. The sidebar
+content is inset inside a full-height system split-item wrapper on that OS, as the
+existing sidebar-width smoke check already documents. Measure the arranged pane's
+bottom edge rather than its inset content. This keeps the full-height assertion and
+uses real layout without changing app behavior. Full lint, ordinary/CoverageReport
+tests, both builds and smoke passed; TSan failed only the existing FolderWatcher test.
+All test-run completion checks passed. macOS 26 rerun requires a future push by the
+maintainer; no push was made.
