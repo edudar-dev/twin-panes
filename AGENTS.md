@@ -179,9 +179,14 @@ concurrency and sandbox safety, and test coverage.
 
 ## Verifying
 
-After every change to code, tests, build settings or the project file — and before
-every commit of one — build and run all of these without waiting to be asked. They
-match what CI runs. A change that touches only documentation needs none of them.
+After every change to code, tests, build settings or the project file, build and run
+all of these without waiting to be asked. They match what CI runs. Before committing,
+ensure the exact change being committed has passed them. Reuse successful results
+when the reviewed change is unchanged: approval to commit does not itself require
+another run. Rerun affected checks only when code, tests, build settings, dependencies
+or relevant environment conditions have changed since verification. Otherwise, stage
+the approved files, check the staged diff and commit. A change that touches only
+documentation needs no builds or tests and does not invalidate earlier results.
 
 ```bash
 swift format lint --strict --recursive TwinPanesKit TwinPanes Tools/CoverageReport
