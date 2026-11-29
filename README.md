@@ -42,12 +42,12 @@ Twin Panes is early and changing quickly. Right now it offers:
 - **Search and data inspection:** Searches hex or text (UTF-8, UTF-16 LE/BE)
   across huge files with progress and cancel, highlights all matches, and
   decodes bytes under the cursor in a live data inspector.
-- **Fast, safe hex editing:** Overwrites bytes in hex or text with unlimited
+- **Fast, safe hex editing:** Inserts, deletes and overwrites hex or text with unlimited
   undo/redo, patches only changed ranges on save, protects against concurrent
   external edits, and recovers unsaved changes after a crash. Backspace and forward
   Delete remove bytes in the default insert mode; overwrite mode zeroes them. Cut and
   Paste support hex and text selections. Edit › Insert Mode, the Insert key or the
-  status control toggles the mode; saves show percentage progress.
+  editor header switcher changes the mode; saves show percentage progress.
 - **Native and sandboxed:** Built in AppKit with light/dark appearance support,
   custom file icons, and macOS App Sandbox protection with remembered folder
   grants.
@@ -56,9 +56,6 @@ Twin Panes is early and changing quickly. Right now it offers:
 
 In progress now:
 
-- **Insert and delete in hex:** Bytes can be inserted, deleted and pasted, not just
-  overwritten, and saving a file whose length changed stays fast and safe. The edit
-  model, save path and mode controls are in place; final save/recovery proof remains.
 - **Structured Quick View:** Quick View shows JSON, XML, property lists, CSV, TSV, YAML,
   TOML, `.properties` and plain text with muted syntax colors for light and dark
   appearances and, where it applies,

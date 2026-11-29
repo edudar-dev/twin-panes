@@ -62,6 +62,11 @@ a 10,000-file copy with cancel, and starts the app again as a sandboxed child pr
 window comes back after a relaunch and that edits come back after a crash
 (`--smoke-child`; on macOS 26 and later, since macOS 15 can't start a sandboxed child).
 
+M8 smoke also exercises insert/delete, Cut/Paste and undo/redo through real commands,
+saves the result against a byte model, checks changed-length Quick View updates,
+appends and truncates a sparse 4 GiB file with bounded save plans, and inserts at the
+start of a 256 MiB file with save progress visible.
+
 It also creates a 100,000-file folder and fails if listing, sorting, filtering,
 scrolling, live-updating, completing a name or permanently deleting a shown
 100,000-file folder ever keeps the main thread busy for longer than its limit

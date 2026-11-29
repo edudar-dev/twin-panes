@@ -44,7 +44,7 @@ viewer/editor that opens, inspects, searches and edits files up to 4 GB. Offsets
 | D28 | **Edit model in TwinPanesCore, undo held by the tab** | `EditBuffer` (original + add buffer + current tree) hands out `Sendable` `EditSnapshot`s that are `ByteReading`; the `UndoStack` sits on the editor item because entries carry its selection. Undo/Redo are ordinary `undo:`/`redo:` actions on the editor's view controller, not `NSUndoManager`. M3b's `EditorSession` wraps these. |
 | D29 | **Closing an edited tab before saving exists** | `WorkspaceItem.canSave` (default true); when false the close sheet offers only Discard Changes and Cancel. Since M3b the hex editor returns false only for read-only files. |
 | D30 | **`EditorSession` owns a file; `SessionRegistry` keeps one per file** (M3b) | The session holds the `EditBuffer`, the `UndoStack` (moved off the tab), `savedTree`, the file's `FileIdentity`, `AccessMode` and scope, and notifies observers; tabs keep presentation. The registry keys sessions by device and inode, holds them weakly, and follows a session to its new inode after a save; opening an open file brings its tab forward. |
-| D31 | **A save writes where the saved and current versions differ** (M3b) | `SavePlan` walks both piece trees side by side and writes every stretch taken from a different source or offset; that covers undone edits (undo after a save restores the original) and skips edits already saved. The whole file is written when the disk no longer matches the saved identity, size and mtime, or the length changed. Planned as the union of modified ranges; the exact comparison is as cheap. |
+| D31 | **A save writes where the saved and current versions differ** (M3b) | `SavePlan` walks both piece trees side by side and writes every stretch taken from a different source or offset; that covers undone edits (undo after a save restores the original) and skips edits already saved. The whole file is written when the disk no longer matches the saved identity, size and mtime. Length changes use the shared-length comparison (D64). Planned as the union of modified ranges; the exact comparison is as cheap. |
 | D32 | **Saving: strategy A behind a `FileSystem` seam, off the main actor, one at a time** (M3b) | `Saver` clones (or copies, after a free-space check) into `itemReplacementDirectory`, patches, `F_FULLFSYNC`s and swaps the file in with a coordinated replace. Every write goes through `FileSystem`, for M3c's fault injection. Saves run on a dispatch queue over a snapshot; edits typed meanwhile stay unsaved (`savedTree` = the version written). A save asked for while one runs is queued once. Hard-linked files get Save As until M3c's strategy B. |
 | D33 | **No rebasing after a save** (M3b) | Pieces keep pointing at the file as opened: after a replace the session reads the old inode through its open descriptor, so undo across saves needs no remapping. M3c moves the original pieces onto a clone made at the first edit. Save As moves the session (URL, scope, identity, access) to the new file and keeps its undo history. |
 | D34 | **Session folder and clone at the first edit; a journal of tree changes** (M3c) | `Sessions/<id>/` holds the manifest, the clone the original pieces read, the add buffer and `journal.bin`. Viewing writes nothing. Journal records are `replace(range, pieces)` for whatever the tree comparison finds changed (edits, undo, redo, revert alike), `saved(n)` and `closed`, framed with a CRC32C. Recovery replays over the clone; the tab comes back dirty without undo history. |
@@ -75,6 +75,13 @@ viewer/editor that opens, inspects, searches and edits files up to 4 GB. Offsets
 | D59 | **Collapsible trailing preview pane** (M7) | Hosted in `MainFrameViewController` as a regular trailing `NSSplitViewItem` (never `inspectorWithViewController:`, avoiding `toggleInspector:` collisions with the hex Data Inspector). Toggled on `⇧⌘P` or the trailing toolbar button; `WindowState` persists `previewShown` and `previewWidth`; default window size is `1120x700`. Collapsed panes suspend loading and clear Quick Look resources. See docs/plans/M7.md, D-d. |
 | D60 | **QuickView (`F3` / `⇧F3`) and opposite-panel `F4`** (M7) | `F3` (`⌘Y` / `⌃⌘V`) opens or retargets a non-restorable `QuickViewItem` in the opposite panel without stealing focus (surfacing it if buried, toggling closed when frontmost); `⇧F3` (`⇧⌃⌘V`) opens a standalone `Keep`-detached QuickView in the active panel. Browser file opens (`F4` / `⌃⌘E`, `Return`, double-click) open `HexEditorItem` in the opposite panel by default (disabled on folders, packages, `".."` and broken symlinks); `F4` from QuickView opens or focuses the editor in QuickView's panel, and opening an already-open file exits zoom and focuses its tab. See docs/plans/M7.md, D-e, D-f. |
 | D61 | **Structured QuickView** (M7b) | `PreviewClassification` replaces the two-way mode with `PreviewMode` `.pretty` / `.text` / `.preview` / `.hex`: JSON, XML, plist, YAML, TOML, CSV/TSV and `.properties` open `Pretty \| Text \| Hex`, plain text `Text \| Hex`, Quick Look types `Preview \| Hex`, unknown files Hex only (control hidden). `PreviewFormatOverrides` (injected `UserDefaults`) and a header format menu reclassify a file transiently or remember an override per extension. Formatters and tokenizers are pure Swift in `TwinPanesCore` (no new dependencies; XML never loads external entities); `StructuredTextViewController` colors them with a muted, appearance-adaptive syntax palette and semantic label colors. Files up to 2 MiB are formatted in full off the main actor, larger ones show only the first 128 KiB with a truncation notice; no `EditorSession` is created. See docs/plans/M7b.md. |
+
+| D62 | **One replacement edit path** (M8) | `EditorSession.replace` records insert, delete and replacement edits with selections, undo coalescing and journaling. Hex typing, deletion and clipboard requests use it. |
+| D63 | **Insert mode by default** (M8) | Each tab persists its mode. Insert mode permits an EOF cursor and draws a bar; overwrite mode keeps a box and fixed length. Edit › Insert Mode, Insert and the mode control toggle it. Legacy tab states default to insert mode. |
+| D64 | **Save only the changed suffix** (M8) | `SavePlan` compares shared lengths, writes new tail bytes and records truncation separately. An append writes its tail; deleting the tail needs only truncation; inserting near the start rewrites the shifted suffix. |
+| D65 | **Rollback restores file length** (M8) | Strategy B journals the old length and affected bytes in TPS2 format before writing or truncating. Recovery still reads TPSJ. Growth requires free space; shrinking journals its removed tail. Hard links retain their inode. |
+| D66 | **Zero pieces and bounded clipboard work** (M8) | Overwrite-mode deletion uses implicit zero pieces, never a selection-sized add buffer. Clipboard parsing/formatting runs on one background queue, with a 16 MiB decoded limit and refusal of stale destinations. Zero-source journal records prevent safe downgrade with open sessions. |
+| D67 | **Save progress without cancellation** (M8) | Sessions throttle saver progress notifications; the status line shows whole percentages. Saves cannot be cancelled; undo remains available afterward. |
 
 ## 3. Constraints that drive the design
 
@@ -141,7 +148,7 @@ opening an editor from the browser) goes through a protocol or factory defined i
 | `UndoStack` | M3a | stack of earlier piece-tree roots plus selection, with coalescing |
 | `FileIdentity`, `AccessMode` | M3b | which file (device, inode) and how it looked (size, mtime, links); writable or read-only with the reason |
 | `EditorSession`, `SessionRegistry` | M3b, M3c | per-file session: undo, saved version, save, Save As, revert, file identity, access, security scope (M3b, D30); backing generations, crash journal (M3c) |
-| `SavePlan` | M3b | the ranges a save writes, or the whole file (D31) |
+| `SavePlan` | M3b, M8 | differing ranges, final length and truncation-only saves (D31, D64) |
 | `Saver`, `FileSystem`, `SaveJournal` | M3b, M3c | save strategy A (clone, patch, replace) and Save As in M3b, B (in place + save journal) in M3c (§4.3, D32, D35); the saver and journal write through the `FileSystem` seam |
 | `SessionFolder`, `SessionJournal`, `JournalFormat` | M3c | the session's folder and manifest, its operation journal and its format and replay (D34) |
 | `FileWatcher` | M3c | the vnode watch behind outside-change handling (D36) |
@@ -416,9 +423,9 @@ volume/grant capability matrix (M0 spike, §5).
     offered only below a size limit; otherwise strategy B.
 - **Strategy B — in place with a durable journal (fallback).** For file-only grants
   where staging isn't possible, non-clone volumes with large files, and when the user
-  wants inode identity kept (hard links, other apps holding the file open). Overwrite
-  edits only; insert/delete on such volumes needs a full rewrite (strategy A with a
-  copy) or is refused.
+  wants inode identity kept (hard links, other apps holding the file open). Length
+  changes use the same durable journal, including the old length and removed tail
+  (M8, D65). Whole-file plans after outside changes still require Save As.
   1. Write the dirty ranges' old bytes plus the target file's identity
      (volume, file ID, size, mtime) to a save journal; `F_FULLFSYNC`.
   2. Write the ranges into the file; `F_FULLFSYNC` the file.
@@ -503,13 +510,12 @@ volume/grant capability matrix (M0 spike, §5).
   `HexViewDelegate.hexView(_:apply:)`. The first hex digit inserts a byte with a zero
   low nibble; the second replaces that byte's low nibble. Text inserts one byte, and
   typing replaces a selection of two or more bytes. The view refreshes its length
-  after the delegate applies an edit. Editor tabs still use overwrite mode until M8
-  step 10 connects the tab mode and length-changing requests to the session.
+  after the delegate applies an edit. Editor tabs default to insert mode (D63).
 - **As built (M8, step 9a):** `HexPasteParser` accepts hex pairs with whitespace,
   commas and `0x` prefixes, or printable ASCII/Latin-1 text with the same character
   restrictions as typing. It refuses the whole input on malformed hex, an
   unrepresentable character, empty input, or more than `HexCopy.maxBytes` decoded
-  bytes. Parsing at the limit takes 585–937 ms; step 9c moves it off the main actor.
+  bytes. Parsing at the limit takes 585–937 ms and runs off the main actor (D66).
 - **As built (M8, step 9b):** Backspace and forward Delete zero ranges in overwrite
   mode; the view also emits deletion requests in insert mode. `HexEditRequest` carries
   bytes or implicit zeros and an undo-burst kind. Repeated delete keys coalesce by
@@ -519,11 +525,10 @@ volume/grant capability matrix (M0 spike, §5).
   Pending edits refuse changed source, selection, column, mode or focus.
 - **As built (M8, step 10a):** editor byte requests use `session.replace`, including
   insert typing, Cut/Paste and deletion. Undo retains an empty selection at the end
-  position. The per-tab default, status control and restoration remain step 10b.
+  position; mode and restoration are per-tab (D63).
 - **As built (M8, step 10b):** `HexEditorItem.isInsertMode` exposes per-tab mode.
   Editor state v2 saves it; v1 states without a mode restore in insert mode. Restoration
-  retains the EOF position in insert mode and clamps it in overwrite mode. The new-tab
-  default and clickable status control remain step 10c.
+  retains the EOF position in insert mode and clamps it in overwrite mode.
 - **As built (M8, step 11):** the status line shows rounded whole-percent save progress,
   including empty-file saves, and falls back to "Saving…" before a fraction arrives.
   Smoke pauses a real save at its background flush to verify the visible status.
@@ -535,6 +540,13 @@ volume/grant capability matrix (M0 spike, §5).
 - **As built (M8, step 10c):** new tabs start in insert mode. A per-item status
   button shows Insert or Overwrite and invokes the same editor action as the menu.
   Status controls follow tab selection and zoom; browser tabs have no mode button.
+- **As built (M8, steps 15–16):** sandboxed smoke types in both columns at the start,
+  middle and EOF, runs delete keys and Cut/Paste/Delete through real commands, undoes
+  and redoes, and saves against a byte model. Quick View follows a dirty session's new
+  length. A sparse 4 GiB append writes one byte and tail deletion only truncates;
+  a 256 MiB real-data insert at the start shows save progress. On the development Mac,
+  the append took 0.13 s and the 256 MiB rewrite 0.28 s. Full 4 GiB real-data rewrites
+  and external non-APFS volume qualification remain optional manual checks.
 - Copy as hex/text of a huge selection is capped (e.g. 64 MB of output) with a
   prompt offering "Save selection to file…" instead.
 - **View options (D18)**, in the View menu and the editor toolbar, per editor item,
@@ -1257,7 +1269,7 @@ starts; this table stays the summary.
 | M5 | Dual panels + tabs | Second panel, active-panel focus, per-panel tab bar, tab restore on relaunch via AppKit restoration (D23), collapsible sidebar (Favorites, Locations), shell-style path completion in the path field (§4.7), a relaunch smoke test that also checks crash recovery (from M3c, §9) | Daily navigation possible without Finder |
 | M6 | NC keys + file operations | Function-key bar, F2–F8 actions with ⌘ equivalents, operations queue (copy/move/trash/new folder/rename) with progress and conflict handling, cross-volume move with per-item failure reporting, iCloud dataless files in operations and at the editor's first edit (from M3c, §9) | Copy/move large trees reliably with cancel and conflicts |
 | M7 | Preview pane + hex integration | Collapsible right pane with Quick Look + O(1) metadata, viewer factory injected by TwinPanes, QuickView item (F3/`⇧F3` with Quick Look \| Hex toggle, `Keep`, read-only `ByteSource`, unsaved-edits banner), F4 editor tab (opposite panel from browser, QuickView's panel from QuickView) | Hex editor reachable entirely from the file manager; moving the cursor through 1,000 files in quick view creates no sessions |
-| M8 | Insert/delete | PieceTable insert/delete exposed, insert-mode toggle in hex, paste/delete ranges, strategy A with a streamed rewrite (inode re-keying, new backing generation, metadata preservation), free-space check, refusal or copy-based path on strategy-B-only volumes | Random edit sequences round-trip byte-exact through save; xattrs/tags survive |
+| M8 | Insert/delete (complete) | Insert mode by default, per-tab toggle, hex/text typing and bounded clipboard edits, implicit zero pieces for overwrite deletion, length-changing saves under both strategies, free-space checks and progress (D62–D67) | Random save round-trips, metadata preservation, grow/shrink crash sweeps, real-app editing and large-file save smoke |
 | M9a | Text mode + find/replace | Mode switcher, encoding detection, lossless invalid-byte mapping, TextKit sync layer, TextKit 2 text mode (after the spike in §4.10 passes; 16 MB threshold profiled separately), unencodable-input handling + Convert to UTF-8, line endings, inline find/replace in hex (any length) and text modes | Switch modes mid-edit with no data loss; replace-all on a 15 MB text file is one undo step; text-mode memory stays within its budget at the threshold |
 | M9b | Large-text viewer | Virtualized read-only text view over snapshots, sparse background line index scanning in code units (UTF-8/Latin-1/UTF-16), `Searcher`-based find | Open and scroll a 4 GB log file (and a UTF-16 file) smoothly; line index stays within tens of MB |
 | M9c | Markdown mode | Source highlighting, preview (renderer per §4.10), split/toggle, find/replace | Edit a few-MB README with live preview, no stalls |
@@ -1340,6 +1352,9 @@ byte histogram.
    (docs/plans/M3c.md).
 
 **Deferred** (decided to revisit later)
+- **From M8:** pastes above 16 MiB and Insert from File need a streamed input path
+  rather than a larger main-thread append; revisit in M10. Overwrite mode remains
+  available, with possible removal reconsidered in M10 after insert-mode use.
 - **Shortcut conflicts:** settle by M10 at the latest; the command registry (§4.11)
   keeps them cheap to change.
   - editor mode switcher vs. Finder's ⌘1–4 view modes in the browser;
