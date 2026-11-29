@@ -566,6 +566,7 @@ struct SmokeTest {
         await readOnlyFile(check, window: window)
         await saving(check, window: window)
         await saveProgress(check, window: window)
+        await lengthChangingEdits(check, window: window)
         await outsideChange(check, window: window)
         await truncation(check)
         check(app.openFile(dir) == nil, "a folder is refused")
@@ -726,6 +727,7 @@ struct SmokeTest {
         print("  info resident memory \(after) MB, \(after - before) MB more than before opening")
         await fullSearch(check, item: item)
         await editingLargeFile(check, item: item)
+        await lengthChangingLargeSave(check, item: item)
 
         if includeBenchmarks {
             Self.printFrames(await scrollThroughFile(item), "")

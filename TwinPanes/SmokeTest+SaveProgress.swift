@@ -10,7 +10,15 @@ extension SmokeTest {
         let fs = FlushPausedFileSystem()
         defer { fs.release(); try? FileManager.default.removeItem(at: url) }
         do {
-            try Data([0x11]).write(to: url)
+            let rewriteLength = 256 * 1024 * 1024
+            try await Task.detached {
+                let chunkSize = 1024 * 1024
+                let chunk = Data(repeating: 0x11, count: chunkSize)
+                try Data().write(to: url)
+                let handle = try FileHandle(forWritingTo: url)
+                defer { try? handle.close() }
+                for _ in 0..<(rewriteLength / chunkSize) { try handle.write(contentsOf: chunk) }
+            }.value
             let session = try EditorSession(url: url, saver: Saver(fileSystem: fs))
             let item = HexEditorItem(session: session)
             guard let controller = window.windowController as? MainWindowController else {
@@ -23,6 +31,7 @@ extension SmokeTest {
             window.makeFirstResponder(item.preferredFirstResponder)
             item.hexView.insertText("AB")
             let outcome = ProgressSaveOutcome()
+            let started = ContinuousClock.now
             let saving = Task {
                 do { try await item.save() } catch { outcome.error = error }
                 outcome.finished = true
@@ -31,6 +40,7 @@ extension SmokeTest {
             let displayed = status(of: controller)
             fs.release()
             await saving.value
+            print("  info inserting at the start of 256 MiB took \(started.duration(to: .now))")
             check(
                 outcome.error == nil,
                 "progress save completes: \(String(describing: outcome.error))")

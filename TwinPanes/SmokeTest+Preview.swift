@@ -568,8 +568,8 @@ extension SmokeTest {
         _ = dispatch(.function(3), in: window)
         let qv = controller.layout.selectedItem(in: .leftPanel) as? QuickViewItem
 
-        try? editor.session.overwrite(
-            Data([0xAA]), at: 0, selectionBefore: 0..<0, selectionAfter: 1..<1)
+        try? editor.session.replace(
+            0..<0, with: Data([0xAA]), selectionBefore: 0..<0, selectionAfter: 1..<1)
         await waitFor {
             qv.flatMap {
                 Self.view(in: $0.viewController.view, id: "quickViewUnsavedBadge")?.isHidden
@@ -583,6 +583,14 @@ extension SmokeTest {
             "dirty session updates Quick View with unsaved-edits badge")
 
         if let qv {
+            await waitFor {
+                (Self.view(in: qv.viewController.view, id: "readOnlyHexView") as? HexView)?
+                    .dataSource?.length == editor.length
+            }
+            check(
+                (Self.view(in: qv.viewController.view, id: "readOnlyHexView") as? HexView)?
+                    .dataSource?.length == editor.length,
+                "Quick View follows the dirty session’s changed length")
             controller.layout.select(qv.id)
             window.makeFirstResponder(qv.preferredFirstResponder)
             let sessionsBefore = app.sessions.sessions.count
