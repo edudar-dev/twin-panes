@@ -525,9 +525,12 @@ struct SmokeTest {
         let editorView = hex.viewController.view
         editorView.window?.layoutIfNeeded()
         let editor = editorView.bounds, hexFrame = hex.hexView.frame
+        let headerDivider = editorView.subviews.compactMap { $0 as? NSBox }
+            .first { !$0.isHidden && $0.boxType == .separator }
         check(
-            hexFrame.size == editor.size,
-            "with find bar and inspector hidden the hex view fills the editor: \(hexFrame) in \(editor)"
+            hexFrame.width == editor.width && hexFrame.minY == editor.minY
+                && hexFrame.maxY == headerDivider.map { $0.alignmentRect(forFrame: $0.frame).minY },
+            "hex view fills the content below its header: \(hexFrame) in \(editor)"
         )
         hex.hexView.display()  // drawing asks for the visible bytes in the background
         for _ in 0..<50 where hex.source.cachedBytes(0..<256) == nil { await settle() }
@@ -626,13 +629,15 @@ struct SmokeTest {
         guard let field = Self.view(in: root, id: "findField") as? NSSearchField,
             let status = Self.view(in: root, id: "findStatus") as? NSTextField
         else { return check(false, "editor has a find bar") }
+        let contentHeight = hex.hexView.frame.height
         check(Self.view(in: root, id: "inspectorTable") != nil, "editor has an inspector")
         window.makeFirstResponder(hex.hexView)
         check(dispatch(KeyChord("f", .command), in: window), "⌘F opens the find bar")
         check(window.firstResponder === field.currentEditor(), "find field has focus")
         root.layoutSubtreeIfNeeded()
         check(
-            hex.hexView.frame.height == root.bounds.height - 32,
+            hex.hexView.frame.height == contentHeight
+                - (field.superview?.superview?.frame.height ?? 0),
             "hex view sits below the find bar: \(hex.hexView.frame)")
         field.stringValue = "ABC"
         func cursor(becomes offset: UInt64) async -> Bool {
@@ -662,7 +667,7 @@ struct SmokeTest {
         root.layoutSubtreeIfNeeded()
         check(
             hex.hexView.frame.width == root.bounds.width - 281
-                && hex.hexView.frame.height == root.bounds.height,
+                && hex.hexView.frame.height == contentHeight,
             "hex view sits beside the inspector: \(hex.hexView.frame)")
         if let table = Self.view(in: root, id: "inspectorTable") as? NSTableView {
             check(table.numberOfRows == 17, "inspector has a row per type: \(table.numberOfRows)")
@@ -685,7 +690,9 @@ struct SmokeTest {
         }
         _ = dispatch(KeyChord("i", [.command, .option]), in: window)
         root.layoutSubtreeIfNeeded()
-        check(hex.hexView.frame.size == root.bounds.size, "⌥⌘I again hides the inspector")
+        check(
+            hex.hexView.frame.size == NSSize(width: root.bounds.width, height: contentHeight),
+            "⌥⌘I again hides the inspector")
     }
 
     /// M1 targets on a sparse 4 GiB file: open < 100 ms, drawing a frame well under

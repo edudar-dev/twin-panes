@@ -36,6 +36,7 @@ final class HexEditorViewController: NSViewController, CommandScopeProviding, He
     let hexView = HexView(frame: NSRect(x: 0, y: 0, width: 600, height: 400))
     let findBar = FindBarView(frame: NSRect(x: 0, y: 0, width: 600, height: 32))
     let inspector = InspectorView(frame: NSRect(x: 0, y: 0, width: 280, height: 400))
+    private let insertModeControl = NSSegmentedControl()
     private let divider = NSBox()
     private let saveSelectionQueue = DispatchQueue(
         label: "TwinPanes.HexEditorViewController.saveSelection", qos: .userInitiated)
@@ -109,19 +110,49 @@ final class HexEditorViewController: NSViewController, CommandScopeProviding, He
         configureFindBar()
         divider.boxType = .separator
 
-        // Plain constraints: the hex view has no intrinsic size, so it takes whatever
-        // the find bar (top) and inspector (right) leave.
         let root = NSView()
+        insertModeControl.segmentCount = 2
+        insertModeControl.setLabel("Insert", forSegment: 0)
+        insertModeControl.setLabel("Overwrite", forSegment: 1)
+        insertModeControl.trackingMode = .selectOne
+        insertModeControl.controlSize = .small
+        insertModeControl.target = self
+        insertModeControl.action = #selector(selectInsertMode(_:))
+        insertModeControl.setAccessibilityIdentifier("editorInsertMode")
+        syncInsertMode()
+        let header = NSStackView(views: [insertModeControl, NSView()])
+        header.orientation = .horizontal
+        header.alignment = .centerY
+        let controlSpacing: CGFloat = 8
+        let verticalInset: CGFloat = 6
+        let horizontalInset: CGFloat = 10
+        header.spacing = controlSpacing
+        header.edgeInsets = NSEdgeInsets(
+            top: verticalInset, left: horizontalInset,
+            bottom: verticalInset, right: horizontalInset)
+        header.translatesAutoresizingMaskIntoConstraints = false
+        let headerDivider = NSBox()
+        headerDivider.boxType = .separator
+        headerDivider.translatesAutoresizingMaskIntoConstraints = false
+        root.addSubview(header)
+        root.addSubview(headerDivider)
         for child in [findBar, hexView, divider, inspector] as [NSView] {
             child.translatesAutoresizingMaskIntoConstraints = false
             root.addSubview(child)
         }
-        hexBelowTop = hexView.topAnchor.constraint(equalTo: root.topAnchor)
+        hexBelowTop = hexView.topAnchor.constraint(equalTo: headerDivider.bottomAnchor)
         hexBelowFindBar = hexView.topAnchor.constraint(equalTo: findBar.bottomAnchor)
         hexToEdge = hexView.trailingAnchor.constraint(equalTo: root.trailingAnchor)
         hexToInspector = hexView.trailingAnchor.constraint(equalTo: divider.leadingAnchor)
         NSLayoutConstraint.activate([
-            findBar.topAnchor.constraint(equalTo: root.topAnchor),
+            header.topAnchor.constraint(equalTo: root.topAnchor),
+            header.leadingAnchor.constraint(equalTo: root.leadingAnchor),
+            header.trailingAnchor.constraint(equalTo: root.trailingAnchor),
+            headerDivider.topAnchor.constraint(equalTo: header.bottomAnchor),
+            headerDivider.leadingAnchor.constraint(equalTo: root.leadingAnchor),
+            headerDivider.trailingAnchor.constraint(equalTo: root.trailingAnchor),
+            headerDivider.heightAnchor.constraint(equalToConstant: 1),
+            findBar.topAnchor.constraint(equalTo: headerDivider.bottomAnchor),
             findBar.leadingAnchor.constraint(equalTo: root.leadingAnchor),
             findBar.trailingAnchor.constraint(equalTo: root.trailingAnchor),
             hexView.leadingAnchor.constraint(equalTo: root.leadingAnchor),
@@ -137,6 +168,10 @@ final class HexEditorViewController: NSViewController, CommandScopeProviding, He
         ])
         view = root
         applyVisibility()
+    }
+
+    func syncInsertMode() {
+        insertModeControl.selectedSegment = hexView.isInsertMode ? 0 : 1
     }
 
     /// Puts the hex view below the find bar and left of the inspector when they show.

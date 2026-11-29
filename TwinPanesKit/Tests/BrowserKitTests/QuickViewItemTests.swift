@@ -228,6 +228,25 @@ import WorkspaceKit
         #expect(item.currentURL == fileB.url)
     }
 
+    @Test func headerControlsUseConsistentSizeAndShape() throws {
+        defer { cleanUp() }
+        let (item, _, _) = makeItem(factory: FakeHexViewerFactory())
+        defer { item.willClose() }
+        let root = item.viewController.view
+        let modeControl: NSSegmentedControl = try #require(
+            view(withID: "quickViewModeControl", in: root))
+        #expect(modeControl.controlSize == .small)
+        for identifier in ["quickViewFormatButton", "quickViewEditButton", "quickViewPinButton"] {
+            let button: NSButton = try #require(view(withID: identifier, in: root))
+            #expect(button.controlSize == .small)
+            #if compiler(>=6.2)
+                if #available(macOS 26.0, *) {
+                    #expect(button.borderShape == .automatic)
+                }
+            #endif
+        }
+    }
+
     @Test func modeSwitchingOverridesCurrentFileAndResetsOnNextFile() throws {
         defer { cleanUp() }
         let factory = FakeHexViewerFactory()
@@ -241,6 +260,17 @@ import WorkspaceKit
 
         item.show(txt1, scope: nil)
         #expect(modeControl.isEnabled && modeControl.selectedSegment == 0)
+        #expect(modeControl.segmentStyle == .automatic)
+        #if compiler(>=6.4)
+            if #available(macOS 27.0, *) {
+                #expect(modeControl.role == .automatic)
+            }
+        #endif
+        #if compiler(>=6.2)
+            if #available(macOS 26.0, *) {
+                #expect(modeControl.borderShape == .automatic)
+            }
+        #endif
 
         modeControl.selectedSegment = 1
         modeControl.sendAction(modeControl.action, to: modeControl.target)

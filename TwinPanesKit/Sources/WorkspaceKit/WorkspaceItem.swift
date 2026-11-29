@@ -82,9 +82,6 @@ public protocol WorkspaceItem: AnyObject {
     /// root view of `viewController`.
     var preferredFirstResponder: NSView? { get }
 
-    /// Optional status-line control, dispatched to this item’s view controller.
-    var statusAction: (title: String, action: Selector)? { get }
-
     /// Set by the main frame while the item is hosted.
     var host: WorkspaceHost? { get set }
 
@@ -125,7 +122,6 @@ extension WorkspaceItem {
     public func finishSaving() async {}
     public var icon: NSImage? { nil }
     public var preferredFirstResponder: NSView? { nil }
-    public var statusAction: (title: String, action: Selector)? { nil }
     public func save() async throws {}
     public func discardChanges() {}
     public func willClose() {}

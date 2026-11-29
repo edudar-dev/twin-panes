@@ -537,9 +537,12 @@ volume/grant capability matrix (M0 spike, §5).
   section before Cut/Copy. Insert is named in the tooltip because AppKit cannot draw
   its key-equivalent glyph. Cut and Delete
   are catalog commands, with Edit › Delete using the mode-specific range operation.
-- **As built (M8, step 10c):** new tabs start in insert mode. A per-item status
-  button shows Insert or Overwrite and invokes the same editor action as the menu.
-  Status controls follow tab selection and zoom; browser tabs have no mode button.
+- **As built (M8, step 10c):** new tabs start in insert mode. An editor header
+  segmented control selects Insert or Overwrite; the menu and Insert key stay in sync.
+  The header follows Quick View’s horizontal controls and separator pattern; the
+  control stays with its editor through tab selection and zoom. Both headers use
+  small native controls; AppKit chooses their shape and interaction effects for the
+  running macOS version.
 - **As built (M8, steps 15–16):** sandboxed smoke types in both columns at the start,
   middle and EOF, runs delete keys and Cut/Paste/Delete through real commands, undoes
   and redoes, and saves against a byte model. Quick View follows a dirty session's new

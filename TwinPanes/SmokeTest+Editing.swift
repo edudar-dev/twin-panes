@@ -72,13 +72,43 @@ extension SmokeTest {
 
         check(hex.isInsertMode, "new editor starts in insert mode")
         if let frame = app.controller(containing: hex.id),
-            let button = Self.view(in: frame.frameController.view, id: "statusAction") as? NSButton
+            let control = Self.view(in: frame.frameController.view, id: "editorInsertMode")
+                as? NSSegmentedControl
         {
-            check(button.title == "Insert", "status control shows Insert")
-            button.performClick(nil)
-            check(!hex.isInsertMode && button.title == "Overwrite", "status control toggles mode")
+            check(control.selectedSegment == 0, "header control selects Insert")
+            let controlBounds = control.convert(control.bounds, to: hex.viewController.view)
+            let hexBounds = hex.hexView.convert(hex.hexView.bounds, to: hex.viewController.view)
+            check(controlBounds.minY >= hexBounds.maxY, "mode control is above the editor")
+            check(control.controlSize == .small, "editor mode control uses compact native sizing")
+            check(
+                control.bounds.height >= control.intrinsicContentSize.height,
+                "editor mode control retains its native vertical padding")
+            let overwriteCentreFraction: CGFloat = 0.75
+            let overwriteCentre = control.convert(
+                NSPoint(
+                    x: control.bounds.width * overwriteCentreFraction,
+                    y: control.bounds.midY), to: nil)
+            func mouseEvent(_ type: NSEvent.EventType) -> NSEvent? {
+                NSEvent.mouseEvent(
+                    with: type, location: overwriteCentre, modifierFlags: [],
+                    timestamp: ProcessInfo.processInfo.systemUptime,
+                    windowNumber: window.windowNumber, context: nil, eventNumber: 0,
+                    clickCount: 1, pressure: type == .leftMouseDown ? 1 : 0)
+            }
+            if let down = mouseEvent(.leftMouseDown), let up = mouseEvent(.leftMouseUp) {
+                NSApp.postEvent(up, atStart: true)
+                window.sendEvent(down)
+                await settle()
+            } else {
+                check(false, "create mode-control mouse events")
+            }
+            check(
+                !hex.isInsertMode && control.selectedSegment == 1,
+                "header control selects Overwrite")
+            control.sendAction(control.action, to: control.target)
+            check(!hex.isInsertMode, "selecting Overwrite again keeps the mode")
         } else {
-            check(false, "editor has a status mode control")
+            check(false, "editor has a header mode control")
         }
         check(
             menu(

@@ -153,6 +153,8 @@ breaks, or say why you didn't.
   Pass immutable `Sendable` snapshots or values across actor boundaries. Shared caches
   read during `draw(_:)` use synchronous lock-protected APIs (such as `Mutex`), not
   actors, because drawing cannot `await`.
+- **UI patterns:** Follow existing UI patterns in the app first. Introduce a new pattern
+  only when no existing pattern fits.
 - **UI conventions:** AppKit-native single main frame (D7). Route user actions through
   the command registry and responder chain (D21). Support Light and Dark Mode with
   semantic `NSColor`s and redraw when appearance changes. Never block the main actor in

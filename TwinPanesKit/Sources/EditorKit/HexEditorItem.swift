@@ -81,10 +81,6 @@ public final class HexEditorItem: WorkspaceItem {
         set { hexView.isInsertMode = newValue }
     }
 
-    public var statusAction: (title: String, action: Selector)? {
-        (isInsertMode ? "Insert" : "Overwrite", #selector(HexEditorActions.toggleInsertMode(_:)))
-    }
-
     /// Status line text for the current cursor and selection.
     public var statusText: String {
         guard length > 0 else {
@@ -132,7 +128,10 @@ public final class HexEditorItem: WorkspaceItem {
         return offset
     }
 
-    func updateStatus() { host?.showStatus(statusText) }
+    func updateStatus() {
+        controller.syncInsertMode()
+        host?.showStatus(statusText)
+    }
 
     /// Stops a running search, which would otherwise keep scanning (and keep the file
     /// open) after the tab is gone, and closes the session.

@@ -4,6 +4,10 @@ import HexViewKit
 /// View options from the View menu, and menu validation (checkmarks on the current
 /// choice). The menu item's `representedObject` carries the chosen value.
 extension HexEditorViewController: NSMenuItemValidation {
+    @objc func selectInsertMode(_ sender: NSSegmentedControl) {
+        item?.isInsertMode = sender.selectedSegment == 0
+    }
+
     @objc func toggleInsertMode(_ sender: Any?) { item?.isInsertMode.toggle() }
 
     @objc func setBytesPerRow(_ sender: Any?) {

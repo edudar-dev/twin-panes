@@ -41,10 +41,30 @@ import WorkspaceKit
     }
 
     @Test(arguments: [false, true])
-    func statusControlNamesTheCurrentMode(insertMode: Bool) {
+    func headerControlSelectsTheCurrentMode(insertMode: Bool) throws {
         defer { cleanUp() }
         item.isInsertMode = insertMode
-        #expect(item.statusAction?.title == (insertMode ? "Insert" : "Overwrite"))
+        let control = try #require(
+            item.controller.view.subviews
+                .compactMap { $0 as? NSStackView }
+                .flatMap(\.arrangedSubviews)
+                .compactMap { $0 as? NSSegmentedControl }
+                .first { $0.accessibilityIdentifier() == "editorInsertMode" })
+        #expect(control.label(forSegment: 0) == "Insert")
+        #expect(control.label(forSegment: 1) == "Overwrite")
+        #expect(control.selectedSegment == (insertMode ? 0 : 1))
+        #expect(control.controlSize == .small)
+        #expect(control.segmentStyle == .automatic)
+        #if compiler(>=6.4)
+            if #available(macOS 27.0, *) {
+                #expect(control.role == .automatic)
+            }
+        #endif
+        #if compiler(>=6.2)
+            if #available(macOS 26.0, *) {
+                #expect(control.borderShape == .automatic)
+            }
+        #endif
     }
 
     @Test func insertModeCommandTogglesTheTabMode() {

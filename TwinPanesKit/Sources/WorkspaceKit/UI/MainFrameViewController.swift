@@ -267,13 +267,11 @@ public final class MainFrameViewController: NSViewController, WorkspaceHost,
         for (slot, controller) in slotControllers {
             let status = layout.selection[slot].flatMap { itemHosts[$0] }
             controller.status.update(
-                message: status?.message ?? "", trailing: status?.trailing ?? "",
-                item: layout.selection[slot].flatMap { layout.item($0) })
+                message: status?.message ?? "", trailing: status?.trailing ?? "")
         }
         let status = layout.zoomedItemID.flatMap { itemHosts[$0] }
         zoomStatus.update(
-            message: status?.message ?? "", trailing: status?.trailing ?? "",
-            item: layout.zoomedItem)
+            message: status?.message ?? "", trailing: status?.trailing ?? "")
         zoomStatus.isHidden = layout.zoomedItemID == nil
     }
 
