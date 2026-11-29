@@ -1,7 +1,7 @@
 # M7b implementation and test review
 
-_Status: issues 1–4 committed (`cbdf053`, `79f1904`, `2d2de50`, `649e8b4`);
-issue 5 complete. Issues 6–12 remain open._
+_Status: fixes 1–7 committed; fix 9 complete. Fix 8 awaits a display-contract decision;
+fixes 10–12 remain open. CI corrections are committed; no push has been made._
 
 Review of structured QuickView (D61), its M7 integration, and tests against
 [the milestone plan](../plans/M7b.md) and [PLAN.md](../PLAN.md).
@@ -253,3 +253,12 @@ Clear both at load start; the smoke check now waits for nonempty text and the ac
 truncation notice, rather than accepting any notice as readiness. The deterministic
 regression failed both assertions before implementation. All required checks passed,
 including full TSan and smoke (`ci-loading-*.log`); completion checks passed.
+
+## Fix 9: error and appearance coverage
+
+The cancellation, ordering and scope tests landed with fix 4. Add independent tests for
+read failures (underlying error visible, text empty) and actual appearance-dependent
+syntax colors with unchanged text and no additional loader calls. No production change
+is needed. Issue 8's failing performance patch is preserved separately while the
+maintainer decides whether to change its full-display contract. All required checks
+passed, including full TSan and smoke; completion checks passed (`fix9-*.log`).

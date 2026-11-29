@@ -97,6 +97,63 @@ import TwinPanesCore
         await drain(queue)
     }
 
+    @Test func readErrorsClearTextAndPresentTheUnderlyingFailure() async {
+        let queue = DispatchQueue(label: "StructuredTextTests.error")
+        let failure = POSIXError(.EACCES)
+        let viewer = StructuredTextViewController(loadQueue: queue) { _, _, _ in throw failure }
+        _ = viewer.view
+        await withCheckedContinuation { finished in
+            viewer.onLoadFinished = { finished.resume() }
+            viewer.show(
+                URL(fileURLWithPath: "/denied.json"), format: .json, pretty: true, scope: nil)
+        }
+        viewer.onLoadFinished = nil
+        #expect(viewer.displayedText.isEmpty)
+        #expect(viewer.displayedNotice?.contains(failure.localizedDescription) == true)
+    }
+
+    @Test func appearanceChangesAdaptSyntaxColorsWithoutReadingAgain() async throws {
+        let queue = DispatchQueue(label: "StructuredTextTests.appearance")
+        let loads = Loads()
+        let text = "key"
+        let viewer = StructuredTextViewController(loadQueue: queue) { url, _, _ in
+            loads.urls.withLock { $0.append(url) }
+            return StructuredDocument(
+                text: text,
+                tokens: [
+                    SyntaxToken(range: NSRange(location: 0, length: text.utf16.count), kind: .key)
+                ])
+        }
+        let light = try #require(NSAppearance(named: .aqua))
+        let dark = try #require(NSAppearance(named: .darkAqua))
+        viewer.view.appearance = light
+        let url = URL(fileURLWithPath: "/appearance.json")
+        await withCheckedContinuation { finished in
+            viewer.onLoadFinished = { finished.resume() }
+            viewer.show(url, format: .json, pretty: true, scope: nil)
+        }
+        viewer.onLoadFinished = nil
+        let lightColor = try resolvedForegroundColor(in: viewer, appearance: light)
+        viewer.view.appearance = dark
+        viewer.view.layoutSubtreeIfNeeded()
+        let darkColor = try resolvedForegroundColor(in: viewer, appearance: dark)
+        await drain(queue)
+        #expect(lightColor != darkColor)
+        #expect(viewer.displayedText == text)
+        #expect(loads.urls.withLock { $0 } == [url])
+    }
+
+    private func resolvedForegroundColor(
+        in viewer: StructuredTextViewController, appearance: NSAppearance
+    ) throws -> NSColor {
+        let color = try #require(
+            viewer.textView.textStorage?.attribute(.foregroundColor, at: 0, effectiveRange: nil)
+                as? NSColor)
+        var resolved: NSColor?
+        appearance.performAsCurrentDrawingAppearance { resolved = color.usingColorSpace(.sRGB) }
+        return try #require(resolved)
+    }
+
     @Test func deallocatedViewersSkipTheirQueuedLoads() async {
         let queue = DispatchQueue(label: "StructuredTextTests.deallocated")
         let gate = DispatchSemaphore(value: 0)
