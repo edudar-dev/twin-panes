@@ -77,6 +77,9 @@ final class StructuredTextViewController: NSViewController {
             return
         }
         currentScope = scope
+        currentDocument = nil
+        render(nil)
+        setNotice(nil)
         applyWrapping(!pretty)
         let loadDocument = loadDocument
         loadingQueue.async { [weak self] in

@@ -244,3 +244,12 @@ TSan and smoke (`ci-navigation-*.log`). The local deletion check used 39.8 ms CP
 (previous local run: 33.7 ms); both are below the gate, so local runs do not establish
 a speedup. The change removes the identified synchronous destruction path; a macOS 26
 CI run is still needed to confirm that platform's reported stall is gone.
+
+## CI: stale structured content and readiness
+
+The older macOS 15 run checked a truncation notice with zero displayed bytes. A blocked
+loader test reproduced stale text and notice remaining visible after retargeting.
+Clear both at load start; the smoke check now waits for nonempty text and the actual
+truncation notice, rather than accepting any notice as readiness. The deterministic
+regression failed both assertions before implementation. All required checks passed,
+including full TSan and smoke (`ci-loading-*.log`); completion checks passed.

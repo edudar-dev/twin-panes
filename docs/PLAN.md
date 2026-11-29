@@ -778,6 +778,7 @@ decoding, preserving complete surrogate pairs in either byte order. XML parses o
 bytes using their declared encoding and serializes formatted output as UTF-8. Prefix
 line trimming recognizes LF, CRLF and CR as whole newline characters. Navigation drops
 pending event/read collections on a background queue, as it already does for listings.
+Retargeting structured previews clears previous text and notices before starting a load.
 
 ### 4.8 Single main frame: workspace model (D7)
 

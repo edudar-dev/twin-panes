@@ -76,6 +76,27 @@ import TwinPanesCore
         #expect(releasedScope == nil)
     }
 
+    @Test func retargetingClearsPreviousTextAndNoticeBeforeTheNextLoadFinishes() async {
+        let queue = DispatchQueue(label: "StructuredTextTests.loading")
+        let viewer = StructuredTextViewController(loadQueue: queue) { url, _, _ in
+            StructuredDocument(text: url.lastPathComponent, notice: "previous notice")
+        }
+        _ = viewer.view
+        await withCheckedContinuation { finished in
+            viewer.onLoadFinished = { finished.resume() }
+            viewer.show(
+                URL(fileURLWithPath: "/first.json"), format: .json, pretty: true, scope: nil)
+        }
+        viewer.onLoadFinished = nil
+        let gate = DispatchSemaphore(value: 0)
+        await block(queue, until: gate)
+        viewer.show(URL(fileURLWithPath: "/next.json"), format: .json, pretty: true, scope: nil)
+        #expect(viewer.displayedText.isEmpty)
+        #expect(viewer.displayedNotice == nil)
+        gate.signal()
+        await drain(queue)
+    }
+
     @Test func deallocatedViewersSkipTheirQueuedLoads() async {
         let queue = DispatchQueue(label: "StructuredTextTests.deallocated")
         let gate = DispatchSemaphore(value: 0)

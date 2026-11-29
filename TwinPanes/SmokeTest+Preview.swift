@@ -414,7 +414,9 @@ extension SmokeTest {
             qv.activeMode == .hex && isModeControlHidden(qv) == true,
             "unknown .bin opens Hex with the mode control hidden")
 
-        let bigReady = await open("big.json") { _ in notice(of: qv) != nil }
+        let bigReady = await open("big.json") {
+            !$0.string.isEmpty && notice(of: qv)?.contains("Showing first") == true
+        }
         let shownBytes = textView(of: qv)?.string.utf8.count ?? .max
         check(
             bigReady && notice(of: qv)?.contains("Showing first") == true
