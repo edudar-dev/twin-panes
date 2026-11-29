@@ -34,9 +34,12 @@ this file, then [docs/PLAN.md](docs/PLAN.md), then the patterns in existing code
 ## How to write code
 
 1. **Interface first, then tests, then implementation.** Define the types, protocols and
-   signatures (doc comments, stub bodies that call `fatalError("Implementation
-   incoming")`). Write tests against them and watch them fail. Then implement until they
-   pass. This is the order of work, not of commits: never commit a stub.
+   signatures with doc comments and minimal compiling stub bodies. Write fully functional
+   tests that assert the intended behaviour, and watch those assertions fail because the
+   implementation is missing. Never use `fatalError("Implementation incoming")`, an
+   unconditional failure, or a placeholder assertion to manufacture a failing test.
+   Then implement until the tests pass. This is the order of work, not of commits:
+   never commit a stub.
 2. **Bugs: one commit each.** Each bug gets its own failing test → fix → verify, and its
    own commit. Order fixes so each commit is safe on its own (a fix that surfaces new
    errors lands after the fix that handles them). See "Commits and pushing" for when to
