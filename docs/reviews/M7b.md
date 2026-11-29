@@ -286,3 +286,29 @@ assumptions. Keep the temporary-file secret sentinel case: the entity target is 
 in the test process, so expansion would expose the sentinel and fail the assertion.
 No production change. All required checks passed, including full TSan and smoke;
 completion checks passed (`fix12-*.log`).
+
+## Disposition of issue 8 and final verification
+
+The new real-file rendering gate exposed a P1 stall: 4,522 ms main-thread CPU for
+near-limit JSON and 451 ms for token-rich JSON. TextKit 2 and noncontiguous-layout/
+wrapping experiments did not meet the calibrated gate. None of those experiments or
+the failing gate is committed to the shipping code. The reproduction patch remains
+in the gitignored verification folder.
+
+The maintainer explicitly chose full display and a larger viewer plan rather than a
+smaller display limit. [M7b-rendering.md](../plans/M7b-rendering.md) records the evidence,
+behavior, design, commit sequence and verification. Issue 8 is planned, not fixed; the
+native near-limit layout stall remains until that redesign is implemented.
+
+Fixes 1–7 and 9–12 are committed. CI corrections cover the macOS 26 sidebar wrapper,
+independent FSEvents scenarios, background navigation cleanup, and structured-preview
+readiness. Final code verification (`fix12-*.log`) passed full lint, parallel package
+tests, CoverageReport tests, TSan, x86_64 build, app build and sandboxed smoke
+(`SMOKE OK`). All process completion checks passed. No Config/project changes were
+made, so a new entitlements check was not required. The final plan changes are docs-only.
+
+Local verification uses macOS 27. The macOS 15/26 CI jobs have not been rerun against
+these unpushed commits. The sidebar fix follows the existing system-wrapper measurement;
+the navigation cleanup removes synchronous destruction but local timing did not show a
+speedup. A future CI run is needed to confirm those platform-specific outcomes.
+No push was made.

@@ -1446,6 +1446,11 @@ byte histogram.
     and manual Download triggers are unit-tested through `CloudDownloads`, while a real
     evicted iCloud file is checked by hand (CI has no iCloud).
 - **From M7b (2026-11-28):**
+  - *Full-content structured viewer rendering* (P1): near-limit and token-rich files
+    expose native text-layout stalls, measured at 4.5 s and 451 ms of main-thread CPU.
+    Full display is retained by maintainer decision. The proposed virtualized viewer
+    is planned in [M7b-rendering.md](plans/M7b-rendering.md); it is not implemented.
+    The existing smoke sweep does not establish near-limit rendering performance.
   - *Source code syntax highlighting in Quick View* (Swift, Python, Rust, JS, ...):
     revisit with M9a (`TextEditKit`).
   - *Collapsible tree / outline view* for JSON and XML in Quick View.
