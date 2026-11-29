@@ -82,13 +82,14 @@ final class DelegateSpy: HexViewDelegate {
         willBeginEditCalls += 1
         return willBeginEdit
     }
-    func hexView(
-        _ view: HexView, overwrite bytes: Data, at offset: UInt64, column: HexLayout.Column,
-        cursorAfter: UInt64
-    ) -> Bool {
+    var requests: [HexEditRequest] = []
+    func hexView(_ view: HexView, apply request: HexEditRequest) -> Bool {
         guard !readOnly, let source else { return false }
-        writes.append((offset, bytes, column, cursorAfter))
-        source.data.replaceSubrange(Int(offset)..<(Int(offset) + bytes.count), with: bytes)
+        requests.append(request)
+        writes.append(
+            (request.range.lowerBound, request.bytes, request.column, request.cursorAfter))
+        source.data.replaceSubrange(
+            Int(request.range.lowerBound)..<Int(request.range.upperBound), with: request.bytes)
         return true
     }
     func hexView(_ view: HexView, cannotEncode character: Character) {

@@ -1,6 +1,6 @@
 import AppKit
 
-/// Overwrite typing (PLAN.md §4.4, docs/plans/M3a.md). The view works out which byte a
+/// Typing (PLAN.md §4.4, docs/plans/M8.md, D-h). The view works out which byte a
 /// key means and asks its delegate to write it; the delegate owns the edit model.
 extension HexView {
     /// Typed characters arrive here through `interpretKeyEvents`.
@@ -20,9 +20,17 @@ extension HexView {
     /// means nothing in the active column or the delegate refused the write.
     @discardableResult
     func type(_ character: Character) -> Bool {
-        guard let dataSource, layout.length > 0 else { return false }
+        guard let dataSource, isInsertMode || layout.length > 0 else { return false }
         let offset = selection.range.lowerBound
-        let next = min(offset + 1, layout.length - 1)
+        let finishesNibble = pendingNibble == offset && selection.range.count == 1
+        let range: Range<UInt64>
+        if isInsertMode && !finishesNibble {
+            range = selection.range.count > 1 ? selection.range : offset..<offset
+        } else {
+            range = offset..<(offset + 1)
+        }
+        let newLength = layout.length - UInt64(range.count) + 1
+        let next = min(offset + 1, isInsertMode ? newLength : newLength - 1)
         let byte: UInt8
         let cursorAfter: UInt64
         var nibble: UInt64?
@@ -32,7 +40,9 @@ extension HexView {
                 return false
             }
             let current: UInt8
-            if let cached = dataSource.cachedBytes(offset..<(offset + 1))?.first {
+            if isInsertMode && !finishesNibble {
+                current = 0
+            } else if let cached = dataSource.cachedBytes(offset..<(offset + 1))?.first {
                 current = cached
             } else {
                 guard delegate?.hexViewWillBeginEdit(self) != false else { return false }
@@ -46,7 +56,7 @@ extension HexView {
                     return false
                 }
             }
-            if pendingNibble == offset, selection.range.count == 1 {
+            if finishesNibble {
                 byte = current & 0xF0 | digit
                 cursorAfter = next
             } else {
@@ -65,9 +75,13 @@ extension HexView {
         let column = activeColumn
         guard
             delegate?.hexView(
-                self, overwrite: Data([byte]), at: offset, column: column, cursorAfter: cursorAfter)
+                self,
+                apply: HexEditRequest(
+                    range: range, bytes: Data([byte]),
+                    column: column, cursorAfter: cursorAfter))
                 == true
         else { return false }
+        if layout.length != dataSource.length { contentLengthDidChange() }
         selection.move(to: cursorAfter)
         selectionChanged(reveal: true, pendingNibble: nibble)
         return true

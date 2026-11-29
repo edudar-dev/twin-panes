@@ -483,6 +483,14 @@ volume/grant capability matrix (M0 spike, §5).
   under the find highlights and the selection. A search running during an edit keeps
   its snapshot and reports the pre-edit count/offset without overwriting the cursor or
   caching stale `Find All` results; every edit clears Find All highlights.
+- **As built (M8, steps 7–8):** insert-mode `HexView` permits the cursor after the
+  last byte, including in empty files, and draws it as a bar. Typing sends a
+  `HexEditRequest` (replacement range, bytes, column and following cursor) through
+  `HexViewDelegate.hexView(_:apply:)`. The first hex digit inserts a byte with a zero
+  low nibble; the second replaces that byte's low nibble. Text inserts one byte, and
+  typing replaces a selection of two or more bytes. The view refreshes its length
+  after the delegate applies an edit. Editor tabs still use overwrite mode until M8
+  step 10 connects the tab mode and length-changing requests to the session.
 - Copy as hex/text of a huge selection is capped (e.g. 64 MB of output) with a
   prompt offering "Save selection to file…" instead.
 - **View options (D18)**, in the View menu and the editor toolbar, per editor item,

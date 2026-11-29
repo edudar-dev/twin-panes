@@ -5,18 +5,15 @@ import TwinPanesCore
 /// Typing and undo in the editor tab (docs/plans/M3a.md). The hex view works out the
 /// bytes; the item writes them into its session, which keeps the history.
 extension HexEditorViewController {
-    func hexView(
-        _ view: HexView, overwrite bytes: Data, at offset: UInt64, column: HexLayout.Column,
-        cursorAfter: UInt64
-    ) -> Bool {
-        guard let item else { return false }
+    func hexView(_ view: HexView, apply request: HexEditRequest) -> Bool {
+        guard let item, request.range.count == request.bytes.count else { return false }
         // Set before writing: the session tells the item about the edit at once, and the
         // item leaves the status line and inspector to `hexViewSelectionDidChange`, which
         // `HexView` calls right after with the new cursor (and which clears the flag).
         applyingTypingEdit = true
         let written = item.overwrite(
-            bytes, at: offset, column: column, selectionBefore: view.selection.range,
-            cursorAfter: cursorAfter)
+            request.bytes, at: request.range.lowerBound, column: request.column,
+            selectionBefore: view.selection.range, cursorAfter: request.cursorAfter)
         if !written { applyingTypingEdit = false }
         return written
     }

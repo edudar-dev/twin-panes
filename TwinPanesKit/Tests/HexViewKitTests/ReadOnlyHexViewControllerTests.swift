@@ -142,7 +142,9 @@ private struct LocalFileSystem: FileSystem {
         #expect(regular?.hexView.accessibilityIdentifier() == "readOnlyHexView")
         #expect(
             regular?.hexView.delegate?.hexView(
-                regular!.hexView, overwrite: Data([0xAA]), at: 0, column: .hex, cursorAfter: 0)
+                regular!.hexView,
+                apply: HexEditRequest(
+                    range: 0..<1, bytes: Data([0xAA]), column: .hex, cursorAfter: 0))
                 == false)
     }
 

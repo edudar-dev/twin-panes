@@ -20,6 +20,89 @@ import Testing
 
     func byte(_ offset: Int) -> UInt8 { source.data[offset] }
 
+    @Test func insertHexCreatesAByteThenFinishesItsLowNibble() {
+        view.isInsertMode = true
+        view.go(to: 5)
+        view.insertText("A")
+        #expect(source.data[5..<7] == Data([0xA0, 5]))
+        #expect(view.pendingNibble == 5 && view.selection.cursor == 5)
+        view.insertText("B")
+        #expect(source.data[5..<7] == Data([0xAB, 5]))
+        #expect(view.selection.cursor == 6 && view.pendingNibble == nil)
+        #expect(spy.requests.map(\.range) == [5..<5, 5..<6])
+        #expect(view.layout.length == source.length)
+    }
+
+    @Test func insertTypingReplacesMultipleSelectedBytes() {
+        view.isInsertMode = true
+        view.select(5..<8)
+        view.insertText("CD")
+        #expect(source.data[5..<7] == Data([0xCD, 8]))
+        #expect(source.length == 998)
+        #expect(spy.requests.map(\.range) == [5..<8, 5..<6])
+        #expect(view.selection.cursor == 6)
+    }
+
+    @Test func insertTextCanAppendAndReplaceASelection() {
+        view.isInsertMode = true
+        view.insertTab(nil)
+        view.select(5..<8)
+        view.insertText("Q")
+        #expect(source.data[5..<7] == Data([0x51, 8]))
+        view.moveToEndOfDocument(nil)
+        let end = source.length
+        view.insertText("xy")
+        #expect(source.data.suffix(2) == Data("xy".utf8))
+        #expect(view.selection.cursor == end + 2)
+        #expect(view.selection.range.isEmpty)
+    }
+
+    @Test func insertHexIntoAnEmptyFileDoesNotReadExistingBytes() {
+        source.data = Data()
+        view.reloadData()
+        view.isInsertMode = true
+        source.cached = false
+        view.insertText("1")
+        #expect(source.reads.isEmpty)
+        #expect(source.data == Data([0x10]))
+        view.insertText("2AB")
+        #expect(source.data == Data([0x12, 0xAB]))
+        #expect(view.selection.cursor == 2)
+        #expect(spy.requests.map(\.range) == [0..<0, 0..<1, 1..<1, 1..<2])
+    }
+
+    @Test func insertTextIntoAnEmptyFileAdvancesToTheEndPosition() {
+        source.data = Data()
+        view.reloadData()
+        view.isInsertMode = true
+        view.insertTab(nil)
+        view.insertText("Hi")
+        #expect(source.data == Data("Hi".utf8))
+        #expect(view.selection.cursor == 2 && view.selection.range.isEmpty)
+        #expect(spy.requests.map(\.range) == [0..<0, 1..<1])
+    }
+
+    @Test func movingAfterAnInsertedHighNibbleStartsAnotherByte() {
+        view.isInsertMode = true
+        view.go(to: 5)
+        view.insertText("A")
+        view.moveRight(nil)
+        view.moveLeft(nil)
+        view.insertText("B")
+        #expect(source.data[5..<8] == Data([0xB0, 0xA0, 5]))
+        #expect(spy.requests.map(\.range) == [5..<5, 5..<5])
+    }
+
+    @Test func refusedInsertionKeepsSelectionAndPendingNibble() {
+        view.isInsertMode = true
+        view.select(5..<8)
+        spy.readOnly = true
+        view.insertText("A")
+        #expect(source.length == 1000)
+        #expect(view.selection.range == 5..<8 && view.pendingNibble == nil)
+        #expect(spy.requests.isEmpty)
+    }
+
     @Test func twoHexDigitsMakeOneByteAndAdvance() {
         view.go(to: 5)
         view.insertText("a")

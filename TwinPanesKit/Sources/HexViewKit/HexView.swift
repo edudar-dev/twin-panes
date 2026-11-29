@@ -27,6 +27,21 @@ extension HexViewDataSource {
     public func modifiedRanges(in range: Range<UInt64>) -> [Range<UInt64>] { [] }
 }
 
+/// One replacement requested by typing; an empty range inserts before the cursor.
+public struct HexEditRequest: Sendable {
+    public let range: Range<UInt64>
+    public let bytes: Data
+    public let column: HexLayout.Column
+    public let cursorAfter: UInt64
+
+    public init(range: Range<UInt64>, bytes: Data, column: HexLayout.Column, cursorAfter: UInt64) {
+        self.range = range
+        self.bytes = bytes
+        self.column = column
+        self.cursorAfter = cursorAfter
+    }
+}
+
 @MainActor
 public protocol HexViewDelegate: AnyObject {
     func hexViewSelectionDidChange(_ view: HexView)
@@ -41,13 +56,9 @@ public protocol HexViewDelegate: AnyObject {
     /// refuse (for example, starting an iCloud download before a synchronous read would
     /// block). Return false to refuse (the view beeps).
     func hexViewWillBeginEdit(_ view: HexView) -> Bool
-    /// Typing asks to overwrite `bytes` at `offset` from `column`; the cursor then moves
-    /// to `cursorAfter`. Return false to refuse (the view beeps). By default views are
-    /// read-only.
-    func hexView(
-        _ view: HexView, overwrite bytes: Data, at offset: UInt64, column: HexLayout.Column,
-        cursorAfter: UInt64
-    ) -> Bool
+    /// Applies the replacement before returning true; the data source must expose its
+    /// new length and bytes immediately. False refuses the edit. Defaults to read-only.
+    func hexView(_ view: HexView, apply request: HexEditRequest) -> Bool
     /// A character typed in the text column that its encoding can't represent.
     func hexView(_ view: HexView, cannotEncode character: Character)
     /// The active column switched between hex and text (e.g. via Tab).
@@ -60,10 +71,7 @@ extension HexViewDelegate {
     public func hexView(_ view: HexView, didFailToRead error: Error) {}
     public func hexViewDidLoadBytes(_ view: HexView) {}
     public func hexViewWillBeginEdit(_ view: HexView) -> Bool { true }
-    public func hexView(
-        _ view: HexView, overwrite bytes: Data, at offset: UInt64, column: HexLayout.Column,
-        cursorAfter: UInt64
-    ) -> Bool { false }
+    public func hexView(_ view: HexView, apply request: HexEditRequest) -> Bool { false }
     public func hexView(_ view: HexView, cannotEncode character: Character) {}
     public func hexViewDidChangeColumn(_ view: HexView) {}
     public func hexViewDidScroll(_ view: HexView) {}

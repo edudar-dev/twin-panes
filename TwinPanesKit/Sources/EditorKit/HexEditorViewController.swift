@@ -56,7 +56,7 @@ final class HexEditorViewController: NSViewController, CommandScopeProviding, He
     var lastMatch: Range<UInt64>?
     /// The result of the last Find All, while its pattern is still the bar's pattern.
     var allMatches: (pattern: SearchPattern, result: Searcher.AllMatches)?
-    /// True between `hexView(_:overwrite:...)` and its matching `hexViewSelectionDidChange`.
+    /// True between `hexView(_:apply:)` and its matching `hexViewSelectionDidChange`.
     var applyingTypingEdit = false
     /// Re-applied in `viewDidLayout()` once the view is in a window with real bounds, so
     /// `.autoFit` and near-EOF scroll targets survive the initial 600x400 frame.
