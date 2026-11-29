@@ -1,7 +1,7 @@
 # M7b implementation and test review
 
-_Status: issues 1–3 committed (`cbdf053`, `79f1904`, `2d2de50`); issue 4 implemented,
-awaiting review. Issues 5–12 remain open._
+_Status: issues 1–4 committed (`cbdf053`, `79f1904`, `2d2de50`, `649e8b4`);
+issue 5 complete. Issues 6–12 remain open._
 
 Review of structured QuickView (D61), its M7 integration, and tests against
 [the milestone plan](../plans/M7b.md) and [PLAN.md](../PLAN.md).
@@ -178,3 +178,19 @@ under TSan. The full TSan run failed only the existing intermittent
 required. Tests keep weak probes as `weak var` for older Swift compatibility; the local
 compiler suggests the newer `weak let` spelling.
 The maintainer approved committing fix 4 and proceeding to issue 5.
+
+## Fix 5: complete UTF-16 scalars at prefix boundaries
+
+After aligning a BOM-marked UTF-16 prefix to whole code units, inspect its final unit
+using the BOM's byte order. Remove a trailing high surrogate so prefix truncation never
+forces valid UTF-16 into Latin-1 fallback. Complete surrogate pairs remain intact;
+read limits and subsequent line-boundary trimming are unchanged.
+
+The public loader regression tests both byte orders at ten prefix lengths, including
+BOM-only, partial ASCII, partial high/low surrogates, complete emoji, and the first byte
+of the following character. It failed at the two split-pair boundaries in both byte
+orders before implementation. No new interface was needed.
+All required checks ran (`build/review-m7b/fix5-*.log`). Lint, ordinary and CoverageReport
+tests, x86_64 build, app build and smoke (`SMOKE OK`) passed. Completion checks passed.
+TSan passed the UTF-16 regression but failed the previously reported intermittent
+FolderWatcher test. The maintainer authorized continuing and committing each fix.

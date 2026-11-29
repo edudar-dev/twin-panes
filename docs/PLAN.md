@@ -773,6 +773,8 @@ QuickView tabs preserve other tabs' settings and see remember/reset changes on t
 classification. Structured preview loads check a lock-protected generation before I/O,
 after parsing, and before applying results. Superseded queued loads are skipped; already
 running loads retain their scope until they finish and never publish a stale result.
+UTF-16 prefixes align to complete code units and drop a trailing high surrogate before
+decoding, preserving complete surrogate pairs in either byte order.
 
 ### 4.8 Single main frame: workspace model (D7)
 

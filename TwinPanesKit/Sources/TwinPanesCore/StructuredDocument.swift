@@ -126,8 +126,19 @@ public enum StructuredPreviewLoader {
 
     private static func trimIncompleteTrailingSequence(_ data: Data) -> Data {
         guard !data.isEmpty else { return data }
-        if data.starts(with: [0xFE, 0xFF]) || data.starts(with: [0xFF, 0xFE]) {
-            return data.count.isMultiple(of: 2) ? data : data.dropLast()
+        let isUTF16BigEndian = data.starts(with: [0xFE, 0xFF])
+        if isUTF16BigEndian || data.starts(with: [0xFF, 0xFE]) {
+            let codeUnitBytes = MemoryLayout<UInt16>.size
+            let aligned = data.prefix(data.count - data.count % codeUnitBytes)
+            let lastUnitStart = aligned.endIndex - codeUnitBytes
+            let firstByte = UInt16(aligned[lastUnitStart])
+            let secondByte = UInt16(aligned[lastUnitStart + 1])
+            let lastUnit =
+                isUTF16BigEndian
+                ? (firstByte << UInt8.bitWidth) | secondByte
+                : (secondByte << UInt8.bitWidth) | firstByte
+            let highSurrogates: ClosedRange<UInt16> = 0xD800...0xDBFF
+            return highSurrogates.contains(lastUnit) ? aligned.dropLast(codeUnitBytes) : aligned
         }
         let start = data.startIndex
         var (end, cont) = (data.count, 0)

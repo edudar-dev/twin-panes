@@ -46,6 +46,38 @@ import Testing
         #expect(emojiDoc.isTruncated && emojiDoc.text == "🌍🌍")
     }
 
+    @Test(arguments: [String.Encoding.utf16BigEndian, .utf16LittleEndian])
+    func truncatedUTF16PrefixesEndAtCompleteScalars(_ encoding: String.Encoding) throws {
+        let dir = try makeTempDir()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let file = dir.appendingPathComponent("unicode.txt")
+        let bom = Data(encoding == .utf16BigEndian ? [0xFE, 0xFF] : [0xFF, 0xFE])
+        let text = "hi🌍tail"
+        let encoded = try #require(text.data(using: encoding))
+        try (bom + encoded).write(to: file)
+
+        let unitBytes = MemoryLayout<UInt16>.size
+        let asciiEnd = bom.count + "hi".utf16.count * unitBytes
+        let highSurrogateEnd = asciiEnd + unitBytes
+        let emojiEnd = highSurrogateEnd + unitBytes
+        let prefixOnlyThreshold = 0
+        let prefixes: [(byteCount: Int, expected: String)] = [
+            (bom.count, ""), (bom.count + 1, ""),
+            (bom.count + unitBytes, "h"), (asciiEnd - 1, "h"),
+            (asciiEnd, "hi"), (highSurrogateEnd - 1, "hi"),
+            (highSurrogateEnd, "hi"), (highSurrogateEnd + 1, "hi"),
+            (emojiEnd, "hi🌍"), (emojiEnd + 1, "hi🌍"),
+        ]
+        for prefix in prefixes {
+            let document = try StructuredPreviewLoader.load(
+                url: file, format: nil, pretty: false, maxPrettyBytes: prefixOnlyThreshold,
+                maxPrefixBytes: prefix.byteCount)
+            #expect(document.text == prefix.expected, "Prefix: \(prefix.byteCount) bytes")
+            #expect(document.isTruncated)
+            #expect(document.notice?.contains("Showing first ") == true)
+        }
+    }
+
     @Test func decodeTextHandlesBOMsUTF8AndLatin1Fallback() {
         let decode = StructuredPreviewLoader.decodeText
         #expect(decode(Data([0xEF, 0xBB, 0xBF]) + Data("café".utf8)) == "café")
