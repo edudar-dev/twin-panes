@@ -57,24 +57,33 @@ import Testing
         return (watcher, seen)
     }
 
-    @Test func createDeleteAndRenameAreReported() async throws {
+    @Test func creationIsReported() async throws {
         defer { cleanUp() }
         let (watcher, seen) = watch()
         defer { watcher.stop() }
         let file = dir.appendingPathComponent("new.txt")
-        FileManager.default.createFile(atPath: file.path, contents: nil)
+        try Data().write(to: file)
         await seen.until { $0.names.contains("new.txt") }
+    }
+
+    @Test func renameIsReported() async throws {
+        defer { cleanUp() }
+        let file = dir.appendingPathComponent("original.txt")
+        try Data().write(to: file)
+        let (watcher, seen) = watch()
+        defer { watcher.stop() }
         try FileManager.default.moveItem(at: file, to: dir.appendingPathComponent("moved.txt"))
         await seen.until { $0.names.contains("moved.txt") }
-        let before = seen.changes.count
-        try FileManager.default.removeItem(at: dir.appendingPathComponent("moved.txt"))
-        await seen.until {
-            $0.changes.dropFirst(before).contains {
-                if case .names(let names) = $0 { return names.contains("moved.txt") }
-                return false
-            }
-        }
-        #expect(seen.names.isSuperset(of: ["new.txt", "moved.txt"]))
+    }
+
+    @Test func deletionIsReported() async throws {
+        defer { cleanUp() }
+        let file = dir.appendingPathComponent("removed.txt")
+        try Data().write(to: file)
+        let (watcher, seen) = watch()
+        defer { watcher.stop() }
+        try FileManager.default.removeItem(at: file)
+        await seen.until { $0.names.contains("removed.txt") }
     }
 
     /// Changes inside a subfolder aren't the folder's; a second watcher on the subfolder

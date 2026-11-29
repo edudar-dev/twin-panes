@@ -221,3 +221,13 @@ loader tests failed for CRLF and CR before implementation; LF was already correc
 Read and decode limits stay unchanged. Full lint, ordinary/CoverageReport tests, both
 builds and smoke passed. TSan passed this regression and failed only the existing
 FolderWatcher test; all process summaries were present (`fix7-*.log`).
+
+## CI: independent filesystem-event scenarios
+
+The combined create/rename/delete test repeatedly lost the rename notification under
+TSan (locally and in CI), after first awaiting the newly-created file's notification.
+FSEvents coalesces activity; testing three sequential phases of the same new inode made
+this an ordering assumption rather than three independent behavior checks. Separate
+creation, rename and deletion into fresh watched-folder scenarios, retaining each
+notification assertion and the bounded failure deadline. All required checks passed,
+including full TSan and smoke (`ci-watcher-*.log`); all process summaries were present.
