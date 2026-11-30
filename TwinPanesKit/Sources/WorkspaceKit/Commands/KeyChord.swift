@@ -32,6 +32,10 @@ public struct KeyChord: Hashable, Sendable, CustomStringConvertible {
     public static let tab = KeyChord("\t")
     public static let escape = KeyChord("\u{1b}")
     public static let returnKey = KeyChord("\r")
+    /// The PC keyboard's Insert key (Help on Apple extended keyboards). macOS sends its key
+    /// code 0x72 as `NSHelpFunctionKey`; `NSInsertFunctionKey` never arrives from hardware.
+    public static let insert = KeyChord(
+        String(decoding: [UInt16(NSHelpFunctionKey)], as: UTF16.self))
 
     public init?(event: NSEvent) {
         guard event.type == .keyDown, var chars = event.charactersIgnoringModifiers,
@@ -53,9 +57,7 @@ public struct KeyChord: Hashable, Sendable, CustomStringConvertible {
     /// Menu item representation (`keyEquivalent`, `keyEquivalentModifierMask`).
     public var menuKeyEquivalent: (key: String, mask: NSEvent.ModifierFlags) {
         // AppKit has no menu glyph for Insert; dispatch still uses the original key.
-        if key == String(decoding: [UInt16(NSInsertFunctionKey)], as: UTF16.self) {
-            return ("", [])
-        }
+        if key == Self.insert.key { return ("", []) }
         return (key, modifiers.eventFlags)
     }
 
@@ -78,7 +80,7 @@ public struct KeyChord: Hashable, Sendable, CustomStringConvertible {
     private static func displayName(of key: String) -> String {
         guard let scalar = key.unicodeScalars.first else { return key }
         switch scalar.value {
-        case UInt32(NSInsertFunctionKey): return "Insert"
+        case UInt32(NSHelpFunctionKey): return "Insert"
         case 0x09: return "Tab"
         case 0x0D: return "↩"
         case 0x1B: return "Esc"

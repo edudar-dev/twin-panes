@@ -536,7 +536,8 @@ volume/grant capability matrix (M0 spike, §5).
 - **As built (M8, step 12):** Edit › Insert Mode and the Insert key toggle the tab's
   mode through `editor.insertMode`; the menu reflects its checkmark in a separate
   section before Cut/Copy. Insert is named in the tooltip because AppKit cannot draw
-  its key-equivalent glyph. Cut and Delete
+  its key-equivalent glyph. The binding is `NSHelpFunctionKey`: macOS delivers the PC
+  Insert key (key code 0x72) as Help, so smoke sends that key code. Cut and Delete
   are catalog commands, with Edit › Delete using the mode-specific range operation.
 - **As built (M8, step 10c):** new tabs start in insert mode. An editor header
   segmented control selects Insert or Overwrite; the menu and Insert key stay in sync.

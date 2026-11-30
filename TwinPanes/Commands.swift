@@ -215,8 +215,7 @@ enum DefaultCommands {
         let quickView = BindingScope.item(.quickView)
 
         registry.bind(KeyChord("x", .command), to: .cut)
-        registry.bind(
-            KeyChord(Self.keyCharacter(NSInsertFunctionKey)), to: .editorInsertMode, in: editor)
+        registry.bind(.insert, to: .editorInsertMode, in: editor)
         registry.bind(KeyChord("q", .command), to: .quit)
         registry.bind(KeyChord("n", .command), to: .newWindow)
         registry.bind(KeyChord("o", .command), to: .openFile)

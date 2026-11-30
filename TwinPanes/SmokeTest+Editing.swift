@@ -23,6 +23,17 @@ extension SmokeTest {
         }
     }
 
+    /// Sends the Insert key by its hardware key code, so the system's own key-code-to-character
+    /// translation decides which chord the dispatcher sees.
+    private func pressInsertKey(in window: NSWindow) -> Bool {
+        let insertKeyCode: CGKeyCode = 0x72
+        guard
+            let event = CGEvent(keyboardEventSource: nil, virtualKey: insertKeyCode, keyDown: true)
+                .flatMap(NSEvent.init(cgEvent:))
+        else { return false }
+        return app.dispatcher.handle(event, in: window)
+    }
+
     /// Chooses the main-menu item for `action` the way AppKit does for a key window: the
     /// first object in the first responder's chain that implements the action validates
     /// and performs it. (The smoke-test app isn't frontmost, so its window never becomes
@@ -55,7 +66,6 @@ extension SmokeTest {
         }
         let undo = #selector(HexEditorActions.undo(_:)), redo = #selector(HexEditorActions.redo(_:))
         window.makeFirstResponder(hex.hexView)
-        let insertKey = String(decoding: [UInt16(NSInsertFunctionKey)], as: UTF16.self)
         if let edit = NSApp.mainMenu?.items.first(where: { $0.title == "Edit" })?.submenu,
             let mode = edit.items.firstIndex(where: {
                 $0.action == #selector(HexEditorActions.toggleInsertMode(_:))
@@ -116,7 +126,7 @@ extension SmokeTest {
                 in: window),
             "Edit Insert Mode reaches the editor")
         check(hex.isInsertMode, "Insert Mode enables insertion")
-        check(dispatch(KeyChord(insertKey), in: window), "Insert key dispatches its editor command")
+        check(pressInsertKey(in: window), "Insert key dispatches its editor command")
         check(!hex.isInsertMode, "Insert key returns to overwrite mode")
         hex.hexView.go(to: 0x10)
         type("AB", in: window)
