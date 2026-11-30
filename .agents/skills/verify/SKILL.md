@@ -11,7 +11,7 @@ use `--tests-tsan REGEX`. No arguments means full verification. Reduced modes re
 selective success, never full verification. Unmapped changes fall back to full.
 Each step has a hard 300-second timeout (override with the positive integer
 `VERIFY_STEP_TIMEOUT_SECONDS`); timed-out process groups are killed, with status
-124 and a diagnostic tail. Lint fails fast. After ordinary package and tooling
+124 and a diagnostic tail. Lint fails fast. After ordinary package
 tests, Thread Sanitizer, Intel build and app build run concurrently; every branch
 is reaped before smoke can run. Use a tool timeout sufficient for the suite.
 For long checks, request a 30,000 ms blocking wait with `exec_command` and a

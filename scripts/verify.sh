@@ -4,18 +4,17 @@ set -euo pipefail
 root=$(cd "$(dirname "$0")/.." && pwd)
 cd "$root"
 mode=${1:---full}
-filter= tooling=1 app_checks=1
+filter= app_checks=1
 case "$mode" in
     --full) [[ $# -le 1 ]] || exit 2 ;;
-    --app) [[ $# -eq 1 ]] || exit 2; tooling=0 ;;
+    --app) [[ $# -eq 1 ]] || exit 2 ;;
     --tests|--tests-tsan) [[ $# -eq 2 && -n "$2" ]] || exit 2
-        filter=$2; tooling=0; app_checks=0 ;;
+        filter=$2; app_checks=0 ;;
     --affected) [[ $# -eq 2 ]] || exit 2
         selection=$(/usr/bin/python3 scripts/verification-selection.py "$2")
         filter=$(printf '%s\n' "$selection" | sed -n '1p')
-        tooling=$(printf '%s\n' "$selection" | sed -n '2p')
-        app_checks=$(printf '%s\n' "$selection" | sed -n '3p')
-        if [[ $(printf '%s\n' "$selection" | sed -n '4p') == 1 ]]; then
+        app_checks=$(printf '%s\n' "$selection" | sed -n '2p')
+        if [[ $(printf '%s\n' "$selection" | sed -n '3p') == 1 ]]; then
             echo 'Unmapped or infrastructure changes: using full verification.'
             mode=--full
         fi ;;
@@ -146,7 +145,7 @@ export -f check_tests check_entitlements check_smoke
 
 if [[ "$mode" != --full ]]; then
     if [[ "$mode" == --affected ]]; then
-        run_step lint swift format lint --strict --recursive TwinPanesKit TwinPanes Tools/CoverageReport
+        run_step lint swift format lint --strict --recursive TwinPanesKit TwinPanes
     fi
     if [[ -n "$filter" ]]; then
         echo "Selected test filter: $filter"
@@ -158,10 +157,6 @@ if [[ "$mode" != --full ]]; then
         run_step selected-tests check_tests swift test ${test_options[@]+"${test_options[@]}"} --scratch-path "$scratch" \
             --package-path TwinPanesKit --filter "$filter"
     fi
-    if [[ "$tooling" == 1 ]]; then
-        run_step coverage-tool-tests check_tests swift test --scratch-path "$cache/coverage-build" \
-            --package-path Tools/CoverageReport
-    fi
     if [[ "$app_checks" == 1 ]]; then
         run_step app-build xcodebuild -project TwinPanes.xcodeproj -scheme TwinPanes \
             -destination 'platform=macOS,arch=arm64' -derivedDataPath "$cache/DerivedData" build
@@ -172,12 +167,10 @@ if [[ "$mode" != --full ]]; then
     exit 0
 fi
 
-run_step lint swift format lint --strict --recursive TwinPanesKit TwinPanes Tools/CoverageReport
+run_step lint swift format lint --strict --recursive TwinPanesKit TwinPanes
 run_step verification-selection-tests /usr/bin/python3 scripts/test-verification-selection.py
 run_step package-tests check_tests \
     swift test --scratch-path "$cache/package-build" --parallel --package-path TwinPanesKit
-run_step coverage-tool-tests check_tests \
-    swift test --scratch-path "$cache/coverage-build" --package-path Tools/CoverageReport
 run_step thread-sanitizer check_tests \
     swift test --scratch-path "$cache/tsan-build" --sanitize=thread --package-path TwinPanesKit &
 tsan_pid=$!

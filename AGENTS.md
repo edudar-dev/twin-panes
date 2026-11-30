@@ -207,15 +207,11 @@ the approved files, check the staged diff and commit. A change that touches only
 documentation needs no builds or tests and does not invalidate earlier results.
 
 ```bash
-swift format lint --strict --recursive TwinPanesKit TwinPanes Tools/CoverageReport
+swift format lint --strict --recursive TwinPanesKit TwinPanes
 ```
 
 ```bash
 swift test --parallel --package-path TwinPanesKit
-```
-
-```bash
-swift test --package-path Tools/CoverageReport
 ```
 
 ```bash

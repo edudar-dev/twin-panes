@@ -29,29 +29,32 @@ class SelectionTests(unittest.TestCase):
 
     def test_leaf_module(self):
         self.assertEqual(self.select(["TwinPanesKit/Sources/BrowserKit/View.swift"]),
-                         ("BrowserKitTests", False, True, False))
+                         ("BrowserKitTests", True, False))
 
     def test_core_includes_downstream(self):
-        targets, _, app, full = self.select(["TwinPanesKit/Sources/TwinPanesCore/File.swift"])
+        targets, app, full = self.select(["TwinPanesKit/Sources/TwinPanesCore/File.swift"])
         self.assertEqual(set(targets.split("|")), {"TwinPanesCoreTests", "WorkspaceKitTests", "HexViewKitTests", "EditorKitTests", "BrowserKitTests"})
         self.assertTrue(app)
         self.assertFalse(full)
 
     def test_test_only_change(self):
         self.assertEqual(self.select(["TwinPanesKit/Tests/HexViewKitTests/File.swift"]),
-                         ("HexViewKitTests", False, False, False))
+                         ("HexViewKitTests", False, False))
 
     def test_unknown_and_manifest_force_full(self):
         for path in ["new/file", "TwinPanesKit/Package.swift", "Config/App.entitlements", "scripts/verify.sh"]:
             with self.subTest(path=path):
-                self.assertTrue(self.select([path])[3])
+                self.assertTrue(self.select([path])[2])
 
     def test_docs_need_no_checks(self):
-        self.assertEqual(self.select(["docs/PLAN.md"]), ("", False, False, False))
+        self.assertEqual(self.select(["docs/PLAN.md"]), ("", False, False))
 
-    def test_tooling_and_app(self):
-        self.assertEqual(self.select(["Tools/CoverageReport/Sources/File.swift", "TwinPanes/App.swift"]),
-                         ("", True, True, False))
+    def test_removed_tooling_falls_back_to_full(self):
+        self.assertEqual(self.select(["Tools/CoverageReport/Sources/File.swift"]),
+                         ("", False, True))
+
+    def test_app_only_change(self):
+        self.assertEqual(self.select(["TwinPanes/App.swift"]), ("", True, False))
 
     def test_runner_filters_and_rejects_zero_tests(self):
         with tempfile.TemporaryDirectory() as folder:

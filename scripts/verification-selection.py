@@ -6,9 +6,9 @@ import sys
 
 
 def select(paths, dependencies, test_targets):
-    """Return downstream test targets, tool tests, app checks and full fallback."""
+    """Return downstream test targets, app checks and full fallback."""
     affected, tests = set(), set()
-    tooling = app = full = False
+    app = full = False
     for path in paths:
         parts = path.split("/")
         if path.startswith("TwinPanesKit/Sources/") and len(parts) > 3 and parts[2] in dependencies:
@@ -16,8 +16,6 @@ def select(paths, dependencies, test_targets):
             app = True
         elif path.startswith("TwinPanesKit/Tests/") and len(parts) > 3 and parts[2] in test_targets:
             tests.add(parts[2])
-        elif path.startswith("Tools/CoverageReport/") and not path.endswith("Package.swift"):
-            tooling = True
         elif path.startswith("TwinPanes/"):
             app = True
         elif path.endswith(".md") and (path.startswith("docs/") or "/" not in path):
@@ -30,7 +28,7 @@ def select(paths, dependencies, test_targets):
             break
         affected = expanded
     tests.update(affected.intersection(test_targets))
-    return "|".join(sorted(tests)), tooling, app, full
+    return "|".join(sorted(tests)), app, full
 
 
 def changed_paths(base):
@@ -50,8 +48,7 @@ if __name__ == "__main__":
             value[0] for dep in target["dependencies"] for kind, value in dep.items()
             if kind in ("byName", "target")]
     tests = {target["name"] for target in manifest["targets"] if target["type"] == "test"}
-    selected, tooling, app, full = select(paths, dependencies, tests)
+    selected, app, full = select(paths, dependencies, tests)
     print(selected)
-    print(int(tooling))
     print(int(app))
     print(int(full))

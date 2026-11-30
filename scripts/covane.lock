@@ -1,0 +1,4 @@
+# The Covane release scripts/covane.sh runs (https://github.com/edudar/covane).
+# To update: take the version and the .sha256 file's checksum from the new release.
+COVANE_VERSION=0.1.0
+COVANE_SHA256=f8d5364bfb203761f2da42373fa8394d43b4fddf301edaa3cd3cd577c8620fac

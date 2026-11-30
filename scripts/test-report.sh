@@ -7,8 +7,8 @@
 #
 # The first argument is the folder holding the JUnit XML files (Swift 6 writes
 # tests.xml for XCTest and tests-swift-testing.xml for Swift Testing). The second
-# receives the site, ready for GitHub Pages: index.html and coverage/ from
-# Tools/CoverageReport, tests.html from scripts/test-report.xsl. The third receives the
+# receives the site, ready for GitHub Pages: index.html and coverage/ from Covane
+# (scripts/covane.sh), tests.html from scripts/test-report.xsl. The third receives the
 # job summary's Markdown, kept out of the site. Coverage covers TwinPanesKit/Sources.
 set -euo pipefail
 
@@ -58,7 +58,7 @@ commit=()
 if [ -n "${GITHUB_SHA:-}" ]; then
     commit=(--commit "${GITHUB_SHA:0:7}")
 fi
-swift run --package-path "$root/Tools/CoverageReport" coverage-report \
+"$root/scripts/covane.sh" --title "Twin Panes coverage" \
     --export "$export_file" --sources "$package/Sources" --output "$out" \
     --summary "$summary" ${commit[@]+"${commit[@]}"} \
     --tests "$tests" --failed "$failed" --skipped "$skipped"

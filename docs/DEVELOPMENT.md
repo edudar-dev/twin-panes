@@ -102,8 +102,7 @@ Manual checks, such as the sandbox spike, are in
 | `TwinPanes/` | App sources: entry point, menus, command bindings, window restoration, recent files, the smoke test and its child launches, and `AppIcon.icon`, the Icon Composer app icon. |
 | `Config/` | Build settings (`.xcconfig`), `Info.plist` additions and entitlements. |
 | `TwinPanesKit/` | One Swift package with every library module (`Sources/`) and its test target (`Tests/`). |
-| `scripts/` | `check-test-runs.sh`: checks that every Swift Testing run in a `swift test` log finished. `test-report.sh` and `test-report.xsl`: CI's HTML test and coverage report. |
-| `Tools/CoverageReport/` | A separate Swift package for CI tooling, not linked by the app: the `coverage-report` command that turns `llvm-cov export` JSON into the coverage pages and the job summary (`docs/plans/coverage-report.md`). |
+| `scripts/` | `check-test-runs.sh`: checks that every Swift Testing run in a `swift test` log finished. `test-report.sh` and `test-report.xsl`: CI's HTML test and coverage report. `covane.sh` and `covane.lock`: run the pinned Covane release that builds the coverage pages. |
 | `docs/` | The plan, runbooks and images. `docs/plans/` holds one plan per milestone, written and reviewed before the work starts; `docs/reviews/` holds one fix plan per code review. |
 
 Modules in `TwinPanesKit/Sources/` are sibling folders, and their dependencies
@@ -128,11 +127,11 @@ build plus smoke test exercises the running app but does not run SwiftPM unit te
 Use `./scripts/verify.sh --tests REGEX` for explicit package tests, or `--app` for
 an app build, signed-entitlement check and smoke test. After implementation,
 use `--affected BASE` with a commit preceding the entire task, including local commits.
-Selection includes downstream module tests, tooling tests and app checks as applicable;
+Selection includes downstream module tests and app checks as applicable;
 unmapped paths and infrastructure changes fall back to full verification. Concurrency
 changes also need `--tests-tsan REGEX`. See `AGENTS.md` for the policy.
 Before push, run `./scripts/verify.sh --full` (also the default without arguments).
-Lint runs first, followed by package and coverage-tool tests. Thread Sanitizer,
+Lint runs first, followed by package tests. Thread Sanitizer,
 the Intel build and the app build then run concurrently, with separate build
 folders. All three must finish successfully before signed-entitlement and smoke
 checks run. Every step has a hard 300-second timeout, including smoke-lock waiting;
@@ -156,15 +155,15 @@ package runs fail if a test process ends without its summary line
 (`scripts/check-test-runs.sh`). A failed smoke check shows as an annotation on the
 run page.
 
-The macOS 27 job also runs the `Tools/CoverageReport` tests, records coverage and
-JUnit XML in the package run, and builds an HTML report with
-`scripts/test-report.sh`: the coverage pages come from `coverage-report` (a module
-index with sorting and a filter, and a page per source file), the test results page
-from `test-report.xsl`. The job summary shows test counts and per-module line
-coverage; the report is uploaded as run artifacts and, on pushes to `main`, published
-to GitHub Pages (https://edudar.github.io/twin-panes/). Line totals count each line
-once, so they differ slightly from `llvm-cov report`, which counts per function. To
-build the report locally:
+The macOS 27 job also records coverage and JUnit XML in the package run, and builds
+an HTML report with `scripts/test-report.sh`: the coverage pages come from
+[Covane](https://github.com/edudar/covane) (a module index with sorting and a filter,
+and a page per source file), the test results page from `test-report.xsl`. The job
+summary shows test counts and per-module line coverage; the report is uploaded as run
+artifacts and, on pushes to `main`, published to GitHub Pages
+(https://edudar.github.io/twin-panes/). Line totals count each line once, so they
+differ slightly from `llvm-cov report`, which counts per function. To build the report
+locally:
 
 ```bash
 mkdir -p build/report && swift test --parallel --enable-code-coverage --xunit-output build/report/tests.xml --package-path TwinPanesKit
@@ -174,8 +173,18 @@ mkdir -p build/report && swift test --parallel --enable-code-coverage --xunit-ou
 scripts/test-report.sh build/report build/report/site build/report/summary.md
 ```
 
-The export and the sources must come from the same checkout: `coverage-report` fails
-if a source file is shorter than its coverage reaches.
+The export and the sources must come from the same checkout: Covane fails if a source
+file is shorter than its coverage reaches.
+
+`scripts/covane.sh` runs the release pinned in `scripts/covane.lock`. The first run
+downloads it into `build/tools/covane/`; every run checks it against the pinned
+SHA-256 and refuses to run it on a mismatch. To update, set the new version and the
+checksum from its release's `.sha256` file in the lock file. To try an unreleased
+build of Covane, set `COVANE` to its executable:
+
+```bash
+COVANE=../covane/.build/debug/covane scripts/test-report.sh build/report build/report/site build/report/summary.md
+```
 
 ## Commits
 
