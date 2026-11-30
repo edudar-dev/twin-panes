@@ -82,6 +82,7 @@ viewer/editor that opens, inspects, searches and edits files up to 4 GB. Offsets
 | D65 | **Rollback restores file length** (M8) | Strategy B journals the old length and affected bytes in TPS2 format before writing or truncating. Recovery still reads TPSJ. Growth requires free space; shrinking journals its removed tail. Hard links retain their inode. |
 | D66 | **Zero pieces and bounded clipboard work** (M8) | Overwrite-mode deletion uses implicit zero pieces, never a selection-sized add buffer. Clipboard parsing/formatting runs on one background queue, with a 16 MiB decoded limit and refusal of stale destinations. Zero-source journal records prevent safe downgrade with open sessions. |
 | D67 | **Save progress without cancellation** (M8) | Sessions throttle saver progress notifications; the status line shows whole percentages. Saves cannot be cancelled; undo remains available afterward. |
+| D68 | **The coverage report tool is its own project, Covane** | Nothing in it is specific to Twin Panes, so it moved to https://github.com/edudar/covane with its history and is released there. Twin Panes runs a pinned release, checked against its SHA-256 (`scripts/covane.sh`, `scripts/covane.lock`), and no longer builds, lints or tests the tool (§7). |
 
 ## 3. Constraints that drive the design
 
@@ -1320,9 +1321,10 @@ byte histogram.
     Lint runs only on the newest image, so its rules match the current swift-format.
   - Test report: the macOS 27 job also records coverage and JUnit XML, and
     `scripts/test-report.sh` turns them into HTML: test results via `xsltproc`,
-    coverage via `Tools/CoverageReport` (docs/plans/coverage-report.md), a separate
-    Swift package that reads `llvm-cov export` and writes a module index and a page
-    per source file with relative paths, light and dark. Line totals count each line
+    coverage via Covane (D68; docs/plans/coverage-report.md), which reads
+    `llvm-cov export` and writes a module index and a page per source file with
+    relative paths, light and dark. `scripts/covane.sh` downloads the release pinned
+    in `scripts/covane.lock` once and checks its SHA-256 on every run. Line totals count each line
     once. Every run puts counts and per-module line coverage in its job summary and
     uploads the report as artifacts; pushes to `main` also publish it to GitHub Pages
     (https://edudar.github.io/twin-panes/), replaced on every push.

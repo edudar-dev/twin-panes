@@ -103,7 +103,6 @@ Manual checks, such as the sandbox spike, are in
 | `Config/` | Build settings (`.xcconfig`), `Info.plist` additions and entitlements. |
 | `TwinPanesKit/` | One Swift package with every library module (`Sources/`) and its test target (`Tests/`). |
 | `scripts/` | `check-test-runs.sh`: checks that every Swift Testing run in a `swift test` log finished. `test-report.sh` and `test-report.xsl`: CI's HTML test and coverage report. `covane.sh` and `covane.lock`: run the pinned Covane release that builds the coverage pages. |
-| `Tools/CoverageReport/` | A separate Swift package for CI tooling, not linked by the app: the `coverage-report` command that turns `llvm-cov export` JSON into the coverage pages and the job summary (`docs/plans/coverage-report.md`). |
 | `docs/` | The plan, runbooks and images. `docs/plans/` holds one plan per milestone, written and reviewed before the work starts; `docs/reviews/` holds one fix plan per code review. |
 
 Modules in `TwinPanesKit/Sources/` are sibling folders, and their dependencies
@@ -130,16 +129,15 @@ package runs fail if a test process ends without its summary line
 (`scripts/check-test-runs.sh`). A failed smoke check shows as an annotation on the
 run page.
 
-The macOS 27 job also runs the `Tools/CoverageReport` tests, records coverage and
-JUnit XML in the package run, and builds an HTML report with
-`scripts/test-report.sh`: the coverage pages come from
+The macOS 27 job also records coverage and JUnit XML in the package run, and builds
+an HTML report with `scripts/test-report.sh`: the coverage pages come from
 [Covane](https://github.com/edudar/covane) (a module index with sorting and a filter,
-and a page per source file), the test results page
-from `test-report.xsl`. The job summary shows test counts and per-module line
-coverage; the report is uploaded as run artifacts and, on pushes to `main`, published
-to GitHub Pages (https://edudar.github.io/twin-panes/). Line totals count each line
-once, so they differ slightly from `llvm-cov report`, which counts per function. To
-build the report locally:
+and a page per source file), the test results page from `test-report.xsl`. The job
+summary shows test counts and per-module line coverage; the report is uploaded as run
+artifacts and, on pushes to `main`, published to GitHub Pages
+(https://edudar.github.io/twin-panes/). Line totals count each line once, so they
+differ slightly from `llvm-cov report`, which counts per function. To build the report
+locally:
 
 ```bash
 mkdir -p build/report && swift test --parallel --enable-code-coverage --xunit-output build/report/tests.xml --package-path TwinPanesKit

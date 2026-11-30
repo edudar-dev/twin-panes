@@ -50,12 +50,7 @@ jobs:
       - name: Lint (swift-format)
         # Only on the newest image, so formatting rules come from one swift-format version.
         if: matrix.macos == '27'
-        run: swift format lint --strict --recursive TwinPanesKit TwinPanes Tools/CoverageReport
-
-      - name: Coverage report tool tests
-        # CI tooling: one image is enough, and it's the one that builds the report.
-        if: matrix.macos == '27'
-        run: swift test --package-path Tools/CoverageReport
+        run: swift format lint --strict --recursive TwinPanesKit TwinPanes
 
       - name: Package tests
         # bash here means -o pipefail, so a failing swift test still fails the step.

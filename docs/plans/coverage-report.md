@@ -1,8 +1,9 @@
 # Coverage report plan: our own pages from llvm-cov's export
 
 _Status: approved 2026-11-27 (Swift package under `Tools/`; hit counts on every line;
-step 5 decided later; totals count distinct lines). Steps 1 to 4 done; CI's
-first run with the tool pending. Step 5 still to be decided._
+step 5 decided later; totals count distinct lines). Steps 1 to 4 done here. On
+2026-11-30 the tool moved to its own repository as Covane (PLAN.md D68), and step 5
+went to its backlog._
 
 ## Context
 
