@@ -93,7 +93,7 @@ enum MainMenu {
                 command(.browserOpen), command(.browserShowPackageContents),
                 command(.browserView), command(.browserViewInSamePanel), command(.browserEdit),
                 command(.browserBack), command(.browserForward),
-                command(.browserParent), command(.browserGoToFolder),
+                command(.browserParent),
                 command(.browserToggleHidden),
                 .separator(), command(.goToOffset), command(.toggleInspector), .separator(),
                 options(
@@ -114,6 +114,7 @@ enum MainMenu {
             [
                 command(.goHome), command(.goDesktop), command(.goDocuments),
                 command(.goDownloads), command(.goApplications), command(.goUtilities),
+                .separator(), command(.browserGoToFolder),
             ])
         let window = submenu(
             "Window",
