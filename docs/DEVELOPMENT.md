@@ -121,6 +121,20 @@ point one way only, enforced by `Package.swift`:
 
 Architecture, decisions and milestones are in [PLAN.md](PLAN.md).
 
+## Quiet local verification
+
+Run `./scripts/verify.sh` for the full coordinator suite required by `AGENTS.md`.
+Lint runs first, followed by package and coverage-tool tests. Thread Sanitizer,
+the Intel build and the app build then run concurrently, with separate build
+folders. All three must finish successfully before signed-entitlement and smoke
+checks run. Every step has a hard 300-second timeout, including smoke-lock waiting;
+set `VERIFY_STEP_TIMEOUT_SECONDS` to a positive integer to override it. Timeouts
+kill the step's process group, return status 124 and print the last 40 log lines.
+Logs and build products remain under a unique `build/verification/run.*` folder.
+Perl's core POSIX and Fcntl modules provide timeouts and the per-user smoke lock.
+Concurrent sessions should use separate worktrees when editing source files.
+Sandboxed workers still use the reduced workflow in `AGENTS.md`.
+
 ## Continuous integration
 
 `.github/workflows/ci.yml` runs on macOS 15, 26 and 27. Each job runs the

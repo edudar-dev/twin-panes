@@ -6,7 +6,12 @@ Read AGENTS.md's Verifying section first; it is the single source of requirement
 Do not edit source, commit, push, or change agent settings during verification.
 
 For the full coordinator checks, run `./scripts/verify.sh` from the repository.
-Use a tool timeout sufficient for the suite. If the tool yields an active session,
+Each step has a hard 300-second timeout (override with the positive integer
+`VERIFY_STEP_TIMEOUT_SECONDS`); timed-out process groups are killed, with status
+124 and a diagnostic tail. Lint fails fast. After ordinary package and tooling
+tests, Thread Sanitizer, Intel build and app build run concurrently; every branch
+is reaped before smoke can run. Use a tool timeout sufficient for the suite.
+If the tool yields an active session,
 wait for its completion before reporting a result. Do not launch a duplicate run.
 The wrapper saves separate logs under the gitignored `build/verification/` folder,
 prints a PASS line per check, and stops with a failure tail and log path on error.

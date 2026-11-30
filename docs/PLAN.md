@@ -1286,6 +1286,11 @@ Later hex candidates: structure templates (Mach-O/ELF/PNG…), two-file diff, en
 byte histogram.
 
 ## 7. Testing
+- Local verification: `scripts/verify.sh` retains per-run logs and isolated builds,
+  fails fast on lint, then runs package and coverage-tool tests. Thread Sanitizer,
+  the Intel build and the app build run concurrently before entitlements and smoke.
+  Each step has a configurable 300-second process-group timeout; smoke runs retain
+  the per-user lock across worktrees. See `DEVELOPMENT.md` for invocation.
 - **Frameworks (D22):** swift-testing for logic tests; XCTest for `measure`-based
   performance tests and XCUITest UI tests.
 - `TwinPanesCore` unit tests: PieceTable fuzzing (including snapshots and undo across
