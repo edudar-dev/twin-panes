@@ -40,15 +40,18 @@ extension HexEditorEditingTests {
         #expect(item.hexView.selection.range == (end + 1)..<(end + 1))
     }
 
-    @Test func pasteAtEOFAppendsTheParsedByte() async throws {
+    @Test func clipboardInsertionAtEOFAppendsTheByte() throws {
         defer { try? FileManager.default.removeItem(at: url) }
         let item = try makeItem()
         item.hexView.isInsertMode = true
         let end = item.length
         item.hexView.go(to: end)
-        await item.hexView.pasteString("CD")?.value
+        let request = HexEditRequest(
+            range: end..<end, replacement: .bytes(Data([0xCD])), column: .hex,
+            cursorAfter: end + 1, kind: .clipboard)
+        #expect(item.apply(request, selectionBefore: end..<end))
+        #expect(item.length == end + 1)
         #expect(try item.read(end..<(end + 1)) == Data([0xCD]))
-        #expect(item.hexView.selection.range.isEmpty)
     }
 
     @Test func undoBackspaceRestoresTheEmptyEndSelection() throws {

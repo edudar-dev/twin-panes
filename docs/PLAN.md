@@ -1286,6 +1286,9 @@ Later hex candidates: structure templates (Mach-O/ELF/PNG…), two-file diff, en
 byte histogram.
 
 ## 7. Testing
+- Asynchronous clipboard-edit tests share one serialized suite. Editor unit tests
+  apply clipboard requests synchronously; the sandboxed smoke test covers parsed paste
+  at EOF. This avoids cross-target clipboard contention in older single-process runners.
 - Local verification: `scripts/verify.sh` selects explicit tests or affected modules
   and their dependents for local work; infrastructure and unmapped changes fall back
   to full checks. Full verification is required before push and in CI (AGENTS.md).
