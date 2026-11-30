@@ -69,7 +69,7 @@ extension SmokeTest {
         check(
             titles == [
                 "Home", "Desktop", "Documents", "Downloads", "Applications", "Utilities", "",
-                "Go to Folder…",
+                "Enclosing Folder", "Go to Folder…",
             ],
             "the Go menu lists Finder's places: \(titles)")
         let goToFolder = NSApp.mainMenu?.item(withTitle: "Go")?.submenu?.items.first {
