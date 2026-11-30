@@ -1286,7 +1286,10 @@ Later hex candidates: structure templates (Mach-O/ELF/PNG…), two-file diff, en
 byte histogram.
 
 ## 7. Testing
-- Local verification: `scripts/verify.sh` retains per-run logs and isolated builds,
+- Local verification: `scripts/verify.sh` selects explicit tests or affected modules
+  and their dependents for local work; infrastructure and unmapped changes fall back
+  to full checks. Full verification is required before push and in CI (AGENTS.md).
+  It retains per-run logs and reuses build caches under a per-worktree lock,
   fails fast on lint, then runs package and coverage-tool tests. Thread Sanitizer,
   the Intel build and the app build run concurrently before entitlements and smoke.
   Each step has a configurable 300-second process-group timeout; smoke runs retain

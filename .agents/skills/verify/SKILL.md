@@ -5,21 +5,28 @@ description: Run Twin Panes verification with concise output and retained failur
 Read AGENTS.md's Verifying section first; it is the single source of requirements.
 Do not edit source, commit, push, or change agent settings during verification.
 
-For the full coordinator checks, run `./scripts/verify.sh` from the repository.
+Follow AGENTS.md's selection and baseline rules: `--tests REGEX` before implementing,
+`--affected BASE` afterward, and `--full` before push. For concurrency changes also
+use `--tests-tsan REGEX`. No arguments means full verification. Reduced modes report
+selective success, never full verification. Unmapped changes fall back to full.
 Each step has a hard 300-second timeout (override with the positive integer
 `VERIFY_STEP_TIMEOUT_SECONDS`); timed-out process groups are killed, with status
 124 and a diagnostic tail. Lint fails fast. After ordinary package and tooling
 tests, Thread Sanitizer, Intel build and app build run concurrently; every branch
 is reaped before smoke can run. Use a tool timeout sufficient for the suite.
-If the tool yields an active session,
-wait for its completion before reporting a result. Do not launch a duplicate run.
+For long checks, request a 30,000 ms blocking wait with `exec_command` and a
+60,000 ms wait with an empty `write_stdin`, or the tool's maximum if lower.
+A wait ending is not a check timeout: retain the active
+session and wait again until it finishes. Avoid short polling and routine log
+tails while the check is running. Do not launch a duplicate run.
 The wrapper saves separate logs under the gitignored `build/verification/` folder,
 prints a PASS line per check, and stops with a failure tail and log path on error.
 Read additional relevant log lines only when that tail cannot explain the failure.
 
-Concurrent sessions get unique SwiftPM scratch directories, Xcode derived data,
-temporary directories, module caches and logs. Real-app smoke runs queue behind
-one per-user lock, including across worktrees; builds and tests can overlap.
+Each worktree reuses build and module caches under `build/verification/cache`.
+A worktree lock serializes verification sessions sharing those caches. Separate
+worktrees can build concurrently. Logs and temporary directories remain unique.
+Real-app smoke runs queue behind one per-user lock, including across worktrees.
 Perl (with its core Fcntl module) is required for that automatically released lock.
 Use separate worktrees when tasks change source concurrently: build isolation
 cannot make a shared, changing checkout into a stable verification snapshot.

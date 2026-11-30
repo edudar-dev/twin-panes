@@ -52,6 +52,9 @@ jobs:
         if: matrix.macos == '27'
         run: swift format lint --strict --recursive TwinPanesKit TwinPanes Tools/CoverageReport
 
+      - name: Verification selection tests
+        run: /usr/bin/python3 scripts/test-verification-selection.py
+
       - name: Coverage report tool tests
         # CI tooling: one image is enough, and it's the one that builds the report.
         if: matrix.macos == '27'

@@ -1,12 +1,26 @@
 #!/bin/bash
-# Full coordinator verification. Worker restrictions remain in AGENTS.md.
+# Coordinator verification. Worker restrictions remain in AGENTS.md.
 set -euo pipefail
 root=$(cd "$(dirname "$0")/.." && pwd)
 cd "$root"
-if [[ $# -ne 0 ]]; then
-    echo 'Usage: scripts/verify.sh (full coordinator verification; see AGENTS.md for workers)' >&2
-    exit 2
-fi
+mode=${1:---full}
+filter= tooling=1 app_checks=1
+case "$mode" in
+    --full) [[ $# -le 1 ]] || exit 2 ;;
+    --app) [[ $# -eq 1 ]] || exit 2; tooling=0 ;;
+    --tests|--tests-tsan) [[ $# -eq 2 && -n "$2" ]] || exit 2
+        filter=$2; tooling=0; app_checks=0 ;;
+    --affected) [[ $# -eq 2 ]] || exit 2
+        selection=$(/usr/bin/python3 scripts/verification-selection.py "$2")
+        filter=$(printf '%s\n' "$selection" | sed -n '1p')
+        tooling=$(printf '%s\n' "$selection" | sed -n '2p')
+        app_checks=$(printf '%s\n' "$selection" | sed -n '3p')
+        if [[ $(printf '%s\n' "$selection" | sed -n '4p') == 1 ]]; then
+            echo 'Unmapped or infrastructure changes: using full verification.'
+            mode=--full
+        fi ;;
+    *) echo 'Usage: scripts/verify.sh [--full | --app | --tests REGEX | --tests-tsan REGEX | --affected BASE]' >&2; exit 2 ;;
+esac
 command -v perl >/dev/null || { echo "Perl is required for the smoke-test lock." >&2; exit 1; }
 step_timeout=${VERIFY_STEP_TIMEOUT_SECONDS:-300}
 [[ "$step_timeout" =~ ^[1-9][0-9]*$ ]] || {
@@ -14,11 +28,28 @@ step_timeout=${VERIFY_STEP_TIMEOUT_SECONDS:-300}
     exit 2
 }
 mkdir -p build/verification
+# Persistent caches belong to this worktree. Serialize all verification modes so
+# parallel sessions cannot mutate the same build products.
+if [[ ${TWIN_PANES_VERIFY_LOCKED:-} != "$root" ]]; then
+    exec perl -MFcntl=:flock,F_SETFD -e '
+        my ($path, $seconds) = splice(@ARGV, 0, 2);
+        open(my $lock, ">>", $path) or die "open build lock: $!";
+        $SIG{ALRM} = sub { die "Timed out waiting for worktree verification lock\n" };
+        alarm($seconds);
+        flock($lock, LOCK_EX) or die "lock builds: $!";
+        alarm(0);
+        fcntl($lock, F_SETFD, 0) or die "inherit build lock: $!";
+        $ENV{TWIN_PANES_VERIFY_LOCKED} = shift @ARGV;
+        exec { $ARGV[0] } @ARGV;
+        die "exec: $!";
+    ' "$root/build/verification/build.lock" "$step_timeout" "$root" "$root/scripts/verify.sh" "$@"
+fi
+cache="$root/build/verification/cache"
 logs=$(mktemp -d "$root/build/verification/run.XXXXXX")
 echo "Verification logs: $logs"
-mkdir -p "$logs/tmp" "$logs/ModuleCache"
+mkdir -p "$logs/tmp" "$cache/ModuleCache"
 export TMPDIR="$logs/tmp/"
-export CLANG_MODULE_CACHE_PATH="$logs/ModuleCache"
+export CLANG_MODULE_CACHE_PATH="$cache/ModuleCache"
 # A per-user lock also covers runs in different worktrees. Never remove the lock file:
 # flock waiters must keep using the same inode.
 smoke_lock_directory="/tmp/twin-panes-verification-$UID"
@@ -68,10 +99,13 @@ run_step() {
 
 check_tests() {
     "$@" || return $?
-    scripts/check-test-runs.sh "$STEP_LOG"
+    scripts/check-test-runs.sh "$STEP_LOG" || return $?
+    grep -Eq 'Test run with [1-9][0-9]* tests?|Executed [1-9][0-9]* tests?' "$STEP_LOG" || {
+        echo 'No Swift Testing tests executed.'; return 1;
+    }
 }
 
-app="$logs/DerivedData/Build/Products/Debug/Twin Panes.app"
+app="$cache/DerivedData/Build/Products/Debug/Twin Panes.app"
 check_entitlements() {
     local plist="$logs/entitlements.plist"
     codesign -d --entitlements :- "$app" >"$plist" || return $?
@@ -110,19 +144,48 @@ check_smoke() {
 export logs app smoke_lock_directory
 export -f check_tests check_entitlements check_smoke
 
+if [[ "$mode" != --full ]]; then
+    if [[ "$mode" == --affected ]]; then
+        run_step lint swift format lint --strict --recursive TwinPanesKit TwinPanes Tools/CoverageReport
+    fi
+    if [[ -n "$filter" ]]; then
+        echo "Selected test filter: $filter"
+        test_options=()
+        scratch="$cache/package-build"
+        if [[ "$mode" == --tests-tsan ]]; then
+            test_options=(--sanitize=thread); scratch="$cache/tsan-build"
+        fi
+        run_step selected-tests check_tests swift test ${test_options[@]+"${test_options[@]}"} --scratch-path "$scratch" \
+            --package-path TwinPanesKit --filter "$filter"
+    fi
+    if [[ "$tooling" == 1 ]]; then
+        run_step coverage-tool-tests check_tests swift test --scratch-path "$cache/coverage-build" \
+            --package-path Tools/CoverageReport
+    fi
+    if [[ "$app_checks" == 1 ]]; then
+        run_step app-build xcodebuild -project TwinPanes.xcodeproj -scheme TwinPanes \
+            -destination 'platform=macOS,arch=arm64' -derivedDataPath "$cache/DerivedData" build
+        run_step signed-entitlements check_entitlements
+        run_step smoke check_smoke
+    fi
+    echo 'SELECTIVE: Requested checks passed; full verification is still required before push.'
+    exit 0
+fi
+
 run_step lint swift format lint --strict --recursive TwinPanesKit TwinPanes Tools/CoverageReport
+run_step verification-selection-tests /usr/bin/python3 scripts/test-verification-selection.py
 run_step package-tests check_tests \
-    swift test --scratch-path "$logs/package-build" --parallel --package-path TwinPanesKit
+    swift test --scratch-path "$cache/package-build" --parallel --package-path TwinPanesKit
 run_step coverage-tool-tests check_tests \
-    swift test --scratch-path "$logs/coverage-build" --package-path Tools/CoverageReport
+    swift test --scratch-path "$cache/coverage-build" --package-path Tools/CoverageReport
 run_step thread-sanitizer check_tests \
-    swift test --scratch-path "$logs/tsan-build" --sanitize=thread --package-path TwinPanesKit &
+    swift test --scratch-path "$cache/tsan-build" --sanitize=thread --package-path TwinPanesKit &
 tsan_pid=$!
-run_step x86_64-build swift build --scratch-path "$logs/x86-build" --package-path TwinPanesKit \
+run_step x86_64-build swift build --scratch-path "$cache/x86-build" --package-path TwinPanesKit \
     --triple x86_64-apple-macosx15.0 &
 intel_pid=$!
 run_step app-build xcodebuild -project TwinPanes.xcodeproj -scheme TwinPanes \
-    -destination 'platform=macOS,arch=arm64' -derivedDataPath "$logs/DerivedData" build &
+    -destination 'platform=macOS,arch=arm64' -derivedDataPath "$cache/DerivedData" build &
 app_pid=$!
 
 # Reap every branch before deciding whether the smoke test may run.
