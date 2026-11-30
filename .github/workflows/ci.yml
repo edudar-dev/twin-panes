@@ -52,6 +52,9 @@ jobs:
         if: matrix.macos == '27'
         run: swift format lint --strict --recursive TwinPanesKit TwinPanes
 
+      - name: Verification selection tests
+        run: /usr/bin/python3 scripts/test-verification-selection.py
+
       - name: Package tests
         # bash here means -o pipefail, so a failing swift test still fails the step.
         # macOS 27 also records coverage and JUnit XML for the test report.

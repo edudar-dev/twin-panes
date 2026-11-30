@@ -1159,7 +1159,8 @@ After the shortcuts review (docs/reviews/Shortcuts.md) Finder's keys come first,
 Edit ⌃⌘E, F4; Rename ⌃⌘R, F2; Copy ⌃⌘C, F5; Move ⌃⌘M, F6. ⇧⌘C, ⇧⌘M and ⌘R are left
 free for Finder's meanings. A Go menu takes Finder's places and keys (Home ⇧⌘H, Desktop
 ⇧⌘D, Documents ⇧⌘O, Downloads ⌥⌘L, Applications ⇧⌘A, Utilities ⇧⌘U), opening each in
-the active panel as a sidebar click would.
+the active panel as a sidebar click would. Enclosing Folder (⌘↑) and Go to Folder…
+(⇧⌘G) follow these places in the Go menu.
 
 ### 4.12 App icon (D24)
 
@@ -1286,6 +1287,17 @@ Later hex candidates: structure templates (Mach-O/ELF/PNG…), two-file diff, en
 byte histogram.
 
 ## 7. Testing
+- Asynchronous clipboard-edit tests share one serialized suite. Editor unit tests
+  apply clipboard requests synchronously; the sandboxed smoke test covers parsed paste
+  at EOF. This avoids cross-target clipboard contention in older single-process runners.
+- Local verification: `scripts/verify.sh` selects explicit tests or affected modules
+  and their dependents for local work; infrastructure and unmapped changes fall back
+  to full checks. Full verification is required before push and in CI (AGENTS.md).
+  It retains per-run logs and reuses build caches under a per-worktree lock,
+  fails fast on lint, then runs package tests. Thread Sanitizer,
+  the Intel build and the app build run concurrently before entitlements and smoke.
+  Each step has a configurable 300-second process-group timeout; smoke runs retain
+  the per-user lock across worktrees. See `DEVELOPMENT.md` for invocation.
 - **Frameworks (D22):** swift-testing for logic tests; XCTest for `measure`-based
   performance tests and XCUITest UI tests.
 - `TwinPanesCore` unit tests: PieceTable fuzzing (including snapshots and undo across

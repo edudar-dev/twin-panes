@@ -120,6 +120,32 @@ point one way only, enforced by `Package.swift`:
 
 Architecture, decisions and milestones are in [PLAN.md](PLAN.md).
 
+## Quiet local verification
+
+Before implementation, follow `AGENTS.md`'s targeted failing-check workflow. An app
+build plus smoke test exercises the running app but does not run SwiftPM unit tests.
+Use `./scripts/verify.sh --tests REGEX` for explicit package tests, or `--app` for
+an app build, signed-entitlement check and smoke test. After implementation,
+use `--affected BASE` with a commit preceding the entire task, including local commits.
+Selection includes downstream module tests and app checks as applicable;
+unmapped paths and infrastructure changes fall back to full verification. Concurrency
+changes also need `--tests-tsan REGEX`. See `AGENTS.md` for the policy.
+Before push, run `./scripts/verify.sh --full` (also the default without arguments).
+Lint runs first, followed by package tests. Thread Sanitizer,
+the Intel build and the app build then run concurrently, with separate build
+folders. All three must finish successfully before signed-entitlement and smoke
+checks run. Every step has a hard 300-second timeout, including smoke-lock waiting;
+set `VERIFY_STEP_TIMEOUT_SECONDS` to a positive integer to override it. Timeouts
+kill the step's process group, return status 124 and print the last 40 log lines.
+Logs remain under unique `build/verification/run.*` folders. Build products and module
+caches persist under `build/verification/cache`, guarded by a per-worktree lock.
+Verification in the same worktree queues; separate worktrees can build concurrently.
+Python 3 is required for affected-path selection. Run its regression tests with
+`python3 scripts/test-verification-selection.py`.
+Perl's core POSIX and Fcntl modules provide timeouts and the per-user smoke lock.
+Concurrent sessions should use separate worktrees when editing source files.
+Sandboxed workers still use the reduced workflow in `AGENTS.md`.
+
 ## Continuous integration
 
 `.github/workflows/ci.yml` runs on macOS 15, 26 and 27. Each job runs the

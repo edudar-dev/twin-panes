@@ -67,8 +67,18 @@ extension SmokeTest {
             "Finder's Go keys run the Go menu's places")
         let titles = NSApp.mainMenu?.item(withTitle: "Go")?.submenu?.items.map(\.title) ?? []
         check(
-            titles == ["Home", "Desktop", "Documents", "Downloads", "Applications", "Utilities"],
+            titles == [
+                "Home", "Desktop", "Documents", "Downloads", "Applications", "Utilities", "",
+                "Enclosing Folder", "Go to Folder…",
+            ],
             "the Go menu lists Finder's places: \(titles)")
+        let goToFolder = NSApp.mainMenu?.item(withTitle: "Go")?.submenu?.items.first {
+            $0.action == #selector(BrowserActions.browserGoToFolder(_:))
+        }
+        check(
+            goToFolder?.keyEquivalent == "g"
+                && goToFolder?.keyEquivalentModifierMask == [.command, .shift],
+            "Go › Go to Folder… shows ⇧⌘G")
         let folder = browser.folder
         check(dispatch(KeyChord("a", [.command, .shift]), in: window), "⇧⌘A dispatched")
         await browser.listed()

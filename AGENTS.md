@@ -184,9 +184,22 @@ concurrency and sandbox safety, and test coverage.
 
 ## Verifying
 
-After every change to code, tests, build settings or the project file, build and run
-all of these without waiting to be asked. They match what CI runs. Before committing,
-ensure the exact change being committed has passed them. Reuse successful results
+Before implementing, run the smallest relevant check that demonstrates the intended
+failure: a filtered unit test for logic, or an app build and smoke test for behaviour
+that needs the running app. An app build and smoke test do not run SwiftPM unit tests.
+Do not run the full verification suite just to establish this failing baseline.
+After implementing, run `scripts/verify.sh --affected BASE`, where BASE is a commit
+before all changes in the logical task, including earlier local commits. This runs
+lint, affected and downstream module tests, and app checks when app or library source
+changes. Infrastructure and unmapped paths require the full suite. For concurrency
+changes, also run `scripts/verify.sh --tests-tsan REGEX` for the affected targets, or
+the full suite when the affected scope is uncertain. Do not use `HEAD` as BASE if
+it would omit earlier changes in the task. Explicit tests use `--tests REGEX`.
+
+Selective verification is sufficient before a local commit. Before pushing, run
+`scripts/verify.sh --full` against the complete outgoing change set; CI also runs the
+full suite. No arguments means full verification. The commands below define that
+suite. Never describe selective results as full verification. Reuse successful results
 when the reviewed change is unchanged: approval to commit does not itself require
 another run. Rerun affected checks only when code, tests, build settings, dependencies
 or relevant environment conditions have changed since verification. Otherwise, stage
@@ -265,7 +278,8 @@ runs this reduced set instead:
   rerun it unchanged.
 
 The unfiltered `swift test --parallel`, `xcodebuild` and `--smoke-test` stay with the
-unsandboxed coordinator, which runs the full set above before any commit. The worker's
+unsandboxed coordinator, which runs the applicable checks before commit and the full
+set before push. The worker's
 handoff names each check it skipped or filtered. A test that fails only because a service
 is denied is reported, not changed to pass in the worker.
 
@@ -280,7 +294,7 @@ is denied is reported, not changed to pass in the worker.
 - **Batches only when told.** The maintainer may say to commit and carry on, usually for
   a list of bug fixes. Then commit each fix on its own once it's verified and move to the
   next without pausing. Stop and ask if a fix turns out bigger or different than planned.
-- Each commit is **one logical change**, builds, and passes all checks on its own.
+- Each commit is **one logical change**, builds, and passes its applicable checks.
   Aim for **at most 250 changed lines**, counting tests and docs but not generated
   files (such as `project.pbxproj` or asset catalog JSON); going over is fine
   only to keep one logical change together, and **350 is the hard limit**. Split

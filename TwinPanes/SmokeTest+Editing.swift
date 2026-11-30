@@ -252,6 +252,20 @@ extension SmokeTest {
         check(
             hex.length == end && hex.hexView.selection.range.isEmpty,
             "Undo restores the end position")
+        NSPasteboard.general.clearContents()
+        check(
+            NSPasteboard.general.setString("CD", forType: .string),
+            "put an EOF hex byte on the clipboard")
+        check(
+            menu(#selector(NSText.paste(_:)), key: "v", in: window),
+            "Paste reaches the editor at EOF")
+        await waitFor { hex.length == end + 1 }
+        check(
+            hex.length == end + 1 && bytes(end..<(end + 1)) == [0xCD]
+                && hex.hexView.selection.range == (end + 1)..<(end + 1),
+            "Paste appends the parsed byte and leaves an empty EOF selection")
+        check(menu(undo, key: "z", in: window), "Undo reaches the EOF paste")
+        check(hex.length == end, "Undo removes the pasted EOF byte")
         hex.discardChanges()
         guard let state = hex.restorableState,
             let modeState = HexEditorItem.editorState(from: state)
