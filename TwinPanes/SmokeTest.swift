@@ -544,6 +544,7 @@ struct SmokeTest {
         check(hex.hexView.selection.cursor == 0x1041, "go to offset moves the cursor")
         check(hex.statusText.hasPrefix("Offset 0x1041"), "status shows the offset")
         NSPasteboard.general.clearContents()
+        hex.hexView.moveRightAndModifySelection(nil)  // the insert-mode bar selects nothing
         hex.hexView.copySelection(as: .hex)
         check(NSPasteboard.general.string(forType: .string) == "41", "copy as hex")
 

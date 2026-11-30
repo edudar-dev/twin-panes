@@ -62,7 +62,11 @@ extension HexEditorItem {
             newLength = length - UInt64(request.range.count) + UInt64(bytes.count)
         case .zeros: newLength = length
         }
-        let after = request.cursorAfter..<min(request.cursorAfter + 1, newLength)
+        // The selection a lone cursor makes: its byte in overwrite mode, none in insert.
+        let after =
+            isInsertMode
+            ? request.cursorAfter..<request.cursorAfter
+            : request.cursorAfter..<min(request.cursorAfter + 1, newLength)
         do {
             switch request.replacement {
             case .bytes(let bytes):

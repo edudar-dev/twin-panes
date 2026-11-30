@@ -1,19 +1,29 @@
 import Foundation
 
 /// Cursor and selection over a file of `length` bytes. The cursor is a byte offset (0
-/// for an empty file), or `length` itself when `includesEndPosition`; the selection runs
-/// from `anchor` to `cursor`, both inclusive, and holds no byte at the end position.
+/// for an empty file), or `length` itself when `includesEndPosition`. In overwrite mode
+/// the cursor is a box on a byte and the selection runs from `anchor` to `cursor`, both
+/// inclusive; in insert mode it is a bar before its byte and the selection excludes it,
+/// as in a text editor (PLAN.md §4.4).
 public struct HexSelection: Equatable, Sendable {
     public let length: UInt64
     public private(set) var anchor: UInt64 = 0
     public private(set) var cursor: UInt64 = 0
-    /// The cursor may also sit after the last byte, at `length` (insert mode,
-    /// docs/plans/M8.md, D-g). Turning it off moves a cursor or anchor there back onto
-    /// the last byte.
+    /// Insert mode (docs/plans/M8.md, D-g): the cursor is a bar that may also sit after
+    /// the last byte, at `length`, and is not part of the selection. Switching keeps the
+    /// selected bytes selected, and a lone cursor on its offset (clamped to the last byte
+    /// when turned off).
     public var includesEndPosition: Bool {
         didSet {
-            anchor = min(anchor, lastOffset)
-            cursor = min(cursor, lastOffset)
+            guard includesEndPosition != oldValue else { return }
+            guard !isCursorOnly else {
+                anchor = min(anchor, lastOffset)
+                cursor = min(cursor, lastOffset)
+                return
+            }
+            let isBackward = cursor < anchor
+            select(Self.selectedBytes(anchor, cursor, length: length, cursorIsBar: oldValue))
+            if isBackward { swap(&anchor, &cursor) }
         }
     }
 
@@ -25,10 +35,20 @@ public struct HexSelection: Equatable, Sendable {
     private var lastByte: UInt64 { length > 0 ? length - 1 : 0 }
     private var lastOffset: UInt64 { includesEndPosition ? length : lastByte }
 
-    /// Selected bytes; empty only for an empty file or both ends at the end position.
+    /// Anchor and cursor coincide: no selection beyond the cursor itself, so the edit
+    /// commands act on the bytes around it (docs/plans/M8.md, D-h).
+    public var isCursorOnly: Bool { anchor == cursor }
+
+    /// Selected bytes; empty only for an empty file or, in insert mode, a lone cursor.
     public var range: Range<UInt64> {
-        let first = min(anchor, cursor)
-        return first..<max(first, min(max(anchor, cursor) + 1, length))
+        Self.selectedBytes(anchor, cursor, length: length, cursorIsBar: includesEndPosition)
+    }
+
+    private static func selectedBytes(
+        _ anchor: UInt64, _ cursor: UInt64, length: UInt64, cursorIsBar: Bool
+    ) -> Range<UInt64> {
+        let first = min(anchor, cursor), last = max(anchor, cursor)
+        return cursorIsBar ? first..<last : first..<max(first, min(last + 1, length))
     }
 
     /// Moves the cursor to `offset`; `extending` keeps the anchor (shift-click,
@@ -49,16 +69,17 @@ public struct HexSelection: Equatable, Sendable {
         move(to: target, extending: extending)
     }
 
-    /// Selects `range` (clamped to the file), with the cursor on its last byte.
+    /// Selects `range` (clamped to the file), with the cursor on its last byte, or in
+    /// insert mode just after it.
     public mutating func select(_ range: Range<UInt64>) {
         guard !range.isEmpty else { return move(to: range.lowerBound) }
         anchor = min(range.lowerBound, lastOffset)
-        cursor = min(range.upperBound - 1, lastOffset)
+        cursor = min(includesEndPosition ? range.upperBound : range.upperBound - 1, lastOffset)
     }
 
     public mutating func selectAll() {
         anchor = 0
-        cursor = lastByte
+        cursor = lastOffset
     }
 }
 

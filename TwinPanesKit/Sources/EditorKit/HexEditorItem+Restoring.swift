@@ -80,7 +80,8 @@ extension HexEditorItem {
         }
         let lastPosition = isInsertMode ? length : length - 1
         let start = min(state.selectionStart, lastPosition)
-        let minimumEnd = start < length ? start + 1 : start
+        // A lone insert-mode bar selects nothing; an overwrite box selects its byte.
+        let minimumEnd = isInsertMode ? start : start + 1
         let end = min(max(state.selectionEnd, minimumEnd), length)
         hexView.select(start..<end)
         let targetRow =

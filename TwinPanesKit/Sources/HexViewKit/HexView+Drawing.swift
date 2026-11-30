@@ -90,10 +90,7 @@ extension HexView {
             ? NSColor.selectedTextBackgroundColor
             : NSColor.unemphasizedSelectedTextBackgroundColor
         fill.setFill()
-        // In insert mode one byte under the cursor is where typing goes, not a selection.
-        if !isInsertMode || selection.range.count > 1 {
-            self.fill(selection.range.clamped(to: rowRange), in: rowRange, y: y)
-        }
+        self.fill(selection.range.clamped(to: rowRange), in: rowRange, y: y)
         guard rowRange.contains(selection.cursor) else { return }
         let index = Int(selection.cursor - rowRange.lowerBound)
         // Half-way through typing a byte, the box shrinks to the low digit still to come.

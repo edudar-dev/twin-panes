@@ -103,6 +103,60 @@ import Testing
         #expect(selection.cursor == 99 && selection.anchor == 99 && selection.range == 99..<100)
     }
 
+    @Test func insertModeExtensionExcludesTheCursorInBothDirections() {
+        var selection = HexSelection(length: 100, includesEndPosition: true)
+        selection.move(to: 5)
+        #expect(selection.range == 5..<5 && selection.isCursorOnly)
+        selection.move(by: 1, extending: true)
+        #expect(selection.range == 5..<6 && !selection.isCursorOnly)
+        selection.move(by: 1, extending: true)
+        #expect(selection.range == 5..<7)
+        selection.move(by: -4, extending: true)
+        #expect(selection.range == 3..<5)
+        selection.move(by: 1)
+        #expect(selection.range == 4..<4)
+    }
+
+    @Test func insertModeExtensionFromTheEndPositionSelectsTheLastByte() {
+        var selection = HexSelection(length: 100, includesEndPosition: true)
+        selection.move(to: 100)
+        selection.move(by: -1, extending: true)
+        #expect(selection.range == 99..<100 && selection.cursor == 99)
+        selection.move(by: 1, extending: true)
+        #expect(selection.range == 100..<100 && selection.isCursorOnly)
+    }
+
+    @Test func insertModeSelectsARangeWithTheCursorAfterIt() {
+        var selection = HexSelection(length: 100, includesEndPosition: true)
+        selection.select(10..<14)
+        #expect(selection.range == 10..<14 && selection.cursor == 14)
+        selection.select(98..<120)
+        #expect(selection.range == 98..<100 && selection.cursor == 100)
+        selection.selectAll()
+        #expect(selection.range == 0..<100 && selection.cursor == 100)
+    }
+
+    /// The selected bytes survive a mode switch; only the cursor's shape changes.
+    @Test(arguments: [false, true])
+    func switchingModesKeepsTheSelectedBytes(backward: Bool) {
+        var selection = HexSelection(length: 100)
+        selection.move(to: backward ? 13 : 10)
+        selection.move(to: backward ? 10 : 13, extending: true)
+        selection.includesEndPosition = true
+        #expect(selection.range == 10..<14 && selection.cursor == (backward ? 10 : 14))
+        selection.includesEndPosition = false
+        #expect(selection.range == 10..<14 && selection.cursor == (backward ? 10 : 13))
+    }
+
+    @Test func switchingModesKeepsALoneCursorOnItsOffset() {
+        var selection = HexSelection(length: 100)
+        selection.move(to: 5)
+        selection.includesEndPosition = true
+        #expect(selection.range == 5..<5 && selection.cursor == 5)
+        selection.includesEndPosition = false
+        #expect(selection.range == 5..<6 && selection.cursor == 5)
+    }
+
     /// An empty file has one place to type in insert mode, and no byte to select.
     @Test func anEmptyFileHasOnePositionInInsertMode() {
         var selection = HexSelection(length: 0, includesEndPosition: true)

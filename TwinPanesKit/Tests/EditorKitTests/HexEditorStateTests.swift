@@ -112,6 +112,14 @@ import WorkspaceKit
         #expect(tab.hexView.selection.range == item.length..<item.length)
     }
 
+    @Test func restoringInsertModeKeepsABarWithoutASelection() throws {
+        defer { cleanUp() }
+        item.isInsertMode = true
+        item.hexView.go(to: 5)
+        let tab = restoredTab(try savedState())
+        #expect(tab.hexView.selection.range == 5..<5 && tab.hexView.selection.cursor == 5)
+    }
+
     @Test func restoringOverwriteModeClampsTheEndPosition() throws {
         defer { cleanUp() }
         item.isInsertMode = true
@@ -206,7 +214,7 @@ import WorkspaceKit
         state.topOffset = 1_000_000
         let tab = restoredTab(state)
         #expect(tab.hexView.options.grouping == HexViewOptions().grouping)
-        #expect(tab.hexView.selection.range == 300..<301)
+        #expect(tab.hexView.selection.range == 300..<300)  // an insert-mode bar
         #expect(tab.hexView.topRow < tab.hexView.layout.rowCount)
 
         var maxState = try savedState()

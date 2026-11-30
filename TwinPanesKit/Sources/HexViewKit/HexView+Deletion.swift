@@ -2,7 +2,7 @@ import AppKit
 
 extension HexView {
     public override func deleteBackward(_ sender: Any?) {
-        if selection.range.count > 1 {
+        if !selection.isCursorOnly {
             deleteRange(selection.range, kind: .backwardDeletion)
         } else if selection.cursor > 0 {
             deleteRange((selection.cursor - 1)..<selection.cursor, kind: .backwardDeletion)
@@ -12,7 +12,9 @@ extension HexView {
     }
 
     public override func deleteForward(_ sender: Any?) {
-        deleteRange(selection.range, kind: .forwardDeletion)
+        let cursor = selection.cursor
+        let range = selection.isCursorOnly ? cursor..<min(cursor + 1, length) : selection.range
+        deleteRange(range, kind: .forwardDeletion)
     }
 
     @objc public func delete(_ sender: Any?) {

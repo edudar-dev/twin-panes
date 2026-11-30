@@ -65,6 +65,21 @@ extension HexEditorEditingTests {
         #expect(item.length == end && item.hexView.selection.range == end..<end)
     }
 
+    @Test(arguments: [1, 3])
+    func undoAndRedoRestoreAnInsertModeSelectionAndBar(count: UInt64) throws {
+        defer { try? FileManager.default.removeItem(at: url) }
+        let item = try makeItem()
+        item.hexView.isInsertMode = true
+        item.hexView.go(to: 5)
+        for _ in 0..<count { item.hexView.moveRightAndModifySelection(nil) }
+        item.hexView.deleteBackward(nil)
+        item.controller.undo(nil)
+        #expect(item.hexView.selection.range == 5..<(5 + count))
+        #expect(item.hexView.selection.cursor == 5 + count)
+        item.controller.redo(nil)
+        #expect(item.length == 256 - count && item.hexView.selection.range == 5..<5)
+    }
+
     @Test func forwardDeletionZeroesThroughTheSessionAndUndoes() throws {
         defer { try? FileManager.default.removeItem(at: url) }
         let item = try makeItem()

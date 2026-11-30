@@ -23,7 +23,7 @@ extension HexView {
                 let start = selection.range.lowerBound, count = UInt64(bytes.count)
                 let range: Range<UInt64>
                 if isInsertMode {
-                    range = selection.range.count > 1 ? selection.range : start..<start
+                    range = selection.isCursorOnly ? start..<start : selection.range
                 } else {
                     guard count <= length - start else {
                         return refuseClipboard("The paste would run past the end of the file")

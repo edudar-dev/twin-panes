@@ -55,6 +55,40 @@ extension HexViewEditingTests {
         #expect(view.selection.cursor == cursor)
     }
 
+    /// ⇧← from the end position selects the last bytes; every delete key removes exactly
+    /// them, not the byte before the selection.
+    @Test(arguments: [1, 3], DeletionCommand.allCases)
+    func insertDeletionRemovesASelectionExtendedFromTheEnd(
+        count: UInt64, command: DeletionCommand
+    ) {
+        view.isInsertMode = true
+        view.moveToEndOfDocument(nil)
+        for _ in 0..<count { view.moveLeftAndModifySelection(nil) }
+        let end = source.length
+        command.perform(on: view)
+        #expect(spy.requests.map(\.range) == [(end - count)..<end])
+        #expect(view.selection.range == (end - count)..<(end - count))
+    }
+
+    @Test(arguments: [1, 3], DeletionCommand.allCases)
+    func insertDeletionRemovesASelectionExtendedForward(
+        count: UInt64, command: DeletionCommand
+    ) {
+        view.isInsertMode = true
+        view.go(to: 5)
+        for _ in 0..<count { view.moveRightAndModifySelection(nil) }
+        command.perform(on: view)
+        #expect(spy.requests.map(\.range) == [5..<(5 + count)])
+        #expect(source.data[5] == UInt8(5 + count) && view.selection.range == 5..<5)
+    }
+
+    @Test func insertModeEditDeleteNeedsASelection() {
+        view.isInsertMode = true
+        view.go(to: 5)
+        view.delete(nil)
+        #expect(spy.requests.isEmpty)
+    }
+
     @Test(arguments: [false, true])
     func deletionAtTheBoundariesIsSafe(insertMode: Bool) {
         view.isInsertMode = insertMode

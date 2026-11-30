@@ -43,6 +43,30 @@ import Testing
         #expect(view.selection.cursor == 6)
     }
 
+    @Test(arguments: [1, 3])
+    func insertHexReplacesASelectionExtendedFromTheEnd(count: UInt64) {
+        view.isInsertMode = true
+        view.moveToEndOfDocument(nil)
+        for _ in 0..<count { view.moveLeftAndModifySelection(nil) }
+        let end = source.length, start = end - count
+        view.insertText("AB")
+        #expect(spy.requests.map(\.range) == [start..<end, start..<(start + 1)])
+        #expect(source.data.last == 0xAB && source.length == start + 1)
+        #expect(view.selection.range == source.length..<source.length)
+    }
+
+    @Test(arguments: [1, 3])
+    func insertTextReplacesASelectionExtendedForward(count: UInt64) {
+        view.isInsertMode = true
+        view.insertTab(nil)
+        view.go(to: 5)
+        for _ in 0..<count { view.moveRightAndModifySelection(nil) }
+        view.insertText("Q")
+        #expect(spy.requests.map(\.range) == [5..<(5 + count)])
+        #expect(source.data[5..<7] == Data([0x51, UInt8(5 + count)]))
+        #expect(view.selection.range == 6..<6)
+    }
+
     @Test func insertTextCanAppendAndReplaceASelection() {
         view.isInsertMode = true
         view.insertTab(nil)

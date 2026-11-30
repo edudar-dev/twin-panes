@@ -18,10 +18,10 @@ extension HexView {
     func type(_ character: Character) -> Bool {
         guard let dataSource, isInsertMode || layout.length > 0 else { return false }
         let offset = selection.range.lowerBound
-        let finishesNibble = pendingNibble == offset && selection.range.count == 1
+        let finishesNibble = pendingNibble == offset && selection.isCursorOnly
         let range: Range<UInt64>
         if isInsertMode && !finishesNibble {
-            range = selection.range.count > 1 ? selection.range : offset..<offset
+            range = selection.isCursorOnly ? offset..<offset : selection.range
         } else {
             range = offset..<(offset + 1)
         }

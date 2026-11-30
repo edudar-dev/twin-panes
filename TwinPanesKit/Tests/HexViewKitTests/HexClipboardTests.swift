@@ -32,6 +32,34 @@ enum ClipboardDestinationChange: CaseIterable, Sendable {
         #expect(spy.requests.first?.kind == .clipboard && view.selection.cursor == 7)
     }
 
+    @Test(arguments: [1, 3]) func insertPasteReplacesASelectionExtendedFromTheEnd(
+        count: UInt64
+    ) async {
+        view.isInsertMode = true
+        view.moveToEndOfDocument(nil)
+        for _ in 0..<count { view.moveLeftAndModifySelection(nil) }
+        let end = source.length
+        await view.pasteString("CD")?.value
+        #expect(spy.requests.map(\.range) == [(end - count)..<end])
+        #expect(source.data.last == 0xCD && source.length == end - count + 1)
+        #expect(view.selection.range == source.length..<source.length)
+    }
+
+    @Test(arguments: [1, 3]) func insertCopyAndCutTakeOnlyTheSelectedBytes(
+        count: UInt64
+    ) async {
+        view.isInsertMode = true
+        view.go(to: 5)
+        for _ in 0..<count { view.moveRightAndModifySelection(nil) }
+        let copied = count == 1 ? "05" : "05 06 07"
+        view.copySelection(as: .hex)
+        #expect(NSPasteboard.general.string(forType: .string) == copied)
+        NSPasteboard.general.clearContents()
+        await view.cutSelection()?.value
+        #expect(NSPasteboard.general.string(forType: .string) == copied)
+        #expect(spy.requests.map(\.range) == [5..<(5 + count)])
+    }
+
     @Test func malformedUnencodableAndOverrunningPastesChangeNothing() async {
         let before = source.data
         await view.pasteString("ABC")?.value

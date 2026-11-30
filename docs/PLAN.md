@@ -552,6 +552,14 @@ volume/grant capability matrix (M0 spike, §5).
   a 256 MiB real-data insert at the start shows save progress. On the development Mac,
   the append took 0.13 s and the 256 MiB rewrite 0.28 s. Full 4 GiB real-data rewrites
   and external non-APFS volume qualification remain optional manual checks.
+- **Selection with the bar cursor (M8 review, item 3):** in insert mode a selection runs
+  from the anchor to the cursor with the cursor excluded, as in a text editor: ⇧→ from
+  the bar selects one byte, and a lone bar selects nothing. Typing, Paste, ⌫, ⌦, Cut
+  and Edit › Delete act on the selection whenever anchor and cursor differ, else on
+  the bytes around the bar as D-h says (Cut, Copy and Delete need a selection).
+  Overwrite mode keeps the M1 model, anchor and cursor both included. Switching modes
+  keeps the selected bytes selected and a lone cursor on its offset. Undo and redo
+  restore an insert-mode edit's cursor as a bar without a selection.
 - Copy as hex/text of a huge selection is capped (e.g. 64 MB of output) with a
   prompt offering "Save selection to file…" instead.
 - **View options (D18)**, in the View menu and the editor toolbar, per editor item,
