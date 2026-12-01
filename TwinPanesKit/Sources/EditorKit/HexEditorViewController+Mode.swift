@@ -1,0 +1,62 @@
+import AppKit
+import TextEditKit
+
+/// The mode switcher (docs/plans/M9a.md, D-f): this controller hosts the text view over
+/// the hex view's frame and keeps the header, find bar and status line for both modes.
+extension HexEditorViewController {
+    @objc func selectMode(_ sender: NSSegmentedControl) {
+        item?.setMode(sender.selectedSegment == Self.textSegment ? .text : .hex)
+    }
+
+    @objc func showTextMode(_ sender: Any?) { item?.setMode(.text) }
+    @objc func showHexMode(_ sender: Any?) { item?.setMode(.hex) }
+
+    func syncMode() {
+        modeControl.selectedSegment =
+            item?.mode == .text ? Self.textSegment : Self.hexSegment
+    }
+
+    /// Shows the text view in place of the hex view, building it the first time. The
+    /// inspector is a hex control, so it hides until Hex returns.
+    func showText() {
+        let text = textController ?? makeTextController()
+        text.view.isHidden = false
+        hexView.isHidden = true
+        inspectorWasShown = !inspector.isHidden
+        inspector.isHidden = true
+        applyVisibility()
+        finishModeSwitch(focus: text.textView)
+    }
+
+    func showHex() {
+        textController?.view.isHidden = true
+        hexView.isHidden = false
+        inspector.isHidden = !inspectorWasShown
+        applyVisibility()
+        updateInspector()
+        finishModeSwitch(focus: hexView)
+    }
+
+    private func makeTextController() -> TextModeViewController {
+        let text = TextModeViewController()
+        addChild(text)
+        let textView = text.view
+        textView.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(textView)
+        NSLayoutConstraint.activate([
+            textView.topAnchor.constraint(equalTo: hexView.topAnchor),
+            textView.leadingAnchor.constraint(equalTo: hexView.leadingAnchor),
+            textView.bottomAnchor.constraint(equalTo: hexView.bottomAnchor),
+            textView.trailingAnchor.constraint(equalTo: hexView.trailingAnchor),
+        ])
+        textController = text
+        return text
+    }
+
+    private func finishModeSwitch(focus: NSView) {
+        syncMode()
+        syncInsertMode()
+        view.window?.makeFirstResponder(focus)
+        view.window?.invalidateRestorableState()
+    }
+}

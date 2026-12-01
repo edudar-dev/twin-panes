@@ -42,7 +42,8 @@ let package = Package(
         .testTarget(name: "WorkspaceKitTests", dependencies: ["WorkspaceKit"]),
         .testTarget(name: "HexViewKitTests", dependencies: ["HexViewKit", "TwinPanesCore"]),
         .testTarget(name: "TextEditKitTests", dependencies: ["TextEditKit", "TwinPanesCore"]),
-        .testTarget(name: "EditorKitTests", dependencies: ["EditorKit", "TwinPanesCore"]),
+        .testTarget(
+            name: "EditorKitTests", dependencies: ["EditorKit", "TextEditKit", "TwinPanesCore"]),
         .testTarget(
             name: "BrowserKitTests", dependencies: ["BrowserKit", "WorkspaceKit", "TwinPanesCore"]),
         .testTarget(name: "SandboxProbeTests", dependencies: ["SandboxProbe"]),

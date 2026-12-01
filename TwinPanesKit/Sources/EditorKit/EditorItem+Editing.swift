@@ -135,6 +135,7 @@ extension EditorItem {
             if change == .fileChanged { Task { await controller.outsideChange() } }
             return
         }
+        if mode == .text { reloadTextIfStale() }
         let ownTyping = controller.applyingTypingEdit
         if !ownTyping { lastTyping = nil }
         if controller.isViewLoaded {

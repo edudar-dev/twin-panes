@@ -1,5 +1,6 @@
 import AppKit
 import HexViewKit
+import TextEditKit
 import TwinPanesCore
 import WorkspaceKit
 
@@ -25,6 +26,8 @@ import WorkspaceKit
     @objc optional func editorReplaceAndFind(_ sender: Any?)
     @objc optional func editorReplaceAll(_ sender: Any?)
     @objc optional func toggleInsertMode(_ sender: Any?)
+    @objc optional func showTextMode(_ sender: Any?)
+    @objc optional func showHexMode(_ sender: Any?)
     @objc optional func toggleInspector(_ sender: Any?)
     /// View options; the menu item's `representedObject` carries the value.
     @objc optional func setBytesPerRow(_ sender: Any?)
@@ -40,7 +43,15 @@ final class HexEditorViewController: NSViewController, CommandScopeProviding, He
     let hexView = HexView(frame: NSRect(x: 0, y: 0, width: 600, height: 400))
     let findBar = FindBarView(frame: NSRect(x: 0, y: 0, width: 600, height: 32))
     let inspector = InspectorView(frame: NSRect(x: 0, y: 0, width: 280, height: 400))
-    private let insertModeControl = NSSegmentedControl()
+    let insertModeControl = NSSegmentedControl()
+    let modeControl = NSSegmentedControl(
+        labels: ["Text", "Hex"], trackingMode: .selectOne, target: nil, action: nil)
+    /// Built when Text is first shown, then kept while the tab lives.
+    var textController: TextModeViewController?
+    /// Whether the inspector was open when Text hid it.
+    var inspectorWasShown = false
+    static let textSegment = 0
+    static let hexSegment = 1
     private let divider = NSBox()
     private let saveSelectionQueue = DispatchQueue(
         label: "TwinPanes.HexEditorViewController.saveSelection", qos: .userInitiated)
@@ -126,7 +137,12 @@ final class HexEditorViewController: NSViewController, CommandScopeProviding, He
         insertModeControl.action = #selector(selectInsertMode(_:))
         insertModeControl.setAccessibilityIdentifier("editorInsertMode")
         syncInsertMode()
-        let header = NSStackView(views: [insertModeControl, NSView()])
+        syncMode()
+        modeControl.controlSize = .small
+        modeControl.target = self
+        modeControl.action = #selector(selectMode(_:))
+        modeControl.setAccessibilityIdentifier("editorMode")
+        let header = NSStackView(views: [modeControl, insertModeControl, NSView()])
         header.orientation = .horizontal
         header.alignment = .centerY
         let controlSpacing: CGFloat = 8
@@ -177,6 +193,7 @@ final class HexEditorViewController: NSViewController, CommandScopeProviding, He
     }
 
     func syncInsertMode() {
+        insertModeControl.isHidden = item?.mode == .text
         insertModeControl.selectedSegment = hexView.isInsertMode ? 0 : 1
     }
 

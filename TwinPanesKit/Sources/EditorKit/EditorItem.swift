@@ -47,6 +47,14 @@ public final class EditorItem: WorkspaceItem {
         let time: ContinuousClock.Instant
     }
 
+    /// The mode the tab shows; changed by `setMode(_:)` (EditorItem+Mode.swift).
+    public internal(set) var mode = EditorMode.hex
+    /// `contentRevision` the text view last started loading, nil before the first load.
+    var textRevision: UInt64?
+    /// The bytes to select in the text view once it has loaded (hex to text switching).
+    var pendingTextSelection: Range<UInt64>?
+    var textLoad: Task<Void, Never>?
+
     let preferences: HexViewPreferences?
     lazy var controller = HexEditorViewController(item: self, preferences: preferences)
 
@@ -72,7 +80,9 @@ public final class EditorItem: WorkspaceItem {
     public var title: String { url.lastPathComponent }
     public var icon: NSImage? { NSWorkspace.shared.icon(forFile: url.path) }
     public var viewController: NSViewController { controller }
-    public var preferredFirstResponder: NSView? { controller.hexView }
+    public var preferredFirstResponder: NSView? {
+        mode == .text ? controller.textController?.textView : controller.hexView
+    }
     public var hexView: HexView { controller.hexView }
 
     /// Per-tab presentation mode; true permits insertion at the end position.
