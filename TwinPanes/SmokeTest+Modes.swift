@@ -62,8 +62,10 @@ extension SmokeTest {
         textView.setSelectedRange(NSRange(location: 0, length: 1))
         let status = hex.statusText
         check(
-            status.hasPrefix("Selected 1 character · ") && !status.contains("Offset"),
-            "the Text status line counts the selection in characters: \(status)")
+            status.hasPrefix("Line 1, Column 1 · Selected 1 character · ")
+                && !status.contains("Offset"),
+            "the Text status line shows the line and column and counts the selection in characters: \(status)"
+        )
         check(press("h", modifiers: controlCommand, in: window), "⌃⌘H leaves Text")
     }
 

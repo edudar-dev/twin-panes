@@ -549,7 +549,7 @@ edit path rather than a reason to lower the threshold.
       otherwise; `EditorState` version 3 with the mode (version 2 comes back in Hex).
 - [x] 12c. **EditorKit, App: text status, Text menu and Quick View** (D-f, D-g, D-n): the
       text status line, the empty Text menu, and ⌃⌘T and ⌃⌘H in Quick View.
-- [ ] 13a. **TextEditKit: `LineStarts`** (D-g): the index of UTF-16 line starts, kept up
+- [x] 13a. **TextEditKit: `LineStarts`** (D-g): the index of UTF-16 line starts, kept up
       to date by edits and fuzz-tested against a brute-force model; Line and Column in the
       text status line (12c left them out).
 - [ ] 13b. **TextEditKit: line-number ruler** (D-g): reads layout fragments from

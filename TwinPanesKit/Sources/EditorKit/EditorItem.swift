@@ -122,9 +122,12 @@ public final class EditorItem: WorkspaceItem {
     private var textStatusParts: [String] {
         guard let text = controller.textController else { return [] }
         var status = TextStatus(selection: .empty, encoding: nil, lineEndings: nil)
-        status.selection = TextStatus.selection(
-            in: text.textView.string as NSString, range: text.textView.selectedRange)
+        let characters = text.textView.string as NSString
+        let selectedRange = text.textView.selectedRange
+        status.selection = TextStatus.selection(in: characters, range: selectedRange)
         if case .loaded(let loaded) = text.loadState {
+            status.position = TextStatus.position(
+                ofCaret: selectedRange.location, in: characters, lineStarts: loaded.lineStarts)
             status.encoding = loaded.detection.encoding
             status.lineEndings = loaded.lineEndings
         }

@@ -1,9 +1,10 @@
 import Foundation
+import TextEditKit
 import TwinPanesCore
 
 /// The text mode's part of the status line (docs/plans/M9a.md, D-g): what the selection
-/// holds and how the file is encoded. `Line, Column` joins them when step 13 adds the
-/// `LineStarts` index; finding a line number scans the text, which the main actor mustn't.
+/// holds, where the caret is and how the file is encoded. The line comes from the
+/// `LineStarts` index, as finding it by scanning the text would stall the main actor.
 struct TextStatus: Equatable {
     /// Counting characters walks the selection, so a larger one is counted only up to this
     /// many UTF-16 units (PLAN.md §3: no main-thread work scaling with the file).
@@ -19,6 +20,21 @@ struct TextStatus: Equatable {
         static let empty = Selection(characterCount: 0, isTruncated: false)
     }
 
+    /// Where the caret is, a line and a column, both counted from 1.
+    struct Position: Equatable {
+        let line: Int
+        let column: Int
+        /// Whether the line is longer than `columnCountLimit` before the caret, so the real
+        /// column is at least `column`.
+        let isColumnTruncated: Bool
+    }
+
+    /// Counting a column walks the line up to the caret, so only this many UTF-16 units of
+    /// it are counted (PLAN.md §3: no main-thread work scaling with the file).
+    static let columnCountLimit = 100_000
+
+    /// Nil until the text has loaded.
+    var position: Position?
     var selection: Selection
     /// Nil until the text has loaded.
     var encoding: TextEncoding?
@@ -33,9 +49,33 @@ struct TextStatus: Equatable {
             characterCount: characterCount, isTruncated: range.length > selectionCountLimit)
     }
 
+    /// The line and column of `caret` (a UTF-16 offset in `text`, which `lineStarts`
+    /// indexes). The column counts characters (grapheme clusters) from the line's start to
+    /// the caret; a longer stretch than `columnCountLimit` is counted from its start only
+    /// as far as the limit.
+    static func position(
+        ofCaret caret: Int, in text: NSString, lineStarts: LineStarts
+    ) -> Position {
+        let line = lineStarts.lineIndex(forUnit: caret)
+        let lineStart = lineStarts.lineStart(of: line) ?? 0
+        let unitsBeforeCaret = max(caret - lineStart, 0)
+        let counted = NSRange(
+            location: lineStart, length: min(unitsBeforeCaret, columnCountLimit))
+        let characterCount = counted.length == 0 ? 0 : text.substring(with: counted).count
+        return Position(
+            line: line + 1, column: characterCount + 1,
+            isColumnTruncated: unitsBeforeCaret > columnCountLimit)
+    }
+
     /// The parts to join into the status line, in order.
     var parts: [String] {
         var parts: [String] = []
+        if let position {
+            let qualifier = position.isColumnTruncated ? "at least " : ""
+            parts.append(
+                "Line \(position.line.formatted()), Column \(qualifier)\(position.column.formatted())"
+            )
+        }
         if selection.characterCount > 0 {
             let count = selection.characterCount
             let noun = count == 1 ? "character" : "characters"

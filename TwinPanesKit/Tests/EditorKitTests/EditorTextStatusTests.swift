@@ -36,7 +36,7 @@ import WorkspaceKit
         defer { try? FileManager.default.removeItem(at: url) }
         let item = try makeItem(bytes: Data("one\ntwo\n".utf8))
         _ = await showText(item)
-        #expect(item.statusText == "UTF-8 · LF · Size 8 bytes")
+        #expect(item.statusText == "Line 1, Column 1 · UTF-8 · LF · Size 8 bytes")
     }
 
     @Test func textStatusCountsSelectedCharactersIncludingAPlaceholder() async throws {
@@ -44,7 +44,7 @@ import WorkspaceKit
         let item = try makeItem()
         let text = try #require(await showText(item))
         text.textView.setSelectedRange(NSRange(location: 4, length: 3))
-        #expect(item.statusText.hasPrefix("Selected 3 characters · "))
+        #expect(item.statusText.hasPrefix("Line 1, Column 5 · Selected 3 characters · "))
     }
 
     @Test func aMixedFileShowsMixed() async throws {
@@ -58,7 +58,7 @@ import WorkspaceKit
         defer { try? FileManager.default.removeItem(at: url) }
         let item = try makeItem(bytes: Data([0xFF, 0xFE, 0x61, 0x00, 0x0A, 0x00]))
         _ = await showText(item)
-        #expect(item.statusText == "UTF-16 LE · LF · Size 6 bytes")
+        #expect(item.statusText == "Line 1, Column 1 · UTF-16 LE · LF · Size 6 bytes")
     }
 
     @Test func hexStatusKeepsItsOffsetAndHasNoEncoding() async throws {
@@ -95,6 +95,22 @@ import WorkspaceKit
         item.host = host
         let text = try #require(await showText(item))
         text.textView.setSelectedRange(NSRange(location: 0, length: 2))
-        #expect(host.messages.last?.hasPrefix("Selected 2 characters") == true)
+        #expect(host.messages.last?.hasPrefix("Line 1, Column 1 · Selected 2 characters") == true)
+    }
+
+    @Test func movingTheCaretToALaterLineShowsItsLineAndColumn() async throws {
+        defer { try? FileManager.default.removeItem(at: url) }
+        let item = try makeItem(bytes: Data("one\ntwö\nthree".utf8))
+        let text = try #require(await showText(item))
+        text.textView.setSelectedRange(NSRange(location: 7, length: 0))
+        #expect(item.statusText.hasPrefix("Line 2, Column 4 · UTF-8"))
+    }
+
+    @Test func aSelectionReportsTheLineAndColumnOfItsStart() async throws {
+        defer { try? FileManager.default.removeItem(at: url) }
+        let item = try makeItem(bytes: Data("one\ntwo\nthree".utf8))
+        let text = try #require(await showText(item))
+        text.textView.setSelectedRange(NSRange(location: 5, length: 6))
+        #expect(item.statusText.hasPrefix("Line 2, Column 2 · Selected 6 characters"))
     }
 }

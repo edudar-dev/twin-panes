@@ -6,6 +6,8 @@ import TwinPanesCore
 public struct LoadedText: Sendable {
     public let detection: EncodingDetection
     public let byteMap: TextByteMap
+    /// Where the lines start in the view's UTF-16 offsets (D-g).
+    public let lineStarts: LineStarts
     /// The longest line's bytes as UTF-8 in the decoded text (`TextModeLimits.lineByteCount`).
     public let longestLineByteCount: Int
     /// The line endings the file has, counted while decoding (D-j).
@@ -131,7 +133,7 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
         lineEndingCounter.add(bytes)
         return DecodedFile(
             loaded: LoadedText(
-                detection: detection, byteMap: byteMap,
+                detection: detection, byteMap: byteMap, lineStarts: LineStarts(text.text),
                 longestLineByteCount: longestLineByteCount(of: text.text),
                 lineEndings: lineEndingCounter.counts), text: text)
     }

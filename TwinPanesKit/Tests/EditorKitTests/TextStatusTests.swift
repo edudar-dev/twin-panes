@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+import TextEditKit
 
 @testable import EditorKit
 @testable import TwinPanesCore
@@ -92,5 +93,91 @@ import Testing
     @Test func beforeTheTextLoadsOnlyTheSelectionShows() {
         let status = TextStatus(selection: .empty, encoding: nil, lineEndings: nil)
         #expect(status.parts.isEmpty)
+    }
+
+    func position(
+        of text: String, caret: Int
+    ) -> TextStatus.Position {
+        TextStatus.position(
+            ofCaret: caret, in: text as NSString, lineStarts: LineStarts(text))
+    }
+
+    @Test func theCaretAtTheStartIsLine1Column1() {
+        #expect(
+            position(of: "abc\ndef", caret: 0)
+                == .init(line: 1, column: 1, isColumnTruncated: false))
+    }
+
+    @Test func aColumnCountsCharactersNotUTF16Units() {
+        let text = "héllo😀x"
+        let caret = ("héllo😀" as NSString).length
+        #expect(position(of: text, caret: caret).column == 7)
+    }
+
+    @Test func aJoinedEmojiIsOneColumn() {
+        let text = Self.family + "x"
+        #expect(position(of: text, caret: (Self.family as NSString).length).column == 2)
+    }
+
+    @Test func aCaretAfterALineEndingIsColumn1OfTheNextLine() {
+        for text in ["ab\ncd", "ab\r\ncd", "ab\rcd"] {
+            let caret = (text as NSString).length - 2
+            #expect(
+                position(of: text, caret: caret)
+                    == .init(line: 2, column: 1, isColumnTruncated: false),
+                "\(text.debugDescription)")
+        }
+    }
+
+    @Test func aCaretAtALineEndIsOnePastItsLastCharacter() {
+        #expect(
+            position(of: "abc\ndef", caret: 3)
+                == .init(line: 1, column: 4, isColumnTruncated: false))
+    }
+
+    @Test func aCaretOnALastLineWithoutALineEndingIsAtItsEnd() {
+        #expect(
+            position(of: "ab\ncde", caret: 6) == .init(line: 2, column: 4, isColumnTruncated: false)
+        )
+    }
+
+    @Test func aCaretAfterAFinalLineEndingIsOnAnEmptyLastLine() {
+        #expect(
+            position(of: "ab\n", caret: 3) == .init(line: 2, column: 1, isColumnTruncated: false))
+    }
+
+    @Test func aCaretInEmptyTextIsLine1Column1() {
+        #expect(position(of: "", caret: 0) == .init(line: 1, column: 1, isColumnTruncated: false))
+    }
+
+    @Test func aReplacementCharacterCountsAsOneColumn() {
+        #expect(position(of: "a\u{FFFD}b", caret: 2).column == 3)
+    }
+
+    @Test func aColumnPastTheLimitIsCountedUpToTheLimit() {
+        let text = String(repeating: "a", count: TextStatus.columnCountLimit + 50)
+        let found = position(of: text, caret: (text as NSString).length)
+        #expect(found.isColumnTruncated)
+        #expect(found.column == TextStatus.columnCountLimit + 1)
+    }
+
+    @Test func aColumnOfExactlyTheLimitIsNotTruncated() {
+        let text = String(repeating: "a", count: TextStatus.columnCountLimit)
+        #expect(!position(of: text, caret: (text as NSString).length).isColumnTruncated)
+    }
+
+    @Test func thePositionHeadsTheStatusParts() {
+        let status = TextStatus(
+            position: .init(line: 1_200, column: 5, isColumnTruncated: false),
+            selection: .init(characterCount: 40, isTruncated: false), encoding: nil,
+            lineEndings: nil)
+        #expect(status.parts == ["Line 1,200, Column 5", "Selected 40 characters"])
+    }
+
+    @Test func aTruncatedColumnSaysAtLeast() {
+        let status = TextStatus(
+            position: .init(line: 1, column: 100_001, isColumnTruncated: true),
+            selection: .empty, encoding: nil, lineEndings: nil)
+        #expect(status.parts == ["Line 1, Column at least 100,001"])
     }
 }
