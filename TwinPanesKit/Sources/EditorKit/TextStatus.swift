@@ -31,7 +31,7 @@ struct TextStatus: Equatable {
 
     /// Counting a column walks the line up to the caret, so only this many UTF-16 units of
     /// it are counted (PLAN.md §3: no main-thread work scaling with the file).
-    static let columnCountLimit = 100_000
+    static let columnCountLimit = LineColumn.scanLimit
 
     /// Nil until the text has loaded.
     var position: Position?
