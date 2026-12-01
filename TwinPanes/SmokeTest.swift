@@ -293,6 +293,16 @@ struct SmokeTest {
         await hexEditor(check, window: window)
         await hexPerformance(check)
 
+        // Checked while the windows are still up: by the end of the run none is visible.
+        // Windows of an isolated run stay under the app in use
+        // (docs/reviews/SmokeFocus.md, finding 2).
+        let visibleWindows = NSApp.windows.filter(\.isVisible)
+        let windowsAboveIsolatedLevel = visibleWindows.filter { $0.level >= .normal }
+        check(
+            !visibleWindows.isEmpty && windowsAboveIsolatedLevel.isEmpty,
+            "all \(visibleWindows.count) visible windows are below the normal level "
+                + "(\(windowsAboveIsolatedLevel.map(\.title)) at or above)")
+
         first.closeWithoutAsking()
         second.closeWithoutAsking()
         await settle()

@@ -22,6 +22,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     static var isIsolatedRun: Bool {
         ["--smoke-test", "--bench", SmokeChild.flag].contains(where: CommandLine.arguments.contains)
     }
+    /// The level of every top-level window in an isolated run: one below normal, so the
+    /// windows stay under the app in use. Sheets, alerts and popovers take their parent's
+    /// level (docs/reviews/SmokeFocus.md, finding 2).
+    static let isolatedWindowLevel = NSWindow.Level(rawValue: NSWindow.Level.normal.rawValue - 1)
 
     let recentFiles: RecentFiles
     /// One session per open file (docs/plans/M3b.md, D-a).
@@ -353,6 +357,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         }
         if let window = controller.window {
             window.isRestorable = !Self.isIsolatedRun
+            if Self.isIsolatedRun { window.level = Self.isolatedWindowLevel }
             window.restorationClass = MainWindowRestoration.self
             window.identifier = MainWindowRestoration.identifier
         }

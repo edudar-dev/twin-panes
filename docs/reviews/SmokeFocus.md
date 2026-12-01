@@ -68,7 +68,7 @@ each under AGENTS.md.
    became active. Verification: a full smoke run with the watcher while the launching
    terminal or agent host is frontmost, which reproduces the steal today; record
    before and after activation counts here.
-- [ ] 2. **P2: keep smoke windows below other apps.** In isolated runs give every
+- [x] 2. **P2: keep smoke windows below other apps.** In isolated runs give every
    top-level window one level below normal: `openMainWindow` (which relaunch children
    use too) and the stall gate's reference window. Sheets, alerts and popovers follow
    their parent. Smoke check: at the end of the run every visible window of the app

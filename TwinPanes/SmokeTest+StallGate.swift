@@ -20,6 +20,7 @@ final class StallGate {
     init(smoke: SmokeTest) {
         self.smoke = smoke
         referenceWindow.isReleasedWhenClosed = false
+        referenceWindow.level = AppDelegate.isolatedWindowLevel
     }
 
     func close() {
