@@ -28,9 +28,19 @@ struct LengthChangingSaveTests {
         var rng = SplitMix64(seed: seed)
         var model = Array(initial)
         var undo: [[UInt8]] = [], redo: [[UInt8]] = []
+        func record(_ edited: [UInt8]) {
+            undo.append(model)
+            redo.removeAll()
+            model = edited
+        }
+        func randomBytes(_ count: Int) -> [UInt8] {
+            (0..<count).map { _ in UInt8.random(in: .min ... .max, using: &rng) }
+        }
         let operationCount = 96, saveInterval = 8, maximumEditLength = 16
+        // Overwrite and zero mix add and zero pieces with the shifted pieces that replace
+        // leaves, so each save copies every piece kind from moved offsets.
         for step in 0..<operationCount {
-            switch Int.random(in: 0..<4, using: &rng) {
+            switch Int.random(in: 0..<6, using: &rng) {
             case 0 where !undo.isEmpty:
                 redo.append(model)
                 model = undo.removeLast()
@@ -39,19 +49,39 @@ struct LengthChangingSaveTests {
                 undo.append(model)
                 model = redo.removeLast()
                 _ = session.redo()
+            case 2 where !model.isEmpty:
+                let offset = Int.random(in: 0..<model.count, using: &rng)
+                let count = Int.random(
+                    in: 1...min(maximumEditLength, model.count - offset), using: &rng)
+                let bytes = randomBytes(count)
+                let range = UInt64(offset)..<UInt64(offset + count)
+                try session.overwrite(
+                    Data(bytes), at: UInt64(offset), selectionBefore: range, selectionAfter: range)
+                var edited = model
+                edited.replaceSubrange(offset..<(offset + count), with: bytes)
+                record(edited)
+            case 3 where !model.isEmpty:
+                let offset = Int.random(in: 0..<model.count, using: &rng)
+                let count = Int.random(
+                    in: 1...min(maximumEditLength, model.count - offset), using: &rng)
+                let range = UInt64(offset)..<UInt64(offset + count)
+                try session.zero(range, selectionBefore: range, selectionAfter: range)
+                var edited = model
+                edited.replaceSubrange(
+                    offset..<(offset + count), with: repeatElement(0, count: count))
+                record(edited)
             default:
                 let offset = Int.random(in: 0...model.count, using: &rng)
                 let removed = Int.random(
                     in: 0...min(maximumEditLength, model.count - offset), using: &rng)
-                let count = Int.random(in: 1...maximumEditLength, using: &rng)
-                let bytes = (0..<count).map { _ in UInt8.random(in: .min ... .max, using: &rng) }
+                let bytes = randomBytes(Int.random(in: 1...maximumEditLength, using: &rng))
                 let range = UInt64(offset)..<UInt64(offset + removed)
                 try session.replace(
                     range, with: Data(bytes), selectionBefore: range,
                     selectionAfter: UInt64(offset)..<UInt64(offset))
-                undo.append(model)
-                redo.removeAll()
-                model.replaceSubrange(offset..<(offset + removed), with: bytes)
+                var edited = model
+                edited.replaceSubrange(offset..<(offset + removed), with: bytes)
+                record(edited)
             }
             if (step + 1) % saveInterval == 0 {
                 try await session.save()
