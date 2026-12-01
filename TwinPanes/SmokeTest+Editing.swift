@@ -60,7 +60,7 @@ extension SmokeTest {
     }
 
     /// The sample repeats 00…FF, so every byte's value is its offset modulo 256.
-    func editing(_ check: (Bool, String) -> Void, hex: HexEditorItem, window: NSWindow) async {
+    func editing(_ check: (Bool, String) -> Void, hex: EditorItem, window: NSWindow) async {
         func bytes(_ range: Range<UInt64>) -> [UInt8] {
             (try? hex.read(range)).map(Array.init) ?? []
         }
@@ -278,7 +278,7 @@ extension SmokeTest {
         check(hex.length == end, "Undo removes the pasted EOF byte")
         hex.discardChanges()
         guard let state = hex.restorableState,
-            let modeState = HexEditorItem.editorState(from: state)
+            let modeState = EditorItem.editorState(from: state)
         else { return check(false, "capture insert mode for restoration") }
         hex.isInsertMode = false
         hex.restoreView(modeState)
@@ -516,7 +516,7 @@ extension SmokeTest {
     }
 
     /// Edits near the end of a 4 GiB file, and while a Find All scans all of it.
-    func editingLargeFile(_ check: (Bool, String) -> Void, item: HexEditorItem) async {
+    func editingLargeFile(_ check: (Bool, String) -> Void, item: EditorItem) async {
         guard let window = item.viewController.view.window else {
             return check(false, "the 4 GiB tab has a window")
         }

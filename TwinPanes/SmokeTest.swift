@@ -170,7 +170,7 @@ struct SmokeTest {
             "⌘] comes forward again with sub selected")
         table.selectRowIndexes([2], byExtendingSelection: false)
         check(dispatch(.function(4), in: window), "F4 dispatched on a file")
-        let opened = app.workspace.allItems.compactMap { $0 as? HexEditorItem }
+        let opened = app.workspace.allItems.compactMap { $0 as? EditorItem }
         check(
             opened.contains { $0.url.lastPathComponent == "data.bin" },
             "F4 opens the file in a hex editor tab")
@@ -349,12 +349,12 @@ struct SmokeTest {
         }
         check(
             browser.folder.lastPathComponent == "sub"
-                && app.workspace.allItems.allSatisfy { !($0 is HexEditorItem) },
+                && app.workspace.allItems.allSatisfy { !($0 is EditorItem) },
             "Return does not open a package as a hex editor tab")
         check(!dispatch(.function(4), in: window), "F4 is disabled on a package")
         check(
             browser.folder.lastPathComponent == "sub"
-                && app.workspace.allItems.allSatisfy { !($0 is HexEditorItem) },
+                && app.workspace.allItems.allSatisfy { !($0 is EditorItem) },
             "F4 does not open a package as a hex editor tab")
         let down = KeyChord(
             String(Character(UnicodeScalar(NSDownArrowFunctionKey)!)), [.command, .option])
@@ -595,7 +595,7 @@ struct SmokeTest {
 
     /// M3b: opening a file that is already open (by any path to it) brings its tab back
     /// to the front instead of opening a second, independent copy.
-    private func reopen(_ check: (Bool, String) -> Void, hex: HexEditorItem, url: URL) async {
+    private func reopen(_ check: (Bool, String) -> Void, hex: EditorItem, url: URL) async {
         guard let layout = app.controller(containing: hex.id)?.layout,
             let slot = layout.slot(of: hex.id),
             let other = layout.items(in: slot).first(where: { $0.id != hex.id })
@@ -641,7 +641,7 @@ struct SmokeTest {
 
     /// M2 find bar, driven through key dispatch. The sample repeats 00…FF, so "ABC"
     /// starts at 0x41 + 256·k, 781 times in 200,000 bytes.
-    private func find(_ check: (Bool, String) -> Void, hex: HexEditorItem, window: NSWindow) async {
+    private func find(_ check: (Bool, String) -> Void, hex: EditorItem, window: NSWindow) async {
         let root = hex.viewController.view
         guard let field = Self.view(in: root, id: "findField") as? NSSearchField,
             let status = Self.view(in: root, id: "findStatus") as? NSTextField
@@ -737,7 +737,7 @@ struct SmokeTest {
             }
         }
         check(engine < .milliseconds(100), "4 GiB file opens in \(engine) (< 100 ms)")
-        var item: HexEditorItem?
+        var item: EditorItem?
         let open = clock.measure { item = app.openFile(url) }
         guard let item else {
             check(false, "4 GiB file opens in a tab")
@@ -771,7 +771,7 @@ struct SmokeTest {
 
     /// Jumps through the whole file in 240 steps, letting prefetches land, and times one
     /// redraw at each.
-    private func scrollThroughFile(_ item: HexEditorItem) async -> [Duration] {
+    private func scrollThroughFile(_ item: EditorItem) async -> [Duration] {
         let view = item.hexView
         let clock = ContinuousClock()
         var frames: [Duration] = []
@@ -836,7 +836,7 @@ struct SmokeTest {
 
     /// M2 target: a full search of the 4 GiB file, with progress and cancel, without
     /// evicting the pages the view is showing. The time is printed, not gated.
-    private func fullSearch(_ check: (Bool, String) -> Void, item: HexEditorItem) async {
+    private func fullSearch(_ check: (Bool, String) -> Void, item: EditorItem) async {
         let view = item.hexView
         view.go(to: 2 << 30)
         view.display()

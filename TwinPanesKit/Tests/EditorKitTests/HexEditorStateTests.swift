@@ -12,11 +12,11 @@ import WorkspaceKit
 @Suite struct HexEditorStateTests {
     let url = FileManager.default.temporaryDirectory
         .appendingPathComponent("HexEditorStateTests-\(UUID().uuidString).bin")
-    let item: HexEditorItem
+    let item: EditorItem
 
     init() throws {
         try Data((0..<4096).map { UInt8($0 % 256) }).write(to: url)
-        item = try HexEditorItem(url: url)
+        item = try EditorItem(url: url)
         _ = item.controller.view
     }
 
@@ -24,12 +24,12 @@ import WorkspaceKit
 
     func savedState() throws -> EditorState {
         let state = try #require(item.restorableState)
-        return try #require(HexEditorItem.editorState(from: state))
+        return try #require(EditorItem.editorState(from: state))
     }
 
     /// Another tab on the same file, as the app opens it when restoring.
-    func restoredTab(_ state: EditorState) -> HexEditorItem {
-        let tab = HexEditorItem(session: item.session)
+    func restoredTab(_ state: EditorState) -> EditorItem {
+        let tab = EditorItem(session: item.session)
         _ = tab.controller.view
         tab.restoreView(state)
         return tab
@@ -100,7 +100,7 @@ import WorkspaceKit
         let legacyVersion = 1
         let legacy = ItemState(
             kind: .editor, version: legacyVersion, payload: try JSONEncoder().encode(state))
-        let decoded = try #require(HexEditorItem.editorState(from: legacy))
+        let decoded = try #require(EditorItem.editorState(from: legacy))
         #expect(restoredTab(decoded).isInsertMode)
     }
 
@@ -133,7 +133,7 @@ import WorkspaceKit
     @Test func theStateIsAnEditorsCurrentVersion() throws {
         defer { cleanUp() }
         let state = try #require(item.restorableState)
-        #expect(state.kind == .editor && state.version == HexEditorItem.stateVersion)
+        #expect(state.kind == .editor && state.version == EditorItem.stateVersion)
     }
 
     @Test func theBookmarkResolvesToTheFile() throws {
@@ -162,7 +162,7 @@ import WorkspaceKit
         item.hexView.select(100..<120)
         item.hexView.scroll(toTopRow: 3)
         let state = try savedState()
-        let tab = HexEditorItem(session: item.session)
+        let tab = EditorItem(session: item.session)
         tab.restoreView(state)
         _ = tab.controller.view
         #expect(tab.hexView.selection.range == 100..<120)
@@ -188,7 +188,7 @@ import WorkspaceKit
     @Test func aPayloadThatIsntAnEditorsIsRefused() {
         defer { cleanUp() }
         let state = ItemState(kind: .editor, version: 1, payload: Data("not json".utf8))
-        #expect(HexEditorItem.editorState(from: state) == nil)
+        #expect(EditorItem.editorState(from: state) == nil)
     }
 
     @Test func wrongKindAndUnsupportedVersionsAreRefused() throws {
@@ -198,10 +198,10 @@ import WorkspaceKit
             kind: ItemKind(rawValue: "other"), version: valid.version, payload: valid.payload)
         let zeroVersion = ItemState(kind: .editor, version: 0, payload: valid.payload)
         let futureVersion = ItemState(
-            kind: .editor, version: HexEditorItem.stateVersion + 1, payload: valid.payload)
-        #expect(HexEditorItem.editorState(from: wrongKind) == nil)
-        #expect(HexEditorItem.editorState(from: zeroVersion) == nil)
-        #expect(HexEditorItem.editorState(from: futureVersion) == nil)
+            kind: .editor, version: EditorItem.stateVersion + 1, payload: valid.payload)
+        #expect(EditorItem.editorState(from: wrongKind) == nil)
+        #expect(EditorItem.editorState(from: zeroVersion) == nil)
+        #expect(EditorItem.editorState(from: futureVersion) == nil)
     }
 
     @Test func invalidGroupingReversedSelectionAndShrunkenFileScrollAreClamped() throws {
@@ -231,16 +231,16 @@ import WorkspaceKit
         try Data().write(to: emptyURL)
         defer { try? FileManager.default.removeItem(at: emptyURL) }
 
-        let emptyItem = try HexEditorItem(url: emptyURL)
+        let emptyItem = try EditorItem(url: emptyURL)
         _ = emptyItem.controller.view
         let saved = try #require(emptyItem.restorableState)
-        let decoded = try #require(HexEditorItem.editorState(from: saved))
+        let decoded = try #require(EditorItem.editorState(from: saved))
         #expect(decoded.selectionStart == 0 && decoded.selectionEnd == 0 && decoded.topRow == 0)
 
         var nonZeroState = try savedState()
         (nonZeroState.selectionStart, nonZeroState.selectionEnd, nonZeroState.topRow) = (50, 60, 10)
         nonZeroState.topOffset = 160
-        let restored = HexEditorItem(session: emptyItem.session)
+        let restored = EditorItem(session: emptyItem.session)
         restored.restoreView(nonZeroState)
         #expect(restored.hexView.selection.range == 0..<0)
         #expect(restored.hexView.topRow == 0)
@@ -265,7 +265,7 @@ import WorkspaceKit
         let state = try savedState()
         #expect(state.topOffset == expectedOffset)
 
-        let tab = HexEditorItem(session: item.session)
+        let tab = EditorItem(session: item.session)
         tab.restoreView(state)
         let wideWindow = NSWindow(
             contentRect: NSRect(x: 0, y: 0, width: 1200, height: 400),
@@ -301,7 +301,7 @@ import WorkspaceKit
         #expect(savedRow > 240)
         let state = try savedState()
 
-        let tab = HexEditorItem(session: item.session)
+        let tab = EditorItem(session: item.session)
         tab.restoreView(state)
         let restoredWindow = NSWindow(
             contentRect: NSRect(x: 0, y: 0, width: 600, height: 150),

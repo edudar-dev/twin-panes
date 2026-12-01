@@ -35,7 +35,7 @@ import WorkspaceKit
 
 @MainActor
 final class HexEditorViewController: NSViewController, CommandScopeProviding, HexViewDelegate {
-    weak var item: HexEditorItem?
+    weak var item: EditorItem?
     let preferences: HexViewPreferences?
     let hexView = HexView(frame: NSRect(x: 0, y: 0, width: 600, height: 400))
     let findBar = FindBarView(frame: NSRect(x: 0, y: 0, width: 600, height: 32))
@@ -86,7 +86,7 @@ final class HexEditorViewController: NSViewController, CommandScopeProviding, He
 
     enum OutsideChangeChoice { case keepMine, reload, saveAs }
 
-    init(item: HexEditorItem, preferences: HexViewPreferences? = nil) {
+    init(item: EditorItem, preferences: HexViewPreferences? = nil) {
         self.item = item
         self.preferences = preferences
         super.init(nibName: nil, bundle: nil)
@@ -331,7 +331,7 @@ final class HexEditorViewController: NSViewController, CommandScopeProviding, He
     }
 
     func writeSelection(
-        _ range: Range<UInt64>, of item: HexEditorItem, to destination: URL,
+        _ range: Range<UInt64>, of item: EditorItem, to destination: URL,
         completion: (@MainActor () -> Void)? = nil
     ) {
         item.host?.showStatus("Saving \(range.count.formatted()) bytes…")

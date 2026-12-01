@@ -51,7 +51,7 @@ extension SmokeTest {
             controller.layout.remove(item.id)
         }
         button(4, of: bar)?.performClick(nil)
-        let editors = app.workspace.allItems.compactMap { $0 as? HexEditorItem }
+        let editors = app.workspace.allItems.compactMap { $0 as? EditorItem }
         check(
             editors.contains { $0.url.lastPathComponent == "data.bin" },
             "clicking the bar's F4 opens the selected file")

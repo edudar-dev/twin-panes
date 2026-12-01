@@ -20,7 +20,7 @@ extension SmokeTest {
                 for _ in 0..<(rewriteLength / chunkSize) { try handle.write(contentsOf: chunk) }
             }.value
             let session = try EditorSession(url: url, saver: Saver(fileSystem: fs))
-            let item = HexEditorItem(session: session)
+            let item = EditorItem(session: session)
             guard let controller = window.windowController as? MainWindowController else {
                 return check(false, "save progress has a main window")
             }

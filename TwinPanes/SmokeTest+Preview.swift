@@ -38,7 +38,7 @@ extension SmokeTest {
                 _ = dispatch(KeyChord("p", [.command, .shift]), in: window)
             }
             for item in controller.layout.allItems
-            where item is QuickViewItem || item is HexEditorItem {
+            where item is QuickViewItem || item is EditorItem {
                 item.willClose()
                 controller.layout.remove(item.id)
             }
@@ -251,11 +251,11 @@ extension SmokeTest {
             "View menu hex options update focused Hex Quick View via responder chain")
 
         check(dispatch(.function(4), in: window), "F4 inside Quick View promotes to editor")
-        let promoted = controller.layout.selectedItem(in: .leftPanel) as? HexEditorItem
+        let promoted = controller.layout.selectedItem(in: .leftPanel) as? EditorItem
         check(
             promoted?.url.lastPathComponent == "raw.bin"
                 && promoted?.hexView.options == targetOptions,
-            "F4 from Quick View opens HexEditorItem in the same panel with shared hex options")
+            "F4 from Quick View opens EditorItem in the same panel with shared hex options")
         app.hexViewPreferences.options = HexViewOptions()
         check(
             quickHex?.options == HexViewOptions() && promoted?.hexView.options == HexViewOptions(),
@@ -555,12 +555,12 @@ extension SmokeTest {
         window.makeFirstResponder(rightTable)
         select(name: "raw.bin", in: rightBrowser, table: rightTable)
         check(dispatch(.function(4), in: window), "F4 in right panel opens editor")
-        guard let editor = controller.layout.selectedItem(in: .leftPanel) as? HexEditorItem else {
-            return check(false, "F4 in right panel opens HexEditorItem in .leftPanel")
+        guard let editor = controller.layout.selectedItem(in: .leftPanel) as? EditorItem else {
+            return check(false, "F4 in right panel opens EditorItem in .leftPanel")
         }
         check(
             controller.layout.slot(of: editor.id) == .leftPanel,
-            "F4 opens HexEditorItem in the opposite panel (.leftPanel)")
+            "F4 opens EditorItem in the opposite panel (.leftPanel)")
 
         controller.layout.select(rightBrowser.id)
         window.makeFirstResponder(rightTable)

@@ -18,15 +18,15 @@ private final class StatusSpy: WorkspaceHost {
     let url = FileManager.default.temporaryDirectory
         .appendingPathComponent("HexEditorEditingTests-\(UUID().uuidString).bin")
 
-    func makeItem() throws -> HexEditorItem {
+    func makeItem() throws -> EditorItem {
         try Data((0..<256).map { UInt8($0) }).write(to: url)
-        let item = try HexEditorItem(url: url)
+        let item = try EditorItem(url: url)
         item.isInsertMode = false
         _ = item.controller.view
         return item
     }
 
-    func byte(_ item: HexEditorItem, _ offset: UInt64) throws -> UInt8 {
+    func byte(_ item: EditorItem, _ offset: UInt64) throws -> UInt8 {
         try #require(try item.read(offset..<(offset + 1)).first)
     }
 
@@ -226,7 +226,7 @@ private final class StatusSpy: WorkspaceHost {
         defer { try? FileManager.default.removeItem(at: url) }
         try Data((0..<256).map { UInt8($0) }).write(to: url)
         try FileManager.default.setAttributes([.posixPermissions: 0o444], ofItemAtPath: url.path)
-        let item = try HexEditorItem(url: url)
+        let item = try EditorItem(url: url)
         _ = item.controller.view
         let host = StatusSpy()
         item.host = host
@@ -282,9 +282,9 @@ private final class StatusSpy: WorkspaceHost {
     @Test func tabsOfOneSessionShareItsKey() throws {
         defer { try? FileManager.default.removeItem(at: url) }
         let item = try makeItem()
-        let other = HexEditorItem(session: item.session)
+        let other = EditorItem(session: item.session)
         #expect(item.sessionKey == other.sessionKey)
         #expect(item.sessionKey == AnyHashable(item.session.id))
-        #expect(try HexEditorItem(url: url).sessionKey != item.sessionKey)
+        #expect(try EditorItem(url: url).sessionKey != item.sessionKey)
     }
 }

@@ -20,9 +20,9 @@ private final class StatusSpy: WorkspaceHost {
 
     /// An insert-mode tab on `text`, finding "ab" as UTF-8 and replacing it with
     /// `replacement`.
-    func makeItem(_ text: String = "ab..ab", replacement: String) throws -> HexEditorItem {
+    func makeItem(_ text: String = "ab..ab", replacement: String) throws -> EditorItem {
         try Data(text.utf8).write(to: url)
-        let item = try HexEditorItem(url: url)
+        let item = try EditorItem(url: url)
         let controller = item.controller
         _ = controller.view
         controller.findBar.kind = .utf8
@@ -31,7 +31,7 @@ private final class StatusSpy: WorkspaceHost {
         return item
     }
 
-    func contents(_ item: HexEditorItem) throws -> String {
+    func contents(_ item: EditorItem) throws -> String {
         String(decoding: try item.read(0..<item.length), as: UTF8.self)
     }
 
@@ -133,7 +133,7 @@ private final class StatusSpy: WorkspaceHost {
         defer { try? FileManager.default.removeItem(at: url) }
         try Data("ab".utf8).write(to: url)
         try FileManager.default.setAttributes([.posixPermissions: 0o444], ofItemAtPath: url.path)
-        let controller = try HexEditorItem(url: url).controller
+        let controller = try EditorItem(url: url).controller
         _ = controller.view
         controller.editorShowReplace(nil)
         for action in [
@@ -176,7 +176,7 @@ private final class StatusSpy: WorkspaceHost {
     /// Starts Replace All above the threshold and calls `act` once its count is done and
     /// the rewrite has started, before the rewrite can finish; returns when it has.
     func duringTheRewrite(
-        of item: HexEditorItem, _ act: @escaping @MainActor () -> Void
+        of item: EditorItem, _ act: @escaping @MainActor () -> Void
     ) async {
         let controller = item.controller
         let finished = AsyncSignal()

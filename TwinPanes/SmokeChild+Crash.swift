@@ -40,7 +40,7 @@ extension SmokeChild {
         app.openMainWindow(restoring: state)
         let unclaimed = recovery.takeUnclaimed { app.editorItem(showing: $0) != nil }
         app.showRecovered(unclaimed)
-        let editors = app.workspace.allItems.compactMap { $0 as? HexEditorItem }
+        let editors = app.workspace.allItems.compactMap { $0 as? EditorItem }
         let offset = Self.editedOffset
         return RecoveredEdits(
             recoveredSessions: found.count, unclaimedSessions: unclaimed.count,

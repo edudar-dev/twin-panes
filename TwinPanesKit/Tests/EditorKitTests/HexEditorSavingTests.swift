@@ -27,8 +27,8 @@ private final class StatusLog: WorkspaceHost {
 
     func cleanUp() { try? FileManager.default.removeItem(at: folder) }
 
-    fileprivate func makeItem() throws -> (HexEditorItem, StatusLog) {
-        let item = try HexEditorItem(url: url)
+    fileprivate func makeItem() throws -> (EditorItem, StatusLog) {
+        let item = try EditorItem(url: url)
         item.isInsertMode = false
         _ = item.controller.view
         let log = StatusLog()
@@ -40,7 +40,7 @@ private final class StatusLog: WorkspaceHost {
         NSMenuItem(title: "", action: action, keyEquivalent: "")
     }
 
-    func enabled(_ item: HexEditorItem, _ action: Selector) -> Bool {
+    func enabled(_ item: EditorItem, _ action: Selector) -> Bool {
         item.controller.validateMenuItem(menuItem(action))
     }
 
@@ -52,7 +52,7 @@ private final class StatusLog: WorkspaceHost {
         ] as [(Double?, String)])
     func saveProgressFormatsAsWholePercent(progress: Double?, expected: String) {
         defer { cleanUp() }
-        #expect(HexEditorItem.savingStatus(progress: progress) == expected)
+        #expect(EditorItem.savingStatus(progress: progress) == expected)
     }
 
     @Test func saveWritesTheFileAndCleansTheTab() async throws {
@@ -161,7 +161,7 @@ private final class StatusLog: WorkspaceHost {
     @Test func closingTheTabDeletesTheSessionFolder() throws {
         defer { cleanUp() }
         let root = folder.appendingPathComponent("Sessions")
-        let item = HexEditorItem(session: try EditorSession(url: url, sessionsRoot: root))
+        let item = EditorItem(session: try EditorSession(url: url, sessionsRoot: root))
         _ = item.controller.view
         item.hexView.insertText("FF")
         let made = try #require(item.session.folder)
@@ -178,7 +178,7 @@ private final class StatusLog: WorkspaceHost {
         let session = try EditorSession(
             url: url, sessionsRoot: folder.appendingPathComponent("Sessions"))
         session.startWatching()
-        let item = HexEditorItem(session: session)
+        let item = EditorItem(session: session)
         item.isInsertMode = false
         defer { item.willClose() }
         _ = item.controller.view

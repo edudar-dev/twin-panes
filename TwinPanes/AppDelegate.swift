@@ -152,7 +152,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
             if let browser { self.configureBrowser(browser) }
             return browser
         }
-        restorer.register(.editor, newestVersion: HexEditorItem.stateVersion) { state in
+        restorer.register(.editor, newestVersion: EditorItem.stateVersion) { state in
             self.restoredEditor(from: state)
         }
         return restorer
@@ -161,13 +161,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     /// An editor tab on the file `state` names, opened the way Open Recent opens one,
     /// with its view put back. Nil when the file can't be reached any more: the
     /// restorer skips the tab.
-    private func restoredEditor(from state: ItemState) -> HexEditorItem? {
-        guard let saved = HexEditorItem.editorState(from: state),
+    private func restoredEditor(from state: ItemState) -> EditorItem? {
+        guard let saved = EditorItem.editorState(from: state),
             let (url, _) = BookmarkStore.resolve(saved.fileBookmark),
             let (session, _) = try? sessions.open(url, scope: SecurityScope(url: url)),
             editorItem(showing: session) == nil
         else { return nil }
-        let item = HexEditorItem(session: session, preferences: hexViewPreferences)
+        let item = EditorItem(session: session, preferences: hexViewPreferences)
         item.didSaveAs = { [weak self] url in self?.recentFiles.note(url) }
         item.restoreView(saved)
         return item
@@ -213,7 +213,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     /// the folders of sessions that closed (docs/plans/M3c.md, D-f). A folder that can't
     /// be recovered stays for the next launch.
     @discardableResult
-    func recoverCrashedSessions(in root: URL = SessionFolder.defaultRoot) -> [HexEditorItem] {
+    func recoverCrashedSessions(in root: URL = SessionFolder.defaultRoot) -> [EditorItem] {
         let found = crashedSessions(in: root)
         for session in found { sessions.adopt(session) }
         return showRecovered(found)
@@ -229,9 +229,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     }
 
     @discardableResult
-    func showRecovered(_ recovered: [EditorSession]) -> [HexEditorItem] {
+    func showRecovered(_ recovered: [EditorSession]) -> [EditorItem] {
         recovered.map { session in
-            let item = HexEditorItem(session: session, preferences: hexViewPreferences)
+            let item = EditorItem(session: session, preferences: hexViewPreferences)
             item.didSaveAs = { [weak self] url in self?.recentFiles.note(url) }
             show(item)
             return item
@@ -552,7 +552,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     func openFile(
         _ url: URL, scope: SecurityScope? = nil, in target: MainWindowController? = nil,
         slot: SlotID? = nil
-    ) -> HexEditorItem? {
+    ) -> EditorItem? {
         do {
             let (session, isNew) = try sessions.open(url, scope: scope)
             recentFiles.note(url)
@@ -564,7 +564,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
                 controller.window?.makeKeyAndOrderFront(nil)
                 return item
             }
-            let item = HexEditorItem(session: session, preferences: hexViewPreferences)
+            let item = EditorItem(session: session, preferences: hexViewPreferences)
             item.didSaveAs = { [weak self] url in self?.recentFiles.note(url) }
             show(item, in: target, slot: slot)
             return item
@@ -575,8 +575,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     }
 
     /// The editor tab showing `session`, in any window.
-    func editorItem(showing session: EditorSession) -> HexEditorItem? {
-        workspace.allItems.lazy.compactMap { $0 as? HexEditorItem }
+    func editorItem(showing session: EditorSession) -> EditorItem? {
+        workspace.allItems.lazy.compactMap { $0 as? EditorItem }
             .first { $0.session === session }
     }
 

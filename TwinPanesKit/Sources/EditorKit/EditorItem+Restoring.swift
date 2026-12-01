@@ -21,7 +21,7 @@ public struct EditorState: Codable, Equatable, Sendable {
     var isInsertMode: Bool? = nil
 }
 
-extension HexEditorItem {
+extension EditorItem {
     /// The `EditorState` format this build writes and reads.
     public static let stateVersion = 2
 

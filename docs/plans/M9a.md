@@ -529,7 +529,7 @@ edit path rather than a reason to lower the threshold.
 
 ### Part D: the text mode
 
-- [ ] 10. **EditorKit: `HexEditorItem` becomes `EditorItem`** (D-f): the rename alone
+- [x] 10. **EditorKit: `HexEditorItem` becomes `EditorItem`** (D-f): the rename alone
       (about 100 lines across sources, app and tests).
 - [ ] 10b. **Core: mostly-valid UTF-8 is UTF-8** (D-b rule 3, review decision 15): the
        detector change, with tests for one invalid byte in UTF-8 text, CP1252 and Latin-1

@@ -69,7 +69,7 @@ extension SmokeTest {
         typeInPathField(file.path, browser: browser, window: window)
         check(dispatch(KeyChord("\r", .command), in: window), "⌘↩ dispatched in path field")
         await browser.listed()
-        let editors = app.workspace.allItems.compactMap { $0 as? HexEditorItem }
+        let editors = app.workspace.allItems.compactMap { $0 as? EditorItem }
         check(
             editors.contains { $0.url.lastPathComponent == "data.bin" }
                 && browser.folder.path == folder.standardizedFileURL.path,

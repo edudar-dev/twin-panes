@@ -6,13 +6,13 @@ import Testing
 @testable import TwinPanesCore
 
 @MainActor
-@Suite struct HexEditorItemTests {
+@Suite struct EditorItemTests {
     let url = FileManager.default.temporaryDirectory
-        .appendingPathComponent("HexEditorItemTests-\(UUID().uuidString).bin")
+        .appendingPathComponent("EditorItemTests-\(UUID().uuidString).bin")
 
-    func item(bytes: Int) throws -> HexEditorItem {
+    func item(bytes: Int) throws -> EditorItem {
         try Data((0..<bytes).map { UInt8(truncatingIfNeeded: $0) }).write(to: url)
-        return try HexEditorItem(url: url)
+        return try EditorItem(url: url)
     }
 
     @Test func goToOffsetAcceptsOffsetsInsideTheFile() throws {
@@ -47,10 +47,10 @@ import Testing
 
     @Test func byteCountOmitsRoundedPrefixBelowOneKilobyte() throws {
         defer { try? FileManager.default.removeItem(at: url) }
-        #expect(HexEditorItem.byteCount(256) == "256 bytes")
-        #expect(HexEditorItem.byteCount(999) == "999 bytes")
+        #expect(EditorItem.byteCount(256) == "256 bytes")
+        #expect(EditorItem.byteCount(999) == "999 bytes")
         let kb = ByteCountFormatter.string(fromByteCount: 1_000, countStyle: .file)
-        #expect(HexEditorItem.byteCount(1_000) == "\(kb) (\(UInt64(1_000).formatted()) bytes)")
+        #expect(EditorItem.byteCount(1_000) == "\(kb) (\(UInt64(1_000).formatted()) bytes)")
 
         let item = try item(bytes: 256)
         _ = item.viewController.view
@@ -133,12 +133,12 @@ import Testing
 
     @Test func viewControllerSurvivesAfterItemDeallocates() throws {
         defer { try? FileManager.default.removeItem(at: url) }
-        var editor: HexEditorItem? = try item(bytes: 4096)
+        var editor: EditorItem? = try item(bytes: 4096)
         let controller = editor!.controller
         _ = controller.view
         controller.toggleInspector(nil)
 
-        // Closing a tab releases HexEditorItem while AppKit may still invoke callbacks
+        // Closing a tab releases EditorItem while AppKit may still invoke callbacks
         // on the view controller before draining the autorelease pool.
         editor = nil
         controller.viewDidAppear()

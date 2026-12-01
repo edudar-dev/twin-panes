@@ -4,7 +4,7 @@ import TwinPanesCore
 
 /// Editing and undo for the tab (docs/plans/M3a.md), through its session
 /// (docs/plans/M3b.md).
-extension HexEditorItem {
+extension EditorItem {
     /// Typing within this long of the last keystroke, right where it left the cursor and
     /// in the same column, joins the same undo step.
     static let typingPause: Duration = .seconds(2)

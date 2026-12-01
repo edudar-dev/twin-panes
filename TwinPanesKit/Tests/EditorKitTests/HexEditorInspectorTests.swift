@@ -10,10 +10,10 @@ import Testing
     let url = FileManager.default.temporaryDirectory
         .appendingPathComponent("HexEditorInspectorTests-\(UUID().uuidString).bin")
 
-    func makeItem(bytes: Int) throws -> HexEditorItem {
+    func makeItem(bytes: Int) throws -> EditorItem {
         let data = Data((0..<bytes).map { UInt8(truncatingIfNeeded: $0 &* 13 &+ 5) })
         try data.write(to: url)
-        return try HexEditorItem(url: url)
+        return try EditorItem(url: url)
     }
 
     @Test func inspectorLoadsUncachedBytesEvenWhenViewportPrefetchesConcurrently() async throws {

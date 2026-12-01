@@ -79,7 +79,7 @@ extension SmokeTest {
     /// M9a D-k: ⌥⌘F shows the replace row; Replace with no match selected finds one,
     /// then replaces it with text of another length; Replace All replaces every Y.
     private func replace(
-        _ check: (Bool, String) -> Void, item: HexEditorItem, model: inout [UInt8],
+        _ check: (Bool, String) -> Void, item: EditorItem, model: inout [UInt8],
         window: NSWindow
     ) async {
         let root = item.viewController.view
@@ -146,7 +146,7 @@ extension SmokeTest {
         check(dispatch(.escape, in: window), "Esc closes the find bar")
     }
 
-    func lengthChangingLargeSave(_ check: (Bool, String) -> Void, item: HexEditorItem) async {
+    func lengthChangingLargeSave(_ check: (Bool, String) -> Void, item: EditorItem) async {
         guard let window = item.hexView.window else {
             return check(false, "large edit has a window")
         }

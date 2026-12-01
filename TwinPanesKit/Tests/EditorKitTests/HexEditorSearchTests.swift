@@ -90,9 +90,9 @@ final class GatedBytes: ByteReading, Sendable {
     let url = FileManager.default.temporaryDirectory
         .appendingPathComponent("HexEditorSearchTests-\(UUID().uuidString).bin")
 
-    func makeItem(_ bytes: Data = Data((0..<256).map { UInt8($0) })) throws -> HexEditorItem {
+    func makeItem(_ bytes: Data = Data((0..<256).map { UInt8($0) })) throws -> EditorItem {
         try bytes.write(to: url)
-        return try HexEditorItem(url: url)
+        return try EditorItem(url: url)
     }
 
     @Test func closingStopsARunningSearch() async throws {
@@ -273,7 +273,7 @@ final class GatedBytes: ByteReading, Sendable {
         defer { try? FileManager.default.removeItem(at: url) }
         try Data([1, 2, 3, 4]).write(to: url)
         let preferences = HexViewPreferences()
-        let editor = try HexEditorItem(url: url, preferences: preferences)
+        let editor = try EditorItem(url: url, preferences: preferences)
         _ = editor.controller.view
         let viewer = ReadOnlyHexViewController(
             style: .regular, sessions: SessionRegistry(), preferences: preferences)
@@ -293,7 +293,7 @@ final class GatedBytes: ByteReading, Sendable {
         viewer.setGrouping(grp4)
         #expect(editor.hexView.options.grouping == 4)
 
-        let secondEditor = try HexEditorItem(url: url, preferences: preferences)
+        let secondEditor = try EditorItem(url: url, preferences: preferences)
         _ = secondEditor.controller.view
         #expect(secondEditor.hexView.options.bytesPerRow == .fixed(8))
         #expect(secondEditor.hexView.options.grouping == 4)

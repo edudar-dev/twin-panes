@@ -38,10 +38,10 @@ private final class ResizableSource: HexViewDataSource {
 
     func cleanUp() { try? FileManager.default.removeItem(at: folder) }
 
-    func makeItem(_ bytes: Data, host: WorkspaceHost) throws -> HexEditorItem {
+    func makeItem(_ bytes: Data, host: WorkspaceHost) throws -> EditorItem {
         try bytes.write(to: url)
         let session = try EditorSession(url: url, sessionsRoot: root)
-        let item = HexEditorItem(session: session)
+        let item = EditorItem(session: session)
         item.isInsertMode = false
         item.host = host
         item.controller.view.frame = NSRect(x: 0, y: 0, width: 600, height: 400)
@@ -55,7 +55,7 @@ private final class ResizableSource: HexViewDataSource {
         try handle.close()
     }
 
-    func awaitReload(_ item: HexEditorItem, _ work: () throws -> Void) async throws {
+    func awaitReload(_ item: EditorItem, _ work: () throws -> Void) async throws {
         let owner = NSObject()
         let reloaded = AsyncSignal()
         item.session.observe(owner) { if $0 == .edited { reloaded.signal() } }
@@ -68,7 +68,7 @@ private final class ResizableSource: HexViewDataSource {
         view.cacheDisplay(in: view.bounds, to: rep)
     }
 
-    func renderAndPrefetch(_ item: HexEditorItem, range: Range<UInt64>) async throws {
+    func renderAndPrefetch(_ item: EditorItem, range: Range<UInt64>) async throws {
         render(item.hexView)
         for _ in 0..<200 where item.cachedBytes(range) == nil {
             try await Task.sleep(for: .milliseconds(5))

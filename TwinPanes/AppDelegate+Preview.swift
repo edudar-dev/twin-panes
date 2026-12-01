@@ -98,7 +98,7 @@ extension AppDelegate {
             preview.show(
                 selection: browser.needsAccess ? .none : browser.currentSelection,
                 scope: browser.needsAccess ? nil : browser.activeScope)
-        } else if let editor = active as? HexEditorItem {
+        } else if let editor = active as? EditorItem {
             preview.show(file: editor.url, scope: editor.session.scope)
         } else if let quickView = active as? QuickViewItem {
             let scope = quickView.currentURL.flatMap { folderGrants.scope(covering: $0) }

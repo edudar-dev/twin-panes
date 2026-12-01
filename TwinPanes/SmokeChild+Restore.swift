@@ -86,7 +86,7 @@ extension SmokeChild {
         guard let left = layout.selectedItem(in: .leftPanel) as? BrowserItem else {
             throw SmokeChildError.missing("a browser selected in the left panel")
         }
-        let editor = layout.items(in: .rightPanel).lazy.compactMap { $0 as? HexEditorItem }.first
+        let editor = layout.items(in: .rightPanel).lazy.compactMap { $0 as? EditorItem }.first
         let selection = editor?.hexView.selection.range
         let state = controller.frameController.windowState
         return ShownWindow(

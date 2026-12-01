@@ -24,10 +24,10 @@ private final class FakeHexCloudDownloads: CloudDownloads {
 
 @MainActor
 private final class UncachedHexSourceSpy: HexViewDataSource {
-    let inner: HexEditorItem
+    let inner: EditorItem
     var cacheEvicted = true
     var reads: [Range<UInt64>] = []
-    init(_ inner: HexEditorItem) { self.inner = inner }
+    init(_ inner: EditorItem) { self.inner = inner }
     var length: UInt64 { inner.length }
     func cachedBytes(_ range: Range<UInt64>) -> Data? {
         cacheEvicted ? nil : inner.cachedBytes(range)
@@ -63,7 +63,7 @@ private final class UncachedHexSourceSpy: HexViewDataSource {
         let cloud = FakeHexCloudDownloads()
         let session = try EditorSession(url: url, sessionsRoot: sessions)
         session.cloudDownloads = cloud
-        let item = HexEditorItem(session: session)
+        let item = EditorItem(session: session)
         let host = DatalessStatusSpy()
         item.host = host
         _ = item.controller.view
@@ -88,7 +88,7 @@ private final class UncachedHexSourceSpy: HexViewDataSource {
         let cloud = FakeHexCloudDownloads()
         let session = try EditorSession(url: url, sessionsRoot: sessions)
         session.cloudDownloads = cloud
-        let item = HexEditorItem(session: session)
+        let item = EditorItem(session: session)
         let host = DatalessStatusSpy()
         item.host = host
         _ = item.controller.view

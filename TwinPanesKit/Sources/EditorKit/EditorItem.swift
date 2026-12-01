@@ -14,10 +14,10 @@ extension ItemKind {
 /// Every read the view, search, inspector and Save Selection make goes through the
 /// session's current snapshot.
 @MainActor
-public final class HexEditorItem: WorkspaceItem {
+public final class EditorItem: WorkspaceItem {
     private static let asyncCopyThreshold = 256 * 1024
     private let copyQueue = DispatchQueue(
-        label: "TwinPanes.HexEditorItem.copy", qos: .userInitiated)
+        label: "TwinPanes.EditorItem.copy", qos: .userInitiated)
 
     public let id = ItemID()
     public let kind: ItemKind = .editor
@@ -156,7 +156,7 @@ public final class HexEditorItem: WorkspaceItem {
     }
 }
 
-extension HexEditorItem: HexViewDataSource {
+extension EditorItem: HexViewDataSource {
     public var length: UInt64 { buffer.length }
 
     public func cachedBytes(_ range: Range<UInt64>) -> Data? { snapshot.cachedBytes(range) }

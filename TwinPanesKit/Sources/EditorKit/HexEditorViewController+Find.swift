@@ -126,14 +126,14 @@ extension HexEditorViewController {
             }
             if stale {
                 self.reportFind(
-                    "Found at \(HexEditorItem.hex(match.range.lowerBound)) before edit; search again"
+                    "Found at \(EditorItem.hex(match.range.lowerBound)) before edit; search again"
                 )
                 return
             }
             self.select(match.range)
             let wrap = direction == .forward ? " (wrapped to the start)" : " (wrapped to the end)"
             self.reportFind(
-                "Found at \(HexEditorItem.hex(match.range.lowerBound))\(match.wrapped ? wrap : "")")
+                "Found at \(EditorItem.hex(match.range.lowerBound))\(match.wrapped ? wrap : "")")
         }
     }
 
