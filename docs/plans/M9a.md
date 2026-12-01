@@ -1,8 +1,8 @@
 # M9a plan: text mode and find/replace
 
-_Status: reviewed 2026-11-30, all decisions settled. Steps 1–9 (model and hex replace)
-run first, as a checklist; step 0 (the TextKit spike) runs before step 10 and may
-change D-a, D-g and the threshold._
+_Status: reviewed 2026-11-30. Steps 1–9 (model and hex replace) and the spike (step 0,
+2026-12-01: TextKit 2 kept) are done; review decisions 14 and 15 from the spike are
+open before step 10._
 
 M9 is three milestones (PLAN.md §6): M9a (this plan), M9b (large-text viewer) and M9c
 (Markdown mode). M9b and M9c get their own plans once step 0 has settled which text
@@ -385,22 +385,92 @@ Run 2026-11-30 in a throwaway worktree (`build/spike-m9a`, branch `spike/m9a-tex
 never merged; deleted once the results are recorded). Measured on the dev Mac only; the
 CI runner's numbers come from step 22's smoke test instead (decided 2026-11-30).
 
-- [ ] 0a. **Spike: prototype text view.** A TextKit 2 `NSTextView` in an editor tab of
+- [x] 0a. **Spike: prototype text view.** A TextKit 2 `NSTextView` in an editor tab of
      the sandboxed app, opened by a spike-only menu item and a `--spike` launch flag;
      edits reach the session through `shouldChangeTextInRanges`, with `TextDecoder`,
      `TextEncoder` and `TextByteMap` (steps 2–3); a hex tab of the same session for
      undo across modes.
-- [ ] 0b. **Spike: correctness checks.** `--spike` runs D-a's checks on the real view and
+- [x] 0b. **Spike: correctness checks.** `--spike` runs D-a's checks on the real view and
      prints each result: IME through `setMarkedText` / `unmarkText` / `insertText`,
      byte preservation, undo across modes, no silent TextKit 1, routing.
-- [ ] 0c. **Spike: limits.** Opening time, `phys_footprint` and typing latency at 4, 8, 16
+- [x] 0c. **Spike: limits.** Opening time, `phys_footprint` and typing latency at 4, 8, 16
      and 32 MB; opening and scrolling a 16 KiB, 64 KiB, 256 KiB and 1 MiB line, wrapped
      and unwrapped.
-- [ ] 0d. **Spike: syntax coloring cost** for M9c (D-a's last bullet).
-- [ ] 0e. **Spike: IME by hand** (maintainer): Japanese and Pinyin, committed and
-     cancelled, in the prototype.
-- [ ] 0f. **Plans: spike results**: the numbers, the chosen text system and the limits
+- [x] 0d. **Spike: syntax coloring cost** for M9c (D-a's last bullet).
+- [x] 0e. **Spike: IME by hand** (maintainer): Japanese and Pinyin, committed and
+     cancelled, in the prototype. Done 2026-12-01 without IME (no input methods on the
+     dev Mac): IME stays a hand check (Verification); the drag and mode checks ran.
+- [x] 0f. **Plans: spike results**: the numbers, the chosen text system and the limits
      recorded here for review before step 10.
+
+#### Spike results (2026-12-01)
+
+Release build on the dev Mac, the prototype in the sandboxed app's right panel (text
+view 623 pt wide), medians of three runs. Debug builds decode about 20× slower (5.3 s
+at 16 MiB); the other Debug figures were close to Release.
+
+**Text system: TextKit 2.** All 18 automated checks pass on the real view: marked text
+committed once and cancelled never reaching the session (through `setMarkedText` /
+`unmarkText` / `insertText`), byte preservation with invalid UTF-8, a lone surrogate
+and an odd trailing byte, undo across modes, routing (undo to the session; ⌘F, ⌘G, ⌘E
+to our commands; a dropped file opens instead of inserting), and visible, hit-testable
+text wrapped and unwrapped. `willSwitchToNSLayoutManagerNotification` never fired in
+any run. No fallback to TextKit 1 is needed. By hand: a selection replaced by typing
+undoes to the original text and selection; a text, hex, text round trip with undo
+restores the file. IME with real input methods was not tested (see Verification).
+
+**Size series** (UTF-8, 80-byte lines, wrapped, ruler off):
+
+| File | Decode (off main) | Open to drawn | Footprint growth | Typing median / p95 |
+|---|---:|---:|---:|---:|
+| 4 MiB | 75 ms | 151 ms | 32 MiB | 13–20 / 16–25 ms |
+| 8 MiB | 147 ms | 220 ms | 58 MiB | 13–15 / 17–21 ms |
+| 16 MiB | 289 ms | 339 ms | 109 MiB | 13–16 / 16–22 ms |
+| 32 MiB | 567 ms | 631 ms | 202 MiB | 13–16 / 15–19 ms |
+
+- Filling the storage takes 1–5 ms and the first draw about 4 ms on the main actor; the
+  rest of the open is decoding, off it.
+- Footprint is about 6.5× the file size, ASCII or not, and linear.
+- Typing does not grow with size: about half of each key (6–8 ms) is the edit through
+  the session and map, the rest display. The 16 ms p95 target sits on this fixed cost,
+  so it passes or misses by a few ms from run to run at every size (p95 15.5–22.3 ms at
+  16 MiB over separate runs); the worst keys reach about 40 ms.
+- The prototype ruler recounts lines on every key (about 650 ms a key at 16 MiB); D-g's
+  incremental `LineStarts` is required, and step 13 measures typing with the ruler on.
+
+**Long-line series** (one long line of words between 2,000 short lines; worst
+main-thread stall, which is scrolling the line into view):
+
+| Longest line | Wrapped | Unwrapped |
+|---|---:|---:|
+| 16 KiB | 10 ms | 40 ms |
+| 64 KiB | 22 ms | 133 ms |
+| 256 KiB | 104 ms | 523 ms |
+| 1 MiB | 410 ms | 2.2 s |
+
+**Syntax coloring** (16 MiB, for M9c): the existing tokenizers run off the main actor in
+202 ms (YAML, 1.7 M tokens) and 71 ms (XML, 3.1 M tokens). Rendering attributes cost
+0.6–1.3 ms for the visible range, but 7.4 s and 13.3 s for the whole text, about 4.3 µs
+and 300 bytes a token (+519 MiB and +895 MiB). Whole-text coloring doesn't fit at the
+threshold: M9c colors per viewport, off a token index built off the main actor. Typing
+p95 while colored is 16.6–18.6 ms (15.0–15.7 ms uncolored). Unexplained: whole-text
+coloring in a tab that had been typed in ran about 35× slower per token; M9c rechecks it.
+
+**Findings for the steps ahead:**
+- The text view must clip its ruler: since macOS 14 views don't clip to their bounds,
+  and the prototype's opaque ruler hid the text (step 13's smoke check looks for drawn
+  text, not only layout).
+- Unwrapped, TextKit 2 neither widens the view to the longest line nor counts the line
+  fragment padding; D-g sizes the view itself and uses a container inset (step 13).
+- A drag-move within the view is two undo steps (delete, then insert): undo once leaves
+  a duplicate. Step 14 groups it into one undo step.
+- Closed prototype tabs kept their controller alive; step 12's tab checks it is freed.
+
+**Limits (D-a, review decision 14):** keep 16 MB (+109 MiB, within the 256 MB budget)
+and the 64 KiB longest line. Wrapping is on by default and stays under 25 ms there;
+unwrapped, a 64 KiB line stalls 133 ms when scrolled into view. Typing at 16 ms is
+borderline at every size, not only at the threshold, so it is a target for step 14's
+edit path rather than a reason to lower the threshold.
 
 ### Part B: the model (`TwinPanesCore`)
 
@@ -558,12 +628,23 @@ Found in the final pass:
 13. ~~**D-n: a top-level Text menu**~~ Approved 2026-11-30: after View, with header
     pop-ups for encoding and line endings.
 
+From the spike (2026-12-01), open:
+
+14. **D-a: the limits after the spike** — keep 16 MB, 64 KiB and the 256 MB budget;
+    accept the borderline typing p95 as a step 14 target, and the 133 ms unwrapped
+    stall at 64 KiB? (Spike results above.)
+15. **D-b: a UTF-8 file with a few invalid bytes** opens as CP1252 today (rule 3), so
+    its non-ASCII text shows as mojibake. Proposed: treat a sample that is UTF-8 apart
+    from a few invalid sequences as UTF-8, the invalid bytes shown as placeholders (D-c);
+    a change to step 1's detector, as its own commit before step 11.
+
 ## Verification
 
 - **Automated:** after every code commit, the checks in `AGENTS.md` ("Verifying"),
   selective before each local commit and full before pushing, on macOS 15, 26 and 27
   through CI. The invariant fuzz (D-e) and the round trip (step 21) run in the unit
   suite; the smoke test (step 22) proves the behaviour in the sandboxed app.
-- **By hand** (not automatable on CI): IME with real input methods (Japanese, Pinyin),
+- **By hand** (not automatable on CI): IME with real input methods (Japanese, Pinyin;
+  not done in the spike, so before step 14 is closed),
   the spike's measurements on the dev Mac, and a 4 GiB hex Replace All timed for
   responsiveness and disk use.
