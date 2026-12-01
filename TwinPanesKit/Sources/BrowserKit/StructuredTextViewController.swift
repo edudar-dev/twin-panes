@@ -10,7 +10,9 @@ final class StructuredTextViewController: NSViewController {
         label: "com.twinpanes.quickView.structured", qos: .userInitiated)
     private static let font = NSFont.monospacedSystemFont(ofSize: 12, weight: .regular)
 
-    let textView = NSTextView()
+    /// TextKit 1: a TextKit 2 view never grows its frame to the longest line, so unwrapped
+    /// Pretty text could not scroll horizontally.
+    let textView = NSTextView(usingTextLayoutManager: false)
     private let scrollView = NSScrollView()
     private let noticeBox = NSBox()
     private let noticeLabel = NSTextField(labelWithString: "")
@@ -141,6 +143,7 @@ final class StructuredTextViewController: NSViewController {
     private func applyWrapping(_ wraps: Bool) {
         scrollView.hasHorizontalScroller = !wraps
         textView.isHorizontallyResizable = !wraps
+        textView.autoresizingMask = wraps ? [.width] : []
         textView.textContainer?.widthTracksTextView = wraps
         let width = wraps ? scrollView.contentSize.width : CGFloat.greatestFiniteMagnitude
         textView.textContainer?.containerSize = NSSize(

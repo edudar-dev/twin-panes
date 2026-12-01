@@ -420,6 +420,24 @@ extension SmokeTest {
         let yamlReady = await open("conf.yaml") { $0.string.contains("name") && hasColoredText($0) }
         check(yamlReady, "pretty .yaml shows colored tokens")
 
+        let wideReady = await open("wide.json") { $0.string.contains("end") }
+        func overflowsHorizontally(_ view: NSTextView?) -> Bool {
+            guard let view, let scroll = view.enclosingScrollView else { return false }
+            window.layoutIfNeeded()
+            return view.frame.width > scroll.contentSize.width * Self.overflowRatio
+                && scroll.hasHorizontalScroller
+        }
+        await waitFor { overflowsHorizontally(textView(of: qv)) }
+        check(
+            wideReady && qv.activeMode == .pretty && overflowsHorizontally(textView(of: qv)),
+            "Pretty .json with a very long line scrolls horizontally instead of cutting it off")
+        choose(1, of: qv)
+        let wideTextReady = await open("wide.json") { $0.string.hasPrefix("[\"www") }
+        check(
+            wideTextReady && qv.activeMode == .text && !overflowsHorizontally(textView(of: qv)),
+            "Text mode wraps the same long line to the Quick View width")
+        choose(0, of: qv)
+
         select(name: "blob.bin", in: browser, table: table)
         await waitFor { qv.currentURL?.lastPathComponent == "blob.bin" && qv.activeMode == .hex }
         check(
@@ -531,6 +549,10 @@ extension SmokeTest {
             "Reset .ext to Auto removes the override")
     }
 
+    private static let wideLineLength = 3000
+    private static let wideFileFillerLines = 400
+    private static let overflowRatio: CGFloat = 2
+
     private func makeStructuredFixtures(in folder: URL, minifiedJSON: String) -> Bool {
         do {
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -539,6 +561,11 @@ extension SmokeTest {
             }
             try write(minifiedJSON, "min.json")
             try write("{\"a\":1,", "bad.json")
+            let filler = String(repeating: "\"short\",\n", count: Self.wideFileFillerLines)
+            try write(
+                "[\"" + String(repeating: "w", count: Self.wideLineLength) + "\",\n" + filler
+                    + "\"end\"]",
+                "wide.json")
             try write(
                 #"<root><item id="1">x</item><item id="2">y</item></root>"#, "min.xml")
             try write("name,age\nalice,30\nbob,4\n", "data.csv")
