@@ -10,7 +10,7 @@ GENERATE_INFOPLIST_FILE = YES
 INFOPLIST_KEY_CFBundleDisplayName = Twin Panes
 INFOPLIST_KEY_LSApplicationCategoryType = public.app-category.developer-tools
 INFOPLIST_KEY_NSHumanReadableCopyright = Copyright 2026 Eduard Dudar. Apache-2.0.
-INFOPLIST_KEY_NSPrincipalClass = NSApplication
+INFOPLIST_KEY_NSPrincipalClass = $(PRODUCT_MODULE_NAME).TwinPanesApplication
 
 CODE_SIGN_ENTITLEMENTS = Config/TwinPanes.entitlements
 CODE_SIGN_IDENTITY = -

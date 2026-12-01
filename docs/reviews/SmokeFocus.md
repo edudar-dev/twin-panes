@@ -56,7 +56,7 @@ commit sequence that fixes them.
 Work top to bottom, one verified logical change per commit, stopping for review after
 each under AGENTS.md.
 
-- [ ] 1. **P1: refuse activation in isolated runs.** Add a `TwinPanesApplication`
+- [x] 1. **P1: refuse activation in isolated runs.** Add a `TwinPanesApplication`
    subclass of `NSApplication` in the app target whose `activate()` and
    `activate(ignoringOtherApps:)` do nothing when the run is isolated (the flag passed
    in, not read from `CommandLine` inside the subclass). `main.swift` creates it via

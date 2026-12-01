@@ -66,6 +66,11 @@ struct SmokeTest {
                 if !condition { failures.append(message) }
             }
             await body(check)
+            // Alert sheets ask AppKit to activate the app; an isolated run must refuse, or
+            // it takes focus from the developer (docs/reviews/SmokeFocus.md, finding 1).
+            check(
+                app.activationsSinceLaunch == 0 && !NSApp.isActive,
+                "the app never became active (\(app.activationsSinceLaunch) activations)")
             // `exit` skips teardown: close sessions as quitting does.
             app.applicationWillTerminate(
                 Notification(name: NSApplication.willTerminateNotification))

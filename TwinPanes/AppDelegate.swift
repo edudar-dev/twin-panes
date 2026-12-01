@@ -18,7 +18,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
             await self?.presentCloseSaveError(error, session: session)
         })
     lazy var spike = SandboxSpike(app: self)
-    private static var isIsolatedRun: Bool {
+    /// Smoke, bench and relaunch-child runs: isolated from the user's state and focus.
+    static var isIsolatedRun: Bool {
         ["--smoke-test", "--bench", SmokeChild.flag].contains(where: CommandLine.arguments.contains)
     }
 
@@ -47,6 +48,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         sessions: sessions, preferences: hexViewPreferences)
     /// Maps each following `QuickViewItem.id` to the `BrowserItem.id` it follows.
     var quickViewSources: [ItemID: ItemID] = [:]
+    /// How many times the app became active since launch; isolated runs must keep it at
+    /// zero (docs/reviews/SmokeFocus.md, finding 1). Counted only in isolated runs.
+    private(set) var activationsSinceLaunch = 0
+    private var activationObserver: (any NSObjectProtocol)?
 
     override init() {
         let child = SmokeChild(arguments: CommandLine.arguments)
@@ -99,7 +104,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
             sessions = SessionRegistry(sessionsRoot: SessionFolder.defaultRoot)
         }
         super.init()
-        if Self.isIsolatedRun { Self.ignoreSavedWindows() }
+        if Self.isIsolatedRun {
+            Self.ignoreSavedWindows()
+            countActivations()
+        }
+    }
+
+    private func countActivations() {
+        activationObserver = NotificationCenter.default.addObserver(
+            forName: NSApplication.didBecomeActiveNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated { self?.activationsSinceLaunch += 1 }
+        }
     }
 
     /// The smoke test and the benchmarks never restore the windows a normal launch saved
