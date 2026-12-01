@@ -8,7 +8,7 @@ extension HexView {
 
     @objc public func cut(_ sender: Any?) { _ = cutSelection() }
     @objc public func paste(_ sender: Any?) {
-        guard let text = NSPasteboard.general.string(forType: .string) else { return }
+        guard let text = pasteboard.string(forType: .string) else { return }
         _ = pasteString(text)
     }
 
@@ -59,8 +59,8 @@ extension HexView {
                 }
                 let text = await ClipboardWork.string(bytes, format)
                 guard isCurrent() else { return refuseClipboard("The cut destination changed") }
-                NSPasteboard.general.clearContents()
-                guard NSPasteboard.general.setString(text, forType: .string) else {
+                pasteboard.clearContents()
+                guard pasteboard.setString(text, forType: .string) else {
                     return refuseClipboard("Could not write the selection to the clipboard")
                 }
                 let edit = HexEditRequest(

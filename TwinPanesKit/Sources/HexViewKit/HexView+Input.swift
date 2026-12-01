@@ -164,8 +164,8 @@ extension HexView: NSMenuItemValidation {
             switch result {
             case .success(let data):
                 let text = HexCopy.string(data, as: format)
-                NSPasteboard.general.clearContents()
-                NSPasteboard.general.setString(text, forType: .string)
+                pasteboard.clearContents()
+                pasteboard.setString(text, forType: .string)
             case .failure(let error):
                 NSSound.beep()
                 self.delegate?.hexView(self, didFailToRead: error)
@@ -183,7 +183,7 @@ extension HexView: NSMenuItemValidation {
                 && selection.range.count <= HexCopy.maxBytes
         case #selector(paste(_:)):
             return canEditClipboard && (isInsertMode || length > 0)
-                && NSPasteboard.general.availableType(from: [.string]) != nil
+                && pasteboard.availableType(from: [.string]) != nil
         case #selector(selectAll(_:)): return layout.length > 0
         default: return true
         }

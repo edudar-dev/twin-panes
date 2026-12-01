@@ -240,16 +240,17 @@ struct ReadFailed: Error {}
     }
 
     @Test func copyFormatsActiveColumnAndEnforcesCap() {
+        let clipboard = PrivatePasteboard()
+        view.pasteboard = clipboard.pasteboard
         source.cached = true
         view.select(0x41..<0x44)  // "ABC"
-        NSPasteboard.general.clearContents()
         view.copy(nil)
-        #expect(NSPasteboard.general.string(forType: .string) == "41 42 43")
+        #expect(clipboard.pasteboard.string(forType: .string) == "41 42 43")
 
         view.insertTab(nil)
         #expect(view.activeColumn == .text)
         view.copy(nil)
-        #expect(NSPasteboard.general.string(forType: .string) == "ABC")
+        #expect(clipboard.pasteboard.string(forType: .string) == "ABC")
 
         final class HugeSource: HexViewDataSource {
             var length: UInt64 { UInt64(HexCopy.maxBytes) + 10 }

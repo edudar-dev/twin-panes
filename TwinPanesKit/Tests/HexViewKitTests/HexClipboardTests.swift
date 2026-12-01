@@ -13,7 +13,9 @@ enum ClipboardDestinationChange: CaseIterable, Sendable {
     let source = FakeHexSource(count: fileLength)
     let spy = DelegateSpy()
     let view = HexView(frame: NSRect(x: 0, y: 0, width: 600, height: 300))
+    let clipboard = PrivatePasteboard()
     init() {
+        view.pasteboard = clipboard.pasteboard
         source.cached = true
         spy.source = source
         view.dataSource = source
@@ -53,10 +55,10 @@ enum ClipboardDestinationChange: CaseIterable, Sendable {
         for _ in 0..<count { view.moveRightAndModifySelection(nil) }
         let copied = count == 1 ? "05" : "05 06 07"
         view.copySelection(as: .hex)
-        #expect(NSPasteboard.general.string(forType: .string) == copied)
-        NSPasteboard.general.clearContents()
+        #expect(clipboard.pasteboard.string(forType: .string) == copied)
+        clipboard.pasteboard.clearContents()
         await view.cutSelection()?.value
-        #expect(NSPasteboard.general.string(forType: .string) == copied)
+        #expect(clipboard.pasteboard.string(forType: .string) == copied)
         #expect(spy.requests.map(\.range) == [5..<(5 + count)])
     }
 
@@ -75,7 +77,7 @@ enum ClipboardDestinationChange: CaseIterable, Sendable {
         view.isInsertMode = insertMode
         view.select(5..<8)
         var copied: String?
-        spy.beforeApplying = { copied = NSPasteboard.general.string(forType: .string) }
+        spy.beforeApplying = { copied = clipboard.pasteboard.string(forType: .string) }
         await view.cutSelection()?.value
         #expect(copied == "05 06 07")
         #expect(source.data[5] == (insertMode ? 8 : 0))
@@ -142,6 +144,13 @@ enum ClipboardDestinationChange: CaseIterable, Sendable {
         await view.pasteString("é")?.value
         #expect(source.data == Data([0xE9]) && view.selection.cursor == 1)
     }
+}
+
+/// A uniquely named pasteboard for one test, so clipboard tests never replace the user's
+/// clipboard; released when the test's suite instance goes away.
+final class PrivatePasteboard {
+    let pasteboard = NSPasteboard.withUniqueName()
+    deinit { pasteboard.releaseGlobally() }
 }
 
 private final class ClipboardGate: Sendable {
