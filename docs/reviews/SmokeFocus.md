@@ -80,7 +80,7 @@ each under AGENTS.md.
    in `BrowserKitTests`; extract a shared helper only if a third target needs it (code
    design rule 5). Verification: the watcher reports no `swiftpm-testing-helper`
    window as frontmost during `swift test --parallel`.
-- [ ] 4. **P3: no Dock flicker for relaunch children.** Set the accessory policy in
+- [x] 4. **P3: no Dock flicker for relaunch children.** Set the accessory policy in
    `main.swift` before `run()` for isolated runs, instead of in
    `applicationWillFinishLaunching`. Verification: the watcher never sees a child with
    the regular policy over several relaunch runs.
