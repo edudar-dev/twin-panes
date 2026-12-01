@@ -390,8 +390,12 @@ editing, so each increment can be exercised in the app.
      map, `TextEncoder` returning the first character it can't encode. Tests: every
      invalid-sequence kind per encoding; decode then re-encode of valid text is exact.
 - [x] 3. **Core: `TextByteMap`** (D-d): queries and edits, fuzzed against a brute-force model.
-- [ ] 4. **Core: `LineEndings`** (D-j): counts in code units, the dominant ending, the
-     rewrite. Tests: mixed files, CR at a chunk's end before LF, UTF-16 alignment.
+- [x] 4a. **Core: line-ending counts** (D-j): `LineEnding`, `LineEndingCounts` (the
+     dominant ending, mixed), `LineEndingCounter` over chunks in code units. Tests:
+     mixed files, CR at a chunk's end before LF, UTF-16 alignment, a seeded fuzz.
+- [ ] 4b. **Core: line-ending rewrite** (D-j): `LineEndingRewriter` over chunks, leaving
+     every other byte as it was. Tests: invalid bytes kept, an odd trailing UTF-16
+     byte kept, the fuzz extended to rewrites. (Step 4 split at 325 lines, 2026-11-30.)
 - [ ] 5. **Core: multi-range edits** (D-l): `EditBuffer` and `EditorSession`, one undo step,
      journaled. Fuzz against the `[UInt8]` model with undo and redo.
 - [ ] 6. **Core: `SpanRewrite`** (D-l): streamed rewrite into the add buffer, progress,
