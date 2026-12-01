@@ -540,10 +540,15 @@ edit path rather than a reason to lower the threshold.
 - [x] 11. **TextEditKit: read-only text view** (D-g): decoding off the main actor into the
       storage and map, the view's settings, placeholder tint; adds `TextEditKitTests`
       (Package.swift).
-- [ ] 12. **EditorKit, App: the mode switcher** (D-f): the header control, View › Text / Hex
-      with ⌃⌘T and ⌃⌘H, selection mapping, default mode by type and limits, hex-only
-      commands disabled in text, `EditorState` version 3, the text status line, the empty
-      Text menu (D-n), and ⌃⌘T and ⌃⌘H in Quick View. Text is viewable from here on.
+- [ ] 12a. **EditorKit, App: the mode switcher** (D-f): `EditorItem` hosts
+      `TextModeViewController` beside the hex view; the `Text | Hex` header control, View
+      › Text / Hex with ⌃⌘T and ⌃⌘H, selection mapping between modes, hex-only commands
+      disabled in text. Text is viewable from here on (opened by the switcher).
+- [ ] 12b. **EditorKit: default mode and restoration** (D-f): Text by default for text
+      types under the threshold and the longest-line limit (found while decoding), Hex
+      otherwise; `EditorState` version 3 with the mode (version 2 comes back in Hex).
+- [ ] 12c. **EditorKit, App: text status, Text menu and Quick View** (D-f, D-g, D-n): the
+      text status line, the empty Text menu, and ⌃⌘T and ⌃⌘H in Quick View.
 - [ ] 13. **TextEditKit: line numbers, wrapping and Go to Line** (D-f, D-g): `LineStarts`,
       the ruler, Text › Wrap Lines, ⌘L as Go to Line in text mode.
 - [ ] 14. **TextEditKit: edits reach the session** (D-e): the delegate path, encoding,
