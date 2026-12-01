@@ -389,7 +389,7 @@ editing, so each increment can be exercised in the app.
 - [x] 2. **Core: lossless decoding and encoding** (D-c): `TextDecoder` with the placeholder
      map, `TextEncoder` returning the first character it can't encode. Tests: every
      invalid-sequence kind per encoding; decode then re-encode of valid text is exact.
-- [ ] 3. **Core: `TextByteMap`** (D-d): queries and edits, fuzzed against a brute-force model.
+- [x] 3. **Core: `TextByteMap`** (D-d): queries and edits, fuzzed against a brute-force model.
 - [ ] 4. **Core: `LineEndings`** (D-j): counts in code units, the dominant ending, the
      rewrite. Tests: mixed files, CR at a chunk's end before LF, UTF-16 alignment.
 - [ ] 5. **Core: multi-range edits** (D-l): `EditBuffer` and `EditorSession`, one undo step,
