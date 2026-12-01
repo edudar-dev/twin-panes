@@ -42,10 +42,25 @@ extension HexEditorViewController: NSMenuItemValidation {
         view.window?.invalidateRestorableState()
     }
 
+    /// Commands on the hex view's bytes and options, which the text view has no use for.
+    private static let hexOnlyActions: Set<Selector> = [
+        #selector(copyAsHex(_:)), #selector(copyAsText(_:)), #selector(saveSelection(_:)),
+        #selector(toggleInspector(_:)), #selector(toggleInsertMode(_:)),
+        #selector(goToOffset(_:)), #selector(setBytesPerRow(_:)), #selector(setGrouping(_:)),
+        #selector(setOffsetBase(_:)), #selector(setTextEncoding(_:)),
+    ]
+
     func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
+        if item?.mode == .text, let action = menuItem.action, Self.hexOnlyActions.contains(action) {
+            return false
+        }
         let options = hexView.options
         let value = menuItem.representedObject
         switch menuItem.action {
+        case #selector(showTextMode(_:)):
+            menuItem.state = item?.mode == .text ? .on : .off
+        case #selector(showHexMode(_:)):
+            menuItem.state = item?.mode == .hex ? .on : .off
         case #selector(toggleInsertMode(_:)):
             menuItem.state = item?.isInsertMode == true ? .on : .off
             return item != nil

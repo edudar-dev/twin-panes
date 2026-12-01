@@ -122,6 +122,49 @@ import TextEditKit
         #expect(item.lastTyping == nil)
     }
 
+    @Test func hexOnlyCommandsAreDisabledInTextMode() async throws {
+        defer { try? FileManager.default.removeItem(at: url) }
+        let item = try makeItem()
+        let controller = item.controller
+        let hexOnly: [Selector] = [
+            #selector(HexEditorViewController.copyAsHex(_:)),
+            #selector(HexEditorViewController.copyAsText(_:)),
+            #selector(HexEditorViewController.saveSelection(_:)),
+            #selector(HexEditorViewController.toggleInspector(_:)),
+            #selector(HexEditorViewController.toggleInsertMode(_:)),
+            #selector(HexEditorViewController.setBytesPerRow(_:)),
+            #selector(HexEditorViewController.setGrouping(_:)),
+            #selector(HexEditorViewController.setOffsetBase(_:)),
+            #selector(HexEditorViewController.setTextEncoding(_:)),
+        ]
+        func enabled(_ action: Selector) -> Bool {
+            controller.validateMenuItem(NSMenuItem(title: "", action: action, keyEquivalent: ""))
+        }
+        #expect(hexOnly.allSatisfy(enabled))
+        _ = await showText(item)
+        #expect(hexOnly.allSatisfy { !enabled($0) })
+        item.setMode(.hex)
+        #expect(hexOnly.allSatisfy(enabled))
+    }
+
+    @Test func modeItemsShowACheckmarkOnTheCurrentMode() async throws {
+        defer { try? FileManager.default.removeItem(at: url) }
+        let item = try makeItem()
+        let controller = item.controller
+        let text = NSMenuItem(
+            title: "Text", action: #selector(HexEditorViewController.showTextMode(_:)),
+            keyEquivalent: "")
+        let hex = NSMenuItem(
+            title: "Hex", action: #selector(HexEditorViewController.showHexMode(_:)),
+            keyEquivalent: "")
+        #expect(controller.validateMenuItem(text) && controller.validateMenuItem(hex))
+        #expect(text.state == .off && hex.state == .on)
+        controller.showTextMode(nil)
+        #expect(controller.validateMenuItem(text) && controller.validateMenuItem(hex))
+        #expect(text.state == .on && hex.state == .off)
+        #expect(item.mode == .text)
+    }
+
     @Test func theFirstResponderFollowsTheMode() async throws {
         defer { try? FileManager.default.removeItem(at: url) }
         let item = try makeItem()
@@ -129,5 +172,21 @@ import TextEditKit
         #expect(item.preferredFirstResponder === text.textView)
         item.setMode(.hex)
         #expect(item.preferredFirstResponder === item.hexView)
+    }
+
+    @Test func standardCopyCopiesTheReadOnlyTextSelection() async throws {
+        defer { try? FileManager.default.removeItem(at: url) }
+        let item = try makeItem()
+        let text = try #require(await showText(item))
+        text.textView.setSelectedRange(NSRange(location: 0, length: 3))
+        let copyItem = NSMenuItem(
+            title: "Copy", action: #selector(NSText.copy(_:)), keyEquivalent: "")
+        #expect(text.textView.validateUserInterfaceItem(copyItem))
+        let pasteboard = NSPasteboard.withUniqueName()
+        defer { pasteboard.releaseGlobally() }
+        #expect(
+            text.textView.writeSelection(
+                to: pasteboard, types: text.textView.writablePasteboardTypes))
+        #expect(pasteboard.string(forType: .string) == "hél")
     }
 }

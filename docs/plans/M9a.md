@@ -540,7 +540,7 @@ edit path rather than a reason to lower the threshold.
 - [x] 11. **TextEditKit: read-only text view** (D-g): decoding off the main actor into the
       storage and map, the view's settings, placeholder tint; adds `TextEditKitTests`
       (Package.swift).
-- [ ] 12a. **EditorKit, App: the mode switcher** (D-f): `EditorItem` hosts
+- [x] 12a. **EditorKit, App: the mode switcher** (D-f): `EditorItem` hosts
       `TextModeViewController` beside the hex view; the `Text | Hex` header control, View
       › Text / Hex with ⌃⌘T and ⌃⌘H, selection mapping between modes, hex-only commands
       disabled in text. Text is viewable from here on (opened by the switcher).

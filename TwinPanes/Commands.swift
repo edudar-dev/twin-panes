@@ -35,6 +35,8 @@ extension CommandID {
     static let openFile: CommandID = "file.open"
     static let goToOffset: CommandID = "editor.goToOffset"
     static let editorInsertMode: CommandID = "editor.insertMode"
+    static let editorModeText: CommandID = "editor.mode.text"
+    static let editorModeHex: CommandID = "editor.mode.hex"
     static let cut: CommandID = "edit.cut"
     static let deleteSelection: CommandID = "edit.delete"
     static let copyAsHex: CommandID = "editor.copyAsHex"
@@ -117,6 +119,8 @@ enum DefaultCommands {
         add(.openFile, "Open…", #selector(NSDocumentController.openDocument(_:)))
         add(.goToOffset, "Go to Offset…", #selector(HexEditorActions.goToOffset(_:)))
         add(.editorInsertMode, "Insert Mode", #selector(HexEditorActions.toggleInsertMode(_:)))
+        add(.editorModeText, "Text", #selector(HexEditorActions.showTextMode(_:)))
+        add(.editorModeHex, "Hex", #selector(HexEditorActions.showHexMode(_:)))
         add(.cut, "Cut", #selector(NSText.cut(_:)))
         add(.deleteSelection, "Delete", #selector(NSText.delete(_:)))
         add(.copyAsHex, "Copy as Hex", #selector(HexEditorActions.copyAsHex(_:)))
@@ -266,6 +270,8 @@ enum DefaultCommands {
             KeyChord(KeyChord.function(3).key, .shift), to: .browserViewInSamePanel, in: browser)
         registry.bind(KeyChord("e", controlCommand), to: .browserEdit, in: browser)
         registry.bind(.function(4), to: .browserEdit, in: browser)
+        registry.bind(KeyChord("t", controlCommand), to: .editorModeText, in: editor)
+        registry.bind(KeyChord("h", controlCommand), to: .editorModeHex, in: editor)
         registry.bind(KeyChord("e", controlCommand), to: .browserEdit, in: quickView)
         registry.bind(.function(4), to: .browserEdit, in: quickView)
         registry.bind(KeyChord("r", controlCommand), to: .browserRename, in: browser)

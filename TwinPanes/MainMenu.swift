@@ -108,6 +108,7 @@ enum MainMenu {
                 options(
                     "Text Column", #selector(HexEditorActions.setTextEncoding(_:)),
                     [("ASCII", "ascii"), ("Latin-1", "latin1")]),
+                .separator(), command(.editorModeText), command(.editorModeHex),
             ])
         _ = submenu(
             "Go",

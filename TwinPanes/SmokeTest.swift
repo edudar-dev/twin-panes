@@ -582,6 +582,7 @@ struct SmokeTest {
 
         await find(check, hex: hex, window: window)
         await editing(check, hex: hex, window: window)
+        await modeSwitching(check, hex: hex, window: window)
         await readOnlyFile(check, window: window)
         await saving(check, window: window)
         await saveProgress(check, window: window)

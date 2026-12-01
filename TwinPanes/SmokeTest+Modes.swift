@@ -1,0 +1,73 @@
+import AppKit
+import EditorKit
+import WorkspaceKit
+
+/// The Text | Hex switcher in the running app (docs/plans/M9a.md, D-f): the keys reach the
+/// editor, the text is laid out, drawn and hit-testable, and Hex comes back.
+extension SmokeTest {
+    func modeSwitching(
+        _ check: (Bool, String) -> Void, hex: EditorItem, window: NSWindow
+    ) async {
+        let controlCommand: NSEvent.ModifierFlags = [.control, .command]
+        let items = NSApp.mainMenu?.items.compactMap(\.submenu).flatMap(\.items) ?? []
+        func shows(_ action: Selector, _ key: String) -> Bool {
+            let item = items.first { $0.action == action }
+            return item?.keyEquivalent == key && item?.keyEquivalentModifierMask == controlCommand
+        }
+        check(
+            shows(#selector(HexEditorActions.showTextMode(_:)), "t")
+                && shows(#selector(HexEditorActions.showHexMode(_:)), "h"),
+            "the View menu shows ⌃⌘T on Text and ⌃⌘H on Hex")
+
+        window.makeFirstResponder(hex.hexView)
+        check(press("t", modifiers: controlCommand, in: window), "⌃⌘T is handled in the editor")
+        await hex.finishTextLoad()
+        window.layoutIfNeeded()
+        guard hex.mode == .text, let textView = hex.textView else {
+            check(false, "⌃⌘T shows the text view")
+            return
+        }
+        check(hex.hexView.isHidden && window.firstResponder === textView, "Text takes focus")
+        check(!textView.string.isEmpty && textView.frame.size != .zero, "the text is loaded")
+        let centre = textView.convert(
+            NSPoint(x: textView.visibleRect.midX, y: textView.visibleRect.midY), to: nil)
+        check(
+            window.contentView?.hitTest(centre)?.isDescendant(of: textView) == true,
+            "the text view receives clicks over the hex view's old area")
+        check(drawsText(textView), "the text view draws glyphs")
+        check(!press("i", modifiers: [.command, .option], in: window), "the inspector is off")
+        check(press("h", modifiers: controlCommand, in: window), "⌃⌘H is handled in the editor")
+        check(
+            hex.mode == .hex && !hex.hexView.isHidden && textView.isHiddenOrHasHiddenAncestor
+                && window.firstResponder === hex.hexView,
+            "⌃⌘H returns to the hex view")
+    }
+
+    private func press(
+        _ key: String, modifiers: NSEvent.ModifierFlags, in window: NSWindow
+    )
+        -> Bool
+    {
+        guard
+            let event = NSEvent.keyEvent(
+                with: .keyDown, location: .zero, modifierFlags: modifiers,
+                timestamp: ProcessInfo.processInfo.systemUptime,
+                windowNumber: window.windowNumber, context: nil, characters: key,
+                charactersIgnoringModifiers: key, isARepeat: false, keyCode: 0)
+        else { return false }
+        return app.dispatcher.handle(event, in: window)
+    }
+
+    /// Whether the visible text view has more than one colour: a laid-out but undrawn
+    /// view is one flat background.
+    private func drawsText(_ view: NSView) -> Bool {
+        guard let image = view.bitmapImageRepForCachingDisplay(in: view.visibleRect) else {
+            return false
+        }
+        view.cacheDisplay(in: view.visibleRect, to: image)
+        guard let first = image.colorAt(x: 0, y: 0) else { return false }
+        return (0..<image.pixelsHigh).contains { y in
+            (0..<image.pixelsWide).contains { x in image.colorAt(x: x, y: y) != first }
+        }
+    }
+}
