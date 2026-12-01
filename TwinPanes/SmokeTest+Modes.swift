@@ -23,8 +23,8 @@ extension SmokeTest {
         let textMenu = NSApp.mainMenu?.items.first { $0.title == "Text" }?.submenu
         check(
             menuTitles.firstIndex(of: "Text") == menuTitles.firstIndex(of: "View").map { $0 + 1 }
-                && textMenu?.items.isEmpty == true,
-            "the Text menu follows View and is empty for now")
+                && textMenu?.items.first?.title == "Wrap Lines",
+            "the Text menu follows View and starts with Wrap Lines")
 
         window.makeFirstResponder(hex.hexView)
         check(press("t", modifiers: controlCommand, in: window), "⌃⌘T is handled in the editor")
@@ -59,6 +59,31 @@ extension SmokeTest {
                 && window.firstResponder === hex.hexView,
             "⌃⌘H returns to the hex view")
         await textStatusLine(check, hex: hex, window: window, textView: textView)
+    }
+
+    /// D-g: Text > Wrap Lines through the real menu toggles the open tab's text view.
+    private func wrapLinesMenuItem(
+        _ check: (Bool, String) -> Void, hex: EditorItem, textView: NSTextView, textMenu: NSMenu?
+    ) {
+        guard let textMenu, let scrollView = textView.enclosingScrollView else {
+            return check(false, "the Text menu and the text view's scroll view exist")
+        }
+        textMenu.update()
+        check(
+            textMenu.items.first?.state == .on && textMenu.items.first?.isEnabled == true,
+            "Wrap Lines is enabled and checked in Text")
+        textMenu.performActionForItem(at: 0)
+        textMenu.update()
+        check(
+            !hex.wrapsLines && textMenu.items.first?.state == .off
+                && scrollView.hasHorizontalScroller
+                && textView.textContainer?.widthTracksTextView == false
+                && textView.frame.width >= scrollView.contentView.bounds.width,
+            "the Wrap Lines menu item unwraps the view: no checkmark, a horizontal scroller")
+        textMenu.performActionForItem(at: 0)
+        check(
+            hex.wrapsLines && !scrollView.hasHorizontalScroller,
+            "the Wrap Lines menu item wraps the view again")
     }
 
     /// D-g: the status line in Text names the selection in characters, the encoding and the

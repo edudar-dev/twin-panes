@@ -21,6 +21,8 @@ public struct EditorState: Codable, Equatable, Sendable {
     var isInsertMode: Bool? = nil
     /// An `EditorMode` raw value; nil in version 2 states, which were saved in Hex.
     var mode: String? = nil
+    /// Nil in version 3 states written before Wrap Lines existed: wrapped.
+    var wrapsLines: Bool? = nil
 }
 
 extension EditorItem {
@@ -52,7 +54,7 @@ extension EditorItem {
             selectionEnd: selection.upperBound, topRow: hexView.topRow, topOffset: topOffset,
             bytesPerRow: bytesPerRow, grouping: options.grouping,
             offsetBase: options.offsetBase.rawValue, textEncoding: options.textEncoding.rawValue,
-            isInsertMode: isInsertMode, mode: mode.rawValue)
+            isInsertMode: isInsertMode, mode: mode.rawValue, wrapsLines: wrapsLines)
         // Encoding numbers, strings and data doesn't fail; if it did, the tab would only
         // be left out of the saved window.
         guard let payload = try? JSONEncoder().encode(state) else { return nil }
@@ -75,6 +77,7 @@ extension EditorItem {
         // has no data source and takes the file as empty, clamping the selection to 0.
         _ = controller.view
         isInsertMode = state.isInsertMode ?? true
+        wrapsLines = state.wrapsLines ?? true
         hexView.options = Self.options(from: state)
         defer { restoreMode(state) }
         guard length > 0 else {

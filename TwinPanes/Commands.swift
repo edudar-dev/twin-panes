@@ -37,6 +37,7 @@ extension CommandID {
     static let editorInsertMode: CommandID = "editor.insertMode"
     static let editorModeText: CommandID = "editor.mode.text"
     static let editorModeHex: CommandID = "editor.mode.hex"
+    static let editorTextWrapLines: CommandID = "editor.text.wrapLines"
     static let cut: CommandID = "edit.cut"
     static let deleteSelection: CommandID = "edit.delete"
     static let copyAsHex: CommandID = "editor.copyAsHex"
@@ -121,6 +122,7 @@ enum DefaultCommands {
         add(.editorInsertMode, "Insert Mode", #selector(HexEditorActions.toggleInsertMode(_:)))
         add(.editorModeText, "Text", #selector(HexEditorActions.showTextMode(_:)))
         add(.editorModeHex, "Hex", #selector(HexEditorActions.showHexMode(_:)))
+        add(.editorTextWrapLines, "Wrap Lines", #selector(HexEditorActions.toggleWrapLines(_:)))
         add(.cut, "Cut", #selector(NSText.cut(_:)))
         add(.deleteSelection, "Delete", #selector(NSText.delete(_:)))
         add(.copyAsHex, "Copy as Hex", #selector(HexEditorActions.copyAsHex(_:)))

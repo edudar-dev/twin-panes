@@ -555,7 +555,7 @@ edit path rather than a reason to lower the threshold.
 - [x] 13b. **TextEditKit: line-number ruler** (D-g): reads layout fragments from
       `NSTextLayoutManager` for the visible rect, numbered from `LineStarts`; clipped to
       its own strip (spike finding), never touches `layoutManager`.
-- [ ] 13c. **TextEditKit, App: Text › Wrap Lines** (D-g, D-n): `editor.text.wrapLines`,
+- [x] 13c. **TextEditKit, App: Text › Wrap Lines** (D-g, D-n): `editor.text.wrapLines`,
       per tab, on by default; unwrapped, the view sizes itself to the longest line with a
       container inset (spike findings).
 - [ ] 13d. **EditorKit, App: Go to Line** (D-f, review decision 11): ⌘L asks for `line` or
@@ -563,6 +563,9 @@ edit path rather than a reason to lower the threshold.
 - [ ] 14. **TextEditKit: edits reach the session** (D-e): the delegate path, encoding,
       coalescing, Return's line ending, the final line ending, marked text, undo routed
       to the session. Text is editable from here on.
+      After each edit it also re-sizes the unwrapped view (`fitWidthToLaidOutLines()`,
+      13c) and updates `LineStarts` (`replaceRange`, 13a), and measures typing with
+      the ruler on, whole key to drawn (16 ms target, D-a).
 - [ ] 14b. **Core, BrowserKit, App: New File** (D-m): the `makeFile` operation and its undo,
        the menu item and sheet, opening the file in Text. Tests: exclusive creation, a
        taken name, undo to the Trash.

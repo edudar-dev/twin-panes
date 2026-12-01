@@ -24,7 +24,8 @@ public enum TextLoadState: Sendable {
 }
 
 /// The text mode's view (`docs/plans/M9a.md`, D-g): a read-only TextKit 2 text view over a
-/// file's decoded text, placeholders (D-c) on a tinted background, lines wrapped to the view.
+/// file's decoded text, placeholders (D-c) on a tinted background, lines wrapped to the view unless
+/// `setWrapsLines(false)`.
 @MainActor
 public final class TextModeViewController: NSViewController, NSTextViewDelegate {
     /// The hex view's default font size, so switching modes keeps the text's size.
@@ -35,6 +36,8 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
     /// Leaves room at the line ends. Unwrapped, TextKit 2 sizes the view without the line
     /// fragment padding (spike finding), so the inset replaces the padding.
     private static let textInset = NSSize(width: 5, height: 0)
+    /// A text container's size in the direction it doesn't limit.
+    private static let unlimited = CGFloat.greatestFiniteMagnitude
 
     /// What `load` produces off the main actor: the text with its placeholders, and the
     /// encoding and map that go with it.
@@ -46,6 +49,9 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
     public let textView = NSTextView(usingTextLayoutManager: true)
     public private(set) var loadState = TextLoadState.notLoaded
     private var latestLoad = 0
+    /// Whether lines wrap to the view's width (D-g); unwrapped, the view scrolls
+    /// horizontally.
+    public private(set) var wrapsLines = true
     /// Called on the main actor whenever the selection or the cursor moves.
     public var onSelectionChange: (@MainActor () -> Void)?
 
@@ -66,6 +72,11 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
         scrollView.hasVerticalRuler = true
         scrollView.rulersVisible = true
         view = scrollView
+        applyWrapping()
+        scrollView.contentView.postsBoundsChangedNotifications = true
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(viewportMoved), name: NSView.boundsDidChangeNotification,
+            object: scrollView.contentView)
     }
 
     private var lineNumberRuler: LineNumberRuler? {
@@ -163,6 +174,52 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
         }
     }
 
+    /// Wraps lines to the view, or lays each out on one line with horizontal scrolling,
+    /// the view as wide as the longest line laid out so far. The selection stays and is
+    /// scrolled into view.
+    public func setWrapsLines(_ wraps: Bool) {
+        wrapsLines = wraps
+        guard isViewLoaded else { return }
+        applyWrapping()
+        textView.scrollRangeToVisible(textView.selectedRange())
+    }
+
+    private var scrollView: NSScrollView? { viewIfLoaded as? NSScrollView }
+
+    private func applyWrapping() {
+        guard let scrollView, let container = textView.textContainer else { return }
+        scrollView.hasHorizontalScroller = !wrapsLines
+        textView.isHorizontallyResizable = !wrapsLines
+        textView.autoresizingMask = wrapsLines ? [.width] : []
+        container.widthTracksTextView = wrapsLines
+        if wrapsLines {
+            let clipWidth = scrollView.contentView.bounds.width
+            textView.setFrameSize(NSSize(width: clipWidth, height: textView.frame.height))
+            container.size = NSSize(width: clipWidth, height: Self.unlimited)
+        } else {
+            container.size = NSSize(width: Self.unlimited, height: Self.unlimited)
+            fitWidthToLaidOutLines()
+        }
+    }
+
+    /// Unwrapped, TextKit 2 leaves the view at the clip view's width and doesn't count the
+    /// inset (spike finding, D-a), so the view is sized to the longest line laid out so
+    /// far. Only the viewport is laid out here: a longer line further away widens the view
+    /// once it has scrolled into view.
+    private func fitWidthToLaidOutLines() {
+        guard !wrapsLines, let scrollView, let layout = textView.textLayoutManager else { return }
+        layout.textViewportLayoutController.layoutViewport()
+        let usedWidth = ceil(layout.usageBoundsForTextContainer.width)
+        let width = max(
+            scrollView.contentView.bounds.width, usedWidth + 2 * Self.textInset.width)
+        guard width != textView.frame.width else { return }
+        textView.setFrameSize(NSSize(width: width, height: textView.frame.height))
+    }
+
+    @objc private func viewportMoved(_ notification: Notification) {
+        fitWidthToLaidOutLines()
+    }
+
     public func textViewDidChangeSelection(_ notification: Notification) {
         onSelectionChange?()
     }
@@ -178,6 +235,7 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
         textView.textStorage?.setAttributedString(text)
         loadState = .loaded(file.loaded)
         lineNumberRuler?.lineStarts = file.loaded.lineStarts
+        fitWidthToLaidOutLines()
     }
 
     private func showFailure(_ error: any Error) {

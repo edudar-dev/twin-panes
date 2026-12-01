@@ -10,6 +10,8 @@ extension HexEditorViewController: NSMenuItemValidation {
 
     @objc func toggleInsertMode(_ sender: Any?) { item?.isInsertMode.toggle() }
 
+    @objc func toggleWrapLines(_ sender: Any?) { item?.wrapsLines.toggle() }
+
     @objc func setBytesPerRow(_ sender: Any?) {
         guard let value = (sender as? NSMenuItem)?.representedObject as? Int else { return }
         hexView.options.bytesPerRow = value == 0 ? .autoFit : .fixed(value)
@@ -50,7 +52,15 @@ extension HexEditorViewController: NSMenuItemValidation {
         #selector(setOffsetBase(_:)), #selector(setTextEncoding(_:)),
     ]
 
+    /// Commands on the text view, which the hex view has no use for.
+    private static let textOnlyActions: Set<Selector> = [#selector(toggleWrapLines(_:))]
+
     func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
+        if item?.mode != .text, let action = menuItem.action,
+            Self.textOnlyActions.contains(action)
+        {
+            return false
+        }
         if item?.mode == .text, let action = menuItem.action, Self.hexOnlyActions.contains(action) {
             return false
         }
@@ -61,6 +71,8 @@ extension HexEditorViewController: NSMenuItemValidation {
             menuItem.state = item?.mode == .text ? .on : .off
         case #selector(showHexMode(_:)):
             menuItem.state = item?.mode == .hex ? .on : .off
+        case #selector(toggleWrapLines(_:)):
+            menuItem.state = item?.wrapsLines == true ? .on : .off
         case #selector(toggleInsertMode(_:)):
             menuItem.state = item?.isInsertMode == true ? .on : .off
             return item != nil

@@ -28,6 +28,7 @@ import WorkspaceKit
     @objc optional func toggleInsertMode(_ sender: Any?)
     @objc optional func showTextMode(_ sender: Any?)
     @objc optional func showHexMode(_ sender: Any?)
+    @objc optional func toggleWrapLines(_ sender: Any?)
     @objc optional func toggleInspector(_ sender: Any?)
     /// View options; the menu item's `representedObject` carries the value.
     @objc optional func setBytesPerRow(_ sender: Any?)

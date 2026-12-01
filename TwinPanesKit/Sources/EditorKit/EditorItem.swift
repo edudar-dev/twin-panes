@@ -95,6 +95,14 @@ public final class EditorItem: WorkspaceItem {
         set { hexView.isInsertMode = newValue }
     }
 
+    /// Whether the text view wraps lines (Text > Wrap Lines, D-g); per tab.
+    public var wrapsLines = true {
+        didSet {
+            controller.textController?.setWrapsLines(wrapsLines)
+            controller.view.window?.invalidateRestorableState()
+        }
+    }
+
     /// Status line text for the current cursor and selection.
     public var statusText: String {
         guard length > 0 else {

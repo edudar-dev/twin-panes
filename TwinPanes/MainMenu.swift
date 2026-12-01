@@ -110,9 +110,9 @@ enum MainMenu {
                     [("ASCII", "ascii"), ("Latin-1", "latin1")]),
                 .separator(), command(.editorModeText), command(.editorModeHex),
             ])
-        // Empty until the encoding, conversion, line ending and wrapping commands arrive
+        // The encoding, conversion and line ending commands arrive later
         // (docs/plans/M9a.md, D-n); they are enabled in text mode only.
-        _ = submenu("Text", [])
+        _ = submenu("Text", [command(.editorTextWrapLines)])
         _ = submenu(
             "Go",
             [

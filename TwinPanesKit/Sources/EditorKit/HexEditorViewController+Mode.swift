@@ -47,6 +47,7 @@ extension HexEditorViewController {
 
     private func makeTextController() -> TextModeViewController {
         let text = TextModeViewController()
+        text.setWrapsLines(item?.wrapsLines ?? true)
         text.onSelectionChange = { [weak self] in
             if self?.item?.mode == .text { self?.item?.updateStatus() }
         }
