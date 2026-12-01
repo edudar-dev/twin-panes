@@ -86,6 +86,8 @@ extension CommandID {
     static let editorFindAll: CommandID = "editor.findAll"
     static let editorUseSelectionForFind: CommandID = "editor.useSelectionForFind"
     static let editorCloseFind: CommandID = "editor.closeFind"
+    static let editorShowReplace: CommandID = "editor.showReplace"
+    static let editorReplace: CommandID = "editor.replace"
     static let toggleInspector: CommandID = "editor.toggleInspector"
     static let showTestSheet: CommandID = "debug.showTestSheet"
     static let probeFile: CommandID = "debug.probeFile"
@@ -195,6 +197,10 @@ enum DefaultCommands {
             .editorUseSelectionForFind, "Use Selection for Find",
             #selector(HexEditorActions.editorUseSelectionForFind(_:)))
         add(.editorCloseFind, "Close Find Bar", #selector(HexEditorActions.editorCloseFind(_:)))
+        add(
+            .editorShowReplace, "Find and Replace…",
+            #selector(HexEditorActions.editorShowReplace(_:)))
+        add(.editorReplace, "Replace", #selector(HexEditorActions.editorReplace(_:)))
         add(.toggleInspector, "Show Inspector", #selector(HexEditorActions.toggleInspector(_:)))
         add(.showTestSheet, "Show Test Sheet", #selector(AppActions.showTestSheet(_:)))
         add(.probeFile, "Probe a Test File…", #selector(AppActions.probeFile(_:)))
@@ -290,6 +296,7 @@ enum DefaultCommands {
         registry.bind(KeyChord("s", .command), to: .save, in: editor)
         registry.bind(KeyChord("s", [.command, .shift]), to: .saveAs, in: editor)
         registry.bind(KeyChord("f", .command), to: .editorFind, in: editor)
+        registry.bind(KeyChord("f", [.command, .option]), to: .editorShowReplace, in: editor)
         // Primary menu shortcuts (⌘G / ⇧⌘G) are bound before secondary F3 / ⇧F3.
         registry.bind(KeyChord("g", .command), to: .editorFindNext, in: editor)
         registry.bind(KeyChord("g", [.command, .shift]), to: .editorFindPrevious, in: editor)

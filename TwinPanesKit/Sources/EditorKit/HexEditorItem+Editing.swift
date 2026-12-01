@@ -88,6 +88,19 @@ extension HexEditorItem {
         return true
     }
 
+    /// Replaces `range` with `bytes` as its own undo step ending with `selecting` (Replace
+    /// in the find bar, docs/plans/M9a.md, D-k); false reports a refusal.
+    func replace(_ range: Range<UInt64>, with bytes: Data, selecting: Range<UInt64>) -> Bool {
+        do {
+            try session.replace(
+                range, with: bytes, selectionBefore: range, selectionAfter: selecting)
+            return true
+        } catch {
+            reportEditError(error, at: range.lowerBound)
+            return false
+        }
+    }
+
     private func reportEditError(_ error: Error, at offset: UInt64?) {
         switch error {
         case EditorSessionError.readOnly(let reason):

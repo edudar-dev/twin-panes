@@ -416,8 +416,13 @@ editing, so each increment can be exercised in the app.
 
 ### Part C: replace in hex
 
-- [ ] 8. **EditorKit, App: the replace row and Replace** (D-k): the row, ⌥⌘F, Replace and
-     Replace & Find in hex, overwrite-mode warning, Find menu items and commands.
+- [x] 8a. **EditorKit, App: the replace row and Replace** (D-k): the row, ⌥⌘F, Replace
+     in hex (finds first unless the selection is still a match), Find menu item and
+     command, disabled while read-only.
+- [ ] 8b. **EditorKit, App: Replace & Find and the overwrite warning** (D-k): Replace &
+     Find, the length warning in overwrite mode (bar and status line), a test that
+     Replace drops Find All's highlights, and Replace in the smoke test. (Step 8 split
+     at about 374 lines, 2026-11-30.)
 - [ ] 9. **EditorKit: hex Replace All** (D-l): per-match below the threshold, span rewrite
      above, progress and cancel in the bar, one undo step.
 

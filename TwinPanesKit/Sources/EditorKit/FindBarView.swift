@@ -3,8 +3,9 @@ import TwinPanesCore
 import WorkspaceKit
 
 /// The inline find bar at the top of an editor item (PLAN.md §4.10): a pattern field,
-/// what kind of pattern it is, previous/next, Find All, and progress for long searches.
-/// It only collects input and shows state; `HexEditorViewController` runs the search.
+/// what kind of pattern it is, previous/next, Find All, and progress for long searches,
+/// with a replace row below on demand (docs/plans/M9a.md, D-k). It only collects input
+/// and shows state; `HexEditorViewController` runs the search and the replacing.
 @MainActor
 final class FindBarView: NSView, CommandScopeProviding, NSSearchFieldDelegate {
     enum Kind: Int, CaseIterable {
@@ -24,6 +25,7 @@ final class FindBarView: NSView, CommandScopeProviding, NSSearchFieldDelegate {
     var onFindAll: (() -> Void)?
     var onPatternChange: (() -> Void)?
     var onDone: (() -> Void)?
+    var onReplace: (() -> Void)?
 
     let field = NSSearchField()
     let kindPopUp = NSPopUpButton()
@@ -33,6 +35,10 @@ final class FindBarView: NSView, CommandScopeProviding, NSSearchFieldDelegate {
     let statusLabel = NSTextField(labelWithString: "")
     private let progress = NSProgressIndicator()
     private let done = NSButton(title: "Done", target: nil, action: nil)
+    let replaceField = NSTextField()
+    private let replace = NSButton(title: "Replace", target: nil, action: nil)
+    private var height: NSLayoutConstraint?
+    private static let rowHeight: CGFloat = 32
 
     var commandScopes: [BindingScope] { [.item(.editor, part: "findBar")] }
 
@@ -69,6 +75,9 @@ final class FindBarView: NSView, CommandScopeProviding, NSSearchFieldDelegate {
         findAll.action = #selector(findAllClicked(_:))
         done.target = self
         done.action = #selector(doneClicked(_:))
+        replace.target = self
+        replace.action = #selector(replaceClicked(_:))
+        replaceField.setAccessibilityIdentifier("replaceField")
 
         statusLabel.textColor = .secondaryLabelColor
         statusLabel.lineBreakMode = .byTruncatingTail
@@ -81,7 +90,10 @@ final class FindBarView: NSView, CommandScopeProviding, NSSearchFieldDelegate {
         progress.maxValue = 1
         progress.isHidden = true
 
-        for control in [kindPopUp, ignoreCase, steps, findAll, done] as [NSControl] {
+        let controls: [NSControl] = [
+            kindPopUp, ignoreCase, steps, findAll, done, replaceField, replace,
+        ]
+        for control in controls {
             control.controlSize = .small
             control.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
         }
@@ -94,13 +106,27 @@ final class FindBarView: NSView, CommandScopeProviding, NSSearchFieldDelegate {
         row.edgeInsets = NSEdgeInsets(top: 0, left: 8, bottom: 0, right: 8)
         row.translatesAutoresizingMaskIntoConstraints = false
         addSubview(row)
+        // The replace row lines up under the find field, so it is laid out by hand.
+        for control in [replaceField, replace] {
+            control.translatesAutoresizingMaskIntoConstraints = false
+            control.isHidden = true
+            addSubview(control)
+        }
+        let height = heightAnchor.constraint(equalToConstant: Self.rowHeight)
+        self.height = height
         NSLayoutConstraint.activate([
             row.leadingAnchor.constraint(equalTo: leadingAnchor),
             row.trailingAnchor.constraint(equalTo: trailingAnchor),
-            row.centerYAnchor.constraint(equalTo: centerYAnchor),
-            heightAnchor.constraint(equalToConstant: 32),
+            row.centerYAnchor.constraint(equalTo: topAnchor, constant: Self.rowHeight / 2),
+            height,
             field.widthAnchor.constraint(greaterThanOrEqualToConstant: 200),
             progress.widthAnchor.constraint(equalToConstant: 80),
+            replaceField.leadingAnchor.constraint(equalTo: field.leadingAnchor),
+            replaceField.widthAnchor.constraint(equalTo: field.widthAnchor),
+            replaceField.centerYAnchor.constraint(
+                equalTo: topAnchor, constant: Self.rowHeight * 1.5),
+            replace.leadingAnchor.constraint(equalTo: replaceField.trailingAnchor, constant: 8),
+            replace.centerYAnchor.constraint(equalTo: replaceField.centerYAnchor),
         ])
         optionsChanged(nil)
     }
@@ -133,6 +159,36 @@ final class FindBarView: NSView, CommandScopeProviding, NSSearchFieldDelegate {
         }
     }
 
+    /// Whether the replace row shows under the find row (⌥⌘F shows it; closing the bar hides it).
+    var showsReplace: Bool {
+        get { !replaceField.isHidden }
+        set {
+            for control in [replaceField, replace] { control.isHidden = !newValue }
+            height?.constant = newValue ? Self.rowHeight * 2 : Self.rowHeight
+        }
+    }
+
+    /// Replace is off while the session is read-only.
+    var canReplace: Bool {
+        get { replace.isEnabled }
+        set { replace.isEnabled = newValue }
+    }
+
+    /// The replacement bytes, read as the find kind says; any length, empty included.
+    /// Throws `SearchPattern.ParseError` for bad hex or more than `maxLength` bytes.
+    func replacement() throws -> Data {
+        let text = replaceField.stringValue
+        guard !text.isEmpty else { return Data() }
+        let parsed: SearchPattern
+        switch kind {
+        case .hex: parsed = try .hex(text)
+        case .utf8: parsed = try .text(text, encoding: .utf8)
+        case .utf16LE: parsed = try .text(text, encoding: .utf16LE)
+        case .utf16BE: parsed = try .text(text, encoding: .utf16BE)
+        }
+        return Data(parsed.elements.map(\.byte))
+    }
+
     /// Shows progress (0…1) while a search runs; nil hides it.
     func setProgress(_ fraction: Double?) {
         progress.isHidden = fraction == nil
@@ -158,10 +214,12 @@ final class FindBarView: NSView, CommandScopeProviding, NSSearchFieldDelegate {
 
     @objc private func findAllClicked(_ sender: Any?) { onFindAll?() }
     @objc private func doneClicked(_ sender: Any?) { onDone?() }
+    @objc private func replaceClicked(_ sender: Any?) { onReplace?() }
 
     @objc private func optionsChanged(_ sender: Any?) {
         ignoreCase.isEnabled = kind != .hex
         field.placeholderString = kind == .hex ? "Hex bytes, e.g. 4F 2A" : "Find text"
+        replaceField.placeholderString = kind == .hex ? "Replace with hex bytes" : "Replace with"
         if sender != nil { onPatternChange?() }
     }
 

@@ -10,6 +10,7 @@ extension HexEditorViewController {
         findBar.onFindAll = { [weak self] in self?.findAll() }
         findBar.onPatternChange = { [weak self] in self?.patternChanged() }
         findBar.onDone = { [weak self] in self?.editorCloseFind(nil) }
+        findBar.onReplace = { [weak self] in self?.editorReplace(nil) }
     }
 
     var isSearching: Bool { searchTask != nil }
@@ -21,6 +22,23 @@ extension HexEditorViewController {
         applyVisibility()
         view.window?.makeFirstResponder(findBar.field)
         findBar.field.currentEditor()?.selectAll(nil)
+    }
+
+    /// ⌥⌘F: the find bar with its replace row.
+    @objc func editorShowReplace(_ sender: Any?) {
+        findBar.showsReplace = true
+        findBar.canReplace = item?.canSave == true
+        editorFind(sender)
+    }
+
+    /// Replaces the selection if it is still a match of the pattern, else finds the next
+    /// match for the user to see first (docs/plans/M9a.md, D-k).
+    @objc func editorReplace(_ sender: Any?) {
+        switch nextReplaceStep() {
+        case .replace(let range, let bytes)?: replaceMatch(range, with: bytes)
+        case .findFirst?: find(.forward)
+        case nil: break
+        }
     }
 
     @objc func editorFindNext(_ sender: Any?) { find(.forward) }
@@ -44,6 +62,7 @@ extension HexEditorViewController {
     @objc func editorCloseFind(_ sender: Any?) {
         if isSearching { return cancelSearch() }
         findBar.isHidden = true
+        findBar.showsReplace = false
         applyVisibility()
         hexView.highlights = []
         allMatches = nil
@@ -152,6 +171,49 @@ extension HexEditorViewController {
         }
         select(ranges[index])
         if !quiet { findBar.show("\((index + 1).formatted()) of \(ranges.count.formatted())") }
+    }
+
+    // MARK: Replacing
+
+    private enum ReplaceStep {
+        case replace(Range<UInt64>, Data)
+        case findFirst
+    }
+
+    /// What Replace does now: replace the selection when it is still exactly a match of
+    /// the pattern (read back to check), else find a match first. Nil, reported in the
+    /// bar, when the pattern or the replacement doesn't parse or the selection can't be
+    /// read.
+    private func nextReplaceStep() -> ReplaceStep? {
+        guard let item, !findBar.field.stringValue.isEmpty else {
+            editorShowReplace(nil)
+            return nil
+        }
+        guard let pattern = currentPattern() else { return nil }
+        let bytes: Data
+        let selected = hexView.selection.range
+        let current: Data
+        do {
+            bytes = try findBar.replacement()
+            guard selected.count == UInt64(pattern.count) else { return .findFirst }
+            current = try item.read(selected)
+        } catch {
+            findBar.show("\(error)", isError: true)
+            NSSound.beep()
+            return nil
+        }
+        let isMatch = zip(pattern.elements, current).allSatisfy {
+            $1 == $0.byte || $1 == $0.alternative
+        }
+        return isMatch ? .replace(selected, bytes) : .findFirst
+    }
+
+    /// Replaces `range` with `bytes` as one undo step and selects the replacement; the
+    /// item reports a refusal.
+    private func replaceMatch(_ range: Range<UInt64>, with bytes: Data) {
+        let replaced = range.lowerBound..<range.lowerBound + UInt64(bytes.count)
+        guard let item, item.replace(range, with: bytes, selecting: replaced) else { return }
+        hexView.select(replaced)
     }
 
     private func select(_ range: Range<UInt64>) {
