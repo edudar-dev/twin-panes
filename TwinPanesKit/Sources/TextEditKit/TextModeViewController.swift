@@ -1,0 +1,143 @@
+import AppKit
+import TwinPanesCore
+
+/// A file's text as the view shows it: the encoding it was decoded with and the map
+/// between the view's UTF-16 offsets and the file's bytes after the byte order mark (D-d).
+public struct LoadedText: Sendable {
+    public let detection: EncodingDetection
+    public let byteMap: TextByteMap
+}
+
+/// Where the latest `TextModeViewController.load` stands.
+public enum TextLoadState: Sendable {
+    case notLoaded
+    case loading
+    case loaded(LoadedText)
+    /// Reading the file failed; the view is empty.
+    case failed(any Error)
+}
+
+/// The text mode's view (`docs/plans/M9a.md`, D-g): a read-only TextKit 2 text view over a
+/// file's decoded text, placeholders (D-c) on a tinted background, lines wrapped to the view.
+@MainActor
+public final class TextModeViewController: NSViewController {
+    /// The hex view's default font size, so switching modes keeps the text's size.
+    static let fontSize: CGFloat = 13
+    /// Semantic, so it follows Light and Dark Mode; set as a storage attribute, so it is
+    /// resolved when drawn.
+    static let placeholderBackground = NSColor.systemOrange.withAlphaComponent(0.3)
+    /// Leaves room at the line ends. Unwrapped, TextKit 2 sizes the view without the line
+    /// fragment padding (spike finding), so the inset replaces the padding.
+    private static let textInset = NSSize(width: 5, height: 0)
+
+    /// What `load` produces off the main actor: the text with its placeholders, and the
+    /// encoding and map that go with it.
+    private struct DecodedFile: Sendable {
+        let loaded: LoadedText
+        let text: DecodedText
+    }
+
+    public let textView = NSTextView(usingTextLayoutManager: true)
+    public private(set) var loadState = TextLoadState.notLoaded
+    private var latestLoad = 0
+
+    public init() {
+        super.init(nibName: nil, bundle: nil)
+        configureTextView()
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
+
+    override public func loadView() {
+        let scrollView = NSScrollView()
+        scrollView.hasVerticalScroller = true
+        scrollView.documentView = textView
+        view = scrollView
+    }
+
+    private static var textAttributes: [NSAttributedString.Key: Any] {
+        [
+            .font: NSFont.monospacedSystemFont(ofSize: fontSize, weight: .regular),
+            .foregroundColor: NSColor.textColor,
+        ]
+    }
+
+    private func configureTextView() {
+        textView.isEditable = false
+        textView.isRichText = false
+        textView.allowsUndo = false
+        textView.isContinuousSpellCheckingEnabled = false
+        textView.isGrammarCheckingEnabled = false
+        textView.isAutomaticSpellingCorrectionEnabled = false
+        textView.isAutomaticQuoteSubstitutionEnabled = false
+        textView.isAutomaticDashSubstitutionEnabled = false
+        textView.isAutomaticTextReplacementEnabled = false
+        textView.isAutomaticDataDetectionEnabled = false
+        textView.isAutomaticLinkDetectionEnabled = false
+        textView.usesFindBar = false
+        textView.usesFindPanel = false
+        textView.typingAttributes = Self.textAttributes
+        textView.isVerticallyResizable = true
+        textView.isHorizontallyResizable = false
+        textView.autoresizingMask = [.width]
+        textView.textContainer?.widthTracksTextView = true
+        textView.textContainer?.lineFragmentPadding = 0
+        textView.textContainerInset = Self.textInset
+    }
+
+    /// Reads `source` off the main actor, decodes it in the encoding `EncodingDetector`
+    /// picks (D-b) and shows the text. Returns once the view shows it, the load failed
+    /// (`loadState` says why), or a later call superseded it; a superseded load changes
+    /// nothing.
+    public func load(_ source: any ByteReading) async {
+        latestLoad += 1
+        let thisLoad = latestLoad
+        loadState = .loading
+        let result = await Self.decodeOffMain(source)
+        guard thisLoad == latestLoad else { return }
+        switch result {
+        case .success(let file): show(file)
+        case .failure(let error): showFailure(error)
+        }
+    }
+
+    /// Runs on a dispatch queue, not Swift concurrency's few threads: reading blocks on
+    /// disk I/O.
+    private nonisolated static func decodeOffMain(
+        _ source: any ByteReading
+    ) async -> Result<DecodedFile, any Error> {
+        await withCheckedContinuation { continuation in
+            DispatchQueue.global(qos: .userInitiated).async {
+                continuation.resume(returning: Result { try decode(source) })
+            }
+        }
+    }
+
+    private nonisolated static func decode(_ source: any ByteReading) throws -> DecodedFile {
+        let detection = try EncodingDetector.detect(source)
+        let start = min(UInt64(detection.byteOrderMarkLength), source.length)
+        let bytes = try source.readSequential(start..<source.length)
+        let text = TextDecoder.decode(bytes, as: detection.encoding)
+        let byteMap = TextByteMap(text, encoding: detection.encoding)
+        return DecodedFile(
+            loaded: LoadedText(detection: detection, byteMap: byteMap), text: text)
+    }
+
+    private func show(_ file: DecodedFile) {
+        let text = NSMutableAttributedString(
+            string: file.text.text, attributes: Self.textAttributes)
+        for placeholder in file.text.placeholders {
+            text.addAttribute(
+                .backgroundColor, value: Self.placeholderBackground,
+                range: NSRange(location: placeholder.unitOffset, length: 1))
+        }
+        textView.textStorage?.setAttributedString(text)
+        loadState = .loaded(file.loaded)
+    }
+
+    private func showFailure(_ error: any Error) {
+        textView.textStorage?.setAttributedString(NSAttributedString())
+        loadState = .failed(error)
+    }
+}

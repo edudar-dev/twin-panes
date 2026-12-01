@@ -537,7 +537,7 @@ edit path rather than a reason to lower the threshold.
 - [x] 10b. **Core: mostly-valid UTF-8 is UTF-8** (D-b rule 3, review decision 15): the
        detector change, with tests for one invalid byte in UTF-8 text, CP1252 and Latin-1
        text still detected as before, and a fuzz over valid UTF-8 with bytes corrupted.
-- [ ] 11. **TextEditKit: read-only text view** (D-g): decoding off the main actor into the
+- [x] 11. **TextEditKit: read-only text view** (D-g): decoding off the main actor into the
       storage and map, the view's settings, placeholder tint; adds `TextEditKitTests`
       (Package.swift).
 - [ ] 12. **EditorKit, App: the mode switcher** (D-f): the header control, View › Text / Hex
