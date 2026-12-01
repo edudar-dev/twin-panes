@@ -6,6 +6,16 @@ private let carriageReturn: UInt16 = 0x0D
 /// A kind of line ending (`docs/plans/M9a.md`, D-j).
 public enum LineEnding: String, CaseIterable, Sendable {
     case lf, crlf, cr
+
+    fileprivate func bytes(in layout: CodeUnitLayout) -> Data {
+        let units: [UInt16] =
+            switch self {
+            case .lf: [lineFeed]
+            case .crlf: [carriageReturn, lineFeed]
+            case .cr: [carriageReturn]
+            }
+        return Data(units.flatMap(layout.bytes(of:)))
+    }
 }
 
 /// How many line endings of each kind a text has (D-j).
@@ -69,6 +79,54 @@ public struct LineEndingCounter: Sendable {
     }
 }
 
+/// Rewrites every line ending of encoded text fed in chunks to one kind (D-j). Every other
+/// byte comes out as it went in, invalid ones included.
+public struct LineEndingRewriter: Sendable {
+    /// Expects the chunks in order from the first byte of the text, after any byte order mark.
+    public init(encoding: TextEncoding, to target: LineEnding) {
+        units = CodeUnitStream(encoding)
+        ending = target.bytes(in: units.layout)
+    }
+
+    private var units: CodeUnitStream
+    private let ending: Data
+    private var endsWithCarriageReturn = false
+
+    /// Returns `chunk` rewritten. A trailing carriage return, and in UTF-16 the first byte
+    /// of a unit split across chunks, are held back for the next chunk or `finish()`.
+    public mutating func rewrite(_ chunk: Data) -> Data {
+        let layout = units.layout
+        var output = Data(capacity: chunk.count)
+        units.wholeUnits(of: chunk).withUnsafeBytes { bytes in
+            // Bytes from here up to the next line ending are copied as they are.
+            var copyStart = 0
+            for offset in stride(from: 0, to: bytes.count, by: layout.size) {
+                let unit = layout.unit(at: offset, in: bytes)
+                let followsCarriageReturn = endsWithCarriageReturn
+                endsWithCarriageReturn = unit == carriageReturn
+                // A CR's ending is written once the next unit shows whether it is CRLF.
+                if followsCarriageReturn { output.append(ending) }
+                guard unit == carriageReturn || unit == lineFeed else { continue }
+                output.append(
+                    contentsOf: UnsafeRawBufferPointer(rebasing: bytes[copyStart..<offset]))
+                copyStart = offset + layout.size
+                if unit == lineFeed, !followsCarriageReturn { output.append(ending) }
+            }
+            output.append(contentsOf: UnsafeRawBufferPointer(rebasing: bytes[copyStart...]))
+        }
+        return output
+    }
+
+    /// Returns what's held back at the end of the input: the target ending for a trailing
+    /// carriage return, then an odd trailing UTF-16 byte as it was.
+    public mutating func finish() -> Data {
+        var output = endsWithCarriageReturn ? ending : Data()
+        endsWithCarriageReturn = false
+        output.append(units.takeRemainder())
+        return output
+    }
+}
+
 /// How an encoding lays out a code unit in bytes: one byte, or two in its byte order.
 private struct CodeUnitLayout: Sendable {
     let size: Int
@@ -84,6 +142,13 @@ private struct CodeUnitLayout: Sendable {
         let first = UInt16(bytes[offset])
         let second = UInt16(bytes[offset + 1])
         return isBigEndian ? first << 8 | second : second << 8 | first
+    }
+
+    func bytes(of unit: UInt16) -> [UInt8] {
+        guard size == 2 else { return [UInt8(truncatingIfNeeded: unit)] }
+        let high = UInt8(unit >> 8)
+        let low = UInt8(truncatingIfNeeded: unit)
+        return isBigEndian ? [high, low] : [low, high]
     }
 }
 
@@ -101,5 +166,11 @@ private struct CodeUnitStream: Sendable {
         let wholeEnd = joined.startIndex + joined.count - joined.count % layout.size
         remainder = Data(joined[wholeEnd...])
         return Data(joined[..<wholeEnd])
+    }
+
+    /// The carried bytes, which the input ended without completing.
+    mutating func takeRemainder() -> Data {
+        defer { remainder = Data() }
+        return remainder
     }
 }

@@ -18,6 +18,14 @@ import Testing
         return counter.counts
     }
 
+    private static func rewrite(
+        _ bytes: Data, as encoding: TextEncoding, to target: LineEnding
+    ) -> Data {
+        var rewriter = LineEndingRewriter(encoding: encoding, to: target)
+        return rewriter.rewrite(bytes) + rewriter.finish()
+    }
+
+    /// Written apart from `CodeUnitLayout`, so a byte order mistake there can't cancel out.
     private static func encode(_ units: [UInt16], _ encoding: TextEncoding) -> Data {
         Data(
             units.flatMap { unit in
@@ -66,9 +74,29 @@ import Testing
         #expect(counter.counts == LineEndingCounts(lf: 1))
     }
 
+    @Test func rewriteTouchesOnlyLineEndings() {
+        let bytes = Data([0xFF, 0x0D, 0x0A, 0xC3, 0x0D, 0x61, 0x0A, 0xE2, 0x82])
+        let rewritten = Self.rewrite(bytes, as: .utf8, to: .lf)
+        #expect(rewritten == Data([0xFF, 0x0A, 0xC3, 0x0A, 0x61, 0x0A, 0xE2, 0x82]))
+    }
+
+    @Test(arguments: [TextEncoding.utf16LittleEndian, .utf16BigEndian])
+    func utf16RewriteWritesTwoByteUnitsAndKeepsAnOddByte(_ encoding: TextEncoding) {
+        let bytes = Self.encode([0x61, 0x0D, 0x0A, 0x0A0D], encoding) + Data([0x0D])
+        let rewritten = Self.rewrite(bytes, as: encoding, to: .cr)
+        #expect(rewritten == Self.encode([0x61, 0x0D, 0x0A0D], encoding) + Data([0x0D]))
+    }
+
+    private static let targets: [(LineEnding, units: [UInt16])] = [
+        (.lf, [0x0A]), (.crlf, [0x0D, 0x0A]), (.cr, [0x0D]),
+    ]
+
     /// The brute-force model: walks the whole text's units at once, CR LF taken as a pair.
-    private static func model(_ units: [UInt16]) -> LineEndingCounts {
+    private static func model(
+        _ units: [UInt16], to target: [UInt16]
+    ) -> (counts: LineEndingCounts, rewritten: [UInt16]) {
         var counts = LineEndingCounts()
+        var rewritten: [UInt16] = []
         var rest = units[...]
         while let unit = rest.popFirst() {
             switch unit {
@@ -77,14 +105,17 @@ import Testing
                 counts.crlf += 1
             case 0x0D: counts.cr += 1
             case 0x0A: counts.lf += 1
-            default: continue
+            default:
+                rewritten.append(unit)
+                continue
             }
+            rewritten += target
         }
-        return counts
+        return (counts, rewritten)
     }
 
     @Test(arguments: [TextEncoding.utf8, .windowsLatin1, .utf16LittleEndian, .utf16BigEndian])
-    func chunkedCountsMatchTheModel(_ encoding: TextEncoding) throws {
+    func chunkedCountsAndRewritesMatchTheModel(_ encoding: TextEncoding) throws {
         let isUTF16 = encoding == .utf16LittleEndian || encoding == .utf16BigEndian
         let pool = Self.unitPool.filter { isUTF16 || $0 <= UInt8.max }
         for seed in Self.seeds {
@@ -95,15 +126,23 @@ import Testing
                 }
                 let oddByte = isUTF16 && Bool.random(using: &rng) ? Data([0x0D]) : Data()
                 let bytes = Self.encode(units, encoding) + oddByte
+                let target = try #require(Self.targets.randomElement(using: &rng))
                 var counter = LineEndingCounter(encoding: encoding)
+                var rewriter = LineEndingRewriter(encoding: encoding, to: target.0)
+                var rewritten = Data()
                 var start = 0
                 while start < bytes.count {
                     let end = min(
                         bytes.count, start + Int.random(in: 1...Self.largestChunk, using: &rng))
                     counter.add(bytes[start..<end])
+                    rewritten += rewriter.rewrite(bytes[start..<end])
                     start = end
                 }
-                #expect(counter.counts == Self.model(units), "seed \(seed), run \(run)")
+                rewritten += rewriter.finish()
+                let expected = Self.model(units, to: target.units)
+                let context: Comment = "seed \(seed), run \(run)"
+                #expect(counter.counts == expected.counts, context)
+                #expect(rewritten == Self.encode(expected.rewritten, encoding) + oddByte, context)
             }
         }
     }

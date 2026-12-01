@@ -393,7 +393,7 @@ editing, so each increment can be exercised in the app.
 - [x] 4a. **Core: line-ending counts** (D-j): `LineEnding`, `LineEndingCounts` (the
      dominant ending, mixed), `LineEndingCounter` over chunks in code units. Tests:
      mixed files, CR at a chunk's end before LF, UTF-16 alignment, a seeded fuzz.
-- [ ] 4b. **Core: line-ending rewrite** (D-j): `LineEndingRewriter` over chunks, leaving
+- [x] 4b. **Core: line-ending rewrite** (D-j): `LineEndingRewriter` over chunks, leaving
      every other byte as it was. Tests: invalid bytes kept, an odd trailing UTF-16
      byte kept, the fuzz extended to rewrites. (Step 4 split at 325 lines, 2026-11-30.)
 - [ ] 5. **Core: multi-range edits** (D-l): `EditBuffer` and `EditorSession`, one undo step,
