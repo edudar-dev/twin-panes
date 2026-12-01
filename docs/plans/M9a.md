@@ -398,10 +398,13 @@ editing, so each increment can be exercised in the app.
      byte kept, the fuzz extended to rewrites. (Step 4 split at 325 lines, 2026-11-30.)
 - [x] 5. **Core: multi-range edits** (D-l): `EditBuffer` and `EditorSession`, one undo step,
      journaled. Fuzz against the `[UInt8]` model with undo and redo.
-- [ ] 6. **Core: `SpanRewrite`** (D-l): streamed rewrite into the add buffer, progress,
-     cancel, free space, stale refusal; the threshold measured (piece count, tree memory,
-     time) and recorded in the commit. May split into the scan-and-write pass and the
-     session call if it passes 250 lines.
+- [x] 6a. **Core: `SpanRewrite`** (D-l): the scan-and-write pass into the add buffer,
+     progress, cancel, free space, refusal when other bytes land among the new ones;
+     the threshold measured (piece count, tree memory, time) and recorded in the commit.
+- [ ] 6b. **Core: the session's span rewrite** (D-l): `EditorSession.startSpanRewrite`
+     (read-only refusal, first-edit protection, free space) and `finishSpanRewrite`
+     (stale refusal, one piece, one undo step, journaled). (Step 6 split at 402 lines,
+     2026-11-30.)
 - [ ] 7. **Core: `TextSearch`** (D-k): literal, ignore case, whole word, regex, limits,
      cancellation, template replacement.
 
