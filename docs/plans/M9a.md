@@ -560,12 +560,28 @@ edit path rather than a reason to lower the threshold.
       container inset (spike findings).
 - [x] 13d. **EditorKit, App: Go to Line** (D-f, review decision 11): ⌘L asks for `line` or
       `line:column` in text mode; in hex it stays Go to Offset….
-- [ ] 14. **TextEditKit: edits reach the session** (D-e): the delegate path, encoding,
-      coalescing, Return's line ending, the final line ending, marked text, undo routed
-      to the session. Text is editable from here on.
-      After each edit it also re-sizes the unwrapped view (`fitWidthToLaidOutLines()`,
-      13c) and updates `LineStarts` (`replaceRange`, 13a), and measures typing with
-      the ruler on, whole key to drawn (16 ms target, D-a).
+- [ ] 14a. **TextEditKit: the edit translator** (D-e): a pure value that turns a storage
+      edit (ranges and replacement strings) into byte edits: encodes the replacement,
+      maps ranges through `TextByteMap`, refuses what the encoding can't hold (D-h), and
+      applies the edit to the map and `LineStarts` (`replaceRange`, 13a). Fuzz-tested
+      against a model in every encoding.
+- [ ] 14c. **TextEditKit: typing reaches the session** (D-e): the delegate path for a
+      single range through `session.replace`, one undo step with selections mapped to
+      bytes, coalescing within 2 s, editable unless the session is read-only; after each
+      edit re-sizes the unwrapped view (`fitWidthToLaidOutLines()`, 13c), keeps the
+      placeholder tint on inserted text, and measures typing with the ruler on, key to
+      drawn (16 ms target, D-a).
+- [ ] 14d. **TextEditKit: multi-selection edits, Return and Tab** (D-e, D-g): several
+      ranges as one step through the multi-range edit (D-l); Return inserts the file's
+      line ending (D-j), Tab inserts a tab.
+- [ ] 14e. **TextEditKit: the final line ending** (D-g): typing, pasting or dropping at the
+      end of a file that doesn't end with a line ending adds the file's line ending in the
+      same step, cursor before it; Replace, Replace All and conversions never add it.
+- [ ] 14f. **TextEditKit: marked text** (D-e): marked text changes the storage but not
+      the session; a commit reaches the session once as one edit, a cancel never does.
+- [ ] 14g. **EditorKit: undo and redo in text mode** (D-e): Edit › Undo and Redo reach the
+      session from the text view; until step 15's tree diff exists the text reloads in
+      full after an undo, redo or revert.
 - [ ] 14b. **Core, BrowserKit, App: New File** (D-m): the `makeFile` operation and its undo,
        the menu item and sheet, opening the file in Text. Tests: exclusive creation, a
        taken name, undo to the Trash.
