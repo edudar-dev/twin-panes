@@ -1,7 +1,8 @@
 # M9a plan: text mode and find/replace
 
-_Status: reviewed 2026-11-30, all decisions settled. Nothing implemented; step 0 (the
-TextKit spike) runs first and may change D-a, D-g and the threshold._
+_Status: reviewed 2026-11-30, all decisions settled. Steps 1–9 (model and hex replace)
+run first, as a checklist; step 0 (the TextKit spike) runs before step 10 and may
+change D-a, D-g and the threshold._
 
 M9 is three milestones (PLAN.md §6): M9a (this plan), M9b (large-text viewer) and M9c
 (Markdown mode). M9b and M9c get their own plans once step 0 has settled which text
@@ -113,9 +114,15 @@ Detection on a snapshot, off the main actor, at most the threshold's bytes:
 1. A BOM (UTF-8, UTF-16 LE/BE) decides. The BOM bytes stay in the file but outside the
    text: text offset 0 is the byte after the BOM, and edits never touch it.
 2. Otherwise valid UTF-8 (the whole file, ASCII included) is UTF-8.
-3. Otherwise `NSString.stringEncoding(for:…)` on the first 64 KiB, limited to this
-   list with `suggestedEncodingsKey` and `useOnlySuggestedEncodingsKey`. UTF-16
-   without a BOM is suggested only when alternate bytes of the sample are mostly zero.
+3. Otherwise `NSString.stringEncoding(for:…)` on the first 64 KiB, limited with
+   `suggestedEncodingsKey` and `useOnlySuggestedEncodingsKey` (option B, decided
+   2026-11-30). When alternate bytes of the sample are mostly zero, the only
+   suggestion is UTF-16 in that byte order; otherwise the suggestions are CP1252,
+   ISO Latin-1, Mac Roman, in that fixed order. Step 1 measured that Foundation
+   answers differently with the order and drops UTF-16 when single-byte encodings are
+   also suggested, so the two calls stay separate. Its answer is CP1252 or Latin-1,
+   never Mac Roman: Mac Roman comes only from Text › Encoding (D-i). A pure-ASCII
+   UTF-16 file without a BOM is valid UTF-8 and opens as UTF-8 by rule 2.
 4. Otherwise CP1252, the superset most files that aren't UTF-8 were written in, with
    ISO Latin-1 one menu click away (D-i). (§4.10 says Latin-1 last; CP1252 shows the
    curly quotes and dashes Windows files use and keeps the same lossless guarantee.)
@@ -375,30 +382,31 @@ editing, so each increment can be exercised in the app.
 
 ### Part B: the model (`TwinPanesCore`)
 
-1. **Core: text encodings and detection** (D-b): `TextEncoding`, single-byte tables,
-   `EncodingDetector`. Tests: each BOM, valid and invalid UTF-8, BOM-less UTF-16, CP1252
-   and Mac Roman samples, empty and one-byte files.
-2. **Core: lossless decoding and encoding** (D-c): `TextDecoder` with the placeholder
-   map, `TextEncoder` returning the first character it can't encode. Tests: every
-   invalid-sequence kind per encoding; decode then re-encode of valid text is exact.
-3. **Core: `TextByteMap`** (D-d): queries and edits, fuzzed against a brute-force model.
-4. **Core: `LineEndings`** (D-j): counts in code units, the dominant ending, the
-   rewrite. Tests: mixed files, CR at a chunk's end before LF, UTF-16 alignment.
-5. **Core: multi-range edits** (D-l): `EditBuffer` and `EditorSession`, one undo step,
-   journaled. Fuzz against the `[UInt8]` model with undo and redo.
-6. **Core: `SpanRewrite`** (D-l): streamed rewrite into the add buffer, progress,
-   cancel, free space, stale refusal; the threshold measured (piece count, tree memory,
-   time) and recorded in the commit. May split into the scan-and-write pass and the
-   session call if it passes 250 lines.
-7. **Core: `TextSearch`** (D-k): literal, ignore case, whole word, regex, limits,
-   cancellation, template replacement.
+- [x] 1. **Core: text encodings and detection** (D-b): `TextEncoding`, single-byte tables,
+     `EncodingDetector`. Tests: each BOM, valid and invalid UTF-8, BOM-less UTF-16 with
+     non-ASCII text, CP1252 and Latin-1 samples, a Mac Roman sample detected as CP1252
+     and decoded exactly by the Mac Roman table, empty and one-byte files.
+- [ ] 2. **Core: lossless decoding and encoding** (D-c): `TextDecoder` with the placeholder
+     map, `TextEncoder` returning the first character it can't encode. Tests: every
+     invalid-sequence kind per encoding; decode then re-encode of valid text is exact.
+- [ ] 3. **Core: `TextByteMap`** (D-d): queries and edits, fuzzed against a brute-force model.
+- [ ] 4. **Core: `LineEndings`** (D-j): counts in code units, the dominant ending, the
+     rewrite. Tests: mixed files, CR at a chunk's end before LF, UTF-16 alignment.
+- [ ] 5. **Core: multi-range edits** (D-l): `EditBuffer` and `EditorSession`, one undo step,
+     journaled. Fuzz against the `[UInt8]` model with undo and redo.
+- [ ] 6. **Core: `SpanRewrite`** (D-l): streamed rewrite into the add buffer, progress,
+     cancel, free space, stale refusal; the threshold measured (piece count, tree memory,
+     time) and recorded in the commit. May split into the scan-and-write pass and the
+     session call if it passes 250 lines.
+- [ ] 7. **Core: `TextSearch`** (D-k): literal, ignore case, whole word, regex, limits,
+     cancellation, template replacement.
 
 ### Part C: replace in hex
 
-8. **EditorKit, App: the replace row and Replace** (D-k): the row, ⌥⌘F, Replace and
-   Replace & Find in hex, overwrite-mode warning, Find menu items and commands.
-9. **EditorKit: hex Replace All** (D-l): per-match below the threshold, span rewrite
-   above, progress and cancel in the bar, one undo step.
+- [ ] 8. **EditorKit, App: the replace row and Replace** (D-k): the row, ⌥⌘F, Replace and
+     Replace & Find in hex, overwrite-mode warning, Find menu items and commands.
+- [ ] 9. **EditorKit: hex Replace All** (D-l): per-match below the threshold, span rewrite
+     above, progress and cancel in the bar, one undo step.
 
 ### Part D: the text mode
 

@@ -1,0 +1,113 @@
+import Foundation
+
+/// The encoding picked for a file and the length of the byte order mark that decided it.
+/// The mark stays in the file but outside the text: text offset 0 is the byte after it.
+public struct EncodingDetection: Equatable, Sendable {
+    public let encoding: TextEncoding
+    public let byteOrderMarkLength: Int
+}
+
+/// Picks a file's encoding by D-b's rules (`docs/plans/M9a.md`): a byte order mark,
+/// then valid UTF-8, then Foundation's guess on a sample, then CP1252.
+public enum EncodingDetector {
+    /// The largest file the text mode opens (D-a; the starting value until the spike
+    /// measures it). Detection reads no more than this.
+    public static let textModeByteLimit: UInt64 = 16 * 1024 * 1024
+
+    /// How much of the file Foundation's guess looks at.
+    static let sampleByteCount = 64 * 1024
+
+    /// The share of one byte column that must be zero, past which the sample is taken
+    /// for BOM-less UTF-16 with that column as the high byte.
+    static let utf16ZeroByteShare = 0.5
+
+    private static let byteOrderMarks: [(bytes: [UInt8], encoding: TextEncoding)] = [
+        ([0xEF, 0xBB, 0xBF], .utf8), ([0xFF, 0xFE], .utf16LittleEndian),
+        ([0xFE, 0xFF], .utf16BigEndian),
+    ]
+
+    private static let singleByteSuggestions: [TextEncoding] = [
+        .windowsLatin1, .isoLatin1, .macRoman,
+    ]
+
+    /// Reads up to `limit` bytes of `source` and picks their encoding. Blocks on I/O: call
+    /// it off the main actor. Throws what `source` throws.
+    public static func detect(
+        _ source: some ByteReading, limit: UInt64 = textModeByteLimit
+    ) throws -> EncodingDetection {
+        let bytes = try source.readSequential(0..<min(source.length, limit))
+        for mark in byteOrderMarks where bytes.starts(with: mark.bytes) {
+            return EncodingDetection(
+                encoding: mark.encoding, byteOrderMarkLength: mark.bytes.count)
+        }
+        if isValidUTF8(source.length > bytes.count ? droppingSplitUTF8Sequence(bytes) : bytes) {
+            return EncodingDetection(encoding: .utf8, byteOrderMarkLength: 0)
+        }
+        let guess = foundationGuess(Data(bytes.prefix(sampleByteCount)))
+        return EncodingDetection(encoding: guess ?? .windowsLatin1, byteOrderMarkLength: 0)
+    }
+
+    private static func isValidUTF8(_ bytes: Data) -> Bool {
+        bytes.withUnsafeBytes { raw in
+            String(validating: raw.assumingMemoryBound(to: UInt8.self), as: UTF8.self) != nil
+        }
+    }
+
+    /// Drops a multi-byte sequence the read limit cut short. A sequence is at most four
+    /// bytes long, so only the last three can belong to one.
+    private static func droppingSplitUTF8Sequence(_ bytes: Data) -> Data {
+        let tail = bytes.suffix(3)
+        guard let lead = tail.lastIndex(where: { $0 & 0xC0 != 0x80 }) else { return bytes }
+        let sequenceLength =
+            switch bytes[lead] {
+            case 0xF0...: 4
+            case 0xE0...: 3
+            case 0xC0...: 2
+            default: 1
+            }
+        return bytes.endIndex - lead < sequenceLength ? bytes[..<lead] : bytes
+    }
+
+    /// Foundation answers differently with the order of the suggestions and drops UTF-16
+    /// when single-byte encodings are suggested too (D-b), so UTF-16 is asked alone.
+    private static func foundationGuess(_ sample: Data) -> TextEncoding? {
+        if let utf16 = utf16ByteOrder(of: sample) {
+            return guess(evenUTF16Units(sample, utf16), among: [utf16])
+        }
+        return guess(sample, among: singleByteSuggestions)
+    }
+
+    private static func guess(_ sample: Data, among encodings: [TextEncoding]) -> TextEncoding? {
+        var converted: NSString?
+        var usedLossyConversion: ObjCBool = false
+        let raw = NSString.stringEncoding(
+            for: sample,
+            encodingOptions: [
+                .suggestedEncodingsKey: encodings.map(\.foundationEncoding.rawValue),
+                .useOnlySuggestedEncodingsKey: true, .allowLossyKey: false,
+            ],
+            convertedString: &converted, usedLossyConversion: &usedLossyConversion)
+        return encodings.first { $0.foundationEncoding.rawValue == raw }
+    }
+
+    /// UTF-16 in the byte order whose high-byte column is mostly zero, if one is.
+    private static func utf16ByteOrder(of sample: Data) -> TextEncoding? {
+        let unitCount = sample.count / 2
+        var (zerosAtEven, zerosAtOdd) = (0, 0)
+        for (index, byte) in sample.prefix(unitCount * 2).enumerated() where byte == 0 {
+            if index.isMultiple(of: 2) { zerosAtEven += 1 } else { zerosAtOdd += 1 }
+        }
+        let threshold = Double(unitCount) * utf16ZeroByteShare
+        if Double(zerosAtOdd) > threshold, zerosAtOdd > zerosAtEven { return .utf16LittleEndian }
+        if Double(zerosAtEven) > threshold, zerosAtEven > zerosAtOdd { return .utf16BigEndian }
+        return nil
+    }
+
+    /// The sample (at least one unit long) cut to whole units, without a high surrogate whose pair the cut lost.
+    private static func evenUTF16Units(_ sample: Data, _ encoding: TextEncoding) -> Data {
+        let units = sample.prefix(sample.count / 2 * 2)
+        let highByteOffset = encoding == .utf16LittleEndian ? 1 : 2
+        let highByte = units[units.endIndex - highByteOffset]
+        return (0xD8...0xDB).contains(highByte) ? units.dropLast(2) : units
+    }
+}

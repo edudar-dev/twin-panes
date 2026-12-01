@@ -1,0 +1,48 @@
+import Foundation
+
+/// The encodings the text mode decodes and encodes losslessly (`docs/plans/M9a.md`, D-b).
+public enum TextEncoding: String, CaseIterable, Sendable {
+    case utf8, utf16LittleEndian, utf16BigEndian, windowsLatin1, isoLatin1, macRoman
+
+    public var foundationEncoding: String.Encoding {
+        switch self {
+        case .utf8: .utf8
+        case .utf16LittleEndian: .utf16LittleEndian
+        case .utf16BigEndian: .utf16BigEndian
+        case .windowsLatin1: .windowsCP1252
+        case .isoLatin1: .isoLatin1
+        case .macRoman: .macOSRoman
+        }
+    }
+
+    /// The byte-to-character table of a single-byte encoding; nil for UTF-8 and UTF-16.
+    public var singleByteTable: SingleByteTable? {
+        switch self {
+        case .utf8, .utf16LittleEndian, .utf16BigEndian: nil
+        case .windowsLatin1: .windowsLatin1
+        case .isoLatin1: .isoLatin1
+        case .macRoman: .macRoman
+        }
+    }
+}
+
+/// The 256 characters of a single-byte encoding, built once from Foundation's conversion
+/// (D-b). Every defined byte maps to one character in the Basic Multilingual Plane.
+public struct SingleByteTable: Sendable {
+    private let scalars: [Unicode.Scalar?]
+
+    private init(_ encoding: String.Encoding) {
+        scalars = (0...UInt8.max).map { byte in
+            let decoded = String(data: Data([byte]), encoding: encoding)?.unicodeScalars
+            return decoded?.count == 1 ? decoded?.first : nil
+        }
+    }
+
+    static let windowsLatin1 = SingleByteTable(.windowsCP1252)
+    static let isoLatin1 = SingleByteTable(.isoLatin1)
+    static let macRoman = SingleByteTable(.macOSRoman)
+
+    /// The character `byte` stands for, or nil where the encoding defines none (five
+    /// bytes in CP1252); D-c decodes those as placeholders.
+    public func scalar(for byte: UInt8) -> Unicode.Scalar? { scalars[Int(byte)] }
+}
