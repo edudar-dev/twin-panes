@@ -204,7 +204,9 @@ opening an editor from the browser) goes through a protocol or factory defined i
 
   The package lives in its own folder so it never encloses the project that uses it
   (Xcode mishandles a local package that contains its own client project). No
-  XcodeGen. `swift test --package-path TwinPanesKit` covers every target that has
+  XcodeGen. `TwinPanes.xcworkspace` lists the project and the package so Xcode runs
+  the package's tests through `TwinPanes.xctestplan` (a project alone never exposes a
+  local package's test targets). `swift test --package-path TwinPanesKit` covers every target that has
   logic worth testing.
 - The `WorkspaceItem` protocol (§4.8) is how the editor, viewers and terminal are
   hosted in panel tabs, the preview pane or the bottom drawer. Defining it now

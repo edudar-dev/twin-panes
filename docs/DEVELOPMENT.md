@@ -7,9 +7,14 @@
 
 ## Build and run
 
-Open `TwinPanes.xcodeproj` in Xcode and run the **TwinPanes** scheme. Open the
-project file itself, not the folder: opening the folder gives you a Files
-workspace without the app's targets and schemes.
+Open `TwinPanes.xcworkspace` in Xcode and run the **TwinPanes** scheme; Product > Test
+(Cmd-U) runs every `TwinPanesKit` test target through `TwinPanes.xctestplan`. Open the
+workspace, not the project or the folder: Xcode exposes a local package's test targets
+only when the package is a workspace member, and the folder gives you a Files workspace
+without the app's targets and schemes. The workspace also lists the README, `AGENTS.md`,
+`docs/`, `scripts/` and `.github/`; a new top-level file needs an entry in
+`TwinPanes.xcworkspace/contents.xcworkspacedata`. Add a new test target to
+`TwinPanes.xctestplan` as well. Command-line builds keep using `-project`.
 
 From the command line:
 
@@ -104,6 +109,8 @@ Manual checks, such as the sandbox spike, are in
 
 | Path | What's there |
 |---|---|
+| `TwinPanes.xcworkspace` | The project, the package and the project's top-level files; open this in Xcode. |
+| `TwinPanes.xctestplan` | The package test targets the app scheme runs with Cmd-U. |
 | `TwinPanes.xcodeproj` | The thin app target: Info.plist, entitlements, document types, assets and signing. |
 | `TwinPanes/` | App sources: entry point, menus, command bindings, window restoration, recent files, the smoke test and its child launches, and `AppIcon.icon`, the Icon Composer app icon. |
 | `Config/` | Build settings (`.xcconfig`), `Info.plist` additions and entitlements. |

@@ -1,0 +1,62 @@
+{
+  "configurations": [
+    {
+      "id": "6F1D2A10-0000-4000-8000-000000000001",
+      "name": "Default",
+      "options": {}
+    }
+  ],
+  "defaultOptions": {},
+  "testTargets": [
+    {
+      "target": {
+        "containerPath": "container:TwinPanesKit",
+        "identifier": "BrowserKitTests",
+        "name": "BrowserKitTests"
+      }
+    },
+    {
+      "target": {
+        "containerPath": "container:TwinPanesKit",
+        "identifier": "EditorKitTests",
+        "name": "EditorKitTests"
+      }
+    },
+    {
+      "target": {
+        "containerPath": "container:TwinPanesKit",
+        "identifier": "HexViewKitTests",
+        "name": "HexViewKitTests"
+      }
+    },
+    {
+      "target": {
+        "containerPath": "container:TwinPanesKit",
+        "identifier": "SandboxProbeTests",
+        "name": "SandboxProbeTests"
+      }
+    },
+    {
+      "target": {
+        "containerPath": "container:TwinPanesKit",
+        "identifier": "TextEditKitTests",
+        "name": "TextEditKitTests"
+      }
+    },
+    {
+      "target": {
+        "containerPath": "container:TwinPanesKit",
+        "identifier": "TwinPanesCoreTests",
+        "name": "TwinPanesCoreTests"
+      }
+    },
+    {
+      "target": {
+        "containerPath": "container:TwinPanesKit",
+        "identifier": "WorkspaceKitTests",
+        "name": "WorkspaceKitTests"
+      }
+    }
+  ],
+  "version": 1
+}
