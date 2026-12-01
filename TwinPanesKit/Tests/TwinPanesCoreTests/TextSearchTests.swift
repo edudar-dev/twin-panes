@@ -10,6 +10,19 @@ struct TextSearchTests {
         try TextSearch(pattern, options: options).all(in: text).ranges
     }
 
+    /// Applies Replace All's replacements, back to front.
+    func replacingAll(
+        _ pattern: String, in text: String, with template: String,
+        _ options: TextSearch.Options = .init()
+    ) throws -> String {
+        let result = NSMutableString(string: text)
+        let search = try TextSearch(pattern, options: options)
+        for replacement in try search.replacements(in: text, template: template).reversed() {
+            result.replaceCharacters(in: NSRange(replacement.range), with: replacement.text)
+        }
+        return result as String
+    }
+
     @Test func aLiteralPatternIgnoresRegexSyntax() throws {
         #expect(try ranges("a.b", in: "a.b axb a.b") == [0..<3, 8..<11])
     }
@@ -74,6 +87,33 @@ struct TextSearchTests {
         #expect(try ranges("^", in: "ab\ncd\n", options) == [0..<0, 3..<3])
     }
 
+    @Test func replaceAllReplacesEachEmptyMatchOnce() throws {
+        let regex = TextSearch.Options(isRegularExpression: true)
+        #expect(try replacingAll("\\b", in: "ab cd", with: "|", regex) == "|ab| |cd|")
+        // ICU sees no line start after the final line ending.
+        #expect(try replacingAll("^", in: "ab\ncd\n", with: "> ", regex) == "> ab\n> cd\n")
+    }
+
+    @Test func regexReplacementExpandsGroupReferences() throws {
+        let regex = TextSearch.Options(isRegularExpression: true)
+        let replaced = try replacingAll("(\\w+)@(\\w+)", in: "x a@b y", with: "$2 at $1", regex)
+        #expect(replaced == "x b at a y")
+    }
+
+    @Test func literalReplacementInsertsTheTemplateAsTyped() throws {
+        #expect(try replacingAll("a", in: "a-a", with: "$0\\n") == "$0\\n-$0\\n")
+    }
+
+    @Test func replacementOfASelectionNeedsItToBeExactlyAMatch() throws {
+        let search = try TextSearch("(a+)b", options: .init(isRegularExpression: true))
+        let text = "xaab aab"
+        #expect(search.replacement(forMatchAt: 1..<4, in: text, template: "<$1>") == "<aa>")
+        #expect(search.replacement(forMatchAt: 2..<4, in: text, template: "<$1>") == "<a>")
+        #expect(search.replacement(forMatchAt: 1..<3, in: text, template: "<$1>") == nil)
+        #expect(search.replacement(forMatchAt: 0..<4, in: text, template: "<$1>") == nil)
+        #expect(search.replacement(forMatchAt: 6..<99, in: text, template: "<$1>") == nil)
+    }
+
     @Test func aCancelledSearchThrows() throws {
         let search = try TextSearch("a", options: .init())
         let token = SearchCancellation()
@@ -83,6 +123,9 @@ struct TextSearchTests {
         }
         #expect(throws: CancellationError.self) {
             try search.next(after: 0..<0, in: "aaa", direction: .forward, cancellation: token)
+        }
+        #expect(throws: CancellationError.self) {
+            try search.replacements(in: "aaa", template: "b", cancellation: token)
         }
     }
 

@@ -410,7 +410,7 @@ editing, so each increment can be exercised in the app.
      `SpanRewrite.matchThreshold` lowered from 10,000. Runs after step 7.
 - [x] 7a. **Core: `TextSearch`** (D-k): literal, ignore case, whole word, regex, limits,
      cancellation; Find Next steps past an empty match, Find All returns each once.
-- [ ] 7b. **Core: text replacement** (D-k): `$1` templates for regex, literal templates
+- [x] 7b. **Core: text replacement** (D-k): `$1` templates for regex, literal templates
      as typed, the replacement for the current match, every replacement for Replace All.
      (Step 7 split, 2026-11-30.)
 

@@ -1,6 +1,6 @@
 import Foundation
 
-/// Find in the text mode (docs/plans/M9a.md, D-k): literal, whole-word and
+/// Find and replace in the text mode (docs/plans/M9a.md, D-k): literal, whole-word and
 /// regular-expression searches, every range in UTF-16 offsets of the text.
 ///
 /// The calls are synchronous, scale with the text and run on the caller's thread: run them
@@ -37,6 +37,12 @@ public struct TextSearch: Sendable {
         public let isTruncated: Bool
     }
 
+    /// One match of Replace All and the text that replaces it.
+    public struct Replacement: Equatable, Sendable {
+        public let range: Range<Int>
+        public let text: String
+    }
+
     public enum PatternError: Error, Equatable {
         case empty
         /// Not a valid regular expression; carries the system's explanation.
@@ -44,6 +50,7 @@ public struct TextSearch: Sendable {
     }
 
     private let expression: NSRegularExpression
+    private let isRegularExpression: Bool
 
     public init(_ pattern: String, options: Options) throws(PatternError) {
         guard !pattern.isEmpty else { throw .empty }
@@ -58,6 +65,7 @@ public struct TextSearch: Sendable {
         } catch {
             throw .invalid(error.localizedDescription)
         }
+        isRegularExpression = options.isRegularExpression
     }
 
     /// Forward: the first match starting at or after the end of `selection`, other than
@@ -102,6 +110,44 @@ public struct TextSearch: Sendable {
             return true
         }
         return AllMatches(ranges: ranges, isTruncated: truncated)
+    }
+
+    /// Every match with its replacement, for Replace All. A regular expression's `template`
+    /// takes `$1`-style references to its groups; otherwise `template` is inserted as typed.
+    /// A pattern that matches empty text replaces each empty position once.
+    public func replacements(
+        in text: String, template: String, cancellation: SearchCancellation = .init()
+    ) throws -> [Replacement] {
+        var replacements: [Replacement] = []
+        try enumerate(in: text, from: 0, cancellation) { match in
+            replacements.append(
+                Replacement(range: match.unitRange, text: replace(match, in: text, template)))
+            return true
+        }
+        return replacements
+    }
+
+    /// What `template` turns the match at `range` into, or nil when a search from the start
+    /// of `range` doesn't match exactly `range` (the text or the selection moved on).
+    public func replacement(
+        forMatchAt range: Range<Int>, in text: String, template: String
+    ) -> String? {
+        let length = (text as NSString).length
+        guard range.upperBound <= length,
+            let match = expression.firstMatch(
+                in: text, options: [.anchored, .withTransparentBounds, .withoutAnchoringBounds],
+                range: NSRange(range.lowerBound..<length)),
+            match.unitRange == range
+        else { return nil }
+        return replace(match, in: text, template)
+    }
+
+    private func replace(
+        _ match: NSTextCheckingResult, in text: String, _ template: String
+    ) -> String {
+        let escaped =
+            isRegularExpression ? template : NSRegularExpression.escapedTemplate(for: template)
+        return expression.replacementString(for: match, in: text, offset: 0, template: escaped)
     }
 
     private func first(
