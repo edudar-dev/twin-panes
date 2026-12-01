@@ -98,9 +98,11 @@ private final class StatusSpy: WorkspaceHost {
         let item = try makeItem()
         let start = ContinuousClock.now
         func type(_ offset: UInt64, _ column: HexLayout.Column, after seconds: Int) {
-            _ = item.overwrite(
-                Data([0xEE]), at: offset, column: column, selectionBefore: offset..<(offset + 1),
-                cursorAfter: offset + 1, now: start + .seconds(seconds))
+            _ = item.apply(
+                HexEditRequest(
+                    range: offset..<(offset + 1), replacement: .bytes(Data([0xEE])),
+                    column: column, cursorAfter: offset + 1),
+                selectionBefore: offset..<(offset + 1), now: start + .seconds(seconds))
         }
         type(0, .hex, after: 0)
         type(1, .hex, after: 1)  // continues: same step

@@ -2,7 +2,7 @@ import Foundation
 import HexViewKit
 import TwinPanesCore
 
-/// Overwrite editing and undo for the tab (docs/plans/M3a.md), through its session
+/// Editing and undo for the tab (docs/plans/M3a.md), through its session
 /// (docs/plans/M3b.md).
 extension HexEditorItem {
     /// Typing within this long of the last keystroke, right where it left the cursor and
@@ -33,7 +33,7 @@ extension HexEditorItem {
     func breakTypingBurst() { lastTyping = nil }
 
     /// Checks readiness before an edit reads uncached bytes, surfacing the same status
-    /// messages as `overwrite` and returning false if the edit must wait or fail.
+    /// messages as `apply` and returning false if the edit must wait or fail.
     func prepareForEdit() -> Bool {
         do {
             try session.prepareForFirstEdit()
@@ -86,18 +86,6 @@ extension HexEditorItem {
             kind: request.kind, column: request.column,
             cursorAfter: request.cursorAfter, time: now)
         return true
-    }
-
-    func overwrite(
-        _ bytes: Data, at offset: UInt64, column: HexLayout.Column,
-        selectionBefore: Range<UInt64>, cursorAfter: UInt64,
-        now: ContinuousClock.Instant = .now
-    ) -> Bool {
-        apply(
-            HexEditRequest(
-                range: offset..<(offset + UInt64(bytes.count)), replacement: .bytes(bytes),
-                column: column, cursorAfter: cursorAfter),
-            selectionBefore: selectionBefore, now: now)
     }
 
     private func reportEditError(_ error: Error, at offset: UInt64?) {

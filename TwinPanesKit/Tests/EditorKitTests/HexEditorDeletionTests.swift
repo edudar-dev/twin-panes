@@ -115,9 +115,11 @@ extension HexEditorEditingTests {
         remove(15, kind: .forwardDeletion, after: 4)
         #expect(item.session.undoStack.undoCount == 3)
         #expect(
-            item.overwrite(
-                Data([0xAA]), at: 16, column: .hex, selectionBefore: 16..<17,
-                cursorAfter: 17, now: start + .seconds(4)))
+            item.apply(
+                HexEditRequest(
+                    range: 16..<17, replacement: .bytes(Data([0xAA])), column: .hex,
+                    cursorAfter: 17),
+                selectionBefore: 16..<17, now: start + .seconds(4)))
         #expect(item.session.undoStack.undoCount == 4)
     }
 }
