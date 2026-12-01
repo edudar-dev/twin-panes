@@ -75,7 +75,7 @@ each under AGENTS.md.
    has a level below `.normal`. Verification: the watcher reports no Twin Panes window
    as frontmost during a full run; the smoke test still passes with its windows
    covered (the first measured run already passed while covered).
-- [ ] 3. **P2: unit-test windows stay below other apps.** Windows that host sheets or
+- [x] 3. **P2: unit-test windows stay below other apps.** Windows that host sheets or
    are ordered in by tests get the same below-normal level. Start with the sheet tests
    in `BrowserKitTests`; extract a shared helper only if a third target needs it (code
    design rule 5). Verification: the watcher reports no `swiftpm-testing-helper`

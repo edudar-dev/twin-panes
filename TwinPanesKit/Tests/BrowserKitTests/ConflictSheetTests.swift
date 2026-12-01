@@ -89,6 +89,7 @@ import Testing
             contentRect: NSRect(x: 0, y: 0, width: 600, height: 400), styleMask: [.titled],
             backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
+        window.level = .belowOtherApps
         defer { window.close() }
         let shown = NotificationCenter.default.notifications(
             named: NSWindow.willBeginSheetNotification, object: window)

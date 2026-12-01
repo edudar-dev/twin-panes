@@ -60,6 +60,7 @@ import Testing
         var userOpenCount = 0
         frame.onOperationsPopoverUserOpen = { userOpenCount += 1 }
 
+        controller.window?.level = .belowOtherApps
         controller.window?.orderBack(nil)
         frame.toggleOperationsPopover(nil)
         #expect(userOpenCount == 1)
