@@ -89,6 +89,7 @@ extension CommandID {
     static let editorShowReplace: CommandID = "editor.showReplace"
     static let editorReplace: CommandID = "editor.replace"
     static let editorReplaceAndFind: CommandID = "editor.replaceAndFind"
+    static let editorReplaceAll: CommandID = "editor.replaceAll"
     static let toggleInspector: CommandID = "editor.toggleInspector"
     static let showTestSheet: CommandID = "debug.showTestSheet"
     static let probeFile: CommandID = "debug.probeFile"
@@ -205,6 +206,7 @@ enum DefaultCommands {
         add(
             .editorReplaceAndFind, "Replace & Find",
             #selector(HexEditorActions.editorReplaceAndFind(_:)))
+        add(.editorReplaceAll, "Replace All", #selector(HexEditorActions.editorReplaceAll(_:)))
         add(.toggleInspector, "Show Inspector", #selector(HexEditorActions.toggleInspector(_:)))
         add(.showTestSheet, "Show Test Sheet", #selector(AppActions.showTestSheet(_:)))
         add(.probeFile, "Probe a Test File…", #selector(AppActions.probeFile(_:)))

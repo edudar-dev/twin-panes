@@ -77,7 +77,7 @@ extension SmokeTest {
     }
 
     /// M9a D-k: ⌥⌘F shows the replace row; Replace with no match selected finds one,
-    /// then replaces it with text of another length.
+    /// then replaces it with text of another length; Replace All replaces every Y.
     private func replace(
         _ check: (Bool, String) -> Void, item: HexEditorItem, model: inout [UInt8],
         window: NSWindow
@@ -101,6 +101,15 @@ extension SmokeTest {
         check(app.dispatcher.perform(replace, in: window), "Replace runs on the match")
         model.replaceSubrange(match..<match + 1, with: "YY".utf8)
         check((try? item.read(0..<item.length)) == Data(model), "Replace writes the bytes")
+        guard let replaceAll = app.registry.command(.editorReplaceAll),
+            model.contains(UInt8(ascii: "Y"))
+        else { return check(false, "Replace All is a command and the sample has a Y") }
+        field.stringValue = "Y"
+        replacement.stringValue = "WW"
+        check(app.dispatcher.perform(replaceAll, in: window), "Replace All runs")
+        model = model.flatMap { $0 == UInt8(ascii: "Y") ? Array("WW".utf8) : [$0] }
+        await waitFor { (try? item.read(0..<item.length)) == Data(model) }
+        check((try? item.read(0..<item.length)) == Data(model), "Replace All writes every match")
         check(dispatch(.escape, in: window), "Esc closes the find bar")
     }
 

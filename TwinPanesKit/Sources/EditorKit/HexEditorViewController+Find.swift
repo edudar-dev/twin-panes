@@ -12,6 +12,7 @@ extension HexEditorViewController {
         findBar.onDone = { [weak self] in self?.editorCloseFind(nil) }
         findBar.onReplace = { [weak self] in self?.editorReplace(nil) }
         findBar.onReplaceAndFind = { [weak self] in self?.editorReplaceAndFind(nil) }
+        findBar.onReplaceAll = { [weak self] in self?.editorReplaceAll(nil) }
     }
 
     var isSearching: Bool { searchTask != nil }
@@ -92,7 +93,7 @@ extension HexEditorViewController {
 
     // MARK: Searching
 
-    private func currentPattern() -> SearchPattern? {
+    func currentPattern() -> SearchPattern? {
         do {
             return try findBar.pattern()
         } catch {
@@ -246,7 +247,7 @@ extension HexEditorViewController {
 
     /// Overwrite mode never changes the file's length on its own, so a Replace that did
     /// says so (docs/plans/M9a.md, D-k).
-    private func lengthWarning(replacing range: Range<UInt64>, with bytes: Data) -> String? {
+    func lengthWarning(replacing range: Range<UInt64>, with bytes: Data) -> String? {
         guard item?.isInsertMode == false, range.count != bytes.count else { return nil }
         return "Replaced; the file's length changed (\(range.count) → \(bytes.count) bytes)"
     }
@@ -276,7 +277,7 @@ extension HexEditorViewController {
 
     /// Runs `work` on the search queue, showing progress in the bar, then calls `done`
     /// on the main actor unless the search was cancelled or replaced meanwhile.
-    private func run<T: Sendable>(
+    func run<T: Sendable>(
         _ work: @escaping @Sendable (SearchCancellation, @escaping Searcher.Progress) throws -> T,
         done: @escaping @MainActor (T, Bool) -> Void
     ) {

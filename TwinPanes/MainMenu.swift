@@ -61,6 +61,7 @@ enum MainMenu {
         for id: CommandID in [
             .editorFind, .editorShowReplace, .editorFindNext, .editorFindPrevious,
             .editorFindAll, .editorUseSelectionForFind, .editorReplace, .editorReplaceAndFind,
+            .editorReplaceAll,
         ] {
             findMenu.addItem(command(id))
         }

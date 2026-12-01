@@ -12,7 +12,7 @@ private final class StatusSpy: WorkspaceHost {
     func showStatus(_ message: String) { messages.append(message) }
 }
 
-/// Replace and Replace & Find in hex (docs/plans/M9a.md, D-k).
+/// Replace, Replace & Find and Replace All in hex (docs/plans/M9a.md, D-k, D-l).
 @MainActor
 @Suite(.serialized) struct HexEditorReplaceTests {
     let url = FileManager.default.temporaryDirectory
@@ -41,6 +41,11 @@ private final class StatusSpy: WorkspaceHost {
         controller.onSearchFinished = { finished.signal() }
         defer { controller.onSearchFinished = nil }
         await finished.wait()
+    }
+
+    /// Waits through Replace All's passes: a count, then a rewrite above the threshold.
+    func waitForReplaceAll(_ controller: HexEditorViewController) async {
+        while controller.isSearching { await waitForSearch(controller) }
     }
 
     @Test func showReplaceShowsTheBarWithItsReplaceRow() throws {
@@ -131,10 +136,81 @@ private final class StatusSpy: WorkspaceHost {
         let controller = try HexEditorItem(url: url).controller
         _ = controller.view
         controller.editorShowReplace(nil)
-        let menuItem = NSMenuItem(
-            title: "", action: #selector(HexEditorViewController.editorReplace(_:)),
-            keyEquivalent: "")
-        #expect(!controller.validateMenuItem(menuItem))
+        for action in [
+            #selector(HexEditorViewController.editorReplace(_:)),
+            #selector(HexEditorViewController.editorReplaceAll(_:)),
+        ] {
+            let menuItem = NSMenuItem(title: "", action: action, keyEquivalent: "")
+            #expect(!controller.validateMenuItem(menuItem))
+        }
         #expect(!controller.findBar.canReplace)
+    }
+
+    @Test func replaceAllBelowTheThresholdIsOneUndoStep() async throws {
+        defer { try? FileManager.default.removeItem(at: url) }
+        let item = try makeItem(replacement: "XYZ")
+        item.controller.editorReplaceAll(nil)
+        await waitForReplaceAll(item.controller)
+        #expect(try contents(item) == "XYZ..XYZ")
+        #expect(item.session.undoStack.undoCount == 1)
+        #expect(item.controller.findBar.statusLabel.stringValue.contains("Replaced 2 matches"))
+    }
+
+    @Test func replaceAllAboveTheThresholdReplacesNothingYet() async throws {
+        defer { try? FileManager.default.removeItem(at: url) }
+        let text = String(repeating: "ab.", count: SpanRewrite.matchThreshold + 1)
+        let item = try makeItem(text, replacement: "X")
+        item.controller.editorReplaceAll(nil)
+        await waitForReplaceAll(item.controller)
+        #expect(try contents(item) == text)
+        #expect(item.controller.findBar.statusLabel.stringValue.hasPrefix("More than"))
+    }
+
+    @Test func replaceAllStopsWhenTheFileIsEditedWhileItCounts() async throws {
+        defer { try? FileManager.default.removeItem(at: url) }
+        let item = try makeItem(replacement: "XYZ")
+        let gated = GatedBytes(wrapping: item.snapshot)
+        item.controller.searchSourceOverride = gated
+        item.controller.editorReplaceAll(nil)
+        await gated.waitUntilStarted()
+        item.hexView.go(to: 2)
+        item.hexView.insertText("FF")
+        gated.release()
+        await waitForReplaceAll(item.controller)
+        #expect(try contents(item).hasSuffix("..ab") && item.session.undoStack.undoCount == 1)
+        let status = item.controller.findBar.statusLabel.stringValue
+        #expect(status == "The file was edited; Replace All stopped")
+    }
+
+    @Test func escapeStopsReplaceAll() async throws {
+        defer { try? FileManager.default.removeItem(at: url) }
+        let item = try makeItem(replacement: "XYZ")
+        let gated = GatedBytes(wrapping: item.snapshot)
+        item.controller.searchSourceOverride = gated
+        item.controller.editorReplaceAll(nil)
+        await gated.waitUntilStarted()
+        item.controller.editorCloseFind(nil)
+        gated.release()
+        await gated.waitUntilFinished()
+        #expect(try contents(item) == "ab..ab" && !item.controller.isSearching)
+        #expect(item.controller.findBar.statusLabel.stringValue == "Cancelled")
+    }
+
+    @Test func overwriteModeReplaceAllWarnsThatTheLengthChanged() async throws {
+        defer { try? FileManager.default.removeItem(at: url) }
+        let item = try makeItem(replacement: "XYZ")
+        item.isInsertMode = false
+        item.controller.editorReplaceAll(nil)
+        await waitForReplaceAll(item.controller)
+        #expect(item.controller.findBar.statusLabel.stringValue.contains("length"))
+    }
+
+    @Test func replaceAllWithoutMatchesChangesNothing() async throws {
+        defer { try? FileManager.default.removeItem(at: url) }
+        let item = try makeItem("....", replacement: "XYZ")
+        item.controller.editorReplaceAll(nil)
+        await waitForReplaceAll(item.controller)
+        #expect(item.session.undoStack.undoCount == 0)
+        #expect(item.controller.findBar.statusLabel.stringValue == "Not found")
     }
 }

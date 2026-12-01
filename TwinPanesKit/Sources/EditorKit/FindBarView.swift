@@ -27,6 +27,7 @@ final class FindBarView: NSView, CommandScopeProviding, NSSearchFieldDelegate {
     var onDone: (() -> Void)?
     var onReplace: (() -> Void)?
     var onReplaceAndFind: (() -> Void)?
+    var onReplaceAll: (() -> Void)?
 
     let field = NSSearchField()
     let kindPopUp = NSPopUpButton()
@@ -39,6 +40,8 @@ final class FindBarView: NSView, CommandScopeProviding, NSSearchFieldDelegate {
     let replaceField = NSTextField()
     private let replace = NSButton(title: "Replace", target: nil, action: nil)
     private let replaceAndFind = NSButton(title: "Replace & Find", target: nil, action: nil)
+    private let replaceAll = NSButton(title: "Replace All", target: nil, action: nil)
+    private var replaceRow: [NSControl] { [replaceField, replace, replaceAndFind, replaceAll] }
     private var height: NSLayoutConstraint?
     private static let rowHeight: CGFloat = 32
 
@@ -81,6 +84,8 @@ final class FindBarView: NSView, CommandScopeProviding, NSSearchFieldDelegate {
         replace.action = #selector(replaceClicked(_:))
         replaceAndFind.target = self
         replaceAndFind.action = #selector(replaceAndFindClicked(_:))
+        replaceAll.target = self
+        replaceAll.action = #selector(replaceAllClicked(_:))
         replaceField.setAccessibilityIdentifier("replaceField")
 
         statusLabel.textColor = .secondaryLabelColor
@@ -96,6 +101,7 @@ final class FindBarView: NSView, CommandScopeProviding, NSSearchFieldDelegate {
 
         let controls: [NSControl] = [
             kindPopUp, ignoreCase, steps, findAll, done, replaceField, replace, replaceAndFind,
+            replaceAll,
         ]
         for control in controls {
             control.controlSize = .small
@@ -111,7 +117,7 @@ final class FindBarView: NSView, CommandScopeProviding, NSSearchFieldDelegate {
         row.translatesAutoresizingMaskIntoConstraints = false
         addSubview(row)
         // The replace row lines up under the find field, so it is laid out by hand.
-        for control in [replaceField, replace, replaceAndFind] {
+        for control in replaceRow {
             control.translatesAutoresizingMaskIntoConstraints = false
             control.isHidden = true
             addSubview(control)
@@ -133,6 +139,9 @@ final class FindBarView: NSView, CommandScopeProviding, NSSearchFieldDelegate {
             replace.centerYAnchor.constraint(equalTo: replaceField.centerYAnchor),
             replaceAndFind.leadingAnchor.constraint(equalTo: replace.trailingAnchor, constant: 8),
             replaceAndFind.centerYAnchor.constraint(equalTo: replaceField.centerYAnchor),
+            replaceAll.leadingAnchor.constraint(
+                equalTo: replaceAndFind.trailingAnchor, constant: 8),
+            replaceAll.centerYAnchor.constraint(equalTo: replaceField.centerYAnchor),
         ])
         optionsChanged(nil)
     }
@@ -169,7 +178,7 @@ final class FindBarView: NSView, CommandScopeProviding, NSSearchFieldDelegate {
     var showsReplace: Bool {
         get { !replaceField.isHidden }
         set {
-            for control in [replaceField, replace, replaceAndFind] { control.isHidden = !newValue }
+            for control in replaceRow { control.isHidden = !newValue }
             height?.constant = newValue ? Self.rowHeight * 2 : Self.rowHeight
         }
     }
@@ -180,6 +189,7 @@ final class FindBarView: NSView, CommandScopeProviding, NSSearchFieldDelegate {
         set {
             replace.isEnabled = newValue
             replaceAndFind.isEnabled = newValue
+            replaceAll.isEnabled = newValue
         }
     }
 
@@ -225,6 +235,7 @@ final class FindBarView: NSView, CommandScopeProviding, NSSearchFieldDelegate {
     @objc private func doneClicked(_ sender: Any?) { onDone?() }
     @objc private func replaceClicked(_ sender: Any?) { onReplace?() }
     @objc private func replaceAndFindClicked(_ sender: Any?) { onReplaceAndFind?() }
+    @objc private func replaceAllClicked(_ sender: Any?) { onReplaceAll?() }
 
     @objc private func optionsChanged(_ sender: Any?) {
         ignoreCase.isEnabled = kind != .hex

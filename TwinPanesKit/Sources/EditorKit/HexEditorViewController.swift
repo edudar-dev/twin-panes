@@ -23,6 +23,7 @@ import WorkspaceKit
     @objc optional func editorShowReplace(_ sender: Any?)
     @objc optional func editorReplace(_ sender: Any?)
     @objc optional func editorReplaceAndFind(_ sender: Any?)
+    @objc optional func editorReplaceAll(_ sender: Any?)
     @objc optional func toggleInsertMode(_ sender: Any?)
     @objc optional func toggleInspector(_ sender: Any?)
     /// View options; the menu item's `representedObject` carries the value.

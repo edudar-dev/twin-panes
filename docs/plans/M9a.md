@@ -423,8 +423,15 @@ editing, so each increment can be exercised in the app.
      Find, the length warning in overwrite mode (bar and status line), a test that
      Replace drops Find All's highlights, and Replace in the smoke test. (Step 8 split
      at about 374 lines, 2026-11-30.)
-- [ ] 9. **EditorKit: hex Replace All** (D-l): per-match below the threshold, span rewrite
-     above, progress and cancel in the bar, one undo step.
+- [x] 9a. **EditorKit, App: hex Replace All up to the threshold** (D-k, D-l): the command,
+     button and Find menu item; matches counted off the main actor up to the threshold
+     with progress and cancel; one multi-range edit, one undo step; above the threshold
+     it refuses for now.
+- [ ] 9b. **Core, EditorKit: hex Replace All above the threshold** (D-l): one-pass scan
+     and write through `SpanWriter`, the span rewrite from the first match to the last,
+     progress and cancel, free space, an edit meanwhile refused; tests for Esc and an
+     edit during the rewrite, and a smoke check of the large-count path. (Step 9 split
+     at about 355 lines, 2026-11-30.)
 
 ### Part D: the text mode
 
