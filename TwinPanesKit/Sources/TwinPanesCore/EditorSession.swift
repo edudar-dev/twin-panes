@@ -246,6 +246,40 @@ public final class EditorSession {
         }
     }
 
+    /// A rewrite of `span` in the current version, to run off the main actor. Refuses a
+    /// read-only file and runs the first edit's protection (the clone) before any byte is
+    /// written; the rewrite gets the add buffer's free space for its check. Throws as
+    /// `replace(_:with:…)` does, without changing anything.
+    public func startSpanRewrite(of span: Range<UInt64>) throws -> SpanRewrite {
+        if case .readOnly(let reason) = access { throw EditorSessionError.readOnly(reason) }
+        guard span.upperBound <= length else {
+            throw ByteSourceError.truncated(expected: span.upperBound, available: length)
+        }
+        if folder == nil { try protectBeforeFirstEdit() }
+        let add = try buffer.makeAddBufferIfNeeded()
+        return SpanRewrite(
+            snapshot: snapshot, span: span, add: add,
+            availableSpace: saver.fileSystem.availableCapacity(for: add.url))
+    }
+
+    /// Puts `written` in place of its span as one undo step from `selectionBefore` to
+    /// `selectionAfter`, journaled as one change. Throws `SpanRewriteError.fileEdited`
+    /// without changing anything when the version changed since the rewrite started; the
+    /// bytes it wrote stay unused.
+    public func finishSpanRewrite(
+        _ written: SpanRewrite.Written, selectionBefore: Range<UInt64>,
+        selectionAfter: Range<UInt64>
+    ) throws {
+        // A reload or recovery swaps the buffer, and with it the add buffer.
+        guard buffer.tree.isSameVersion(as: written.base), buffer.add === written.add else {
+            throw SpanRewriteError.fileEdited
+        }
+        guard !written.span.isEmpty || !written.added.isEmpty else { return }
+        try edit(from: selectionBefore, to: selectionAfter, coalescing: false) {
+            buffer.replace(written.span, withAdded: written.added)
+        }
+    }
+
     /// Zeroes `range` without storing its bytes, recording the selections for undo.
     /// Refusals and coalescing follow `replace`; an empty range records no edit.
     public func zero(

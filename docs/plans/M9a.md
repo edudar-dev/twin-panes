@@ -401,7 +401,7 @@ editing, so each increment can be exercised in the app.
 - [x] 6a. **Core: `SpanRewrite`** (D-l): the scan-and-write pass into the add buffer,
      progress, cancel, free space, refusal when other bytes land among the new ones;
      the threshold measured (piece count, tree memory, time) and recorded in the commit.
-- [ ] 6b. **Core: the session's span rewrite** (D-l): `EditorSession.startSpanRewrite`
+- [x] 6b. **Core: the session's span rewrite** (D-l): `EditorSession.startSpanRewrite`
      (read-only refusal, first-edit protection, free space) and `finishSpanRewrite`
      (stale refusal, one piece, one undo step, journaled). (Step 6 split at 402 lines,
      2026-11-30.)

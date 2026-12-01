@@ -283,6 +283,20 @@ public final class EditBuffer {
             range, with: Piece(.add, offset: added.lowerBound, length: UInt64(bytes.count)))
     }
 
+    /// Replaces `span` with `added`, bytes a span rewrite already wrote to the add buffer
+    /// (docs/plans/M9a.md, D-l), as one piece.
+    func replace(_ span: Range<UInt64>, withAdded added: Range<UInt64>) {
+        tree = tree.replacing(
+            span, with: Piece(.add, offset: added.lowerBound, length: UInt64(added.count)))
+    }
+
+    /// The add buffer, made here on first use.
+    func makeAddBufferIfNeeded() throws -> AddBuffer {
+        let add = try self.add ?? AddBuffer()
+        self.add = add
+        return add
+    }
+
     /// Sets an in-file range to zero without appending bytes. An empty range changes
     /// nothing; an out-of-bounds range throws `ByteSourceError.truncated`.
     public func zero(_ range: Range<UInt64>) throws {
