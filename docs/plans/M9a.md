@@ -406,7 +406,7 @@ editing, so each increment can be exercised in the app.
      (read-only refusal, first-edit protection, free space) and `finishSpanRewrite`
      (stale refusal, one piece, one undo step, journaled). (Step 6 split at 402 lines,
      2026-11-30.)
-- [ ] 6c. **Core: span-rewrite threshold 5,000** (D-l, review decision 6):
+- [x] 6c. **Core: span-rewrite threshold 5,000** (D-l, review decision 6):
      `SpanRewrite.matchThreshold` lowered from 10,000. Runs after step 7.
 - [x] 7a. **Core: `TextSearch`** (D-k): literal, ignore case, whole word, regex, limits,
      cancellation; Find Next steps past an empty match, Find All returns each once.

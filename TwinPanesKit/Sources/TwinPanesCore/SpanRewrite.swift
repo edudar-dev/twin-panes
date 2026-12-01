@@ -27,8 +27,9 @@ public enum SpanRewriteError: Error, Equatable, CustomStringConvertible {
 /// `write` blocks on I/O: run it off the main actor (`Searcher.run`).
 public struct SpanRewrite: Sendable {
     /// Above this many matches a Replace All rewrites the span instead of adding a piece
-    /// per match (§4.2's piece-count bound).
-    public static let matchThreshold = 10_000
+    /// per match: the per-match edit runs on the main actor at about 4.3 µs a match
+    /// (about 21 ms at this count), and each match adds pieces (§4.2's bound; M9a D-l).
+    public static let matchThreshold = 5_000
     /// Progress goes out at most this often, and always once at the end.
     public static let progressInterval: Duration = .milliseconds(100)
     /// Bytes of the span read per chunk.
