@@ -552,7 +552,7 @@ edit path rather than a reason to lower the threshold.
 - [x] 13a. **TextEditKit: `LineStarts`** (D-g): the index of UTF-16 line starts, kept up
       to date by edits and fuzz-tested against a brute-force model; Line and Column in the
       text status line (12c left them out).
-- [ ] 13b. **TextEditKit: line-number ruler** (D-g): reads layout fragments from
+- [x] 13b. **TextEditKit: line-number ruler** (D-g): reads layout fragments from
       `NSTextLayoutManager` for the visible rect, numbered from `LineStarts`; clipped to
       its own strip (spike finding), never touches `layoutManager`.
 - [ ] 13c. **TextEditKit, App: Text › Wrap Lines** (D-g, D-n): `editor.text.wrapLines`,

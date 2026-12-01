@@ -46,27 +46,10 @@ struct LineNumberRulerTests {
     private var scrollView: NSScrollView? { controller.view as? NSScrollView }
     private var ruler: LineNumberRuler? { scrollView?.verticalRulerView as? LineNumberRuler }
 
-    /// Installs the ruler by hand; the text view controller doesn't do it yet.
-    private func installRuler() {
-        window.contentViewController = controller
-        guard let scrollView else { return }
-        scrollView.verticalRulerView = LineNumberRuler(
-            textView: controller.textView, scrollView: scrollView)
-        scrollView.hasVerticalRuler = true
-        scrollView.rulersVisible = true
-    }
-
-    private func giveRulerTheLoadedLines() {
-        var lineStarts: LineStarts?
-        if case .loaded(let loaded) = controller.loadState { lineStarts = loaded.lineStarts }
-        ruler?.lineStarts = lineStarts
-    }
-
     private func show(_ text: String) async {
-        installRuler()
+        window.contentViewController = controller
         window.setContentSize(Self.windowSize)
         await controller.load(MemoryBytes(data: Data(text.utf8)))
-        giveRulerTheLoadedLines()
         window.layoutIfNeeded()
         window.displayIfNeeded()
     }
@@ -75,6 +58,14 @@ struct LineNumberRulerTests {
 
     private func lines(_ count: Int) -> String {
         (1...count).map { "line \($0)" }.joined(separator: "\n")
+    }
+
+    @Test func rulerIsInstalledAndShownInTheScrollView() async {
+        await show("a")
+        defer { window.close() }
+        #expect(ruler != nil)
+        #expect(scrollView?.hasVerticalRuler == true)
+        #expect(scrollView?.rulersVisible == true)
     }
 
     @Test func numbersStartAtOneAndRunInOrder() async {
@@ -120,12 +111,11 @@ struct LineNumberRulerTests {
         defer { window.close() }
         let shortThickness = ruler?.ruleThickness ?? 0
         await controller.load(MemoryBytes(data: Data(lines(10_000).utf8)))
-        giveRulerTheLoadedLines()
         #expect((ruler?.ruleThickness ?? 0) > shortThickness)
     }
 
     @Test func rulerDrawsNothingBeforeTheTextIsLoaded() {
-        installRuler()
+        window.contentViewController = controller
         defer { window.close() }
         #expect(ruler?.visibleLabels().isEmpty == true)
     }
@@ -134,7 +124,6 @@ struct LineNumberRulerTests {
         await show("a\nb")
         defer { window.close() }
         await controller.load(UnreadableBytes())
-        giveRulerTheLoadedLines()
         #expect(ruler?.visibleLabels().isEmpty == true)
     }
 

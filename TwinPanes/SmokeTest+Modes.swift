@@ -42,6 +42,16 @@ extension SmokeTest {
             window.contentView?.hitTest(centre)?.isDescendant(of: textView) == true,
             "the text view receives clicks over the hex view's old area")
         check(drawsText(textView), "the text view draws glyphs")
+        if let scrollView = textView.enclosingScrollView, let ruler = scrollView.verticalRulerView {
+            let besideRuler = scrollView.convert(
+                NSPoint(x: ruler.frame.maxX + 10, y: ruler.frame.minY + 10), to: nil)
+            check(
+                scrollView.rulersVisible && ruler.clipsToBounds && ruler.frame.width > 0
+                    && window.contentView?.hitTest(besideRuler)?.isDescendant(of: textView) == true,
+                "Text shows a clipped line-number ruler with the text hit-testable beside it")
+        } else {
+            check(false, "Text shows a line-number ruler")
+        }
         check(!press("i", modifiers: [.command, .option], in: window), "the inspector is off")
         check(press("h", modifiers: controlCommand, in: window), "⌃⌘H is handled in the editor")
         check(

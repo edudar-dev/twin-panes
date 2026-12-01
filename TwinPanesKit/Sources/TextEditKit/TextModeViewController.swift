@@ -62,7 +62,14 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
         let scrollView = NSScrollView()
         scrollView.hasVerticalScroller = true
         scrollView.documentView = textView
+        scrollView.verticalRulerView = LineNumberRuler(textView: textView, scrollView: scrollView)
+        scrollView.hasVerticalRuler = true
+        scrollView.rulersVisible = true
         view = scrollView
+    }
+
+    private var lineNumberRuler: LineNumberRuler? {
+        (view as? NSScrollView)?.verticalRulerView as? LineNumberRuler
     }
 
     private static var textAttributes: [NSAttributedString.Key: Any] {
@@ -170,10 +177,12 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
         }
         textView.textStorage?.setAttributedString(text)
         loadState = .loaded(file.loaded)
+        lineNumberRuler?.lineStarts = file.loaded.lineStarts
     }
 
     private func showFailure(_ error: any Error) {
         textView.textStorage?.setAttributedString(NSAttributedString())
         loadState = .failed(error)
+        lineNumberRuler?.lineStarts = nil
     }
 }
