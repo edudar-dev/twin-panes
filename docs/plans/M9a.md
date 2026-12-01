@@ -1,8 +1,7 @@
 # M9a plan: text mode and find/replace
 
 _Status: reviewed 2026-11-30. Steps 1–9 (model and hex replace) and the spike (step 0,
-2026-12-01: TextKit 2 kept) are done; review decisions 14 and 15 from the spike are
-open before step 10._
+2026-12-01: TextKit 2 kept, limits unchanged) are done; step 10 is next._
 
 M9 is three milestones (PLAN.md §6): M9a (this plan), M9b (large-text viewer) and M9c
 (Markdown mode). M9b and M9c get their own plans once step 0 has settled which text
@@ -114,7 +113,11 @@ Detection on a snapshot, off the main actor, at most the threshold's bytes:
 1. A BOM (UTF-8, UTF-16 LE/BE) decides. The BOM bytes stay in the file but outside the
    text: text offset 0 is the byte after the BOM, and edits never touch it.
 2. Otherwise valid UTF-8 (the whole file, ASCII included) is UTF-8.
-3. Otherwise `NSString.stringEncoding(for:…)` on the first 64 KiB, limited with
+3. Otherwise, mostly-valid UTF-8 is UTF-8 (review decision 15): the first 64 KiB
+   holds at least one valid multi-byte sequence and more valid multi-byte sequences
+   than invalid bytes. The invalid bytes decode as placeholders (D-c). Text in a
+   single-byte encoding rarely forms valid multi-byte sequences, so it falls through.
+4. Otherwise `NSString.stringEncoding(for:…)` on the first 64 KiB, limited with
    `suggestedEncodingsKey` and `useOnlySuggestedEncodingsKey` (option B, decided
    2026-11-30). When alternate bytes of the sample are mostly zero, the only
    suggestion is UTF-16 in that byte order; otherwise the suggestions are CP1252,
@@ -123,7 +126,7 @@ Detection on a snapshot, off the main actor, at most the threshold's bytes:
    also suggested, so the two calls stay separate. Its answer is CP1252 or Latin-1,
    never Mac Roman: Mac Roman comes only from Text › Encoding (D-i). A pure-ASCII
    UTF-16 file without a BOM is valid UTF-8 and opens as UTF-8 by rule 2.
-4. Otherwise CP1252, the superset most files that aren't UTF-8 were written in, with
+5. Otherwise CP1252, the superset most files that aren't UTF-8 were written in, with
    ISO Latin-1 one menu click away (D-i). (§4.10 says Latin-1 last; CP1252 shows the
    curly quotes and dashes Windows files use and keeps the same lossless guarantee.)
 
@@ -466,7 +469,7 @@ coloring in a tab that had been typed in ran about 35× slower per token; M9c re
   a duplicate. Step 14 groups it into one undo step.
 - Closed prototype tabs kept their controller alive; step 12's tab checks it is freed.
 
-**Limits (D-a, review decision 14):** keep 16 MB (+109 MiB, within the 256 MB budget)
+**Limits (D-a, review decision 14, approved):** keep 16 MB (+109 MiB, within the 256 MB budget)
 and the 64 KiB longest line. Wrapping is on by default and stays under 25 ms there;
 unwrapped, a 64 KiB line stalls 133 ms when scrolled into view. Typing at 16 ms is
 borderline at every size, not only at the threshold, so it is a target for step 14's
@@ -528,6 +531,9 @@ edit path rather than a reason to lower the threshold.
 
 10. **EditorKit: `HexEditorItem` becomes `EditorItem`** (D-f): the rename alone
     (about 100 lines across sources, app and tests).
+10b. **Core: mostly-valid UTF-8 is UTF-8** (D-b rule 3, review decision 15): the
+     detector change, with tests for one invalid byte in UTF-8 text, CP1252 and Latin-1
+     text still detected as before, and a fuzz over valid UTF-8 with bytes corrupted.
 11. **TextEditKit: read-only text view** (D-g): decoding off the main actor into the
     storage and map, the view's settings, placeholder tint; adds `TextEditKitTests`
     (Package.swift).
@@ -628,15 +634,13 @@ Found in the final pass:
 13. ~~**D-n: a top-level Text menu**~~ Approved 2026-11-30: after View, with header
     pop-ups for encoding and line endings.
 
-From the spike (2026-12-01), open:
+From the spike:
 
-14. **D-a: the limits after the spike** — keep 16 MB, 64 KiB and the 256 MB budget;
-    accept the borderline typing p95 as a step 14 target, and the 133 ms unwrapped
-    stall at 64 KiB? (Spike results above.)
-15. **D-b: a UTF-8 file with a few invalid bytes** opens as CP1252 today (rule 3), so
-    its non-ASCII text shows as mojibake. Proposed: treat a sample that is UTF-8 apart
-    from a few invalid sequences as UTF-8, the invalid bytes shown as placeholders (D-c);
-    a change to step 1's detector, as its own commit before step 11.
+14. ~~**D-a: the limits after the spike**~~ Approved 2026-12-01: 16 MB, 64 KiB and the
+    256 MB budget kept; the borderline typing p95 is a target for step 14's edit path,
+    and the 133 ms unwrapped stall at 64 KiB is accepted (wrapping is on by default).
+15. ~~**D-b: a UTF-8 file with a few invalid bytes**~~ Approved 2026-12-01: opens as
+    UTF-8 with the invalid bytes as placeholders (D-b rule 3, step 10b).
 
 ## Verification
 
