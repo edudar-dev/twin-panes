@@ -517,6 +517,8 @@ volume/grant capability matrix (M0 spike, §5).
   restrictions as typing. It refuses the whole input on malformed hex, an
   unrepresentable character, empty input, or more than `HexCopy.maxBytes` decoded
   bytes. Parsing at the limit takes 585–937 ms and runs off the main actor (D66).
+  Narrower than the plan's D-i wording on C-style arrays: only the elements paste
+  (`0xAA, 0xBB,`); braces, semicolons and declarations are malformed hex.
 - **As built (M8, step 9b):** Backspace and forward Delete zero ranges in overwrite
   mode; the view also emits deletion requests in insert mode. `HexEditRequest` carries
   bytes or implicit zeros and an undo-burst kind. Repeated delete keys coalesce by
