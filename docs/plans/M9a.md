@@ -1,7 +1,7 @@
 # M9a plan: text mode and find/replace
 
-_Status: draft for review 2026-11-30. Nothing implemented; step 0 (the TextKit spike)
-runs first and may change D-a, D-g and the threshold._
+_Status: reviewed 2026-11-30, all decisions settled. Nothing implemented; step 0 (the
+TextKit spike) runs first and may change D-a, D-g and the threshold._
 
 M9 is three milestones (PLAN.md §6): M9a (this plan), M9b (large-text viewer) and M9c
 (Markdown mode). M9b and M9c get their own plans once step 0 has settled which text
@@ -72,17 +72,27 @@ this file before step 10. It proves, in the sandboxed app:
   opened bytes and shows them in both modes.
 - **No silent TextKit 1:** the line-number ruler never touches `layoutManager` (checked
   by observing `NSTextView.willSwitchToNSLayoutManagerNotification`).
+- **Routing:** Edit › Undo and Redo in text mode reach the editor's controller (the
+  session), not the text view's or the window's undo manager; ⌘F, ⌘G and ⌘E reach the
+  editor's commands, not `NSTextFinder`; dragging text within the view arrives as
+  edits the session takes (one undo step or two, recorded); dropping a file on the
+  text view inserts nothing and opens the file as a drop on the window does (§4.11).
 - **Limits**, measured on the dev Mac and a CI runner: opening time, memory
   (`phys_footprint`) and typing latency (key to drawn) for UTF-8 files of 4, 8, 16 and
   32 MB with 80-byte lines, and opening and scrolling a file whose longest line is
   16 KiB, 64 KiB, 256 KiB and 1 MiB, wrapped and unwrapped.
+- **Syntax coloring cost**, for M9c's highlighter: at the threshold, the time to
+  tokenize a YAML and an XML file with the existing tokenizers, and the main-thread cost
+  of applying their colors as rendering attributes (TextKit 2) or temporary attributes
+  (TextKit 1) for the visible range and for the whole text, plus the typing latency
+  while colored. Recorded for M9c; it doesn't change M9a's scope.
 
 From the measurements the spike sets, for review:
 - **The size threshold** (start: 16 MB, §4.10). Above it Text is disabled with "Too
   large for text editing"; M9b's viewer takes these files.
 - **A longest-line limit** (start: 64 KiB). The longest line is found while decoding; a
-  file over it opens in Hex by default and Text shows a notice before switching.
-  Proposed: allowed with a warning, since the user asked for it.
+  file over it opens in Hex by default, and switching it to Text is allowed after a
+  warning (review decision 5).
 - **The memory budget** (start: at most 256 MB of footprint growth for a 16 MB UTF-8
   file, about 2× for UTF-16 storage plus layout and our maps, §3). The threshold comes
   down if the budget doesn't hold.
@@ -103,9 +113,9 @@ Detection on a snapshot, off the main actor, at most the threshold's bytes:
 1. A BOM (UTF-8, UTF-16 LE/BE) decides. The BOM bytes stay in the file but outside the
    text: text offset 0 is the byte after the BOM, and edits never touch it.
 2. Otherwise valid UTF-8 (the whole file, ASCII included) is UTF-8.
-3. Otherwise `NSString.stringEncoding(for:…)` on the first 64 KiB, limited to this list with `suggestedEncodingsKey` and
-   `useOnlySuggestedEncodingsKey`. UTF-16 without a BOM is suggested only when
-   alternate bytes of the sample are mostly zero.
+3. Otherwise `NSString.stringEncoding(for:…)` on the first 64 KiB, limited to this
+   list with `suggestedEncodingsKey` and `useOnlySuggestedEncodingsKey`. UTF-16
+   without a BOM is suggested only when alternate bytes of the sample are mostly zero.
 4. Otherwise CP1252, the superset most files that aren't UTF-8 were written in, with
    ISO Latin-1 one menu click away (D-i). (§4.10 says Latin-1 last; CP1252 shows the
    curly quotes and dashes Windows files use and keeps the same lossless guarantee.)
@@ -167,7 +177,12 @@ suffix of the piece lists by source and offset, as M8 D-c's journal does), widen
 changed bytes to line starts in both versions (a line feed is a character boundary in
 every supported encoding, aligned to the code unit in UTF-16), decodes that window and
 replaces the matching text range in one storage edit. Scrolling and the selection
-outside the window are kept.
+outside the window are kept; after undo and redo the selection is the undo step's
+(bytes mapped to characters). A reload that leaves the file over the threshold (D-a)
+switches the tab to Hex with a status message.
+
+**Undo bursts** don't cross modes: switching modes ends a typing burst in both, so the
+next keystroke starts a new undo step.
 
 **Invariant**, tested by fuzzing in EditorKit with a real `NSTextView` in a window:
 after any sequence of text edits, hex edits, undo, redo, mode switches and saves, the
@@ -179,20 +194,34 @@ storage's string equals the decoded snapshot, and the map matches a fresh one.
   `HexEditorViewController` as now, or `TextModeViewController` from `TextEditKit`. Each
   is built when first shown and kept while the tab lives. The find bar, header and
   status line belong to the item; the inspector stays in hex.
-- **Switcher:** a `Hex | Text` segmented control in the editor header beside the insert
-  mode control, and View › Hex and View › Text (commands `editor.mode.hex`,
-  `editor.mode.text`) with no default keys, since ⌘1–⌘3 clash with Finder's view modes
-  (§9).
+- **Switcher:** a `Text | Hex` segmented control, in Quick View's order (D61), first in
+  the editor header, before the insert mode control (decided 2026-11-30); and View ›
+  Text and View › Hex (commands `editor.mode.text`, `editor.mode.hex`,
+  in that order). Keys follow the shortcuts review (docs/reviews/Shortcuts.md): Finder
+  has no equivalent, so ⌃⌘ and the mode's letter, in the editor's scope: ⌃⌘T Text,
+  ⌃⌘H Hex, leaving ⌃⌘M for M9c's Markdown (⌃⌘M is Move only in the browser).
+  This settles the ⌘1–⌘3 conflict in §9 by not using them (review decision 7).
 - **Switching** keeps the session, undo history and dirty state, and maps the selection:
   bytes to the characters holding them, characters to their bytes. If the tree changed
   since the text view last showed it, D-e's diff brings it up to date before it shows;
   if it changed more than the window D-e handles cheaply (a replace over most of the
   file), the text is decoded again off the main actor with a "Loading…" notice.
-- **Default mode** when F4, Return, File › Open or a drop opens a file: Text when its
-  `UTType` conforms to `public.text` (Markdown too, until M9c) and it is under the
-  threshold and the longest-line limit (D-a); Hex otherwise. An open tab keeps its mode.
+- **Default mode** whenever a new editor tab opens a file (F4, Return, File › Open,
+  Open Recent, Finder's Open With, a drop, and a session recovered after a crash with
+  no restored tab to claim it): Text when its `UTType` conforms to `public.text`
+  (Markdown too, until M9c) and it is under the threshold and the longest-line limit
+  (D-a); Hex otherwise. An open tab keeps its mode.
 - **Restoration:** `EditorState` version 3 adds the mode, the encoding override (D-i)
-  and wrapping (D-g). Version 2 states come back in Hex, as they were saved.
+  and wrapping (D-g). Version 2 states come back in Hex, as they were saved. A restored
+  tab that claims a recovered session keeps its saved mode.
+- **Hex-only commands** are disabled in text mode: Copy as Hex, Copy as Text, Save
+  Selection, the inspector, Insert Mode (and the Insert key) and the hex view options.
+  Text menu commands (D-h, D-i, D-j, D-n) are enabled only in text mode.
+- **Go to Line** (review decision 11): in text mode ⌘L (`editor.goToOffset`, the same
+  command) is titled Go to Line… and asks for `line` or `line:column`, as Xcode's ⌘L
+  does; a number past the end goes to the last line. In hex it stays Go to Offset….
+- **Quick View** (review decision 12): ⌃⌘T and ⌃⌘H also switch Quick View's `Text` and
+  `Hex` segments (D61) in its scope, where it has them; ⌃⌘M stays free there too.
 - **Insert mode** stays a hex control: text mode always inserts, as text editors do. The
   header shows it only in hex.
 
@@ -202,14 +231,23 @@ storage's string equals the decoded snapshot, and the map matches a fresh one.
   editable unless the session is read-only.
 - **Off:** continuous spell checking, grammar, smart quotes and dashes, text
   replacement, data and link detection, `usesFindBar`, `usesFindPanel` (our find bar
-  handles ⌘F, D-k). These would change bytes the user didn't type.
+  handles ⌘F, D-k). These would change bytes the user didn't type: a typed `"`, `'`
+  or `--` stays exactly that (decided 2026-11-30), and the smoke test checks it.
 - **Line numbers** in a ruler that reads text layout fragments from
   `NSTextLayoutManager` for the visible rect, numbered from a `LineStarts` index (UTF-16
   offsets of line starts, kept up to date by edits, about 1.6 MB for 200,000 lines).
-- **Wrap lines** (View › Wrap Lines, `editor.text.wrapLines`, per tab, on by default)
+- **Wrap lines** (Text › Wrap Lines, `editor.text.wrapLines`, per tab, on by default)
   toggles between wrapping to the view and a horizontally scrolling text container.
 - **Return** inserts the file's line ending (D-j), not always LF. Tab inserts a tab:
   the registry binds Tab only in the file list (§4.11).
+- **A final line ending** (decided 2026-11-30): when a text-mode edit inserts text at
+  the end of the file and the file then doesn't end with a line ending, the file's line
+  ending (D-j; LF in an empty file) is appended in the same edit and the same undo
+  step, with the cursor before it. Typing on at the end goes before it, so it is added
+  once. It applies to typing, pasting, dropping text and committed marked text in the
+  text view; Replace, Replace All and the conversions never add it. Nothing else adds
+  bytes: opening, saving, edits elsewhere, deleting it again, and hex mode leave the
+  end of the file as it is.
 - **Status line:** `Line 12, Column 5 · Selected 40 characters · UTF-8 · LF · Size …`
   followed by the save, read-only and file-state parts the hex status already has.
   Columns count characters, not bytes.
@@ -224,6 +262,11 @@ text as one undo step through D-l's span rewrite: encoding runs off the main act
 the decoded text; placeholders keep their original bytes, so invalid bytes stay as
 they were (review decision 8); a BOM is dropped (UTF-8 files go without one). Enabled
 when the encoding isn't UTF-8.
+
+The tab's encoding follows the bytes through undo: the controller remembers each
+conversion's trees before and after with their encodings, so undoing a conversion goes
+back to reading the old encoding and redo returns to UTF-8. Without this, undo would
+show CP1252 bytes decoded as UTF-8.
 
 ### D-i: reading as another encoding vs. converting
 
@@ -251,8 +294,10 @@ touches other bytes.
 - **Hex mode:** the replacement is parsed as the find kind says (hex pairs, or text in
   UTF-8 / UTF-16), any length. Replace acts on the current match only if the selection
   is still exactly a match of the pattern (read back to check), else it finds first.
-  In overwrite mode a replacement of another length is refused with a message, since
-  overwrite mode never changes the length (M8 D-h; review decision 4).
+  In overwrite mode a replacement of another length is still made, since Replace is
+  an explicit command, but the find bar and status line warn that it changed the
+  file's length, which overwrite mode otherwise never does (M8 D-h; decided
+  2026-11-30). Replace All warns once.
 - **Text mode:** the kind pop-up gives way to Ignore Case, Whole Word and Regular
   Expression; the bar shows "3 of 120" and Find All highlights every match with a
   TextKit rendering attribute (no storage change). Regex replacement takes `$1`
@@ -262,6 +307,12 @@ touches other bytes.
   `Searcher.defaultLimit` highlights; Replace All asks for every match. Regex is limited
   to the text mode (§4.10).
 - Every edit drops Find All's highlights, as hex does now.
+- **Edge cases:** a regex that matches empty text (`^`, `\b`) steps past the empty match
+  on Find Next and replaces each position once in Replace All; a replacement the file's
+  encoding can't hold refuses the whole Replace All with D-h's message; Replace and
+  Replace All are disabled while the session is read-only.
+- **Switching modes with the bar open** keeps the field's text and drops results and
+  highlights; the hex kind and the text options are kept separately per mode.
 
 ### D-l: Replace All and other big edits are one undo step (`TwinPanesCore`)
 
@@ -282,9 +333,37 @@ touches other bytes.
   if the tree changed meanwhile the result is dropped ("The file was edited; Replace All
   stopped") and the add-buffer bytes it wrote are left unused (append-only).
 
+### D-m: New File in the browser (added to scope 2026-11-30)
+
+- File › New File… (`browser.newFile`, browser scope, next to New Folder) asks for a
+  name in the same sheet as New Folder, prefilled `untitled.txt` with the stem selected,
+  and creates an empty file in the browser's folder. No default key: Finder has no New
+  File, and the chords near New Folder are taken (review decision 10).
+- It runs as a file operation through `FileOperationSystem` (D52): a `makeFile` request
+  created exclusively (`O_CREAT | O_EXCL`), so an existing name is refused with a
+  message rather than replaced, and it takes part in operation undo as New Folder does
+  (D54: undo moves it to the Trash).
+- The new file is selected in the list and opens in an editor tab in the opposite panel
+  (as F4, D60), always in Text mode whatever its name. The first typed character then
+  adds the final line ending (D-g). It is disabled where New Folder is (a folder the
+  app has no access to).
+- Untitled editor tabs (File › New without a file) are not part of M9a; the M0
+  placeholder behind New Editor Tab stays until they are planned (§9).
+
+### D-n: where the text commands live (App)
+
+The app has no menu for them yet. A new top-level **Text** menu after View holds
+Encoding (D-i), Convert to UTF-8… (D-h), Line Endings (D-j) and Wrap Lines (D-g);
+its items are disabled outside text mode, like the hex view options in View. The
+header mirrors encoding and line endings as small pop-up buttons after the mode
+switcher, as editors show them (review decision 13). View › Text and View › Hex
+(D-f) stay in View.
+
 ## Commits
 
 Each at most 250 changed lines, verified alone, stopping for review before each commit.
+Steps likely to pass the limit (6, 12, 14, 15) split along the lines given in their
+entries or, where none is given, before they are started, and this list is updated.
 The order puts hex replace first (usable on its own), then the text mode read-only, then
 editing, so each increment can be exercised in the app.
 
@@ -317,7 +396,7 @@ editing, so each increment can be exercised in the app.
 ### Part C: replace in hex
 
 8. **EditorKit, App: the replace row and Replace** (D-k): the row, ⌥⌘F, Replace and
-   Replace & Find in hex, overwrite-mode refusal, Find menu items and commands.
+   Replace & Find in hex, overwrite-mode warning, Find menu items and commands.
 9. **EditorKit: hex Replace All** (D-l): per-match below the threshold, span rewrite
    above, progress and cancel in the bar, one undo step.
 
@@ -328,19 +407,25 @@ editing, so each increment can be exercised in the app.
 11. **TextEditKit: read-only text view** (D-g): decoding off the main actor into the
     storage and map, the view's settings, placeholder tint; adds `TextEditKitTests`
     (Package.swift).
-12. **EditorKit, App: the mode switcher** (D-f): the header control, View › Hex / Text,
-    selection mapping, default mode by type and limits, `EditorState` version 3, the
-    text status line. Text is viewable from here on.
-13. **TextEditKit: line numbers and wrapping** (D-g): `LineStarts`, the ruler, View ›
-    Wrap Lines.
+12. **EditorKit, App: the mode switcher** (D-f): the header control, View › Text / Hex
+    with ⌃⌘T and ⌃⌘H, selection mapping, default mode by type and limits, hex-only
+    commands disabled in text, `EditorState` version 3, the text status line, the empty
+    Text menu (D-n), and ⌃⌘T and ⌃⌘H in Quick View. Text is viewable from here on.
+13. **TextEditKit: line numbers, wrapping and Go to Line** (D-f, D-g): `LineStarts`,
+    the ruler, Text › Wrap Lines, ⌘L as Go to Line in text mode.
 14. **TextEditKit: edits reach the session** (D-e): the delegate path, encoding,
-    coalescing, Return's line ending, marked text, undo routed to the session. Text is
-    editable from here on.
+    coalescing, Return's line ending, the final line ending, marked text, undo routed
+    to the session. Text is editable from here on.
+14b. **Core, BrowserKit, App: New File** (D-m): the `makeFile` operation and its undo,
+     the menu item and sheet, opening the file in Text. Tests: exclusive creation, a
+     taken name, undo to the Trash.
 15. **TextEditKit: the session reaches the text** (D-e): undo, redo, revert, reload and
     hex edits applied by tree diff; the invariant fuzz test.
-16. **TextEditKit, App: unencodable input and Convert to UTF-8** (D-h).
-17. **TextEditKit, App: Text › Encoding** (D-i), saved with the tab.
-18. **TextEditKit, App: line endings** (D-j): indicator and conversion.
+16. **TextEditKit, App: unencodable input and Convert to UTF-8** (D-h), the encoding
+    following undo.
+17. **TextEditKit, App: Text › Encoding** (D-i), saved with the tab, and the header's
+    encoding pop-up (D-n).
+18. **TextEditKit, App: line endings** (D-j): indicator, header pop-up and conversion.
 19. **EditorKit: find in text mode** (D-k): options, count, highlight all.
 20. **EditorKit: replace in text mode** (D-k, D-l): Replace, Replace & Find, Replace
     All with regex templates.
@@ -350,26 +435,37 @@ editing, so each increment can be exercised in the app.
 21. **Tests: round trip through modes and saves**: random sequences of text edits (with
     invalid bytes and every encoding), hex edits, mode switches, undo, redo, conversions
     and saves on real temp files, comparing the file to the model after each save.
-22. **Smoke: text mode in the running app**: F4 on a text file opens Text; typing,
-    marked text committed and cancelled through the real view, paste, Return in a CRLF
-    file; switch to Hex mid-edit, edit, back, undo both; save and compare bytes,
-    invalid bytes included; an emoji refused in a CP1252 file, then Convert to UTF-8 and
-    undo; line-ending conversion; Encoding reinterpretation; text Replace All on a 15 MB
-    file is one undo step and stays under the stall gate; hex Replace All over a 256 MiB
-    file through the span rewrite; footprint at the threshold within the budget;
-    restoration keeps the mode.
-23. **Docs**: PLAN.md decisions (D69 on), §4.10 and §4.2 As built, §6 row, §9 (legacy
-    multi-byte encodings, converting to other encodings, the shared text storage for
-    M11, Quick View source highlighting still open); README; DEVELOPMENT.md (the new test
-    target); this file's status.
+22. **Smoke: text mode in the running app**: F4 on a text file opens Text; typing, marked
+    text committed and cancelled through the real view, paste, Return in a CRLF file;
+    typing at the end of a file without a final line ending adds one, typing elsewhere
+    doesn't; switch to Hex mid-edit, edit, back, undo both; save and compare bytes,
+    invalid bytes included; an emoji refused in a CP1252 file, then Convert to UTF-8, undo
+    (the text reads as CP1252 again) and redo; line-ending conversion; Encoding
+    reinterpretation; text Replace All on a 15 MB file is one undo step and stays under
+    the stall gate; hex Replace All over a 256 MiB file through the span rewrite;
+    footprint at the threshold within the budget, and opening it in Text stays under the
+    stall gate; ⌃⌘T and ⌃⌘H switch modes in the editor and in Quick View; ⌘L goes to a
+    line in text mode; a file dropped on the text view opens instead of inserting; typed
+    `"` and `--` stay as typed; restoration keeps the mode; File › New File… through the
+    real menu and sheet creates the file, opens it in Text, and typing and saving write
+    it.
+23. **Docs**: PLAN.md decisions (D69 on); D9 and §4.7 (F4 no longer hex only); §4.10
+    and §4.2 As built; §4.11 (the mode keys, New File, the Text menu); §6 row; §9 (the
+    ⌘1–⌘4 conflict settled; legacy multi-byte encodings, converting to other
+    encodings, untitled editor tabs, the shared text storage for M11, Quick View source
+    highlighting still open); README; DEVELOPMENT.md (the new test target); this file's
+    status.
 
 ## Out of scope
 
 - The large-text viewer (M9b) and Markdown mode (M9c). Markdown opens in Text until M9c.
 - Legacy multi-byte encodings and converting to encodings other than UTF-8 (D-b, D-i).
 - Regex in hex mode; `??` wildcards in hex patterns (§4.5, later).
-- Syntax highlighting of source code (deferred from M7b, §9; a candidate for M9c's
-  highlighter work).
+- Syntax coloring while editing (decided 2026-11-30): M9c builds one highlighter for
+  Markdown and the structured formats Quick View colors (JSON, XML, plist, YAML, TOML,
+  CSV, TSV, `.properties`), with colors that are only drawn and recoloring after edits.
+  The spike measures its cost (D-a). Source code highlighting stays deferred (§9, from
+  M7b).
 - Several text views of one session (M11, §4.9): one tab per session, as now, so the
   storage belongs to the tab's controller until then.
 - Dirty-range highlighting in text mode.
@@ -378,21 +474,34 @@ editing, so each increment can be exercised in the app.
 
 ## Review decisions
 
-1. **D-f: rename `HexEditorItem` to `EditorItem`?** Proposed: yes, as its own mechanical
-   commit before the text mode lands, so no new code is written against the old name.
-2. **D-b: the encoding list** (UTF-8, UTF-16 LE/BE, CP1252, ISO Latin-1, Mac Roman) and
-   CP1252 rather than ISO Latin-1 as the fallback?
-3. **D-c: placeholders** drawn as a tinted `U+FFFD`, and copying one copies `U+FFFD`
-   without its original bytes?
-4. **D-k: Replace in overwrite mode** refuses a replacement of another length?
-5. **D-a: the limits to measure against**: 16 MB, a 64 KiB longest line, 256 MB of
-   footprint growth, 16 ms typing latency. A file over the line limit opens in Hex, and
-   switching it to Text warns first rather than refusing?
-6. **D-l: the span-rewrite threshold** starts at 10,000 matches, to be measured?
-7. **D-f: no default keys** for the mode switcher (§9 conflict with ⌘1–⌘3)?
-8. **D-h: Convert to UTF-8** keeps invalid bytes as they are and drops a BOM?
-9. **D-g: wrapping on by default**, and Return inserting the file's dominant line
-   ending?
+1. ~~**D-f: rename `HexEditorItem` to `EditorItem`?**~~ Approved 2026-11-30: its own
+   mechanical commit before the text mode lands.
+2. ~~**D-b: the encoding list**~~ Approved 2026-11-30: UTF-8, UTF-16 LE/BE, CP1252, ISO
+   Latin-1 and Mac Roman, with CP1252 as the fallback.
+3. ~~**D-c: placeholders**~~ Approved 2026-11-30: drawn as a tinted `U+FFFD`; copying
+   one copies a plain `U+FFFD` without its original bytes (Copy as Hex moves those).
+4. ~~**D-k: Replace in overwrite mode**~~ Decided 2026-11-30: a replacement of another
+   length is made, with a warning rather than a refusal.
+5. ~~**D-a: the limits**~~ Approved 2026-11-30: 16 MB, a 64 KiB longest line, 256 MB of
+   footprint growth, 16 ms typing latency; over the line limit, Hex by default and a
+   warning before Text.
+6. ~~**D-l: the span-rewrite threshold**~~ Approved 2026-11-30: starts at 10,000
+   matches, measured in step 6.
+7. ~~**D-f: mode switcher keys**~~ Decided 2026-11-30: ⌃⌘T Text and ⌃⌘H Hex in the
+   editor's scope, ⌃⌘M kept for Markdown.
+8. ~~**D-h: Convert to UTF-8**~~ Approved 2026-11-30: invalid bytes kept, BOM dropped.
+9. ~~**D-g: wrapping on by default**~~ Approved 2026-11-30, with Return inserting the
+   file's dominant line ending.
+10. ~~**D-m: New File**~~ Approved 2026-11-30: no default key, prefilled `untitled.txt`.
+
+Found in the final pass:
+
+11. ~~**Go to Line in text mode**~~ Approved 2026-11-30: ⌘L asks for `line` or
+    `line:column` in text mode (D-f).
+12. ~~**⌃⌘T and ⌃⌘H in Quick View**~~ Approved 2026-11-30: they switch its `Text` and
+    `Hex` segments too (D-f, step 12).
+13. ~~**D-n: a top-level Text menu**~~ Approved 2026-11-30: after View, with header
+    pop-ups for encoding and line endings.
 
 ## Verification
 
