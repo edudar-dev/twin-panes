@@ -30,12 +30,16 @@ public enum TextEncoding: String, CaseIterable, Sendable {
 /// (D-b). Every defined byte maps to one character in the Basic Multilingual Plane.
 public struct SingleByteTable: Sendable {
     private let scalars: [Unicode.Scalar?]
+    private let bytesByScalar: [Unicode.Scalar: UInt8]
 
     private init(_ encoding: String.Encoding) {
         scalars = (0...UInt8.max).map { byte in
             let decoded = String(data: Data([byte]), encoding: encoding)?.unicodeScalars
             return decoded?.count == 1 ? decoded?.first : nil
         }
+        bytesByScalar = Dictionary(
+            scalars.enumerated().compactMap { byte, scalar in scalar.map { ($0, UInt8(byte)) } },
+            uniquingKeysWith: { first, _ in first })
     }
 
     static let windowsLatin1 = SingleByteTable(.windowsCP1252)
@@ -45,4 +49,7 @@ public struct SingleByteTable: Sendable {
     /// The character `byte` stands for, or nil where the encoding defines none (five
     /// bytes in CP1252); D-c decodes those as placeholders.
     public func scalar(for byte: UInt8) -> Unicode.Scalar? { scalars[Int(byte)] }
+
+    /// The byte that stands for `scalar`, or nil if the encoding can't hold it.
+    public func byte(for scalar: Unicode.Scalar) -> UInt8? { bytesByScalar[scalar] }
 }

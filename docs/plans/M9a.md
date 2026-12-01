@@ -386,7 +386,7 @@ editing, so each increment can be exercised in the app.
      `EncodingDetector`. Tests: each BOM, valid and invalid UTF-8, BOM-less UTF-16 with
      non-ASCII text, CP1252 and Latin-1 samples, a Mac Roman sample detected as CP1252
      and decoded exactly by the Mac Roman table, empty and one-byte files.
-- [ ] 2. **Core: lossless decoding and encoding** (D-c): `TextDecoder` with the placeholder
+- [x] 2. **Core: lossless decoding and encoding** (D-c): `TextDecoder` with the placeholder
      map, `TextEncoder` returning the first character it can't encode. Tests: every
      invalid-sequence kind per encoding; decode then re-encode of valid text is exact.
 - [ ] 3. **Core: `TextByteMap`** (D-d): queries and edits, fuzzed against a brute-force model.
