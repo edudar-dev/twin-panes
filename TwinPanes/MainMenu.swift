@@ -60,7 +60,7 @@ enum MainMenu {
         let findMenu = NSMenu(title: "Find")
         for id: CommandID in [
             .editorFind, .editorShowReplace, .editorFindNext, .editorFindPrevious,
-            .editorFindAll, .editorUseSelectionForFind, .editorReplace,
+            .editorFindAll, .editorUseSelectionForFind, .editorReplace, .editorReplaceAndFind,
         ] {
             findMenu.addItem(command(id))
         }

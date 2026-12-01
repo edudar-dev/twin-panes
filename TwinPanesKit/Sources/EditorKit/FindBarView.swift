@@ -26,6 +26,7 @@ final class FindBarView: NSView, CommandScopeProviding, NSSearchFieldDelegate {
     var onPatternChange: (() -> Void)?
     var onDone: (() -> Void)?
     var onReplace: (() -> Void)?
+    var onReplaceAndFind: (() -> Void)?
 
     let field = NSSearchField()
     let kindPopUp = NSPopUpButton()
@@ -37,6 +38,7 @@ final class FindBarView: NSView, CommandScopeProviding, NSSearchFieldDelegate {
     private let done = NSButton(title: "Done", target: nil, action: nil)
     let replaceField = NSTextField()
     private let replace = NSButton(title: "Replace", target: nil, action: nil)
+    private let replaceAndFind = NSButton(title: "Replace & Find", target: nil, action: nil)
     private var height: NSLayoutConstraint?
     private static let rowHeight: CGFloat = 32
 
@@ -77,6 +79,8 @@ final class FindBarView: NSView, CommandScopeProviding, NSSearchFieldDelegate {
         done.action = #selector(doneClicked(_:))
         replace.target = self
         replace.action = #selector(replaceClicked(_:))
+        replaceAndFind.target = self
+        replaceAndFind.action = #selector(replaceAndFindClicked(_:))
         replaceField.setAccessibilityIdentifier("replaceField")
 
         statusLabel.textColor = .secondaryLabelColor
@@ -91,7 +95,7 @@ final class FindBarView: NSView, CommandScopeProviding, NSSearchFieldDelegate {
         progress.isHidden = true
 
         let controls: [NSControl] = [
-            kindPopUp, ignoreCase, steps, findAll, done, replaceField, replace,
+            kindPopUp, ignoreCase, steps, findAll, done, replaceField, replace, replaceAndFind,
         ]
         for control in controls {
             control.controlSize = .small
@@ -107,7 +111,7 @@ final class FindBarView: NSView, CommandScopeProviding, NSSearchFieldDelegate {
         row.translatesAutoresizingMaskIntoConstraints = false
         addSubview(row)
         // The replace row lines up under the find field, so it is laid out by hand.
-        for control in [replaceField, replace] {
+        for control in [replaceField, replace, replaceAndFind] {
             control.translatesAutoresizingMaskIntoConstraints = false
             control.isHidden = true
             addSubview(control)
@@ -127,6 +131,8 @@ final class FindBarView: NSView, CommandScopeProviding, NSSearchFieldDelegate {
                 equalTo: topAnchor, constant: Self.rowHeight * 1.5),
             replace.leadingAnchor.constraint(equalTo: replaceField.trailingAnchor, constant: 8),
             replace.centerYAnchor.constraint(equalTo: replaceField.centerYAnchor),
+            replaceAndFind.leadingAnchor.constraint(equalTo: replace.trailingAnchor, constant: 8),
+            replaceAndFind.centerYAnchor.constraint(equalTo: replaceField.centerYAnchor),
         ])
         optionsChanged(nil)
     }
@@ -163,15 +169,18 @@ final class FindBarView: NSView, CommandScopeProviding, NSSearchFieldDelegate {
     var showsReplace: Bool {
         get { !replaceField.isHidden }
         set {
-            for control in [replaceField, replace] { control.isHidden = !newValue }
+            for control in [replaceField, replace, replaceAndFind] { control.isHidden = !newValue }
             height?.constant = newValue ? Self.rowHeight * 2 : Self.rowHeight
         }
     }
 
-    /// Replace is off while the session is read-only.
+    /// Replace's buttons are off while the session is read-only.
     var canReplace: Bool {
         get { replace.isEnabled }
-        set { replace.isEnabled = newValue }
+        set {
+            replace.isEnabled = newValue
+            replaceAndFind.isEnabled = newValue
+        }
     }
 
     /// The replacement bytes, read as the find kind says; any length, empty included.
@@ -215,6 +224,7 @@ final class FindBarView: NSView, CommandScopeProviding, NSSearchFieldDelegate {
     @objc private func findAllClicked(_ sender: Any?) { onFindAll?() }
     @objc private func doneClicked(_ sender: Any?) { onDone?() }
     @objc private func replaceClicked(_ sender: Any?) { onReplace?() }
+    @objc private func replaceAndFindClicked(_ sender: Any?) { onReplaceAndFind?() }
 
     @objc private func optionsChanged(_ sender: Any?) {
         ignoreCase.isEnabled = kind != .hex

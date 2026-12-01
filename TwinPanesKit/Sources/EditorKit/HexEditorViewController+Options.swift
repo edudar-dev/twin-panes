@@ -75,7 +75,7 @@ extension HexEditorViewController: NSMenuItemValidation {
             return item.map { $0.isDirty && $0.canSave } ?? false
         case #selector(editorRevertToSaved(_:)):
             return item.map { $0.isDirty && !$0.isSaving } ?? false
-        case #selector(editorReplace(_:)):
+        case #selector(editorReplace(_:)), #selector(editorReplaceAndFind(_:)):
             return item?.canSave == true
         case #selector(editorCloseFind(_:)):
             return !findBar.isHidden

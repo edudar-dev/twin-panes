@@ -66,6 +66,7 @@ extension SmokeTest {
         check(
             (try? item.read(0..<item.length)) == Data(model),
             "mixed insert/delete commands match byte model")
+        await replace(check, item: item, model: &model, window: window)
         check(
             menu(#selector(HexEditorActions.editorSave(_:)), key: "s", in: window),
             "save length changes through menu")
@@ -73,6 +74,34 @@ extension SmokeTest {
         check(
             (try? Data(contentsOf: url)) == Data(model),
             "saved length-changing file matches byte model")
+    }
+
+    /// M9a D-k: ⌥⌘F shows the replace row; Replace with no match selected finds one,
+    /// then replaces it with text of another length.
+    private func replace(
+        _ check: (Bool, String) -> Void, item: HexEditorItem, model: inout [UInt8],
+        window: NSWindow
+    ) async {
+        let root = item.viewController.view
+        window.makeFirstResponder(item.hexView)
+        item.hexView.go(to: 0)
+        check(dispatch(KeyChord("f", [.command, .option]), in: window), "⌥⌘F is handled")
+        guard let field = Self.view(in: root, id: "findField") as? NSSearchField,
+            let replacement = Self.view(in: root, id: "replaceField") as? NSTextField,
+            let replace = app.registry.command(.editorReplace),
+            let match = model.firstIndex(of: UInt8(ascii: "Z"))
+        else { return check(false, "the find bar has a replace row and the sample a Z") }
+        check(!replacement.isHidden, "⌥⌘F shows the replace row")
+        field.stringValue = "Z"
+        replacement.stringValue = "YY"
+        let found = UInt64(match)..<UInt64(match + 1)
+        check(app.dispatcher.perform(replace, in: window), "Replace runs")
+        await waitFor { item.hexView.selection.range == found }
+        check(item.hexView.selection.range == found, "Replace first finds the match")
+        check(app.dispatcher.perform(replace, in: window), "Replace runs on the match")
+        model.replaceSubrange(match..<match + 1, with: "YY".utf8)
+        check((try? item.read(0..<item.length)) == Data(model), "Replace writes the bytes")
+        check(dispatch(.escape, in: window), "Esc closes the find bar")
     }
 
     func lengthChangingLargeSave(_ check: (Bool, String) -> Void, item: HexEditorItem) async {

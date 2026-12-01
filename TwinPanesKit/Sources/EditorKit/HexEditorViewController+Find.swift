@@ -11,6 +11,7 @@ extension HexEditorViewController {
         findBar.onPatternChange = { [weak self] in self?.patternChanged() }
         findBar.onDone = { [weak self] in self?.editorCloseFind(nil) }
         findBar.onReplace = { [weak self] in self?.editorReplace(nil) }
+        findBar.onReplaceAndFind = { [weak self] in self?.editorReplaceAndFind(nil) }
     }
 
     var isSearching: Bool { searchTask != nil }
@@ -35,7 +36,27 @@ extension HexEditorViewController {
     /// match for the user to see first (docs/plans/M9a.md, D-k).
     @objc func editorReplace(_ sender: Any?) {
         switch nextReplaceStep() {
-        case .replace(let range, let bytes)?: replaceMatch(range, with: bytes)
+        case .replace(let range, let bytes)?:
+            guard replaceMatch(range, with: bytes) else { return }
+            if let warning = lengthWarning(replacing: range, with: bytes) {
+                findBar.show(warning)
+                item?.host?.showStatus(warning)
+            }
+        case .findFirst?: find(.forward)
+        case nil: break
+        }
+    }
+
+    /// Replace, then find the next match after the replacement.
+    @objc func editorReplaceAndFind(_ sender: Any?) {
+        switch nextReplaceStep() {
+        case .replace(let range, let bytes)?:
+            guard replaceMatch(range, with: bytes) else { return }
+            let end = range.lowerBound + UInt64(bytes.count)
+            find(.forward, from: end..<end)
+            // Set after `find` starts, which drops an older note; its report shows this.
+            findNote = lengthWarning(replacing: range, with: bytes)
+            if let findNote { item?.host?.showStatus(findNote) }
         case .findFirst?: find(.forward)
         case nil: break
         }
@@ -81,10 +102,12 @@ extension HexEditorViewController {
         }
     }
 
-    func find(_ direction: Searcher.Direction) {
+    /// Finds from `selected` (the view's selection by default) in `direction`.
+    func find(_ direction: Searcher.Direction, from selected: Range<UInt64>? = nil) {
+        findNote = nil
         guard !findBar.field.stringValue.isEmpty else { return editorFind(nil) }
         guard let pattern = currentPattern() else { return }
-        let selected = hexView.selection.range
+        let selected = selected ?? hexView.selection.range
         if let all = allMatches, all.pattern == pattern, !all.result.isTruncated {
             return step(through: all.result.ranges, direction, from: selected)
         }
@@ -152,7 +175,9 @@ extension HexEditorViewController {
         }
     }
 
-    private func reportFind(_ message: String) {
+    private func reportFind(_ finding: String) {
+        let message = findNote.map { "\($0) · \(finding)" } ?? finding
+        findNote = nil
         findBar.show(message)
         if findBar.isHidden { item?.host?.showStatus(message) }
     }
@@ -208,12 +233,22 @@ extension HexEditorViewController {
         return isMatch ? .replace(selected, bytes) : .findFirst
     }
 
-    /// Replaces `range` with `bytes` as one undo step and selects the replacement; the
-    /// item reports a refusal.
-    private func replaceMatch(_ range: Range<UInt64>, with bytes: Data) {
+    /// Replaces `range` with `bytes` as one undo step and selects the replacement; false
+    /// when the session refused (the item reports why).
+    private func replaceMatch(_ range: Range<UInt64>, with bytes: Data) -> Bool {
         let replaced = range.lowerBound..<range.lowerBound + UInt64(bytes.count)
-        guard let item, item.replace(range, with: bytes, selecting: replaced) else { return }
+        guard let item, item.replace(range, with: bytes, selecting: replaced) else {
+            return false
+        }
         hexView.select(replaced)
+        return true
+    }
+
+    /// Overwrite mode never changes the file's length on its own, so a Replace that did
+    /// says so (docs/plans/M9a.md, D-k).
+    private func lengthWarning(replacing range: Range<UInt64>, with bytes: Data) -> String? {
+        guard item?.isInsertMode == false, range.count != bytes.count else { return nil }
+        return "Replaced; the file's length changed (\(range.count) → \(bytes.count) bytes)"
     }
 
     private func select(_ range: Range<UInt64>) {

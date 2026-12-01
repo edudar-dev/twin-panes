@@ -22,6 +22,7 @@ import WorkspaceKit
     @objc optional func editorCloseFind(_ sender: Any?)
     @objc optional func editorShowReplace(_ sender: Any?)
     @objc optional func editorReplace(_ sender: Any?)
+    @objc optional func editorReplaceAndFind(_ sender: Any?)
     @objc optional func toggleInsertMode(_ sender: Any?)
     @objc optional func toggleInspector(_ sender: Any?)
     /// View options; the menu item's `representedObject` carries the value.
@@ -60,6 +61,8 @@ final class HexEditorViewController: NSViewController, CommandScopeProviding, He
     var lastMatch: Range<UInt64>?
     /// The result of the last Find All, while its pattern is still the bar's pattern.
     var allMatches: (pattern: SearchPattern, result: Searcher.AllMatches)?
+    /// Shown with the next find's result: Replace & Find's length warning.
+    var findNote: String?
     /// True between `hexView(_:apply:)` and its matching `hexViewSelectionDidChange`.
     var applyingTypingEdit = false
     /// Re-applied in `viewDidLayout()` once the view is in a window with real bounds, so

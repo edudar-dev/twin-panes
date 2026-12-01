@@ -2,10 +2,17 @@ import AppKit
 import Foundation
 import Testing
 import TwinPanesCore
+import WorkspaceKit
 
 @testable import EditorKit
 
-/// Replace in hex (docs/plans/M9a.md, D-k).
+@MainActor
+private final class StatusSpy: WorkspaceHost {
+    var messages: [String] = []
+    func showStatus(_ message: String) { messages.append(message) }
+}
+
+/// Replace and Replace & Find in hex (docs/plans/M9a.md, D-k).
 @MainActor
 @Suite(.serialized) struct HexEditorReplaceTests {
     let url = FileManager.default.temporaryDirectory
@@ -71,6 +78,50 @@ import TwinPanesCore
         await waitForSearch(item.controller)
         #expect(try contents(item) == "ab..ab")
         #expect(item.hexView.selection.range == 4..<6)
+    }
+
+    @Test func replaceAndFindSelectsTheNextMatchAfterTheReplacement() async throws {
+        defer { try? FileManager.default.removeItem(at: url) }
+        let item = try makeItem("ab.ab", replacement: "abab")
+        item.hexView.select(0..<2)
+        item.controller.editorReplaceAndFind(nil)
+        await waitForSearch(item.controller)
+        #expect(try contents(item) == "abab.ab")
+        #expect(item.hexView.selection.range == 5..<7)
+    }
+
+    @Test func replaceDropsFindAllHighlights() async throws {
+        defer { try? FileManager.default.removeItem(at: url) }
+        let item = try makeItem(replacement: "")
+        item.controller.findAll()
+        await waitForSearch(item.controller)
+        item.controller.editorReplace(nil)
+        #expect(try contents(item) == "..ab")
+        #expect(item.hexView.highlights.isEmpty)
+    }
+
+    @Test func overwriteModeReplaceWarnsThatTheLengthChanged() throws {
+        defer { try? FileManager.default.removeItem(at: url) }
+        let item = try makeItem(replacement: "XYZ")
+        let host = StatusSpy()
+        item.host = host
+        item.isInsertMode = false
+        item.hexView.select(0..<2)
+        item.controller.editorReplace(nil)
+        #expect(try contents(item) == "XYZ..ab")
+        #expect(item.controller.findBar.statusLabel.stringValue.contains("length"))
+        #expect(host.messages.last?.contains("length") == true)
+    }
+
+    @Test func overwriteModeReplaceAndFindKeepsTheWarningWithTheFindResult() async throws {
+        defer { try? FileManager.default.removeItem(at: url) }
+        let item = try makeItem(replacement: "XYZ")
+        item.isInsertMode = false
+        item.hexView.select(0..<2)
+        item.controller.editorReplaceAndFind(nil)
+        await waitForSearch(item.controller)
+        let status = item.controller.findBar.statusLabel.stringValue
+        #expect(status.contains("length") && status.contains("Found at 0x5"))
     }
 
     @Test func replaceIsDisabledWhileReadOnly() throws {
