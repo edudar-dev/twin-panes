@@ -170,14 +170,16 @@ extension EditorSession {
     }
 }
 
-/// Lets a save's progress through at most every 100 ms, and its last report always.
+/// Lets a save's progress through at most once per `interval`, and its last report always.
 private final class ProgressThrottle: Sendable {
+    private static let interval: Duration = .milliseconds(100)
+
     private let lastSent = Mutex<ContinuousClock.Instant?>(nil)
 
     func shouldSend(_ fraction: Double) -> Bool {
         let now = ContinuousClock.now
         return lastSent.withLock { last in
-            if fraction < 1, let last, now - last < .milliseconds(100) { return false }
+            if fraction < 1, let last, now - last < Self.interval { return false }
             last = now
             return true
         }
