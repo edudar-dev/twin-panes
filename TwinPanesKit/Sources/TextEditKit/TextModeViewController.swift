@@ -8,6 +8,8 @@ public struct LoadedText: Sendable {
     public let byteMap: TextByteMap
     /// The longest line's bytes as UTF-8 in the decoded text (`TextModeLimits.lineByteCount`).
     public let longestLineByteCount: Int
+    /// The line endings the file has, counted while decoding (D-j).
+    public let lineEndings: LineEndingCounts
 }
 
 /// Where the latest `TextModeViewController.load` stands.
@@ -22,7 +24,7 @@ public enum TextLoadState: Sendable {
 /// The text mode's view (`docs/plans/M9a.md`, D-g): a read-only TextKit 2 text view over a
 /// file's decoded text, placeholders (D-c) on a tinted background, lines wrapped to the view.
 @MainActor
-public final class TextModeViewController: NSViewController {
+public final class TextModeViewController: NSViewController, NSTextViewDelegate {
     /// The hex view's default font size, so switching modes keeps the text's size.
     static let fontSize: CGFloat = 13
     /// Semantic, so it follows Light and Dark Mode; set as a storage attribute, so it is
@@ -42,10 +44,13 @@ public final class TextModeViewController: NSViewController {
     public let textView = NSTextView(usingTextLayoutManager: true)
     public private(set) var loadState = TextLoadState.notLoaded
     private var latestLoad = 0
+    /// Called on the main actor whenever the selection or the cursor moves.
+    public var onSelectionChange: (@MainActor () -> Void)?
 
     public init() {
         super.init(nibName: nil, bundle: nil)
         configureTextView()
+        textView.delegate = self
     }
 
     @available(*, unavailable)
@@ -122,10 +127,13 @@ public final class TextModeViewController: NSViewController {
         let bytes = try source.readSequential(start..<source.length)
         let text = TextDecoder.decode(bytes, as: detection.encoding)
         let byteMap = TextByteMap(text, encoding: detection.encoding)
+        var lineEndingCounter = LineEndingCounter(encoding: detection.encoding)
+        lineEndingCounter.add(bytes)
         return DecodedFile(
             loaded: LoadedText(
                 detection: detection, byteMap: byteMap,
-                longestLineByteCount: longestLineByteCount(of: text.text)), text: text)
+                longestLineByteCount: longestLineByteCount(of: text.text),
+                lineEndings: lineEndingCounter.counts), text: text)
     }
 
     /// Lines end at LF, CR or CR LF; the CR LF pair adds an empty line, which is shorter.
@@ -144,6 +152,10 @@ public final class TextModeViewController: NSViewController {
             }
             return max(longest, current)
         }
+    }
+
+    public func textViewDidChangeSelection(_ notification: Notification) {
+        onSelectionChange?()
     }
 
     private func show(_ file: DecodedFile) {

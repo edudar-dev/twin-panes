@@ -102,6 +102,13 @@ public final class EditorItem: WorkspaceItem {
                 session.isSaving ? " · " + Self.savingStatus(progress: session.saveProgress) : ""
             return "\(title) · empty file" + saving
         }
+        var parts = mode == .text ? textStatusParts : hexStatusParts
+        parts.append("Size \(Self.byteCount(length))")
+        parts += fileStateParts
+        return parts.joined(separator: " · ")
+    }
+
+    private var hexStatusParts: [String] {
         let cursor = hexView.selection.cursor
         let range = hexView.selection.range
         var parts = ["Offset \(Self.hex(cursor)) (\(cursor))"]
@@ -109,7 +116,23 @@ public final class EditorItem: WorkspaceItem {
             let last = Self.hex(range.upperBound - 1)
             parts.append("Selected \(range.count) bytes (\(Self.hex(range.lowerBound))…\(last))")
         }
-        parts.append("Size \(Self.byteCount(length))")
+        return parts
+    }
+
+    private var textStatusParts: [String] {
+        guard let text = controller.textController else { return [] }
+        var status = TextStatus(selection: .empty, encoding: nil, lineEndings: nil)
+        status.selection = TextStatus.selection(
+            in: text.textView.string as NSString, range: text.textView.selectedRange)
+        if case .loaded(let loaded) = text.loadState {
+            status.encoding = loaded.detection.encoding
+            status.lineEndings = loaded.lineEndings
+        }
+        return status.parts
+    }
+
+    private var fileStateParts: [String] {
+        var parts: [String] = []
         if session.isSaving {
             parts.append(Self.savingStatus(progress: session.saveProgress))
         } else if case .readOnly(let reason) = session.access {
@@ -123,7 +146,7 @@ public final class EditorItem: WorkspaceItem {
         case .changed: parts.append("Changed on disk")
         case .deleted: parts.append("Deleted on disk")
         }
-        return parts.joined(separator: " · ")
+        return parts
     }
 
     /// Formats the core's normalized save fraction; nil means progress is pending.

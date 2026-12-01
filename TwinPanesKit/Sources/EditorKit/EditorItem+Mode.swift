@@ -75,6 +75,7 @@ extension EditorItem {
             guard let self, let text else { return }
             await text.load(self.snapshot)
             self.applyPendingTextSelection()
+            self.updateStatus()
         }
     }
 

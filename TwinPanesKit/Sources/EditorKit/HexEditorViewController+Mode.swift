@@ -47,6 +47,9 @@ extension HexEditorViewController {
 
     private func makeTextController() -> TextModeViewController {
         let text = TextModeViewController()
+        text.onSelectionChange = { [weak self] in
+            if self?.item?.mode == .text { self?.item?.updateStatus() }
+        }
         addChild(text)
         let textView = text.view
         textView.translatesAutoresizingMaskIntoConstraints = false

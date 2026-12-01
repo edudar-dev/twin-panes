@@ -41,6 +41,23 @@ extension SmokeTest {
             hex.mode == .hex && !hex.hexView.isHidden && textView.isHiddenOrHasHiddenAncestor
                 && window.firstResponder === hex.hexView,
             "⌃⌘H returns to the hex view")
+        await textStatusLine(check, hex: hex, window: window, textView: textView)
+    }
+
+    /// D-g: the status line in Text names the selection in characters, the encoding and the
+    /// line ending.
+    private func textStatusLine(
+        _ check: (Bool, String) -> Void, hex: EditorItem, window: NSWindow, textView: NSTextView
+    ) async {
+        let controlCommand: NSEvent.ModifierFlags = [.control, .command]
+        check(press("t", modifiers: controlCommand, in: window), "⌃⌘T shows Text again")
+        await hex.finishTextLoad()
+        textView.setSelectedRange(NSRange(location: 0, length: 1))
+        let status = hex.statusText
+        check(
+            status.hasPrefix("Selected 1 character · ") && !status.contains("Offset"),
+            "the Text status line counts the selection in characters: \(status)")
+        check(press("h", modifiers: controlCommand, in: window), "⌃⌘H leaves Text")
     }
 
     /// D-f: a new tab opens in Text for a text file and Hex for a binary one, and a

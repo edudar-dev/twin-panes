@@ -122,6 +122,23 @@ struct TextModeViewControllerTests {
         return loaded.longestLineByteCount
     }
 
+    @Test func loadCountsEachKindOfLineEnding() async {
+        await controller.load(MemoryBytes(data: Data("a\nb\r\nc\r\nd\re".utf8)))
+        guard case .loaded(let loaded) = controller.loadState else {
+            Issue.record("not loaded: \(controller.loadState)")
+            return
+        }
+        #expect(loaded.lineEndings == LineEndingCounts(lf: 1, crlf: 2, cr: 1))
+    }
+
+    @Test func movingTheSelectionTellsTheOwner() async {
+        await loadMixedBytes()
+        var changeCount = 0
+        controller.onSelectionChange = { changeCount += 1 }
+        controller.textView.setSelectedRange(NSRange(location: 1, length: 1))
+        #expect(changeCount == 1)
+    }
+
     @Test func longestLineCountsTheUTF8BytesOfTheLongestLine() async {
         #expect(await longestLine(of: "ab\ncdé\nf") == "cdé".utf8.count)
     }
