@@ -90,7 +90,7 @@ public final class BrowserItem: WorkspaceItem {
     var readSequence = 0
     var latestReadSequence: [String: Int] = [:]
     /// Batches waiting for the merge that's running off the main actor.
-    var pendingBatch: [DirectoryEntry] = []
+    var pendingBatch = PendingEntries()
     /// A new order waiting for the same; applied before the waiting batches.
     private var pendingOrder: ListingOrder?
     private var pendingHidden: Bool?
@@ -259,7 +259,7 @@ public final class BrowserItem: WorkspaceItem {
         generation += 1
         readSequence = 0
         latestReadSequence = [:]
-        pendingBatch = []
+        pendingBatch = PendingEntries()
         pendingRemovals = []
         pendingReplacement = nil
         pendingHasListed = false
@@ -309,7 +309,7 @@ public final class BrowserItem: WorkspaceItem {
         defer { step?.end() }
         switch event {
         case .batch(let batch):
-            pendingBatch += batch
+            pendingBatch.append(batch)
             pendingHasListed = true
             applyPending()
         case .done:
@@ -317,7 +317,7 @@ public final class BrowserItem: WorkspaceItem {
             if !isMerging { listingFinished(reloading: false) }  // the last batch is shown
         case .failed(let error):
             isListing = false
-            pendingBatch = []
+            pendingBatch = PendingEntries()
             pendingRemovals = []
             pendingReplacement = nil
             pendingHasListed = false
@@ -338,7 +338,7 @@ public final class BrowserItem: WorkspaceItem {
         let removals = pendingRemovals
         let listed = pendingHasListed
         pendingHasListed = false
-        pendingBatch = []
+        pendingBatch = PendingEntries()
         pendingRemovals = []
         pendingOrder = nil
         pendingHidden = nil
@@ -356,7 +356,10 @@ public final class BrowserItem: WorkspaceItem {
             if let order { result = result.sorted(by: order) }
             if let hidden { result = result.showingHidden(hidden) }
             result = result.removing(names: removals)
-            if !batch.isEmpty { result = result.merging(Self.latest(batch, of: removals)) }
+            let entries = batch.resolved()
+            if !entries.isEmpty {
+                result = result.merging(Self.latest(entries, of: removals))
+            }
             let live =
                 order == nil && hidden == nil && replacement == nil && !listed
                 && !removals.isEmpty

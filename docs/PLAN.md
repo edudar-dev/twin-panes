@@ -1533,9 +1533,13 @@ byte histogram.
   - *Putting back across volumes under another name* (undo of a Keep Both moved to
     another volume) fails with `EXDEV` rather than move and rename in two steps.
   - *Undo history across launches*, as in Finder, isn't kept.
-  - *Smoke-test flakes on a loaded machine*: "listing 100k files" crossed its limit now
-    and then, before M6 too, and the path-completion check hung twice after its second
-    Tab. Both passed on reruns.
+  - *Smoke-test flakes on a loaded machine*: the path-completion check hung twice after
+    its second Tab and passed on reruns. "Listing 100k files" also crossed its limit now
+    and then, before M6 too; fixed (2026-11-30). The folder's own creation events arrive
+    while the last merge runs off the main actor, and each live update walked every
+    waiting lister entry on the main actor to drop its stale copies: hundreds of updates
+    over up to 10k entries, drained back to back. `PendingEntries` now notes the
+    superseded names and the merge drops them, so the gate stays under 45 ms.
 - **From M7 (2026-11-27):**
   - *`⇧⌘P` with Markdown preview (M9c)*: `⇧⌘P` toggles the trailing preview pane in
     `.app` scope (D59). When M9c adds Markdown preview toggle on `⇧⌘P`, it will override

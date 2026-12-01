@@ -161,7 +161,7 @@ struct BrowserLiveUpdateTests {
                 type: .data)
         }
         item.pendingRemovals = ["b.txt"]
-        item.pendingBatch = [entry("b.txt")]  // read again
+        item.pendingBatch = PendingEntries([entry("b.txt")])  // read again
         item.received(.batch([entry("a1"), entry("a2"), entry("zz")]))  // listed
         let table = item.controller.tableView
         #expect(table.numberOfRows == item.controller.numberOfRows(in: table))
@@ -172,7 +172,7 @@ struct BrowserLiveUpdateTests {
             url: newer.url, name: newer.name, isDirectory: false, isPackage: false,
             isSymbolicLink: false, isHidden: false, size: 77, modified: nil, type: .data)
         item.pendingRemovals = ["d.txt"]
-        item.pendingBatch = [entry("d.txt"), newer]
+        item.pendingBatch = PendingEntries([entry("d.txt"), newer])
         item.pendingHasListed = true
         item.applyPending()
         #expect(names.filter { $0 == "d.txt" }.count == 1)
@@ -290,7 +290,7 @@ struct BrowserLiveUpdateTests {
     @Test func relistPendingReplacementDropsStalePendingEdits() async throws {
         defer { cleanUp() }
         item.isMerging = true
-        item.pendingBatch = [makeEntry("stale.txt")]
+        item.pendingBatch = PendingEntries([makeEntry("stale.txt")])
         item.pendingRemovals = ["b.txt"]
         item.pendingHasListed = true
         item.relist()
@@ -372,7 +372,7 @@ struct BrowserLiveUpdateTests {
         let host = RecordingHost()
         item.host = host
         item.isMerging = true
-        item.pendingBatch = [makeEntry("stale.txt")]
+        item.pendingBatch = PendingEntries([makeEntry("stale.txt")])
         item.pendingRemovals = ["b.txt"]
         item.pendingHasListed = true
         item.received(.failed(.needsAccess(root)))

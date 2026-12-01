@@ -73,7 +73,7 @@ import Testing
     @Test func thousandsMoreRowsKeepTheRowViews() async throws {
         defer { cleanUp() }
         let rowView = try #require(table.rowView(atRow: 1, makeIfNecessary: false))
-        item.pendingBatch += entries(3_000, prefix: "a")  // sorts before the files on screen
+        item.pendingBatch.append(entries(3_000, prefix: "a"))  // sorts before the files on screen
         item.applyPending()
         await item.listed()
         layOut()
@@ -97,7 +97,7 @@ import Testing
 
     @Test func thousandsFewerRowsStillShowTheRightOnes() async throws {
         defer { cleanUp() }
-        item.pendingBatch += entries(3_000, prefix: "a")
+        item.pendingBatch.append(entries(3_000, prefix: "a"))
         item.applyPending()
         await item.listed()
         item.pendingRemovals = Set(entries(3_000, prefix: "a").map(\.name))

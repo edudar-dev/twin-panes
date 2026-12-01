@@ -123,7 +123,7 @@ extension BrowserItem {
                 case .done:
                     self.relistLister = nil
                     self.pendingReplacement = all  // swapped in off the main actor
-                    self.pendingBatch = []
+                    self.pendingBatch = PendingEntries()
                     self.pendingRemovals = []
                     self.pendingHasListed = false
                     self.relistFinished(generation: wanted)
@@ -172,8 +172,8 @@ extension BrowserItem {
     func apply(removing names: Set<String>, adding entries: [DirectoryEntry]) {
         readsInFlight -= 1
         pendingRemovals.formUnion(names)
-        pendingBatch.removeAll { names.contains($0.name) }
-        pendingBatch += entries
+        pendingBatch.supersede(names)
+        pendingBatch.append(entries)
         if names.isEmpty && entries.isEmpty { return listingFinished() }
         applyPending()
     }
