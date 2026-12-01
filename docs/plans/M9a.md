@@ -544,7 +544,7 @@ edit path rather than a reason to lower the threshold.
       `TextModeViewController` beside the hex view; the `Text | Hex` header control, View
       › Text / Hex with ⌃⌘T and ⌃⌘H, selection mapping between modes, hex-only commands
       disabled in text. Text is viewable from here on (opened by the switcher).
-- [ ] 12b. **EditorKit: default mode and restoration** (D-f): Text by default for text
+- [x] 12b. **EditorKit: default mode and restoration** (D-f): Text by default for text
       types under the threshold and the longest-line limit (found while decoding), Hex
       otherwise; `EditorState` version 3 with the mode (version 2 comes back in Hex).
 - [ ] 12c. **EditorKit, App: text status, Text menu and Quick View** (D-f, D-g, D-n): the

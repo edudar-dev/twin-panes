@@ -116,6 +116,28 @@ struct TextModeViewControllerTests {
         #expect(storageText == text)
     }
 
+    private func longestLine(of text: String) async -> Int? {
+        await controller.load(MemoryBytes(data: Data(text.utf8)))
+        guard case .loaded(let loaded) = controller.loadState else { return nil }
+        return loaded.longestLineByteCount
+    }
+
+    @Test func longestLineCountsTheUTF8BytesOfTheLongestLine() async {
+        #expect(await longestLine(of: "ab\ncdé\nf") == "cdé".utf8.count)
+    }
+
+    @Test func longestLineEndsAtCarriageReturnAndCarriageReturnLineFeed() async {
+        #expect(await longestLine(of: "a\r\nbbb\rcc") == 3)
+    }
+
+    @Test func longestLineOfAFileWithoutLineEndingsIsTheWholeText() async {
+        #expect(await longestLine(of: "abcd") == 4)
+    }
+
+    @Test func longestLineOfAnEmptyFileIsZero() async {
+        #expect(await longestLine(of: "") == 0)
+    }
+
     @Test func viewIsReadOnlyAfterLoading() async {
         await loadMixedBytes()
         #expect(!controller.textView.isEditable)

@@ -54,6 +54,10 @@ public final class EditorItem: WorkspaceItem {
     /// The bytes to select in the text view once it has loaded (hex to text switching).
     var pendingTextSelection: Range<UInt64>?
     var textLoad: Task<Void, Never>?
+    /// The load `openInDefaultMode()` started, which may then show the text.
+    var defaultModeLoad: Task<Void, Never>?
+    /// How many times `setMode(_:)` changed the mode, to tell a user's switch from none.
+    var modeSwitchCount = 0
 
     let preferences: HexViewPreferences?
     lazy var controller = HexEditorViewController(item: self, preferences: preferences)

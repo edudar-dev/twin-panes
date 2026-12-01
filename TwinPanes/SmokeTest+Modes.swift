@@ -43,6 +43,40 @@ extension SmokeTest {
             "⌃⌘H returns to the hex view")
     }
 
+    /// D-f: a new tab opens in Text for a text file and Hex for a binary one, and a
+    /// restored tab keeps its mode.
+    func defaultModes(_ check: (Bool, String) -> Void) async {
+        let folder = FileManager.default.temporaryDirectory
+        let suffix = UUID().uuidString
+        let textURL = folder.appendingPathComponent("smoke-mode-\(suffix).txt")
+        let binaryURL = folder.appendingPathComponent("smoke-mode-\(suffix).bin")
+        let sample = Data("hello\n".utf8)
+        guard (try? sample.write(to: textURL)) != nil, (try? sample.write(to: binaryURL)) != nil
+        else { return check(false, "write the default mode samples") }
+        defer {
+            try? FileManager.default.removeItem(at: textURL)
+            try? FileManager.default.removeItem(at: binaryURL)
+        }
+        guard let text = app.openFile(textURL), let binary = app.openFile(binaryURL) else {
+            return check(false, "the default mode samples open")
+        }
+        defer {
+            for item in [text, binary] {
+                item.willClose()
+                app.controller(containing: item.id)?.layout.remove(item.id)
+            }
+        }
+        await text.finishTextLoad()
+        check(text.mode == .text && text.textView?.string == "hello\n", "a text file opens in Text")
+        check(binary.mode == .hex, "a binary file opens in Hex")
+        guard let state = text.restorableState, let saved = EditorItem.editorState(from: state)
+        else { return check(false, "capture the text tab's state") }
+        let restored = EditorItem(session: text.session)
+        restored.restoreView(saved)
+        await restored.finishTextLoad()
+        check(restored.mode == .text, "a restored tab keeps Text")
+    }
+
     private func press(
         _ key: String, modifiers: NSEvent.ModifierFlags, in window: NSWindow
     )

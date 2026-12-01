@@ -1,5 +1,7 @@
 import AppKit
 import HexViewKit
+import TwinPanesCore
+import UniformTypeIdentifiers
 
 /// Switching between the text and hex views of one session (docs/plans/M9a.md, D-f).
 extension EditorItem {
@@ -7,6 +9,7 @@ extension EditorItem {
     /// carrying the selection across.
     public func setMode(_ newMode: EditorMode) {
         guard newMode != mode else { return }
+        modeSwitchCount += 1
         lastTyping = nil
         _ = controller.view
         switch newMode {
@@ -16,11 +19,47 @@ extension EditorItem {
         updateStatus()
     }
 
+    /// Picks the mode a newly opened tab starts in (D-f). Call once, right after creating
+    /// a tab that isn't a restored one.
+    public func openInDefaultMode() {
+        guard mode == .hex, defaultModeLoad == nil, isTextType,
+            EditorMode.mayLoadText(byteCount: length)
+        else { return }
+        _ = controller.view
+        let text = controller.prepareText()
+        let switchesAtStart = modeSwitchCount
+        let revisionAtStart = contentRevision
+        textRevision = revisionAtStart
+        let load = Task { [weak self, weak text] in
+            guard let self, let text else { return }
+            await text.load(self.snapshot)
+            // A tab the user switched or edited meanwhile stays as they left it.
+            guard modeSwitchCount == switchesAtStart, contentRevision == revisionAtStart,
+                case .loaded(let loaded) = text.loadState,
+                EditorMode.defaultMode(
+                    isTextType: true, byteCount: length,
+                    longestLineByteCount: loaded.longestLineByteCount) == .text
+            else { return }
+            setMode(.text)
+        }
+        defaultModeLoad = load
+        textLoad = load
+    }
+
+    /// Whether the file's name says it holds text (D-f). Files without a known type
+    /// aren't assumed to.
+    var isTextType: Bool {
+        UTType(filenameExtension: url.pathExtension)?.conforms(to: .text) ?? false
+    }
+
     /// The text view, once Text has been shown.
     public var textView: NSTextView? { controller.textController?.textView }
 
     /// Returns once the text view shows the session's current text.
-    public func finishTextLoad() async { await textLoad?.value }
+    public func finishTextLoad() async {
+        await defaultModeLoad?.value
+        await textLoad?.value
+    }
 
     /// Brings the text up to date if the session changed since the text view loaded it.
     /// A full reload for now: step 15 of docs/plans/M9a.md replaces it with a diff, which

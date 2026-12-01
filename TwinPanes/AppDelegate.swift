@@ -234,6 +234,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
             let item = EditorItem(session: session, preferences: hexViewPreferences)
             item.didSaveAs = { [weak self] url in self?.recentFiles.note(url) }
             show(item)
+            item.openInDefaultMode()
             return item
         }
     }
@@ -567,6 +568,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
             let item = EditorItem(session: session, preferences: hexViewPreferences)
             item.didSaveAs = { [weak self] url in self?.recentFiles.note(url) }
             show(item, in: target, slot: slot)
+            item.openInDefaultMode()
             return item
         } catch {
             presentOpenError(error, url: url, in: target)

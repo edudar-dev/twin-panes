@@ -19,7 +19,7 @@ extension HexEditorViewController {
     /// Shows the text view in place of the hex view, building it the first time. The
     /// inspector is a hex control, so it hides until Hex returns.
     func showText() {
-        let text = textController ?? makeTextController()
+        let text = prepareText()
         text.view.isHidden = false
         hexView.isHidden = true
         inspectorWasShown = !inspector.isHidden
@@ -35,6 +35,14 @@ extension HexEditorViewController {
         applyVisibility()
         updateInspector()
         finishModeSwitch(focus: hexView)
+    }
+
+    /// The text view, built and hidden, so it can load before it is shown.
+    func prepareText() -> TextModeViewController {
+        if let textController { return textController }
+        let text = makeTextController()
+        text.view.isHidden = true
+        return text
     }
 
     private func makeTextController() -> TextModeViewController {
