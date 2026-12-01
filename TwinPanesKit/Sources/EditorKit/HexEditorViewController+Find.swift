@@ -275,9 +275,15 @@ extension HexEditorViewController {
         onSearchFinished?()
     }
 
+    static let editedDuringSearch =
+        "The file was edited during the search; the results are from before"
+
     /// Runs `work` on the search queue, showing progress in the bar, then calls `done`
-    /// on the main actor unless the search was cancelled or replaced meanwhile.
+    /// on the main actor unless the search was cancelled or replaced meanwhile. When the
+    /// file changed meanwhile, `staleStatus` follows `done` in the status line; nil leaves
+    /// it to `done` to say.
     func run<T: Sendable>(
+        staleStatus: String? = HexEditorViewController.editedDuringSearch,
         _ work: @escaping @Sendable (SearchCancellation, @escaping Searcher.Progress) throws -> T,
         done: @escaping @MainActor (T, Bool) -> Void
     ) {
@@ -312,10 +318,7 @@ extension HexEditorViewController {
             switch result {
             case .success(let value):
                 done(value, stale)
-                if stale {
-                    self.item?.host?.showStatus(
-                        "The file was edited during the search; the results are from before")
-                }
+                if stale, let staleStatus { self.item?.host?.showStatus(staleStatus) }
             case .failure(is CancellationError): self.findBar.show("Cancelled")
             case .failure(let error): self.findBar.show("Search failed: \(error)", isError: true)
             }

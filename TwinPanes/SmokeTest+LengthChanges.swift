@@ -113,6 +113,39 @@ extension SmokeTest {
         check(dispatch(.escape, in: window), "Esc closes the find bar")
     }
 
+    /// M9a D-l: Replace All past `SpanRewrite.matchThreshold` rewrites the span from the
+    /// first match to the last off the main actor, as one undo step, on a real file.
+    func replaceAllPastTheThreshold(_ check: (Bool, String) -> Void, window: NSWindow) async {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent(
+            "smoke-replace-all-\(UUID().uuidString).bin")
+        defer { try? FileManager.default.removeItem(at: url) }
+        let matchCount = SpanRewrite.matchThreshold * 2
+        do { try Data(String(repeating: "ab.", count: matchCount).utf8).write(to: url) } catch {
+            return check(false, "create Replace All sample: \(error)")
+        }
+        guard let item = app.openFile(url), let controller = app.controller(containing: item.id)
+        else { return check(false, "open Replace All sample") }
+        defer { item.willClose(); controller.layout.remove(item.id) }
+        await settle()
+        window.makeFirstResponder(item.hexView)
+        check(dispatch(KeyChord("f", [.command, .option]), in: window), "⌥⌘F is handled")
+        let root = item.viewController.view
+        guard let field = Self.view(in: root, id: "findField") as? NSSearchField,
+            let replacement = Self.view(in: root, id: "replaceField") as? NSTextField,
+            let replaceAll = app.registry.command(.editorReplaceAll)
+        else { return check(false, "the find bar has a replace row") }
+        field.stringValue = "ab"
+        replacement.stringValue = "XYZ"
+        check(app.dispatcher.perform(replaceAll, in: window), "Replace All past the threshold runs")
+        let model = Data(String(repeating: "XYZ.", count: matchCount).utf8)
+        await waitFor { (try? item.read(0..<item.length)) == model }
+        check(
+            (try? item.read(0..<item.length)) == model,
+            "Replace All past the threshold writes every match")
+        check(item.session.undoStack.undoCount == 1, "Replace All past the threshold is one step")
+        check(dispatch(.escape, in: window), "Esc closes the find bar")
+    }
+
     func lengthChangingLargeSave(_ check: (Bool, String) -> Void, item: HexEditorItem) async {
         guard let window = item.hexView.window else {
             return check(false, "large edit has a window")

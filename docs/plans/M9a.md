@@ -427,7 +427,7 @@ editing, so each increment can be exercised in the app.
      button and Find menu item; matches counted off the main actor up to the threshold
      with progress and cancel; one multi-range edit, one undo step; above the threshold
      it refuses for now.
-- [ ] 9b. **Core, EditorKit: hex Replace All above the threshold** (D-l): one-pass scan
+- [x] 9b. **Core, EditorKit: hex Replace All above the threshold** (D-l): one-pass scan
      and write through `SpanWriter`, the span rewrite from the first match to the last,
      progress and cancel, free space, an edit meanwhile refused; tests for Esc and an
      edit during the rewrite, and a smoke check of the large-count path. (Step 9 split

@@ -156,14 +156,66 @@ private final class StatusSpy: WorkspaceHost {
         #expect(item.controller.findBar.statusLabel.stringValue.contains("Replaced 2 matches"))
     }
 
-    @Test func replaceAllAboveTheThresholdReplacesNothingYet() async throws {
+    @Test func replaceAllAboveTheThresholdRewritesTheSpanAsOnePiece() async throws {
         defer { try? FileManager.default.removeItem(at: url) }
-        let text = String(repeating: "ab.", count: SpanRewrite.matchThreshold + 1)
+        let count = SpanRewrite.matchThreshold + 1
+        let text = "." + String(repeating: "ab.", count: count)
         let item = try makeItem(text, replacement: "X")
         item.controller.editorReplaceAll(nil)
         await waitForReplaceAll(item.controller)
+        #expect(try contents(item) == "." + String(repeating: "X.", count: count))
+        // The byte before the first match, the rewritten span, the byte after the last.
+        #expect(item.buffer.tree.pieceCount == 3)
+        #expect(item.session.undoStack.undoCount == 1)
+        let status = item.controller.findBar.statusLabel.stringValue
+        #expect(status.contains("Replaced \(count.formatted()) matches"))
+        item.controller.undo(nil)
         #expect(try contents(item) == text)
-        #expect(item.controller.findBar.statusLabel.stringValue.hasPrefix("More than"))
+    }
+
+    /// Starts Replace All above the threshold and calls `act` once its count is done and
+    /// the rewrite has started, before the rewrite can finish; returns when it has.
+    func duringTheRewrite(
+        of item: HexEditorItem, _ act: @escaping @MainActor () -> Void
+    ) async {
+        let controller = item.controller
+        let finished = AsyncSignal()
+        var stages = 0
+        controller.onSearchFinished = {
+            stages += 1
+            if stages == 1 { act() } else { finished.signal() }
+        }
+        defer { controller.onSearchFinished = nil }
+        controller.editorReplaceAll(nil)
+        await finished.wait()
+    }
+
+    @Test func escapeStopsTheRewrite() async throws {
+        defer { try? FileManager.default.removeItem(at: url) }
+        let text = String(repeating: "ab.", count: SpanRewrite.matchThreshold + 1)
+        let item = try makeItem(text, replacement: "X")
+        await duringTheRewrite(of: item) { item.controller.editorCloseFind(nil) }
+        #expect(try contents(item) == text && item.session.undoStack.undoCount == 0)
+        #expect(!item.controller.isSearching)
+        #expect(item.controller.findBar.statusLabel.stringValue == "Cancelled")
+    }
+
+    @Test func anEditDuringTheRewriteDropsItsResult() async throws {
+        defer { try? FileManager.default.removeItem(at: url) }
+        let text = String(repeating: "ab.", count: SpanRewrite.matchThreshold + 1)
+        let item = try makeItem(text, replacement: "X")
+        let host = StatusSpy()
+        item.host = host
+        await duringTheRewrite(of: item) {
+            item.hexView.go(to: 2)
+            item.hexView.insertText("FF")
+        }
+        #expect(item.length == UInt64(text.utf8.count + 1))
+        #expect(try !contents(item).contains("X"))
+        #expect(item.session.undoStack.undoCount == 1)
+        let stopped = "The file was edited; Replace All stopped"
+        #expect(item.controller.findBar.statusLabel.stringValue == stopped)
+        #expect(host.messages.last == stopped)
     }
 
     @Test func replaceAllStopsWhenTheFileIsEditedWhileItCounts() async throws {

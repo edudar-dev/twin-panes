@@ -586,6 +586,7 @@ struct SmokeTest {
         await saving(check, window: window)
         await saveProgress(check, window: window)
         await lengthChangingEdits(check, window: window)
+        await replaceAllPastTheThreshold(check, window: window)
         await outsideChange(check, window: window)
         await truncation(check)
         check(app.openFile(dir) == nil, "a folder is refused")
