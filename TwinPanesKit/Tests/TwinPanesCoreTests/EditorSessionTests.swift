@@ -92,6 +92,40 @@ import Testing
         #expect(session.length == 66)
     }
 
+    @Test func aMultiRangeReplaceIsOneUndoStep() throws {
+        defer { cleanUp() }
+        let session = try session()
+        let counter = Counter()
+        session.observe(counter) { counter.changes.append($0) }
+        try session.replace(
+            [
+                RangeReplacement(2..<4, with: Data([0xAA])),
+                RangeReplacement(10..<10, with: Data([0xBB])),
+            ],
+            selectionBefore: 2..<4, selectionAfter: 11..<11)
+        #expect(session.length == 64 && session.undoStack.undoCount == 1)
+        #expect(
+            try bytes(session, 1..<4) == [1, 0xAA, 4]
+                && (try bytes(session, 8..<11)) == [9, 0xBB, 10])
+        #expect(counter.changes == [.edited])
+
+        #expect(try #require(session.undo()).selection == 2..<4)
+        #expect(!session.isDirty)
+        #expect(try bytes(session, 0..<12) == Array(0..<12))
+        #expect(try #require(session.redo()).selection == 11..<11)
+        #expect(try bytes(session, 1..<4) == [1, 0xAA, 4])
+    }
+
+    @Test func aMultiRangeReplaceThatChangesNothingRecordsNothing() throws {
+        defer { cleanUp() }
+        let session = try EditorSession(
+            url: url, sessionsRoot: folder.appendingPathComponent("Sessions"))
+        try session.replace(
+            [RangeReplacement(8..<8, with: Data())], selectionBefore: 8..<9, selectionAfter: 8..<9)
+        try session.replace([], selectionBefore: 8..<9, selectionAfter: 8..<9)
+        #expect(!session.isDirty && !session.canUndo && session.folder == nil)
+    }
+
     /// An empty range with no bytes is no edit: no step, no notice, no session folder.
     @Test func anEmptyReplaceChangesNothing() throws {
         defer { cleanUp() }

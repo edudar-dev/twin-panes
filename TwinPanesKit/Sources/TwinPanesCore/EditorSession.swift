@@ -231,6 +231,21 @@ public final class EditorSession {
         }
     }
 
+    /// Applies `edits` (sorted, not overlapping; docs/plans/M9a.md, D-l) as one undo step
+    /// from `selectionBefore` to `selectionAfter`, journaled as one change; with
+    /// `coalescing`, it extends the last step instead. Edits that change nothing record
+    /// nothing. Throws as `replace(_:with:…)` does, or `RangeReplacementError`, without
+    /// changing anything.
+    public func replace(
+        _ edits: [RangeReplacement], selectionBefore: Range<UInt64>,
+        selectionAfter: Range<UInt64>, coalescing: Bool = false
+    ) throws {
+        guard edits.contains(where: { !$0.range.isEmpty || !$0.bytes.isEmpty }) else { return }
+        try edit(from: selectionBefore, to: selectionAfter, coalescing: coalescing) {
+            try buffer.replace(edits)
+        }
+    }
+
     /// Zeroes `range` without storing its bytes, recording the selections for undo.
     /// Refusals and coalescing follow `replace`; an empty range records no edit.
     public func zero(

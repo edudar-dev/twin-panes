@@ -139,6 +139,24 @@ public struct EditSnapshot: ByteReading {
     }
 }
 
+/// One part of a multi-range edit (docs/plans/M9a.md, D-l): `range` in the version
+/// before the edit becomes `bytes`.
+public struct RangeReplacement: Equatable, Sendable {
+    public let range: Range<UInt64>
+    public let bytes: Data
+
+    public init(_ range: Range<UInt64>, with bytes: Data) {
+        self.range = range
+        self.bytes = bytes
+    }
+}
+
+public enum RangeReplacementError: Error, Equatable {
+    /// The replacement at `index` starts before the one before it ends. Ranges may touch,
+    /// and inserts at one offset keep their order.
+    case unsortedOrOverlapping(index: Int)
+}
+
 /// The edit model of one open file: the original, the add buffer and the current tree.
 /// Not thread-safe; it belongs to the editor's actor, and other threads use snapshots.
 public final class EditBuffer {
@@ -227,16 +245,42 @@ public final class EditBuffer {
         guard range.upperBound <= length else {
             throw ByteSourceError.truncated(expected: range.upperBound, available: length)
         }
-        guard !bytes.isEmpty else {
-            if !range.isEmpty { tree = tree.removing(range) }
-            return range.lowerBound..<range.lowerBound
+        tree = try appendingReplacement(of: range, with: bytes, in: tree)
+        return range.lowerBound..<(range.lowerBound + UInt64(bytes.count))
+    }
+
+    /// Applies `edits`, sorted by offset and not overlapping, back to front as one tree
+    /// change (docs/plans/M9a.md, D-l). Throws `RangeReplacementError` for unsorted or
+    /// overlapping edits and `ByteSourceError.truncated` for one past the end, without
+    /// changing anything.
+    public func replace(_ edits: [RangeReplacement]) throws {
+        for index in edits.indices.dropFirst()
+        where edits[index].range.lowerBound < edits[index - 1].range.upperBound {
+            throw RangeReplacementError.unsortedOrOverlapping(index: index)
         }
+        if let end = edits.last?.range.upperBound, end > length {
+            throw ByteSourceError.truncated(expected: end, available: length)
+        }
+        // Back to front, so each range's offsets still hold; the tree changes once at the
+        // end, so a failed append leaves it as it was.
+        var edited = tree
+        for edit in edits.reversed() {
+            edited = try appendingReplacement(of: edit.range, with: edit.bytes, in: edited)
+        }
+        tree = edited
+    }
+
+    /// `base` with `range` replaced by `bytes`, which are appended to the add buffer
+    /// (made here if needed). Bytes appended for an edit that then fails stay unused.
+    private func appendingReplacement(
+        of range: Range<UInt64>, with bytes: Data, in base: PieceTree
+    ) throws -> PieceTree {
+        guard !bytes.isEmpty else { return range.isEmpty ? base : base.removing(range) }
         let add = try self.add ?? AddBuffer()
         self.add = add
         let added = try add.append(bytes)
-        let count = UInt64(bytes.count)
-        tree = tree.replacing(range, with: Piece(.add, offset: added.lowerBound, length: count))
-        return range.lowerBound..<(range.lowerBound + count)
+        return base.replacing(
+            range, with: Piece(.add, offset: added.lowerBound, length: UInt64(bytes.count)))
     }
 
     /// Sets an in-file range to zero without appending bytes. An empty range changes

@@ -66,6 +66,19 @@ import Testing
         #expect(!again.isDirty)
     }
 
+    @Test func aMultiRangeReplaceIsJournaled() throws {
+        defer { cleanUp() }
+        let session = try EditorSession(url: url, sessionsRoot: root)
+        try session.replace(
+            [
+                RangeReplacement(1..<2, with: Data([0xAA, 0xAB])),
+                RangeReplacement(50..<60, with: Data()),
+            ],
+            selectionBefore: 1..<2, selectionAfter: 3..<3)
+        let recovered = try EditorSession(recovering: try crash(session))
+        #expect(try recovered.snapshot.read(0..<91) == session.snapshot.read(0..<91))
+    }
+
     /// A record cut short by the crash is dropped; everything before it comes back.
     @Test func aTornJournalTailIsDropped() throws {
         defer { cleanUp() }

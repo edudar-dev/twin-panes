@@ -396,7 +396,7 @@ editing, so each increment can be exercised in the app.
 - [x] 4b. **Core: line-ending rewrite** (D-j): `LineEndingRewriter` over chunks, leaving
      every other byte as it was. Tests: invalid bytes kept, an odd trailing UTF-16
      byte kept, the fuzz extended to rewrites. (Step 4 split at 325 lines, 2026-11-30.)
-- [ ] 5. **Core: multi-range edits** (D-l): `EditBuffer` and `EditorSession`, one undo step,
+- [x] 5. **Core: multi-range edits** (D-l): `EditBuffer` and `EditorSession`, one undo step,
      journaled. Fuzz against the `[UInt8]` model with undo and redo.
 - [ ] 6. **Core: `SpanRewrite`** (D-l): streamed rewrite into the add buffer, progress,
      cancel, free space, stale refusal; the threshold measured (piece count, tree memory,

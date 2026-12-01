@@ -178,6 +178,55 @@ struct EditBufferTests {
         }
     }
 
+    /// Offsets are in the version before the edit; touching ranges and two inserts at one
+    /// offset are allowed, the inserts landing in the order given.
+    @Test func appliesSortedReplacementsAsOneTreeChange() throws {
+        defer { cleanUp() }
+        let buffer = try EditBuffer(
+            original: ByteSource(url: makeFile(Array(0..<10))), addDirectory: folder)
+        try buffer.replace([
+            RangeReplacement(1..<3, with: Data([0xA0])),
+            RangeReplacement(3..<4, with: Data()),
+            RangeReplacement(6..<6, with: Data([0xB0])),
+            RangeReplacement(6..<6, with: Data([0xB1, 0xB2])),
+            RangeReplacement(9..<10, with: Data([0xC0, 0xC1])),
+        ])
+        #expect(
+            try buffer.snapshot().read(0..<12)
+                == Data([0, 0xA0, 4, 5, 0xB0, 0xB1, 0xB2, 6, 7, 8, 0xC0, 0xC1]))
+    }
+
+    @Test(
+        arguments: [
+            ([3..<5, 4..<6], 1),
+            ([5..<6, 2..<3], 1),
+            ([0..<1, 4..<6, 5..<5], 2),
+        ] as [([Range<UInt64>], Int)])
+    func refusesUnsortedOrOverlappingReplacements(ranges: [Range<UInt64>], index: Int) throws {
+        defer { cleanUp() }
+        let buffer = try EditBuffer(
+            original: ByteSource(url: makeFile(Array(0..<10))), addDirectory: folder)
+        let before = buffer.tree
+        #expect(throws: RangeReplacementError.unsortedOrOverlapping(index: index)) {
+            try buffer.replace(ranges.map { RangeReplacement($0, with: Data([1])) })
+        }
+        #expect(buffer.tree.isSameVersion(as: before))
+    }
+
+    @Test func refusesAReplacementPastTheEndWithoutApplyingTheOthers() throws {
+        defer { cleanUp() }
+        let buffer = try EditBuffer(
+            original: ByteSource(url: makeFile(Array(0..<10))), addDirectory: folder)
+        let before = buffer.tree
+        #expect(throws: ByteSourceError.truncated(expected: 11, available: 10)) {
+            try buffer.replace([
+                RangeReplacement(0..<1, with: Data([1])),
+                RangeReplacement(9..<11, with: Data([2])),
+            ])
+        }
+        #expect(buffer.tree.isSameVersion(as: before))
+    }
+
     @Test func makesItsAddBufferOnTheFirstEdit() throws {
         defer { cleanUp() }
         let url = try makeFile(Array(0..<10))

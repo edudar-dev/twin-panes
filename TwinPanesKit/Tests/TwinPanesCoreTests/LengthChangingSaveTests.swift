@@ -37,10 +37,11 @@ struct LengthChangingSaveTests {
             (0..<count).map { _ in UInt8.random(in: .min ... .max, using: &rng) }
         }
         let operationCount = 96, saveInterval = 8, maximumEditLength = 16
+        let maximumEditCount = 8, gapLength = 32
         // Overwrite and zero mix add and zero pieces with the shifted pieces that replace
         // leaves, so each save copies every piece kind from moved offsets.
         for step in 0..<operationCount {
-            switch Int.random(in: 0..<6, using: &rng) {
+            switch Int.random(in: 0..<7, using: &rng) {
             case 0 where !undo.isEmpty:
                 redo.append(model)
                 model = undo.removeLast()
@@ -70,6 +71,29 @@ struct LengthChangingSaveTests {
                 edited.replaceSubrange(
                     offset..<(offset + count), with: repeatElement(0, count: count))
                 record(edited)
+            case 4:
+                // Sorted replacements that may touch, as Replace All makes them (M9a D-l).
+                var edited = model, edits: [RangeReplacement] = [], offset = 0
+                for _ in 0..<Int.random(in: 1...maximumEditCount, using: &rng) {
+                    let start = Int.random(
+                        in: offset...min(model.count, offset + gapLength), using: &rng)
+                    let removed = Int.random(
+                        in: 0...min(maximumEditLength, model.count - start), using: &rng)
+                    let bytes = randomBytes(Int.random(in: 0...maximumEditLength, using: &rng))
+                    edits.append(
+                        RangeReplacement(UInt64(start)..<UInt64(start + removed), with: Data(bytes))
+                    )
+                    offset = start + removed
+                }
+                for edit in edits.reversed() {
+                    edited.replaceSubrange(
+                        Int(edit.range.lowerBound)..<Int(edit.range.upperBound), with: edit.bytes)
+                }
+                try session.replace(edits, selectionBefore: 0..<0, selectionAfter: 0..<0)
+                // The session records a step when any edit has a range or bytes.
+                if edits.contains(where: { !$0.range.isEmpty || !$0.bytes.isEmpty }) {
+                    record(edited)
+                }
             default:
                 let offset = Int.random(in: 0...model.count, using: &rng)
                 let removed = Int.random(
