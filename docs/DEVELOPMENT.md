@@ -79,7 +79,13 @@ before each check the smoke test times two fixed workloads in main-thread CPU
 time, drawing and sorting names, and building a screenful of table rows. A Mac
 that runs either slower gets a proportionally longer limit, set by the slower of
 the two, up to 4 times (520 ms). It prints the times and the limit for each
-check. The run takes one to two and a half minutes:
+check. The run takes one to two and a half minutes.
+
+Smoke, bench and relaunch-child runs never become the active app and keep their
+windows one level below normal, so you can keep working while they run: their
+windows show only where nothing else covers them (PLAN.md §7). The smoke test fails
+if the app ever became active. Unit tests that show sheets keep their windows at the
+same level. Run the smoke test with:
 
 ```bash
 build/DerivedData/Build/Products/Debug/Twin\ Panes.app/Contents/MacOS/Twin\ Panes --smoke-test

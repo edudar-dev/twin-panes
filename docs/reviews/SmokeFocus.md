@@ -1,6 +1,7 @@
 # Smoke and unit test runs taking focus
 
-_Status: planned 2026-11-30; no fixes started._
+_Status: all four fixes committed 2026-11-30 (95e58cc, d95bea9, 441a90f, 89c98d9);
+the watcher before/after measurements are still to be run and recorded here._
 
 Smoke runs (`--smoke-test`, `--bench`, `--smoke-child`) and SwiftPM unit tests interrupt
 work on the same Mac: windows animate in above the app in use, and the smoke app

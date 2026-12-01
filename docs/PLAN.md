@@ -1309,6 +1309,14 @@ byte histogram.
   the Intel build and the app build run concurrently before entitlements and smoke.
   Each step has a configurable 300-second process-group timeout; smoke runs retain
   the per-user lock across worktrees. See `DEVELOPMENT.md` for invocation.
+- **Isolated runs stay out of the way** (docs/reviews/SmokeFocus.md): `--smoke-test`,
+  `--bench` and `--smoke-child` set the accessory policy in `main.swift` before
+  `run()`, and `TwinPanesApplication` (the principal class) ignores `activate` calls,
+  so alert sheets can't take focus from the terminal that launched the run. Their
+  top-level windows (main windows, the stall gate's reference window) sit one level
+  below `.normal`; sheets, alerts and popovers follow their parent. The smoke test
+  fails if the app ever became active or a visible window is at or above `.normal`.
+  Unit tests that show sheets or popovers put their host window at the same level.
 - **Frameworks (D22):** swift-testing for logic tests; XCTest for `measure`-based
   performance tests and XCUITest UI tests.
 - `TwinPanesCore` unit tests: PieceTable fuzzing (including snapshots and undo across
