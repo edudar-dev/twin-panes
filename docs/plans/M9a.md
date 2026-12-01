@@ -117,6 +117,9 @@ Detection on a snapshot, off the main actor, at most the threshold's bytes:
    holds at least one valid multi-byte sequence and more valid multi-byte sequences
    than invalid bytes. The invalid bytes decode as placeholders (D-c). Text in a
    single-byte encoding rarely forms valid multi-byte sequences, so it falls through.
+   The zero-byte UTF-16 check of rule 4 runs before this rule (step 10b): BOM-less
+   UTF-16 has zero bytes that are valid UTF-8, and some of its characters pair up as
+   valid multi-byte sequences.
 4. Otherwise `NSString.stringEncoding(for:…)` on the first 64 KiB, limited with
    `suggestedEncodingsKey` and `useOnlySuggestedEncodingsKey` (option B, decided
    2026-11-30). When alternate bytes of the sample are mostly zero, the only
@@ -531,7 +534,7 @@ edit path rather than a reason to lower the threshold.
 
 - [x] 10. **EditorKit: `HexEditorItem` becomes `EditorItem`** (D-f): the rename alone
       (about 100 lines across sources, app and tests).
-- [ ] 10b. **Core: mostly-valid UTF-8 is UTF-8** (D-b rule 3, review decision 15): the
+- [x] 10b. **Core: mostly-valid UTF-8 is UTF-8** (D-b rule 3, review decision 15): the
        detector change, with tests for one invalid byte in UTF-8 text, CP1252 and Latin-1
        text still detected as before, and a fuzz over valid UTF-8 with bytes corrupted.
 - [ ] 11. **TextEditKit: read-only text view** (D-g): decoding off the main actor into the

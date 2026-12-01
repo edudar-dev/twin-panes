@@ -88,3 +88,139 @@ import Testing
         #expect(try EncodingDetector.detect(bytes, limit: 3).encoding == .utf8)
     }
 }
+
+/// D-b rule 3: mostly-valid UTF-8 is UTF-8 (review decision 15).
+@Suite struct MostlyValidUTF8Tests {
+    private let accentedText = "caf\u{E9} na\u{EF}ve r\u{E9}sum\u{E9}\n"
+    /// A byte that is never part of valid UTF-8 (Unicode Table 3-7).
+    private static let invalidByte: UInt8 = 0xFF
+
+    private func detect(_ bytes: [UInt8]) throws -> TextEncoding {
+        try EncodingDetector.detect(MemoryBytes(Data(bytes))).encoding
+    }
+
+    @Test func oneInvalidByteInUTF8TextIsUTF8() throws {
+        var bytes = Array(accentedText.utf8)
+        bytes.insert(Self.invalidByte, at: bytes.count / 2)
+        #expect(try detect(bytes) == .utf8)
+    }
+
+    @Test func invalidBytesScatteredThroughUTF8TextIsUTF8() throws {
+        let invalidByteCount = 3
+        var bytes = Array(String(repeating: accentedText, count: invalidByteCount).utf8)
+        let spacing = bytes.count / invalidByteCount
+        for index in (0..<invalidByteCount).reversed() {
+            bytes.insert(Self.invalidByte, at: index * spacing + 1)
+        }
+        #expect(try detect(bytes) == .utf8)
+    }
+
+    /// `«ESPAÑA»` and `«JOSÉ»` pair up into valid two-byte sequences in Latin-1, and the
+    /// other accented letters don't. Foundation answers CP1252 for these bytes (rule 4).
+    @Test func latin1WithAccentedLettersThatPairUpFallsThrough() throws {
+        let text =
+            "\u{AB}ESPA\u{D1}A\u{BB} y \u{AB}JOS\u{C9}\u{BB} en M\u{E1}laga: "
+            + "se\u{F1}ora Pe\u{F1}a, \u{BF}qu\u{E9} tal?\n"
+        let data = try #require(text.data(using: .isoLatin1))
+        #expect(try detect(Array(data)) == .windowsLatin1)
+    }
+
+    @Test func asManyInvalidBytesAsMultiByteSequencesFallsThrough() throws {
+        let bytes =
+            Array("caf\u{E9} ".utf8) + [Self.invalidByte] + Array(" \u{FC}ber".utf8)
+            + [Self.invalidByte]
+        #expect(try detect(bytes) != .utf8)
+    }
+
+    /// The sample is valid ASCII; the invalid byte past it keeps rule 2 from applying.
+    @Test func sampleWithoutMultiByteSequencesFallsThrough() throws {
+        let ascii = [UInt8](repeating: UInt8(ascii: "a"), count: EncodingDetector.sampleByteCount)
+        #expect(try detect(ascii + [Self.invalidByte]) != .utf8)
+    }
+
+    /// Characters whose UTF-16 bytes form valid UTF-8 pairs (`C3 80` little-endian,
+    /// `C3 A9` big-endian), and an `é` whose bytes don't.
+    @Test(arguments: [
+        ("\u{80C3}", TextEncoding.utf16LittleEndian), ("\u{C3A9}", .utf16BigEndian),
+    ])
+    func utf16WithBytesThatPairUpIsUTF16(character: String, encoding: TextEncoding) throws {
+        let text = "a\(character) b\(character) caf\u{E9}\n"
+        let data = try #require(text.data(using: encoding.foundationEncoding))
+        #expect(try detect(Array(data)) == encoding)
+    }
+
+    /// Two valid sequences and one invalid byte, then a `€` the sample's end cuts after
+    /// two bytes: counting those as invalid would make three.
+    @Test func sequenceCutByTheSampleIsNotInvalid() throws {
+        let head = Array("\u{E9}\u{E9}".utf8) + [Self.invalidByte]
+        let cutBytesInSample = 2
+        let padding = [UInt8](
+            repeating: UInt8(ascii: "a"),
+            count: EncodingDetector.sampleByteCount - head.count - cutBytesInSample)
+        #expect(try detect(head + padding + Array("\u{20AC} tail".utf8)) == .utf8)
+    }
+
+    @Test(arguments: 0..<200)
+    func corruptedUTF8IsUTF8AndRoundTrips(seed: Int) throws {
+        var rng = SplitMix64(seed: UInt64(seed))
+        let characters = Self.randomText(using: &rng)
+        let nonASCIICount = characters.count(where: { !$0.isASCII })
+        let corruptionCount = Int.random(in: 1...(nonASCIICount - 1) / 2, using: &rng)
+        let corrupted = Set(characters.indices.shuffled(using: &rng).prefix(corruptionCount))
+        var bytes: [UInt8] = []
+        var invalidBytes: [UInt8] = []
+        for (index, character) in characters.enumerated() {
+            guard corrupted.contains(index) else {
+                bytes += character.utf8
+                continue
+            }
+            let byte = Self.neverValidBytes.randomElement(using: &rng) ?? Self.invalidByte
+            invalidBytes.append(byte)
+            bytes.append(byte)
+        }
+        #expect(try detect(bytes) == .utf8)
+        let decoded = TextDecoder.decode(Data(bytes), as: .utf8)
+        #expect(decoded.placeholders.count == invalidBytes.count)
+        #expect(Self.bytes(of: decoded, placeholderBytes: invalidBytes) == bytes)
+    }
+
+    /// Bytes no valid UTF-8 sequence contains (Unicode Table 3-7).
+    private static let neverValidBytes: [UInt8] = [0xC0, 0xC1] + Array(0xF5...0xFF)
+    private static let asciiPool = Array("abcdefghij XYZ.,\n")
+    /// Two-, three- and four-byte characters.
+    private static let nonASCIIPool: [Character] = [
+        "\u{E9}", "\u{DF}", "\u{20AC}", "\u{4E2D}", "\u{1F600}",
+    ]
+    private static let maximumCharacterCount = 4_000
+    /// Three non-ASCII characters leave room for one corrupted byte with two sequences left.
+    private static let minimumNonASCIICount = 3
+
+    private static func randomText(using rng: inout SplitMix64) -> [Character] {
+        while true {
+            let count = Int.random(in: minimumNonASCIICount...maximumCharacterCount, using: &rng)
+            let nonASCIIShare = Double.random(in: 0...1, using: &rng)
+            let characters = (0..<count).map { _ in
+                let pool =
+                    Double.random(in: 0..<1, using: &rng) < nonASCIIShare
+                    ? nonASCIIPool : asciiPool
+                return pool.randomElement(using: &rng) ?? " "
+            }
+            if characters.count(where: { !$0.isASCII }) >= minimumNonASCIICount {
+                return characters
+            }
+        }
+    }
+
+    /// The decoded text encoded back as UTF-8, each placeholder as its original byte.
+    private static func bytes(of decoded: DecodedText, placeholderBytes: [UInt8]) -> [UInt8] {
+        let units = Array(decoded.text.utf16)
+        var bytes: [UInt8] = []
+        var start = 0
+        for (placeholder, byte) in zip(decoded.placeholders, placeholderBytes) {
+            bytes += String(decoding: units[start..<placeholder.unitOffset], as: UTF16.self).utf8
+            bytes.append(byte)
+            start = placeholder.unitOffset + 1
+        }
+        return bytes + String(decoding: units[start...], as: UTF16.self).utf8
+    }
+}

@@ -8,13 +8,14 @@ public struct EncodingDetection: Equatable, Sendable {
 }
 
 /// Picks a file's encoding by D-b's rules (`docs/plans/M9a.md`): a byte order mark,
-/// then valid UTF-8, then Foundation's guess on a sample, then CP1252.
+/// then valid UTF-8, then mostly-valid UTF-8 or Foundation's guess on a sample, then
+/// CP1252.
 public enum EncodingDetector {
     /// The largest file the text mode opens (D-a; the starting value until the spike
     /// measures it). Detection reads no more than this.
     public static let textModeByteLimit: UInt64 = 16 * 1024 * 1024
 
-    /// How much of the file Foundation's guess looks at.
+    /// How much of the file the mostly-valid UTF-8 check and Foundation's guess look at.
     static let sampleByteCount = 64 * 1024
 
     /// The share of one byte column that must be zero, past which the sample is taken
@@ -43,7 +44,8 @@ public enum EncodingDetector {
         if isValidUTF8(source.length > bytes.count ? droppingSplitUTF8Sequence(bytes) : bytes) {
             return EncodingDetection(encoding: .utf8, byteOrderMarkLength: 0)
         }
-        let guess = foundationGuess(Data(bytes.prefix(sampleByteCount)))
+        let sample = Data(bytes.prefix(sampleByteCount))
+        let guess = sampleGuess(sample, isCutShort: source.length > sample.count)
         return EncodingDetection(encoding: guess ?? .windowsLatin1, byteOrderMarkLength: 0)
     }
 
@@ -53,8 +55,8 @@ public enum EncodingDetector {
         }
     }
 
-    /// Drops a multi-byte sequence the read limit cut short. A sequence is at most four
-    /// bytes long, so only the last three can belong to one.
+    /// Drops a multi-byte sequence the read limit or the sample cut short. A sequence is at
+    /// most four bytes long, so only the last three can belong to one.
     private static func droppingSplitUTF8Sequence(_ bytes: Data) -> Data {
         let tail = bytes.suffix(3)
         guard let lead = tail.lastIndex(where: { $0 & 0xC0 != 0x80 }) else { return bytes }
@@ -69,12 +71,33 @@ public enum EncodingDetector {
     }
 
     /// Foundation answers differently with the order of the suggestions and drops UTF-16
-    /// when single-byte encodings are suggested too (D-b), so UTF-16 is asked alone.
-    private static func foundationGuess(_ sample: Data) -> TextEncoding? {
+    /// when single-byte encodings are suggested too (D-b), so UTF-16 is asked alone. The
+    /// UTF-16 check comes before mostly-valid UTF-8: its zero bytes are valid UTF-8, so
+    /// a few characters whose bytes pair up could pass for it.
+    private static func sampleGuess(_ sample: Data, isCutShort: Bool) -> TextEncoding? {
         if let utf16 = utf16ByteOrder(of: sample) {
             return guess(evenUTF16Units(sample, utf16), among: [utf16])
         }
+        if isMostlyValidUTF8(isCutShort ? droppingSplitUTF8Sequence(sample) : sample) {
+            return .utf8
+        }
         return guess(sample, among: singleByteSuggestions)
+    }
+
+    /// D-b rule 3: more valid multi-byte sequences than invalid bytes, which implies at
+    /// least one. Invalid bytes are counted with the parser `TextDecoder` uses, so each is
+    /// one placeholder there. Text in single-byte encodings rarely forms valid sequences.
+    private static func isMostlyValidUTF8(_ bytes: Data) -> Bool {
+        var parser = Unicode.UTF8.ForwardParser()
+        var iterator = bytes.makeIterator()
+        var (multiByteSequences, invalidBytes) = (0, 0)
+        while true {
+            switch parser.parseScalar(from: &iterator) {
+            case .valid(let encoded): if encoded.count > 1 { multiByteSequences += 1 }
+            case .error(let length): invalidBytes += length
+            case .emptyInput: return multiByteSequences > invalidBytes
+            }
+        }
     }
 
     private static func guess(_ sample: Data, among encodings: [TextEncoding]) -> TextEncoding? {
