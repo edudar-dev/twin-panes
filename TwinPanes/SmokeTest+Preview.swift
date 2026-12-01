@@ -170,6 +170,18 @@ extension SmokeTest {
                 && window.firstResponder === table,
             "F3 opens Quick View in Text mode in opposite panel without stealing focus")
 
+        if let qv, let responder = qv.preferredFirstResponder {
+            let controlCommand: NSEvent.ModifierFlags = [.control, .command]
+            window.makeFirstResponder(responder)
+            check(
+                press("h", modifiers: controlCommand, in: window) && qv.activeMode == .hex,
+                "⌃⌘H switches Quick View to Hex")
+            check(
+                press("t", modifiers: controlCommand, in: window) && qv.activeMode == .text,
+                "⌃⌘T switches Quick View to Text")
+            window.makeFirstResponder(table)
+        }
+
         select(name: "raw.bin", in: browser, table: table)
         await waitFor { qv?.currentURL?.lastPathComponent == "raw.bin" && qv?.activeMode == .hex }
         check(

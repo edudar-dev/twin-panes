@@ -547,7 +547,7 @@ edit path rather than a reason to lower the threshold.
 - [x] 12b. **EditorKit: default mode and restoration** (D-f): Text by default for text
       types under the threshold and the longest-line limit (found while decoding), Hex
       otherwise; `EditorState` version 3 with the mode (version 2 comes back in Hex).
-- [ ] 12c. **EditorKit, App: text status, Text menu and Quick View** (D-f, D-g, D-n): the
+- [x] 12c. **EditorKit, App: text status, Text menu and Quick View** (D-f, D-g, D-n): the
       text status line, the empty Text menu, and ⌃⌘T and ⌃⌘H in Quick View.
 - [ ] 13. **TextEditKit: line numbers, wrapping and Go to Line** (D-f, D-g): `LineStarts`,
       the ruler, Text › Wrap Lines, ⌘L as Go to Line in text mode.

@@ -19,6 +19,13 @@ extension SmokeTest {
                 && shows(#selector(HexEditorActions.showHexMode(_:)), "h"),
             "the View menu shows ⌃⌘T on Text and ⌃⌘H on Hex")
 
+        let menuTitles = NSApp.mainMenu?.items.map(\.title) ?? []
+        let textMenu = NSApp.mainMenu?.items.first { $0.title == "Text" }?.submenu
+        check(
+            menuTitles.firstIndex(of: "Text") == menuTitles.firstIndex(of: "View").map { $0 + 1 }
+                && textMenu?.items.isEmpty == true,
+            "the Text menu follows View and is empty for now")
+
         window.makeFirstResponder(hex.hexView)
         check(press("t", modifiers: controlCommand, in: window), "⌃⌘T is handled in the editor")
         await hex.finishTextLoad()
@@ -94,7 +101,7 @@ extension SmokeTest {
         check(restored.mode == .text, "a restored tab keeps Text")
     }
 
-    private func press(
+    func press(
         _ key: String, modifiers: NSEvent.ModifierFlags, in window: NSWindow
     )
         -> Bool

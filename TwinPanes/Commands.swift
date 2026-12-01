@@ -272,6 +272,8 @@ enum DefaultCommands {
         registry.bind(.function(4), to: .browserEdit, in: browser)
         registry.bind(KeyChord("t", controlCommand), to: .editorModeText, in: editor)
         registry.bind(KeyChord("h", controlCommand), to: .editorModeHex, in: editor)
+        registry.bind(KeyChord("t", controlCommand), to: .editorModeText, in: quickView)
+        registry.bind(KeyChord("h", controlCommand), to: .editorModeHex, in: quickView)
         registry.bind(KeyChord("e", controlCommand), to: .browserEdit, in: quickView)
         registry.bind(.function(4), to: .browserEdit, in: quickView)
         registry.bind(KeyChord("r", controlCommand), to: .browserRename, in: browser)

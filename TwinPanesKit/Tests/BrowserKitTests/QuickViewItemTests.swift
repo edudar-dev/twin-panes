@@ -557,6 +557,49 @@ import WorkspaceKit
         }
     }
 
+    @Test func theModeCommandsSwitchTheTextAndHexSegments() throws {
+        defer { cleanUp() }
+        let (item, _, _) = makeItem()
+        defer { item.willClose() }
+        item.show(try makeFileEntry(name: "a.txt", content: Data("hi".utf8)), scope: nil)
+        let controller = item.controller
+        controller.showHexMode(nil)
+        #expect(item.activeMode == .hex)
+        controller.showTextMode(nil)
+        #expect(item.activeMode == .text)
+    }
+
+    @Test func aModeTheFileLacksIsDisabledAndIgnored() throws {
+        defer { cleanUp() }
+        let (item, _, _) = makeItem()
+        defer { item.willClose() }
+        item.show(try makeFileEntry(name: "a.bin", content: Data([0, 1])), scope: nil)
+        let text = NSMenuItem(
+            title: "Text", action: #selector(QuickViewViewController.showTextMode(_:)),
+            keyEquivalent: "")
+        #expect(!item.controller.validateMenuItem(text))
+        item.controller.showTextMode(nil)
+        #expect(item.activeMode == .hex)
+    }
+
+    @Test func modeItemsCheckTheShownSegment() throws {
+        defer { cleanUp() }
+        let (item, _, _) = makeItem()
+        defer { item.willClose() }
+        item.show(try makeFileEntry(name: "a.txt", content: Data("hi".utf8)), scope: nil)
+        let text = NSMenuItem(
+            title: "Text", action: #selector(QuickViewViewController.showTextMode(_:)),
+            keyEquivalent: "")
+        let hex = NSMenuItem(
+            title: "Hex", action: #selector(QuickViewViewController.showHexMode(_:)),
+            keyEquivalent: "")
+        #expect(item.controller.validateMenuItem(text) && item.controller.validateMenuItem(hex))
+        #expect(text.state == .on && hex.state == .off)
+        item.controller.showHexMode(nil)
+        #expect(item.controller.validateMenuItem(text) && item.controller.validateMenuItem(hex))
+        #expect(text.state == .off && hex.state == .on)
+    }
+
     @Test func prettyShowsIndentedColoredJSONAndTextShowsRawUncolored() async throws {
         defer { cleanUp() }
         let (item, _, _) = makeItem()
