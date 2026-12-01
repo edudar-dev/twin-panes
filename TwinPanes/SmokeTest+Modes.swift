@@ -101,7 +101,38 @@ extension SmokeTest {
                 && !status.contains("Offset"),
             "the Text status line shows the line and column and counts the selection in characters: \(status)"
         )
+        await goToLine(check, hex: hex, window: window, textView: textView)
         check(press("h", modifiers: controlCommand, in: window), "⌃⌘H leaves Text")
+    }
+
+    /// D-f: ⌘L in Text asks for a line and column in the real sheet and puts the caret there.
+    private func goToLine(
+        _ check: (Bool, String) -> Void, hex: EditorItem, window: NSWindow, textView: NSTextView
+    ) async {
+        check(press("l", modifiers: .command, in: window), "⌘L is handled in Text")
+        var sheet: NSWindow?
+        for _ in 0..<50 where sheet == nil {
+            await settle(milliseconds: 20)
+            sheet = window.attachedSheet
+        }
+        let field = sheet?.contentView.flatMap { Self.textField(in: $0) }
+        check(
+            field?.placeholderString == "1"
+                && Self.button("Go", in: sheet?.contentView) != nil,
+            "⌘L in Text opens the Go to Line sheet")
+        field?.stringValue = " 1 : 2 "
+        Self.button("Go", in: sheet?.contentView)?.performClick(nil)
+        for _ in 0..<100 where window.attachedSheet != nil { await settle(milliseconds: 20) }
+        check(
+            textView.selectedRange == NSRange(location: 1, length: 0)
+                && window.firstResponder === textView
+                && hex.statusText.hasPrefix("Line 1, Column 2 · "),
+            "Go to Line puts the caret on the line and column: \(hex.statusText)")
+    }
+
+    private static func textField(in view: NSView) -> NSTextField? {
+        if let field = view as? NSTextField, field.isEditable { return field }
+        return view.subviews.lazy.compactMap { textField(in: $0) }.first
     }
 
     /// D-f: a new tab opens in Text for a text file and Hex for a binary one, and a

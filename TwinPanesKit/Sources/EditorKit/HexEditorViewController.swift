@@ -300,30 +300,52 @@ final class HexEditorViewController: NSViewController, CommandScopeProviding, He
 
     // MARK: Commands
 
+    /// Go to Offset in hex, Go to Line in text: one command, one prompt.
     @objc func goToOffset(_ sender: Any?) {
+        if item?.mode == .text {
+            presentGoToPrompt(
+                title: "Go to Line",
+                help: "A line (42) or a line and column (42:7), counting from 1. "
+                    + "A line past the end goes to the last line.",
+                placeholder: "1"
+            ) { [weak self] typed in self?.item?.goToLine(typing: typed) }
+        } else {
+            presentGoToPrompt(
+                title: "Go to Offset",
+                help:
+                    "Decimal (4096), hex (0x1000, 1000h, $1000), or relative to the cursor (+0x10, -64).",
+                placeholder: "0x0"
+            ) { [weak self] typed in self?.goToOffset(typing: typed) }
+        }
+    }
+
+    private func goToOffset(typing text: String) {
+        guard let item else { return }
+        if let offset = item.offset(for: text, cursor: hexView.selection.cursor) {
+            hexView.go(to: offset)
+        } else {
+            NSSound.beep()
+            item.host?.showStatus("“\(text)” isn't an offset in this file")
+        }
+    }
+
+    /// Asks for one line of text in a sheet and passes it to `go` when the user presses Go.
+    private func presentGoToPrompt(
+        title: String, help: String, placeholder: String,
+        go: @escaping (String) -> Void
+    ) {
         guard let window = view.window else { return }
         let alert = NSAlert()
-        alert.messageText = "Go to Offset"
-        alert.informativeText =
-            "Decimal (4096), hex (0x1000, 1000h, $1000), or relative to the cursor (+0x10, -64)."
+        alert.messageText = title
+        alert.informativeText = help
         let field = NSTextField(frame: NSRect(x: 0, y: 0, width: 260, height: 24))
-        field.placeholderString = "0x0"
+        field.placeholderString = placeholder
         alert.accessoryView = field
         alert.addButton(withTitle: "Go")
         alert.addButton(withTitle: "Cancel")
         alert.window.initialFirstResponder = field
-        alert.beginSheetModal(for: window) { [weak self] response in
-            guard let self, let item = self.item, response == .alertFirstButtonReturn else {
-                return
-            }
-            if let offset = item.offset(
-                for: field.stringValue, cursor: self.hexView.selection.cursor)
-            {
-                self.hexView.go(to: offset)
-            } else {
-                NSSound.beep()
-                item.host?.showStatus("“\(field.stringValue)” isn't an offset in this file")
-            }
+        alert.beginSheetModal(for: window) { response in
+            if response == .alertFirstButtonReturn { go(field.stringValue) }
         }
     }
 

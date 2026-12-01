@@ -558,7 +558,7 @@ edit path rather than a reason to lower the threshold.
 - [x] 13c. **TextEditKit, App: Text › Wrap Lines** (D-g, D-n): `editor.text.wrapLines`,
       per tab, on by default; unwrapped, the view sizes itself to the longest line with a
       container inset (spike findings).
-- [ ] 13d. **EditorKit, App: Go to Line** (D-f, review decision 11): ⌘L asks for `line` or
+- [x] 13d. **EditorKit, App: Go to Line** (D-f, review decision 11): ⌘L asks for `line` or
       `line:column` in text mode; in hex it stays Go to Offset….
 - [ ] 14. **TextEditKit: edits reach the session** (D-e): the delegate path, encoding,
       coalescing, Return's line ending, the final line ending, marked text, undo routed
