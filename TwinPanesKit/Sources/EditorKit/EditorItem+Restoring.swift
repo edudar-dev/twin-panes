@@ -19,11 +19,13 @@ public struct EditorState: Codable, Equatable, Sendable {
     var offsetBase: String
     var textEncoding: String
     var isInsertMode: Bool? = nil
+    /// An `EditorMode` raw value; nil in version 2 states, which were saved in Hex.
+    var mode: String? = nil
 }
 
 extension EditorItem {
     /// The `EditorState` format this build writes and reads.
-    public static let stateVersion = 2
+    public static let stateVersion = 3
 
     /// Nil when no bookmark can be made for the file: the tab is then left out.
     public var restorableState: ItemState? {
@@ -50,7 +52,7 @@ extension EditorItem {
             selectionEnd: selection.upperBound, topRow: hexView.topRow, topOffset: topOffset,
             bytesPerRow: bytesPerRow, grouping: options.grouping,
             offsetBase: options.offsetBase.rawValue, textEncoding: options.textEncoding.rawValue,
-            isInsertMode: isInsertMode)
+            isInsertMode: isInsertMode, mode: mode.rawValue)
         // Encoding numbers, strings and data doesn't fail; if it did, the tab would only
         // be left out of the saved window.
         guard let payload = try? JSONEncoder().encode(state) else { return nil }
@@ -74,6 +76,7 @@ extension EditorItem {
         _ = controller.view
         isInsertMode = state.isInsertMode ?? true
         hexView.options = Self.options(from: state)
+        defer { restoreMode(state) }
         guard length > 0 else {
             controller.pendingScroll = nil
             return
@@ -90,6 +93,15 @@ extension EditorItem {
         hexView.scroll(toTopRow: targetRow)
         controller.pendingScroll = HexEditorViewController.PendingScroll(
             topOffset: state.topOffset, topRow: state.topRow)
+    }
+
+    /// Text comes back only if the file may still be decoded: it can have grown past the
+    /// size limit since it was saved. Version 2 states have no mode and stay in Hex.
+    private func restoreMode(_ state: EditorState) {
+        guard state.mode.flatMap(EditorMode.init(rawValue:)) == .text,
+            EditorMode.mayLoadText(byteCount: length)
+        else { return }
+        setMode(.text)
     }
 
     private static func options(from state: EditorState) -> HexViewOptions {

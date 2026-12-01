@@ -13,7 +13,7 @@ public struct EncodingDetection: Equatable, Sendable {
 public enum EncodingDetector {
     /// The largest file the text mode opens (D-a; the starting value until the spike
     /// measures it). Detection reads no more than this.
-    public static let textModeByteLimit: UInt64 = 16 * 1024 * 1024
+    public static let textModeByteLimit = TextModeLimits.fileByteCount
 
     /// How much of the file the mostly-valid UTF-8 check and Foundation's guess look at.
     static let sampleByteCount = 64 * 1024
