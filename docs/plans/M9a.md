@@ -529,62 +529,62 @@ edit path rather than a reason to lower the threshold.
 
 ### Part D: the text mode
 
-10. **EditorKit: `HexEditorItem` becomes `EditorItem`** (D-f): the rename alone
-    (about 100 lines across sources, app and tests).
-10b. **Core: mostly-valid UTF-8 is UTF-8** (D-b rule 3, review decision 15): the
-     detector change, with tests for one invalid byte in UTF-8 text, CP1252 and Latin-1
-     text still detected as before, and a fuzz over valid UTF-8 with bytes corrupted.
-11. **TextEditKit: read-only text view** (D-g): decoding off the main actor into the
-    storage and map, the view's settings, placeholder tint; adds `TextEditKitTests`
-    (Package.swift).
-12. **EditorKit, App: the mode switcher** (D-f): the header control, View › Text / Hex
-    with ⌃⌘T and ⌃⌘H, selection mapping, default mode by type and limits, hex-only
-    commands disabled in text, `EditorState` version 3, the text status line, the empty
-    Text menu (D-n), and ⌃⌘T and ⌃⌘H in Quick View. Text is viewable from here on.
-13. **TextEditKit: line numbers, wrapping and Go to Line** (D-f, D-g): `LineStarts`,
-    the ruler, Text › Wrap Lines, ⌘L as Go to Line in text mode.
-14. **TextEditKit: edits reach the session** (D-e): the delegate path, encoding,
-    coalescing, Return's line ending, the final line ending, marked text, undo routed
-    to the session. Text is editable from here on.
-14b. **Core, BrowserKit, App: New File** (D-m): the `makeFile` operation and its undo,
-     the menu item and sheet, opening the file in Text. Tests: exclusive creation, a
-     taken name, undo to the Trash.
-15. **TextEditKit: the session reaches the text** (D-e): undo, redo, revert, reload and
-    hex edits applied by tree diff; the invariant fuzz test.
-16. **TextEditKit, App: unencodable input and Convert to UTF-8** (D-h), the encoding
-    following undo.
-17. **TextEditKit, App: Text › Encoding** (D-i), saved with the tab, and the header's
-    encoding pop-up (D-n).
-18. **TextEditKit, App: line endings** (D-j): indicator, header pop-up and conversion.
-19. **EditorKit: find in text mode** (D-k): options, count, highlight all.
-20. **EditorKit: replace in text mode** (D-k, D-l): Replace, Replace & Find, Replace
-    All with regex templates.
+- [ ] 10. **EditorKit: `HexEditorItem` becomes `EditorItem`** (D-f): the rename alone
+      (about 100 lines across sources, app and tests).
+- [ ] 10b. **Core: mostly-valid UTF-8 is UTF-8** (D-b rule 3, review decision 15): the
+       detector change, with tests for one invalid byte in UTF-8 text, CP1252 and Latin-1
+       text still detected as before, and a fuzz over valid UTF-8 with bytes corrupted.
+- [ ] 11. **TextEditKit: read-only text view** (D-g): decoding off the main actor into the
+      storage and map, the view's settings, placeholder tint; adds `TextEditKitTests`
+      (Package.swift).
+- [ ] 12. **EditorKit, App: the mode switcher** (D-f): the header control, View › Text / Hex
+      with ⌃⌘T and ⌃⌘H, selection mapping, default mode by type and limits, hex-only
+      commands disabled in text, `EditorState` version 3, the text status line, the empty
+      Text menu (D-n), and ⌃⌘T and ⌃⌘H in Quick View. Text is viewable from here on.
+- [ ] 13. **TextEditKit: line numbers, wrapping and Go to Line** (D-f, D-g): `LineStarts`,
+      the ruler, Text › Wrap Lines, ⌘L as Go to Line in text mode.
+- [ ] 14. **TextEditKit: edits reach the session** (D-e): the delegate path, encoding,
+      coalescing, Return's line ending, the final line ending, marked text, undo routed
+      to the session. Text is editable from here on.
+- [ ] 14b. **Core, BrowserKit, App: New File** (D-m): the `makeFile` operation and its undo,
+       the menu item and sheet, opening the file in Text. Tests: exclusive creation, a
+       taken name, undo to the Trash.
+- [ ] 15. **TextEditKit: the session reaches the text** (D-e): undo, redo, revert, reload and
+      hex edits applied by tree diff; the invariant fuzz test.
+- [ ] 16. **TextEditKit, App: unencodable input and Convert to UTF-8** (D-h), the encoding
+      following undo.
+- [ ] 17. **TextEditKit, App: Text › Encoding** (D-i), saved with the tab, and the header's
+      encoding pop-up (D-n).
+- [ ] 18. **TextEditKit, App: line endings** (D-j): indicator, header pop-up and conversion.
+- [ ] 19. **EditorKit: find in text mode** (D-k): options, count, highlight all.
+- [ ] 20. **EditorKit: replace in text mode** (D-k, D-l): Replace, Replace & Find, Replace
+      All with regex templates.
 
 ### Part E: proving it
 
-21. **Tests: round trip through modes and saves**: random sequences of text edits (with
-    invalid bytes and every encoding), hex edits, mode switches, undo, redo, conversions
-    and saves on real temp files, comparing the file to the model after each save.
-22. **Smoke: text mode in the running app**: F4 on a text file opens Text; typing, marked
-    text committed and cancelled through the real view, paste, Return in a CRLF file;
-    typing at the end of a file without a final line ending adds one, typing elsewhere
-    doesn't; switch to Hex mid-edit, edit, back, undo both; save and compare bytes,
-    invalid bytes included; an emoji refused in a CP1252 file, then Convert to UTF-8, undo
-    (the text reads as CP1252 again) and redo; line-ending conversion; Encoding
-    reinterpretation; text Replace All on a 15 MB file is one undo step and stays under
-    the stall gate; hex Replace All over a 256 MiB file through the span rewrite;
-    footprint at the threshold within the budget, and opening it in Text stays under the
-    stall gate; ⌃⌘T and ⌃⌘H switch modes in the editor and in Quick View; ⌘L goes to a
-    line in text mode; a file dropped on the text view opens instead of inserting; typed
-    `"` and `--` stay as typed; restoration keeps the mode; File › New File… through the
-    real menu and sheet creates the file, opens it in Text, and typing and saving write
-    it.
-23. **Docs**: PLAN.md decisions (D69 on); D9 and §4.7 (F4 no longer hex only); §4.10
-    and §4.2 As built; §4.11 (the mode keys, New File, the Text menu); §6 row; §9 (the
-    ⌘1–⌘4 conflict settled; legacy multi-byte encodings, converting to other
-    encodings, untitled editor tabs, the shared text storage for M11, Quick View source
-    highlighting still open); README; DEVELOPMENT.md (the new test target); this file's
-    status.
+- [ ] 21. **Tests: round trip through modes and saves**: random sequences of text edits (with
+      invalid bytes and every encoding), hex edits, mode switches, undo, redo, conversions
+      and saves on real temp files, comparing the file to the model after each save.
+- [ ] 22. **Smoke: text mode in the running app**: F4 on a text file opens Text; typing, marked
+      text committed and cancelled through the real view, paste, Return in a CRLF file;
+      typing at the end of a file without a final line ending adds one, typing elsewhere
+      doesn't; switch to Hex mid-edit, edit, back, undo both; save and compare bytes,
+      invalid bytes included; an emoji refused in a CP1252 file, then Convert to UTF-8, undo
+      (the text reads as CP1252 again) and redo; line-ending conversion; Encoding
+      reinterpretation; text Replace All on a 15 MB file is one undo step and stays under
+      the stall gate; hex Replace All over a 256 MiB file through the span rewrite;
+      footprint at the threshold within the budget, and opening it in Text stays under the
+      stall gate; ⌃⌘T and ⌃⌘H switch modes in the editor and in Quick View; ⌘L goes to a
+      line in text mode; a file dropped on the text view opens instead of inserting; typed
+      `"` and `--` stay as typed; restoration keeps the mode; File › New File… through the
+      real menu and sheet creates the file, opens it in Text, and typing and saving write
+      it.
+- [ ] 23. **Docs**: PLAN.md decisions (D69 on); D9 and §4.7 (F4 no longer hex only); §4.10
+      and §4.2 As built; §4.11 (the mode keys, New File, the Text menu); §6 row; §9 (the
+      ⌘1–⌘4 conflict settled; legacy multi-byte encodings, converting to other
+      encodings, untitled editor tabs, the shared text storage for M11, Quick View source
+      highlighting still open); README; DEVELOPMENT.md (the new test target); this file's
+      status.
 
 ## Out of scope
 
