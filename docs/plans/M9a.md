@@ -381,6 +381,27 @@ editing, so each increment can be exercised in the app.
    system and the limits recorded in this file (a `Plans:` commit) and reviewed before
    step 10.
 
+Run 2026-11-30 in a throwaway worktree (`build/spike-m9a`, branch `spike/m9a-textkit`,
+never merged; deleted once the results are recorded). Measured on the dev Mac only; the
+CI runner's numbers come from step 22's smoke test instead (decided 2026-11-30).
+
+- [ ] 0a. **Spike: prototype text view.** A TextKit 2 `NSTextView` in an editor tab of
+     the sandboxed app, opened by a spike-only menu item and a `--spike` launch flag;
+     edits reach the session through `shouldChangeTextInRanges`, with `TextDecoder`,
+     `TextEncoder` and `TextByteMap` (steps 2–3); a hex tab of the same session for
+     undo across modes.
+- [ ] 0b. **Spike: correctness checks.** `--spike` runs D-a's checks on the real view and
+     prints each result: IME through `setMarkedText` / `unmarkText` / `insertText`,
+     byte preservation, undo across modes, no silent TextKit 1, routing.
+- [ ] 0c. **Spike: limits.** Opening time, `phys_footprint` and typing latency at 4, 8, 16
+     and 32 MB; opening and scrolling a 16 KiB, 64 KiB, 256 KiB and 1 MiB line, wrapped
+     and unwrapped.
+- [ ] 0d. **Spike: syntax coloring cost** for M9c (D-a's last bullet).
+- [ ] 0e. **Spike: IME by hand** (maintainer): Japanese and Pinyin, committed and
+     cancelled, in the prototype.
+- [ ] 0f. **Plans: spike results**: the numbers, the chosen text system and the limits
+     recorded here for review before step 10.
+
 ### Part B: the model (`TwinPanesCore`)
 
 - [x] 1. **Core: text encodings and detection** (D-b): `TextEncoding`, single-byte tables,
