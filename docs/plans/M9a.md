@@ -326,8 +326,9 @@ touches other bytes.
 - **Multi-range edit:** `EditBuffer.replace(_ edits: [RangeReplacement])` and the
   matching `EditorSession` call apply sorted, non-overlapping replacements back to front
   as one tree change: one undo step, one journal comparison (M8 D-c records it).
-- **Span rewrite:** above a match count (start: 10,000, measured in step 6) the edits
-  would add too many pieces (§4.2's bound; §9 asks to revisit past ~100k pieces). Then
+- **Span rewrite:** above a match count (5,000, set 2026-11-30 from step 6's
+  measurement: the per-match edit runs on the main actor at about 4.3 µs a match, 43 ms
+  at 10,000) the edits would stall the main actor and add too many pieces (§4.2's bound; §9 asks to revisit past ~100k pieces). Then
   `SpanRewrite` reads the snapshot from the first match to the last on a background
   queue, writes the bytes between matches and the replacements to the add buffer
   (`AddBuffer.append` is thread-safe), and the main actor replaces that span with one
@@ -405,8 +406,13 @@ editing, so each increment can be exercised in the app.
      (read-only refusal, first-edit protection, free space) and `finishSpanRewrite`
      (stale refusal, one piece, one undo step, journaled). (Step 6 split at 402 lines,
      2026-11-30.)
-- [ ] 7. **Core: `TextSearch`** (D-k): literal, ignore case, whole word, regex, limits,
-     cancellation, template replacement.
+- [ ] 6c. **Core: span-rewrite threshold 5,000** (D-l, review decision 6):
+     `SpanRewrite.matchThreshold` lowered from 10,000. Runs after step 7.
+- [x] 7a. **Core: `TextSearch`** (D-k): literal, ignore case, whole word, regex, limits,
+     cancellation; Find Next steps past an empty match, Find All returns each once.
+- [ ] 7b. **Core: text replacement** (D-k): `$1` templates for regex, literal templates
+     as typed, the replacement for the current match, every replacement for Replace All.
+     (Step 7 split, 2026-11-30.)
 
 ### Part C: replace in hex
 
@@ -501,7 +507,8 @@ editing, so each increment can be exercised in the app.
    footprint growth, 16 ms typing latency; over the line limit, Hex by default and a
    warning before Text.
 6. ~~**D-l: the span-rewrite threshold**~~ Approved 2026-11-30: starts at 10,000
-   matches, measured in step 6.
+   matches, measured in step 6. Lowered to 5,000 after the measurement (about 21 ms
+   on the main actor).
 7. ~~**D-f: mode switcher keys**~~ Decided 2026-11-30: ⌃⌘T Text and ⌃⌘H Hex in the
    editor's scope, ⌃⌘M kept for Markdown.
 8. ~~**D-h: Convert to UTF-8**~~ Approved 2026-11-30: invalid bytes kept, BOM dropped.
