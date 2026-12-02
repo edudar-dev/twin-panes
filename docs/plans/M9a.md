@@ -622,7 +622,7 @@ edit path rather than a reason to lower the threshold.
       placeholders (a lone surrogate or an odd trailing byte) is refused with a message,
       because those bytes would read differently in UTF-8 (user decision). Smoke: an emoji
       refused in a CP1252 file, Convert, undo and redo.
-- [ ] 17. **TextEditKit, App: Text › Encoding** (D-i), saved with the tab, and the header's
+- [x] 17. **TextEditKit, App: Text › Encoding** (D-i), saved with the tab, and the header's
       encoding pop-up (D-n).
 - [ ] 18. **TextEditKit, App: line endings** (D-j): indicator, header pop-up and conversion.
 - [ ] 19. **EditorKit: find in text mode** (D-k): options, count, highlight all.

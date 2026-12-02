@@ -23,8 +23,8 @@ extension SmokeTest {
         let textMenu = NSApp.mainMenu?.items.first { $0.title == "Text" }?.submenu
         check(
             menuTitles.firstIndex(of: "Text") == menuTitles.firstIndex(of: "View").map { $0 + 1 }
-                && textMenu?.items.first?.title == "Wrap Lines",
-            "the Text menu follows View and starts with Wrap Lines")
+                && textMenu?.items.first?.title == "Encoding",
+            "the Text menu follows View and starts with Encoding")
 
         window.makeFirstResponder(hex.hexView)
         check(press("t", modifiers: controlCommand, in: window), "⌃⌘T is handled in the editor")

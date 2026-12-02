@@ -30,6 +30,8 @@ import WorkspaceKit
     @objc optional func showHexMode(_ sender: Any?)
     @objc optional func toggleWrapLines(_ sender: Any?)
     @objc optional func convertToUTF8(_ sender: Any?)
+    /// Text › Encoding; the menu item's `representedObject` carries the encoding.
+    @objc optional func readTextAsEncoding(_ sender: Any?)
     @objc optional func toggleInspector(_ sender: Any?)
     /// View options; the menu item's `representedObject` carries the value.
     @objc optional func setBytesPerRow(_ sender: Any?)
@@ -48,6 +50,7 @@ final class HexEditorViewController: NSViewController, CommandScopeProviding, He
     let insertModeControl = NSSegmentedControl()
     let modeControl = NSSegmentedControl(
         labels: ["Text", "Hex"], trackingMode: .selectOne, target: nil, action: nil)
+    let encodingPopUp = NSPopUpButton(frame: .zero, pullsDown: false)
     /// Built when Text is first shown, then kept while the tab lives.
     var textController: TextModeViewController?
     /// Whether the inspector was open when Text hid it.
@@ -144,7 +147,9 @@ final class HexEditorViewController: NSViewController, CommandScopeProviding, He
         modeControl.target = self
         modeControl.action = #selector(selectMode(_:))
         modeControl.setAccessibilityIdentifier("editorMode")
-        let header = NSStackView(views: [modeControl, insertModeControl, NSView()])
+        configureEncodingPopUp()
+        let header = NSStackView(
+            views: [modeControl, encodingPopUp, insertModeControl, NSView()])
         header.orientation = .horizontal
         header.alignment = .centerY
         let controlSpacing: CGFloat = 8

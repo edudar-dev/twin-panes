@@ -1,5 +1,6 @@
 import AppKit
 import EditorKit
+import TwinPanesCore
 import WorkspaceKit
 
 /// Builds the main menu from the command catalog. Catalog items get their key
@@ -111,11 +112,18 @@ enum MainMenu {
                     [("ASCII", "ascii"), ("Latin-1", "latin1")]),
                 .separator(), command(.editorModeText), command(.editorModeHex),
             ])
-        // The encoding and line ending commands arrive later (docs/plans/M9a.md, D-n); the
-        // items are enabled in text mode only.
+        // The line ending commands arrive later (docs/plans/M9a.md, D-n); the items are
+        // enabled in text mode only.
         _ = submenu(
             "Text",
-            [command(.editorTextWrapLines), .separator(), command(.editorTextConvertToUTF8)])
+            [
+                options(
+                    "Encoding", #selector(HexEditorActions.readTextAsEncoding(_:)),
+                    [("Automatic", EditorItem.automaticEncodingChoice)]
+                        + TextEncoding.allCases.map { ($0.menuTitle, $0.rawValue) }),
+                .separator(), command(.editorTextWrapLines), .separator(),
+                command(.editorTextConvertToUTF8),
+            ])
         _ = submenu(
             "Go",
             [

@@ -75,14 +75,14 @@ extension SmokeTest {
     }
 
     /// The item as the menu validates it: by the first responder chain's target.
-    private func isEnabledAsMenuItem(_ menuItem: NSMenuItem, in window: NSWindow) -> Bool {
+    func isEnabledAsMenuItem(_ menuItem: NSMenuItem, in window: NSWindow) -> Bool {
         guard let action = menuItem.action,
             let target = CommandDispatcher.target(for: action, in: window)
         else { return false }
         return (target as? NSMenuItemValidation)?.validateMenuItem(menuItem) ?? true
     }
 
-    private func sendAsMenuItem(_ menuItem: NSMenuItem, in window: NSWindow) {
+    func sendAsMenuItem(_ menuItem: NSMenuItem, in window: NSWindow) {
         guard let action = menuItem.action else { return }
         NSApp.sendAction(
             action, to: CommandDispatcher.target(for: action, in: window), from: menuItem)
