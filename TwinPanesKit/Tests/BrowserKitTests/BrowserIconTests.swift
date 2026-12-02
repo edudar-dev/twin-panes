@@ -75,6 +75,46 @@ import UniformTypeIdentifiers
         }
     }
 
+    func link(_ name: String, _ type: UTType) -> DirectoryEntry {
+        DirectoryEntry(
+            url: URL(fileURLWithPath: "/tmp/\(name)"), name: name, isDirectory: type == .folder,
+            isPackage: false, isSymbolicLink: true, isHidden: false, size: nil, modified: nil,
+            type: type)
+    }
+
+    @Test(arguments: [UTType.folder, .plainText])
+    func aLinksIconIsMarkedInItsLowerLeftCorner(type: UTType) async throws {
+        let cache = IconCache(center: center)
+        let plain = await loaded(cache, entry("plain", type))
+        let linked = await loaded(cache, link("linked", type))
+        let plainRep = try #require(plain.representations.first as? NSBitmapImageRep)
+        let linkedRep = try #require(linked.representations.first as? NSBitmapImageRep)
+        func differs(x: Range<Int>, y: Range<Int>) -> Bool {
+            x.contains { column in
+                y.contains {
+                    plainRep.colorAt(x: column, y: $0) != linkedRep.colorAt(x: column, y: $0)
+                }
+            }
+        }
+        let (middle, side) = (plainRep.pixelsWide / 2, plainRep.pixelsWide)
+        // Bitmap rows count from the top.
+        #expect(differs(x: 0..<middle, y: middle..<side))
+        #expect(!differs(x: middle..<side, y: 0..<middle))
+    }
+
+    /// The system's icon for a linked app has its arrow already.
+    @Test func anIconLookedUpByPathIsNotMarkedAgain() async {
+        final class Asked: Sendable { let keys = Mutex<[IconCache.Key]>([]) }
+        let asked = Asked()
+        let cache = IconCache(center: center) { key in
+            asked.keys.withLock { $0.append(key) }
+            return IconCache.render(key)
+        }
+        _ = await loaded(cache, link("Tool.app", .application))
+        #expect(
+            asked.keys.withLock { $0.map { [$0.isPath, $0.showsLinkBadge] } } == [[true, false]])
+    }
+
     @Test func iconsAreKeptPerTypeScaleAndAppearance() async {
         let cache = IconCache(center: center)
         let text = entry("a.txt", .plainText)

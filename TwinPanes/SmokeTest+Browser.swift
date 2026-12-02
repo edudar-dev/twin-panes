@@ -55,6 +55,12 @@ extension SmokeTest {
         guard let entry = browser.entries.first(where: { $0.name == "link" }) else {
             return check(false, "the link to a folder is listed")
         }
+        await waitFor { browser.shownIconsAreCurrent }
+        let linkIcon = browser.shownIcon(named: "link")?.tiffRepresentation
+        let targetIcon = browser.shownIcon(named: "target")?.tiffRepresentation
+        check(
+            linkIcon != nil && targetIcon != nil && linkIcon != targetIcon,
+            "a link's row marks its icon, apart from its target's")
         browser.open(entry)
         await browser.listed()
         check(

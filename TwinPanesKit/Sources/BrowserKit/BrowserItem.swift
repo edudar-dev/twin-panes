@@ -178,6 +178,8 @@ public final class BrowserItem: WorkspaceItem {
     public var preferredFirstResponder: NSView? { controller.tableView }
     /// Whether the rows on screen show the icons for the tab's scale and appearance.
     public var shownIconsAreCurrent: Bool { controller.shownIconsAreCurrent }
+    /// The icon the row on screen for `name` shows; nil off screen or not yet drawn.
+    public func shownIcon(named name: String) -> NSImage? { controller.shownIcon(named: name) }
 
     /// Lists `url` (default: the current folder again). On success the tab moves
     /// there and the rows arrive in batches; if access is needed the tab moves there and

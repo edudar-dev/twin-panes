@@ -50,8 +50,8 @@ Twin Panes is early and changing quickly. Right now it offers:
   Paste support hex and text selections. Edit › Insert Mode, the Insert key or the
   editor header switcher changes the mode; saves show percentage progress.
 - **Native and sandboxed:** Built in AppKit with light/dark appearance support,
-  custom file icons, and macOS App Sandbox protection with remembered folder
-  grants.
+  custom file icons, arrows marking symbolic links, and macOS App Sandbox protection
+  with remembered folder grants.
 
 ## Where it's going
 

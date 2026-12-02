@@ -179,6 +179,9 @@ final class IconCache {
         let isPath: Bool
         let scale: CGFloat
         let appearance: NSAppearance.Name
+        /// Draws the link arrow over a type's icon. Icons looked up by path already
+        /// carry the system's.
+        var showsLinkBadge = false
     }
 
     typealias Renderer = @Sendable (Key) -> NSImage?
@@ -287,12 +290,18 @@ final class IconCache {
         } else if !usePath {
             probeCustomIcon(atPath: path)
         }
-        let key = Key(
-            id: usePath ? path : entry.type.identifier, isPath: usePath, scale: scale,
-            appearance: appearance)
+        let key = Self.key(for: entry, byPath: usePath, scale: scale, appearance: appearance)
         let cached = icons[key]
         if cached?.generation != generation { load(key) }
         return cached?.image
+    }
+
+    private static func key(
+        for entry: DirectoryEntry, byPath: Bool, scale: CGFloat, appearance: NSAppearance.Name
+    ) -> Key {
+        Key(
+            id: byPath ? entry.url.path : entry.type.identifier, isPath: byPath, scale: scale,
+            appearance: appearance, showsLinkBadge: entry.isSymbolicLink && !byPath)
     }
 
     /// Read-only cache lookup for `entry`; never triggers `load` or custom-icon probing.
@@ -306,9 +315,7 @@ final class IconCache {
         } else {
             let path = entry.url.path
             let usePath = entry.isApplication || customIcons[path] == true
-            key = Key(
-                id: usePath ? path : entry.type.identifier, isPath: usePath, scale: scale,
-                appearance: appearance)
+            key = Self.key(for: entry, byPath: usePath, scale: scale, appearance: appearance)
         }
         guard let cached = icons[key], cached.generation == generation else { return nil }
         return cached.image
@@ -422,6 +429,34 @@ final class IconCache {
         return drawn(canvas, key)
     }
 
+    /// An arrow on a white disc in the lower-left corner of a 16-point icon, like the
+    /// system's own mark on links; black on white in both appearances, as that one is.
+    private nonisolated static func drawLinkBadge() {
+        let discSide: CGFloat = 8
+        let borderWidth: CGFloat = 0.5
+        let disc = NSBezierPath(
+            ovalIn: NSRect(x: 0, y: 0, width: discSide, height: discSide)
+                .insetBy(dx: borderWidth / 2, dy: borderWidth / 2))
+        NSColor.white.setFill()
+        disc.fill()
+        NSColor.gray.setStroke()
+        disc.lineWidth = borderWidth
+        disc.stroke()
+        let arrow = NSBezierPath()
+        let (tail, tip) = (discSide * 0.3, discSide * 0.68)
+        let barb = tip - discSide * 0.32
+        arrow.move(to: NSPoint(x: tail, y: tail))
+        arrow.line(to: NSPoint(x: tip, y: tip))
+        arrow.move(to: NSPoint(x: barb, y: tip))
+        arrow.line(to: NSPoint(x: tip, y: tip))
+        arrow.line(to: NSPoint(x: tip, y: barb))
+        arrow.lineWidth = discSide * 0.14
+        arrow.lineCapStyle = .round
+        arrow.lineJoinStyle = .round
+        NSColor.black.setStroke()
+        arrow.stroke()
+    }
+
     /// `icon` drawn once, at 16 points, for the key's scale and appearance.
     nonisolated static func drawn(_ icon: NSImage, _ key: Key) -> NSImage {
         let pixels = Int((16 * key.scale).rounded())
@@ -442,6 +477,7 @@ final class IconCache {
         let appearance = NSAppearance(named: key.appearance) ?? NSAppearance(named: .aqua)!
         appearance.performAsCurrentDrawingAppearance {
             icon.draw(in: NSRect(origin: .zero, size: size))
+            if key.showsLinkBadge { drawLinkBadge() }
         }
         NSGraphicsContext.restoreGraphicsState()
         let image = NSImage(size: size)
@@ -667,6 +703,14 @@ extension BrowserViewController: NSTableViewDataSource, NSTableViewDelegate {
                 cell.text = text(for: entry, column)
             }
         }
+    }
+
+    /// The icon in the name cell of the row on screen for `name`. For the smoke test.
+    func shownIcon(named name: String) -> NSImage? {
+        guard let row = row(named: name), nameColumn >= 0 else { return nil }
+        return
+            (tableView.view(atColumn: nameColumn, row: row, makeIfNecessary: false) as? FileCell)?
+            .icon
     }
 
     /// True when at least one name cell is on screen and every one shows the cached icon
