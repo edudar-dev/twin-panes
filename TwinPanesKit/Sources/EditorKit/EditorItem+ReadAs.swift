@@ -20,7 +20,7 @@ extension EditorItem {
     /// nothing else is rewriting or reloading it.
     public var canReadTextAsAnotherEncoding: Bool {
         mode == .text && textEncoding != nil && textRevision == contentRevision
-            && textSync == nil && utf8Conversion == nil
+            && textSync == nil && textRewrite == nil
     }
 
     /// Reads the file as `encoding`, or by detection when nil (Automatic), and keeps the

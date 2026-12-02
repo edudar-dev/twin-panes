@@ -61,7 +61,7 @@ extension EditorItem {
     /// Returns once the text view shows the session's current text.
     public func finishTextLoad() async {
         await defaultModeLoad?.value
-        await utf8Conversion?.value
+        await textRewrite?.value
         await textLoad?.value
         await textSync?.value
     }

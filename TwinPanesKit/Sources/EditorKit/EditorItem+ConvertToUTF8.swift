@@ -22,7 +22,7 @@ extension EditorItem {
 
     /// Whether, and how, Convert to UTF-8 applies to the text the view shows now.
     var utf8ConversionOffer: UTF8ConversionOffer {
-        guard mode == .text, canSave, utf8Conversion == nil, textRevision == contentRevision,
+        guard mode == .text, canSave, textRewrite == nil, textRevision == contentRevision,
             case .loaded(let loaded) = controller.textController?.loadState,
             loaded.detection.encoding != .utf8
         else { return .unavailable }
@@ -49,7 +49,7 @@ extension EditorItem {
             selectionBefore: selectedBytesInText() ?? 0..<0)
         text.canEdit = false
         host?.showStatus(Self.convertingStatus(fraction: 0))
-        utf8Conversion = Task { [weak self] in
+        textRewrite = Task { [weak self] in
             let progress: SpanRewrite.Progress = { fraction in
                 DispatchQueue.main.async {
                     MainActor.assumeIsolated {
@@ -85,7 +85,7 @@ extension EditorItem {
     private func finishConversion(
         _ conversion: UTF8Conversion, _ result: Result<SpanRewrite.Written, any Error>
     ) {
-        utf8Conversion = nil
+        textRewrite = nil
         do {
             try session.finishSpanRewrite(
                 try result.get(), selectionBefore: conversion.selectionBefore,
