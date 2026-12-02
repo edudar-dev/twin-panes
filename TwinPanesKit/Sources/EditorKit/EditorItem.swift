@@ -193,6 +193,7 @@ public final class EditorItem: WorkspaceItem {
     func updateStatus() {
         controller.syncInsertMode()
         controller.syncEncodingPopUp()
+        controller.syncLineEndingPopUp()
         host?.showStatus(statusText)
     }
 

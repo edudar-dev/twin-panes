@@ -112,8 +112,6 @@ enum MainMenu {
                     [("ASCII", "ascii"), ("Latin-1", "latin1")]),
                 .separator(), command(.editorModeText), command(.editorModeHex),
             ])
-        // The line ending commands arrive later (docs/plans/M9a.md, D-n); the items are
-        // enabled in text mode only.
         _ = submenu(
             "Text",
             [
@@ -121,6 +119,9 @@ enum MainMenu {
                     "Encoding", #selector(HexEditorActions.readTextAsEncoding(_:)),
                     [("Automatic", EditorItem.automaticEncodingChoice)]
                         + TextEncoding.allCases.map { ($0.menuTitle, $0.rawValue) }),
+                options(
+                    "Line Endings", #selector(HexEditorActions.convertLineEndings(_:)),
+                    LineEnding.allCases.map { ($0.menuTitle, $0.rawValue) }),
                 .separator(), command(.editorTextWrapLines), .separator(),
                 command(.editorTextConvertToUTF8),
             ])

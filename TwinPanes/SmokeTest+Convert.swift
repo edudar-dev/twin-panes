@@ -112,7 +112,7 @@ extension SmokeTest {
     }
 
     /// Sends an Edit menu action as the menu does: validated, then down the responder chain.
-    private func sendEditMenu(_ action: Selector, in window: NSWindow, item: EditorItem) async {
+    func sendEditMenu(_ action: Selector, in window: NSWindow, item: EditorItem) async {
         let menuItem = NSMenuItem(title: "", action: action, keyEquivalent: "")
         let target = CommandDispatcher.target(for: action, in: window)
         if (target as? NSMenuItemValidation)?.validateMenuItem(menuItem) == true {
