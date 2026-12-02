@@ -53,6 +53,8 @@ public final class EditorItem: WorkspaceItem {
     var textRevision: UInt64?
     /// The version the text view shows, which the next session change is compared with.
     var shownText: ShownText?
+    /// How many times another app wrote into the file while the session read it live.
+    var outsideRewrites = 0
     /// The encodings of versions a conversion made or replaced (`noteConversion`).
     var recordedEncodings = RecordedEncodings()
     /// The encoding picked in Text › Encoding for this tab; nil reads by detection.

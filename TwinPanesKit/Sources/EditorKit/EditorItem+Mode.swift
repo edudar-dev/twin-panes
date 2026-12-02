@@ -31,7 +31,7 @@ extension EditorItem {
         let switchesAtStart = modeSwitchCount
         let revisionAtStart = contentRevision
         textRevision = revisionAtStart
-        let opened = ShownText(snapshot: snapshot, buffer: session.buffer)
+        let opened = currentVersion
         let load = Task { [weak self, weak text] in
             guard let self, let text else { return }
             await text.load(opened.snapshot)

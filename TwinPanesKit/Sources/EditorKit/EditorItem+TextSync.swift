@@ -9,6 +9,9 @@ struct ShownText {
     /// source, from edits, undo and redo: a diff by source and offset only holds within
     /// one buffer.
     let buffer: EditBuffer
+    /// `EditorItem.outsideRewrites` when shown: the same tree of a file read live holds
+    /// other bytes after another app wrote into it, which no diff of trees can find.
+    let outsideRewrites: Int
 }
 
 /// Changes of the session reach the text view as a window of the file (docs/plans/M9a.md,
@@ -32,10 +35,15 @@ extension EditorItem {
     }
 
     /// Records that the text view shows the session's current version, after an edit it
-    /// made itself.
+    /// made itself or a change that left the bytes alone.
     func markTextShown() {
         textRevision = contentRevision
-        shownText = ShownText(snapshot: snapshot, buffer: session.buffer)
+        shownText = currentVersion
+    }
+
+    /// The session's version now, as the text view would show it.
+    var currentVersion: ShownText {
+        ShownText(snapshot: snapshot, buffer: session.buffer, outsideRewrites: outsideRewrites)
     }
 
     func runTextSync() async {
@@ -43,7 +51,7 @@ extension EditorItem {
         repeat {
             guard let text = controller.textController else { return }
             let revision = contentRevision
-            let target = ShownText(snapshot: snapshot, buffer: session.buffer)
+            let target = currentVersion
             guard EditorMode.mayLoadText(byteCount: target.snapshot.length) else {
                 showTooLarge()
                 return
@@ -90,8 +98,8 @@ extension EditorItem {
         case decodeAgain
     }
 
-    /// Decodes the whole file again when nothing is loaded, the buffer was replaced, the
-    /// change is too big for a window, or the bytes couldn't be compared (the load then
+    /// Decodes the whole file again when nothing is loaded, the buffer was replaced, another
+    /// app wrote into a file read live, the change is too big for a window, or the bytes couldn't be compared (the load then
     /// reports what went wrong). A version a conversion recorded (`recordedEncodings`) is
     /// shown in its recorded encoding, which decodes again when the view reads another.
     /// Any other version keeps the loaded encoding for a window, so it reads as the nearest
@@ -99,7 +107,7 @@ extension EditorItem {
     /// again (`TextTreeDiff`), and a decode of the whole file detects the encoding afresh.
     private func plan(for text: TextModeViewController, to target: ShownText) async -> TextPlan {
         guard case .loaded(let loaded) = text.loadState, let shown = shownText,
-            shown.buffer === target.buffer
+            shown.buffer === target.buffer, shown.outsideRewrites == target.outsideRewrites
         else { return .decodeAgain }
         let recorded = recordedEncodings.detection(of: target.snapshot.tree, in: target.buffer)
         if let recorded, recorded != loaded.detection { return .decodeAgain }

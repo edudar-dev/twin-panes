@@ -23,6 +23,11 @@ extension EditorSession {
         }
     }
 
+    /// Whether the original pieces read the file itself, there being no clone (before the
+    /// first edit, or narrowed), so another app writing into the file changes the bytes of
+    /// the current version.
+    public var readsLiveFile: Bool { folder == nil || isNarrowed }
+
     /// Before the first edit: if the file changed since it was opened, reload it and throw
     /// `EditorSessionError.reloadedBeforeEdit` so the stale edit is dropped; otherwise make
     /// the folder, clone the file into it and switch the original pieces to the clone, so

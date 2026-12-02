@@ -128,10 +128,17 @@ extension EditorItem {
     /// hex view then moves the cursor, which refreshes the status line and inspector
     /// once. Anything else also ends the typing burst and drops a half-typed byte.
     func sessionChanged(_ change: EditorSession.Change) {
+        let wasTextCurrent = textRevision == contentRevision
         if change != .saving { contentRevision &+= 1 }
         if change == .edited { dropUnreachableEncodings() }
         guard change == .edited else {  // a save, or the file changing on disk
             controller.textController?.canEdit = canSave
+            if change == .fileChanged, session.fileState == .changed, session.readsLiveFile {
+                outsideRewrites &+= 1
+                if mode == .text { syncTextWithSession() }
+            } else if wasTextCurrent {
+                markTextShown()  // the bytes are the same, only the revision moved on
+            }
             updateStatus()
             onChange?()
             if change == .fileChanged { Task { await controller.outsideChange() } }
