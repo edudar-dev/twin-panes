@@ -610,7 +610,7 @@ edit path rather than a reason to lower the threshold.
       conversion's trees before and after with their encodings, so undoing a conversion
       goes back to reading the old encoding and redo returns to UTF-8; the text reload
       path (15c) reads the encoding of the version it shows.
-- [ ] 16b. **Core: convert to UTF-8** (D-h, D-l): re-encode the whole text off the main
+- [x] 16b. **Core: convert to UTF-8** (D-h, D-l): re-encode the whole text off the main
       actor as one undo step through the span rewrite; placeholders keep their original
       bytes (review decision 8); the BOM is dropped. Fuzz-tested against a model.
 - [ ] 16c. **TextEditKit: the unencodable-input message** (D-h): typing or pasting what
