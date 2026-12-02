@@ -6,10 +6,12 @@ import TwinPanesCore
 
 @testable import EditorKit
 
-/// Replace and Replace & Find in the text mode (docs/plans/M9a.md, D-k).
+/// Replace, Replace & Find and Replace All in the text mode (docs/plans/M9a.md, D-k, D-l).
 @MainActor
 @Suite(.serialized) struct EditorTextReplaceTests {
     static let sample = "one fish\ntwo fish\nred fish"
+    /// Past `SpanRewrite.matchThreshold`, so Replace All rewrites a span.
+    static let manyMatches = SpanRewrite.matchThreshold + 1
     static let invalidByte: UInt8 = 0xFF
 
     let url = FileManager.default.temporaryDirectory
@@ -33,7 +35,7 @@ import TwinPanesCore
         item.controller.findBar.textOptions = options
     }
 
-    /// Runs `command` and waits for the searches it starts.
+    /// Runs `command` and waits for the search and any rewrite it starts after it.
     func run(_ item: EditorItem, _ command: (HexEditorViewController) -> Void) async {
         let controller = item.controller
         command(controller)
@@ -102,6 +104,69 @@ import TwinPanesCore
         #expect(try contents(item) == "one fish\ntwo fish\nend")
     }
 
+    @Test func replaceAllChangesEveryMatchInOneUndoStep() async throws {
+        defer { try? FileManager.default.removeItem(at: url) }
+        let item = try await makeItem()
+        fill(item, find: "fish", with: "cat")
+        await run(item) { $0.editorReplaceAll(nil) }
+        #expect(try contents(item) == "one cat\ntwo cat\nred cat")
+        #expect(status(item) == "Replaced 3 matches")
+        item.undoInText()
+        await item.finishTextLoad()
+        #expect(try contents(item) == Self.sample)
+        #expect(!item.canUndo)
+    }
+
+    @Test func replaceAllTakesRegexGroups() async throws {
+        defer { try? FileManager.default.removeItem(at: url) }
+        let item = try await makeItem()
+        fill(item, find: "(\\w+) fish", with: "fish $1", options: .init(isRegularExpression: true))
+        await run(item) { $0.editorReplaceAll(nil) }
+        #expect(try contents(item) == "fish one\nfish two\nfish red")
+    }
+
+    @Test func replaceAllWithARegexThatMatchesEmptyTextReplacesEachPositionOnce() async throws {
+        defer { try? FileManager.default.removeItem(at: url) }
+        let item = try await makeItem()
+        fill(item, find: "^", with: "> ", options: .init(isRegularExpression: true))
+        await run(item) { $0.editorReplaceAll(nil) }
+        #expect(try contents(item) == "> one fish\n> two fish\n> red fish")
+    }
+
+    @Test func replaceAllAboveTheThresholdIsOneUndoStep() async throws {
+        defer { try? FileManager.default.removeItem(at: url) }
+        let original = String(repeating: "ab\n", count: Self.manyMatches)
+        let item = try await makeItem(Data(original.utf8))
+        fill(item, find: "a", with: "xyz")
+        await run(item) { $0.editorReplaceAll(nil) }
+        #expect(try contents(item) == String(repeating: "xyzb\n", count: Self.manyMatches))
+        item.undoInText()
+        await item.finishTextLoad()
+        #expect(try contents(item) == original)
+        #expect(!item.canUndo)
+    }
+
+    @Test func replaceAllDropsFindAllsHighlights() async throws {
+        defer { try? FileManager.default.removeItem(at: url) }
+        let item = try await makeItem()
+        fill(item, find: "fish", with: "cat")
+        await run(item) { $0.findAll() }
+        #expect(item.textHighlightCount == 3)
+        await run(item) { $0.editorReplaceAll(nil) }
+        #expect(item.textHighlightCount == 0)
+    }
+
+    @Test func replaceAllRefusesAReplacementTheEncodingCantHold() async throws {
+        defer { try? FileManager.default.removeItem(at: url) }
+        let original = try #require("caf\u{E9} caf\u{E9}".data(using: .windowsCP1252))
+        let item = try await makeItem(original)
+        fill(item, find: "caf", with: "\u{1F600}")
+        await run(item) { $0.editorReplaceAll(nil) }
+        #expect(try bytes(item) == original)
+        #expect(!item.canUndo)
+        #expect(status(item).contains("Can't type"))
+    }
+
     @Test func replaceRefusesAReplacementTheEncodingCantHold() async throws {
         defer { try? FileManager.default.removeItem(at: url) }
         let original = try #require("caf\u{E9} caf\u{E9}".data(using: .windowsCP1252))
@@ -111,6 +176,18 @@ import TwinPanesCore
         await run(item) { $0.editorReplace(nil) }
         #expect(try bytes(item) == original)
         #expect(!item.canUndo)
+    }
+
+    @Test func aMatchHoldingInvalidBytesIsRefusedByReplaceAll() async throws {
+        defer { try? FileManager.default.removeItem(at: url) }
+        var original = Data("caf\u{E9} ok \u{E9}t\u{E9} ".utf8)
+        original.append(Self.invalidByte)
+        original.append(contentsOf: "x\n".utf8)
+        let item = try await makeItem(original)
+        fill(item, find: "ok.*", with: "-", options: .init(isRegularExpression: true))
+        await run(item) { $0.editorReplaceAll(nil) }
+        #expect(try bytes(item) == original)
+        #expect(status(item) == TextReplaceFailure.invalidBytesMessage)
     }
 
     @Test func aMatchHoldingInvalidBytesIsRefusedByReplace() async throws {
@@ -127,7 +204,7 @@ import TwinPanesCore
         #expect(status(item) == TextReplaceFailure.invalidBytesMessage)
     }
 
-    @Test func replaceIsDisabledInTextWhileReadOnly() async throws {
+    @Test func replaceAndReplaceAllAreDisabledWhileReadOnly() async throws {
         defer {
             try? FileManager.default.setAttributes(
                 [.posixPermissions: 0o644], ofItemAtPath: url.path)
@@ -142,6 +219,7 @@ import TwinPanesCore
         for action in [
             #selector(HexEditorViewController.editorReplace(_:)),
             #selector(HexEditorViewController.editorReplaceAndFind(_:)),
+            #selector(HexEditorViewController.editorReplaceAll(_:)),
         ] {
             let menuItem = NSMenuItem(title: "", action: action, keyEquivalent: "")
             #expect(!item.controller.validateMenuItem(menuItem))
@@ -152,7 +230,7 @@ import TwinPanesCore
         defer { try? FileManager.default.removeItem(at: url) }
         let item = try await makeItem()
         let menuItem = NSMenuItem(
-            title: "", action: #selector(HexEditorViewController.editorReplace(_:)),
+            title: "", action: #selector(HexEditorViewController.editorReplaceAll(_:)),
             keyEquivalent: "")
         #expect(item.controller.validateMenuItem(menuItem))
     }

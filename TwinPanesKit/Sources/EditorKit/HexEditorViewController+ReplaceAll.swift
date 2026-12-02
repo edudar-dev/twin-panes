@@ -15,7 +15,7 @@ extension HexEditorViewController {
 
     /// Replaces every match of the bar's pattern with its replacement.
     @objc func editorReplaceAll(_ sender: Any?) {
-        guard item?.mode != .text else { return NSSound.beep() }
+        guard item?.mode != .text else { return replaceAllInText() }
         guard !findBar.field.stringValue.isEmpty else { return editorShowReplace(nil) }
         guard let pattern = currentPattern(), let source = searchSource else { return }
         let bytes: Data
