@@ -18,6 +18,7 @@ extension EditorItem {
         guard let textController = controller.textController,
             case .loaded(let loaded) = textController.loadState
         else { return }
+        textController.endComposition()
         switch LineColumn.parse(text) {
         case .failure(let error):
             NSSound.beep()

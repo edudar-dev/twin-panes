@@ -577,7 +577,7 @@ edit path rather than a reason to lower the threshold.
 - [x] 14e. **TextEditKit: the final line ending** (D-g): typing, pasting or dropping at the
       end of a file that doesn't end with a line ending adds the file's line ending in the
       same step, cursor before it; Replace, Replace All and conversions never add it.
-- [ ] 14f. **TextEditKit: marked text** (D-e): marked text changes the storage but not
+- [x] 14f. **TextEditKit: marked text** (D-e): marked text changes the storage but not
       the session; a commit reaches the session once as one edit, a cancel never does.
 - [ ] 14g. **EditorKit: undo and redo in text mode** (D-e): Edit › Undo and Redo reach the
       session from the text view; until step 15's tree diff exists the text reloads in

@@ -11,20 +11,26 @@ import TwinPanesCore
 struct TextModeCompositionTests {
     private static let noReplacement = NSRange(location: NSNotFound, length: 0)
     private static let caretInMarkedText = NSRange(location: 1, length: 0)
+    private static let windowsLatin1Bytes = Data("caf\u{E9}\n".data(using: .windowsCP1252)!)
 
     let controller = TextModeViewController()
     let recorder = Recorder()
 
     @MainActor final class Recorder {
         var edits: [TextByteEdit] = []
+        var refused: [UnencodableCharacter] = []
+        var selectionChanges = 0
+        var acceptsEdits = true
     }
 
     init() {
         controller.canEdit = true
         controller.onEdit = { [recorder] edit in
             recorder.edits.append(edit)
-            return true
+            return recorder.acceptsEdits
         }
+        controller.onRefusedInput = { [recorder] in recorder.refused.append($0) }
+        controller.onSelectionChange = { [recorder] in recorder.selectionChanges += 1 }
     }
 
     private var textView: NSTextView { controller.textView }
@@ -139,6 +145,22 @@ struct TextModeCompositionTests {
         #expect(!textView.hasMarkedText())
     }
 
+    @Test func endCompositionWithoutMarkedTextDoesNothing() async {
+        await load("abc\n")
+        controller.endComposition()
+        #expect(recorder.edits.isEmpty)
+        #expect(storageText == "abc\n")
+    }
+
+    @Test func typingAfterACommitIsAnOrdinaryEdit() async {
+        await load("abc\n")
+        select(1)
+        mark("你")
+        textView.unmarkText()
+        textView.insertText("x", replacementRange: Self.noReplacement)
+        #expect(insertedTexts == ["你", "x"])
+    }
+
     // MARK: Cancel
 
     @Test func cancelByClearingTheMarkedTextSendsNothing() async throws {
@@ -175,6 +197,42 @@ struct TextModeCompositionTests {
         #expect(storageText == "abc\n")
     }
 
+    // MARK: Refusals
+
+    @Test func aCommitTheEncodingCannotHoldIsRefusedAndTheStorageGoesBack() async {
+        await controller.load(InMemoryFile(data: Self.windowsLatin1Bytes))
+        let before = storageText
+        select(1)
+        mark("你")
+        textView.unmarkText()
+        #expect(recorder.edits.isEmpty)
+        #expect(recorder.refused.map(\.character) == ["你"])
+        #expect(storageText == before)
+        #expect(!textView.hasMarkedText())
+        #expect(textView.selectedRange() == NSRange(location: 1, length: 0))
+    }
+
+    @Test func aCommitTheOwnerRefusesLeavesTheStorageAsItWas() async throws {
+        await load("abc\n")
+        recorder.acceptsEdits = false
+        select(1, length: 1)
+        mark("你")
+        textView.unmarkText()
+        #expect(storageText == "abc\n")
+        #expect(textView.selectedRange() == NSRange(location: 1, length: 1))
+        try expectIndexesMatchStorage()
+    }
+
+    @Test func aReadOnlyViewNeverStartsComposing() async {
+        await load("abc\n")
+        controller.canEdit = false
+        select(1)
+        mark("k")
+        #expect(!textView.hasMarkedText())
+        #expect(storageText == "abc\n")
+        #expect(recorder.edits.isEmpty)
+    }
+
     // MARK: Changes from outside
 
     @Test func reloadingWhileComposingDropsTheCompositionWithoutSendingIt() async throws {
@@ -189,5 +247,18 @@ struct TextModeCompositionTests {
         textView.insertText("q", replacementRange: Self.noReplacement)
         #expect(insertedTexts == ["q"])
         try expectIndexesMatchStorage()
+    }
+
+    // MARK: Status and ruler
+
+    @Test func theOwnerHearsOfTheSelectionOnlyAfterTheCommit() async {
+        await load("abc\n")
+        select(1)
+        let before = recorder.selectionChanges
+        mark("n")
+        mark("你")
+        #expect(recorder.selectionChanges == before)
+        textView.unmarkText()
+        #expect(recorder.selectionChanges > before)
     }
 }
