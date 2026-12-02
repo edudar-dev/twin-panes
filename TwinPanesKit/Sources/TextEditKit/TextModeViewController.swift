@@ -10,8 +10,9 @@ public struct LoadedText: Sendable {
     public internal(set) var lineStarts: LineStarts
     /// The longest line's bytes as UTF-8 in the decoded text (`TextModeLimits.lineByteCount`).
     public let longestLineByteCount: Int
-    /// The line endings the file has, counted while decoding (D-j).
-    public let lineEndings: LineEndingCounts
+    /// The line endings the file has: counted while decoding, then kept up to date by
+    /// edits (D-j).
+    public internal(set) var lineEndings: LineEndingCounts
 }
 
 /// What typing in the text view does to the file: `range` of the bytes becomes `bytes`,
@@ -332,9 +333,12 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
         let replacement = Self.attributedText(of: decoded)
         let lengthChange = decoded.text.utf16.count - units.count
 
+        let lineEndingChange = TextEdit([TextReplacement(units, with: decoded.text)])
+            .map { LineEndingChange(of: $0, in: storage.mutableString) }
         isReplacingShownText = true
         lineNumberRuler?.releaseLineStarts()
         editLoadedText { loaded in
+            if let lineEndingChange { loaded.lineEndings.apply(lineEndingChange) }
             loaded.lineStarts.replaceRange(
                 units, withText: decoded.text, in: storage.mutableString)
         }
@@ -668,6 +672,11 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
                     selectionAfter: cursorAfter..<cursorAfter)) ?? false
         guard accepted else { return false }
         noteContentChange()
+        var lineEndingChange = LineEndingChange(of: edit, in: textView.string as NSString)
+        if let finalLineEnding {
+            lineEndingChange.include(LineEndingChange(adding: finalLineEnding))
+        }
+        editLoadedText { $0.lineEndings.apply(lineEndingChange) }
         updateLineStarts(replacing: units, with: replacement, translator: translator)
         pendingMapEdit = .single(
             units: units, replacement: replacement, translator: translator,
@@ -678,7 +687,7 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
     }
 
     /// The file's line ending when `replacement` leaves the text without a final one (D-g):
-    /// the dominant ending counted at load, LF in an empty file. The rule for typing,
+    /// the dominant ending, LF in an empty file. The rule for typing,
     /// pasting and dropping; committed marked text calls it too (step 14f).
     func finalLineEnding(appendedBy replacement: TextReplacement, loaded: LoadedText) -> String? {
         let length = (textView.string as NSString).length
@@ -702,8 +711,10 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
         guard accepted else { return false }
         noteContentChange()
         let characters = textView.string as NSString
+        let lineEndingChange = LineEndingChange(of: edit, in: characters)
         lineNumberRuler?.releaseLineStarts()
         editLoadedText { loaded in
+            loaded.lineEndings.apply(lineEndingChange)
             // `newText` is read only for a single replacement.
             translator.apply(
                 edit, to: &loaded.byteMap, lineStarts: &loaded.lineStarts, oldText: characters,
@@ -813,8 +824,8 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
     ]
 
     /// Return inserts the file's line ending, as typed text, instead of AppKit's LF. The
-    /// ending is the dominant one counted when the file loaded (D-j); edits don't update
-    /// the counts, step 18 does.
+    /// ending is the dominant one, counted when the file loaded and kept up to date by edits
+    /// (D-j).
     public func textView(_ textView: NSTextView, doCommandBy commandSelector: Selector) -> Bool {
         guard Self.lineBreakCommands.contains(commandSelector), canEdit,
             case .loaded(let loaded) = loadState
