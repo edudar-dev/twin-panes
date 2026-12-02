@@ -71,6 +71,20 @@ public struct TextEditTranslator: Sendable {
         return .success(byteEdits)
     }
 
+    private static let lineFeed: UInt16 = 0x0A
+    private static let carriageReturn: UInt16 = 0x0D
+
+    /// Whether `replacement`, made in a text of `textLength` UTF-16 units, leaves the file
+    /// needing a final line ending (D-g): it inserts text at the end of the text, and that
+    /// text doesn't end with CR or LF. Deletions and edits elsewhere never do.
+    public static func leavesNoFinalLineEnding(
+        _ replacement: TextReplacement, inTextOfLength textLength: Int
+    ) -> Bool {
+        guard replacement.range.upperBound == textLength, let last = replacement.text.utf16.last
+        else { return false }
+        return last != Self.lineFeed && last != Self.carriageReturn
+    }
+
     /// Updates `map` and `lineStarts` after the storage changed from `oldText` to `newText`
     /// by `edit`. A single replacement reads only near the edit; several make one copy of
     /// `oldText`, because each index reads the text between the parts.

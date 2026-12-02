@@ -93,7 +93,9 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
     /// current.
     private var pendingMapEdit: PendingMapEdit?
     private enum PendingMapEdit {
-        case single(units: Range<Int>, replacement: TextReplacement, translator: TextEditTranslator)
+        case single(
+            units: Range<Int>, replacement: TextReplacement, translator: TextEditTranslator,
+            finalLineEnding: String?)
         case indexesUpdated
     }
     /// Whether lines wrap to the view's width (D-g); unwrapped, the view scrolls
@@ -358,16 +360,41 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
         let replacement = edit.replacements[0]
         let units = translator.characterRange(replacement.range, in: textView.string as NSString)
         let cursorAfter = byteEdit.range.lowerBound + UInt64(byteEdit.bytes.count)
+        let finalLineEnding = finalLineEnding(appendedBy: replacement, loaded: loaded)
+        var bytes = byteEdit.bytes
+        if let finalLineEnding {
+            guard
+                let encodedEnding = try? TextEncoder.encode(
+                    finalLineEnding, as: translator.encoding)
+            else {
+                // A line ending is ASCII, which every supported encoding holds.
+                NSSound.beep()
+                return false
+            }
+            bytes.append(encodedEnding)
+        }
         let accepted =
             onEdit?(
                 TextByteEdit(
-                    range: byteEdit.range, bytes: byteEdit.bytes,
+                    range: byteEdit.range, bytes: bytes,
                     selectionBefore: fileBytes(of: textView.selectedRange(), in: loaded),
                     selectionAfter: cursorAfter..<cursorAfter)) ?? false
         guard accepted else { return false }
         updateLineStarts(replacing: units, with: replacement, translator: translator)
-        pendingMapEdit = .single(units: units, replacement: replacement, translator: translator)
+        pendingMapEdit = .single(
+            units: units, replacement: replacement, translator: translator,
+            finalLineEnding: finalLineEnding)
         return true
+    }
+
+    /// The file's line ending when `replacement` leaves the text without a final one (D-g):
+    /// the dominant ending counted at load, LF in an empty file. The rule for typing,
+    /// pasting and dropping; committed marked text calls it too (step 14f).
+    func finalLineEnding(appendedBy replacement: TextReplacement, loaded: LoadedText) -> String? {
+        let length = (textView.string as NSString).length
+        guard TextEditTranslator.leavesNoFinalLineEnding(replacement, inTextOfLength: length)
+        else { return nil }
+        return Self.characters(of: loaded.lineEndings.dominant)
     }
 
     /// Both indexes update here, from the text before the edit; `textDidChange` only
@@ -398,16 +425,40 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
 
     public func textDidChange(_ notification: Notification) {
         guard let pending = pendingMapEdit else { return }
-        pendingMapEdit = nil
-        if case .single(let units, let replacement, let translator) = pending {
+        if case .single(let units, let replacement, let translator, let finalLineEnding) = pending {
             let characters = textView.string as NSString
             editLoadedText { loaded in
                 translator.updateMap(
                     &loaded.byteMap, replacing: units, with: replacement, in: characters)
             }
+            if let finalLineEnding {
+                appendFinalLineEnding(finalLineEnding, translator: translator)
+            }
         }
+        pendingMapEdit = nil
         fitWidthToLaidOutLines()
         onSelectionChange?()
+    }
+
+    /// Puts the final line ending, already part of the byte edit the owner took, into the
+    /// storage and the indexes, with the cursor where typing left it. A storage edit made
+    /// here isn't offered to the delegate, so the owner doesn't hear of it twice and the
+    /// rule doesn't run on it.
+    private func appendFinalLineEnding(_ ending: String, translator: TextEditTranslator) {
+        guard let storage = textView.textStorage else { return }
+        let cursor = textView.selectedRange()
+        let end = storage.length
+        let replacement = TextReplacement(end..<end, with: ending)
+        updateLineStarts(replacing: end..<end, with: replacement, translator: translator)
+        storage.replaceCharacters(
+            in: NSRange(location: end, length: 0),
+            with: NSAttributedString(string: ending, attributes: Self.textAttributes))
+        let characters = textView.string as NSString
+        editLoadedText { loaded in
+            translator.updateMap(
+                &loaded.byteMap, replacing: end..<end, with: replacement, in: characters)
+        }
+        textView.setSelectedRange(cursor)
     }
 
     // MARK: Return (D-g, D-j)
