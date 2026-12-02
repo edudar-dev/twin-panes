@@ -586,6 +586,7 @@ struct SmokeTest {
         await defaultModes(check)
         await returnAndTabInText(check, window: window)
         await finalLineEndingInText(check, window: window)
+        await convertToUTF8(check, window: window)
         await readOnlyFile(check, window: window)
         await saving(check, window: window)
         await saveProgress(check, window: window)

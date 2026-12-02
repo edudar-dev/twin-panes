@@ -53,7 +53,9 @@ extension HexEditorViewController: NSMenuItemValidation {
     ]
 
     /// Commands on the text view, which the hex view has no use for.
-    private static let textOnlyActions: Set<Selector> = [#selector(toggleWrapLines(_:))]
+    private static let textOnlyActions: Set<Selector> = [
+        #selector(toggleWrapLines(_:)), #selector(convertToUTF8(_:)),
+    ]
 
     func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
         if item?.mode != .text, let action = menuItem.action,
@@ -73,6 +75,8 @@ extension HexEditorViewController: NSMenuItemValidation {
             menuItem.state = item?.mode == .hex ? .on : .off
         case #selector(toggleWrapLines(_:)):
             menuItem.state = item?.wrapsLines == true ? .on : .off
+        case #selector(convertToUTF8(_:)):
+            return item?.utf8ConversionOffer != .unavailable
         case #selector(goToOffset(_:)):
             let isText = item?.mode == .text
             menuItem.title = isText ? "Go to Line…" : "Go to Offset…"

@@ -616,7 +616,7 @@ edit path rather than a reason to lower the threshold.
 - [x] 16c. **TextEditKit: the unencodable-input message** (D-h): typing or pasting what
       the encoding can't hold is refused with a beep, and the status line names the
       character and the encoding and says that Text › Convert to UTF-8… would allow it.
-- [ ] 16d. **EditorKit, App: Text › Convert to UTF-8…** (D-h, D-n): `editor.text.
+- [x] 16d. **EditorKit, App: Text › Convert to UTF-8…** (D-h, D-n): `editor.text.
       convertToUTF8` in the Text menu, enabled when the encoding isn't UTF-8, with a
       sheet naming the encoding and saying undo reverts it. A UTF-16 file that holds
       placeholders (a lone surrogate or an odd trailing byte) is refused with a message,
