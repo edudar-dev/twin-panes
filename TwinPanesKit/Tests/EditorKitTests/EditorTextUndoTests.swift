@@ -128,6 +128,54 @@ import WorkspaceKit
         #expect(try fileText(item) == "héllo\n" && !item.canUndo)
     }
 
+    @Test(arguments: [
+        (#selector(NSResponder.insertNewline(_:)), "hé\nllo\n"),
+        (#selector(NSResponder.insertTab(_:)), "hé\tllo\n"),
+    ])
+    func aReturnOrTabEditUndoes(command: Selector, typed: String) async throws {
+        defer { try? FileManager.default.removeItem(at: url) }
+        let item = try await makeFocusedItem()
+        let textView = try #require(item.textView)
+        textView.setSelectedRange(NSRange(location: 2, length: 0))
+        textView.doCommand(by: command)
+        #expect(try fileText(item) == typed)
+        send(Self.undo)
+        await item.finishTextLoad()
+        #expect(try fileText(item) == "héllo\n" && textView.string == "héllo\n")
+    }
+
+    @Test func aMultiRangeEditUndoesAsOneStep() async throws {
+        defer { try? FileManager.default.removeItem(at: url) }
+        let item = try await makeFocusedItem()
+        let textView = try #require(item.textView)
+        let ranges = [NSRange(location: 2, length: 0), NSRange(location: 4, length: 0)]
+        let values = ranges.map(NSValue.init(range:))
+        #expect(textView.shouldChangeText(inRanges: values, replacementStrings: ["-", "-"]))
+        for range in ranges.reversed() {
+            textView.textStorage?.replaceCharacters(in: range, with: "-")
+        }
+        textView.didChangeText()
+        #expect(try fileText(item) == "hé-ll-o\n")
+        send(Self.undo)
+        await item.finishTextLoad()
+        #expect(try fileText(item) == "héllo\n" && textView.string == "héllo\n")
+    }
+
+    @Test func aHexEditUndoneInTextShowsTheOriginalText() async throws {
+        defer { try? FileManager.default.removeItem(at: url) }
+        let item = try await makeFocusedItem()
+        item.setMode(.hex)
+        item.isInsertMode = false
+        item.hexView.go(to: 0)
+        item.hexView.insertText("41")
+        item.setMode(.text)
+        await item.finishTextLoad()
+        #expect(item.textView?.string == "Aéllo\n")
+        send(Self.undo)
+        await item.finishTextLoad()
+        #expect(item.textView?.string == "héllo\n" && !item.isDirty)
+    }
+
     @Test func undoDuringAnInputMethodCompositionCommitsItThenUndoesIt() async throws {
         defer { try? FileManager.default.removeItem(at: url) }
         let item = try await makeFocusedItem()
@@ -141,5 +189,41 @@ import WorkspaceKit
         #expect(!textView.hasMarkedText())
         #expect(try textView.string == "héllo\n" && fileText(item) == "héllo\n")
         #expect(!item.canUndo && item.canRedo)
+    }
+
+    @Test func revertInTextShowsTheSavedText() async throws {
+        defer { try? FileManager.default.removeItem(at: url) }
+        let item = try await makeFocusedItem()
+        try type("x", at: 2, in: item)
+        item.session.revert()
+        await item.finishTextLoad()
+        #expect(try item.textView?.string == "héllo\n" && fileText(item) == "héllo\n")
+        #expect(!item.isDirty && !item.canUndo)
+    }
+
+    @Test func theIndexesAfterUndoMatchAFreshLoad() async throws {
+        defer { try? FileManager.default.removeItem(at: url) }
+        let item = try await makeFocusedItem(bytes: Data("a\nbé\r\nc".utf8))
+        let textView = try #require(item.textView)
+        textView.setSelectedRange(NSRange(location: 1, length: 0))
+        textView.doCommand(by: #selector(NSResponder.insertNewline(_:)))
+        send(Self.undo)
+        await item.finishTextLoad()
+        let fresh = TextModeViewController()
+        await fresh.load(item.snapshot)
+        guard case .loaded(let undone) = item.controller.textController?.loadState,
+            case .loaded(let reloaded) = fresh.loadState
+        else {
+            Issue.record("both texts load")
+            return
+        }
+        #expect(undone.lineStarts == reloaded.lineStarts)
+        #expect(undone.byteMap.byteCount == reloaded.byteMap.byteCount)
+        let characters = textView.string as NSString
+        for byte in 0...reloaded.byteMap.byteCount {
+            #expect(
+                undone.byteMap.unitOffset(forByte: byte, in: characters)
+                    == reloaded.byteMap.unitOffset(forByte: byte, in: characters))
+        }
     }
 }
