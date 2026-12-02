@@ -1,0 +1,115 @@
+import Foundation
+import TwinPanesCore
+
+/// One part of a text edit: `range`, in UTF-16 units of the text before the edit, becomes
+/// `text`.
+public struct TextReplacement: Equatable, Sendable {
+    public let range: Range<Int>
+    public let text: String
+
+    public init(_ range: Range<Int>, with text: String) {
+        self.range = range
+        self.text = text
+    }
+}
+
+/// An edit of the text view's storage (`docs/plans/M9a.md`, D-e): one replacement, or several
+/// for a multi-selection, all against the text before the edit.
+public struct TextEdit: Equatable, Sendable {
+    public let replacements: [TextReplacement]
+
+    /// Nil when a range is negative, or a replacement starts before the one before it ends.
+    /// Ranges may touch, as `RangeReplacement`'s do, and inserts at one offset keep their
+    /// order.
+    public init?(_ replacements: [TextReplacement]) {
+        var previousEnd = 0
+        for replacement in replacements {
+            guard replacement.range.lowerBound >= previousEnd else { return nil }
+            previousEnd = replacement.range.upperBound
+        }
+        self.replacements = replacements
+    }
+}
+
+/// Turns storage edits into byte edits for the session and keeps the text indexes in step
+/// (D-e). A pure value: `translate` answers, `apply` is the one place that changes the
+/// indexes, once the storage has changed.
+public struct TextEditTranslator: Sendable {
+    public let encoding: TextEncoding
+    /// The bytes of the byte order mark; the map counts from after it, the file from before.
+    public let byteOrderMarkLength: Int
+
+    public init(encoding: TextEncoding, byteOrderMarkLength: Int) {
+        self.encoding = encoding
+        self.byteOrderMarkLength = byteOrderMarkLength
+    }
+
+    /// The file byte ranges `edit` replaces, with the encoded replacements, in order. Never
+    /// touches the byte order mark. Deleting a placeholder deletes exactly its bytes (D-c).
+    /// A range boundary inside a surrogate pair widens to the whole pair, which is the
+    /// character the bytes hold. The failure is the first character, in order, that the
+    /// encoding can't hold: the edit is refused (D-h). `text` and `map` describe the text
+    /// before the edit.
+    public func translate(
+        _ edit: TextEdit, in text: NSString, map: TextByteMap
+    ) -> Result<[RangeReplacement], UnencodableCharacter> {
+        var byteEdits: [RangeReplacement] = []
+        for replacement in edit.replacements {
+            let encoded: Data
+            do {
+                encoded = try TextEncoder.encode(replacement.text, as: encoding)
+            } catch {
+                return .failure(error)
+            }
+            let units = Self.wholeCharacters(replacement.range, in: text)
+            let start = map.byteOffset(forUnit: units.lowerBound, in: text)
+            let end = map.byteOffset(forUnit: units.upperBound, in: text)
+            let shift = UInt64(byteOrderMarkLength)
+            byteEdits.append(
+                RangeReplacement(UInt64(start) + shift..<UInt64(end) + shift, with: encoded))
+        }
+        return .success(byteEdits)
+    }
+
+    /// Updates `map` and `lineStarts` after the storage changed from `oldText` to `newText`
+    /// by `edit`. A single replacement reads only near the edit; several make one copy of
+    /// `oldText`, because each index reads the text between the parts.
+    public func apply(
+        _ edit: TextEdit, to map: inout TextByteMap, lineStarts: inout LineStarts,
+        oldText: NSString, newText: NSString
+    ) {
+        if edit.replacements.count == 1, let replacement = edit.replacements.first {
+            let units = Self.wholeCharacters(replacement.range, in: oldText)
+            lineStarts.replaceRange(units, withText: replacement.text, in: oldText)
+            map.replace(units: units, with: Self.inserted(replacement), in: newText)
+            return
+        }
+        // Last part first, so the earlier parts' offsets stay valid in the shrinking copy.
+        let working = NSMutableString(string: oldText as String)
+        for replacement in edit.replacements.reversed() {
+            let units = Self.wholeCharacters(replacement.range, in: working)
+            lineStarts.replaceRange(units, withText: replacement.text, in: working)
+            working.replaceCharacters(in: NSRange(units), with: replacement.text)
+            map.replace(units: units, with: Self.inserted(replacement), in: working)
+        }
+    }
+
+    private static func inserted(_ replacement: TextReplacement) -> DecodedText {
+        DecodedText(text: replacement.text, placeholders: [])
+    }
+
+    private static func wholeCharacters(_ range: Range<Int>, in text: NSString) -> Range<Int> {
+        let lower =
+            isInsideSurrogatePair(at: range.lowerBound, in: text)
+            ? range.lowerBound - 1 : range.lowerBound
+        let upper =
+            isInsideSurrogatePair(at: range.upperBound, in: text)
+            ? range.upperBound + 1 : range.upperBound
+        return lower..<upper
+    }
+
+    private static func isInsideSurrogatePair(at unit: Int, in text: NSString) -> Bool {
+        unit > 0 && unit < text.length && UTF16.isLeadSurrogate(text.character(at: unit - 1))
+            && UTF16.isTrailSurrogate(text.character(at: unit))
+    }
+}

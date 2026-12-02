@@ -7,12 +7,22 @@ public struct TextPlaceholder: Equatable, Sendable {
     public let unitOffset: Int
     /// The bytes it stands for: 1, or 2 for an unpaired UTF-16 surrogate.
     public let byteCount: Int
+
+    public init(unitOffset: Int, byteCount: Int) {
+        self.unitOffset = unitOffset
+        self.byteCount = byteCount
+    }
 }
 
 /// Bytes decoded as text, with the placeholder map: every placeholder, in text order.
 public struct DecodedText: Equatable, Sendable {
     public let text: String
     public let placeholders: [TextPlaceholder]
+
+    public init(text: String, placeholders: [TextPlaceholder]) {
+        self.text = text
+        self.placeholders = placeholders
+    }
 }
 
 /// Decodes bytes losslessly (D-c): every byte either belongs to a character of the text
