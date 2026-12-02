@@ -84,7 +84,8 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
         let text: DecodedText
     }
 
-    public let textView = NSTextView(usingTextLayoutManager: true)
+    private let composingView = ComposingTextView(usingTextLayoutManager: true)
+    public var textView: NSTextView { composingView }
     public private(set) var loadState = TextLoadState.notLoaded
     /// How many loads have started.
     public private(set) var latestLoad = 0
@@ -98,6 +99,18 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
             finalLineEnding: String?)
         case indexesUpdated
     }
+    /// An input method's composition in progress (D-e): what its marked text replaced.
+    private struct Composition {
+        /// Where the marked text started, in the text before the composition.
+        let units: NSRange
+        let replacedText: NSAttributedString
+        let selection: NSRange
+        let storageLength: Int
+    }
+    /// While set, the storage holds the marked text and the indexes still describe the text
+    /// without it.
+    private var composition: Composition?
+    private var isAbandoningComposition = false
     /// Whether lines wrap to the view's width (D-g); unwrapped, the view scrolls
     /// horizontally.
     public private(set) var wrapsLines = true
@@ -122,6 +135,9 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
         super.init(nibName: nil, bundle: nil)
         configureTextView()
         textView.delegate = self
+        composingView.onCompositionMayHaveEnded = { [weak self] in
+            self?.finishCompositionIfEnded()
+        }
     }
 
     @available(*, unavailable)
@@ -181,6 +197,7 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
     /// (`loadState` says why), or a later call superseded it; a superseded load changes
     /// nothing.
     public func load(_ source: any ByteReading) async {
+        abandonComposition()
         latestLoad += 1
         let thisLoad = latestLoad
         loadState = .loading
@@ -285,8 +302,9 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
     }
 
     public func textViewDidChangeSelection(_ notification: Notification) {
-        // Typing moves the cursor before `textDidChange` brings the indexes up to date.
-        guard pendingMapEdit == nil else { return }
+        // Typing moves the cursor before `textDidChange` brings the indexes up to date, and
+        // composing leaves them describing the text without the marked text.
+        guard pendingMapEdit == nil, composition == nil else { return }
         onSelectionChange?()
     }
 
@@ -316,6 +334,8 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
         }
         // The cursor's neighbours may be placeholders, whose tint typed text mustn't take.
         textView.typingAttributes = Self.textAttributes
+        if composition != nil { return true }
+        if composingView.isSettingMarkedText { return beginComposition(over: affectedRanges) }
         let translator = TextEditTranslator(
             encoding: loaded.detection.encoding,
             byteOrderMarkLength: loaded.detection.byteOrderMarkLength)
@@ -332,6 +352,69 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
             return offerSingle(edit, byteEdit: byteEdits[0], translator: translator, loaded: loaded)
         }
         return offerSeveral(edit, byteEdits: byteEdits, translator: translator)
+    }
+
+    // MARK: Marked text (D-e)
+
+    /// Lets the storage take the marked text without telling the owner: the composition's
+    /// first call replaces the selection, whose text is kept to put back on a cancel and
+    /// whose range is what a commit replaces.
+    private func beginComposition(over affectedRanges: [NSValue]) -> Bool {
+        guard let storage = textView.textStorage, let units = affectedRanges.first?.rangeValue,
+            NSMaxRange(units) <= storage.length
+        else {
+            NSSound.beep()
+            return false
+        }
+        composition = Composition(
+            units: units, replacedText: storage.attributedSubstring(from: units),
+            selection: textView.selectedRange(), storageLength: storage.length)
+        return true
+    }
+
+    /// Commits what an input method has marked, as it stands, so an owner that is about to
+    /// read the text or the selection finds no composition in the way.
+    public func endComposition() {
+        guard composition != nil else { return }
+        composingView.unmarkText()
+    }
+
+    /// Forgets a composition without sending it: the owner is about to replace the whole
+    /// text, so there is nothing to put back.
+    private func abandonComposition() {
+        guard composition != nil else { return }
+        // Still set, so the storage edits AppKit makes to clear the marked text aren't typing.
+        isAbandoningComposition = true
+        textView.inputContext?.discardMarkedText()
+        composingView.unmarkText()
+        isAbandoningComposition = false
+        composition = nil
+    }
+
+    /// Every call that may have ended a composition lands here, as AppKit tells the delegate
+    /// of none. The storage goes back to the text before the composition, and a commit is
+    /// then typed over the range the composition started from: one ordinary edit, so it is
+    /// translated, offered, mapped and given a final line ending as typing is, and a refusal
+    /// leaves the storage as the composition found it. A cancel stops after the restore.
+    private func finishCompositionIfEnded() {
+        guard let started = composition, !isAbandoningComposition, !textView.hasMarkedText(),
+            let storage = textView.textStorage
+        else { return }
+        composition = nil
+        let committedLength = started.units.length + storage.length - started.storageLength
+        let committedRange = NSRange(location: started.units.location, length: committedLength)
+        guard committedLength >= 0, NSMaxRange(committedRange) <= storage.length else {
+            NSSound.beep()
+            return
+        }
+        let committed = (storage.string as NSString).substring(with: committedRange)
+        storage.replaceCharacters(in: committedRange, with: started.replacedText)
+        textView.setSelectedRange(started.selection)
+        let isCommit =
+            committed != started.replacedText.string
+            && (!committed.isEmpty || composingView.isInsertingText)
+        guard isCommit else { return }
+        textView.insertText(committed, replacementRange: started.units)
     }
 
     /// The edit with its parts in text order: AppKit's ranges aren't promised to be sorted.
