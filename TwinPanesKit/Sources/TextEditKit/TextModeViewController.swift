@@ -79,7 +79,8 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
     /// Whether lines wrap to the view's width (D-g); unwrapped, the view scrolls
     /// horizontally.
     public private(set) var wrapsLines = true
-    /// Called on the main actor whenever the selection or the cursor moves.
+    /// Called on the main actor whenever the selection or the cursor moves, or typing
+    /// changes the text.
     public var onSelectionChange: (@MainActor () -> Void)?
     /// Whether the owner lets the text be edited (the session isn't read-only). The view is
     /// editable only while this holds and a load has finished.
@@ -116,7 +117,7 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
             object: scrollView.contentView)
     }
 
-    private var lineNumberRuler: LineNumberRuler? {
+    var lineNumberRuler: LineNumberRuler? {
         (view as? NSScrollView)?.verticalRulerView as? LineNumberRuler
     }
 
@@ -259,6 +260,8 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
     }
 
     public func textViewDidChangeSelection(_ notification: Notification) {
+        // Typing moves the cursor before `textDidChange` brings the indexes up to date.
+        guard pendingMapEdit == nil else { return }
         onSelectionChange?()
     }
 
@@ -286,6 +289,8 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
             NSSound.beep()
             return false
         }
+        // The cursor's neighbours may be placeholders, whose tint typed text mustn't take.
+        textView.typingAttributes = Self.textAttributes
         let translator = TextEditTranslator(
             encoding: loaded.detection.encoding,
             byteOrderMarkLength: loaded.detection.byteOrderMarkLength)
@@ -324,6 +329,8 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
                 &loaded.byteMap, replacing: pending.units, with: pending.replacement, in: characters
             )
         }
+        fitWidthToLaidOutLines()
+        onSelectionChange?()
     }
 
     private func fileBytes(of selection: NSRange, in loaded: LoadedText) -> Range<UInt64> {
@@ -341,10 +348,17 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
         translator: TextEditTranslator
     ) {
         let characters = textView.string as NSString
+        lineNumberRuler?.releaseLineStarts()
         editLoadedText { loaded in
             translator.updateLineStarts(
                 &loaded.lineStarts, replacing: units, with: replacement, in: characters)
         }
+        lineNumberRuler?.lineStarts = loadedText?.lineStarts
+    }
+
+    private var loadedText: LoadedText? {
+        if case .loaded(let loaded) = loadState { return loaded }
+        return nil
     }
 
     /// Changes the loaded text's indexes in place: `loadState` lets go of its copy first, so

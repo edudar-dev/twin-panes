@@ -9,11 +9,19 @@ import AppKit
 final class LineNumberRuler: NSRulerView {
     /// The index the numbers come from; nil while no text is loaded, so nothing is drawn.
     var lineStarts: LineStarts? {
-        didSet {
-            ruleThickness = LineNumbering.thickness(forLineCount: lineStarts?.lineCount ?? 1)
+        get { shownLineStarts }
+        set {
+            shownLineStarts = newValue
+            ruleThickness = LineNumbering.thickness(forLineCount: newValue?.lineCount ?? 1)
             needsDisplay = true
         }
     }
+
+    private var shownLineStarts: LineStarts?
+
+    /// Lets go of the index so its owner can edit its own copy in place; set `lineStarts`
+    /// again right after.
+    func releaseLineStarts() { shownLineStarts = nil }
 
     /// How many layout fragments the last `visibleLabels()` walked, to show that the work
     /// follows the visible lines and not the file.

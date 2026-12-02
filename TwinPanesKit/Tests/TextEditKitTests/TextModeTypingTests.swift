@@ -16,6 +16,8 @@ private struct MemoryBytes: ByteReading {
 /// Typing in the text view reaches the owner as byte edits (`docs/plans/M9a.md`, D-e).
 @MainActor
 struct TextModeTypingTests {
+    private static let windowSize = NSSize(width: 400, height: 300)
+    private static let longLineLength = 5_000
     private static let insertAtSelection = NSRange(location: NSNotFound, length: 0)
     private static let utf16LittleEndianMark = Data([0xFF, 0xFE])
 
@@ -25,7 +27,9 @@ struct TextModeTypingTests {
     @MainActor final class EditRecorder {
         var edits: [TextByteEdit] = []
         var refused: [UnencodableCharacter] = []
+        var selectionChanges = 0
         var acceptsEdits = true
+        var lineCountSeenOnSelectionChange: Int?
     }
 
     init() {
@@ -141,6 +145,18 @@ struct TextModeTypingTests {
         #expect(!textView.isEditable)
     }
 
+    @Test func aFailedLoadLeavesTheViewReadOnly() async {
+        await controller.load(MemoryBytes(data: Data("abc".utf8)))
+        struct Unreadable: ByteReading {
+            let length: UInt64 = 4
+            func read(_ range: Range<UInt64>) throws -> Data {
+                throw ByteSourceError.readFailed(offset: 0, errno: EIO)
+            }
+        }
+        await controller.load(Unreadable())
+        #expect(!textView.isEditable)
+    }
+
     @Test func theIndexesAfterTypingMatchFreshOnes() async throws {
         await load(Data("one\ntwo\r\nthree".utf8))
         type("x\ny\r", at: NSRange(location: 6, length: 3))
@@ -154,6 +170,51 @@ struct TextModeTypingTests {
                 loaded.byteMap.byteOffset(forUnit: unit, in: characters)
                     == fresh.byteOffset(forUnit: unit, in: characters), "unit \(unit)")
         }
+    }
+
+    @Test func theRulerFollowsTheLinesAfterTyping() async {
+        await load(Data("one\ntwo".utf8))
+        type("\n\n", at: NSRange(location: 3, length: 0))
+        #expect(controller.lineNumberRuler?.lineStarts == LineStarts(storageText))
+    }
+
+    @Test func theOwnerHearsOfTheEditOnlyOnceTheIndexesAreCurrent() async {
+        await load(Data("one\ntwo".utf8))
+        controller.onSelectionChange = { [recorder, controller] in
+            if case .loaded(let loaded) = controller.loadState {
+                recorder.lineCountSeenOnSelectionChange = loaded.lineStarts.lineCount
+            }
+        }
+        type("\n", at: NSRange(location: 3, length: 0))
+        #expect(recorder.lineCountSeenOnSelectionChange == 3)
+    }
+
+    @Test func typedTextAfterAPlaceholderHasNoTint() async throws {
+        await load(Data("éé".utf8) + [0xFF] + Data("b".utf8))
+        let afterPlaceholder = 3
+        type("z", at: NSRange(location: afterPlaceholder, length: 0))
+        let storage = try #require(textView.textStorage)
+        let tint = storage.attribute(.backgroundColor, at: afterPlaceholder, effectiveRange: nil)
+        #expect(tint == nil)
+        let placeholderTint = storage.attribute(.backgroundColor, at: 2, effectiveRange: nil)
+        #expect(placeholderTint as? NSColor == TextModeViewController.placeholderBackground)
+    }
+
+    @Test func theUnwrappedViewWidensWhenTypingLengthensTheLongestLine() async {
+        let window = NSWindow(
+            contentRect: NSRect(origin: .zero, size: Self.windowSize), styleMask: [.titled],
+            backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.contentViewController = controller
+        window.setContentSize(Self.windowSize)
+        await load(Data("short\nline\n".utf8))
+        controller.setWrapsLines(false)
+        window.layoutIfNeeded()
+        let widthBefore = textView.frame.width
+        type(
+            String(repeating: "w", count: Self.longLineLength), at: NSRange(location: 5, length: 0))
+        window.layoutIfNeeded()
+        #expect(textView.frame.width > widthBefore)
     }
 
     @Test func typingKeepsTextKit2() async {
