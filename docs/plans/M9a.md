@@ -560,7 +560,7 @@ edit path rather than a reason to lower the threshold.
       container inset (spike findings).
 - [x] 13d. **EditorKit, App: Go to Line** (D-f, review decision 11): ⌘L asks for `line` or
       `line:column` in text mode; in hex it stays Go to Offset….
-- [ ] 14a. **TextEditKit: the edit translator** (D-e): a pure value that turns a storage
+- [x] 14a. **TextEditKit: the edit translator** (D-e): a pure value that turns a storage
       edit (ranges and replacement strings) into byte edits: encodes the replacement,
       maps ranges through `TextByteMap`, refuses what the encoding can't hold (D-h), and
       applies the edit to the map and `LineStarts` (`replaceRange`, 13a). Fuzz-tested
