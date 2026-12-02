@@ -51,7 +51,6 @@ extension EditorItem {
 
     /// The text view refused a character the file's encoding can't hold (D-h).
     func reportUnencodable(_ refused: UnencodableCharacter) {
-        let encoding = TextStatus.name(of: refused.encoding)
-        host?.showStatus("Can't type “\(refused.character)” in \(encoding)")
+        host?.showStatus(TextStatus.refusalMessage(for: refused))
     }
 }

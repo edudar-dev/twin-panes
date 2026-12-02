@@ -160,7 +160,9 @@ import WorkspaceKit
             bytes: String(decoding: latin1, as: UTF8.self).data(using: .windowsCP1252) ?? latin1)
         let text = try await showText(item)
         type("日", at: 0, in: text)
-        #expect(host.messages.last == "Can't type “日” in Windows-1252")
+        #expect(
+            host.messages.last
+                == "Can't type “日” in Windows-1252; Text › Convert to UTF-8… would allow it")
         #expect(!item.isDirty)
         #expect(!text.textView.string.hasPrefix("日"))
     }

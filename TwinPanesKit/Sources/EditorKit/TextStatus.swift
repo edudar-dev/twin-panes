@@ -87,6 +87,25 @@ struct TextStatus: Equatable {
         return parts
     }
 
+    /// The status line's reason for refusing input (D-h): the character, as itself or as its
+    /// code points when it would show as nothing, and the encoding. Where converting to UTF-8
+    /// would help (any encoding but UTF-8), it says so.
+    static func refusalMessage(for refused: UnencodableCharacter) -> String {
+        let encoding = name(of: refused.encoding)
+        let message = "Can't type \(describe(refused.character)) in \(encoding)"
+        guard refused.encoding != .utf8 else { return message }
+        return message + "; Text › Convert to UTF-8… would allow it"
+    }
+
+    private static func describe(_ character: Character) -> String {
+        guard character.unicodeScalars.allSatisfy(\.isShownAsGlyph) else {
+            return character.unicodeScalars
+                .map { "U+" + String($0.value, radix: 16, uppercase: true).leftPadded(to: 4) }
+                .joined(separator: " ")
+        }
+        return "“\(character)”"
+    }
+
     static func name(of encoding: TextEncoding) -> String {
         switch encoding {
         case .utf8: "UTF-8"
@@ -106,5 +125,24 @@ struct TextStatus: Equatable {
         case .crlf: return "CRLF"
         case .cr: return "CR"
         }
+    }
+}
+
+extension Unicode.Scalar {
+    /// False for what draws as nothing a reader could name: controls, format characters,
+    /// separators, unassigned and private-use code points.
+    fileprivate var isShownAsGlyph: Bool {
+        switch properties.generalCategory {
+        case .control, .format, .surrogate, .privateUse, .unassigned, .lineSeparator,
+            .paragraphSeparator, .spaceSeparator:
+            false
+        default: true
+        }
+    }
+}
+
+extension String {
+    fileprivate func leftPadded(to width: Int) -> String {
+        String(repeating: "0", count: max(width - count, 0)) + self
     }
 }

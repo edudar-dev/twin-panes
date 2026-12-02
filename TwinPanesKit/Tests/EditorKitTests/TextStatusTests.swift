@@ -181,3 +181,32 @@ import TextEditKit
         #expect(status.parts == ["Line 1, Column at least 100,001"])
     }
 }
+
+@Suite struct TextStatusRefusalMessageTests {
+    func message(_ character: Character, _ encoding: TextEncoding) -> String {
+        TextStatus.refusalMessage(
+            for: UnencodableCharacter(character: character, encoding: encoding))
+    }
+
+    @Test func theMessageNamesTheCharacterTheEncodingAndConvertToUTF8() {
+        #expect(
+            message("日", .isoLatin1)
+                == "Can't type “日” in ISO-8859-1; Text › Convert to UTF-8… would allow it")
+    }
+
+    @Test func aCharacterOutsideTheBasicPlaneIsShownAsItself() {
+        #expect(message("\u{1F600}", .windowsLatin1).contains("“\u{1F600}”"))
+    }
+
+    @Test func aControlCharacterIsNamedByItsCodePoint() {
+        #expect(message("\u{7}", .macRoman).hasPrefix("Can't type U+0007 in Mac Roman"))
+    }
+
+    @Test func aCharacterOfSeveralScalarsListsEveryCodePointWhenNoneShows() {
+        #expect(message("\r\n", .macRoman).hasPrefix("Can't type U+000D U+000A in Mac Roman"))
+    }
+
+    @Test func aUTF8FileIsNotOfferedTheConversion() {
+        #expect(!message("\u{FFFF}", .utf8).contains("Convert to UTF-8"))
+    }
+}

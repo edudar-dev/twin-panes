@@ -613,7 +613,7 @@ edit path rather than a reason to lower the threshold.
 - [x] 16b. **Core: convert to UTF-8** (D-h, D-l): re-encode the whole text off the main
       actor as one undo step through the span rewrite; placeholders keep their original
       bytes (review decision 8); the BOM is dropped. Fuzz-tested against a model.
-- [ ] 16c. **TextEditKit: the unencodable-input message** (D-h): typing or pasting what
+- [x] 16c. **TextEditKit: the unencodable-input message** (D-h): typing or pasting what
       the encoding can't hold is refused with a beep, and the status line names the
       character and the encoding and says that Text › Convert to UTF-8… would allow it.
 - [ ] 16d. **EditorKit, App: Text › Convert to UTF-8…** (D-h, D-n): `editor.text.
