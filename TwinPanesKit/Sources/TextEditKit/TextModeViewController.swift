@@ -102,7 +102,7 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
     private enum PendingMapEdit {
         case single(
             units: Range<Int>, replacement: TextReplacement, translator: TextEditTranslator,
-            finalLineEnding: String?)
+            finalLineEnding: String?, decodeAgain: NeighbourUnits?)
         case indexesUpdated
     }
     /// An input method's composition in progress (D-e): what its marked text replaced.
@@ -152,6 +152,11 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
         get { composingView.canRedo }
         set { composingView.canRedo = newValue }
     }
+    /// The owner's current version of the file, read when an edit leaves bytes that decode
+    /// differently from the text typed (`decodeNeighbourhoodAgain`).
+    public var currentBytes: (@MainActor () -> (any ByteReading)?)?
+    /// How many times typing needed the neighbouring bytes decoded again.
+    private(set) var neighbourhoodDecodeCount = 0
     /// Called when typing was refused because the file's encoding can't hold a character.
     public var onRefusedInput: (@MainActor (UnencodableCharacter) -> Void)?
 
@@ -264,7 +269,9 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
         let decoded = await Self.decodeWindowOffMain(
             snapshot, window.newBytes, as: encoding)
         guard thisContent == contentGeneration, let decoded else { return false }
-        return replaceShownText(of: window.oldBytes, with: decoded)
+        return replaceShownText(of: window.oldBytes, with: decoded) { selections, units, change in
+            selections.map { Self.selection($0, afterReplacing: units, lengthChange: change) }
+        }
     }
 
     /// Nil when the bytes can't be read, or fewer came than the window holds; the caller
@@ -286,7 +293,12 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
 
     /// Replaces the characters `oldBytes` (file offsets) stand for with `decoded`, and brings
     /// the indexes along. Does nothing when the offsets don't start and end characters.
-    private func replaceShownText(of oldBytes: Range<UInt64>, with decoded: DecodedText) -> Bool {
+    /// `movedSelections` answers where the selections go, given where they were, the units
+    /// replaced and the change in length; the indexes are current when it runs.
+    private func replaceShownText(
+        of oldBytes: Range<UInt64>, with decoded: DecodedText,
+        movedSelections: ([NSRange], Range<Int>, Int) -> [NSRange]
+    ) -> Bool {
         guard case .loaded(let loaded) = loadState, let storage = textView.textStorage,
             let units = shownUnits(of: oldBytes, in: loaded, storage: storage)
         else { return false }
@@ -309,9 +321,9 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
             loaded.byteMap.replace(units: units, with: decoded, in: storage.mutableString)
         }
         lineNumberRuler?.lineStarts = self.loadedText?.lineStarts
-        textView.selectedRanges = selections.map {
-            Self.selection($0, afterReplacing: units, lengthChange: lengthChange)
-        }.map { NSValue(range: $0) }
+        textView.selectedRanges = movedSelections(selections, units, lengthChange).map {
+            NSValue(range: $0)
+        }
         if let scrollView, let clipView, clipView.bounds.origin != scrollOrigin {
             clipView.scroll(to: scrollOrigin ?? .zero)
             scrollView.reflectScrolledClipView(clipView)
@@ -628,7 +640,9 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
         updateLineStarts(replacing: units, with: replacement, translator: translator)
         pendingMapEdit = .single(
             units: units, replacement: replacement, translator: translator,
-            finalLineEnding: finalLineEnding)
+            finalLineEnding: finalLineEnding,
+            decodeAgain: translator.unitsToDecodeAgain(
+                afterReplacing: units, with: replacement, map: loaded.byteMap))
         return true
     }
 
@@ -671,7 +685,10 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
 
     public func textDidChange(_ notification: Notification) {
         guard let pending = pendingMapEdit else { return }
-        if case .single(let units, let replacement, let translator, let finalLineEnding) = pending {
+        if case .single(
+            let units, let replacement, let translator, let finalLineEnding, let decodeAgain) =
+            pending
+        {
             let characters = textView.string as NSString
             editLoadedText { loaded in
                 translator.updateMap(
@@ -680,10 +697,59 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
             if let finalLineEnding {
                 appendFinalLineEnding(finalLineEnding, translator: translator)
             }
+            if let decodeAgain {
+                let typed = units.lowerBound..<(units.lowerBound + replacement.text.utf16.count)
+                decodeNeighbourhoodAgain(decodeAgain, around: typed)
+            }
         }
         pendingMapEdit = nil
         fitWidthToLaidOutLines()
         onSelectionChange?()
+    }
+
+    /// Brings the text next to an edit to what a fresh decode of the file shows: the edit
+    /// joined bytes that were placeholders into characters, or the reverse. `typed` is the
+    /// new text's units and `neighbours` the units to take on each side. Runs once the
+    /// storage and the indexes show the edit, and reads the owner's version of the same
+    /// bytes, at most a few characters (so on the main actor); the owner is not told, as
+    /// the edit it took is one step and this only catches the view up with its bytes. The
+    /// carets keep their byte, which lands at the start of the character holding it.
+    /// Without the bytes (none offered, unreadable, or past `cheapWindowByteCount`) the text
+    /// stays as typed.
+    private func decodeNeighbourhoodAgain(_ neighbours: NeighbourUnits, around typed: Range<Int>) {
+        guard case .loaded(let loaded) = loadState, let storage = textView.textStorage,
+            let source = currentBytes?()
+        else { return }
+        let characters = storage.mutableString
+        let units = (typed.lowerBound - neighbours.before)..<(typed.upperBound + neighbours.after)
+        let skip = UInt64(loaded.detection.byteOrderMarkLength)
+        func fileByte(_ unit: Int) -> UInt64 {
+            skip + UInt64(loaded.byteMap.byteOffset(forUnit: unit, in: characters))
+        }
+        let bytes = fileByte(units.lowerBound)..<fileByte(units.upperBound)
+        // Reading can fail only if the file shrank under the session; the typed text then
+        // stays and the next load shows the bytes.
+        guard bytes.count <= TextTreeDiff.cheapWindowByteCount, bytes.upperBound <= source.length,
+            let data = try? source.read(bytes), UInt64(data.count) == bytes.count
+        else { return }
+        neighbourhoodDecodeCount += 1
+        let carets = textView.selectedRanges.map { fileBytes(of: $0.rangeValue, in: loaded) }
+        _ = replaceShownText(
+            of: bytes, with: TextDecoder.decode(data, as: loaded.detection.encoding)
+        ) { _, _, _ in
+            carets.map { caret in
+                let start = self.unit(ofFileByte: caret.lowerBound)
+                return NSRange(
+                    location: start, length: self.unit(ofFileByte: caret.upperBound) - start)
+            }
+        }
+    }
+
+    private func unit(ofFileByte byte: UInt64) -> Int {
+        guard let loaded = loadedText else { return 0 }
+        return loaded.byteMap.unitOffset(
+            forByte: Int(byte) - loaded.detection.byteOrderMarkLength,
+            in: textView.string as NSString)
     }
 
     /// Puts the final line ending, already part of the byte edit the owner took, into the

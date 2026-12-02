@@ -31,6 +31,17 @@ public struct TextEdit: Equatable, Sendable {
     }
 }
 
+/// The units on each side of an edit's new text to decode again with it.
+public struct NeighbourUnits: Equatable, Sendable {
+    public let before: Int
+    public let after: Int
+
+    public init(before: Int, after: Int) {
+        self.before = before
+        self.after = after
+    }
+}
+
 /// Turns storage edits into byte edits for the session and keeps the text indexes in step
 /// (D-e). A pure value: `translate` answers, `apply` is the one place that changes the
 /// indexes, once the storage has changed.
@@ -129,6 +140,54 @@ public struct TextEditTranslator: Sendable {
         with replacement: TextReplacement, in newText: NSString
     ) {
         map.replace(units: units, with: Self.inserted(replacement), in: newText)
+    }
+
+    /// The most placeholders that can take part in one character: a UTF-8 sequence has at
+    /// most four bytes, each its own placeholder when ill-formed.
+    private static let longestCharacterUnits = 4
+
+    /// The stretch of the text after `replacement` that a fresh decode of the file may read
+    /// differently from the text the edit left (D-c, D-e), as the units it takes on each side
+    /// of the new text; nil for the ordinary edit, which needs no decoding again. `units` is
+    /// `characterRange` of the replacement and `map` describes the text before the edit.
+    ///
+    /// Typed text is whole characters, so it separates what lies on its two sides; only
+    /// deleting text can join the placeholders next to it into a character, in the encodings
+    /// that have multi-unit characters. The window takes the placeholders touching the
+    /// deleted text, up to the longest character on each side.
+    public func unitsToDecodeAgain(
+        afterReplacing units: Range<Int>, with replacement: TextReplacement, map: TextByteMap
+    ) -> NeighbourUnits? {
+        guard replacement.text.isEmpty, !units.isEmpty, hasMultiUnitCharacters,
+            map.placeholderByteCount(atUnit: units.lowerBound - 1) != nil,
+            map.placeholderByteCount(atUnit: units.upperBound) != nil
+        else { return nil }
+        let before = Self.placeholderRunLength(
+            from: units.lowerBound - 1, step: -1, in: map)
+        let after = Self.placeholderRunLength(from: units.upperBound, step: 1, in: map)
+        return NeighbourUnits(before: before, after: after)
+    }
+
+    /// UTF-8 and UTF-16 have characters of several code units, which ill-formed units
+    /// next to each other can complete; the single-byte encodings don't.
+    private var hasMultiUnitCharacters: Bool {
+        switch encoding {
+        case .utf8, .utf16LittleEndian, .utf16BigEndian: true
+        case .windowsLatin1, .isoLatin1, .macRoman: false
+        }
+    }
+
+    /// How many consecutive placeholders start at `unit`, walking by `step`, up to the
+    /// longest character.
+    private static func placeholderRunLength(from unit: Int, step: Int, in map: TextByteMap) -> Int
+    {
+        var length = 0
+        while length < longestCharacterUnits,
+            map.placeholderByteCount(atUnit: unit + step * length) != nil
+        {
+            length += 1
+        }
+        return length
     }
 
     private static func inserted(_ replacement: TextReplacement) -> DecodedText {

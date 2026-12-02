@@ -51,6 +51,7 @@ extension HexEditorViewController {
         text.canEdit = item?.canSave ?? false
         text.onEdit = { [weak self] in self?.item?.applyTextEdit($0) ?? false }
         text.onMultiEdit = { [weak self] in self?.item?.applyTextEdits($0) ?? false }
+        text.currentBytes = { [weak self] in self?.item?.snapshot }
         text.onRefusedInput = { [weak self] in self?.item?.reportUnencodable($0) }
         text.onUndo = { [weak self] in self?.item?.undoInText() }
         text.onRedo = { [weak self] in self?.item?.redoInText() }

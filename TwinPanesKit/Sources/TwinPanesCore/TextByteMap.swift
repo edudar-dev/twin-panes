@@ -71,6 +71,16 @@ public struct TextByteMap: Sendable {
         preconditionFailure("the checkpoints don't match the text")
     }
 
+    /// The bytes the placeholder at `unit` stands for; nil when `unit` isn't a placeholder
+    /// (or is outside the text).
+    public func placeholderByteCount(atUnit unit: Int) -> Int? {
+        let index = placeholderIndex(atOrAfter: unit)
+        guard index < placeholders.count, placeholders[index].unitOffset == unit else {
+            return nil
+        }
+        return placeholders[index].byteCount
+    }
+
     /// Updates the map after `units` of the old text became `replacement`; `text` is the
     /// text after the edit. Shifts what follows and re-measures the edited stretch.
     public mutating func replace(
