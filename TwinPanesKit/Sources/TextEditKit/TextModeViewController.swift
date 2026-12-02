@@ -721,7 +721,8 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
             let source = currentBytes?()
         else { return }
         let characters = storage.mutableString
-        let units = (typed.lowerBound - neighbours.before)..<(typed.upperBound + neighbours.after)
+        let end = neighbours.after.map { typed.upperBound + $0 } ?? storage.length
+        let units = (typed.lowerBound - neighbours.before)..<end
         let skip = UInt64(loaded.detection.byteOrderMarkLength)
         func fileByte(_ unit: Int) -> UInt64 {
             skip + UInt64(loaded.byteMap.byteOffset(forUnit: unit, in: characters))

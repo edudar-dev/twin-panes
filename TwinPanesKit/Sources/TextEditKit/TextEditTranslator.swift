@@ -34,9 +34,10 @@ public struct TextEdit: Equatable, Sendable {
 /// The units on each side of an edit's new text to decode again with it.
 public struct NeighbourUnits: Equatable, Sendable {
     public let before: Int
-    public let after: Int
+    /// Nil for all that follows, to the end of the text.
+    public let after: Int?
 
-    public init(before: Int, after: Int) {
+    public init(before: Int, after: Int?) {
         self.before = before
         self.after = after
     }
@@ -155,9 +156,16 @@ public struct TextEditTranslator: Sendable {
     /// deleting text can join the placeholders next to it into a character, in the encodings
     /// that have multi-unit characters. The window takes the placeholders touching the
     /// deleted text, up to the longest character on each side.
+    ///
+    /// The other case is typing after the odd trailing byte of a UTF-16 file: the byte pairs
+    /// with the first typed byte, so every unit typed, and the final line ending that goes
+    /// with it, is read one byte out of step. The window is the byte and all that follows.
     public func unitsToDecodeAgain(
         afterReplacing units: Range<Int>, with replacement: TextReplacement, map: TextByteMap
     ) -> NeighbourUnits? {
+        if isTypingAfterOddTrailingByte(at: units, in: map) {
+            return NeighbourUnits(before: 1, after: nil)
+        }
         guard replacement.text.isEmpty, !units.isEmpty, hasMultiUnitCharacters,
             map.placeholderByteCount(atUnit: units.lowerBound - 1) != nil,
             map.placeholderByteCount(atUnit: units.upperBound) != nil
@@ -166,6 +174,15 @@ public struct TextEditTranslator: Sendable {
             from: units.lowerBound - 1, step: -1, in: map)
         let after = Self.placeholderRunLength(from: units.upperBound, step: 1, in: map)
         return NeighbourUnits(before: before, after: after)
+    }
+
+    private static let oddTrailingByteCount = 1
+
+    private func isTypingAfterOddTrailingByte(at units: Range<Int>, in map: TextByteMap) -> Bool {
+        guard encoding == .utf16LittleEndian || encoding == .utf16BigEndian,
+            units.lowerBound == map.unitCount
+        else { return false }
+        return map.placeholderByteCount(atUnit: units.lowerBound - 1) == Self.oddTrailingByteCount
     }
 
     /// UTF-8 and UTF-16 have characters of several code units, which ill-formed units

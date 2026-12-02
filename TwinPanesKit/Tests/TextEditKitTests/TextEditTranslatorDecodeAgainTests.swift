@@ -58,4 +58,18 @@ struct TextEditTranslatorDecodeAgainTests {
             units(1..<2, replacedWith: "", in: Data(loneHighThenLowAroundA), as: .utf16LittleEndian)
                 == NeighbourUnits(before: 1, after: 1))
     }
+
+    @Test func typingAfterAnOddTrailingByteInUTF16TakesTheByteAndAllThatFollows() {
+        let oddByteAfterA: [UInt8] = [0x61, 0x00, 0x62]
+        #expect(
+            units(2..<2, replacedWith: "\u{E9}", in: Data(oddByteAfterA), as: .utf16LittleEndian)
+                == NeighbourUnits(before: 1, after: nil))
+    }
+
+    @Test func typingBeforeAnOddTrailingByteNeedsNoDecodingAgain() {
+        let oddByteAfterA: [UInt8] = [0x61, 0x00, 0x62]
+        #expect(
+            units(1..<1, replacedWith: "\u{E9}", in: Data(oddByteAfterA), as: .utf16LittleEndian)
+                == nil)
+    }
 }
