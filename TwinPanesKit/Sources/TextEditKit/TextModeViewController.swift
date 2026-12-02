@@ -5,13 +5,32 @@ import TwinPanesCore
 /// between the view's UTF-16 offsets and the file's bytes after the byte order mark (D-d).
 public struct LoadedText: Sendable {
     public let detection: EncodingDetection
-    public let byteMap: TextByteMap
+    public internal(set) var byteMap: TextByteMap
     /// Where the lines start in the view's UTF-16 offsets (D-g).
-    public let lineStarts: LineStarts
+    public internal(set) var lineStarts: LineStarts
     /// The longest line's bytes as UTF-8 in the decoded text (`TextModeLimits.lineByteCount`).
     public let longestLineByteCount: Int
     /// The line endings the file has, counted while decoding (D-j).
     public let lineEndings: LineEndingCounts
+}
+
+/// What typing in the text view does to the file: `range` of the bytes becomes `bytes`,
+/// and the selection goes from `selectionBefore` to `selectionAfter`, all in file bytes.
+public struct TextByteEdit: Equatable, Sendable {
+    public let range: Range<UInt64>
+    public let bytes: Data
+    public let selectionBefore: Range<UInt64>
+    public let selectionAfter: Range<UInt64>
+
+    public init(
+        range: Range<UInt64>, bytes: Data, selectionBefore: Range<UInt64>,
+        selectionAfter: Range<UInt64>
+    ) {
+        self.range = range
+        self.bytes = bytes
+        self.selectionBefore = selectionBefore
+        self.selectionAfter = selectionAfter
+    }
 }
 
 /// Where the latest `TextModeViewController.load` stands.
@@ -49,11 +68,29 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
     public let textView = NSTextView(usingTextLayoutManager: true)
     public private(set) var loadState = TextLoadState.notLoaded
     private var latestLoad = 0
+    /// The map's half of the typing edit in flight: the text is known only once the storage
+    /// has changed (`textDidChange`).
+    private var pendingMapEdit: PendingMapEdit?
+    private struct PendingMapEdit {
+        let units: Range<Int>
+        let replacement: TextReplacement
+        let translator: TextEditTranslator
+    }
     /// Whether lines wrap to the view's width (D-g); unwrapped, the view scrolls
     /// horizontally.
     public private(set) var wrapsLines = true
     /// Called on the main actor whenever the selection or the cursor moves.
     public var onSelectionChange: (@MainActor () -> Void)?
+    /// Whether the owner lets the text be edited (the session isn't read-only). The view is
+    /// editable only while this holds and a load has finished.
+    public var canEdit = false {
+        didSet { updateEditability() }
+    }
+    /// Offers the owner a typing edit before the storage changes. Returns whether the
+    /// session took it; if not, the storage stays as it was.
+    public var onEdit: (@MainActor (TextByteEdit) -> Bool)?
+    /// Called when typing was refused because the file's encoding can't hold a character.
+    public var onRefusedInput: (@MainActor (UnencodableCharacter) -> Void)?
 
     public init() {
         super.init(nibName: nil, bundle: nil)
@@ -121,6 +158,7 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
         latestLoad += 1
         let thisLoad = latestLoad
         loadState = .loading
+        updateEditability()
         let result = await Self.decodeOffMain(source)
         guard thisLoad == latestLoad else { return }
         switch result {
@@ -224,6 +262,100 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
         onSelectionChange?()
     }
 
+    // MARK: Typing (D-e)
+
+    private func updateEditability() {
+        if case .loaded = loadState {
+            textView.isEditable = canEdit
+        } else {
+            textView.isEditable = false
+        }
+    }
+
+    /// Offers one replacement to the owner as a byte edit; refuses what the encoding can't
+    /// hold, what the owner refuses and, until multi-selection edits exist, several ranges.
+    public func textView(
+        _ textView: NSTextView, shouldChangeTextInRanges affectedRanges: [NSValue],
+        replacementStrings: [String]?
+    ) -> Bool {
+        guard let replacementStrings else { return true }  // attributes only
+        guard canEdit, case .loaded(let loaded) = loadState, affectedRanges.count == 1,
+            let replacementString = replacementStrings.first,
+            let range = Range(affectedRanges[0].rangeValue)
+        else {
+            NSSound.beep()
+            return false
+        }
+        let translator = TextEditTranslator(
+            encoding: loaded.detection.encoding,
+            byteOrderMarkLength: loaded.detection.byteOrderMarkLength)
+        let replacement = TextReplacement(range, with: replacementString)
+        guard let edit = TextEdit([replacement]) else { return false }
+        let characters = textView.string as NSString
+        let byteEdit: RangeReplacement
+        switch translator.translate(edit, in: characters, map: loaded.byteMap) {
+        case .success(let byteEdits): byteEdit = byteEdits[0]
+        case .failure(let unencodable):
+            NSSound.beep()
+            onRefusedInput?(unencodable)
+            return false
+        }
+        let units = translator.characterRange(range, in: characters)
+        let cursorAfter = byteEdit.range.lowerBound + UInt64(byteEdit.bytes.count)
+        let accepted =
+            onEdit?(
+                TextByteEdit(
+                    range: byteEdit.range, bytes: byteEdit.bytes,
+                    selectionBefore: fileBytes(of: textView.selectedRange(), in: loaded),
+                    selectionAfter: cursorAfter..<cursorAfter)) ?? false
+        guard accepted else { return false }
+        updateLineStarts(replacing: units, with: replacement, translator: translator)
+        pendingMapEdit = PendingMapEdit(
+            units: units, replacement: replacement, translator: translator)
+        return true
+    }
+
+    public func textDidChange(_ notification: Notification) {
+        guard let pending = pendingMapEdit else { return }
+        pendingMapEdit = nil
+        let characters = textView.string as NSString
+        editLoadedText { loaded in
+            pending.translator.updateMap(
+                &loaded.byteMap, replacing: pending.units, with: pending.replacement, in: characters
+            )
+        }
+    }
+
+    private func fileBytes(of selection: NSRange, in loaded: LoadedText) -> Range<UInt64> {
+        let characters = textView.string as NSString
+        let skip = UInt64(loaded.detection.byteOrderMarkLength)
+        func fileByte(_ unit: Int) -> UInt64 {
+            skip + UInt64(loaded.byteMap.byteOffset(forUnit: unit, in: characters))
+        }
+        return fileByte(selection.location)..<fileByte(NSMaxRange(selection))
+    }
+
+    /// Runs while the storage still holds the text before the edit.
+    private func updateLineStarts(
+        replacing units: Range<Int>, with replacement: TextReplacement,
+        translator: TextEditTranslator
+    ) {
+        let characters = textView.string as NSString
+        editLoadedText { loaded in
+            translator.updateLineStarts(
+                &loaded.lineStarts, replacing: units, with: replacement, in: characters)
+        }
+    }
+
+    /// Changes the loaded text's indexes in place: `loadState` lets go of its copy first, so
+    /// the arrays aren't copied whole (the edit costs the edit, not the file).
+    private func editLoadedText(_ change: (inout LoadedText) -> Void) {
+        guard case .loaded(var loaded) = loadState else { return }
+        loadState = .loading
+        change(&loaded)
+        loadState = .loaded(loaded)
+    }
+
     private func show(_ file: DecodedFile) {
         let text = NSMutableAttributedString(
             string: file.text.text, attributes: Self.textAttributes)
@@ -234,6 +366,7 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
         }
         textView.textStorage?.setAttributedString(text)
         loadState = .loaded(file.loaded)
+        updateEditability()
         lineNumberRuler?.lineStarts = file.loaded.lineStarts
         fitWidthToLaidOutLines()
     }
@@ -241,6 +374,7 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
     private func showFailure(_ error: any Error) {
         textView.textStorage?.setAttributedString(NSAttributedString())
         loadState = .failed(error)
+        updateEditability()
         lineNumberRuler?.lineStarts = nil
     }
 }

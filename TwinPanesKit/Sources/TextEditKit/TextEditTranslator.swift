@@ -79,19 +79,42 @@ public struct TextEditTranslator: Sendable {
         oldText: NSString, newText: NSString
     ) {
         if edit.replacements.count == 1, let replacement = edit.replacements.first {
-            let units = Self.wholeCharacters(replacement.range, in: oldText)
-            lineStarts.replaceRange(units, withText: replacement.text, in: oldText)
-            map.replace(units: units, with: Self.inserted(replacement), in: newText)
+            let units = characterRange(replacement.range, in: oldText)
+            updateLineStarts(&lineStarts, replacing: units, with: replacement, in: oldText)
+            updateMap(&map, replacing: units, with: replacement, in: newText)
             return
         }
         // Last part first, so the earlier parts' offsets stay valid in the shrinking copy.
         let working = NSMutableString(string: oldText as String)
         for replacement in edit.replacements.reversed() {
-            let units = Self.wholeCharacters(replacement.range, in: working)
-            lineStarts.replaceRange(units, withText: replacement.text, in: working)
+            let units = characterRange(replacement.range, in: working)
+            updateLineStarts(&lineStarts, replacing: units, with: replacement, in: working)
             working.replaceCharacters(in: NSRange(units), with: replacement.text)
-            map.replace(units: units, with: Self.inserted(replacement), in: working)
+            updateMap(&map, replacing: units, with: replacement, in: working)
         }
+    }
+
+    /// `range` widened to whole characters, which is what an edit of it replaces.
+    public func characterRange(_ range: Range<Int>, in text: NSString) -> Range<Int> {
+        Self.wholeCharacters(range, in: text)
+    }
+
+    /// The first half of `apply` for one replacement, for a caller that can read the text
+    /// only until the storage changes: `oldText` is the text before the edit, `units` the
+    /// `characterRange` the replacement replaces.
+    public func updateLineStarts(
+        _ lineStarts: inout LineStarts, replacing units: Range<Int>,
+        with replacement: TextReplacement, in oldText: NSString
+    ) {
+        lineStarts.replaceRange(units, withText: replacement.text, in: oldText)
+    }
+
+    /// The second half of `apply` for one replacement: `newText` is the text after the edit.
+    public func updateMap(
+        _ map: inout TextByteMap, replacing units: Range<Int>,
+        with replacement: TextReplacement, in newText: NSString
+    ) {
+        map.replace(units: units, with: Self.inserted(replacement), in: newText)
     }
 
     private static func inserted(_ replacement: TextReplacement) -> DecodedText {
