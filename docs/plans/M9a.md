@@ -618,8 +618,10 @@ edit path rather than a reason to lower the threshold.
       character and the encoding and says that Text › Convert to UTF-8… would allow it.
 - [ ] 16d. **EditorKit, App: Text › Convert to UTF-8…** (D-h, D-n): `editor.text.
       convertToUTF8` in the Text menu, enabled when the encoding isn't UTF-8, with a
-      sheet naming the encoding and saying undo reverts it. Smoke: an emoji refused in a
-      CP1252 file, Convert, undo and redo.
+      sheet naming the encoding and saying undo reverts it. A UTF-16 file that holds
+      placeholders (a lone surrogate or an odd trailing byte) is refused with a message,
+      because those bytes would read differently in UTF-8 (user decision). Smoke: an emoji
+      refused in a CP1252 file, Convert, undo and redo.
 - [ ] 17. **TextEditKit, App: Text › Encoding** (D-i), saved with the tab, and the header's
       encoding pop-up (D-n).
 - [ ] 18. **TextEditKit, App: line endings** (D-j): indicator, header pop-up and conversion.
