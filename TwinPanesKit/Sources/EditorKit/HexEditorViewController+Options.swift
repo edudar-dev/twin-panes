@@ -119,8 +119,10 @@ extension HexEditorViewController: NSMenuItemValidation {
             return item.map { $0.isDirty && !$0.isSaving } ?? false
         case #selector(editorReplace(_:)), #selector(editorReplaceAndFind(_:)),
             #selector(editorReplaceAll(_:)):
-            // Replace in the text mode comes with its own step (docs/plans/M9a.md, D-k).
-            return item?.canSave == true && item?.mode != .text
+            guard item?.mode == .text else { return item?.canSave == true }
+            // Replace All in the text mode follows (docs/plans/M9a.md, step 20).
+            let isReplaceAll = menuItem.action == #selector(editorReplaceAll(_:))
+            return !isReplaceAll && item?.canReplaceInText == true
         case #selector(editorCloseFind(_:)):
             return !findBar.isHidden
         case #selector(toggleInspector(_:)):

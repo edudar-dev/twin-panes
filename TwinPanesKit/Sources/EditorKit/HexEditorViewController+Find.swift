@@ -28,7 +28,6 @@ extension HexEditorViewController {
 
     /// ⌥⌘F: the find bar with its replace row.
     @objc func editorShowReplace(_ sender: Any?) {
-        guard item?.mode != .text else { return editorFind(sender) }
         findBar.showsReplace = true
         findBar.canReplace = item?.canSave == true
         editorFind(sender)
@@ -37,6 +36,7 @@ extension HexEditorViewController {
     /// Replaces the selection if it is still a match of the pattern, else finds the next
     /// match for the user to see first (docs/plans/M9a.md, D-k).
     @objc func editorReplace(_ sender: Any?) {
+        guard item?.mode != .text else { return replaceInText() }
         switch nextReplaceStep() {
         case .replace(let range, let bytes)?:
             guard replaceMatch(range, with: bytes) else { return }
@@ -51,6 +51,7 @@ extension HexEditorViewController {
 
     /// Replace, then find the next match after the replacement.
     @objc func editorReplaceAndFind(_ sender: Any?) {
+        guard item?.mode != .text else { return replaceAndFindInText() }
         switch nextReplaceStep() {
         case .replace(let range, let bytes)?:
             guard replaceMatch(range, with: bytes) else { return }

@@ -21,7 +21,6 @@ extension HexEditorViewController {
         clearFindResults()
         findBar.show("")
         findBar.isTextMode = item?.mode == .text
-        if findBar.isTextMode { findBar.showsReplace = false }
     }
 
     func useTextSelectionForFind() {
@@ -46,7 +45,7 @@ extension HexEditorViewController {
     }
 
     /// The search the bar describes, or nil after reporting why it can't run.
-    private func currentTextSearch() -> (query: FindBarView.TextQuery, search: TextSearch)? {
+    func currentTextSearch() -> (query: FindBarView.TextQuery, search: TextSearch)? {
         let query = findBar.textQuery()
         do {
             return (query, try TextSearch(query.pattern, options: query.options))

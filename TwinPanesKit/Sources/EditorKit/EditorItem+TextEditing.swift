@@ -49,6 +49,16 @@ extension EditorItem {
         return true
     }
 
+    /// Whether Replace and Replace All can edit the text now: in Text, editable, with the
+    /// shown text loaded and the same as the session's, and nothing else rewriting it.
+    var canReplaceInText: Bool {
+        guard mode == .text, canSave, textRewrite == nil, textSync == nil,
+            textRevision == contentRevision,
+            case .loaded = controller.textController?.loadState
+        else { return false }
+        return true
+    }
+
     /// The text view refused a character the file's encoding can't hold (D-h).
     func reportUnencodable(_ refused: UnencodableCharacter) {
         host?.showStatus(TextStatus.refusalMessage(for: refused))
