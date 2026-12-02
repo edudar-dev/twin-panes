@@ -68,7 +68,9 @@ final class SessionJournal {
 
     /// How many bytes `a` and `b` take from the same places at their start and, after
     /// that, at their end.
-    static func sharedEnds(_ a: PieceTree, _ b: PieceTree) -> (prefix: UInt64, suffix: UInt64) {
+    nonisolated static func sharedEnds(
+        _ a: PieceTree, _ b: PieceTree
+    ) -> (prefix: UInt64, suffix: UInt64) {
         let (piecesA, piecesB) = (a.pieces(in: 0..<a.length), b.pieces(in: 0..<b.length))
         let prefix = sharedRun(piecesA, piecesB) { $0.offset + $1 }
         let suffix = sharedRun(piecesA.reversed(), piecesB.reversed()) {
@@ -80,7 +82,7 @@ final class SessionJournal {
     /// Walks two piece lists side by side from their first pieces while each step takes
     /// its bytes from the same source and place, and returns how many bytes that is.
     /// `place` gives where a piece's byte lies `into` bytes from the walk's side.
-    private static func sharedRun(
+    private nonisolated static func sharedRun(
         _ a: some Sequence<Piece>, _ b: some Sequence<Piece>,
         place: (Piece, UInt64) -> UInt64
     ) -> UInt64 {
