@@ -53,6 +53,8 @@ public final class EditorItem: WorkspaceItem {
     var textRevision: UInt64?
     /// The version the text view shows, which the next session change is compared with.
     var shownText: ShownText?
+    /// The encodings of versions a conversion made or replaced (`noteConversion`).
+    var recordedEncodings = RecordedEncodings()
     /// The bytes to select in the text view once it has loaded (hex to text switching).
     var pendingTextSelection: Range<UInt64>?
     var textLoad: Task<Void, Never>?

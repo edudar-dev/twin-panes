@@ -77,7 +77,11 @@ extension EditorItem {
             break
         }
         host?.showStatus(Self.loadingNotice)
-        await text.load(target.snapshot)
+        if let recorded = recordedEncodings.detection(of: target.snapshot.tree, in: target.buffer) {
+            await text.load(target.snapshot, as: recorded)
+        } else {
+            await text.load(target.snapshot)
+        }
     }
 
     private enum TextPlan {
@@ -88,13 +92,17 @@ extension EditorItem {
 
     /// Decodes the whole file again when nothing is loaded, the buffer was replaced, the
     /// change is too big for a window, or the bytes couldn't be compared (the load then
-    /// reports what went wrong). The encoding stays the loaded one for a window; a change
-    /// of the byte order mark decodes again (`TextTreeDiff`), and detecting another
-    /// encoding after an edit is left to the encoding steps (16 and 17).
+    /// reports what went wrong). A version a conversion recorded (`recordedEncodings`) is
+    /// shown in its recorded encoding, which decodes again when the view reads another.
+    /// Any other version keeps the loaded encoding for a window, so it reads as the nearest
+    /// version before it that the view showed; a change of the byte order mark decodes
+    /// again (`TextTreeDiff`), and a decode of the whole file detects the encoding afresh.
     private func plan(for text: TextModeViewController, to target: ShownText) async -> TextPlan {
         guard case .loaded(let loaded) = text.loadState, let shown = shownText,
             shown.buffer === target.buffer
         else { return .decodeAgain }
+        let recorded = recordedEncodings.detection(of: target.snapshot.tree, in: target.buffer)
+        if let recorded, recorded != loaded.detection { return .decodeAgain }
         let diff = TextTreeDiff(
             encoding: loaded.detection.encoding,
             byteOrderMarkLength: loaded.detection.byteOrderMarkLength)

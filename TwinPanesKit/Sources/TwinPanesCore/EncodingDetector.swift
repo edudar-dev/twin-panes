@@ -5,6 +5,11 @@ import Foundation
 public struct EncodingDetection: Equatable, Sendable {
     public let encoding: TextEncoding
     public let byteOrderMarkLength: Int
+
+    public init(encoding: TextEncoding, byteOrderMarkLength: Int) {
+        self.encoding = encoding
+        self.byteOrderMarkLength = byteOrderMarkLength
+    }
 }
 
 /// Picks a file's encoding by D-b's rules (`docs/plans/M9a.md`): a byte order mark,

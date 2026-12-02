@@ -226,18 +226,28 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
     /// (`loadState` says why), or a later call superseded it; a superseded load changes
     /// nothing.
     public func load(_ source: any ByteReading) async {
+        await load(source, encoding: nil)
+    }
+
+    private func load(_ source: any ByteReading, encoding given: EncodingDetection?) async {
         abandonComposition()
         noteContentChange()
         latestLoad += 1
         let thisLoad = latestLoad
         loadState = .loading
         updateEditability()
-        let result = await Self.decodeOffMain(source)
+        let result = await Self.decodeOffMain(source, given: given)
         guard thisLoad == latestLoad else { return }
         switch result {
         case .success(let file): show(file)
         case .failure(let error): showFailure(error)
         }
+    }
+
+    /// Reads `source` as `detection` says instead of detecting the encoding; otherwise as
+    /// `load(_:)`.
+    public func load(_ source: any ByteReading, as detection: EncodingDetection) async {
+        await load(source, encoding: detection)
     }
 
     /// Puts the text of a changed window of the file in place of the text of the old
@@ -370,17 +380,19 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
     /// Runs on a dispatch queue, not Swift concurrency's few threads: reading blocks on
     /// disk I/O.
     private nonisolated static func decodeOffMain(
-        _ source: any ByteReading
+        _ source: any ByteReading, given: EncodingDetection?
     ) async -> Result<DecodedFile, any Error> {
         await withCheckedContinuation { continuation in
             DispatchQueue.global(qos: .userInitiated).async {
-                continuation.resume(returning: Result { try decode(source) })
+                continuation.resume(returning: Result { try decode(source, given: given) })
             }
         }
     }
 
-    private nonisolated static func decode(_ source: any ByteReading) throws -> DecodedFile {
-        let detection = try EncodingDetector.detect(source)
+    private nonisolated static func decode(
+        _ source: any ByteReading, given: EncodingDetection?
+    ) throws -> DecodedFile {
+        let detection = try given ?? EncodingDetector.detect(source)
         let start = min(UInt64(detection.byteOrderMarkLength), source.length)
         let bytes = try source.readSequential(start..<source.length)
         let text = TextDecoder.decode(bytes, as: detection.encoding)
