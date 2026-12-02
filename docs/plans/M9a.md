@@ -596,7 +596,7 @@ edit path rather than a reason to lower the threshold.
 - [x] 15b. **TextEditKit: applying a window** (D-e): decode the window, replace the
       matching text range in one storage edit and update the byte map, `LineStarts`, ruler
       and status; scrolling and the selection outside the window are kept.
-- [ ] 15c. **EditorKit: the session reaches the text** (D-e): undo, redo, revert, reload
+- [x] 15c. **EditorKit: the session reaches the text** (D-e): undo, redo, revert, reload
       and hex edits use 15a and 15b instead of 14g's full reload; after undo and redo the
       selection is the step's (bytes mapped to characters); a change larger than the
       window D-e handles cheaply decodes the text again off the main actor with a
