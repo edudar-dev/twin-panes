@@ -724,6 +724,7 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
                     selectionBefore: fileBytes(of: textView.selectedRange(), in: loaded),
                     selectionAfter: cursorAfter..<cursorAfter)) ?? false
         guard accepted else { return false }
+        acceptedEditCount += 1
         noteContentChange()
         var lineEndingChange = LineEndingChange(of: edit, in: textView.string as NSString)
         if let finalLineEnding {
@@ -744,7 +745,8 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
     /// pasting and dropping; committed marked text calls it too (step 14f).
     func finalLineEnding(appendedBy replacement: TextReplacement, loaded: LoadedText) -> String? {
         let length = (textView.string as NSString).length
-        guard TextEditTranslator.leavesNoFinalLineEnding(replacement, inTextOfLength: length)
+        guard !isReplacingMatch,
+            TextEditTranslator.leavesNoFinalLineEnding(replacement, inTextOfLength: length)
         else { return nil }
         return Self.characters(of: loaded.lineEndings.dominant)
     }
@@ -762,6 +764,7 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
                     replacements: byteEdits, selectionBefore: first.range,
                     selectionAfter: cursorAfter..<cursorAfter)) ?? false
         guard accepted else { return false }
+        acceptedEditCount += 1
         noteContentChange()
         let characters = textView.string as NSString
         let lineEndingChange = LineEndingChange(of: edit, in: characters)
@@ -867,6 +870,30 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
                 &loaded.byteMap, replacing: end..<end, with: replacement, in: characters)
         }
         textView.setSelectedRange(cursor)
+    }
+
+    // MARK: Replace (D-k)
+
+    /// Whether the edit being made is a find-bar replacement, which never adds the final
+    /// line ending typing does (D-g).
+    private var isReplacingMatch = false
+    /// How many edits the owner has taken, to tell whether a replacement went through.
+    private var acceptedEditCount = 0
+
+    /// Replaces `units` of the shown text with `text` as typing over a selection would: one
+    /// undo step, encoded and offered to the owner, so a character the encoding can't hold
+    /// is refused as typed text is. Unlike typing it never adds a final line ending. False
+    /// when the view can't be edited, `units` isn't in the text, or the edit was refused.
+    public func replace(units: Range<Int>, with text: String) -> Bool {
+        guard canEdit, case .loaded = loadState,
+            units.upperBound <= (textView.string as NSString).length
+        else { return false }
+        endComposition()
+        let acceptedBefore = acceptedEditCount
+        isReplacingMatch = true
+        defer { isReplacingMatch = false }
+        textView.insertText(text, replacementRange: NSRange(units))
+        return acceptedEditCount > acceptedBefore
     }
 
     // MARK: Return (D-g, D-j)
