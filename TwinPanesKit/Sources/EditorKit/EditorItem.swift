@@ -49,11 +49,15 @@ public final class EditorItem: WorkspaceItem {
 
     /// The mode the tab shows; changed by `setMode(_:)` (EditorItem+Mode.swift).
     public internal(set) var mode = EditorMode.hex
-    /// `contentRevision` the text view last started loading, nil before the first load.
+    /// `contentRevision` of the version the text view shows, nil before the first load.
     var textRevision: UInt64?
+    /// The version the text view shows, which the next session change is compared with.
+    var shownText: ShownText?
     /// The bytes to select in the text view once it has loaded (hex to text switching).
     var pendingTextSelection: Range<UInt64>?
     var textLoad: Task<Void, Never>?
+    /// The task bringing the text view up to date with the session, nil when none runs.
+    var textSync: Task<Void, Never>?
     /// The load `openInDefaultMode()` started, which may then show the text.
     var defaultModeLoad: Task<Void, Never>?
     /// True while the text view's own edit is being written into the session, so the

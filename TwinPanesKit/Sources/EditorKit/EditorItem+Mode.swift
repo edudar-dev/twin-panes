@@ -31,9 +31,10 @@ extension EditorItem {
         let switchesAtStart = modeSwitchCount
         let revisionAtStart = contentRevision
         textRevision = revisionAtStart
+        let opened = ShownText(snapshot: snapshot, buffer: session.buffer)
         let load = Task { [weak self, weak text] in
             guard let self, let text else { return }
-            await text.load(self.snapshot)
+            await text.load(opened.snapshot)
             // A tab the user switched or edited meanwhile stays as they left it.
             guard modeSwitchCount == switchesAtStart, contentRevision == revisionAtStart,
                 case .loaded(let loaded) = text.loadState,
@@ -41,6 +42,7 @@ extension EditorItem {
                     isTextType: true, byteCount: length,
                     longestLineByteCount: loaded.longestLineByteCount) == .text
             else { return }
+            shownText = opened
             setMode(.text)
         }
         defaultModeLoad = load
@@ -60,31 +62,14 @@ extension EditorItem {
     public func finishTextLoad() async {
         await defaultModeLoad?.value
         await textLoad?.value
-    }
-
-    /// Brings the text up to date if the session changed since the text view loaded it.
-    /// A full reload for now: step 15 of docs/plans/M9a.md replaces it with a diff, which
-    /// keeps the text view's own selection and scroll position across an edit.
-    func reloadTextIfStale() {
-        guard let text = controller.textController else { return }
-        if textRevision == contentRevision, case .loaded = text.loadState {
-            applyPendingTextSelection()
-            return
-        }
-        textRevision = contentRevision
-        textLoad = Task { [weak self, weak text] in
-            guard let self, let text else { return }
-            await text.load(self.snapshot)
-            self.applyPendingTextSelection()
-            self.updateStatus()
-        }
+        await textSync?.value
     }
 
     private func switchToText() {
         pendingTextSelection = hexView.selection.range
         mode = .text
         controller.showText()
-        reloadTextIfStale()
+        syncTextWithSession()
     }
 
     private func switchToHex() {
@@ -94,7 +79,7 @@ extension EditorItem {
         if let bytes { hexView.select(bytes) }
     }
 
-    private func applyPendingTextSelection() {
+    func applyPendingTextSelection() {
         guard let bytes = pendingTextSelection, let text = controller.textController,
             case .loaded(let loaded) = text.loadState
         else { return }

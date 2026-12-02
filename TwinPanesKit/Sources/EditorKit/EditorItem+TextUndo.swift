@@ -16,10 +16,9 @@ extension EditorItem {
         showInText(after: redo())
     }
 
-    /// The session already told the item, which started a full reload of the text (step 15
-    /// of the plan replaces it with a diff). The step's selection is applied when the load
-    /// ends, mapped from bytes to characters like a switch from Hex; the view isn't editable
-    /// until then.
+    /// The session already told the item, which started bringing the text up to date. The
+    /// step's selection is applied when that ends, mapped from bytes to characters like a
+    /// switch from Hex; the view isn't editable until then.
     private func showInText(after state: UndoStack.State?) {
         guard let state else { return NSSound.beep() }
         pendingTextSelection = state.selection

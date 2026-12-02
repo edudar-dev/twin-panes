@@ -139,12 +139,12 @@ extension EditorItem {
         if applyingTextEdit {
             // The text view already shows this edit: bring the revision and the hex view
             // along without reloading the text.
-            textRevision = contentRevision
+            if textSync == nil { markTextShown() }
             controller.syncHexWithSession()
             onChange?()
             return
         }
-        if mode == .text { reloadTextIfStale() }
+        if mode == .text { syncTextWithSession() }
         let ownTyping = controller.applyingTypingEdit
         if !ownTyping { lastTyping = nil }
         if controller.isViewLoaded {

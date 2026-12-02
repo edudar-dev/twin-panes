@@ -74,7 +74,7 @@ import WorkspaceKit
         #expect(item.textRevision == item.contentRevision)
     }
 
-    @Test func anOutsideEditStillReloadsTheText() async throws {
+    @Test func aSessionEditShowsInTheTextWithoutLoadingItAgain() async throws {
         defer { try? FileManager.default.removeItem(at: url) }
         let item = try makeItem()
         let text = try await showText(item)
@@ -82,7 +82,7 @@ import WorkspaceKit
         try item.session.replace(
             0..<1, with: Data("J".utf8), selectionBefore: 0..<0, selectionAfter: 1..<1)
         await item.finishTextLoad()
-        #expect(text.latestLoad == loadsBefore + 1)
+        #expect(text.latestLoad == loadsBefore)
         #expect(text.textView.string == "Jéllo\n")
     }
 

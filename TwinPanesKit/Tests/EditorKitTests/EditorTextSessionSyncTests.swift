@@ -1,0 +1,144 @@
+import AppKit
+import Foundation
+import Testing
+import TextEditKit
+import WorkspaceKit
+
+@testable import EditorKit
+@testable import TwinPanesCore
+
+/// Changes the session makes under the text view reach it as a window, not a reload
+/// (docs/plans/M9a.md, D-e, D-f).
+@MainActor
+@Suite(.serialized) struct EditorTextSessionSyncTests {
+    static let lineCount = 300
+    static let longText = (0..<lineCount).map { "line \($0) h\u{E9}llo\n" }.joined()
+    static let bigLine = "abcdefghi\n"
+    static let bigText = String(
+        repeating: bigLine, count: 2 * Int(TextTreeDiff.cheapWindowByteCount) / bigLine.utf8.count)
+    static let insertAtSelection = NSRange(location: NSNotFound, length: 0)
+    static let loadingNotice = "Loading…"
+
+    @MainActor final class StatusSpy: WorkspaceHost {
+        var messages: [String] = []
+        func showStatus(_ message: String) { messages.append(message) }
+    }
+
+    let url = FileManager.default.temporaryDirectory
+        .appendingPathComponent("EditorTextSessionSyncTests-\(UUID().uuidString).txt")
+    let window = NSWindow(
+        contentRect: NSRect(x: 0, y: 0, width: 600, height: 400), styleMask: [.titled],
+        backing: .buffered, defer: true)
+    let host = StatusSpy()
+
+    func makeItem(_ text: String = longText) async throws -> EditorItem {
+        try Data(text.utf8).write(to: url)
+        let item = try EditorItem(url: url)
+        item.host = host
+        window.contentViewController = item.viewController
+        item.setMode(.text)
+        await item.finishTextLoad()
+        host.messages.removeAll()
+        return item
+    }
+
+    func textController(_ item: EditorItem) throws -> TextModeViewController {
+        try #require(item.controller.textController)
+    }
+
+    func scrollOrigin(_ item: EditorItem) throws -> NSPoint {
+        let scrollView = try #require(try textController(item).view as? NSScrollView)
+        return scrollView.contentView.bounds.origin
+    }
+
+    func type(_ text: String, replacing range: NSRange, in item: EditorItem) throws {
+        let textView = try #require(item.textView)
+        textView.setSelectedRange(range)
+        textView.insertText(text, replacementRange: Self.insertAtSelection)
+    }
+
+    func putCaretAtTheEnd(of item: EditorItem) throws -> NSRange {
+        let textView = try #require(item.textView)
+        let caret = NSRange(location: (textView.string as NSString).length - 3, length: 0)
+        textView.setSelectedRange(caret)
+        textView.scrollRangeToVisible(caret)
+        window.layoutIfNeeded()
+        return caret
+    }
+
+    func fileText(_ item: EditorItem) throws -> String {
+        String(decoding: try item.read(0..<item.length), as: UTF8.self)
+    }
+
+    /// The text, the line index and the map's length are what a fresh load of the
+    /// session's current version gives.
+    func expectMatchesFreshLoad(_ item: EditorItem) async throws {
+        let fresh = TextModeViewController()
+        await fresh.load(item.snapshot)
+        guard case .loaded(let shown) = try textController(item).loadState,
+            case .loaded(let reloaded) = fresh.loadState
+        else {
+            Issue.record("both texts load")
+            return
+        }
+        #expect(item.textView?.string == fresh.textView.string)
+        #expect(shown.lineStarts == reloaded.lineStarts)
+        #expect(shown.byteMap.byteCount == reloaded.byteMap.byteCount)
+        #expect(try fileText(item) == fresh.textView.string)
+    }
+
+    @Test func undoAppliesAWindowInsteadOfLoadingAgain() async throws {
+        defer { try? FileManager.default.removeItem(at: url) }
+        let item = try await makeItem()
+        let loads = try textController(item).latestLoad
+        try type("xyz", replacing: NSRange(location: 8, length: 0), in: item)
+        item.undoInText()
+        await item.finishTextLoad()
+        #expect(try textController(item).latestLoad == loads)
+        #expect(item.textView?.string == Self.longText)
+        try await expectMatchesFreshLoad(item)
+    }
+
+    @Test func aRevertKeepsTheCaretAndScrollFarFromTheChange() async throws {
+        defer { try? FileManager.default.removeItem(at: url) }
+        let item = try await makeItem()
+        let loads = try textController(item).latestLoad
+        try type("XY", replacing: NSRange(location: 0, length: 0), in: item)
+        let caret = try putCaretAtTheEnd(of: item)
+        let origin = try scrollOrigin(item)
+        item.session.revert()
+        await item.finishTextLoad()
+        #expect(item.textView?.string == Self.longText)
+        #expect(item.textView?.selectedRange == NSRange(location: caret.location - 2, length: 0))
+        #expect(try scrollOrigin(item) == origin)
+        #expect(try textController(item).latestLoad == loads)
+        try await expectMatchesFreshLoad(item)
+    }
+
+    @Test func aChangeOverMostOfTheFileLoadsAgainWithANotice() async throws {
+        defer { try? FileManager.default.removeItem(at: url) }
+        let item = try await makeItem(Self.bigText)
+        let loads = try textController(item).latestLoad
+        let tail = UInt64(Self.bigLine.utf8.count)
+        try item.session.replace(
+            0..<(item.length - tail), with: Data("new\n".utf8), selectionBefore: 0..<0,
+            selectionAfter: 0..<0)
+        await item.finishTextLoad()
+        #expect(host.messages.contains(Self.loadingNotice))
+        #expect(try textController(item).latestLoad == loads + 1)
+        #expect(item.textView?.string == "new\n" + Self.bigLine)
+    }
+
+    @Test func aReloadThatLeavesTheFileOverTheLimitSwitchesToHexWithAMessage() async throws {
+        defer { try? FileManager.default.removeItem(at: url) }
+        let item = try await makeItem()
+        let loads = try textController(item).latestLoad
+        let oversized = Data(count: Int(TextModeLimits.fileByteCount) + 1)
+        try oversized.write(to: url)
+        try item.session.reloadDiscardingEdits()
+        await item.finishTextLoad()
+        #expect(item.mode == .hex)
+        #expect(host.messages.last == "Too large for text editing")
+        #expect(try textController(item).latestLoad == loads)
+    }
+}
