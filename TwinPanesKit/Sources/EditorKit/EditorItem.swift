@@ -56,6 +56,9 @@ public final class EditorItem: WorkspaceItem {
     var textLoad: Task<Void, Never>?
     /// The load `openInDefaultMode()` started, which may then show the text.
     var defaultModeLoad: Task<Void, Never>?
+    /// True while the text view's own edit is being written into the session, so the
+    /// session's notification doesn't reload the text the view already shows.
+    var applyingTextEdit = false
     /// How many times `setMode(_:)` changed the mode, to tell a user's switch from none.
     var modeSwitchCount = 0
 

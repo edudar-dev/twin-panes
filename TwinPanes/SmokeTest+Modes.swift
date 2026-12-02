@@ -102,7 +102,39 @@ extension SmokeTest {
             "the Text status line shows the line and column and counts the selection in characters: \(status)"
         )
         await goToLine(check, hex: hex, window: window, textView: textView)
+        await typeInText(check, hex: hex, window: window, textView: textView)
         check(press("h", modifiers: controlCommand, in: window), "⌃⌘H leaves Text")
+    }
+
+    /// D-e: a key typed in Text reaches the session through the real key path, shows in the
+    /// status line and is the byte Hex shows.
+    private func typeInText(
+        _ check: (Bool, String) -> Void, hex: EditorItem, window: NSWindow, textView: NSTextView
+    ) async {
+        let typed = "x"
+        let lengthBefore = hex.length
+        textView.setSelectedRange(NSRange(location: 0, length: 0))
+        guard
+            let event = NSEvent.keyEvent(
+                with: .keyDown, location: .zero, modifierFlags: [],
+                timestamp: ProcessInfo.processInfo.systemUptime,
+                windowNumber: window.windowNumber, context: nil, characters: typed,
+                charactersIgnoringModifiers: typed, isARepeat: false, keyCode: 0)
+        else { return check(false, "make a key event") }
+        window.sendEvent(event)
+        check(
+            textView.string.hasPrefix(typed) && hex.isDirty && hex.length == lengthBefore + 1
+                && hex.statusText.hasPrefix("Line 1, Column 2 · ")
+                && hex.statusText.hasSuffix("Modified"),
+            "a key typed in Text edits the file and shows in the status line: \(hex.statusText)")
+        hex.setMode(.hex)
+        check(
+            (try? hex.read(0..<1)) == Data(typed.utf8),
+            "Hex shows the byte typed in Text")
+        // Put the file back for the checks that follow; undo in Text is step 14g's check.
+        NSApp.sendAction(#selector(HexEditorActions.undo(_:)), to: nil, from: nil)
+        hex.setMode(.text)
+        await hex.finishTextLoad()
     }
 
     /// D-f: ⌘L in Text asks for a line and column in the real sheet and puts the caret there.

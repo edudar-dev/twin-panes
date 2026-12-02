@@ -67,7 +67,8 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
 
     public let textView = NSTextView(usingTextLayoutManager: true)
     public private(set) var loadState = TextLoadState.notLoaded
-    private var latestLoad = 0
+    /// How many loads have started.
+    public private(set) var latestLoad = 0
     /// The map's half of the typing edit in flight: the text is known only once the storage
     /// has changed (`textDidChange`).
     private var pendingMapEdit: PendingMapEdit?

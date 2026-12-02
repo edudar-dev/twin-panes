@@ -1,0 +1,186 @@
+import AppKit
+import Foundation
+import Testing
+import TextEditKit
+import WorkspaceKit
+
+@testable import EditorKit
+@testable import TwinPanesCore
+
+/// Typing in the text view reaches the session (docs/plans/M9a.md, D-e).
+@MainActor
+@Suite(.serialized) struct EditorTextTypingTests {
+    static let fileBytes = Data("héllo\n".utf8)
+    private static let insertAtSelection = NSRange(location: NSNotFound, length: 0)
+    private static let pause = EditorItem.typingPause + .seconds(1)
+
+    @MainActor final class StatusSpy: WorkspaceHost {
+        var messages: [String] = []
+        func showStatus(_ message: String) { messages.append(message) }
+    }
+
+    let url = FileManager.default.temporaryDirectory
+        .appendingPathComponent("EditorTextTypingTests-\(UUID().uuidString).txt")
+    let host = StatusSpy()
+
+    func makeItem(bytes: Data = fileBytes) throws -> EditorItem {
+        try bytes.write(to: url)
+        let item = try EditorItem(url: url)
+        item.host = host
+        return item
+    }
+
+    func showText(_ item: EditorItem) async throws -> TextModeViewController {
+        item.setMode(.text)
+        await item.finishTextLoad()
+        return try #require(item.controller.textController)
+    }
+
+    private func type(_ text: String, at unit: Int, in controller: TextModeViewController) {
+        controller.textView.setSelectedRange(NSRange(location: unit, length: 0))
+        controller.textView.insertText(text, replacementRange: Self.insertAtSelection)
+    }
+
+    private func fileText(_ item: EditorItem) throws -> String {
+        String(decoding: try item.read(0..<item.length), as: UTF8.self)
+    }
+
+    private func edit(_ at: UInt64, _ text: String, after: UInt64? = nil) -> TextByteEdit {
+        let end = at + UInt64(text.utf8.count)
+        return TextByteEdit(
+            range: at..<at, bytes: Data(text.utf8), selectionBefore: (after ?? at)..<(after ?? at),
+            selectionAfter: end..<end)
+    }
+
+    @Test func typingWritesTheByteIntoTheSessionAndMarksTheTabDirty() async throws {
+        defer { try? FileManager.default.removeItem(at: url) }
+        let item = try makeItem()
+        let text = try await showText(item)
+        type("x", at: 2, in: text)
+        #expect(try fileText(item) == "héxllo\n")
+        #expect(item.isDirty)
+        #expect(item.statusText.hasPrefix("Line 1, Column 4 · UTF-8 · LF · Size 8 bytes"))
+        #expect(item.statusText.hasSuffix("Modified"))
+    }
+
+    @Test func typingDoesNotReloadTheText() async throws {
+        defer { try? FileManager.default.removeItem(at: url) }
+        let item = try makeItem()
+        let text = try await showText(item)
+        let loadsBefore = text.latestLoad
+        type("x", at: 2, in: text)
+        await item.finishTextLoad()
+        #expect(text.latestLoad == loadsBefore)
+        #expect(item.textRevision == item.contentRevision)
+    }
+
+    @Test func anOutsideEditStillReloadsTheText() async throws {
+        defer { try? FileManager.default.removeItem(at: url) }
+        let item = try makeItem()
+        let text = try await showText(item)
+        let loadsBefore = text.latestLoad
+        try item.session.replace(
+            0..<1, with: Data("J".utf8), selectionBefore: 0..<0, selectionAfter: 1..<1)
+        await item.finishTextLoad()
+        #expect(text.latestLoad == loadsBefore + 1)
+        #expect(text.textView.string == "Jéllo\n")
+    }
+
+    @Test func theHexViewHasTheTypedByteOnceYouSwitch() async throws {
+        defer { try? FileManager.default.removeItem(at: url) }
+        let item = try makeItem()
+        let text = try await showText(item)
+        type("x", at: 2, in: text)
+        item.setMode(.hex)
+        #expect(item.hexView.layout.length == item.length)
+        #expect(item.hexView.selection.cursor == 4)
+    }
+
+    @Test func quickKeystrokesAtTheCursorAreOneUndoStep() async throws {
+        defer { try? FileManager.default.removeItem(at: url) }
+        let item = try makeItem()
+        let text = try await showText(item)
+        type("a", at: 2, in: text)
+        type("b", at: 3, in: text)
+        #expect(try fileText(item) == "héabllo\n")
+        _ = item.undo()
+        #expect(try fileText(item) == "héllo\n")
+        #expect(!item.canUndo)
+    }
+
+    @Test func aPauseStartsANewUndoStep() async throws {
+        defer { try? FileManager.default.removeItem(at: url) }
+        let item = try makeItem()
+        _ = try await showText(item)
+        let start = ContinuousClock.now
+        #expect(item.applyTextEdit(edit(3, "a"), now: start))
+        #expect(item.applyTextEdit(edit(4, "b", after: 4), now: start + Self.pause))
+        _ = item.undo()
+        #expect(try fileText(item) == "héallo\n")
+    }
+
+    @Test func typingAtAnotherPositionStartsANewUndoStep() async throws {
+        defer { try? FileManager.default.removeItem(at: url) }
+        let item = try makeItem()
+        _ = try await showText(item)
+        let start = ContinuousClock.now
+        #expect(item.applyTextEdit(edit(3, "a"), now: start))
+        #expect(item.applyTextEdit(edit(0, "b"), now: start))
+        _ = item.undo()
+        #expect(try fileText(item) == "héallo\n")
+    }
+
+    @Test func switchingModesEndsTheTypingBurst() async throws {
+        defer { try? FileManager.default.removeItem(at: url) }
+        let item = try makeItem()
+        let text = try await showText(item)
+        type("a", at: 2, in: text)
+        item.setMode(.hex)
+        item.setMode(.text)
+        await item.finishTextLoad()
+        type("b", at: 3, in: text)
+        _ = item.undo()
+        #expect(try fileText(item) == "héallo\n")
+    }
+
+    @Test func undoingTheSessionAfterTypingReloadsTheText() async throws {
+        defer { try? FileManager.default.removeItem(at: url) }
+        let item = try makeItem()
+        let text = try await showText(item)
+        type("x", at: 2, in: text)
+        item.controller.undo(nil)
+        await item.finishTextLoad()
+        #expect(text.textView.string == "héllo\n")
+    }
+
+    @Test func aCharacterTheEncodingCantHoldIsRefusedWithAStatusMessage() async throws {
+        defer { try? FileManager.default.removeItem(at: url) }
+        let latin1 = Data("He said \u{201C}caf\u{E9}\u{201D} \u{2014} na\u{EF}ve.\n".utf8)
+        let item = try makeItem(
+            bytes: String(decoding: latin1, as: UTF8.self).data(using: .windowsCP1252) ?? latin1)
+        let text = try await showText(item)
+        type("日", at: 0, in: text)
+        #expect(host.messages.last == "Can't type “日” in Windows-1252")
+        #expect(!item.isDirty)
+        #expect(!text.textView.string.hasPrefix("日"))
+    }
+
+    @Test func aReadOnlyFileIsNotEditable() async throws {
+        defer {
+            try? FileManager.default.setAttributes(
+                [.posixPermissions: 0o644], ofItemAtPath: url.path)
+            try? FileManager.default.removeItem(at: url)
+        }
+        _ = try makeItem()
+        try FileManager.default.setAttributes([.posixPermissions: 0o444], ofItemAtPath: url.path)
+        let item = try EditorItem(url: url)
+        let text = try await showText(item)
+        #expect(!text.textView.isEditable)
+    }
+
+    @Test func aWritableFileIsEditable() async throws {
+        defer { try? FileManager.default.removeItem(at: url) }
+        let text = try await showText(try makeItem())
+        #expect(text.textView.isEditable)
+    }
+}

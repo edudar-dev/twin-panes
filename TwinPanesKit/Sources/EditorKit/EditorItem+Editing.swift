@@ -101,7 +101,7 @@ extension EditorItem {
         }
     }
 
-    private func reportEditError(_ error: Error, at offset: UInt64?) {
+    func reportEditError(_ error: Error, at offset: UInt64?) {
         switch error {
         case EditorSessionError.readOnly(let reason):
             host?.showStatus("“\(title)” is read-only: \(reason)")
@@ -130,9 +130,18 @@ extension EditorItem {
     func sessionChanged(_ change: EditorSession.Change) {
         if change != .saving { contentRevision &+= 1 }
         guard change == .edited else {  // a save, or the file changing on disk
+            controller.textController?.canEdit = canSave
             updateStatus()
             onChange?()
             if change == .fileChanged { Task { await controller.outsideChange() } }
+            return
+        }
+        if applyingTextEdit {
+            // The text view already shows this edit: bring the revision and the hex view
+            // along without reloading the text.
+            textRevision = contentRevision
+            controller.syncHexWithSession()
+            onChange?()
             return
         }
         if mode == .text { reloadTextIfStale() }

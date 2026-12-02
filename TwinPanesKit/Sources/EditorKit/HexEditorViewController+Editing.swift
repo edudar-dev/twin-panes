@@ -40,14 +40,19 @@ extension HexEditorViewController {
     /// Find results may no longer match the bytes, so they go; the view and the
     /// inspector redraw from the new version.
     func bytesChanged() {
+        syncHexWithSession()
+        item?.updateStatus()
+        updateInspector()
+    }
+
+    /// Drops the find results and sizes the hex view to the session's length.
+    func syncHexWithSession() {
         clearFindResults()
         if let item, hexView.layout.length != item.length {
             hexView.contentLengthDidChange()
         } else {
             hexView.needsDisplay = true
         }
-        item?.updateStatus()
-        updateInspector()
     }
 
     func clearFindResults() {
