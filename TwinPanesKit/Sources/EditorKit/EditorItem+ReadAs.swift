@@ -1,0 +1,61 @@
+import TextEditKit
+import TwinPanesCore
+
+/// Text › Encoding (docs/plans/M9a.md, D-i): the bytes are read as another encoding. Nothing
+/// in the file changes and no undo step is made.
+///
+/// The rule with conversions (D-h): a pick applies to the version shown now and is recorded
+/// for it, so undo and redo of a conversion show each version in the encoding last chosen
+/// for it. A version nobody recorded reads in the encoding of the version before it, or in
+/// the pick when the text is decoded again (a reload from disk, a restored tab). Converting
+/// to UTF-8 ends the pick: the file is UTF-8 from then on.
+extension EditorItem {
+    /// The encoding the text view reads the version it shows in, nil before it has loaded.
+    public var textEncoding: TextEncoding? {
+        guard case .loaded(let loaded) = controller.textController?.loadState else { return nil }
+        return loaded.detection.encoding
+    }
+
+    /// Whether Text › Encoding applies now: in Text, with the current text loaded, while
+    /// nothing else is rewriting or reloading it.
+    public var canReadTextAsAnotherEncoding: Bool {
+        mode == .text && textEncoding != nil && textRevision == contentRevision
+            && textSync == nil && utf8Conversion == nil
+    }
+
+    /// Reads the file as `encoding`, or by detection when nil (Automatic), and keeps the
+    /// choice with the tab. The selection stays on the same bytes. Does nothing unless
+    /// `canReadTextAsAnotherEncoding`. Await `finishTextLoad()` for the new text.
+    public func readText(as encoding: TextEncoding?) {
+        guard canReadTextAsAnotherEncoding else { return }
+        encodingOverride = encoding
+        pendingTextSelection = selectedBytesInText()
+        textSync = Task { [weak self] in await self?.runReinterpretation() }
+        controller.view.window?.invalidateRestorableState()
+    }
+
+    private func runReinterpretation() async {
+        defer { textSync = nil }
+        guard let text = controller.textController else { return }
+        let revision = contentRevision
+        let target = ShownText(snapshot: snapshot, buffer: session.buffer)
+        text.canEdit = false
+        host?.showStatus(Self.loadingNotice)
+        await loadText(text, target.snapshot)
+        shownText = target
+        textRevision = revision
+        if case .loaded(let loaded) = text.loadState, target.snapshot.length > 0 {
+            recordedEncodings.record(target.snapshot.tree, as: loaded.detection, in: target.buffer)
+        }
+        await runTextSync()
+    }
+
+    /// Decodes the whole of `snapshot`: in the pick if there is one, else by detection.
+    func loadText(_ text: TextModeViewController, _ snapshot: EditSnapshot) async {
+        if let encodingOverride {
+            await text.load(snapshot, readAs: encodingOverride)
+        } else {
+            await text.load(snapshot)
+        }
+    }
+}

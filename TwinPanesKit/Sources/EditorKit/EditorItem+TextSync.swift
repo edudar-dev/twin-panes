@@ -38,7 +38,7 @@ extension EditorItem {
         shownText = ShownText(snapshot: snapshot, buffer: session.buffer)
     }
 
-    private func runTextSync() async {
+    func runTextSync() async {
         defer { textSync = nil }
         repeat {
             guard let text = controller.textController else { return }
@@ -80,7 +80,7 @@ extension EditorItem {
         if let recorded = recordedEncodings.detection(of: target.snapshot.tree, in: target.buffer) {
             await text.load(target.snapshot, as: recorded)
         } else {
-            await text.load(target.snapshot)
+            await loadText(text, target.snapshot)
         }
     }
 

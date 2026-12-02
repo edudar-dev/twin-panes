@@ -55,6 +55,8 @@ public final class EditorItem: WorkspaceItem {
     var shownText: ShownText?
     /// The encodings of versions a conversion made or replaced (`noteConversion`).
     var recordedEncodings = RecordedEncodings()
+    /// The encoding picked in Text › Encoding for this tab; nil reads by detection.
+    var encodingOverride: TextEncoding?
     /// The Convert to UTF-8 under way (`convertToUTF8()`), nil when none runs.
     var utf8Conversion: Task<Void, Never>?
     /// The bytes to select in the text view once it has loaded (hex to text switching).

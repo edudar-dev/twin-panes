@@ -226,17 +226,24 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
     /// (`loadState` says why), or a later call superseded it; a superseded load changes
     /// nothing.
     public func load(_ source: any ByteReading) async {
-        await load(source, encoding: nil)
+        await load(source, request: .detect)
     }
 
-    private func load(_ source: any ByteReading, encoding given: EncodingDetection?) async {
+    /// How a load picks the encoding it decodes in.
+    private enum EncodingRequest {
+        case detect
+        case given(EncodingDetection)
+        case forced(TextEncoding)
+    }
+
+    private func load(_ source: any ByteReading, request: EncodingRequest) async {
         abandonComposition()
         noteContentChange()
         latestLoad += 1
         let thisLoad = latestLoad
         loadState = .loading
         updateEditability()
-        let result = await Self.decodeOffMain(source, given: given)
+        let result = await Self.decodeOffMain(source, request: request)
         guard thisLoad == latestLoad else { return }
         switch result {
         case .success(let file): show(file)
@@ -247,7 +254,14 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
     /// Reads `source` as `detection` says instead of detecting the encoding; otherwise as
     /// `load(_:)`.
     public func load(_ source: any ByteReading, as detection: EncodingDetection) async {
-        await load(source, encoding: detection)
+        await load(source, request: .given(detection))
+    }
+
+    /// Reads `source` as `encoding`, whatever its bytes say (Text › Encoding, D-i): a byte
+    /// order mark that belongs to `encoding` stays outside the text, any other bytes are
+    /// text. Otherwise as `load(_:)`.
+    public func load(_ source: any ByteReading, readAs encoding: TextEncoding) async {
+        await load(source, request: .forced(encoding))
     }
 
     /// Puts the text of a changed window of the file in place of the text of the old
@@ -380,19 +394,24 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
     /// Runs on a dispatch queue, not Swift concurrency's few threads: reading blocks on
     /// disk I/O.
     private nonisolated static func decodeOffMain(
-        _ source: any ByteReading, given: EncodingDetection?
+        _ source: any ByteReading, request: EncodingRequest
     ) async -> Result<DecodedFile, any Error> {
         await withCheckedContinuation { continuation in
             DispatchQueue.global(qos: .userInitiated).async {
-                continuation.resume(returning: Result { try decode(source, given: given) })
+                continuation.resume(returning: Result { try decode(source, request: request) })
             }
         }
     }
 
     private nonisolated static func decode(
-        _ source: any ByteReading, given: EncodingDetection?
+        _ source: any ByteReading, request: EncodingRequest
     ) throws -> DecodedFile {
-        let detection = try given ?? EncodingDetector.detect(source)
+        let detection: EncodingDetection
+        switch request {
+        case .detect: detection = try EncodingDetector.detect(source)
+        case .given(let given): detection = given
+        case .forced(let encoding): detection = try EncodingDetector.detect(source, as: encoding)
+        }
         let start = min(UInt64(detection.byteOrderMarkLength), source.length)
         let bytes = try source.readSequential(start..<source.length)
         let text = TextDecoder.decode(bytes, as: detection.encoding)

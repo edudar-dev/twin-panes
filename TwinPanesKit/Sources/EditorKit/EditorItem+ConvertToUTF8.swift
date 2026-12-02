@@ -90,6 +90,7 @@ extension EditorItem {
             try session.finishSpanRewrite(
                 try result.get(), selectionBefore: conversion.selectionBefore,
                 selectionAfter: 0..<0)
+            encodingOverride = nil
             noteConversion(
                 from: conversion.before, fromEncoding: conversion.detection, to: snapshot,
                 toEncoding: Self.utf8)
