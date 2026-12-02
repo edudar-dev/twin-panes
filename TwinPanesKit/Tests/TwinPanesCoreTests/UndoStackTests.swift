@@ -127,3 +127,35 @@ struct UndoStackTests {
         }
     }
 }
+
+extension UndoStackTests {
+    @Test func containsTheVersionsBeforeAndAfterEveryStepUndoneOrNot() throws {
+        var stack = UndoStack()
+        let first = typed(opened, at: 0, add: 0)
+        let second = typed(first, at: 5, add: 1)
+        stack.record(
+            before: State(tree: opened, selection: 0..<0),
+            after: State(tree: first, selection: 1..<1))
+        stack.record(
+            before: State(tree: first, selection: 5..<5),
+            after: State(tree: second, selection: 6..<6))
+        _ = try undo(&stack)
+        #expect([opened, first, second].allSatisfy { stack.containsVersion($0) })
+    }
+
+    @Test func forgetsVersionsOfARedoneAwayStepAndOfAnotherTree() throws {
+        var stack = UndoStack()
+        let first = typed(opened, at: 0, add: 0)
+        let other = typed(opened, at: 3, add: 1)
+        stack.record(
+            before: State(tree: opened, selection: 0..<0),
+            after: State(tree: first, selection: 1..<1))
+        _ = try undo(&stack)
+        stack.record(
+            before: State(tree: opened, selection: 0..<0),
+            after: State(tree: other, selection: 1..<1))
+        #expect(!stack.containsVersion(first))
+        #expect(stack.containsVersion(other))
+        #expect(!stack.containsVersion(typed(opened, at: 0, add: 0)))
+    }
+}

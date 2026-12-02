@@ -199,6 +199,11 @@ public final class EditorSession {
     public var snapshot: EditSnapshot { buffer.snapshot() }
     /// The current version differs from the one on disk.
     public var isDirty: Bool { !buffer.tree.isSameVersion(as: savedTree) }
+    /// Whether `tree` is the current, the saved or an undoable or redoable version.
+    public func canShow(_ tree: PieceTree) -> Bool {
+        buffer.tree.isSameVersion(as: tree) || savedTree.isSameVersion(as: tree)
+            || undoStack.containsVersion(tree)
+    }
     public var canUndo: Bool { undoStack.canUndo }
     public var canRedo: Bool { undoStack.canRedo }
 

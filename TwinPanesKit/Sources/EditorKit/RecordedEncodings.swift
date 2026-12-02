@@ -13,6 +13,8 @@ struct RecordedEncodings {
     private var buffer: EditBuffer?
     private var versions: [Version] = []
 
+    var count: Int { versions.count }
+
     /// Remembers that `tree`, a version of `buffer`, reads as `detection`. Records of
     /// another buffer are dropped, a record of the same tree replaced.
     mutating func record(
@@ -28,5 +30,14 @@ struct RecordedEncodings {
     func detection(of tree: PieceTree, in buffer: EditBuffer) -> EncodingDetection? {
         guard self.buffer === buffer else { return nil }
         return versions.first { $0.tree.isSameVersion(as: tree) }?.detection
+    }
+
+    /// Drops the versions `isReachable` says no history can show again.
+    mutating func removeUnreachable(in buffer: EditBuffer, where isReachable: (PieceTree) -> Bool) {
+        guard self.buffer === buffer else {
+            versions.removeAll()
+            return
+        }
+        versions.removeAll { !isReachable($0.tree) }
     }
 }

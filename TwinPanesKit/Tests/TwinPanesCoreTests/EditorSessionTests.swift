@@ -152,6 +152,28 @@ import Testing
         #expect(counter.changes.last == .edited && counter.changes.count == 4)
     }
 
+    @Test func canShowTheVersionsHistoryAndTheSavedVersionReach() throws {
+        defer { cleanUp() }
+        let session = try session()
+        let opened = session.snapshot.tree
+        try session.overwrite(Data([1]), at: 0, selectionBefore: 0..<0, selectionAfter: 1..<1)
+        let edited = session.snapshot.tree
+        _ = session.undo()
+        #expect(session.canShow(opened) && session.canShow(edited))
+        try session.overwrite(Data([2]), at: 5, selectionBefore: 5..<5, selectionAfter: 6..<6)
+        #expect(!session.canShow(edited))
+    }
+
+    @Test func canShowOnlyTheSavedVersionAfterARevert() throws {
+        defer { cleanUp() }
+        let session = try session()
+        let opened = session.snapshot.tree
+        try session.overwrite(Data([1]), at: 0, selectionBefore: 0..<0, selectionAfter: 1..<1)
+        let edited = session.snapshot.tree
+        session.revert()
+        #expect(session.canShow(opened) && !session.canShow(edited))
+    }
+
     /// Edits that can't happen change nothing: not the bytes, the history or observers.
     @Test func refusedEditsLeaveNoTrace() throws {
         defer { cleanUp() }

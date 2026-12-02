@@ -35,6 +35,16 @@ public struct UndoStack: Sendable {
         }
     }
 
+    /// Whether undo or redo can show `tree` as the version before or after a step.
+    public func containsVersion(_ tree: PieceTree) -> Bool {
+        func holds(_ entries: [(before: State, after: State)]) -> Bool {
+            entries.contains {
+                $0.before.tree.isSameVersion(as: tree) || $0.after.tree.isSameVersion(as: tree)
+            }
+        }
+        return holds(undoEntries) || holds(redoEntries)
+    }
+
     /// The state to go back to, or nil if there's nothing to undo.
     public mutating func undo() -> State? {
         guard let entry = undoEntries.popLast() else { return nil }

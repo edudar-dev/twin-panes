@@ -201,7 +201,7 @@ import TwinPanesCore
         try await expectShows("C" + Self.text.dropFirst(), as: Self.windows1252, in: item)
     }
 
-    @Test func aReloadFromDiskIsReadInItsOwnEncoding() async throws {
+    @Test func aReloadFromDiskForgetsWhatWasRecorded() async throws {
         defer { try? FileManager.default.removeItem(at: url) }
         let item = try await windows1252Item()
         try convertToUTF8(item)
@@ -209,6 +209,29 @@ import TwinPanesCore
         try item.session.reloadDiscardingEdits()
         await item.finishTextLoad()
         try await expectShows(Self.text, as: Self.windows1252, in: item)
+        #expect(item.recordedEncodings.count == 0)
+    }
+
+    @Test func aRevertForgetsVersionsNoHistoryReaches() async throws {
+        defer { try? FileManager.default.removeItem(at: url) }
+        let item = try await windows1252Item()
+        try convertToUTF8(item)
+        await item.finishTextLoad()
+        item.session.revert()
+        await item.finishTextLoad()
+        try await expectShows(Self.text, as: Self.windows1252, in: item)
+        #expect(item.recordedEncodings.count == 1)
+    }
+
+    @Test func aNewEditAfterUndoForgetsTheVersionItCutOff() async throws {
+        defer { try? FileManager.default.removeItem(at: url) }
+        let item = try await windows1252Item()
+        try convertToUTF8(item)
+        await item.finishTextLoad()
+        await undo(item)
+        try type("x", atUnit: 0, in: item)
+        await item.finishTextLoad()
+        #expect(item.recordedEncodings.count == 1)
     }
 
     @Test func redoOfAConversionLoadsTheWholeFileOnceAsUTF8() async throws {

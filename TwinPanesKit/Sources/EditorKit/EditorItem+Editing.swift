@@ -129,6 +129,7 @@ extension EditorItem {
     /// once. Anything else also ends the typing burst and drops a half-typed byte.
     func sessionChanged(_ change: EditorSession.Change) {
         if change != .saving { contentRevision &+= 1 }
+        if change == .edited { dropUnreachableEncodings() }
         guard change == .edited else {  // a save, or the file changing on disk
             controller.textController?.canEdit = canSave
             updateStatus()

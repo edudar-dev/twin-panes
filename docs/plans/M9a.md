@@ -606,7 +606,7 @@ edit path rather than a reason to lower the threshold.
       `NSTextView` in a window: after any sequence of text edits, hex edits, undo, redo,
       mode switches and saves, the storage's string equals the decoded snapshot and the map
       and `LineStarts` match fresh ones.
-- [ ] 16a. **EditorKit: the encoding follows the bytes** (D-h): the item remembers each
+- [x] 16a. **EditorKit: the encoding follows the bytes** (D-h): the item remembers each
       conversion's trees before and after with their encodings, so undoing a conversion
       goes back to reading the old encoding and redo returns to UTF-8; the text reload
       path (15c) reads the encoding of the version it shows.

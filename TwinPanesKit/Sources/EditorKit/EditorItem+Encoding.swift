@@ -17,4 +17,11 @@ extension EditorItem {
             recordedEncodings.record(snapshot.tree, as: detection, in: session.buffer)
         }
     }
+
+    /// Drops the records of versions no undo, redo, revert or the current text can show
+    /// again, so the records don't outlive the history they belong to.
+    func dropUnreachableEncodings() {
+        guard recordedEncodings.count > 0 else { return }
+        recordedEncodings.removeUnreachable(in: session.buffer) { session.canShow($0) }
+    }
 }
