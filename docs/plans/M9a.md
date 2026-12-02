@@ -588,7 +588,7 @@ edit path rather than a reason to lower the threshold.
 - [x] 14b. **Core, BrowserKit, App: New File** (D-m): the `makeFile` operation and its undo,
        the menu item and sheet, opening the file in Text. Tests: exclusive creation, a
        taken name, undo to the Trash.
-- [ ] 15a. **Core: the tree diff** (D-e): a pure function over the piece lists of two
+- [x] 15a. **Core: the tree diff** (D-e): a pure function over the piece lists of two
       versions: longest common prefix and suffix by source and offset, widened to line
       starts in both versions (a line feed is a character boundary in every supported
       encoding, aligned to the code unit in UTF-16), giving the byte window to decode
