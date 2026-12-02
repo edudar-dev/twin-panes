@@ -167,6 +167,42 @@ extension SmokeTest {
         return view.subviews.lazy.compactMap { textField(in: $0) }.first
     }
 
+    /// D-g, D-j: Return in a CRLF file inserts CRLF and Tab a tab, through the real key path
+    /// into the focused text view; Hex shows the bytes.
+    func returnAndTabInText(_ check: (Bool, String) -> Void, window: NSWindow) async {
+        let url = FileManager.default.temporaryDirectory
+            .appendingPathComponent("smoke-return-\(UUID().uuidString).txt")
+        guard (try? Data("ab\r\ncd\r\n".utf8).write(to: url)) != nil,
+            let item = app.openFile(url)
+        else { return check(false, "write and open the CRLF sample") }
+        defer {
+            try? FileManager.default.removeItem(at: url)
+            item.willClose()
+            app.controller(containing: item.id)?.layout.remove(item.id)
+        }
+        await item.finishTextLoad()
+        guard item.mode == .text, let textView = item.textView, window.makeFirstResponder(textView)
+        else { return check(false, "the CRLF sample opens in Text with the text view focused") }
+        textView.setSelectedRange(NSRange(location: 1, length: 0))
+        func send(_ key: String, keyCode: UInt16) {
+            guard
+                let event = NSEvent.keyEvent(
+                    with: .keyDown, location: .zero, modifierFlags: [],
+                    timestamp: ProcessInfo.processInfo.systemUptime,
+                    windowNumber: window.windowNumber, context: nil, characters: key,
+                    charactersIgnoringModifiers: key, isARepeat: false, keyCode: keyCode)
+            else { return check(false, "make a key event") }
+            window.sendEvent(event)
+        }
+        send("\r", keyCode: 36)
+        send("\t", keyCode: 48)
+        item.setMode(.hex)
+        let bytes = try? item.read(0..<item.length)
+        check(
+            bytes == Data("a\r\n\tb\r\ncd\r\n".utf8),
+            "Return in a CRLF file inserts CRLF and Tab a tab: \(String(describing: bytes))")
+    }
+
     /// D-f: a new tab opens in Text for a text file and Hex for a binary one, and a
     /// restored tab keeps its mode.
     func defaultModes(_ check: (Bool, String) -> Void) async {

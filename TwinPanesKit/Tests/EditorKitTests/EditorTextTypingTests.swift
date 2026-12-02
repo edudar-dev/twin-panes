@@ -184,3 +184,17 @@ import WorkspaceKit
         #expect(text.textView.isEditable)
     }
 }
+
+/// Return in the session (docs/plans/M9a.md, D-g, D-j).
+extension EditorTextTypingTests {
+    @Test func returnInACRLFFileWritesCRLFAndAdvancesTheLine() async throws {
+        defer { try? FileManager.default.removeItem(at: url) }
+        let item = try makeItem(bytes: Data("ab\r\ncd\r\n".utf8))
+        let text = try await showText(item)
+        text.textView.setSelectedRange(NSRange(location: 1, length: 0))
+        text.textView.doCommand(by: #selector(NSResponder.insertNewline(_:)))
+        #expect(
+            String(decoding: try item.read(0..<item.length), as: UTF8.self) == "a\r\nb\r\ncd\r\n")
+        #expect(item.statusText.hasPrefix("Line 2, Column 1 · "))
+    }
+}

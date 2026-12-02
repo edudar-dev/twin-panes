@@ -334,6 +334,34 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
         onSelectionChange?()
     }
 
+    // MARK: Return (D-g, D-j)
+
+    private static let lineBreakCommands = [
+        #selector(NSResponder.insertNewline(_:)), #selector(NSResponder.insertLineBreak(_:)),
+        #selector(NSResponder.insertNewlineIgnoringFieldEditor(_:)),
+    ]
+
+    /// Return inserts the file's line ending, as typed text, instead of AppKit's LF. The
+    /// ending is the dominant one counted when the file loaded (D-j); edits don't update
+    /// the counts, step 18 does.
+    public func textView(_ textView: NSTextView, doCommandBy commandSelector: Selector) -> Bool {
+        guard Self.lineBreakCommands.contains(commandSelector), canEdit,
+            case .loaded(let loaded) = loadState
+        else { return false }
+        textView.insertText(
+            Self.characters(of: loaded.lineEndings.dominant),
+            replacementRange: NSRange(location: NSNotFound, length: 0))
+        return true
+    }
+
+    private static func characters(of ending: LineEnding) -> String {
+        switch ending {
+        case .lf: "\n"
+        case .crlf: "\r\n"
+        case .cr: "\r"
+        }
+    }
+
     private func fileBytes(of selection: NSRange, in loaded: LoadedText) -> Range<UInt64> {
         let characters = textView.string as NSString
         let skip = UInt64(loaded.detection.byteOrderMarkLength)
