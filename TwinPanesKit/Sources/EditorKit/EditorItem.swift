@@ -55,6 +55,8 @@ public final class EditorItem: WorkspaceItem {
     var shownText: ShownText?
     /// The encodings of versions a conversion made or replaced (`noteConversion`).
     var recordedEncodings = RecordedEncodings()
+    /// The Convert to UTF-8 under way (`convertToUTF8()`), nil when none runs.
+    var utf8Conversion: Task<Void, Never>?
     /// The bytes to select in the text view once it has loaded (hex to text switching).
     var pendingTextSelection: Range<UInt64>?
     var textLoad: Task<Void, Never>?
@@ -194,6 +196,7 @@ public final class EditorItem: WorkspaceItem {
     /// open) after the tab is gone, and closes the session.
     public func willClose() {
         controller.cancelSearch()
+        utf8Conversion?.cancel()
         // One tab per session for now (the registry brings an open file's tab forward),
         // so this tab closing ends the session: its folder goes (docs/plans/M3c.md).
         session.stopWatching()

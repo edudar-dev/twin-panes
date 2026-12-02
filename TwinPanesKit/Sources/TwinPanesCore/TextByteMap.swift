@@ -26,6 +26,10 @@ public struct TextByteMap: Sendable {
     public var unitCount: Int { end.unit }
     public var byteCount: Int { end.byte }
 
+    /// Whether the text holds bytes that decode as nothing (D-c), such as a lone UTF-16
+    /// surrogate or an odd trailing byte.
+    public var hasPlaceholders: Bool { !placeholders.isEmpty }
+
     /// Builds the map for `decoded`, which `TextDecoder` produced in `encoding`. Scales
     /// with the text: call it off the main actor for large text.
     public init(_ decoded: DecodedText, encoding: TextEncoding) {

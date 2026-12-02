@@ -61,6 +61,7 @@ extension EditorItem {
     /// Returns once the text view shows the session's current text.
     public func finishTextLoad() async {
         await defaultModeLoad?.value
+        await utf8Conversion?.value
         await textLoad?.value
         await textSync?.value
     }
@@ -108,7 +109,7 @@ extension EditorItem {
 
     /// The bytes of the characters the text view selects, or nil while it doesn't show
     /// the session's current text (its map would describe other bytes).
-    private func selectedBytesInText() -> Range<UInt64>? {
+    func selectedBytesInText() -> Range<UInt64>? {
         guard let text = controller.textController, textRevision == contentRevision,
             case .loaded(let loaded) = text.loadState
         else { return nil }
