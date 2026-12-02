@@ -128,6 +128,24 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
     /// Offers the owner an edit over several selections as one step, before the storage
     /// changes. Returns whether the session took it; without it, such edits are refused.
     public var onMultiEdit: (@MainActor (TextMultiByteEdit) -> Bool)?
+    /// Undo and Redo from the menu or the keyboard while the text view has focus, and
+    /// whether each is available. The owner's history answers; the view keeps none (D-e).
+    public var onUndo: (@MainActor () -> Void)? {
+        get { composingView.onUndo }
+        set { composingView.onUndo = newValue }
+    }
+    public var onRedo: (@MainActor () -> Void)? {
+        get { composingView.onRedo }
+        set { composingView.onRedo = newValue }
+    }
+    public var canUndo: (@MainActor () -> Bool)? {
+        get { composingView.canUndo }
+        set { composingView.canUndo = newValue }
+    }
+    public var canRedo: (@MainActor () -> Bool)? {
+        get { composingView.canRedo }
+        set { composingView.canRedo = newValue }
+    }
     /// Called when typing was refused because the file's encoding can't hold a character.
     public var onRefusedInput: (@MainActor (UnencodableCharacter) -> Void)?
 

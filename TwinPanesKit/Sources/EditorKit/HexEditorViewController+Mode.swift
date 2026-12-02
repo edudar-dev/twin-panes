@@ -52,6 +52,10 @@ extension HexEditorViewController {
         text.onEdit = { [weak self] in self?.item?.applyTextEdit($0) ?? false }
         text.onMultiEdit = { [weak self] in self?.item?.applyTextEdits($0) ?? false }
         text.onRefusedInput = { [weak self] in self?.item?.reportUnencodable($0) }
+        text.onUndo = { [weak self] in self?.item?.undoInText() }
+        text.onRedo = { [weak self] in self?.item?.redoInText() }
+        text.canUndo = { [weak self] in self?.item?.canUndo ?? false }
+        text.canRedo = { [weak self] in self?.item?.canRedo ?? false }
         text.onSelectionChange = { [weak self] in
             if self?.item?.mode == .text { self?.item?.updateStatus() }
         }

@@ -16,6 +16,40 @@ final class ComposingTextView: NSTextView {
     private var isUnmarking = false
     /// Called after every call that may have ended a composition.
     var onCompositionMayHaveEnded: (@MainActor () -> Void)?
+    /// The owner's undo history stands in for the view's own undo manager, which stays
+    /// unused (D-e). Without an owner, Undo and Redo are disabled.
+    var onUndo: (@MainActor () -> Void)?
+    var onRedo: (@MainActor () -> Void)?
+    var canUndo: (@MainActor () -> Bool)?
+    var canRedo: (@MainActor () -> Bool)?
+
+    @objc func undo(_ sender: Any?) { onUndo?() }
+    @objc func redo(_ sender: Any?) { onRedo?() }
+
+    override func validateUserInterfaceItem(_ item: any NSValidatedUserInterfaceItem) -> Bool {
+        validatedUndoState(of: item) ?? super.validateUserInterfaceItem(item)
+    }
+
+    override func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
+        guard let isEnabled = validatedUndoState(of: menuItem) else {
+            return super.validateMenuItem(menuItem)
+        }
+        // The titles the hex view gives the same items.
+        switch menuItem.action {
+        case #selector(undo(_:)): menuItem.title = isEnabled ? "Undo Typing" : "Undo"
+        default: menuItem.title = isEnabled ? "Redo Typing" : "Redo"
+        }
+        return isEnabled
+    }
+
+    /// Whether Undo or Redo is enabled, or nil for any other item.
+    private func validatedUndoState(of item: any NSValidatedUserInterfaceItem) -> Bool? {
+        switch item.action {
+        case #selector(undo(_:)): canUndo?() ?? false
+        case #selector(redo(_:)): canRedo?() ?? false
+        default: nil
+        }
+    }
 
     override func setMarkedText(_ string: Any, selectedRange: NSRange, replacementRange: NSRange) {
         isSettingMarkedText = true

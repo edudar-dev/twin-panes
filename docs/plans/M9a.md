@@ -579,7 +579,7 @@ edit path rather than a reason to lower the threshold.
       same step, cursor before it; Replace, Replace All and conversions never add it.
 - [x] 14f. **TextEditKit: marked text** (D-e): marked text changes the storage but not
       the session; a commit reaches the session once as one edit, a cancel never does.
-- [ ] 14g. **EditorKit: undo and redo in text mode** (D-e): Edit › Undo and Redo reach the
+- [x] 14g. **EditorKit: undo and redo in text mode** (D-e): Edit › Undo and Redo reach the
       session from the text view; until step 15's tree diff exists the text reloads in
       full after an undo, redo or revert. Found in 14c's smoke test: with the text view
       focused, `undo:` is handled by NSTextView and never reaches the hex controller, so

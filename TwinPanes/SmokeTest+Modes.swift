@@ -113,6 +113,7 @@ extension SmokeTest {
     ) async {
         let typed = "x"
         let lengthBefore = hex.length
+        let original = try? hex.read(0..<lengthBefore)
         textView.setSelectedRange(NSRange(location: 0, length: 0))
         guard
             let event = NSEvent.keyEvent(
@@ -131,10 +132,53 @@ extension SmokeTest {
         check(
             (try? hex.read(0..<1)) == Data(typed.utf8),
             "Hex shows the byte typed in Text")
-        // Put the file back for the checks that follow; undo in Text is step 14g's check.
-        NSApp.sendAction(#selector(HexEditorActions.undo(_:)), to: nil, from: nil)
         hex.setMode(.text)
         await hex.finishTextLoad()
+        await undoAndRedoInText(check, hex: hex, window: window, typed: typed, original: original)
+    }
+
+    /// D-e: Edit > Undo and Redo as the menu sends them (validated, then sent down the
+    /// responder chain from the focused text view) take back and bring back what was typed
+    /// in Text.
+    private func undoAndRedoInText(
+        _ check: (Bool, String) -> Void, hex: EditorItem, window: NSWindow, typed: String,
+        original: Data?
+    ) async {
+        guard let textView = hex.textView, window.makeFirstResponder(textView) else {
+            return check(false, "the text view takes focus")
+        }
+        let undo = #selector(HexEditorActions.undo(_:))
+        let redo = #selector(HexEditorActions.redo(_:))
+        func sendAsMenu(_ action: Selector, title: String) -> String? {
+            let menuItem = NSMenuItem(title: title, action: action, keyEquivalent: "")
+            let target = CommandDispatcher.target(for: action, in: window)
+            guard target === textView,
+                (target as? NSMenuItemValidation)?.validateMenuItem(menuItem) == true
+            else { return nil }
+            NSApp.sendAction(action, to: target, from: nil)
+            return menuItem.title
+        }
+        let undoTitle = sendAsMenu(undo, title: "Undo")
+        await hex.finishTextLoad()
+        check(
+            undoTitle == "Undo Typing" && !textView.string.hasPrefix(typed) && !hex.isDirty
+                && !hex.statusText.hasSuffix("Modified")
+                && (try? hex.read(0..<hex.length)) == original
+                && textView.selectedRange == NSRange(location: 0, length: 0),
+            "Edit > Undo in Text restores the text and bytes, not Modified: \(hex.statusText)")
+        let redoTitle = sendAsMenu(redo, title: "Redo")
+        await hex.finishTextLoad()
+        check(
+            redoTitle == "Redo Typing" && textView.string.hasPrefix(typed) && hex.isDirty
+                && textView.selectedRange == NSRange(location: typed.utf16.count, length: 0),
+            "Edit > Redo in Text brings the typed key back with the caret after it")
+        check(
+            sendAsMenu(redo, title: "Redo") == nil, "Edit > Redo is disabled with nothing to redo")
+        _ = sendAsMenu(undo, title: "Undo")
+        await hex.finishTextLoad()
+        check(
+            !textView.string.hasPrefix(typed) && !hex.isDirty,
+            "the file is put back for the checks that follow")
     }
 
     /// D-f: ⌘L in Text asks for a line and column in the real sheet and puts the caret there.
