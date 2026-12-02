@@ -71,6 +71,8 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
     static let fontSize: CGFloat = 13
     /// Semantic, so it follows Light and Dark Mode; set as a storage attribute, so it is
     /// resolved when drawn.
+    /// Behind every match of Find All.
+    static let findHighlight = NSColor.findHighlightColor
     static let placeholderBackground = NSColor.systemOrange.withAlphaComponent(0.3)
     /// Leaves room at the line ends. Unwrapped, TextKit 2 sizes the view without the line
     /// fragment padding (spike finding), so the inset replaces the padding.
@@ -121,6 +123,9 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
     /// Whether lines wrap to the view's width (D-g); unwrapped, the view scrolls
     /// horizontally.
     public private(set) var wrapsLines = true
+    /// Called on the main actor when a load, an edit or a synchronisation changes the shown
+    /// text, after the highlights are dropped.
+    public var onContentChange: (@MainActor () -> Void)?
     /// Called on the main actor whenever the selection or the cursor moves, or typing
     /// changes the text.
     public var onSelectionChange: (@MainActor () -> Void)?
@@ -491,6 +496,54 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
 
     @objc private func viewportMoved(_ notification: Notification) {
         fitWidthToLaidOutLines()
+    }
+
+    // MARK: Find (docs/plans/M9a.md, D-k)
+
+    /// Find All's highlights, as a TextKit rendering attribute: the storage is untouched,
+    /// and any content change drops them.
+    public private(set) var highlightedUnits: [Range<Int>] = []
+
+    /// The shown text, placeholders included; find ranges are UTF-16 offsets into it.
+    public var shownText: String { textView.string }
+
+    public var selectedUnits: Range<Int> {
+        let selection = textView.selectedRange()
+        return selection.location..<(selection.location + selection.length)
+    }
+
+    /// Selects `units` of the shown text and scrolls it into view.
+    public func select(units: Range<Int>) {
+        let range = NSRange(location: units.lowerBound, length: units.count)
+        textView.setSelectedRange(range)
+        textView.scrollRangeToVisible(range)
+    }
+
+    /// Replaces the highlights with `units` (sorted, within the shown text).
+    public func highlight(_ units: [Range<Int>]) {
+        clearHighlights()
+        guard let layout = textView.textLayoutManager,
+            let content = layout.textContentManager
+        else { return }
+        var position = layout.documentRange.location
+        var positionUnit = 0
+        for range in units {
+            guard let start = content.location(position, offsetBy: range.lowerBound - positionUnit),
+                let end = content.location(start, offsetBy: range.count),
+                let textRange = NSTextRange(location: start, end: end)
+            else { continue }
+            layout.addRenderingAttribute(
+                .backgroundColor, value: Self.findHighlight, for: textRange)
+            position = start
+            positionUnit = range.lowerBound
+        }
+        highlightedUnits = units
+    }
+
+    public func clearHighlights() {
+        guard !highlightedUnits.isEmpty, let layout = textView.textLayoutManager else { return }
+        layout.removeRenderingAttribute(.backgroundColor, for: layout.documentRange)
+        highlightedUnits = []
     }
 
     public func textViewDidChangeSelection(_ notification: Notification) {
@@ -867,7 +920,11 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
         lineNumberRuler?.lineStarts = loadedText?.lineStarts
     }
 
-    private func noteContentChange() { contentGeneration += 1 }
+    private func noteContentChange() {
+        contentGeneration += 1
+        clearHighlights()
+        onContentChange?()
+    }
 
     private var loadedText: LoadedText? {
         if case .loaded(let loaded) = loadState { return loaded }
