@@ -602,7 +602,7 @@ edit path rather than a reason to lower the threshold.
       window D-e handles cheaply decodes the text again off the main actor with a
       "Loading…" notice; a reload that leaves the file over the threshold switches the
       tab to Hex with a status message.
-- [ ] 15d. **Tests: the text/session invariant** (D-e): fuzz in EditorKit with a real
+- [x] 15d. **Tests: the text/session invariant** (D-e): fuzz in EditorKit with a real
       `NSTextView` in a window: after any sequence of text edits, hex edits, undo, redo,
       mode switches and saves, the storage's string equals the decoded snapshot and the map
       and `LineStarts` match fresh ones.
