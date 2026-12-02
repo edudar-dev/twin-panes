@@ -606,8 +606,20 @@ edit path rather than a reason to lower the threshold.
       `NSTextView` in a window: after any sequence of text edits, hex edits, undo, redo,
       mode switches and saves, the storage's string equals the decoded snapshot and the map
       and `LineStarts` match fresh ones.
-- [ ] 16. **TextEditKit, App: unencodable input and Convert to UTF-8** (D-h), the encoding
-      following undo.
+- [ ] 16a. **EditorKit: the encoding follows the bytes** (D-h): the item remembers each
+      conversion's trees before and after with their encodings, so undoing a conversion
+      goes back to reading the old encoding and redo returns to UTF-8; the text reload
+      path (15c) reads the encoding of the version it shows.
+- [ ] 16b. **Core: convert to UTF-8** (D-h, D-l): re-encode the whole text off the main
+      actor as one undo step through the span rewrite; placeholders keep their original
+      bytes (review decision 8); the BOM is dropped. Fuzz-tested against a model.
+- [ ] 16c. **TextEditKit: the unencodable-input message** (D-h): typing or pasting what
+      the encoding can't hold is refused with a beep, and the status line names the
+      character and the encoding and says that Text › Convert to UTF-8… would allow it.
+- [ ] 16d. **EditorKit, App: Text › Convert to UTF-8…** (D-h, D-n): `editor.text.
+      convertToUTF8` in the Text menu, enabled when the encoding isn't UTF-8, with a
+      sheet naming the encoding and saying undo reverts it. Smoke: an emoji refused in a
+      CP1252 file, Convert, undo and redo.
 - [ ] 17. **TextEditKit, App: Text › Encoding** (D-i), saved with the tab, and the header's
       encoding pop-up (D-n).
 - [ ] 18. **TextEditKit, App: line endings** (D-j): indicator, header pop-up and conversion.
