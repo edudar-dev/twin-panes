@@ -28,8 +28,8 @@ extension EditorItem {
     /// ended. Does nothing unless `canConvertLineEndings(to:)`. The text view can't be
     /// edited meanwhile; await `finishTextLoad()` for the new text.
     public func convertLineEndings(to target: LineEnding) {
-        guard canConvertLineEndings(to: target), let text = controller.textController,
-            case .loaded(let loaded) = text.loadState
+        guard canConvertLineEndings(to: target),
+            case .loaded(let loaded) = controller.textController?.loadState
         else { return }
         let textStart = min(UInt64(loaded.detection.byteOrderMarkLength), session.length)
         let rewrite: SpanRewrite
@@ -40,7 +40,6 @@ extension EditorItem {
         }
         let encoding = loaded.detection.encoding
         let selectionBefore = selectedBytesInText() ?? 0..<0
-        text.canEdit = false
         host?.showStatus(Self.convertingLineEndingsStatus(fraction: 0))
         textRewrite = Task { [weak self] in
             let progress: SpanRewrite.Progress = { fraction in
@@ -81,7 +80,6 @@ extension EditorItem {
         } catch {
             reportLineEndingFailure(error)
         }
-        controller.textController?.canEdit = canSave
         if mode == .text { syncTextWithSession() }
     }
 

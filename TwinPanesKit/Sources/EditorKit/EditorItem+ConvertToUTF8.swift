@@ -35,8 +35,8 @@ extension EditorItem {
     /// step; the status line follows the progress and says how it ended. Does nothing unless
     /// `utf8ConversionOffer` is `.offered`. The text view can't be edited meanwhile.
     func convertToUTF8() {
-        guard case .offered = utf8ConversionOffer, let text = controller.textController,
-            case .loaded(let loaded) = text.loadState
+        guard case .offered = utf8ConversionOffer,
+            case .loaded(let loaded) = controller.textController?.loadState
         else { return }
         let rewrite: SpanRewrite
         do {
@@ -47,7 +47,6 @@ extension EditorItem {
         let conversion = UTF8Conversion(
             detection: loaded.detection, before: snapshot,
             selectionBefore: selectedBytesInText() ?? 0..<0)
-        text.canEdit = false
         host?.showStatus(Self.convertingStatus(fraction: 0))
         textRewrite = Task { [weak self] in
             let progress: SpanRewrite.Progress = { fraction in
@@ -99,7 +98,6 @@ extension EditorItem {
         } catch {
             reportConversionFailure(error)
         }
-        controller.textController?.canEdit = canSave
         if mode == .text { syncTextWithSession() }
     }
 

@@ -48,7 +48,7 @@ extension HexEditorViewController {
     private func makeTextController() -> TextModeViewController {
         let text = TextModeViewController()
         text.setWrapsLines(item?.wrapsLines ?? true)
-        text.canEdit = item?.canSave ?? false
+        text.canEdit = item?.isTextEditable ?? false
         text.onEdit = { [weak self] in self?.item?.applyTextEdit($0) ?? false }
         text.onMultiEdit = { [weak self] in self?.item?.applyTextEdits($0) ?? false }
         text.currentBytes = { [weak self] in self?.item?.snapshot }

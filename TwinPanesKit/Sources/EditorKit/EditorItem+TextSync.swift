@@ -56,12 +56,10 @@ extension EditorItem {
                 showTooLarge()
                 return
             }
-            text.canEdit = false
             await bringText(text, to: target)
             shownText = target
             textRevision = revision
         } while textRevision != contentRevision
-        controller.textController?.canEdit = canSave
         applyPendingTextSelection()
         updateStatus()
     }
@@ -70,7 +68,6 @@ extension EditorItem {
     /// stays as it was, out of date, until the file may be shown again.
     private func showTooLarge() {
         pendingTextSelection = nil
-        controller.textController?.canEdit = canSave
         if mode == .text { setMode(.hex) }
         host?.showStatus(Self.tooLargeNotice)
     }

@@ -61,12 +61,16 @@ public final class EditorItem: WorkspaceItem {
     var encodingOverride: TextEncoding?
     /// The rewrite of the whole text under way (`convertToUTF8()`, `convertLineEndings(to:)`),
     /// nil when none runs.
-    var textRewrite: Task<Void, Never>?
+    var textRewrite: Task<Void, Never>? {
+        didSet { updateTextEditability() }
+    }
     /// The bytes to select in the text view once it has loaded (hex to text switching).
     var pendingTextSelection: Range<UInt64>?
     var textLoad: Task<Void, Never>?
     /// The task bringing the text view up to date with the session, nil when none runs.
-    var textSync: Task<Void, Never>?
+    var textSync: Task<Void, Never>? {
+        didSet { updateTextEditability() }
+    }
     /// The load `openInDefaultMode()` started, which may then show the text.
     var defaultModeLoad: Task<Void, Never>?
     /// True while the text view's own edit is being written into the session, so the

@@ -49,6 +49,17 @@ extension EditorItem {
         return true
     }
 
+    /// Whether the text view may take edits: the file is writable, and the view is neither
+    /// being brought up to date nor having its text rewritten, when its byte map may
+    /// describe another version than the session's.
+    var isTextEditable: Bool { canSave && textSync == nil && textRewrite == nil }
+
+    /// Call when an input of `isTextEditable` may have changed. Nothing else sets the
+    /// view's `canEdit` once it is built.
+    func updateTextEditability() {
+        controller.textController?.canEdit = isTextEditable
+    }
+
     /// Whether Replace and Replace All can edit the text now: in Text, editable, with the
     /// shown text loaded and the same as the session's, and nothing else rewriting it.
     var canReplaceInText: Bool {

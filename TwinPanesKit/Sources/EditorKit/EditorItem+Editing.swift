@@ -132,7 +132,7 @@ extension EditorItem {
         if change != .saving { contentRevision &+= 1 }
         if change == .edited { dropUnreachableEncodings() }
         guard change == .edited else {  // a save, or the file changing on disk
-            controller.textController?.canEdit = canSave
+            updateTextEditability()  // the file's access may have changed
             if change == .fileChanged, session.fileState == .changed, session.readsLiveFile {
                 outsideRewrites &+= 1
                 if mode == .text { syncTextWithSession() }

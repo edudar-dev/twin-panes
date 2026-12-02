@@ -39,7 +39,6 @@ extension EditorItem {
         guard let text = controller.textController else { return }
         let revision = contentRevision
         let target = currentVersion
-        text.canEdit = false
         host?.showStatus(Self.loadingNotice)
         await loadText(text, target.snapshot)
         shownText = target
