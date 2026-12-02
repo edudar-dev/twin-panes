@@ -22,7 +22,8 @@ struct RoundTripCase: CustomTestStringConvertible, Sendable {
         }
 }
 
-/// Random text and hex edits, mode switches, undo, redo and saves on a real file (docs/plans/M9a.md, step 21). After each step the session's bytes are the
+/// Random text and hex edits, mode switches, undo, redo, conversions, Replace All and saves
+/// on a real file (docs/plans/M9a.md, step 21). After each step the session's bytes are the
 /// byte-level model's and the text view shows their decoding; after each save so is the
 /// file on disk. Every edit is its own undo step here: typing bursts are broken between
 /// steps, so the history doesn't depend on timing.
@@ -59,6 +60,8 @@ private final class RoundTrip {
         "a", "xy", "\u{E9}", "\u{4F60}", "\u{1F600}", "\r", "\n", "\r\n", "",
     ]
     private static let composedTexts = ["\u{4F60}", "\u{E9}", "k"]
+    private static let patterns = ["a", "b", "x"]
+    private static let patternReplacements = ["", "q", "qq", "\u{E9}", "\u{4F60}"]
     private static let hexBytes: [UInt8] = [0x00, 0x0A, 0x0D, 0x61, 0x80, 0xA5, 0xC3, 0xE9, 0xFF]
     private static let maxSelectionLength = 3
 
@@ -223,7 +226,10 @@ private final class RoundTrip {
 
     private func textStep() async throws {
         switch Int.random(in: 0..<100, using: &rng) {
-        case 0..<10: try compose()
+        case 0..<8: try convertToUTF8()
+        case 8..<18: try convertLineEndings()
+        case 18..<28: try await replaceAll()
+        case 28..<38: try compose()
         default: try type()
         }
     }
@@ -310,5 +316,68 @@ private final class RoundTrip {
                 replacementRange: Self.noReplacement)
             item.textView!.unmarkText()
         }
+    }
+
+    private func convertToUTF8() throws {
+        log.append("convert to UTF-8")
+        let detection = try loadedText().detection
+        let text = try currentText()
+        let isUTF16 =
+            detection.encoding == .utf16LittleEndian || detection.encoding == .utf16BigEndian
+        let expected: UTF8ConversionOffer =
+            detection.encoding == .utf8
+            ? .unavailable
+            : isUTF16 && text.hasPlaceholders
+                ? .refused(EditorItem.utf16PlaceholderRefusal) : .offered(detection.encoding)
+        let offer = item.utf8ConversionOffer
+        guard offer == expected else { throw Failure(reason: "offered \(offer), not \(expected)") }
+        guard case .offered = offer else { return }
+        item.convertToUTF8()
+        // An empty file has nothing to rewrite, so no undo step.
+        guard !model.current.bytes.isEmpty else { return }
+        model.current.recorded = detection
+        let converted = text.asUTF8
+        let utf8 = EncodingDetection(encoding: .utf8, byteOrderMarkLength: 0)
+        model.edit(to: FileVersion(converted, recorded: converted.isEmpty ? nil : utf8))
+    }
+
+    private func convertLineEndings() throws {
+        let target = LineEnding.allCases.randomElement(using: &rng)!
+        log.append("line endings to \(target)")
+        let text = try currentText()
+        let counts = text.lineEndings
+        let isEnabled =
+            counts.lf + counts.crlf + counts.cr > 0 && (counts.isMixed || counts.dominant != target)
+        guard item.canConvertLineEndings(to: target) == isEnabled else {
+            throw Failure(reason: "line endings \(counts) to \(target): enabled \(!isEnabled)")
+        }
+        guard isEnabled else { return }
+        item.convertLineEndings(to: target)
+        record(text.withLineEndings(encodedEnding(target, in: text.encoding)))
+    }
+
+    private func replaceAll() async throws {
+        let pattern = Self.patterns.randomElement(using: &rng)!
+        let replacement = Self.patternReplacements.randomElement(using: &rng)!
+        log.append("replace all \(pattern) with \(replacement.debugDescription)")
+        let text = try currentText()
+        let controller = item.controller
+        controller.findBar.field.stringValue = pattern
+        controller.findBar.replaceField.stringValue = replacement
+        controller.findBar.textOptions = .init()
+        controller.editorReplaceAll(nil)
+        while controller.isSearching {
+            let finished = AsyncSignal()
+            controller.onSearchFinished = { finished.signal() }
+            await finished.wait()
+        }
+        controller.onSearchFinished = nil
+        let isMatch = { (character: FileCharacter) in
+            character.scalar == pattern.unicodeScalars.first
+        }
+        guard text.characters.contains(where: isMatch),
+            let bytes = try? TextEncoder.encode(replacement, as: text.encoding)
+        else { return }
+        record(text.rewritten { isMatch($0) ? bytes : nil })
     }
 }
