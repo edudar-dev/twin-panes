@@ -593,7 +593,7 @@ edit path rather than a reason to lower the threshold.
       starts in both versions (a line feed is a character boundary in every supported
       encoding, aligned to the code unit in UTF-16), giving the byte window to decode
       again. Fuzz-tested against the whole-file decode.
-- [ ] 15b. **TextEditKit: applying a window** (D-e): decode the window, replace the
+- [x] 15b. **TextEditKit: applying a window** (D-e): decode the window, replace the
       matching text range in one storage edit and update the byte map, `LineStarts`, ruler
       and status; scrolling and the selection outside the window are kept.
 - [ ] 15c. **EditorKit: the session reaches the text** (D-e): undo, redo, revert, reload

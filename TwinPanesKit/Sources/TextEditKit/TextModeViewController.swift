@@ -243,16 +243,17 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
     ///
     /// The selection and the scroll position outside the window are kept: an end of the
     /// selection before the window stays, one after it shifts by the change in length, and
-    /// one inside it moves to the window's start.
+    /// one inside it moves to the window's start. A composition in progress is abandoned
+    /// first, as `load` does.
     ///
     /// Returns whether the view shows the new version now. On false nothing changed and
-    /// the caller decodes again with `load`: the view isn't loaded, an edit or a
-    /// composition is in flight, the window doesn't fit the shown text, the bytes couldn't be read, or the content
+    /// the caller decodes again with `load`: the view isn't loaded, an edit is in flight,
+    /// the window doesn't fit the shown text, the bytes couldn't be read, or the content
     /// changed while they were read (a later `load`, `apply` or typing). `loadState` stays
     /// `.loaded` and `isEditable` is untouched.
     public func apply(_ window: TextWindow, from snapshot: any ByteReading) async -> Bool {
-        guard case .loaded(let loaded) = loadState, pendingMapEdit == nil, composition == nil
-        else { return false }
+        guard case .loaded(let loaded) = loadState, pendingMapEdit == nil else { return false }
+        revertComposition()
         guard window.newBytes.count <= TextTreeDiff.cheapWindowByteCount,
             window.oldBytes.lowerBound == window.newBytes.lowerBound,
             window.newBytes.upperBound <= snapshot.length
@@ -534,6 +535,21 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
         composingView.unmarkText()
         isAbandoningComposition = false
         composition = nil
+    }
+
+    /// Cancels a composition, sending nothing: the storage goes back to the text before it,
+    /// the indexes' text, with the selection it had.
+    private func revertComposition() {
+        guard let started = composition, let storage = textView.textStorage else { return }
+        isReplacingShownText = true
+        abandonComposition()
+        let markedLength = started.units.length + storage.length - started.storageLength
+        let markedRange = NSRange(location: started.units.location, length: markedLength)
+        if markedLength >= 0, NSMaxRange(markedRange) <= storage.length {
+            storage.replaceCharacters(in: markedRange, with: started.replacedText)
+            textView.setSelectedRange(started.selection)
+        }
+        isReplacingShownText = false
     }
 
     /// Every call that may have ended a composition lands here, as AppKit tells the delegate
