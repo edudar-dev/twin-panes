@@ -33,6 +33,42 @@ final class Heartbeat {
 }
 
 extension SmokeTest {
+    /// Opening a link to a folder lists it under the link's path and follows it live.
+    func linkedFolder(_ check: (Bool, String) -> Void, browser: BrowserItem) async {
+        let root = FileManager.default.temporaryDirectory
+            .appendingPathComponent("smoke-link-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let target = root.appendingPathComponent("target", isDirectory: true)
+        let link = root.appendingPathComponent("link", isDirectory: true)
+        do {
+            try FileManager.default.createDirectory(at: target, withIntermediateDirectories: true)
+            try Data().write(to: target.appendingPathComponent("first.txt"))
+            try FileManager.default.createSymbolicLink(
+                atPath: link.path, withDestinationPath: target.path)
+        } catch {
+            return check(false, "create a linked folder: \(error)")
+        }
+        let before = browser.folder
+        defer { browser.go(to: before) }
+        browser.go(to: root)
+        await browser.listed()
+        guard let entry = browser.entries.first(where: { $0.name == "link" }) else {
+            return check(false, "the link to a folder is listed")
+        }
+        browser.open(entry)
+        await browser.listed()
+        check(
+            browser.folder.path == link.standardizedFileURL.path
+                && browser.entries.map(\.name) == ["first.txt"],
+            "a linked folder lists under the link: \(browser.entries.map(\.name))")
+        let added = target.appendingPathComponent("second.txt")
+        check((try? Data().write(to: added)) != nil, "write into the link's target")
+        await waitFor { browser.entries.count == 2 }
+        check(
+            browser.entries.map(\.name) == ["first.txt", "second.txt"],
+            "a linked folder follows changes to its target: \(browser.entries.map(\.name))")
+    }
+
     /// Done-when for M4 (docs/plans/M4.md): a 100k-file folder is listed, sorted, filtered,
     /// scrolled and updated live in the real tab without the main thread working for over
     /// 130 ms on the dev Mac between two heartbeats, scaled to this machine

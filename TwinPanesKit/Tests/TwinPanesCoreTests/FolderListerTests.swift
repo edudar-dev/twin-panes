@@ -117,6 +117,29 @@ import Testing
         #expect(await run(lister).events == [.failed(.needsAccess(lister.folder))])
     }
 
+    /// Entries stay under the link's path, so the tab keeps the place it was sent to.
+    @Test func aLinkToAFolderListsItsEntriesUnderTheLink() async throws {
+        defer { cleanUp() }
+        let target = dir.appendingPathComponent("target", isDirectory: true)
+        try FileManager.default.createDirectory(
+            at: target.appendingPathComponent("sub"), withIntermediateDirectories: true)
+        makeFiles(1, in: target)
+        let link = dir.appendingPathComponent("link", isDirectory: true)
+        try FileManager.default.createSymbolicLink(
+            atPath: link.path, withDestinationPath: target.path)
+        let lister = FolderLister(folder: link)
+
+        let recorder = await run(lister)
+
+        let entries = recorder.batches.joined().sorted { $0.name < $1.name }
+        #expect(entries.map(\.name) == ["f0.bin", "sub"])
+        #expect(entries.map(\.isDirectory) == [false, true])
+        #expect(
+            entries.map { $0.url.deletingLastPathComponent().path }
+                == [lister.folder.path, lister.folder.path])
+        #expect(recorder.events.last == .done)
+    }
+
     @Test func extremeBatchSizesDoNotSpinOrOverflow() async {
         defer { cleanUp() }
         makeFiles(5)

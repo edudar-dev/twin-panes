@@ -710,7 +710,8 @@ Window layout — one `NSSplitViewController` with three collapsible regions:
   shown) and ⌘→ only the last, scrolling there (Edit › Select First Item and Select Last
   Item). Both are bound in the list's scope, so text fields keep the keys.
 - **As built (M4, docs/plans/M4.md):** D38–D43. A navigation checks the folder at
-  once, then a `FolderLister` lists it in growing batches while the rows fill in;
+  once, then a `FolderLister` lists it in growing batches while the rows fill in (a
+  link to a folder is read at its target, its entries named under the link);
   every navigation bumps a generation, so nothing from an older one lands. Each run
   of the tab's pipeline (batches, sort, hidden filter, live update, re-list) works
   out the new `FolderListing`, a small update's `RowChanges` and the selection's rows

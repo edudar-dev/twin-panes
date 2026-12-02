@@ -80,10 +80,11 @@ public final class FolderLister: Sendable {
 
     private func run(_ send: (Event) -> Void) {
         if let error = Self.check(folder) { return send(.failed(error)) }
+        let target = Self.linkTarget(of: folder)
         var enumerationError: (any Error)?
         guard
             let enumerator = FileManager.default.enumerator(
-                at: folder, includingPropertiesForKeys: DirectoryReader.keys,
+                at: target ?? folder, includingPropertiesForKeys: DirectoryReader.keys,
                 options: [.skipsSubdirectoryDescendants],
                 errorHandler: { _, error in
                     enumerationError = error
@@ -98,7 +99,9 @@ public final class FolderLister: Sendable {
             if isCancelled { return }
             let done = autoreleasepool { () -> Bool in
                 guard let url = enumerator.nextObject() as? URL else { return true }
-                batch.append(DirectoryReader.entry(url))
+                batch.append(
+                    target == nil
+                        ? DirectoryReader.entry(url) : DirectoryReader.entry(url, in: folder))
                 return false
             }
             if done { break }
@@ -118,6 +121,18 @@ public final class FolderLister: Sendable {
         }
         if !batch.isEmpty { send(.batch(batch)) }
         send(.done)
+    }
+
+    /// Where `folder` leads if it is itself a link, else nil: Foundation's enumerator
+    /// refuses a link given as the folder to list.
+    private static func linkTarget(of folder: URL) -> URL? {
+        var info = stat()
+        guard lstat(folder.path, &info) == 0, info.st_mode & S_IFMT == S_IFLNK,
+            // Not `resolvingSymlinksInPath`, which turns /private/var back into the link /var.
+            let resolved = realpath(folder.path, nil)
+        else { return nil }
+        defer { free(resolved) }
+        return URL(fileURLWithPath: String(cString: resolved), isDirectory: true)
     }
 
     /// Why `folder` can't be listed, or nil if it can.

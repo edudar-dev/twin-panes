@@ -149,6 +149,13 @@ public enum DirectoryReader {
         entry(url, values: try? url.resourceValues(forKeys: keySet))
     }
 
+    /// The entry at `url`, named as a child of `folder`: another path to its parent.
+    static func entry(_ url: URL, in folder: URL) -> DirectoryEntry {
+        entry(
+            folder.appendingPathComponent(url.lastPathComponent, isDirectory: url.hasDirectoryPath),
+            values: try? url.resourceValues(forKeys: keySet))
+    }
+
     static func entry(_ url: URL, values: URLResourceValues?) -> DirectoryEntry {
         let isLink = values?.isSymbolicLink ?? false
         var isDirectory = values?.isDirectory ?? false
