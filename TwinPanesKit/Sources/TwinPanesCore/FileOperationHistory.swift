@@ -17,6 +17,7 @@ public struct FileChange: Sendable {
             case .removed(let outcome): !outcome.removed.isEmpty || outcome.removedAny
             case .renamed(let outcome): (try? outcome.get()) != nil
             case .madeFolder(let outcome): (try? outcome.get()) != nil
+            case .madeFile(let outcome): (try? outcome.get()) != nil
             }
         guard changedSomething else { return nil }
         self.request = request
@@ -33,6 +34,7 @@ public struct FileChange: Sendable {
         case .delete: "Delete"
         case .rename: "Rename"
         case .makeFolder: "New Folder"
+        case .makeFile: "New File"
         }
     }
 
@@ -48,6 +50,7 @@ public struct FileChange: Sendable {
         case .removed: nil
         case .renamed(let outcome): (try? outcome.get()).map { [.putBack([$0])] } ?? []
         case .madeFolder(let outcome): (try? outcome.get()).map { [.trash([$0])] } ?? []
+        case .madeFile(let outcome): (try? outcome.get()).map { [.trash([$0])] } ?? []
         }
     }
 

@@ -585,7 +585,7 @@ edit path rather than a reason to lower the threshold.
       focused, `undo:` is handled by NSTextView and never reaches the hex controller, so
       Edit › Undo does nothing in Text until this step routes it; add the real-app smoke
       check here.
-- [ ] 14b. **Core, BrowserKit, App: New File** (D-m): the `makeFile` operation and its undo,
+- [x] 14b. **Core, BrowserKit, App: New File** (D-m): the `makeFile` operation and its undo,
        the menu item and sheet, opening the file in Text. Tests: exclusive creation, a
        taken name, undo to the Trash.
 - [ ] 15. **TextEditKit: the session reaches the text** (D-e): undo, redo, revert, reload and

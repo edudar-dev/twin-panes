@@ -4,7 +4,7 @@ import TwinPanesCore
 /// A file command a browser sends on (docs/plans/M6.md, D-f, D-g): the browser knows its
 /// selection; the app knows the other panel, the queue and the history.
 public enum FileCommand: Sendable, Equatable {
-    case copyToOtherPanel, moveToOtherPanel, rename, newFolder, trash, deletePermanently
+    case copyToOtherPanel, moveToOtherPanel, rename, newFolder, newFile, trash, deletePermanently
     case undo, redo
 }
 
@@ -30,6 +30,7 @@ extension BrowserItem {
     @objc optional func browserCopyToOtherPanel(_ sender: Any?)
     @objc optional func browserMoveToOtherPanel(_ sender: Any?)
     @objc optional func browserNewFolder(_ sender: Any?)
+    @objc optional func browserNewFile(_ sender: Any?)
     @objc optional func browserTrash(_ sender: Any?)
     @objc optional func browserDeletePermanently(_ sender: Any?)
 }
@@ -39,6 +40,7 @@ extension BrowserViewController {
     @objc func browserCopyToOtherPanel(_ sender: Any?) { send(.copyToOtherPanel) }
     @objc func browserMoveToOtherPanel(_ sender: Any?) { send(.moveToOtherPanel) }
     @objc func browserNewFolder(_ sender: Any?) { send(.newFolder) }
+    @objc func browserNewFile(_ sender: Any?) { send(.newFile) }
     @objc func browserTrash(_ sender: Any?) { send(.trash) }
     @objc func browserDeletePermanently(_ sender: Any?) { send(.deletePermanently) }
     /// Edit › Undo and Redo reach the file history while a browser has focus (D-g).
@@ -59,6 +61,7 @@ extension BrowserViewController {
         case #selector(browserCopyToOtherPanel(_:)): .copyToOtherPanel
         case #selector(browserMoveToOtherPanel(_:)): .moveToOtherPanel
         case #selector(browserNewFolder(_:)): .newFolder
+        case #selector(browserNewFile(_:)): .newFile
         case #selector(browserTrash(_:)): .trash
         case #selector(browserDeletePermanently(_:)): .deletePermanently
         case #selector(undo(_:)): .undo
@@ -78,7 +81,7 @@ extension BrowserViewController {
         guard let item, !isEditingPath else { return false }
         switch command {
         case .undo, .redo: return true
-        case .newFolder: return !item.needsAccess
+        case .newFolder, .newFile: return !item.needsAccess
         case .rename: return !item.needsAccess && selection.count == 1
         case .copyToOtherPanel, .moveToOtherPanel, .trash, .deletePermanently:
             return !item.needsAccess && !selection.isEmpty

@@ -47,6 +47,9 @@ public protocol FileOperationSystem: Sendable {
     ) throws(FileSystemError)
     /// A new, empty folder; `EEXIST` if the name is taken.
     func makeFolder(at url: URL) throws(FileSystemError)
+    /// A new, empty file, created exclusively: `EEXIST` if the name is taken, even by a
+    /// symlink (which is not followed).
+    func makeFile(at url: URL) throws(FileSystemError)
     /// Gives `destination` the dates, permissions and extended attributes of `source`,
     /// for a folder once its contents are in.
     func copyMetadata(from source: URL, to destination: URL) throws(FileSystemError)
@@ -151,6 +154,14 @@ public struct RealFileOperationSystem: FileOperationSystem {
         guard mkdir(url.path, 0o777) == 0 else {
             throw FileSystemError("make folder", url.path, errno: errno)
         }
+    }
+
+    public func makeFile(at url: URL) throws(FileSystemError) {
+        let descriptor = open(url.path, O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC, 0o666)
+        guard descriptor >= 0 else {
+            throw FileSystemError("make file", url.path, errno: errno)
+        }
+        close(descriptor)
     }
 
     public func copyMetadata(from source: URL, to destination: URL) throws(FileSystemError) {

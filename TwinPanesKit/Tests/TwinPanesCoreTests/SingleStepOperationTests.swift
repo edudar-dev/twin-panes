@@ -119,4 +119,41 @@ import Testing
             try namer.makeFolder(named: "docs", in: root)
         }
     }
+
+    @Test func aNewFileIsMadeEmptyUnderAFreeName() throws {
+        defer { cleanUp() }
+        let made = try ItemNamer(fileSystem: system).makeFile(named: "untitled.txt", in: root)
+        #expect(made.path == url("untitled.txt").path)
+        #expect(try Data(contentsOf: url("untitled.txt")).isEmpty)
+    }
+
+    @Test func aNewFileRefusesATakenNameAndLeavesItAlone() throws {
+        defer { cleanUp() }
+        let namer = ItemNamer(fileSystem: system)
+        #expect(throws: NameRefusal.taken(url("a.txt"))) {
+            try namer.makeFile(named: "a.txt", in: root)
+        }
+        #expect(try Data(contentsOf: url("a.txt")) == Data("a.txt".utf8))
+        #expect(throws: NameRefusal.taken(url("docs"))) {
+            try namer.makeFile(named: "docs", in: root)
+        }
+    }
+
+    @Test(arguments: [
+        ("", NameRefusal.empty), ("a/b", .notAName), (".", .notAName), ("..", .notAName),
+    ])
+    func aNewFileRefusesNamesThatAreNotNames(name: String, refusal: NameRefusal) {
+        defer { cleanUp() }
+        #expect(throws: refusal) {
+            try ItemNamer(fileSystem: system).makeFile(named: name, in: root)
+        }
+    }
+
+    @Test func aNewFileTooLongToNameIsRefused() {
+        defer { cleanUp() }
+        let name = String(repeating: "a", count: Int(NAME_MAX) + 1)
+        #expect(throws: NameRefusal.tooLong) {
+            try ItemNamer(fileSystem: system).makeFile(named: name, in: root)
+        }
+    }
 }

@@ -81,6 +81,7 @@ extension CommandID {
     static let browserCopyToOtherPanel: CommandID = "browser.copyToOtherPanel"
     static let browserMoveToOtherPanel: CommandID = "browser.moveToOtherPanel"
     static let browserNewFolder: CommandID = "browser.newFolder"
+    static let browserNewFile: CommandID = "browser.newFile"
     static let browserTrash: CommandID = "browser.trash"
     static let browserDeletePermanently: CommandID = "browser.deletePermanently"
     static let editorFind: CommandID = "editor.find"
@@ -188,6 +189,7 @@ enum DefaultCommands {
             .browserMoveToOtherPanel, "Move…",
             #selector(FileCommandActions.browserMoveToOtherPanel(_:)))
         add(.browserNewFolder, "New Folder…", #selector(FileCommandActions.browserNewFolder(_:)))
+        add(.browserNewFile, "New File…", #selector(FileCommandActions.browserNewFile(_:)))
         add(.browserTrash, "Move to Trash", #selector(FileCommandActions.browserTrash(_:)))
         add(
             .browserDeletePermanently, "Delete Immediately…",

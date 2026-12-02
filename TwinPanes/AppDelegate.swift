@@ -42,9 +42,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     /// isolated in smoke and bench runs.
     let preferences: UserDefaults
     /// Every file operation and its undo history, for all windows (docs/plans/M6.md).
-    lazy var fileOperations = FileOperationCommands(grants: folderGrants) { [unowned self] in
-        self.windowControllers
-    }
+    lazy var fileOperations = FileOperationCommands(
+        grants: folderGrants,
+        windows: { [unowned self] in self.windowControllers },
+        openNewFile: { [unowned self] url, browser in
+            self.openFileFromBrowser(
+                browser, url: url, scope: self.folderGrants.scope(covering: url),
+                startingIn: .text)
+        })
     /// Shared hex display options across editors and Quick Views; isolated in smoke/bench runs.
     lazy var hexViewPreferences = HexViewPreferences(defaults: preferences)
     /// Factory for read-only hex previews sharing live sessions (`docs/plans/M7.md`, D-a).
@@ -483,11 +488,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     }
 
     /// Opens a file triggered from `browser` in the opposite panel by default so the file
-    /// list stays visible alongside the editor.
-    func openFileFromBrowser(_ browser: BrowserItem, url: URL, scope: SecurityScope?) {
+    /// list stays visible alongside the editor. `startingIn` overrides the default mode.
+    func openFileFromBrowser(
+        _ browser: BrowserItem, url: URL, scope: SecurityScope?, startingIn mode: EditorMode? = nil
+    ) {
         let controller = controller(containing: browser.id)
         let opposite = controller?.layout.slot(of: browser.id)?.otherPanel
-        openFile(url, scope: scope, in: controller, slot: opposite)
+        openFile(url, scope: scope, in: controller, slot: opposite, startingIn: mode)
     }
 
     func makeEditorSession() -> PlaceholderEditorSession {
@@ -545,14 +552,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         }
     }
 
-    /// Opens `url` as a hex editor tab in `target` (or the active window), or brings
-    /// forward the tab already editing that file, wherever it is. `scope` keeps sandbox
+    /// Opens `url` as an editor tab in `target` (or the active window), in `mode` or else
+    /// the default one (docs/plans/M9a.md, D-f), or brings forward the tab already
+    /// editing that file, wherever it is. `scope` keeps sandbox
     /// access when the URL came from a bookmark; panel, drop and Finder URLs carry their
     /// own access for this run.
     @discardableResult
     func openFile(
         _ url: URL, scope: SecurityScope? = nil, in target: MainWindowController? = nil,
-        slot: SlotID? = nil
+        slot: SlotID? = nil, startingIn mode: EditorMode? = nil
     ) -> EditorItem? {
         do {
             let (session, isNew) = try sessions.open(url, scope: scope)
@@ -568,7 +576,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
             let item = EditorItem(session: session, preferences: hexViewPreferences)
             item.didSaveAs = { [weak self] url in self?.recentFiles.note(url) }
             show(item, in: target, slot: slot)
-            item.openInDefaultMode()
+            if let mode { item.setMode(mode) } else { item.openInDefaultMode() }
             return item
         } catch {
             presentOpenError(error, url: url, in: target)

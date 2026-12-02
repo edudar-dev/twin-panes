@@ -13,6 +13,8 @@ final class FileOperationCommands: FileCommandHandling {
     private let fileSystem: any FileOperationSystem
     private let grants: FolderGrants
     private let windows: () -> [MainWindowController]
+    /// Opens a file New File made in the panel opposite its browser.
+    private let openNewFile: (URL, BrowserItem) -> Void
     /// The window each operation was started from, held weakly.
     private var origins: [QueuedOperation.ID: () -> MainWindowController?] = [:]
     private var popovers: [() -> OperationsPopoverViewController?] = []
@@ -22,11 +24,13 @@ final class FileOperationCommands: FileCommandHandling {
 
     init(
         grants: FolderGrants, fileSystem: any FileOperationSystem = RealFileOperationSystem(),
-        windows: @escaping () -> [MainWindowController]
+        windows: @escaping () -> [MainWindowController],
+        openNewFile: @escaping (URL, BrowserItem) -> Void
     ) {
         self.grants = grants
         self.fileSystem = fileSystem
         self.windows = windows
+        self.openNewFile = openNewFile
         queue = FileOperationQueue(fileSystem: fileSystem)
         windowCloseObserver = NotificationCenter.default.addObserver(
             forName: NSWindow.willCloseNotification, object: nil, queue: .main
@@ -133,6 +137,20 @@ final class FileOperationCommands: FileCommandHandling {
                         browser.selectWhenListed(made.lastPathComponent)
                     }
                 }, from: controller)
+        case .newFile:
+            let folder = browser.folder
+            askName(
+                TextSheet(
+                    message: "New file in “\(folder.lastPathComponent)”:",
+                    text: "untitled.txt", selecting: .nameWithoutExtension, confirm: "Create"),
+                on: window, request: { name in .makeFile(named: name, in: folder) },
+                then: { [weak browser, openNewFile] result in
+                    guard case .madeFile(.success(let made)) = result, let browser else { return }
+                    if BookmarkStore.pathsEqual(browser.folder, folder) {
+                        browser.selectWhenListed(made.lastPathComponent)
+                    }
+                    openNewFile(made, browser)
+                }, from: controller)
         case .trash:
             let sources = browser.selectedEntries.map(\.url)
             guard !sources.isEmpty else { return NSSound.beep() }
@@ -216,7 +234,7 @@ final class FileOperationCommands: FileCommandHandling {
             scopes(forItems: items.flatMap { [$0.from, $0.to] }, folders: [])
         case .rename(let item, _):
             scopes(forItems: [item], folders: [])
-        case .makeFolder(_, let folder):
+        case .makeFolder(_, let folder), .makeFile(_, let folder):
             scopes(forItems: [], folders: [folder])
         }
     }

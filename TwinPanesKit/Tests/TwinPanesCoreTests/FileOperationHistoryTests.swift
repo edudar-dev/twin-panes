@@ -89,6 +89,29 @@ import Testing
         #expect(FileChange(request: rename, result: run(rename))?.title == "Rename")
     }
 
+    @Test func undoingANewFileMovesItToTheTrashAndRedoMakesItAgain() {
+        defer { cleanUp() }
+        let history = FileOperationHistory()
+        runAndRecord(.makeFile(named: "n.txt", in: tree), in: history)
+        #expect(history.nextUndo?.title == "New File")
+        #expect(snapshot()["n.txt"] == "")
+        undo(history)
+        #expect(snapshot()["n.txt"] == nil)
+        let trash = root.appendingPathComponent("Trash")
+        let trashed = FileManager.default.enumerator(atPath: trash.path)?
+            .compactMap { $0 as? String }.filter { $0.hasSuffix("/n.txt") }
+        #expect(trashed?.count == 1)
+        redo(history)
+        #expect(snapshot()["n.txt"] == "")
+    }
+
+    @Test func aRefusedNewFileChangesNothingToUndo() {
+        defer { cleanUp() }
+        let request = OperationRequest.makeFile(named: "a.txt", in: tree)
+        #expect(FileChange(request: request, result: run(request)) == nil)
+        #expect(snapshot()["a.txt"] == "a.txt")
+    }
+
     @Test func aRefusedNameChangesNothingToUndo() {
         defer { cleanUp() }
         let rename = OperationRequest.rename(url("a.txt"), to: "b.txt")

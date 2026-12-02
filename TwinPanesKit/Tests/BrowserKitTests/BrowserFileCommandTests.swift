@@ -99,6 +99,25 @@ import WorkspaceKit
         #expect(handler.performed == [.newFolder, .undo])
     }
 
+    @Test func newFileSendsWithoutASelectionAndFollowsNewFolderInNeedingAccess() async {
+        defer { cleanUp() }
+        let item = await browser()
+        defer { item.willClose() }
+        let newFile = menuItem(#selector(BrowserViewController.browserNewFile(_:)))
+        let newFolder = menuItem(#selector(BrowserViewController.browserNewFolder(_:)))
+        item.controller.tableView.selectRowIndexes([0], byExtendingSelection: false)
+        #expect(item.controller.validateMenuItem(newFile))
+        #expect(item.controller.validateMenuItem(newFolder))
+        item.controller.browserNewFile(nil)
+        #expect(handler.performed == [.newFile])
+
+        item.received(.failed(.needsAccess(item.folder)))
+        #expect(!item.controller.validateMenuItem(newFile))
+        #expect(!item.controller.validateMenuItem(newFolder))
+        item.controller.browserNewFile(nil)
+        #expect(handler.performed == [.newFile])
+    }
+
     @Test func renameTakesExactlyOneItem() async {
         defer { cleanUp() }
         let item = await browser()

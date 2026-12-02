@@ -167,6 +167,11 @@ public final class FileOperationQueue {
                 Result { () throws(NameRefusal) in
                     try ItemNamer(fileSystem: fileSystem).makeFolder(named: name, in: folder)
                 })
+        case .makeFile(let name, let folder):
+            return .madeFile(
+                Result { () throws(NameRefusal) in
+                    try ItemNamer(fileSystem: fileSystem).makeFile(named: name, in: folder)
+                })
         case .putBack(let items):
             return .moved(
                 PutBack(fileSystem: fileSystem).putBack(

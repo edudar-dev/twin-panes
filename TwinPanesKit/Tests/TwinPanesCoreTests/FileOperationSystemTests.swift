@@ -81,6 +81,52 @@ import Testing
         #expect(xattr("com.example.tag", of: url("dst")) == "blue")
     }
 
+    @Test func makeFileCreatesAnEmptyFileWithTheUsualMode() throws {
+        defer { cleanUp() }
+        try system.makeFile(at: url("new.txt"))
+        let info = try system.metadata(of: url("new.txt"))
+        #expect(info.kind == .file && info.size == 0)
+        #expect(try mode(of: url("new.txt")) == (0o666 & ~currentUmask()))
+    }
+
+    @Test func makeFileNeverReplacesAnExistingFile() throws {
+        defer { cleanUp() }
+        try Data("old".utf8).write(to: url("taken"))
+        let error = #expect(throws: FileSystemError.self) { try system.makeFile(at: url("taken")) }
+        #expect(error?.errno == EEXIST)
+        #expect(try Data(contentsOf: url("taken")) == Data("old".utf8))
+    }
+
+    @Test func makeFileRefusesAFolderName() throws {
+        defer { cleanUp() }
+        try FileManager.default.createDirectory(at: url("dir"), withIntermediateDirectories: false)
+        let error = #expect(throws: FileSystemError.self) { try system.makeFile(at: url("dir")) }
+        #expect(error?.errno == EEXIST)
+    }
+
+    @Test func makeFileDoesNotFollowADanglingSymlink() throws {
+        defer { cleanUp() }
+        try FileManager.default.createSymbolicLink(
+            atPath: url("link").path, withDestinationPath: url("elsewhere").path)
+        let error = #expect(throws: FileSystemError.self) { try system.makeFile(at: url("link")) }
+        #expect(error?.errno == EEXIST)
+        #expect(!FileManager.default.fileExists(atPath: url("elsewhere").path))
+    }
+
+    private func mode(of url: URL) throws -> mode_t {
+        var info = stat()
+        guard lstat(url.path, &info) == 0 else {
+            throw FileSystemError("stat", url.path, errno: errno)
+        }
+        return info.st_mode & 0o777
+    }
+
+    private func currentUmask() -> mode_t {
+        let previous = umask(0)
+        umask(previous)
+        return previous
+    }
+
     @Test func renameMovesAndNeverReplaces() throws {
         defer { cleanUp() }
         try Data("a".utf8).write(to: url("a"))

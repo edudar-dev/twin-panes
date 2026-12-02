@@ -143,6 +143,10 @@ final class ScriptedFileOperationSystem: FileOperationSystem {
         try real.makeFolder(at: url)
     }
 
+    func makeFile(at url: URL) throws(FileSystemError) {
+        try real.makeFile(at: url)
+    }
+
     func copyMetadata(from source: URL, to destination: URL) throws(FileSystemError) {
         try real.copyMetadata(from: source, to: destination)
     }

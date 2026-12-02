@@ -76,6 +76,7 @@ enum OperationTexts {
         case .rename(let item, let name):
             ("Renaming", "Renamed", "“\(item.lastPathComponent)” to “\(name)”", nil)
         case .makeFolder(let name, _): ("Making", "Made", "folder “\(name)”", nil)
+        case .makeFile(let name, _): ("Making", "Made", "file “\(name)”", nil)
         }
     }
 

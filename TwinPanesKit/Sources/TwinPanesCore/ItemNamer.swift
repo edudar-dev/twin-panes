@@ -11,7 +11,7 @@ public enum NameRefusal: Error, Equatable {
     case failed(FileSystemError)
 }
 
-/// F2 and F7: renaming an item and making a folder (docs/plans/M6.md, D-c), each one
+/// F2 and F7, and New File: renaming an item and making a folder or file (docs/plans/M6.md, D-c), each one
 /// call that never replaces what's there.
 public struct ItemNamer: Sendable {
     let fileSystem: any FileOperationSystem
@@ -40,6 +40,18 @@ public struct ItemNamer: Sendable {
         if (try? fileSystem.metadata(of: target)) != nil { throw .taken(target) }
         do {
             try fileSystem.makeFolder(at: target)
+        } catch {
+            throw error.errno == EEXIST ? .taken(target) : .failed(error)
+        }
+        return target
+    }
+
+    /// Makes an empty file called `name` in `folder`.
+    public func makeFile(named name: String, in folder: URL) throws(NameRefusal) -> URL {
+        let target = try validate(name, in: folder)
+        if (try? fileSystem.metadata(of: target)) != nil { throw .taken(target) }
+        do {
+            try fileSystem.makeFile(at: target)
         } catch {
             throw error.errno == EEXIST ? .taken(target) : .failed(error)
         }

@@ -166,6 +166,83 @@ extension SmokeTest {
             check, left: left, source: source, window: window, base: base + 6)
         await trashAndDelete(
             check, left: left, source: source, window: window, base: base + 8, select: select)
+        await newFile(check, left: left, source: source, window: window, base: base + 11)
+    }
+
+    /// File › New File… (docs/plans/M9a.md, D-m) through the real menu item and sheet: it
+    /// makes "untitled.txt" selected and open in Text in the opposite panel, and the first
+    /// typed character adds the final line ending.
+    private func newFile(
+        _ check: (Bool, String) -> Void, left: BrowserItem, source: URL, window: NSWindow,
+        base: Int
+    ) async {
+        let file = source.appendingPathComponent("untitled.txt")
+        Self.select(["b.txt"], in: left, window: window)
+        check(
+            performMenuItem(#selector(FileCommandActions.browserNewFile(_:)), in: window),
+            "File › New File… is enabled in a browser")
+        guard await sheetTitled("New file in", on: window), let field = sheetField(of: window)
+        else { return check(false, "File › New File… asks for a name") }
+        check(
+            field.stringValue == "untitled.txt"
+                && field.currentEditor()?.selectedRange == NSRange(location: 0, length: 8),
+            "the sheet is prefilled \"untitled.txt\" with the stem selected")
+        confirm("Create", inSheetOf: window)
+        await operationsFinished(count: base + 1)
+        for _ in 0..<100 {
+            if left.selectedName == "untitled.txt" { break }
+            await settle(milliseconds: 20)
+        }
+        let size = try? FileManager.default.attributesOfItem(atPath: file.path)[.size] as? Int
+        check(
+            size == 0 && left.selectedName == "untitled.txt",
+            "New File makes an empty file and selects it")
+        guard let controller = app.controller(containing: left.id) else {
+            return check(false, "the browser is in a window")
+        }
+        var editor: EditorItem?
+        for _ in 0..<100 {
+            editor = controller.layout.selectedItem(in: .rightPanel) as? EditorItem
+            if editor?.url.lastPathComponent == "untitled.txt" { break }
+            await settle(milliseconds: 20)
+        }
+        guard let editor, editor.url.lastPathComponent == "untitled.txt" else {
+            return check(false, "New File opens the file in the opposite panel")
+        }
+        defer {
+            editor.willClose()
+            controller.layout.remove(editor.id)
+            try? FileManager.default.removeItem(at: file)
+        }
+        await editor.finishTextLoad()
+        guard editor.mode == .text, let textView = editor.textView,
+            window.makeFirstResponder(textView)
+        else { return check(false, "New File opens the empty file in Text") }
+        type("x", in: window)
+        check(textView.string == "x\n", "the first typed character adds the line ending")
+        editor.setMode(.hex)
+        let bytes = try? editor.read(0..<editor.length)
+        check(
+            bytes == Data("x\n".utf8),
+            "the new file holds the character and LF: \(String(describing: bytes))")
+    }
+
+    /// Chooses the main-menu item for `action` as AppKit does for a key window: the first
+    /// object in the first responder's chain that implements the action validates and
+    /// performs it. For items without a key, which `menu(_:key:in:)` can't find.
+    private func performMenuItem(_ action: Selector, in window: NSWindow) -> Bool {
+        guard
+            let item = NSApp.mainMenu?.items.compactMap(\.submenu).flatMap(\.items)
+                .first(where: { $0.action == action })
+        else { return false }
+        var responder = window.firstResponder
+        while let current = responder, !current.responds(to: action) {
+            responder = current.nextResponder
+        }
+        guard let target = responder,
+            (target as? NSMenuItemValidation)?.validateMenuItem(item) ?? true
+        else { return false }
+        return target.tryToPerform(action, with: item)
     }
 
     /// F2 renames "docs"; F7 makes a folder, which ends up selected.
