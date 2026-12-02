@@ -590,6 +590,7 @@ struct SmokeTest {
         await readTextAsEncoding(check, window: window)
         await convertLineEndingsInText(check, window: window)
         await findInText(check, window: window)
+        await replaceInText(check, window: window)
         await readOnlyFile(check, window: window)
         await saving(check, window: window)
         await saveProgress(check, window: window)
