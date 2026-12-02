@@ -85,6 +85,12 @@ public struct TextByteMap: Sendable {
         return placeholders[index].byteCount
     }
 
+    /// Whether any placeholder lies in `units`.
+    public func containsPlaceholder(in units: Range<Int>) -> Bool {
+        let index = placeholderIndex(atOrAfter: units.lowerBound)
+        return index < placeholders.count && placeholders[index].unitOffset < units.upperBound
+    }
+
     /// Updates the map after `units` of the old text became `replacement`; `text` is the
     /// text after the edit. Shifts what follows and re-measures the edited stretch.
     public mutating func replace(

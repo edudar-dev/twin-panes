@@ -90,7 +90,7 @@ public struct SpanRewrite: Sendable {
 /// Where a `SpanRewrite`'s producer writes the new bytes, in order; it lives on the
 /// writing thread for one rewrite.
 public final class SpanWriter {
-    private let rewrite: SpanRewrite
+    let rewrite: SpanRewrite
     private let cancellation: SearchCancellation
     private let throttle: ThrottledProgress
     /// The new bytes so far; anything else appended after they began breaks the run.
