@@ -706,6 +706,9 @@ Window layout — one `NSSplitViewController` with three collapsible regions:
   double-click on it goes up and selects the folder you came from; F3/F4 on it beep;
   type-to-select skips it. ⌘↑/Backspace still go up. The smoke test goes up with
   Return and with a real double-click on the row.
+- **As built (list ends):** in the file list, ⌘← selects only the first row (".." where
+  shown) and ⌘→ only the last, scrolling there (Edit › Select First Item and Select Last
+  Item). Both are bound in the list's scope, so text fields keep the keys.
 - **As built (M4, docs/plans/M4.md):** D38–D43. A navigation checks the folder at
   once, then a `FolderLister` lists it in growing batches while the rows fill in;
   every navigation bumps a generation, so nothing from an older one lands. Each run

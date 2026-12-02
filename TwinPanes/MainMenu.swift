@@ -83,6 +83,7 @@ enum MainMenu {
                 standard("Paste", #selector(NSText.paste(_:)), "v"),
                 command(.deleteSelection),
                 standard("Select All", #selector(NSText.selectAll(_:)), "a"),
+                command(.browserSelectFirst), command(.browserSelectLast),
                 .separator(),
                 find,
             ])

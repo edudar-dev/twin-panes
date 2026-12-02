@@ -506,6 +506,20 @@ final class BrowserViewController: NSViewController, CommandScopeProviding, NSMe
     }
     @objc func browserParent(_ sender: Any?) { item?.goToParent() }
 
+    @objc func browserSelectFirst(_ sender: Any?) { selectOnly(row: 0) }
+    @objc func browserSelectLast(_ sender: Any?) { selectOnly(row: tableView.numberOfRows - 1) }
+
+    private var canSelectListEnds: Bool {
+        guard let item else { return false }
+        return !isEditingPath && !item.needsAccess && tableView.numberOfRows > 0
+    }
+
+    private func selectOnly(row: Int) {
+        guard canSelectListEnds else { return NSSound.beep() }
+        tableView.selectRowIndexes([row], byExtendingSelection: false)
+        tableView.scrollRowToVisible(row)
+    }
+
     /// Packages list as files, as in Finder; this enters one as a folder (D-i).
     @objc func browserShowPackageContents(_ sender: Any?) {
         guard let entry = selectedEntry, entry.isPackage else { return NSSound.beep() }
@@ -650,6 +664,8 @@ final class BrowserViewController: NSViewController, CommandScopeProviding, NSMe
             return !isEditingPath && item.folder.path != "/"
         case #selector(browserShowPackageContents(_:)):
             return !isEditingPath && selectedEntry?.isPackage == true
+        case #selector(browserSelectFirst(_:)), #selector(browserSelectLast(_:)):
+            return canSelectListEnds
         case #selector(browserBack(_:)):
             return !isEditingPath && !item.backStack.isEmpty
         case #selector(browserForward(_:)):

@@ -29,6 +29,10 @@ public enum QuickViewPlacement: Equatable, Sendable {
     @objc optional func browserParent(_ sender: Any?)
     /// ⌥⌘↓: enter the selected package (`.app`, `.bundle`) as a folder (D-i).
     @objc optional func browserShowPackageContents(_ sender: Any?)
+    /// ⌘← and ⌘→ in the file list: select only its first row (".." where shown) or its
+    /// last, and scroll there.
+    @objc optional func browserSelectFirst(_ sender: Any?)
+    @objc optional func browserSelectLast(_ sender: Any?)
     /// ⌘[ and ⌘]: the tab's previous and next folder.
     @objc optional func browserBack(_ sender: Any?)
     @objc optional func browserForward(_ sender: Any?)

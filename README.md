@@ -35,7 +35,8 @@ Twin Panes is early and changing quickly. Right now it offers:
   double-click) opens a file in the hex editor in the opposite panel.
 - **Responsive folder browsing:** Handles folders with 100,000+ files without
   stalling the UI, streaming rows as they load, tracking external changes live,
-  and supporting sorting, history, type-to-select, and package inspection. A status
+  and supporting sorting, history, type-to-select, jumping to the first or last item
+  (`⌘←` / `⌘→`), and package inspection. A status
   bar within each panel shows its selection's size and folder totals.
 - **Multi-gigabyte hex viewer:** Opens 4 GB+ files near-instantly with smooth
   scrolling and low memory use, reading only the visible slice of the file.

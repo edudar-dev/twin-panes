@@ -67,6 +67,8 @@ extension CommandID {
     static let browserOpen: CommandID = "browser.open"
     static let browserOpenInEditor: CommandID = "browser.openInEditor"
     static let browserParent: CommandID = "browser.parent"
+    static let browserSelectFirst: CommandID = "browser.selectFirst"
+    static let browserSelectLast: CommandID = "browser.selectLast"
     static let browserGoToFolder: CommandID = "browser.goToFolder"
     static let browserToggleHidden: CommandID = "browser.toggleHidden"
     static let browserBack: CommandID = "browser.back"
@@ -172,6 +174,12 @@ enum DefaultCommands {
             .browserOpenInEditor, "Open in Hex Editor",
             #selector(BrowserActions.browserOpenInEditor(_:)))
         add(.browserParent, "Enclosing Folder", #selector(BrowserActions.browserParent(_:)))
+        add(
+            .browserSelectFirst, "Select First Item",
+            #selector(BrowserActions.browserSelectFirst(_:)))
+        add(
+            .browserSelectLast, "Select Last Item",
+            #selector(BrowserActions.browserSelectLast(_:)))
         add(.browserGoToFolder, "Go to Folder…", #selector(BrowserActions.browserGoToFolder(_:)))
         add(.browserBack, "Back", #selector(BrowserActions.browserBack(_:)))
         add(
@@ -308,6 +316,13 @@ enum DefaultCommands {
             KeyChord(Self.keyCharacter(NSUpArrowFunctionKey), .command), to: .browserParent,
             in: browser)
         registry.bind(KeyChord("\u{7f}"), to: .browserParent, in: fileList)
+        // Only in the file list: text fields keep ⌘← and ⌘→ for the cursor.
+        registry.bind(
+            KeyChord(Self.keyCharacter(NSLeftArrowFunctionKey), .command), to: .browserSelectFirst,
+            in: fileList)
+        registry.bind(
+            KeyChord(Self.keyCharacter(NSRightArrowFunctionKey), .command), to: .browserSelectLast,
+            in: fileList)
         registry.bind(KeyChord("g", [.command, .shift]), to: .browserGoToFolder, in: browser)
         registry.bind(KeyChord(">", .command), to: .browserToggleHidden, in: browser)  // ⇧⌘.
         registry.bind(KeyChord("[", .command), to: .browserBack, in: browser)

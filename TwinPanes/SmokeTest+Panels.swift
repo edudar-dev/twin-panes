@@ -60,6 +60,8 @@ extension SmokeTest {
                 "\(name) switches to the other panel's file list")
         }
 
+        await listEndKeys(check, browser: left, window: window)
+
         layout.insert(app.makeEditorSession().makeView(), in: .rightPanel)
         controller.frameController.closeItem(right.id)
         await settle()
@@ -103,6 +105,50 @@ extension SmokeTest {
             !app.dispatcher.perform(moveTab, in: window),
             "Move Tab to Other Panel is disabled for a panel's only browser")
         controller.frameController.closeItem(moved.id)
+        await settle()
+    }
+
+    /// ⌘→ and ⌘← in a file list select its last and first rows and scroll to them; the
+    /// path field leaves both keys to its text.
+    private func listEndKeys(
+        _ check: (Bool, String) -> Void, browser: BrowserItem, window: NSWindow
+    ) async {
+        let fileCount = 200  // far more rows than a panel shows
+        let folder = FileManager.default.temporaryDirectory
+            .appendingPathComponent("smoke-ends-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        do {
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            for index in 0..<fileCount {
+                try Data().write(to: folder.appendingPathComponent("file-\(index)"))
+            }
+        } catch {
+            return check(false, "create a folder longer than the list: \(error)")
+        }
+        let before = browser.folder
+        defer { browser.go(to: before) }
+        browser.go(to: folder)
+        await browser.listed()
+        window.makeFirstResponder(browser.preferredFirstResponder)
+        guard let table = browser.preferredFirstResponder as? NSTableView else {
+            return check(false, "the browser exposes its file list table")
+        }
+        let left = KeyChord(String(Character(UnicodeScalar(NSLeftArrowFunctionKey)!)), .command)
+        let right = KeyChord(String(Character(UnicodeScalar(NSRightArrowFunctionKey)!)), .command)
+        let lastRow = fileCount  // the ".." row is row 0
+        for (name, chord, row) in [("⌘→", right, lastRow), ("⌘←", left, 0)] {
+            check(dispatch(chord, in: window), "\(name) in a file list is dispatched")
+            await settle()
+            check(
+                table.selectedRowIndexes == [row]
+                    && table.rows(in: table.visibleRect).contains(row),
+                "\(name) selects row \(row) and shows it: \(Array(table.selectedRowIndexes))")
+        }
+        check(dispatch(KeyChord("g", [.command, .shift]), in: window), "⇧⌘G opens the path field")
+        check(
+            !dispatch(left, in: window) && !dispatch(right, in: window),
+            "the path field keeps ⌘← and ⌘→")
+        press("\u{1b}", in: window)
         await settle()
     }
 

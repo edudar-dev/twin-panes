@@ -100,6 +100,44 @@ import WorkspaceKit
         #expect(table.selectedRowIndexes == [0] && selected(item).isEmpty)
     }
 
+    @Test func selectLastReplacesTheSelectionWithTheLastRow() async throws {
+        defer { cleanUp() }
+        let item = await browser(at: folder)
+        defer { item.willClose() }
+        try select(["sub", "a.txt"], in: item)
+        item.controller.browserSelectLast(nil)
+        #expect(selected(item) == ["c.png"])
+    }
+
+    @Test func selectFirstReplacesTheSelectionWithTheParentRow() async throws {
+        defer { cleanUp() }
+        let item = await browser(at: folder)
+        defer { item.willClose() }
+        try select(["b.bin", "c.png"], in: item)
+        item.controller.browserSelectFirst(nil)
+        #expect(item.controller.tableView.selectedRowIndexes == [0])
+        #expect(selected(item).isEmpty)
+    }
+
+    @Test(arguments: [
+        #selector(BrowserViewController.browserSelectFirst(_:)),
+        #selector(BrowserViewController.browserSelectLast(_:)),
+    ])
+    func selectingAnEndIsDisabledWhileThePathIsEdited(action: Selector) async throws {
+        defer { cleanUp() }
+        let item = await browser(at: folder)
+        defer { item.willClose() }
+        let window = NSWindow(
+            contentRect: .zero, styleMask: .titled, backing: .buffered, defer: true)
+        window.isReleasedWhenClosed = false
+        window.contentViewController = item.controller
+        defer { window.close() }
+        let menuItem = NSMenuItem(title: "", action: action, keyEquivalent: "")
+        #expect(item.controller.validateMenuItem(menuItem))
+        item.controller.browserGoToFolder(nil)
+        #expect(!item.controller.validateMenuItem(menuItem))
+    }
+
     @Test func aSortKeepsEverySelectedName() async throws {
         defer { cleanUp() }
         let item = await browser(at: folder)
