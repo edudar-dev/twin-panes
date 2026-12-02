@@ -588,8 +588,24 @@ edit path rather than a reason to lower the threshold.
 - [x] 14b. **Core, BrowserKit, App: New File** (D-m): the `makeFile` operation and its undo,
        the menu item and sheet, opening the file in Text. Tests: exclusive creation, a
        taken name, undo to the Trash.
-- [ ] 15. **TextEditKit: the session reaches the text** (D-e): undo, redo, revert, reload and
-      hex edits applied by tree diff; the invariant fuzz test.
+- [ ] 15a. **Core: the tree diff** (D-e): a pure function over the piece lists of two
+      versions: longest common prefix and suffix by source and offset, widened to line
+      starts in both versions (a line feed is a character boundary in every supported
+      encoding, aligned to the code unit in UTF-16), giving the byte window to decode
+      again. Fuzz-tested against the whole-file decode.
+- [ ] 15b. **TextEditKit: applying a window** (D-e): decode the window, replace the
+      matching text range in one storage edit and update the byte map, `LineStarts`, ruler
+      and status; scrolling and the selection outside the window are kept.
+- [ ] 15c. **EditorKit: the session reaches the text** (D-e): undo, redo, revert, reload
+      and hex edits use 15a and 15b instead of 14g's full reload; after undo and redo the
+      selection is the step's (bytes mapped to characters); a change larger than the
+      window D-e handles cheaply decodes the text again off the main actor with a
+      "Loading…" notice; a reload that leaves the file over the threshold switches the
+      tab to Hex with a status message.
+- [ ] 15d. **Tests: the text/session invariant** (D-e): fuzz in EditorKit with a real
+      `NSTextView` in a window: after any sequence of text edits, hex edits, undo, redo,
+      mode switches and saves, the storage's string equals the decoded snapshot and the map
+      and `LineStarts` match fresh ones.
 - [ ] 16. **TextEditKit, App: unencodable input and Convert to UTF-8** (D-h), the encoding
       following undo.
 - [ ] 17. **TextEditKit, App: Text › Encoding** (D-i), saved with the tab, and the header's
