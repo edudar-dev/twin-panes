@@ -81,6 +81,8 @@ final class HexEditorViewController: NSViewController, CommandScopeProviding, He
     var lastMatch: Range<UInt64>?
     /// The result of the last Find All, while its pattern is still the bar's pattern.
     var allMatches: (pattern: SearchPattern, result: Searcher.AllMatches)?
+    /// The text mode's find state (HexEditorViewController+TextFind.swift).
+    var textFind = TextFindState()
     /// Shown with the next find's result: Replace & Find's length warning.
     var findNote: String?
     /// True between `hexView(_:apply:)` and its matching `hexViewSelectionDidChange`.

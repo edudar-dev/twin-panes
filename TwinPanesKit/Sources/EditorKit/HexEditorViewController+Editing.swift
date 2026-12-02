@@ -59,5 +59,7 @@ extension HexEditorViewController {
         hexView.highlights = []
         allMatches = nil
         lastMatch = nil
+        textFind = TextFindState()
+        textController?.clearHighlights()
     }
 }

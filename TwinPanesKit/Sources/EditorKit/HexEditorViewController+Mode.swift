@@ -57,6 +57,7 @@ extension HexEditorViewController {
         text.onRedo = { [weak self] in self?.item?.redoInText() }
         text.canUndo = { [weak self] in self?.item?.canUndo ?? false }
         text.canRedo = { [weak self] in self?.item?.canRedo ?? false }
+        text.onContentChange = { [weak self] in self?.clearFindResults() }
         text.onSelectionChange = { [weak self] in
             if self?.item?.mode == .text { self?.item?.updateStatus() }
         }
@@ -76,6 +77,7 @@ extension HexEditorViewController {
 
     private func finishModeSwitch(focus: NSView) {
         syncMode()
+        syncFindBarMode()
         syncInsertMode()
         view.window?.makeFirstResponder(focus)
         view.window?.invalidateRestorableState()

@@ -28,6 +28,7 @@ extension HexEditorViewController {
 
     /// ⌥⌘F: the find bar with its replace row.
     @objc func editorShowReplace(_ sender: Any?) {
+        guard item?.mode != .text else { return editorFind(sender) }
         findBar.showsReplace = true
         findBar.canReplace = item?.canSave == true
         editorFind(sender)
@@ -69,6 +70,7 @@ extension HexEditorViewController {
 
     /// Puts the selected bytes in the find bar as hex.
     @objc func editorUseSelectionForFind(_ sender: Any?) {
+        guard item?.mode != .text else { return useTextSelectionForFind() }
         let range = hexView.selection.range
         let limit = range.lowerBound + UInt64(SearchPattern.maxLength)
         let capped = range.lowerBound..<min(range.upperBound, limit)
@@ -86,9 +88,8 @@ extension HexEditorViewController {
         findBar.isHidden = true
         findBar.showsReplace = false
         applyVisibility()
-        hexView.highlights = []
-        allMatches = nil
-        view.window?.makeFirstResponder(hexView)
+        clearFindResults()
+        view.window?.makeFirstResponder(item?.preferredFirstResponder ?? hexView)
     }
 
     // MARK: Searching
@@ -105,6 +106,7 @@ extension HexEditorViewController {
 
     /// Finds from `selected` (the view's selection by default) in `direction`.
     func find(_ direction: Searcher.Direction, from selected: Range<UInt64>? = nil) {
+        guard item?.mode != .text else { return findInText(direction) }
         findNote = nil
         guard !findBar.field.stringValue.isEmpty else { return editorFind(nil) }
         guard let pattern = currentPattern() else { return }
@@ -138,6 +140,7 @@ extension HexEditorViewController {
     }
 
     func findAll() {
+        guard item?.mode != .text else { return findAllInText() }
         guard !findBar.field.stringValue.isEmpty else { return editorFind(nil) }
         if findBar.isHidden {
             findBar.isHidden = false
@@ -150,14 +153,8 @@ extension HexEditorViewController {
         } done: { [weak self] result, stale in
             guard let self else { return }
             if stale {
-                let count = result.ranges.count
-                let suffix = result.isTruncated ? "+" : ""
-                let noun = count == 1 && !result.isTruncated ? "match" : "matches"
-                self.findBar.show(
-                    count == 0
-                        ? "Not found (before edit)"
-                        : "\(count.formatted())\(suffix) \(noun) before edit; search again")
-                return
+                return self.showStaleFindAll(
+                    count: result.ranges.count, isTruncated: result.isTruncated)
             }
             self.allMatches = (pattern, result)
             self.hexView.highlights = result.ranges
@@ -165,18 +162,29 @@ extension HexEditorViewController {
                 self.findBar.show("Not found")
                 return NSSound.beep()
             }
-            if result.isTruncated {
-                self.findBar.show(
-                    "More than \(result.ranges.count.formatted()) matches; "
-                        + "the first \(result.ranges.count.formatted()) are highlighted")
-            }
+            if result.isTruncated { self.showTruncatedFindAll(count: result.ranges.count) }
             let cursor = self.hexView.selection.range.lowerBound
             self.step(
                 through: result.ranges, .forward, from: cursor..<cursor, quiet: result.isTruncated)
         }
     }
 
-    private func reportFind(_ finding: String) {
+    func showStaleFindAll(count: Int, isTruncated: Bool) {
+        let suffix = isTruncated ? "+" : ""
+        let noun = count == 1 && !isTruncated ? "match" : "matches"
+        findBar.show(
+            count == 0
+                ? "Not found (before edit)"
+                : "\(count.formatted())\(suffix) \(noun) before edit; search again")
+    }
+
+    func showTruncatedFindAll(count: Int) {
+        findBar.show(
+            "More than \(count.formatted()) matches; the first \(count.formatted()) are highlighted"
+        )
+    }
+
+    func reportFind(_ finding: String) {
         let message = findNote.map { "\($0) · \(finding)" } ?? finding
         findNote = nil
         findBar.show(message)
@@ -257,11 +265,9 @@ extension HexEditorViewController {
         hexView.select(range)
     }
 
-    private func patternChanged() {
+    func patternChanged() {
         cancelSearch()
-        allMatches = nil
-        lastMatch = nil
-        hexView.highlights = []
+        clearFindResults()
         findBar.show("")
     }
 
