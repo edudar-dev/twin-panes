@@ -54,6 +54,19 @@ public enum EncodingDetector {
         return EncodingDetection(encoding: guess ?? .windowsLatin1, byteOrderMarkLength: 0)
     }
 
+    /// The detection for reading `source` as `encoding` (Text › Encoding, D-i): the byte
+    /// order mark counts only if it is `encoding`'s own, so a UTF-8 mark read as Latin-1 is
+    /// three characters. Reads at most the mark's bytes; blocks on I/O: call it off the
+    /// main actor. Throws what `source` throws.
+    public static func detect(
+        _ source: some ByteReading, as encoding: TextEncoding
+    ) throws -> EncodingDetection {
+        let longestMarkLength = byteOrderMarks.map(\.bytes.count).max() ?? 0
+        let start = try source.readSequential(0..<min(source.length, UInt64(longestMarkLength)))
+        let mark = byteOrderMarks.first { $0.encoding == encoding && start.starts(with: $0.bytes) }
+        return EncodingDetection(encoding: encoding, byteOrderMarkLength: mark?.bytes.count ?? 0)
+    }
+
     private static func isValidUTF8(_ bytes: Data) -> Bool {
         bytes.withUnsafeBytes { raw in
             String(validating: raw.assumingMemoryBound(to: UInt8.self), as: UTF8.self) != nil
