@@ -35,4 +35,10 @@ import Testing
     @Test func noMatchesMeansNoIndex() {
         #expect(FindStepper.index(in: [], .forward, selected: 0..<1, lastMatch: nil) == nil)
     }
+
+    @Test func stepsThroughUTF16RangesLikeByteRanges() {
+        let units: [Range<Int>] = [4..<8, 14..<18]
+        #expect(FindStepper.index(in: units, .forward, selected: 4..<8, lastMatch: 4..<8) == 1)
+        #expect(FindStepper.index(in: units, .backward, selected: 4..<8, lastMatch: 4..<8) == 1)
+    }
 }

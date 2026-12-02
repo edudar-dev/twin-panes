@@ -21,6 +21,12 @@ final class FindBarView: NSView, CommandScopeProviding, NSSearchFieldDelegate {
         }
     }
 
+    /// What a text-mode search looks for: the field's text and the options.
+    struct TextQuery: Equatable {
+        let pattern: String
+        let options: TextSearch.Options
+    }
+
     var onFind: ((Searcher.Direction) -> Void)?
     var onFindAll: (() -> Void)?
     var onPatternChange: (() -> Void)?
@@ -32,6 +38,9 @@ final class FindBarView: NSView, CommandScopeProviding, NSSearchFieldDelegate {
     let field = NSSearchField()
     let kindPopUp = NSPopUpButton()
     let ignoreCase = NSButton(checkboxWithTitle: "Ignore Case", target: nil, action: nil)
+    let wholeWord = NSButton(checkboxWithTitle: "Whole Word", target: nil, action: nil)
+    let regularExpression = NSButton(
+        checkboxWithTitle: "Regular Expression", target: nil, action: nil)
     private let steps = NSSegmentedControl()
     private let findAll = NSButton(title: "Find All", target: nil, action: nil)
     let statusLabel = NSTextField(labelWithString: "")
@@ -42,6 +51,8 @@ final class FindBarView: NSView, CommandScopeProviding, NSSearchFieldDelegate {
     private let replaceAndFind = NSButton(title: "Replace & Find", target: nil, action: nil)
     private let replaceAll = NSButton(title: "Replace All", target: nil, action: nil)
     private var replaceRow: [NSControl] { [replaceField, replace, replaceAndFind, replaceAll] }
+    private var hexIgnoresCase = false
+    private var savedTextOptions = TextSearch.Options()
     private var height: NSLayoutConstraint?
     private static let rowHeight: CGFloat = 32
 
@@ -63,6 +74,14 @@ final class FindBarView: NSView, CommandScopeProviding, NSSearchFieldDelegate {
         kindPopUp.action = #selector(optionsChanged(_:))
         ignoreCase.target = self
         ignoreCase.action = #selector(optionsChanged(_:))
+        ignoreCase.setAccessibilityIdentifier("findIgnoreCase")
+        for option in [wholeWord, regularExpression] {
+            option.target = self
+            option.action = #selector(optionsChanged(_:))
+            option.isHidden = true
+        }
+        wholeWord.setAccessibilityIdentifier("findWholeWord")
+        regularExpression.setAccessibilityIdentifier("findRegularExpression")
 
         steps.segmentCount = 2
         steps.trackingMode = .momentary
@@ -100,7 +119,8 @@ final class FindBarView: NSView, CommandScopeProviding, NSSearchFieldDelegate {
         progress.isHidden = true
 
         let controls: [NSControl] = [
-            kindPopUp, ignoreCase, steps, findAll, done, replaceField, replace, replaceAndFind,
+            kindPopUp, ignoreCase, wholeWord, regularExpression, steps, findAll, done, replaceField,
+            replace, replaceAndFind,
             replaceAll,
         ]
         for control in controls {
@@ -110,7 +130,8 @@ final class FindBarView: NSView, CommandScopeProviding, NSSearchFieldDelegate {
         field.controlSize = .small
 
         let row = NSStackView(views: [
-            kindPopUp, field, ignoreCase, steps, findAll, statusLabel, progress, done,
+            kindPopUp, field, ignoreCase, wholeWord, regularExpression, steps, findAll,
+            statusLabel, progress, done,
         ])
         row.spacing = 8
         row.edgeInsets = NSEdgeInsets(top: 0, left: 8, bottom: 0, right: 8)
@@ -161,6 +182,40 @@ final class FindBarView: NSView, CommandScopeProviding, NSSearchFieldDelegate {
             optionsChanged(nil)
         }
     }
+
+    /// Text mode searches the shown text: the kind pop-up gives way to Whole Word and
+    /// Regular Expression, and each mode keeps its own options (docs/plans/M9a.md, D-k).
+    var isTextMode = false {
+        didSet {
+            guard isTextMode != oldValue else { return }
+            if isTextMode {
+                hexIgnoresCase = ignoreCase.state == .on
+                textOptions = savedTextOptions
+            } else {
+                savedTextOptions = textOptions
+                ignoreCase.state = hexIgnoresCase ? .on : .off
+            }
+            kindPopUp.isHidden = isTextMode
+            wholeWord.isHidden = !isTextMode
+            regularExpression.isHidden = !isTextMode
+            optionsChanged(nil)
+        }
+    }
+
+    var textOptions: TextSearch.Options {
+        get {
+            TextSearch.Options(
+                ignoresCase: ignoreCase.state == .on, matchesWholeWords: wholeWord.state == .on,
+                isRegularExpression: regularExpression.state == .on)
+        }
+        set {
+            ignoreCase.state = newValue.ignoresCase ? .on : .off
+            wholeWord.state = newValue.matchesWholeWords ? .on : .off
+            regularExpression.state = newValue.isRegularExpression ? .on : .off
+        }
+    }
+
+    func textQuery() -> TextQuery { TextQuery(pattern: field.stringValue, options: textOptions) }
 
     /// The pattern the bar describes; throws `SearchPattern.ParseError` for bad input.
     func pattern() throws -> SearchPattern {
@@ -238,9 +293,10 @@ final class FindBarView: NSView, CommandScopeProviding, NSSearchFieldDelegate {
     @objc private func replaceAllClicked(_ sender: Any?) { onReplaceAll?() }
 
     @objc private func optionsChanged(_ sender: Any?) {
-        ignoreCase.isEnabled = kind != .hex
-        field.placeholderString = kind == .hex ? "Hex bytes, e.g. 4F 2A" : "Find text"
-        replaceField.placeholderString = kind == .hex ? "Replace with hex bytes" : "Replace with"
+        ignoreCase.isEnabled = isTextMode || kind != .hex
+        let isHex = !isTextMode && kind == .hex
+        field.placeholderString = isHex ? "Hex bytes, e.g. 4F 2A" : "Find text"
+        replaceField.placeholderString = isHex ? "Replace with hex bytes" : "Replace with"
         if sender != nil { onPatternChange?() }
     }
 
