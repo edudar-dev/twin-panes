@@ -125,17 +125,6 @@ struct TextModeTypingTests {
         #expect(storageText == "abc")
     }
 
-    @Test func aMultiRangeEditIsRefusedUntilMultiSelectionIsSupported() async {
-        await load(Data("abcd".utf8))
-        let ranges = [NSRange(location: 0, length: 1), NSRange(location: 2, length: 1)]
-        let allowed =
-            textView.delegate?.textView?(
-                textView, shouldChangeTextInRanges: ranges.map(NSValue.init(range:)),
-                replacementStrings: ["x", "y"]) ?? true
-        #expect(!allowed)
-        #expect(recorder.edits.isEmpty)
-    }
-
     @Test func theViewIsEditableOnlyOnceLoadedAndWhenTheOwnerAllowsIt() async {
         #expect(!textView.isEditable)
         await load(Data("abc".utf8))

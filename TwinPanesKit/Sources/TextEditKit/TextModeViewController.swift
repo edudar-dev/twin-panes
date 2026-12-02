@@ -33,6 +33,25 @@ public struct TextByteEdit: Equatable, Sendable {
     }
 }
 
+/// What typing over several selections does to the file (D-e): every part of `replacements`
+/// at once, sorted and not overlapping, in file bytes. The selection goes from
+/// `selectionBefore`, the first selection's bytes, to `selectionAfter`, the caret after the
+/// first part's new bytes: the session holds one selection (D-l).
+public struct TextMultiByteEdit: Equatable, Sendable {
+    public let replacements: [RangeReplacement]
+    public let selectionBefore: Range<UInt64>
+    public let selectionAfter: Range<UInt64>
+
+    public init(
+        replacements: [RangeReplacement], selectionBefore: Range<UInt64>,
+        selectionAfter: Range<UInt64>
+    ) {
+        self.replacements = replacements
+        self.selectionBefore = selectionBefore
+        self.selectionAfter = selectionAfter
+    }
+}
+
 /// Where the latest `TextModeViewController.load` stands.
 public enum TextLoadState: Sendable {
     case notLoaded
@@ -69,13 +88,13 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
     public private(set) var loadState = TextLoadState.notLoaded
     /// How many loads have started.
     public private(set) var latestLoad = 0
-    /// The map's half of the typing edit in flight: the text is known only once the storage
-    /// has changed (`textDidChange`).
+    /// The edit in flight, until `textDidChange`: a single replacement's map half waits for
+    /// the changed storage, and the selection must not be announced before both indexes are
+    /// current.
     private var pendingMapEdit: PendingMapEdit?
-    private struct PendingMapEdit {
-        let units: Range<Int>
-        let replacement: TextReplacement
-        let translator: TextEditTranslator
+    private enum PendingMapEdit {
+        case single(units: Range<Int>, replacement: TextReplacement, translator: TextEditTranslator)
+        case indexesUpdated
     }
     /// Whether lines wrap to the view's width (D-g); unwrapped, the view scrolls
     /// horizontally.
@@ -91,6 +110,9 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
     /// Offers the owner a typing edit before the storage changes. Returns whether the
     /// session took it; if not, the storage stays as it was.
     public var onEdit: (@MainActor (TextByteEdit) -> Bool)?
+    /// Offers the owner an edit over several selections as one step, before the storage
+    /// changes. Returns whether the session took it; without it, such edits are refused.
+    public var onMultiEdit: (@MainActor (TextMultiByteEdit) -> Bool)?
     /// Called when typing was refused because the file's encoding can't hold a character.
     public var onRefusedInput: (@MainActor (UnencodableCharacter) -> Void)?
 
@@ -276,16 +298,16 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
         }
     }
 
-    /// Offers one replacement to the owner as a byte edit; refuses what the encoding can't
-    /// hold, what the owner refuses and, until multi-selection edits exist, several ranges.
+    /// Offers the edit to the owner as byte edits: one replacement through `onEdit`, several
+    /// (a multi-selection edit) as one step through `onMultiEdit`. Refuses what the encoding
+    /// can't hold and what the owner refuses.
     public func textView(
         _ textView: NSTextView, shouldChangeTextInRanges affectedRanges: [NSValue],
         replacementStrings: [String]?
     ) -> Bool {
         guard let replacementStrings else { return true }  // attributes only
-        guard canEdit, case .loaded(let loaded) = loadState, affectedRanges.count == 1,
-            let replacementString = replacementStrings.first,
-            let range = Range(affectedRanges[0].rangeValue)
+        guard canEdit, case .loaded(let loaded) = loadState,
+            let edit = Self.sortedEdit(affectedRanges, replacementStrings)
         else {
             NSSound.beep()
             return false
@@ -295,18 +317,46 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
         let translator = TextEditTranslator(
             encoding: loaded.detection.encoding,
             byteOrderMarkLength: loaded.detection.byteOrderMarkLength)
-        let replacement = TextReplacement(range, with: replacementString)
-        guard let edit = TextEdit([replacement]) else { return false }
         let characters = textView.string as NSString
-        let byteEdit: RangeReplacement
+        let byteEdits: [RangeReplacement]
         switch translator.translate(edit, in: characters, map: loaded.byteMap) {
-        case .success(let byteEdits): byteEdit = byteEdits[0]
+        case .success(let translated): byteEdits = translated
         case .failure(let unencodable):
             NSSound.beep()
             onRefusedInput?(unencodable)
             return false
         }
-        let units = translator.characterRange(range, in: characters)
+        if byteEdits.count == 1 {
+            return offerSingle(edit, byteEdit: byteEdits[0], translator: translator, loaded: loaded)
+        }
+        return offerSeveral(edit, byteEdits: byteEdits, translator: translator)
+    }
+
+    /// The edit with its parts in text order: AppKit's ranges aren't promised to be sorted.
+    /// Nil when there are no parts, ranges and strings don't pair up, or parts overlap.
+    private static func sortedEdit(_ ranges: [NSValue], _ strings: [String]) -> TextEdit? {
+        guard !ranges.isEmpty, ranges.count == strings.count else { return nil }
+        var parts: [TextReplacement] = []
+        for (value, string) in zip(ranges, strings) {
+            guard let range = Range(value.rangeValue) else { return nil }
+            parts.append(TextReplacement(range, with: string))
+        }
+        // An insert sorts before a replacement starting at the same offset, which keeps them
+        // from overlapping; `sorted` isn't stable, so equal parts are told apart by position.
+        let order = parts.indices.sorted {
+            let (first, second) = (parts[$0].range, parts[$1].range)
+            return (first.lowerBound, first.upperBound, $0)
+                < (second.lowerBound, second.upperBound, $1)
+        }
+        return TextEdit(order.map { parts[$0] })
+    }
+
+    private func offerSingle(
+        _ edit: TextEdit, byteEdit: RangeReplacement, translator: TextEditTranslator,
+        loaded: LoadedText
+    ) -> Bool {
+        let replacement = edit.replacements[0]
+        let units = translator.characterRange(replacement.range, in: textView.string as NSString)
         let cursorAfter = byteEdit.range.lowerBound + UInt64(byteEdit.bytes.count)
         let accepted =
             onEdit?(
@@ -316,19 +366,45 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
                     selectionAfter: cursorAfter..<cursorAfter)) ?? false
         guard accepted else { return false }
         updateLineStarts(replacing: units, with: replacement, translator: translator)
-        pendingMapEdit = PendingMapEdit(
-            units: units, replacement: replacement, translator: translator)
+        pendingMapEdit = .single(units: units, replacement: replacement, translator: translator)
+        return true
+    }
+
+    /// Both indexes update here, from the text before the edit; `textDidChange` only
+    /// announces it.
+    private func offerSeveral(
+        _ edit: TextEdit, byteEdits: [RangeReplacement], translator: TextEditTranslator
+    ) -> Bool {
+        let first = byteEdits[0]
+        let cursorAfter = first.range.lowerBound + UInt64(first.bytes.count)
+        let accepted =
+            onMultiEdit?(
+                TextMultiByteEdit(
+                    replacements: byteEdits, selectionBefore: first.range,
+                    selectionAfter: cursorAfter..<cursorAfter)) ?? false
+        guard accepted else { return false }
+        let characters = textView.string as NSString
+        lineNumberRuler?.releaseLineStarts()
+        editLoadedText { loaded in
+            // `newText` is read only for a single replacement.
+            translator.apply(
+                edit, to: &loaded.byteMap, lineStarts: &loaded.lineStarts, oldText: characters,
+                newText: characters)
+        }
+        lineNumberRuler?.lineStarts = loadedText?.lineStarts
+        pendingMapEdit = .indexesUpdated
         return true
     }
 
     public func textDidChange(_ notification: Notification) {
         guard let pending = pendingMapEdit else { return }
         pendingMapEdit = nil
-        let characters = textView.string as NSString
-        editLoadedText { loaded in
-            pending.translator.updateMap(
-                &loaded.byteMap, replacing: pending.units, with: pending.replacement, in: characters
-            )
+        if case .single(let units, let replacement, let translator) = pending {
+            let characters = textView.string as NSString
+            editLoadedText { loaded in
+                translator.updateMap(
+                    &loaded.byteMap, replacing: units, with: replacement, in: characters)
+            }
         }
         fitWidthToLaidOutLines()
         onSelectionChange?()
