@@ -34,7 +34,9 @@ final class Heartbeat {
 
 extension SmokeTest {
     /// Opening a link to a folder lists it under the link's path and follows it live.
-    func linkedFolder(_ check: (Bool, String) -> Void, browser: BrowserItem) async {
+    func linkedFolder(
+        _ check: (Bool, String) -> Void, browser: BrowserItem, window: NSWindow
+    ) async {
         let root = FileManager.default.temporaryDirectory
             .appendingPathComponent("smoke-link-\(UUID().uuidString)", isDirectory: true)
         defer { try? FileManager.default.removeItem(at: root) }
@@ -67,6 +69,13 @@ extension SmokeTest {
             browser.folder.path == link.standardizedFileURL.path
                 && browser.entries.map(\.name) == ["first.txt"],
             "a linked folder lists under the link: \(browser.entries.map(\.name))")
+        let linked = link.standardizedFileURL.path
+        typeInPathField(linked + "/fir", browser: browser, window: window)
+        let completed = await pressTabInPathField(browser: browser, window: window)
+        check(
+            completed == linked + "/first.txt",
+            "Tab completes a name in a linked folder: \(completed ?? "nothing")")
+        press("\u{1b}", in: window)
         let added = target.appendingPathComponent("second.txt")
         check((try? Data().write(to: added)) != nil, "write into the link's target")
         await waitFor { browser.entries.count == 2 }

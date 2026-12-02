@@ -33,6 +33,20 @@ import Testing
         return CompletionNames(read: { listing.read($0) })
     }
 
+    @Test func aLinkToAFolderOffersTheTargetsNames() throws {
+        let root = FileManager.default.temporaryDirectory
+            .appendingPathComponent("CompletionNamesTests-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let target = root.appendingPathComponent("target", isDirectory: true)
+        try FileManager.default.createDirectory(
+            at: target.appendingPathComponent("sub"), withIntermediateDirectories: true)
+        let link = root.appendingPathComponent("link", isDirectory: true)
+        try FileManager.default.createSymbolicLink(
+            atPath: link.path, withDestinationPath: target.path)
+
+        #expect(CompletionNames.readFolder(link) == [.init(name: "sub", isFolder: true)])
+    }
+
     @Test func aFolderIsReadOnceAndKept() async {
         let names = names
         #expect(names.cached(in: a) == nil)

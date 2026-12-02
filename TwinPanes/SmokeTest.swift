@@ -135,7 +135,7 @@ struct SmokeTest {
         lostRecentFile(check, in: folder)
         openRecentMenu(check, in: folder)
         await packageContents(check, browser: browser, folder: folder, window: window)
-        await linkedFolder(check, browser: browser)
+        await linkedFolder(check, browser: browser, window: window)
         await bigFolder(check, browser: browser, window: window)
         var chain = FocusChain.scopes(in: window)
         check(

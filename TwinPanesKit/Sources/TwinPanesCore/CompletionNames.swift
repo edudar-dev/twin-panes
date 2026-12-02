@@ -41,7 +41,8 @@ public final class CompletionNames {
         let keys: Set<URLResourceKey> = [.isDirectoryKey, .isPackageKey, .isSymbolicLinkKey]
         guard
             let urls = try? FileManager.default.contentsOfDirectory(
-                at: folder, includingPropertiesForKeys: Array(keys), options: [])
+                at: FolderLister.linkTarget(of: folder) ?? folder,
+                includingPropertiesForKeys: Array(keys), options: [])
         else {
             return []
         }

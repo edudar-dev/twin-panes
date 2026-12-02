@@ -123,9 +123,9 @@ public final class FolderLister: Sendable {
         send(.done)
     }
 
-    /// Where `folder` leads if it is itself a link, else nil: Foundation's enumerator
-    /// refuses a link given as the folder to list.
-    private static func linkTarget(of folder: URL) -> URL? {
+    /// Where `folder` leads if it is itself a link, else nil: Foundation's folder reads
+    /// refuse a link given as the folder.
+    static func linkTarget(of folder: URL) -> URL? {
         var info = stat()
         guard lstat(folder.path, &info) == 0, info.st_mode & S_IFMT == S_IFLNK,
             // Not `resolvingSymlinksInPath`, which turns /private/var back into the link /var.
