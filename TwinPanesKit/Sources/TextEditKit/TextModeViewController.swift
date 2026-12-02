@@ -89,6 +89,12 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
     public private(set) var loadState = TextLoadState.notLoaded
     /// How many loads have started.
     public private(set) var latestLoad = 0
+    /// Counts what changes the text under a window being read: a load, an accepted edit,
+    /// a composition, another window. A window read for an older count is dropped.
+    private var contentGeneration = 0
+    /// Set while `apply` changes the storage: the selection moves then are not announced
+    /// until the indexes match.
+    private var isReplacingShownText = false
     /// The edit in flight, until `textDidChange`: a single replacement's map half waits for
     /// the changed storage, and the selection must not be announced before both indexes are
     /// current.
@@ -216,6 +222,7 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
     /// nothing.
     public func load(_ source: any ByteReading) async {
         abandonComposition()
+        noteContentChange()
         latestLoad += 1
         let thisLoad = latestLoad
         loadState = .loading
@@ -226,6 +233,125 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
         case .success(let file): show(file)
         case .failure(let error): showFailure(error)
         }
+    }
+
+    /// Puts the text of a changed window of the file in place of the text of the old
+    /// window, in one storage edit that the owner isn't told of (D-e). `window` is
+    /// `TextTreeDiff`'s, for the version the view shows and `snapshot`, the new version;
+    /// the encoding and the byte order mark stay the loaded ones. Reads at most
+    /// `TextTreeDiff.cheapWindowByteCount` bytes, off the main actor.
+    ///
+    /// The selection and the scroll position outside the window are kept: an end of the
+    /// selection before the window stays, one after it shifts by the change in length, and
+    /// one inside it moves to the window's start.
+    ///
+    /// Returns whether the view shows the new version now. On false nothing changed and
+    /// the caller decodes again with `load`: the view isn't loaded, an edit or a
+    /// composition is in flight, the window doesn't fit the shown text, the bytes couldn't be read, or the content
+    /// changed while they were read (a later `load`, `apply` or typing). `loadState` stays
+    /// `.loaded` and `isEditable` is untouched.
+    public func apply(_ window: TextWindow, from snapshot: any ByteReading) async -> Bool {
+        guard case .loaded(let loaded) = loadState, pendingMapEdit == nil, composition == nil
+        else { return false }
+        guard window.newBytes.count <= TextTreeDiff.cheapWindowByteCount,
+            window.oldBytes.lowerBound == window.newBytes.lowerBound,
+            window.newBytes.upperBound <= snapshot.length
+        else { return false }
+        noteContentChange()
+        let thisContent = contentGeneration
+        let encoding = loaded.detection.encoding
+        let decoded = await Self.decodeWindowOffMain(
+            snapshot, window.newBytes, as: encoding)
+        guard thisContent == contentGeneration, let decoded else { return false }
+        return replaceShownText(of: window.oldBytes, with: decoded)
+    }
+
+    /// Nil when the bytes can't be read, or fewer came than the window holds; the caller
+    /// decodes the whole file then, which reports what went wrong.
+    private nonisolated static func decodeWindowOffMain(
+        _ source: any ByteReading, _ bytes: Range<UInt64>, as encoding: TextEncoding
+    ) async -> DecodedText? {
+        await withCheckedContinuation { continuation in
+            DispatchQueue.global(qos: .userInitiated).async {
+                let data = try? source.readSequential(bytes)
+                guard let data, UInt64(data.count) == bytes.count else {
+                    continuation.resume(returning: nil)
+                    return
+                }
+                continuation.resume(returning: TextDecoder.decode(data, as: encoding))
+            }
+        }
+    }
+
+    /// Replaces the characters `oldBytes` (file offsets) stand for with `decoded`, and brings
+    /// the indexes along. Does nothing when the offsets don't start and end characters.
+    private func replaceShownText(of oldBytes: Range<UInt64>, with decoded: DecodedText) -> Bool {
+        guard case .loaded(let loaded) = loadState, let storage = textView.textStorage,
+            let units = shownUnits(of: oldBytes, in: loaded, storage: storage)
+        else { return false }
+        let selections = textView.selectedRanges.map { $0.rangeValue }
+        let clipView = scrollView?.contentView
+        let scrollOrigin = clipView?.bounds.origin
+        let replacement = Self.attributedText(of: decoded)
+        let lengthChange = decoded.text.utf16.count - units.count
+
+        isReplacingShownText = true
+        lineNumberRuler?.releaseLineStarts()
+        editLoadedText { loaded in
+            loaded.lineStarts.replaceRange(
+                units, withText: decoded.text, in: storage.mutableString)
+        }
+        storage.beginEditing()
+        storage.replaceCharacters(in: NSRange(units), with: replacement)
+        storage.endEditing()
+        editLoadedText { loaded in
+            loaded.byteMap.replace(units: units, with: decoded, in: storage.mutableString)
+        }
+        lineNumberRuler?.lineStarts = self.loadedText?.lineStarts
+        textView.selectedRanges = selections.map {
+            Self.selection($0, afterReplacing: units, lengthChange: lengthChange)
+        }.map { NSValue(range: $0) }
+        if let scrollView, let clipView, clipView.bounds.origin != scrollOrigin {
+            clipView.scroll(to: scrollOrigin ?? .zero)
+            scrollView.reflectScrolledClipView(clipView)
+        }
+        isReplacingShownText = false
+        fitWidthToLaidOutLines()
+        onSelectionChange?()
+        return true
+    }
+
+    /// The characters the file bytes `oldBytes` are, by the map of the text shown; nil if
+    /// they aren't whole characters of it.
+    private func shownUnits(
+        of oldBytes: Range<UInt64>, in loaded: LoadedText, storage: NSTextStorage
+    ) -> Range<Int>? {
+        let skip = UInt64(loaded.detection.byteOrderMarkLength)
+        guard storage.length == loaded.byteMap.unitCount, oldBytes.lowerBound >= skip,
+            oldBytes.upperBound - skip <= UInt64(loaded.byteMap.byteCount)
+        else { return nil }
+        let characters = storage.mutableString
+        let bytes = Int(oldBytes.lowerBound - skip)..<Int(oldBytes.upperBound - skip)
+        let start = loaded.byteMap.unitOffset(forByte: bytes.lowerBound, in: characters)
+        let end = loaded.byteMap.unitOffset(forByte: bytes.upperBound, in: characters)
+        let units = start..<end
+        let startsCharacter = loaded.byteMap.byteOffset(forUnit: units.lowerBound, in: characters)
+        let endsCharacter = loaded.byteMap.byteOffset(forUnit: units.upperBound, in: characters)
+        guard startsCharacter == bytes.lowerBound, endsCharacter == bytes.upperBound else {
+            return nil
+        }
+        return units
+    }
+
+    private static func selection(
+        _ selection: NSRange, afterReplacing units: Range<Int>, lengthChange: Int
+    ) -> NSRange {
+        func moved(_ unit: Int) -> Int {
+            if unit <= units.lowerBound { return unit }
+            return unit >= units.upperBound ? unit + lengthChange : units.lowerBound
+        }
+        let start = moved(selection.location)
+        return NSRange(location: start, length: moved(NSMaxRange(selection)) - start)
     }
 
     /// Runs on a dispatch queue, not Swift concurrency's few threads: reading blocks on
@@ -322,7 +448,7 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
     public func textViewDidChangeSelection(_ notification: Notification) {
         // Typing moves the cursor before `textDidChange` brings the indexes up to date, and
         // composing leaves them describing the text without the marked text.
-        guard pendingMapEdit == nil, composition == nil else { return }
+        guard pendingMapEdit == nil, composition == nil, !isReplacingShownText else { return }
         onSelectionChange?()
     }
 
@@ -384,6 +510,7 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
             NSSound.beep()
             return false
         }
+        noteContentChange()
         composition = Composition(
             units: units, replacedText: storage.attributedSubstring(from: units),
             selection: textView.selectedRange(), storageLength: storage.length)
@@ -481,6 +608,7 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
                     selectionBefore: fileBytes(of: textView.selectedRange(), in: loaded),
                     selectionAfter: cursorAfter..<cursorAfter)) ?? false
         guard accepted else { return false }
+        noteContentChange()
         updateLineStarts(replacing: units, with: replacement, translator: translator)
         pendingMapEdit = .single(
             units: units, replacement: replacement, translator: translator,
@@ -511,6 +639,7 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
                     replacements: byteEdits, selectionBefore: first.range,
                     selectionAfter: cursorAfter..<cursorAfter)) ?? false
         guard accepted else { return false }
+        noteContentChange()
         let characters = textView.string as NSString
         lineNumberRuler?.releaseLineStarts()
         editLoadedText { loaded in
@@ -613,6 +742,8 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
         lineNumberRuler?.lineStarts = loadedText?.lineStarts
     }
 
+    private func noteContentChange() { contentGeneration += 1 }
+
     private var loadedText: LoadedText? {
         if case .loaded(let loaded) = loadState { return loaded }
         return nil
@@ -627,15 +758,19 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
         loadState = .loaded(loaded)
     }
 
-    private func show(_ file: DecodedFile) {
-        let text = NSMutableAttributedString(
-            string: file.text.text, attributes: Self.textAttributes)
-        for placeholder in file.text.placeholders {
+    /// The text with the placeholders on their tinted background.
+    private static func attributedText(of decoded: DecodedText) -> NSAttributedString {
+        let text = NSMutableAttributedString(string: decoded.text, attributes: textAttributes)
+        for placeholder in decoded.placeholders {
             text.addAttribute(
-                .backgroundColor, value: Self.placeholderBackground,
+                .backgroundColor, value: placeholderBackground,
                 range: NSRange(location: placeholder.unitOffset, length: 1))
         }
-        textView.textStorage?.setAttributedString(text)
+        return text
+    }
+
+    private func show(_ file: DecodedFile) {
+        textView.textStorage?.setAttributedString(Self.attributedText(of: file.text))
         loadState = .loaded(file.loaded)
         updateEditability()
         lineNumberRuler?.lineStarts = file.loaded.lineStarts
