@@ -185,8 +185,71 @@ import WorkspaceKit
     }
 }
 
-/// Return in the session (docs/plans/M9a.md, D-g, D-j).
+/// Edits over several selections and Return in the session (docs/plans/M9a.md, D-e, D-g).
 extension EditorTextTypingTests {
+    /// Asks, changes the storage from the last range to the first and announces it, as AppKit
+    /// does for an edit over several ranges.
+    private func carets(_ first: Int, _ second: Int) -> [NSRange] {
+        [NSRange(location: first, length: 0), NSRange(location: second, length: 0)]
+    }
+
+    private func changeSelections(
+        _ ranges: [NSRange], with text: String, in controller: TextModeViewController
+    ) {
+        let view = controller.textView
+        guard
+            view.shouldChangeText(
+                inRanges: ranges.map(NSValue.init(range:)),
+                replacementStrings: ranges.map { _ in text })
+        else { return }
+        for range in ranges.reversed() {
+            view.textStorage?.replaceCharacters(in: range, with: text)
+        }
+        view.didChangeText()
+    }
+
+    @Test func typingOverSeveralSelectionsIsOneUndoStep() async throws {
+        defer { try? FileManager.default.removeItem(at: url) }
+        let item = try makeItem(bytes: Data("ab\ncd\n".utf8))
+        let text = try await showText(item)
+        changeSelections(carets(1, 4), with: "x", in: text)
+        #expect(String(decoding: try item.read(0..<item.length), as: UTF8.self) == "axb\ncxd\n")
+        _ = item.undo()
+        #expect(String(decoding: try item.read(0..<item.length), as: UTF8.self) == "ab\ncd\n")
+        #expect(!item.canUndo)
+    }
+
+    @Test func aMultiEditDoesNotExtendATypingBurst() async throws {
+        defer { try? FileManager.default.removeItem(at: url) }
+        let item = try makeItem(bytes: Data("ab\ncd\n".utf8))
+        let text = try await showText(item)
+        text.textView.setSelectedRange(NSRange(location: 1, length: 0))
+        text.textView.insertText("y", replacementRange: Self.insertAtSelection)
+        changeSelections(carets(2, 5), with: "x", in: text)
+        _ = item.undo()
+        #expect(String(decoding: try item.read(0..<item.length), as: UTF8.self) == "ayb\ncd\n")
+    }
+
+    @Test func typingAfterAMultiEditStartsANewUndoStep() async throws {
+        defer { try? FileManager.default.removeItem(at: url) }
+        let item = try makeItem(bytes: Data("ab\ncd\n".utf8))
+        let text = try await showText(item)
+        changeSelections(carets(1, 4), with: "x", in: text)
+        text.textView.setSelectedRange(NSRange(location: 2, length: 0))
+        text.textView.insertText("z", replacementRange: Self.insertAtSelection)
+        _ = item.undo()
+        #expect(String(decoding: try item.read(0..<item.length), as: UTF8.self) == "axb\ncxd\n")
+    }
+
+    @Test func aMultiEditUndoesToTheFirstSelection() async throws {
+        defer { try? FileManager.default.removeItem(at: url) }
+        let item = try makeItem(bytes: Data("ab\ncd\n".utf8))
+        let text = try await showText(item)
+        changeSelections(carets(1, 4), with: "x", in: text)
+        let state = try #require(item.undo())
+        #expect(state.selection == 1..<1)
+    }
+
     @Test func returnInACRLFFileWritesCRLFAndAdvancesTheLine() async throws {
         defer { try? FileManager.default.removeItem(at: url) }
         let item = try makeItem(bytes: Data("ab\r\ncd\r\n".utf8))

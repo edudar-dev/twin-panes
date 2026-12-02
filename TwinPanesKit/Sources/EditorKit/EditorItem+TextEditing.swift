@@ -31,6 +31,24 @@ extension EditorItem {
         return true
     }
 
+    /// Writes an edit over several selections into the session as one undo step that never
+    /// extends a typing burst and ends it. False reports a refusal.
+    func applyTextEdits(_ edit: TextMultiByteEdit) -> Bool {
+        guard prepareForEdit() else { return false }
+        applyingTextEdit = true
+        defer { applyingTextEdit = false }
+        do {
+            try session.replace(
+                edit.replacements, selectionBefore: edit.selectionBefore,
+                selectionAfter: edit.selectionAfter)
+        } catch {
+            reportEditError(error, at: edit.replacements.first?.range.lowerBound)
+            return false
+        }
+        lastTyping = nil
+        return true
+    }
+
     /// The text view refused a character the file's encoding can't hold (D-h).
     func reportUnencodable(_ refused: UnencodableCharacter) {
         let encoding = TextStatus.name(of: refused.encoding)

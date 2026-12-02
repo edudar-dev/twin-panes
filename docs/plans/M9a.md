@@ -571,7 +571,7 @@ edit path rather than a reason to lower the threshold.
       edit re-sizes the unwrapped view (`fitWidthToLaidOutLines()`, 13c), keeps the
       placeholder tint on inserted text, and measures typing with the ruler on, key to
       drawn (16 ms target, D-a).
-- [ ] 14d. **TextEditKit: multi-selection edits, Return and Tab** (D-e, D-g): several
+- [x] 14d. **TextEditKit: multi-selection edits, Return and Tab** (D-e, D-g): several
       ranges as one step through the multi-range edit (D-l); Return inserts the file's
       line ending (D-j), Tab inserts a tab.
 - [ ] 14e. **TextEditKit: the final line ending** (D-g): typing, pasting or dropping at the
@@ -687,7 +687,10 @@ From the spike:
   selective before each local commit and full before pushing, on macOS 15, 26 and 27
   through CI. The invariant fuzz (D-e) and the round trip (step 21) run in the unit
   suite; the smoke test (step 22) proves the behaviour in the sandboxed app.
-- **By hand** (not automatable on CI): IME with real input methods (Japanese, Pinyin;
+- **By hand** (not automatable on CI): typing into several selections in a Text tab
+  (⌘-drag two ranges, type a character: AppKit may collapse them or edit only the first,
+  which the step 14d tests can't show; the multi-range path is reached by paste and
+  programmatic edits), IME with real input methods (Japanese, Pinyin;
   not done in the spike, so before step 14 is closed),
   the spike's measurements on the dev Mac, and a 4 GiB hex Replace All timed for
   responsiveness and disk use.

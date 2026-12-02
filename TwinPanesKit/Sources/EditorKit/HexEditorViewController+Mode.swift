@@ -50,6 +50,7 @@ extension HexEditorViewController {
         text.setWrapsLines(item?.wrapsLines ?? true)
         text.canEdit = item?.canSave ?? false
         text.onEdit = { [weak self] in self?.item?.applyTextEdit($0) ?? false }
+        text.onMultiEdit = { [weak self] in self?.item?.applyTextEdits($0) ?? false }
         text.onRefusedInput = { [weak self] in self?.item?.reportUnencodable($0) }
         text.onSelectionChange = { [weak self] in
             if self?.item?.mode == .text { self?.item?.updateStatus() }
