@@ -625,7 +625,7 @@ edit path rather than a reason to lower the threshold.
 - [x] 17. **TextEditKit, App: Text › Encoding** (D-i), saved with the tab, and the header's
       encoding pop-up (D-n).
 - [x] 18. **TextEditKit, App: line endings** (D-j): indicator, header pop-up and conversion.
-- [ ] 19. **EditorKit: find in text mode** (D-k): options, count, highlight all.
+- [x] 19. **EditorKit: find in text mode** (D-k): options, count, highlight all.
 - [ ] 20. **EditorKit: replace in text mode** (D-k, D-l): Replace, Replace & Find, Replace
       All with regex templates.
 

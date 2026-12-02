@@ -102,6 +102,8 @@ public final class EditorItem: WorkspaceItem {
         mode == .text ? controller.textController?.textView : controller.hexView
     }
     public var hexView: HexView { controller.hexView }
+    /// How many matches the text mode's Find All highlights.
+    public var textHighlightCount: Int { controller.textController?.highlightedUnits.count ?? 0 }
 
     /// Per-tab presentation mode; true permits insertion at the end position.
     public var isInsertMode: Bool {
