@@ -203,6 +203,42 @@ extension SmokeTest {
             "Return in a CRLF file inserts CRLF and Tab a tab: \(String(describing: bytes))")
     }
 
+    /// D-g: a key typed at the end of a file without a final line ending brings the file's
+    /// line ending along, through the real key path; Hex shows the bytes.
+    func finalLineEndingInText(_ check: (Bool, String) -> Void, window: NSWindow) async {
+        let url = FileManager.default.temporaryDirectory
+            .appendingPathComponent("smoke-final-ending-\(UUID().uuidString).txt")
+        guard (try? Data("ab\r\ncd".utf8).write(to: url)) != nil, let item = app.openFile(url)
+        else { return check(false, "write and open the sample without a final line ending") }
+        defer {
+            try? FileManager.default.removeItem(at: url)
+            item.willClose()
+            app.controller(containing: item.id)?.layout.remove(item.id)
+        }
+        await item.finishTextLoad()
+        guard item.mode == .text, let textView = item.textView, window.makeFirstResponder(textView)
+        else { return check(false, "the sample opens in Text with the text view focused") }
+        textView.setSelectedRange(NSRange(location: textView.string.utf16.count, length: 0))
+        let keyX: UInt16 = 7
+        guard
+            let event = NSEvent.keyEvent(
+                with: .keyDown, location: .zero, modifierFlags: [],
+                timestamp: ProcessInfo.processInfo.systemUptime,
+                windowNumber: window.windowNumber, context: nil, characters: "x",
+                charactersIgnoringModifiers: "x", isARepeat: false, keyCode: keyX)
+        else { return check(false, "make a key event") }
+        window.sendEvent(event)
+        let cursorBeforeEnding = NSRange(location: "ab\r\ncdx".utf16.count, length: 0)
+        check(
+            textView.string == "ab\r\ncdx\r\n" && textView.selectedRange == cursorBeforeEnding,
+            "typing at the end adds the line ending with the cursor before it")
+        item.setMode(.hex)
+        let bytes = try? item.read(0..<item.length)
+        check(
+            bytes == Data("ab\r\ncdx\r\n".utf8),
+            "the file got the typed character and its CRLF: \(String(describing: bytes))")
+    }
+
     /// D-f: a new tab opens in Text for a text file and Hex for a binary one, and a
     /// restored tab keeps its mode.
     func defaultModes(_ check: (Bool, String) -> Void) async {

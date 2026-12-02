@@ -260,4 +260,49 @@ extension EditorTextTypingTests {
             String(decoding: try item.read(0..<item.length), as: UTF8.self) == "a\r\nb\r\ncd\r\n")
         #expect(item.statusText.hasPrefix("Line 2, Column 1 · "))
     }
+
+    // MARK: The final line ending (D-g)
+
+    @Test func typingAtTheEndOfAFileWithoutAnEndingWritesItInTheSameStep() async throws {
+        defer { try? FileManager.default.removeItem(at: url) }
+        let item = try makeItem(bytes: Data("ab".utf8))
+        let text = try await showText(item)
+        type("x", at: 2, in: text)
+        #expect(try fileText(item) == "abx\n")
+        #expect(item.session.undoStack.undoCount == 1)
+        #expect(text.textView.selectedRange() == NSRange(location: 3, length: 0))
+        #expect(text.textView.string == "abx\n")
+        _ = item.undo()
+        #expect(try fileText(item) == "ab")
+    }
+
+    @Test func keystrokesAfterTheFirstAtTheEndStayInOneUndoStep() async throws {
+        defer { try? FileManager.default.removeItem(at: url) }
+        let item = try makeItem(bytes: Data("ab".utf8))
+        let text = try await showText(item)
+        type("x", at: 2, in: text)
+        type("y", at: 3, in: text)
+        #expect(try fileText(item) == "abxy\n")
+        _ = item.undo()
+        #expect(try fileText(item) == "ab")
+        #expect(!item.canUndo)
+    }
+
+    @Test func aHexEditAtTheEndOfAFileWithoutAnEndingAddsNothing() async throws {
+        defer { try? FileManager.default.removeItem(at: url) }
+        let item = try makeItem(bytes: Data("ab".utf8))
+        _ = item.controller.view
+        item.hexView.isInsertMode = true
+        item.hexView.go(to: item.length)
+        item.hexView.insertText("41")
+        #expect(try fileText(item) == "abA")
+    }
+
+    @Test func aSessionReplaceAtTheEndOfAFileWithoutAnEndingAddsNothing() async throws {
+        defer { try? FileManager.default.removeItem(at: url) }
+        let item = try makeItem(bytes: Data("ab".utf8))
+        try item.session.replace(
+            2..<2, with: Data("x".utf8), selectionBefore: 2..<2, selectionAfter: 3..<3)
+        #expect(try fileText(item) == "abx")
+    }
 }
