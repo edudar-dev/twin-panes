@@ -75,5 +75,6 @@ extension SmokeTest {
         await sendEditMenu(#selector(HexEditorActions.undo(_:)), in: window, item: item)
         check(bytes() == beforeAll, "one undo reverts all of Replace All")
         check(dispatch(.escape, in: window), "Esc closes the find bar")
+        await droppingAFileOnText(check, textView: textView, window: window)
     }
 }

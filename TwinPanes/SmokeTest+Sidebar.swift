@@ -161,13 +161,13 @@ extension SmokeTest {
 /// What AppKit hands a drop destination, for a drop the smoke test makes itself.
 @MainActor
 // AppKit's protocol isn't isolated, but AppKit only uses it on the main actor.
-private final class StandInDraggingInfo: NSObject, @preconcurrency NSDraggingInfo {
+final class StandInDraggingInfo: NSObject, @preconcurrency NSDraggingInfo {
     let draggingPasteboard: NSPasteboard
     init(pasteboard: NSPasteboard) { draggingPasteboard = pasteboard }
 
     var draggingDestinationWindow: NSWindow? { nil }
     var draggingSourceOperationMask: NSDragOperation { [.link, .copy, .move] }
-    var draggingLocation: NSPoint { .zero }
+    var draggingLocation = NSPoint.zero
     var draggedImageLocation: NSPoint { .zero }
     var draggedImage: NSImage? { nil }
     var draggingSource: Any? { nil }
