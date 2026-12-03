@@ -187,6 +187,16 @@ import TwinPanesCore
         return (viewer, window)
     }
 
+    /// Lays out what drawing on screen would. TextKit 1 otherwise does it at some later
+    /// point, and the view grows to its longest line only then.
+    private func layOutVisibleText(of textView: NSTextView) throws {
+        // Asking a TextKit 2 view for its layout manager would switch it to TextKit 1.
+        try #require(textView.textLayoutManager == nil)
+        let layoutManager = try #require(textView.layoutManager)
+        let container = try #require(textView.textContainer)
+        layoutManager.ensureLayout(forBoundingRect: textView.visibleRect, in: container)
+    }
+
     @Test func prettyModeKeepsLongLinesOnOneRowAndScrollsHorizontally() async throws {
         let (viewer, window) = await loadedViewer(pretty: true)
         defer { window.contentView = nil }
@@ -194,6 +204,7 @@ import TwinPanesCore
         window.setContentSize(
             NSSize(width: Self.viewerWidth + Self.resizeDelta, height: Self.viewerHeight))
         viewer.view.layoutSubtreeIfNeeded()
+        try layOutVisibleText(of: viewer.textView)
         #expect(viewer.textView.frame.width >= Self.longLineWidth)
         #expect(scrollView.hasHorizontalScroller)
     }
@@ -210,6 +221,7 @@ import TwinPanesCore
         window.displayIfNeeded()
         viewer.view.layoutSubtreeIfNeeded()
         let scrollView = try #require(viewer.textView.enclosingScrollView)
+        try layOutVisibleText(of: viewer.textView)
         #expect(viewer.textView.frame.width >= Self.longLineWidth)
         #expect(scrollView.hasHorizontalScroller)
     }
