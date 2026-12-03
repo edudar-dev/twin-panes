@@ -328,6 +328,10 @@ Development on a branch reaches `main` only through a pull request: branch, PR, 
   on commit size, content and messages still apply.
 - **Pushing and pull requests:** push the development branch and open its pull request
   without asking.
+- **Auto-fix:** enable it by default on every pull request, where the agent's tooling
+  offers it: watch the pull request and fix CI failures, merge conflicts and review
+  comments, committing and pushing as above. Resolve conflicts by merging `main` into the
+  branch. It never covers merging the pull request.
 - **Verification:** run `scripts/verify.sh --affected BASE` as in "Verifying". A full
   run is not required before commits or pushes; CI on the pull request runs the checks.
 - **Pull request size:** aim for **under 400 changed lines**, counted as for commits;
