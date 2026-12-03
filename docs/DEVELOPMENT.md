@@ -174,7 +174,7 @@ Sandboxed workers still use the reduced workflow in `AGENTS.md`.
 
 `.github/workflows/ci.yml` runs on macOS 15, 26 and 27. Each job runs the
 package tests, builds the app, checks the signed entitlements and runs the smoke
-test. For now macOS 15 and 26 first run `EditorTextSessionFuzzTests` alone
+test. For now macOS 15 and 26 first run `TextReloadLayoutTests` alone
 (PLAN.md section 9). Lint and a second package run under Thread Sanitizer run on
 macOS 27. Package runs fail if a test process ends without its summary line
 (`scripts/check-test-runs.sh`). A failed smoke check shows as an annotation on the

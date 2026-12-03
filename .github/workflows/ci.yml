@@ -22,7 +22,7 @@ env:
   NSUnbufferedIO: "YES"
   # Well inside the job limit, so a hung test run is sampled and reported, not cancelled.
   TEST_TIMEOUT_SECONDS: 900
-  # Temporary (PLAN.md 9): the fuzz tests run alone need no more than this.
+  # Temporary (PLAN.md 9): the tests run alone need no more than this.
   FUZZ_ALONE_TIMEOUT_SECONDS: 300
 
 concurrency:
@@ -59,16 +59,16 @@ jobs:
           /usr/bin/python3 scripts/test-verification-selection.py
           /usr/bin/python3 scripts/test-run-with-timeout.py
 
-      - name: Editor text fuzz tests alone
-        # Temporary (PLAN.md 9): shows whether the TextKit hang needs the other tests.
+      - name: Text reload layout tests alone
+        # Temporary (PLAN.md 9): shows whether the reduced case reproduces the TextKit hang.
         # Built first, so the timeout covers only the run.
         shell: bash
         run: |
           swift build --build-tests --package-path TwinPanesKit
           perl scripts/run-with-timeout.pl "$FUZZ_ALONE_TIMEOUT_SECONDS" \
             swift test --skip-build --package-path TwinPanesKit \
-            --filter EditorTextSessionFuzzTests 2>&1 | tee fuzz-alone.log
-          scripts/check-test-runs.sh fuzz-alone.log
+            --filter TextReloadLayoutTests 2>&1 | tee reload-alone.log
+          scripts/check-test-runs.sh reload-alone.log
 
       - name: Package tests
         # bash here means -o pipefail, so a failing swift test still fails the step.
