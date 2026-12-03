@@ -82,7 +82,7 @@ viewer/editor that opens, inspects, searches and edits files up to 4 GB. Offsets
 | D65 | **Rollback restores file length** (M8) | Strategy B journals the old length and affected bytes in TPS2 format before writing or truncating. Recovery still reads TPSJ. Growth requires free space; shrinking journals its removed tail. Hard links retain their inode. |
 | D66 | **Zero pieces and bounded clipboard work** (M8) | Overwrite-mode deletion uses implicit zero pieces, never a selection-sized add buffer. Clipboard parsing/formatting runs on one background queue, with a 16 MiB decoded limit and refusal of stale destinations. Zero-source journal records prevent safe downgrade with open sessions. |
 | D67 | **Save progress without cancellation** (M8) | Sessions throttle saver progress notifications; the status line shows whole percentages. Saves cannot be cancelled; undo remains available afterward. |
-| D68 | **The coverage report tool is its own project, Covane** | Nothing in it is specific to Twin Panes, so it moved to https://github.com/edudar/covane with its history and is released there. CI runs `edudar/covane/setup@v0.4.0` and `covane publish`; Twin Panes no longer builds, lints or tests the tool (§7). |
+| D68 | **The coverage report tool is its own project, Covane** | Nothing in it is specific to Twin Panes, so it moved to https://github.com/edudar/covane with its history and is released there. CI runs `edudar/covane/setup@v0.4.1` and `covane publish`; Twin Panes no longer builds, lints or tests the tool (§7). |
 | D69 | **One editor item with Text and Hex modes** (M9a) | `HexEditorItem` is now `EditorItem`, one tab over one `EditorSession`; switching keeps edits, undo history and selection. View › Text / Hex are ⌃⌘T / ⌃⌘H (⌘1–⌘4 unused, ⌃⌘M left for Markdown). A newly opened file starts in Text when its type is text, it is at most 16 MiB and its longest line at most 64 KiB; the text view is TextKit 2. See §4.10 and docs/plans/M9a.md, D-a, D-f, D-g. |
 | D70 | **Text decodes losslessly; only typed text is encoded** (M9a) | UTF-8, UTF-16 LE/BE, Windows-1252, ISO Latin-1 and Mac Roman; detection is BOM, valid UTF-8, BOM-less UTF-16, mostly-valid UTF-8, a Foundation guess, then Windows-1252. Undecodable bytes are tinted `U+FFFD` placeholders mapped back to their bytes. Text › Encoding reads the same bytes another way; Convert to UTF-8 rewrites them. |
 | D71 | **The piece table stays the source of truth for text** (M9a) | Text-view edits become `session.replace` calls (marked text once, on commit); undo, redo, hex edits and reloads reach the view as a decoded window of changed lines from a tree diff, or a full decode off the main actor. The view keeps no undo manager. |
@@ -1412,7 +1412,7 @@ byte histogram.
     relaunch, crash recovery) run on macOS 26 and 27 only (§9, "From M5").
     Lint runs only on the newest image, so its rules match the current swift-format.
   - Test report: the macOS 27 job also records coverage and JUnit XML, and runs
-    [Covane](https://github.com/edudar/covane) (D68; `edudar/covane/setup@v0.4.0` in
+    [Covane](https://github.com/edudar/covane) (D68; `edudar/covane/setup@v0.4.1` in
     CI), which exports
     `llvm-cov` data for `TwinPanesKit/Sources` and writes the coverage, test results
     and history pages with relative paths, light and dark. Line totals count each line

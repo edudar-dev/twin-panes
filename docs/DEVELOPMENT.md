@@ -180,7 +180,7 @@ The macOS 27 job also records coverage and JUnit XML in the package run, and bui
 an HTML report with [Covane](https://github.com/edudar/covane) (a module index with
 sorting and a filter, a page per source file, a grouped test results page, and a
 history chart across runs). CI installs the pinned release with
-`edudar/covane/setup@v0.4.0`; locally, run `covane` (installed via Homebrew or another
+`edudar/covane/setup@v0.4.1`; locally, run `covane` (installed via Homebrew or another
 channel in [Covane's README](https://github.com/edudar/covane#installing)).
 The job summary shows test counts and per-module coverage; the report is uploaded as
 run artifacts and, on pushes to `main`, published to the `gh-pages` branch via
