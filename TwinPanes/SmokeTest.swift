@@ -102,6 +102,9 @@ struct SmokeTest {
                 && UserDefaults.standard.bool(forKey: "ApplePersistenceIgnoreState"),
             "smoke-test windows are left out of window restoration")
         await settle()
+        // First, while the process has little freed memory for the text to reuse, which
+        // would hide its footprint.
+        await textModeAtTheThreshold(check, in: first)
         await twoPanels(check, in: second)
         await sidebar(check, in: second, alongside: first)
         await relaunchChecks(check)
@@ -599,6 +602,7 @@ struct SmokeTest {
         await saveProgress(check, window: window)
         await lengthChangingEdits(check, window: window)
         await replaceAllPastTheThreshold(check, window: window)
+        await hexReplaceAllOverALargeFile(check, window: window)
         await outsideChange(check, window: window)
         await truncation(check)
         check(app.openFile(dir) == nil, "a folder is refused")

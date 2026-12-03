@@ -634,7 +634,7 @@ edit path rather than a reason to lower the threshold.
 - [x] 21. **Tests: round trip through modes and saves**: random sequences of text edits (with
       invalid bytes and every encoding), hex edits, mode switches, undo, redo, conversions
       and saves on real temp files, comparing the file to the model after each save.
-- [ ] 22. **Smoke: text mode in the running app**: F4 on a text file opens Text; typing, marked
+- [x] 22. **Smoke: text mode in the running app**: F4 on a text file opens Text; typing, marked
       text committed and cancelled through the real view, paste, Return in a CRLF file;
       typing at the end of a file without a final line ending adds one, typing elsewhere
       doesn't; switch to Hex mid-edit, edit, back, undo both; save and compare bytes,
