@@ -1,7 +1,8 @@
 # M9a plan: text mode and find/replace
 
-_Status: reviewed 2026-11-30. Steps 1–9 (model and hex replace) and the spike (step 0,
-2026-12-01: TextKit 2 kept, limits unchanged) are done; step 10 is next._
+_Status: reviewed 2026-11-30. Steps 0–22 are done (2026-12-02; the spike kept TextKit 2
+and the limits). Step 23 records what was built in PLAN.md (D69–D73, §4.10 As built, §9).
+Fixes found by the step 15d fuzz: [M9a-text-sync](../reviews/M9a-text-sync.md)._
 
 M9 is three milestones (PLAN.md §6): M9a (this plan), M9b (large-text viewer) and M9c
 (Markdown mode). M9b and M9c get their own plans once step 0 has settled which text
@@ -648,7 +649,7 @@ edit path rather than a reason to lower the threshold.
       `"` and `--` stay as typed; restoration keeps the mode; File › New File… through the
       real menu and sheet creates the file, opens it in Text, and typing and saving write
       it.
-- [ ] 23. **Docs**: PLAN.md decisions (D69 on); D9 and §4.7 (F4 no longer hex only); §4.10
+- [x] 23. **Docs**: PLAN.md decisions (D69 on); D9 and §4.7 (F4 no longer hex only); §4.10
       and §4.2 As built; §4.11 (the mode keys, New File, the Text menu); §6 row; §9 (the
       ⌘1–⌘4 conflict settled; legacy multi-byte encodings, converting to other
       encodings, untitled editor tabs, the shared text storage for M11, Quick View source

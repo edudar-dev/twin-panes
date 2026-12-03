@@ -1,6 +1,6 @@
 # Twin Panes — Plan
 
-Status: draft v0.29 (2026-11-28). Living document; requirements will keep growing.
+Status: draft v0.30 (2026-12-02). Living document; requirements will keep growing.
 Open and deferred questions are collected in §9.
 
 ## 1. Goal
@@ -22,7 +22,7 @@ viewer/editor that opens, inspects, searches and edits files up to 4 GB. Offsets
 | D6 | File-manager core features: 2 panels, multiple tabs per panel, Norton Commander-style F-key hotkeys, hidden files, Finder-like collapsible left sidebar, collapsible right preview pane | See §4.7. |
 | D7 | **Single main frame.** Viewing, editing, previewing, terminals and similar features never open new windows; they live inside the main window. Dialogs (sheets/alerts/modal panels) stay dialogs. | See §4.8. The editor uses a custom `EditorSession` instead of `NSDocument` (rationale in §4). |
 | D8 | Multiple main windows are allowed but low priority (tabs cover most needs). Requires **Merge All Windows**: left-panel tabs from all windows merge into the target's left panel, right into right. | See §4.9. Data model must not assume one window. |
-| D9 | Keep §4.8 defaults for now: F3 → quick view in the opposite panel, F4 → editor tab in the opposite panel from a browser (or Quick View's panel from Quick View; mode picked by file type, §4.10; hex only until M9a), terminal → bottom drawer + Ctrl+O | Revisit once in daily use; all key bindings stay configurable (command registry, §4.11). |
+| D9 | Keep §4.8 defaults for now: F3 → quick view in the opposite panel, F4 → editor tab in the opposite panel from a browser (or Quick View's panel from Quick View; mode picked by file type, §4.10, D69), terminal → bottom drawer + Ctrl+O | Revisit once in daily use; all key bindings stay configurable (command registry, §4.11). |
 | D10 | Build order: hex editor to its first usable version (M3b), then the browser, then back to hex polish. A basic real browser (M1b) comes right after the read-only viewer, so every later milestone works on files you navigate to | See §6. M1b was added 2026-11-21: without it the only ways to real files were File › Open, drops and Open With. |
 | D11 | Bundle ID `io.github.edudar.twinpanes` (was `io.github.edudar.filer` until 2026-11-20) | Fixed once on the App Store. The app's name is Twin Panes (D25). |
 | D12 | The editor has three modes — **Hex, Plain text, Markdown** — with find/replace inside the file being edited in every mode | See §4.10. Text editing needs insert/delete, so insert/delete (M8) must land before the text modes (M9a). |
@@ -83,6 +83,11 @@ viewer/editor that opens, inspects, searches and edits files up to 4 GB. Offsets
 | D66 | **Zero pieces and bounded clipboard work** (M8) | Overwrite-mode deletion uses implicit zero pieces, never a selection-sized add buffer. Clipboard parsing/formatting runs on one background queue, with a 16 MiB decoded limit and refusal of stale destinations. Zero-source journal records prevent safe downgrade with open sessions. |
 | D67 | **Save progress without cancellation** (M8) | Sessions throttle saver progress notifications; the status line shows whole percentages. Saves cannot be cancelled; undo remains available afterward. |
 | D68 | **The coverage report tool is its own project, Covane** | Nothing in it is specific to Twin Panes, so it moved to https://github.com/edudar/covane with its history and is released there. Twin Panes runs a pinned release, checked against its SHA-256 (`scripts/covane.sh`, `scripts/covane.lock`), and no longer builds, lints or tests the tool (§7). |
+| D69 | **One editor item with Text and Hex modes** (M9a) | `HexEditorItem` is now `EditorItem`, one tab over one `EditorSession`; switching keeps edits, undo history and selection. View › Text / Hex are ⌃⌘T / ⌃⌘H (⌘1–⌘4 unused, ⌃⌘M left for Markdown). A newly opened file starts in Text when its type is text, it is at most 16 MiB and its longest line at most 64 KiB; the text view is TextKit 2. See §4.10 and docs/plans/M9a.md, D-a, D-f, D-g. |
+| D70 | **Text decodes losslessly; only typed text is encoded** (M9a) | UTF-8, UTF-16 LE/BE, Windows-1252, ISO Latin-1 and Mac Roman; detection is BOM, valid UTF-8, BOM-less UTF-16, mostly-valid UTF-8, a Foundation guess, then Windows-1252. Undecodable bytes are tinted `U+FFFD` placeholders mapped back to their bytes. Text › Encoding reads the same bytes another way; Convert to UTF-8 rewrites them. |
+| D71 | **The piece table stays the source of truth for text** (M9a) | Text-view edits become `session.replace` calls (marked text once, on commit); undo, redo, hex edits and reloads reach the view as a decoded window of changed lines from a tree diff, or a full decode off the main actor. The view keeps no undo manager. |
+| D72 | **Replace and whole-text rewrites are one undo step** (M9a) | Up to 5,000 matches are one multi-range edit; more, and Convert to UTF-8 and line-ending conversion, are a span rewrite off the main actor into the add buffer (§4.2). Text Replace refuses matches holding invalid bytes; Convert to UTF-8 refuses a UTF-16 file holding placeholders. |
+| D73 | **A Text menu, and New File in the browser** (M9a) | Text, after View: Encoding, Line Endings, Wrap Lines, Convert to UTF-8…, enabled in text mode only; the editor header has encoding and line-ending pop-ups. File › New File… (no default key) creates a file exclusively as an undoable file operation and opens it in Text. |
 
 ## 3. Constraints that drive the design
 
@@ -113,7 +118,7 @@ content; the `M0` rows exist now.
 | HexViewKit | `TwinPanesKit/Sources/HexViewKit` | M1, M7 | virtualized hex/text view, selection, inspector UI, `ReadOnlyHexViewController` and `SessionHexViewerFactory` (M7) |
 | EditorKit | `TwinPanesKit/Sources/EditorKit` | M1, M5 | the editor item: mode switcher, find bar, editor state restoration (M5); hosts the mode views over one `EditorSession` |
 | BrowserKit | `TwinPanesKit/Sources/BrowserKit` | M1b, M4–M7 | the browser tab: async listing, sorting, hidden files, history, live updates, path bar, folder access (M1b, M4); the sidebar, path completion and the tab's saved state (M5); file operations commands, sheets and toolbar activity popover (M6); `PreviewPaneViewController`, `PreviewMetadataView`, `QuickLookHostView` and `QuickViewItem` (M7) |
-| TextEditKit | `TwinPanesKit/Sources/TextEditKit` | M9 | plain-text and Markdown modes, large-text viewer |
+| TextEditKit | `TwinPanesKit/Sources/TextEditKit` | M9 | the text mode (M9a): text view, byte-edit translation, line numbers, marked text, file drops; later the large-text viewer (M9b) and Markdown mode (M9c) |
 | SandboxProbe | `TwinPanesKit/Sources/SandboxProbe` | M0, M3c | Foundation-only probes for the sandbox spike (§5); only the app's Debug menu uses it. Stays until the M3c volume checks (external drives) are done, then goes away with that menu |
 
 `EditorKit`, `HexViewKit` and `TextEditKit` are empty modules in M0; they exist so
@@ -167,6 +172,9 @@ opening an editor from the browser) goes through a protocol or factory defined i
 | `OperationControl`, `FileOperationQueue`, `QueuedOperation` | M6 | pause and cancel, the app-wide queue, and an operation's request, state and result (D53) |
 | `FileOperationHistory`, `FileChange` | M6 | undo and redo of file operations (D54) |
 | `CloudDownloads` | M6 | whether a file's bytes are only in iCloud, and asking for them (D55) |
+| `TextEncoding`, `EncodingDetector`, `TextDecoder`, `TextEncoder` | M9a | supported encodings, detection, lossless decoding with a placeholder map, and encoding typed text (D70) |
+| `TextByteMap`, `TextTreeDiff`, `TextModeLimits` | M9a | UTF-16 offsets to file bytes, the changed lines between two versions, and the text mode's size limits (D69, D71) |
+| `TextSearch`, `LineEndings`, `SpanRewrite`, `UTF8Converter` | M9a | text find and replacement, line-ending counts and rewrite, and big rewrites as one piece (D72) |
 | `FileMetadata` | M7 | O(1) POSIX stat, permissions, BSD flags, symlink target and capped xattrs without reading bytes (D58) |
 | `PreviewClassifier` | M7 | picks Quick Look vs. hex vs. placeholder; dirty sessions always select hex (D58) |
 | `PreviewFormatOverrides` | M7b | per-extension Quick View format overrides in an injected `UserDefaults` (D61) |
@@ -352,6 +360,13 @@ opening an editor from the browser) goes through a protocol or factory defined i
   zeroing, drawing, and menu-driven undo/redo in the sandboxed editor. The journal
   source ID is 2 (existing 0/1 records still read); older builds cannot safely recover a
   session containing zero pieces, so downgrading with an open session is unsupported.
+- **As built (M9a):** `EditorSession.replace` also takes sorted, non-overlapping
+  `RangeReplacement`s as one undo step. Above `SpanRewrite.matchThreshold` (5,000 matches;
+  the per-match edit costs about 4.3 µs a match on the main actor) a Replace All instead
+  writes the span from the first match to the last into the add buffer off the main actor
+  and swaps it in as one piece, after the first-edit protection and a free-space check,
+  with progress and cancel; an edit meanwhile drops the result. Hex Replace All scans and
+  writes in one pass; the smoke test's 256 MiB one takes about 0.4 s (Debug, dev Mac).
 - **Crash recovery (D15):** each session's directory holds the add-buffer file, the
   clone (if any) and an append-only **operation journal**: one record per edit
   (offset, length, add-buffer range, kind), not tree nodes, so replay is
@@ -673,11 +688,10 @@ Window layout — one `NSSplitViewController` with three collapsible regions:
   viewer factory (protocol in WorkspaceKit, implementation injected by TwinPanes) for
   a read-only `ByteSource` view with no session.
 - **Norton Commander-style keys + bottom function bar:**
-  F3 View (quick view, §4.8), F4 Edit (editor tab; hex only until M9a, then mode by
-  file type per §4.10), F5 Copy to other panel, F6 Move/Rename, F7 New folder, F8
-  Delete (to Trash; ⇧F8 permanent, with confirmation), F2 Rename. Quit stays ⌘Q
-  alone: F10 Quit was dropped after M6 as against the Mac's grain. The bar is
-  clickable and off by default (D51).
+  F3 View (quick view, §4.8), F4 Edit (editor tab, mode by file type per §4.10), F5
+  Copy to other panel, F6 Move/Rename, F7 New folder, F8 Delete (to Trash; ⇧F8
+  permanent, with confirmation), F2 Rename. Quit stays ⌘Q alone: F10 Quit was dropped
+  after M6 as against the Mac's grain. The bar is clickable and off by default (D51).
   - Caveat: by default macOS maps F-keys to media/system functions (brightness,
     Mission Control…), so users need fn+F-key or the system setting "Use F1, F2, etc.
     keys as standard function keys". Every F-key action also gets a ⌘ shortcut and a
@@ -1027,9 +1041,9 @@ editor item in QuickView's panel, exiting zoom if needed.
 ### 4.10 Editor modes & in-file search (D12)
 
 One editor item per file (one `EditorSession`), with a mode switcher in its tab
-toolbar: **Hex · Text · Markdown** (shortcuts deferred — ⌘1/2/3 collide with
-Finder's ⌘1–4 view modes in the browser; §9). F4 opens the mode matching the file's
-type (`UTType`): Markdown → Markdown, other text types → Text, everything else → Hex.
+toolbar: **Text · Hex** (M9a; ⌃⌘T and ⌃⌘H, D69), with **Markdown** to come in M9c. F4
+opens the mode matching the file's type (`UTType`): Markdown → Markdown (Text until
+M9c), other text types → Text within the limits below, everything else → Hex.
 Switching modes keeps edits, undo history, cursor/selection (mapped between byte and
 character offsets) and dirty state.
 
@@ -1089,7 +1103,7 @@ one undo step. The hex text column follows the rules in §4.4.
   rewrites bytes you didn't touch (no silent re-encoding). This mapping is a real
   piece of work, not a rendering detail.
 - Encoding detection: BOM first, then UTF-8 validity, then
-  `NSString.stringEncoding(for:…)` heuristics, Latin-1 as the last resort.
+  `NSString.stringEncoding(for:…)` heuristics, Windows-1252 as the last resort (D70).
 
 **Markdown mode**
 - Source editing (same TextKit 2 view) with syntax highlighting, plus a rendered
@@ -1116,6 +1130,41 @@ one undo step. The hex text column follows the rules in §4.4.
   and highlight-all. Regex is limited to files under the text-mode threshold;
   large-text viewer uses `Searcher` (plain text, no regex).
 - Replace All is one undo step, and respects the piece-count bound (§4.2).
+
+**As built (M9a, docs/plans/M9a.md; D69–D73):**
+- **Modes.** `EditorItem` hosts `TextModeViewController` over the hex view and keeps the
+  header, find bar and status line. Restored tabs keep their mode, encoding pick and
+  wrapping (`EditorState` version 3; version 2 comes back in Hex). New File opens in Text;
+  every other new tab takes the default mode. Over 16 MiB, switching to Text returns to
+  Hex with "Too large for text editing"; the Text segment isn't disabled. The planned
+  warning before showing a file over the line limit in Text isn't built (§9).
+- **Text system.** TextKit 2 `NSTextView`, as the spike chose, with substitutions,
+  checking and the system find bar off. The ruler reads layout fragments and an
+  incremental `LineStarts` index. One storage per tab; sharing it is M11's.
+- **Sync.** Each edit updates `TextByteMap`, `LineStarts` and line-ending counts; deleting
+  between placeholders, or typing after a UTF-16 odd byte, decodes the neighbourhood
+  again (docs/reviews/M9a-text-sync.md). `TextTreeDiff` windows of up to 1 MiB apply as
+  one storage edit; a larger change, or a reload from disk, decodes the whole file. The
+  view is locked during syncs and during conversions and line-ending rewrites, but stays
+  editable during text Replace All, whose result an edit drops. A fuzz holds the storage
+  equal to the decoded snapshot, and a round-trip fuzz compares saved files with a model.
+- **Encodings.** A pick is recorded per version, so undo and redo of a conversion show
+  each version in its own encoding. Converting clears the tab's saved pick, so after
+  undoing a conversion it can be empty and a restore falls back to detection. Convert to
+  UTF-8 refuses a UTF-16 file holding placeholders (a lone surrogate or an odd last byte):
+  those bytes would read differently in UTF-8 (user decision).
+- **Replace.** Text Replace and Replace All refuse any match holding invalid bytes and say
+  to replace them in Hex. In hex overwrite mode a replacement of another length is made
+  with a warning.
+- **Commands.** Text menu order is Encoding, Line Endings, Wrap Lines, Convert to UTF-8….
+  Encoding and Line Endings each use one menu selector with the value in
+  `representedObject`, shared with the header pop-ups; there are no
+  `editor.text.lineEndings.*` command IDs. ⌘L is Go to Line in text mode. A file dragged
+  onto the text view is forwarded to the window, which opens it.
+- **Smoke measurements** (Debug, dev Mac): opening 16 MiB in Text kept the main thread's
+  busiest gap at 60–112 ms of CPU against a scaled limit of about 130 ms and grew the
+  footprint 116–119 MB (budget 256 MB); a text Replace All of 6,554 matches took about
+  12.5 s.
 
 ### 4.11 Commands & key bindings (D21)
 
@@ -1157,13 +1206,17 @@ can't be plain menu shortcuts.
   view) and a sheet.
 
 Built in M0 with hard-coded default bindings; user-editable bindings arrive in M10.
+M9a added ⌃⌘T and ⌃⌘H (View › Text and Hex, in the editor and in Quick View), File ›
+New File… next to New Folder with no default key, Find menu items for replace (⌥⌘F shows
+the replace row; Replace, Replace & Find and Replace All have no keys) and the Text menu
+after View (D73).
 **As built:** `MainWindow` refreshes menus on focus change (`makeFirstResponder` /
 `becomeKey`) in addition to `menuNeedsUpdate(_:)`, deduplicates events between
 `performKeyEquivalent` and `sendEvent`, and `CommandRegistry` preserves registration order
 so primary shortcuts (e.g. `⌘G` ahead of `F3` on Find Next) appear in menus.
 Dual panels came in M5 as `panel.switch` (Tab and ⇧Tab, bound in the file list's
 scope only) and `panel.moveTab` (Window › Move Tab to Other Panel, no default key).
-Dropping a file on a window opens a hex tab in the panel under the cursor (rejecting
+Dropping a file on a window opens an editor tab in the panel under the cursor (rejecting
 drops over the sidebar or preview pane); dropping a folder opens a browser tab there
 and saves its grant. Toggling the preview pane (`⇧⌘P`) preserves the inner panel
 split ratio.
@@ -1293,7 +1346,7 @@ starts; this table stays the summary.
 | M6 | NC keys + file operations | Function-key bar, F2–F8 actions with ⌘ equivalents, operations queue (copy/move/trash/new folder/rename) with progress and conflict handling, cross-volume move with per-item failure reporting, iCloud dataless files in operations and at the editor's first edit (from M3c, §9) | Copy/move large trees reliably with cancel and conflicts |
 | M7 | Preview pane + hex integration | Collapsible right pane with Quick Look + O(1) metadata, viewer factory injected by TwinPanes, QuickView item (F3/`⇧F3` with Quick Look \| Hex toggle, `Keep`, read-only `ByteSource`, unsaved-edits banner), F4 editor tab (opposite panel from browser, QuickView's panel from QuickView) | Hex editor reachable entirely from the file manager; moving the cursor through 1,000 files in quick view creates no sessions |
 | M8 | Insert/delete (complete) | Insert mode by default, per-tab toggle, hex/text typing and bounded clipboard edits, implicit zero pieces for overwrite deletion, length-changing saves under both strategies, free-space checks and progress (D62–D67) | Random save round-trips, metadata preservation, grow/shrink crash sweeps, real-app editing and large-file save smoke |
-| M9a | Text mode + find/replace | Mode switcher, encoding detection, lossless invalid-byte mapping, TextKit sync layer, TextKit 2 text mode (after the spike in §4.10 passes; 16 MB threshold profiled separately), unencodable-input handling + Convert to UTF-8, line endings, inline find/replace in hex (any length) and text modes | Switch modes mid-edit with no data loss; replace-all on a 15 MB text file is one undo step; text-mode memory stays within its budget at the threshold |
+| M9a | Text mode + find/replace | Mode switcher, Text menu, New File, encoding detection, lossless invalid-byte mapping, TextKit sync layer, TextKit 2 text mode (after the spike in §4.10 passes; 16 MB threshold profiled separately), unencodable-input handling + Convert to UTF-8, line endings, inline find/replace in hex (any length) and text modes | Switch modes mid-edit with no data loss; replace-all on a 15 MB text file is one undo step; text-mode memory stays within its budget at the threshold |
 | M9b | Large-text viewer | Virtualized read-only text view over snapshots, sparse background line index scanning in code units (UTF-8/Latin-1/UTF-16), `Searcher`-based find | Open and scroll a 4 GB log file (and a UTF-16 file) smoothly; line index stays within tens of MB |
 | M9c | Markdown mode | Source highlighting, preview (renderer per §4.10), split/toggle, find/replace | Edit a few-MB README with live preview, no stalls |
 | M10 | Polish | Preferences (font, bytes/row, colors, text-size threshold), **user-editable key bindings** (incl. the deferred conflicts in §9), more text-column encodings (UTF-8, UTF-16, EBCDIC), bookmarks within a file, light/dark, selection checksums | Daily-driver quality for editor + browser |
@@ -1400,7 +1453,8 @@ byte histogram.
   available, with possible removal reconsidered in M10 after insert-mode use.
 - **Shortcut conflicts:** settle by M10 at the latest; the command registry (§4.11)
   keeps them cheap to change.
-  - editor mode switcher vs. Finder's ⌘1–4 view modes in the browser;
+  - ~~editor mode switcher vs. Finder's ⌘1–4 view modes in the browser~~: settled in
+    M9a, which leaves ⌘1–⌘4 unused for ⌃⌘T and ⌃⌘H (D69);
   - ⌃O (terminal toggle) vs. the Cocoa "open line" text binding;
   - F3 in an editor: view or find next;
   - ⌘L (Go to offset) vs. Finder's "Make Alias";
@@ -1569,7 +1623,34 @@ byte histogram.
     is planned in [M7b-rendering.md](plans/M7b-rendering.md); it is not implemented.
     The existing smoke sweep does not establish near-limit rendering performance.
   - *Source code syntax highlighting in Quick View* (Swift, Python, Rust, JS, ...):
-    revisit with M9a (`TextEditKit`).
+    still open after M9a.
   - *Collapsible tree / outline view* for JSON and XML in Quick View.
   - *Structured formatting in the compact right preview pane*
     (`PreviewPaneViewController`).
+- **From M9a (2026-12-02):**
+  - *Not in M9a:* legacy multi-byte encodings (Shift JIS, GB 18030, EUC-KR), which need
+    validating decoders of our own; converting to encodings other than UTF-8; untitled
+    editor tabs (New Editor Tab is still the M0 placeholder); one text storage shared by
+    several views of a session (M11).
+  - *Long-line warning* (M9a D-a): switching a file whose longest line is over 64 KiB to
+    Text asks nothing; only the default mode honours the limit.
+  - *Text Replace All with very many matches:* about 210,000 in a 16 MiB file did not
+    finish in 60 s in Debug. Planning calls `TextByteMap.byteOffset(forUnit:)` for each
+    match, which measures from a checkpoint every time; one incremental walk over the
+    sorted matches would likely fix it. Release is unmeasured, as is highlighting 100,000
+    Find All matches on the main actor.
+  - *Re-decoding gaps* (docs/reviews/M9a-text-sync.md): multi-range edits, and
+    neighbourhoods over 1 MiB, are not decoded again, so joined invalid bytes can leave
+    stale text. The re-decode runs synchronously on the main actor.
+  - *Ruler during composition:* line numbers are stale while marked text holds a line
+    break.
+  - *Reloads and outside writes:* a reload from disk always decodes the whole file. After
+    another app rewrites a file that is read live, the hex view isn't told to redraw or to
+    drop find results.
+  - *Save during the initial load* can leave the tab in Hex.
+  - *Pasting and dropping files:* pasting a copied file into Text inserts its name or path,
+    as standard text paste does. Whether the find and replace fields accept a dropped file
+    path is unchecked.
+  - *By hand, not yet done:* Japanese and Pinyin input methods, typing over a ⌘-drag
+    multi-selection, and undo of a drag-move (nothing groups it, and the spike saw two
+    undo steps).

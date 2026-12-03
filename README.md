@@ -22,17 +22,17 @@ Twin Panes is early and changing quickly. Right now it offers:
 - **Sidebar, restore and path completion:** A Finder-style sidebar of favorites
   and mounted volumes (with eject), windows that come back after a relaunch with
   their panels and tabs, and Tab completion in the path field, like a shell's.
-- **File operations, Norton Commander style:** Copy and move to the other panel
-  (F5, F6), rename (F2), new folder (F7), trash (F8) and delete (⇧F8) with an optional
-  function-key bar, a toolbar activity popover where running operations can be paused
-  or cancelled, conflict handling (replace, skip, keep both, merge) and undo, also
-  across volumes and for iCloud files.
+- **File operations, Norton Commander style:** Copy and move to the other panel (F5,
+  F6), rename (F2), new folder (F7), new file (File menu), trash (F8) and delete (⇧F8)
+  with an optional function-key bar, a toolbar activity popover where running operations
+  can be paused or cancelled, conflict handling (replace, skip, keep both, merge) and
+  undo, also across volumes and for iCloud files.
 - **Preview pane, Quick View, and F4 editing:** A collapsible right preview pane (`⇧⌘P`)
   with Quick Look and file metadata (permissions, flags, extended attributes). F3 Quick
   View follows the cursor in the opposite panel (`⇧F3` opens one in the same panel),
   switches between Quick Look and read-only hex, can be kept with `Keep`, and shows
   unsaved edits live, all without opening the file for editing. `F4` (or Return /
-  double-click) opens a file in the hex editor in the opposite panel.
+  double-click) opens a file in the editor in the opposite panel.
 - **Responsive folder browsing:** Handles folders with 100,000+ files without
   stalling the UI, streaming rows as they load, tracking external changes live,
   and supporting sorting, history, type-to-select, jumping to the first or last item
@@ -49,6 +49,14 @@ Twin Panes is early and changing quickly. Right now it offers:
   Delete remove bytes in the default insert mode; overwrite mode zeroes them. Cut and
   Paste support hex and text selections. Edit › Insert Mode, the Insert key or the
   editor header switcher changes the mode; saves show percentage progress.
+- **Text editing:** Text files up to 16 MB open in a text mode with line numbers and
+  optional wrapping (files with very long lines start in Hex); `⌃⌘T` and `⌃⌘H` switch
+  between Text and Hex over the same edits and undo history. Reads UTF-8, UTF-16,
+  Windows-1252, ISO Latin-1 and Mac Roman, keeps bytes that aren't valid text exactly as
+  they were, converts to UTF-8 and between LF, CRLF and CR line endings, and goes to a
+  line with `⌘L`.
+- **Find and replace in the editor:** Replace, Replace & Find and Replace All (one undo
+  step) in Hex and Text, with whole word and regular expression searches in Text.
 - **Native and sandboxed:** Built in AppKit with light/dark appearance support,
   custom file icons, arrows marking symbolic links, and macOS App Sandbox protection
   with remembered folder grants.
@@ -64,8 +72,8 @@ In progress now:
 
 After that, in rough order:
 
-1. **Text editing:** Plain-text and Markdown modes with find and replace, and a viewer
-   for multi-gigabyte text and log files.
+1. **Large text and Markdown:** A viewer for multi-gigabyte text and log files, and a
+   Markdown mode with preview.
 2. **Polish:** Preferences, customizable key bindings, more text encodings in the hex
    view, and bookmarks within a file.
 3. **Power-user workspace:** Multiple windows and a built-in terminal.
