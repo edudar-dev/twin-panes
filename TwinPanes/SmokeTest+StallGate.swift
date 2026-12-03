@@ -31,32 +31,42 @@ final class StallGate {
     func check(
         _ what: String, _ check: (Bool, String) -> Void, _ body: () async -> Void
     ) async {
-        // Measured again for each check: a shared runner's speed changes as it runs.
-        // Its leftovers (the table's layers, autoreleased objects) are cleared before the
-        // check starts, so they don't count against it.
-        let stall = autoreleasepool { SmokeTest.stallLimit(rowsIn: referenceWindow) }
-        await smoke.settle(milliseconds: 100)
-        let limit = SmokeTest.milliseconds(stall.limit)
-        let limitText = String(format: "%.0f", limit)
-        recorder.reset()
-        StepTiming.recorder = recorder
-        defer { StepTiming.recorder = nil }
-        heart.start()
-        await body()
-        let meter = heart.stop()
+        let (meter, limit) = await measure(what, body)
         let (wall, busy) = (
             SmokeTest.milliseconds(meter.worstWall), SmokeTest.milliseconds(meter.worstBusy)
         )
-        print(
-            String(
-                format: "  info %@: worst main-thread gap %.1f ms; busiest %.1f ms on the CPU",
-                what, wall, busy))
         if busy > limit {
             smoke.printSteps(recorder, from: meter.worstBusyEnd, lasting: meter.worstBusyWall)
         } else if wall > limit {
             // Not the app's work: on a shared machine, the main thread waited for a core.
             print("       the main thread waited; its busiest gap was under the limit")
         }
+        let limitText = String(format: "%.0f", limit)
         check(busy <= limit, "\(what) never keeps the main thread busy over \(limitText) ms")
+    }
+
+    /// Prints the main thread's gaps while `body` runs, and returns them with this
+    /// machine's limit in milliseconds. For work that is reported but held to no limit.
+    @discardableResult
+    func measure(
+        _ what: String, _ body: () async -> Void
+    ) async -> (meter: GapMeter, limit: Double) {
+        // Measured again for each check: a shared runner's speed changes as it runs.
+        // Its leftovers (the table's layers, autoreleased objects) are cleared before the
+        // check starts, so they don't count against it.
+        let stall = autoreleasepool { SmokeTest.stallLimit(rowsIn: referenceWindow) }
+        await smoke.settle(milliseconds: 100)
+        recorder.reset()
+        StepTiming.recorder = recorder
+        defer { StepTiming.recorder = nil }
+        heart.start()
+        await body()
+        let meter = heart.stop()
+        print(
+            String(
+                format: "  info %@: worst main-thread gap %.1f ms; busiest %.1f ms on the CPU",
+                what, SmokeTest.milliseconds(meter.worstWall),
+                SmokeTest.milliseconds(meter.worstBusy)))
+        return (meter, SmokeTest.milliseconds(stall.limit))
     }
 }

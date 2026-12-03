@@ -43,40 +43,76 @@ extension SmokeTest {
 
         let stalls = StallGate(smoke: self)
         defer { stalls.close() }
+        guard await opensInTextWithinTheFootprint(check, url: url, stalls: stalls) else { return }
+        guard let item = app.openFile(url, startingIn: .hex) else {
+            return check(false, "the file at the threshold opens in Hex")
+        }
+        defer { discard(item) }
+        window.layoutIfNeeded()
+        window.displayIfNeeded()
+        await settle()
+        // Gated on a tab already drawn in Hex: what this adds is the work that could grow
+        // with the file. Building and first drawing a tab takes as long for a 4 KB file
+        // (PLAN.md §9, from M9a).
+        await stalls.check("showing a file at the threshold in Text", check) {
+            item.setMode(.text)
+            await item.finishTextLoad()
+            window.layoutIfNeeded()
+            item.textView?.display()
+        }
+        guard item.mode == .text, let textView = item.textView,
+            (textView.textStorage?.length ?? 0) > 0
+        else { return check(false, "a file at the threshold shows in Text") }
+        await replaceAllInLargeText(
+            check, item: item, textView: textView, matchCount: matchCount, window: window,
+            stalls: stalls)
+    }
+
+    /// Opens the file as a user would, which picks Text (D-f), and checks D-a's footprint
+    /// budget, then closes the tab. The main thread's gaps are only printed: they are
+    /// mostly the new tab's, whatever the file's size.
+    private func opensInTextWithinTheFootprint(
+        _ check: (Bool, String) -> Void, url: URL, stalls: StallGate
+    ) async -> Bool {
         await settle()
         // Pages earlier checks freed but the allocator still holds would hide the growth.
         malloc_zone_pressure_relief(nil, 0)
         let footprintBefore = Self.footprint()
         var opened: EditorItem?
-        await stalls.check("opening a file at the threshold in Text", check) {
+        await stalls.measure("opening a tab on a file at the threshold") {
             opened = app.openFile(url)
             await opened?.finishTextLoad()
-            window.layoutIfNeeded()
+            opened?.viewController.view.window?.layoutIfNeeded()
             opened?.textView?.display()
         }
-        guard let item = opened else { return check(false, "the file at the threshold opens") }
-        defer {
-            item.discardChanges()
-            item.willClose()
-            app.controller(containing: item.id)?.layout.remove(item.id)
+        guard let item = opened else {
+            check(false, "the file at the threshold opens")
+            return false
         }
+        defer { discard(item) }
         let footprintAfter = Self.footprint()
-        guard item.mode == .text, let textView = item.textView else {
-            return check(false, "a file at the threshold opens in Text")
+        guard item.mode == .text else {
+            check(false, "a file at the threshold opens in Text")
+            return false
         }
         if let footprintBefore, let footprintAfter {
             let growth = footprintAfter > footprintBefore ? footprintAfter - footprintBefore : 0
             let megabytes = growth / 1_000_000
-            print("  info opening \(byteCount) bytes in Text grew the footprint \(megabytes) MB")
+            print(
+                "  info opening a file at the threshold in Text grew the footprint \(megabytes) MB")
             check(
                 growth <= Self.textFootprintBudget,
                 "Text at the threshold stays within the footprint budget (\(megabytes) MB)")
         } else {
             check(false, "read the process footprint")
         }
-        await replaceAllInLargeText(
-            check, item: item, textView: textView, matchCount: matchCount, window: window,
-            stalls: stalls)
+        return true
+    }
+
+    private func discard(_ item: EditorItem) {
+        item.discardChanges()
+        item.willClose()
+        app.controller(containing: item.id)?.layout.remove(item.id)
     }
 
     private func replaceAllInLargeText(
