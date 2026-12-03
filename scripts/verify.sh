@@ -140,7 +140,7 @@ if [[ "$mode" != --full ]]; then
         run_step signed-entitlements check_entitlements
         run_step smoke check_smoke
     fi
-    echo 'SELECTIVE: Requested checks passed; full verification is still required before push.'
+    echo 'SELECTIVE: Requested checks passed; full verification is still required before pushing main.'
     exit 0
 fi
 
