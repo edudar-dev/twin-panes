@@ -62,31 +62,8 @@ run_step() {
     local label=$1
     shift
     local log="$logs/$label.log"
-    if STEP_LOG="$log" perl -MPOSIX=setpgid -e '
-        my $seconds = shift @ARGV;
-        my $pid = fork();
-        defined($pid) or die "fork: $!";
-        if (!$pid) {
-            setpgid(0, 0) == 0 or die "setpgid: $!";
-            exec { $ARGV[0] } @ARGV;
-            die "exec: $!";
-        }
-        sub stop_step {
-            my ($status, $message) = @_;
-            print STDERR "$message\n";
-            kill "KILL", -$pid;
-            waitpid($pid, 0);
-            exit $status;
-        }
-        $SIG{ALRM} = sub { stop_step(124, "Step timed out after $seconds seconds") };
-        $SIG{INT} = sub { stop_step(130, "Step interrupted") };
-        $SIG{TERM} = sub { stop_step(143, "Step terminated") };
-        alarm($seconds);
-        waitpid($pid, 0);
-        my $status = $?;
-        alarm(0);
-        exit(($status & 127) ? 128 + ($status & 127) : $status >> 8);
-    ' "$step_timeout" bash -c '"$@"' verify-step "$@" >"$log" 2>&1; then
+    if STEP_LOG="$log" perl scripts/run-with-timeout.pl "$step_timeout" \
+        bash -c '"$@"' verify-step "$@" >"$log" 2>&1; then
         echo "PASS: $label"
     else
         local status=$?
@@ -169,6 +146,7 @@ fi
 
 run_step lint swift format lint --strict --recursive TwinPanesKit TwinPanes
 run_step verification-selection-tests /usr/bin/python3 scripts/test-verification-selection.py
+run_step run-with-timeout-tests /usr/bin/python3 scripts/test-run-with-timeout.py
 run_step package-tests check_tests \
     swift test --scratch-path "$cache/package-build" --parallel --package-path TwinPanesKit
 run_step thread-sanitizer check_tests \

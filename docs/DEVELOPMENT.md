@@ -155,7 +155,9 @@ the Intel build and the app build then run concurrently, with separate build
 folders. All three must finish successfully before signed-entitlement and smoke
 checks run. Every step has a hard 300-second timeout, including smoke-lock waiting;
 set `VERIFY_STEP_TIMEOUT_SECONDS` to a positive integer to override it. Timeouts
-kill the step's process group, return status 124 and print the last 40 log lines.
+kill the step and every process descended from it (`scripts/run-with-timeout.pl`;
+test processes lead their own process groups), return status 124 and print the last
+40 log lines. Full verification first runs `python3 scripts/test-run-with-timeout.py`.
 Logs remain under unique `build/verification/run.*` folders. Build products and module
 caches persist under `build/verification/cache`, guarded by a per-worktree lock.
 Verification in the same worktree queues; separate worktrees can build concurrently.

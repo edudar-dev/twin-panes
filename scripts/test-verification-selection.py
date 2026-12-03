@@ -61,7 +61,7 @@ class SelectionTests(unittest.TestCase):
             root = pathlib.Path(folder)
             scripts = root / "scripts"
             scripts.mkdir()
-            for name in ["verify.sh", "check-test-runs.sh"]:
+            for name in ["verify.sh", "check-test-runs.sh", "run-with-timeout.pl"]:
                 shutil.copy2(pathlib.Path(__file__).with_name(name), scripts / name)
             swift = root / "swift"
             swift.write_text('#!/bin/bash\nprintf "%s\\n" "$*" >> "$CALLS"\necho "Test run started."\nif [[ "$*" == *Incomplete* ]]; then echo "Test run started."; fi\nif [[ "$*" == *Missing* ]]; then echo "Test run with 0 tests passed."; else echo "Test run with 1 test passed."; fi\n')
