@@ -63,7 +63,7 @@ struct TextModeViewControllerTests {
     static let validPrefix = "éé"
     static let invalidByte: UInt8 = 0xFF
     static let suffix = "b"
-    static let mixedBytes = Data(validPrefix.utf8) + [invalidByte] + Data(suffix.utf8)
+    static let mixedBytes = Data(validPrefix.utf8) + Data([invalidByte]) + Data(suffix.utf8)
     static let placeholderUnit = validPrefix.utf16.count
     static let windowSize = NSSize(width: 400, height: 300)
 
