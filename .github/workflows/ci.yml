@@ -19,7 +19,8 @@ permissions:
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  # Pushes to main queue instead, so a run that is publishing is never cancelled.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   test:
@@ -32,8 +33,6 @@ jobs:
             runner: macos-15
           - macos: "26"
             runner: macos-26
-          - macos: "27"
-            runner: xcode-27
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 30
     env:
@@ -47,58 +46,109 @@ jobs:
           xcodebuild -version
           swift --version
 
+      - name: Verification selection tests
+        run: /usr/bin/python3 scripts/test-verification-selection.py
+
+      - name: Package tests
+        # bash here means -o pipefail, so a failing swift test still fails the step.
+        shell: bash
+        run: |
+          swift test --parallel --package-path TwinPanesKit 2>&1 | tee package-tests.log
+          scripts/check-test-runs.sh package-tests.log
+
+      - name: Build app (sandboxed, ad-hoc signed)
+        run: |
+          xcodebuild -project TwinPanes.xcodeproj -scheme TwinPanes -configuration Debug \
+            -destination 'platform=macOS,arch=arm64' -derivedDataPath build/DerivedData \
+            CODE_SIGN_IDENTITY=- build
+
+      - name: Check entitlements
+        run: |
+          codesign -d --entitlements :- "$APP" \
+            > entitlements.plist
+          for key in app-sandbox files.user-selected.read-write files.bookmarks.app-scope; do
+            grep -q "com.apple.security.$key" entitlements.plist || { echo "missing $key"; exit 1; }
+          done
+
+      - name: Smoke test
+        run: |
+          "$APP/Contents/MacOS/Twin Panes" --smoke-test \
+            | tee smoke.log
+          grep -q "SMOKE OK" smoke.log
+
+  test-macos-27:
+    # Separate from the matrix so its step outcomes feed the publish job reliably.
+    name: macOS 27
+    runs-on: xcode-27
+    timeout-minutes: 30
+    outputs:
+      tests: ${{ steps.tests.outcome }}
+      report: ${{ steps.report.outcome }}
+    env:
+      APP: build/DerivedData/Build/Products/Debug/Twin Panes.app
+    steps:
+      - uses: actions/checkout@v7
+      - uses: edudar/covane/setup@v0.4.0
+
+      - name: Toolchain
+        run: |
+          sw_vers
+          xcodebuild -version
+          swift --version
+
       - name: Lint (swift-format)
         # Only on the newest image, so formatting rules come from one swift-format version.
-        if: matrix.macos == '27'
         run: swift format lint --strict --recursive TwinPanesKit TwinPanes
 
       - name: Verification selection tests
         run: /usr/bin/python3 scripts/test-verification-selection.py
 
       - name: Package tests
+        id: tests
         # bash here means -o pipefail, so a failing swift test still fails the step.
-        # macOS 27 also records coverage and JUnit XML for the test report.
         shell: bash
         run: |
-          report=()
-          if [ "${{ matrix.macos }}" = 27 ]; then
-            mkdir -p build/report
-            report=(--enable-code-coverage --xunit-output build/report/tests.xml)
-          fi
-          swift test --parallel "${report[@]}" --package-path TwinPanesKit 2>&1 | tee package-tests.log
+          mkdir -p build/report
+          swift test --parallel --enable-code-coverage --xunit-output build/report/tests.xml \
+            --package-path TwinPanesKit 2>&1 | tee package-tests.log
           scripts/check-test-runs.sh package-tests.log
 
       - name: Test report
+        id: report
         # Before the Thread Sanitizer run, which rebuilds the test bundles llvm-cov reads.
-        if: matrix.macos == '27' && !cancelled()
+        if: ${{ !cancelled() && steps.tests.outcome == 'success' }}
         run: |
-          scripts/test-report.sh build/report build/report/site build/report/summary.md
-          cat build/report/summary.md >> "$GITHUB_STEP_SUMMARY"
+          (cd TwinPanesKit && covane --output ../build/report/site \
+            --junit unit=../build/report --title "Twin Panes" \
+            --pages-branch gh-pages --summary "$GITHUB_STEP_SUMMARY")
 
       - name: Upload test report
-        if: matrix.macos == '27' && !cancelled()
+        if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
         with:
           name: test-report
           path: build/report/site
+          if-no-files-found: ignore
+
+      - name: Upload test results
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-results
+          path: build/report/*.xml
+          if-no-files-found: ignore
 
       - name: Upload test results page
         # Unzipped, so the run page links straight to the single HTML file.
-        if: matrix.macos == '27' && !cancelled()
+        if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
         with:
           path: build/report/site/tests.html
           archive: false
-
-      - name: Upload Pages site
-        if: matrix.macos == '27' && !cancelled() && github.event_name == 'push'
-        uses: actions/upload-pages-artifact@v5
-        with:
-          path: build/report/site
+          if-no-files-found: ignore
 
       - name: Package tests (Thread Sanitizer)
         # PLAN.md 7: ByteSource and the search run on several threads; one image is enough.
-        if: matrix.macos == '27'
         shell: bash
         run: |
           swift test --sanitize=thread --package-path TwinPanesKit 2>&1 | tee tsan-tests.log
@@ -124,21 +174,45 @@ jobs:
             | tee smoke.log
           grep -q "SMOKE OK" smoke.log
 
-  report:
-    # Publishes main's test report to GitHub Pages; the site is replaced on every push.
-    name: Publish test report
-    needs: test
+  publish:
+    # Adds the commit's report, or a page saying why there is none, to the gh-pages
+    # branch. Only pushes to main run it, so pull requests, including those from forks,
+    # never write. It runs when the tests failed too: that is when the page is needed.
+    name: Publish to gh-pages
+    needs: test-macos-27
     if: ${{ !cancelled() && github.event_name == 'push' }}
-    runs-on: ubuntu-latest
+    runs-on: macos-15
+    timeout-minutes: 15
     permissions:
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
+      contents: write
     concurrency:
-      group: pages
+      group: gh-pages
       cancel-in-progress: false
     steps:
-      - id: deploy
-        uses: actions/deploy-pages@v5
+      - uses: actions/checkout@v7
+      - uses: edudar/covane/setup@v0.4.0
+
+      - name: Download the report
+        continue-on-error: true
+        uses: actions/download-artifact@v8
+        with:
+          name: test-report
+          path: build/report/site
+
+      - name: Download test results
+        continue-on-error: true
+        uses: actions/download-artifact@v8
+        with:
+          name: test-results
+          path: build/report/results
+
+      - name: Publish
+        env:
+          TESTS_OUTCOME: ${{ needs.test-macos-27.outputs.tests || 'skipped' }}
+          REPORT_OUTCOME: ${{ needs.test-macos-27.outputs.report || 'skipped' }}
+        run: |
+          covane publish --site build/report/site --pages-branch gh-pages \
+            --title "Twin Panes" --tests-outcome "$TESTS_OUTCOME" \
+            --report-outcome "$REPORT_OUTCOME" \
+            --run-url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" \
+            --junit unit=build/report/results
