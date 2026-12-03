@@ -979,6 +979,8 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
     }
 
     private func show(_ file: DecodedFile) {
+        let step = StepTiming.start("show loaded text")
+        defer { step?.end() }
         textView.textStorage?.setAttributedString(Self.attributedText(of: file.text))
         loadState = .loaded(file.loaded)
         updateEditability()

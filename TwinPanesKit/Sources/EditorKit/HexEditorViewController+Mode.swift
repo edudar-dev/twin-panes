@@ -1,5 +1,6 @@
 import AppKit
 import TextEditKit
+import TwinPanesCore
 
 /// The mode switcher (docs/plans/M9a.md, D-f): this controller hosts the text view over
 /// the hex view's frame and keeps the header, find bar and status line for both modes.
@@ -46,6 +47,8 @@ extension HexEditorViewController {
     }
 
     private func makeTextController() -> TextModeViewController {
+        let step = StepTiming.start("build text view")
+        defer { step?.end() }
         let text = TextModeViewController()
         text.setWrapsLines(item?.wrapsLines ?? true)
         text.canEdit = item?.isTextEditable ?? false

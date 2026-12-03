@@ -16,6 +16,7 @@ extension SmokeTest {
     private static let searched = "needle"
     private static let replacement = "pin"
     private static let pageByteCount = 4096
+    private static let smallFileByteCount = 4096
     private static let hexSampleByteCount = 256 * 1024 * 1024
     private static let replaceDeadline = Duration.seconds(60)
 
@@ -43,6 +44,7 @@ extension SmokeTest {
 
         let stalls = StallGate(smoke: self)
         defer { stalls.close() }
+        await measureSmallTabOpening(check, stalls: stalls)
         guard await opensInTextWithinTheFootprint(check, url: url, stalls: stalls) else { return }
         guard let item = app.openFile(url, startingIn: .hex) else {
             return check(false, "the file at the threshold opens in Hex")
@@ -79,11 +81,11 @@ extension SmokeTest {
         malloc_zone_pressure_relief(nil, 0)
         let footprintBefore = Self.footprint()
         var opened: EditorItem?
-        await stalls.measure("opening a tab on a file at the threshold") {
+        await measureTabOpening("opening a tab on a file at the threshold", stalls: stalls) {
             opened = app.openFile(url)
+            showNow(opened)
             await opened?.finishTextLoad()
-            opened?.viewController.view.window?.layoutIfNeeded()
-            opened?.textView?.display()
+            showNow(opened)
         }
         guard let item = opened else {
             check(false, "the file at the threshold opens")
@@ -107,6 +109,47 @@ extension SmokeTest {
             check(false, "read the process footprint")
         }
         return true
+    }
+
+    /// Prints the main thread's gaps while `open` opens a tab, and the timed steps in the
+    /// busiest one.
+    private func measureTabOpening(
+        _ what: String, stalls: StallGate, _ open: () async -> Void
+    ) async {
+        let (meter, _) = await stalls.measure(what, open)
+        printSteps(stalls.recorder, from: meter.worstBusyEnd, lasting: meter.worstBusyWall)
+    }
+
+    /// Lays out and draws the tab's window now, so a gap holds the tab's first draw.
+    private func showNow(_ item: EditorItem?) {
+        guard let window = item?.viewController.view.window else { return }
+        StepTiming.measure("window layout") { window.layoutIfNeeded() }
+        StepTiming.measure("window display") { window.displayIfNeeded() }
+        StepTiming.measure("text display") { item?.textView?.display() }
+    }
+
+    /// What opening a tab costs when the file's size can't matter, in both modes.
+    private func measureSmallTabOpening(_ check: (Bool, String) -> Void, stalls: StallGate) async {
+        let url = FileManager.default.temporaryDirectory
+            .appendingPathComponent("smoke-small-\(UUID().uuidString).txt")
+        defer { try? FileManager.default.removeItem(at: url) }
+        let text = String(repeating: "x", count: Self.lineByteCount - 1) + "\n"
+        let lineCount = Self.smallFileByteCount / Self.lineByteCount
+        guard (try? Data(String(repeating: text, count: lineCount).utf8).write(to: url)) != nil
+        else { return check(false, "write a small text file") }
+        for mode in [EditorMode.hex, nil] {
+            var opened: EditorItem?
+            let what = "opening a small file " + (mode == nil ? "in its default mode" : "in Hex")
+            await measureTabOpening(what, stalls: stalls) {
+                opened = app.openFile(url, startingIn: mode)
+                showNow(opened)
+                await opened?.finishTextLoad()
+                showNow(opened)
+            }
+            guard let item = opened else { return check(false, what) }
+            discard(item)
+            await settle()
+        }
     }
 
     private func discard(_ item: EditorItem) {

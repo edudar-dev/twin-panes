@@ -1,4 +1,5 @@
 import AppKit
+import TwinPanesCore
 
 /// The line-number strip beside the text view (`docs/plans/M9a.md`, D-g).
 ///
@@ -130,6 +131,8 @@ final class LineNumberRuler: NSRulerView {
     // Overriding `draw` and not `drawHashMarksAndLabels(in:)`: the spike's display never
     // reached the latter.
     override func draw(_ dirtyRect: NSRect) {
+        let step = StepTiming.start("draw line numbers")
+        defer { step?.end() }
         NSColor.windowBackgroundColor.setFill()
         bounds.fill()
         NSColor.separatorColor.setFill()

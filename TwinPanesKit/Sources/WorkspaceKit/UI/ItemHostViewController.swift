@@ -1,4 +1,5 @@
 import AppKit
+import TwinPanesCore
 
 /// Shows one item's view controller at a time. Used for each slot's content and for
 /// the zoom overlay. Attaching an item that another host is showing moves it here
@@ -21,6 +22,8 @@ final class ItemHostViewController: NSViewController {
         }
         current = item
         guard let item else { return }
+        let step = StepTiming.start("attach item view")
+        defer { step?.end() }
         let child = item.viewController
         child.removeFromParent()
         addChild(child)

@@ -302,6 +302,8 @@ extension SmokeTest {
 
     /// What the app's timed steps did during the gap that ended at `end`; time not listed
     /// was spent elsewhere (AppKit layout and display, or the system).
+    private static let printedStepLimit = 16
+
     func printSteps(
         _ recorder: StepRecorder, from end: ContinuousClock.Instant?, lasting gap: Duration
     ) {
@@ -311,7 +313,7 @@ extension SmokeTest {
         guard let end else { return }
         let steps = recorder.steps(from: end - gap, to: end)
         guard !steps.isEmpty else { return print("       in the busiest gap: no timed steps") }
-        for step in steps.prefix(8) {
+        for step in steps.prefix(Self.printedStepLimit) {
             print(
                 "       in the busiest gap: \(step.name) ×\(step.count), \(ms(step.total)) ms"
                     + " (longest \(ms(step.longest)) ms, \(ms(step.longestOnCPU)) on the CPU)")

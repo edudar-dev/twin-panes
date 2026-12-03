@@ -163,6 +163,7 @@ opening an editor from the browser) goes through a protocol or factory defined i
 | `FolderWatcher` | M4 | FSEvents on one folder, coalesced into changed names, a re-list or folder-gone (D40) |
 | `FolderGrants`, `BookmarkStore`, `SecurityScope` | M1b, M4 | granted folders and recent files as app-scoped bookmarks (lost ones kept with their path, D42) and reference-counted sandbox scope tokens (§5) |
 | `GapMeter`, `StallLimit` | M4 | main-thread CPU-time heartbeat meter and machine-scaled stall limit for smoke checks |
+| `StepTiming`, `StepRecorder` | M4 | main-actor step timing for smoke-test stall diagnostics, from any module |
 | `Favorites`, `MountedVolumes` | M5 | the sidebar's favorite folders (paths in user defaults) and the volumes Finder would show (D48) |
 | `PathCompletion`, `CompletionNames` | M5 | shell-style completion rules, and one folder's names read off the main actor for them (D49) |
 | `LaunchRecovery` | M5 | holds recovered sessions until restored tabs claim them (D47) |
@@ -192,7 +193,6 @@ opening an editor from the browser) goes through a protocol or factory defined i
 | `SidebarViewController` (`+Editing`), `VolumeWatcher` | M5 | the sidebar's Favorites and Locations, editing favorites, live volumes and ejecting (D48) |
 | `FileListTable`, `IconCache` | M1b, M4 | striped `NSTableView`, cached icon bitmaps (dark/light, lazy custom icons) and text-layout cells |
 | `AccessRequest` | M4 | sandbox access prompt targeting (volume, home folder, or lost grant) |
-| `StepTiming`, `StepRecorder` | M4 | main-actor step timing for smoke-test stall diagnostics |
 | `BrowserItem+FileCommands` | M6 | F2–⇧F8 and Undo/Redo sent to the app's handler (D52, D54) |
 | `OperationsPopoverViewController`, `OperationTexts`, `AutoHide` | M6 | toolbar activity popover (4 visible, 20 retained, status icons, pause/cancel), row text, and the linger before it hides itself, kept out of AppKit so it's testable without a window (D53) |
 | `TextSheet`, `DeleteConfirmation`, `ConflictSheet` | M6 | the sheets that confirm file operations and settle conflicts (D52) |
@@ -1665,8 +1665,19 @@ byte histogram.
     often past the scaled limit, which the reference workload sets too low for this kind
     of work. The smoke test therefore prints this gap and gates only showing a file at the
     threshold in Text from a tab already drawn in Hex (12–27 ms on the dev Mac, as for
-    4 KB; the first, cold one about 38 ms). To do: time the steps of opening a tab, make
-    it cheaper, and gate it. Why macOS 26 and 27 are so much slower is not yet measured.
+    4 KB; the first, cold one about 38 ms). To do: make opening a tab cheaper and gate
+    it. Why macOS 26 and 27 are so much slower is not yet measured.
+    - *Steps (2026-12-03):* `StepTiming` moved to `TwinPanesCore`, and the smoke test
+      prints the busiest gap's steps for a small file in Hex and in its default mode and
+      for a file at the threshold. On the dev Mac (Debug, macOS 27, other builds running)
+      the gap was 70-103 ms of CPU time across two runs: first window layout 33-55 ms,
+      adding the tab's view 17-31 ms (of it building the editor controller 14-28 ms),
+      the tab bar 6-10 ms; steps nest.
+    - *Cause:* a `sample` of repeated opens puts much of it in building, constraining and
+      laying out AppKit controls (SwiftUI-backed on this system), including those of the
+      find bar, which is hidden until used. A throwaway build without the find bar and
+      inspector took the median main-thread CPU time of opening, laying out and drawing a
+      small file in Hex from 56 ms to 27 ms (two runs each).
 - **From CI (2026-12-02):**
   - *Hang in TextKit 2 layout on macOS 15 and 26:* package tests time out with the main
     thread inside `ensureLayoutForBounds`; whether ordinary editing can reach it is

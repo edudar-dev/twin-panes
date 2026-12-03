@@ -1,4 +1,5 @@
 import AppKit
+import TwinPanesCore
 
 extension NSToolbarItem.Identifier {
     /// Toolbar identifier for toggling the operations activity popover.
@@ -218,6 +219,8 @@ public final class MainFrameViewController: NSViewController, WorkspaceHost,
     /// others attach them, so an item is never shown twice.
     func render() {
         guard isViewLoaded else { return }
+        let step = StepTiming.start("render frame")
+        defer { step?.end() }
         let zoomed = layout.zoomedItem
         if zoomed == nil { zoomHost.release() }
         for (slot, controller) in slotControllers {
@@ -255,6 +258,8 @@ public final class MainFrameViewController: NSViewController, WorkspaceHost,
         guard current?.id != lastFocusedItemID || focusLost else { return }
         lastFocusedItemID = current?.id
         guard let current, let window else { return }
+        let step = StepTiming.start("focus item")
+        defer { step?.end() }
         if let responderView = window.firstResponder as? NSView,
             responderView.isDescendant(of: current.viewController.view)
         {
@@ -915,9 +920,11 @@ final class SlotViewController: NSViewController, CommandScopeProviding {
 
     func update(items: [any WorkspaceItem], showing: (any WorkspaceItem)?, isActive: Bool) {
         _ = view
-        tabBar.update(
-            items: items, selected: frame?.layout.selection[slot], isActivePanel: isActive,
-            canClose: { [weak self] id in self?.frame?.layout.canRemove(id) ?? false })
+        StepTiming.measure("tab bar") {
+            tabBar.update(
+                items: items, selected: frame?.layout.selection[slot], isActivePanel: isActive,
+                canClose: { [weak self] id in self?.frame?.layout.canRemove(id) ?? false })
+        }
         host.display(showing)
     }
 }

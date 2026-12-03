@@ -128,6 +128,8 @@ final class HexEditorViewController: NSViewController, CommandScopeProviding, He
     var commandScopes: [BindingScope] { [.item(.editor)] }
 
     override func loadView() {
+        let step = StepTiming.start("editor view")
+        defer { step?.end() }
         hexView.delegate = self
         hexView.dataSource = item
         hexView.setAccessibilityIdentifier("hexView")
