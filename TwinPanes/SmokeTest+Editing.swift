@@ -145,8 +145,8 @@ extension SmokeTest {
 
         // Drive the real Find bar to locate the text we just typed.
         let root = hex.viewController.view
+        check(dispatch(KeyChord("f", .command), in: window), "⌘F opens find after edit")
         if let field = Self.view(in: root, id: "findField") as? NSSearchField {
-            check(dispatch(KeyChord("f", .command), in: window), "⌘F opens find after edit")
             field.stringValue = "Hi"
             hex.hexView.go(to: 0)
             window.makeFirstResponder(field)

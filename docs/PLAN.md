@@ -1678,6 +1678,14 @@ byte histogram.
       find bar, which is hidden until used. A throwaway build without the find bar and
       inspector took the median main-thread CPU time of opening, laying out and drawing a
       small file in Hex from 56 ms to 27 ms (two runs each).
+    - *Panels on demand (2026-12-03):* the find bar and the inspector are now built the
+      first time they're needed. On the same machine under similar load, the busiest gap
+      went from 72-83 ms of CPU time (one run of the code before) to 38-44 ms (one run
+      after) across the three opens. What is left is mostly the first window layout
+      (about 15-17 ms), showing the tab (13-19 ms) and the tab bar (7-8 ms).
+    - *Tab key in the find bar:* moving the window's key view on from the find field
+      (`selectNextKeyView`) did not reach the replace field in the smoke test, both
+      before and after this change. Not yet tried with the key itself.
 - **From CI (2026-12-02):**
   - *Hang in TextKit 2 layout on macOS 15 and 26:* package tests time out with the main
     thread inside `ensureLayoutForBounds`; whether ordinary editing can reach it is
