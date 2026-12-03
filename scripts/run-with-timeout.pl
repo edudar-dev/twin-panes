@@ -2,11 +2,14 @@
 # Usage: run-with-timeout.pl SECONDS COMMAND [ARGUMENT...]
 # Runs the command in its own process group. When the time is up or this script is
 # interrupted or terminated, kills the command and every process descended from it
-# (exit 124, 130 or 143).
+# (exit 124, 130 or 143). Before killing on time-out, prints the stacks of any test
+# process or app among them, so the hang can be found from the log alone.
 use strict;
 use warnings;
 use POSIX qw(setpgid);
 
+my $sampled_commands = qr/swiftpm-testing-helper|\.xctest\/|Twin Panes\.app/;
+my $sample_seconds = 3;
 my $seconds = shift @ARGV;
 my $pid = fork();
 defined($pid) or die "fork: $!";
@@ -41,6 +44,16 @@ sub kill_step {
     }
     kill "KILL", -$pid, keys %stopped;
 }
+sub print_stacks {
+    for my $process (process_tree($pid)) {
+        my $command = qx(/bin/ps -o command= -p $process);
+        next unless $command =~ $sampled_commands;
+        my $report = qx(/usr/bin/sample $process $sample_seconds -mayDie -file /dev/stdout 2>&1);
+        # The list of loaded libraries that ends a report says nothing about the hang.
+        $report =~ s/^Binary Images:.*//ms;
+        print STDERR "Stacks of process $process: $command$report\n";
+    }
+}
 sub stop_step {
     my ($status, $message) = @_;
     print STDERR "$message\n";
@@ -48,7 +61,10 @@ sub stop_step {
     waitpid($pid, 0);
     exit $status;
 }
-$SIG{ALRM} = sub { stop_step(124, "Step timed out after $seconds seconds") };
+$SIG{ALRM} = sub {
+    print_stacks();
+    stop_step(124, "Step timed out after $seconds seconds");
+};
 $SIG{INT} = sub { stop_step(130, "Step interrupted") };
 $SIG{TERM} = sub { stop_step(143, "Step terminated") };
 alarm($seconds);

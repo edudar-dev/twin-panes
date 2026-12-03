@@ -156,8 +156,11 @@ folders. All three must finish successfully before signed-entitlement and smoke
 checks run. Every step has a hard 300-second timeout, including smoke-lock waiting;
 set `VERIFY_STEP_TIMEOUT_SECONDS` to a positive integer to override it. Timeouts
 kill the step and every process descended from it (`scripts/run-with-timeout.pl`;
-test processes lead their own process groups), return status 124 and print the last
-40 log lines. Full verification first runs `python3 scripts/test-run-with-timeout.py`.
+test processes lead their own process groups), print the stacks of hung test
+processes or the app, return status 124 and print the last 40 log lines. CI runs its
+package test steps through the same script with a 900-second limit and unbuffered
+output (`NSUnbufferedIO`), so a hung test run names itself in the job log. Full
+verification first runs `python3 scripts/test-run-with-timeout.py`.
 Logs remain under unique `build/verification/run.*` folders. Build products and module
 caches persist under `build/verification/cache`, guarded by a per-worktree lock.
 Verification in the same worktree queues; separate worktrees can build concurrently.

@@ -17,6 +17,12 @@ on:
 permissions:
   contents: read
 
+env:
+  # Test output reaches the log line by line, so a hung run shows which tests started.
+  NSUnbufferedIO: "YES"
+  # Well inside the job limit, so a hung test run is sampled and reported, not cancelled.
+  TEST_TIMEOUT_SECONDS: 900
+
 concurrency:
   group: ci-${{ github.ref }}
   # Pushes to main queue instead, so a run that is publishing is never cancelled.
@@ -46,14 +52,17 @@ jobs:
           xcodebuild -version
           swift --version
 
-      - name: Verification selection tests
-        run: /usr/bin/python3 scripts/test-verification-selection.py
+      - name: Verification script tests
+        run: |
+          /usr/bin/python3 scripts/test-verification-selection.py
+          /usr/bin/python3 scripts/test-run-with-timeout.py
 
       - name: Package tests
         # bash here means -o pipefail, so a failing swift test still fails the step.
         shell: bash
         run: |
-          swift test --parallel --package-path TwinPanesKit 2>&1 | tee package-tests.log
+          perl scripts/run-with-timeout.pl "$TEST_TIMEOUT_SECONDS" \
+            swift test --parallel --package-path TwinPanesKit 2>&1 | tee package-tests.log
           scripts/check-test-runs.sh package-tests.log
 
       - name: Build app (sandboxed, ad-hoc signed)
@@ -100,8 +109,10 @@ jobs:
         # Only on the newest image, so formatting rules come from one swift-format version.
         run: swift format lint --strict --recursive TwinPanesKit TwinPanes
 
-      - name: Verification selection tests
-        run: /usr/bin/python3 scripts/test-verification-selection.py
+      - name: Verification script tests
+        run: |
+          /usr/bin/python3 scripts/test-verification-selection.py
+          /usr/bin/python3 scripts/test-run-with-timeout.py
 
       - name: Package tests
         id: tests
@@ -109,7 +120,8 @@ jobs:
         shell: bash
         run: |
           mkdir -p build/report
-          swift test --parallel --enable-code-coverage --xunit-output build/report/tests.xml \
+          perl scripts/run-with-timeout.pl "$TEST_TIMEOUT_SECONDS" \
+            swift test --parallel --enable-code-coverage --xunit-output build/report/tests.xml \
             --package-path TwinPanesKit 2>&1 | tee package-tests.log
           scripts/check-test-runs.sh package-tests.log
 
@@ -151,7 +163,8 @@ jobs:
         # PLAN.md 7: ByteSource and the search run on several threads; one image is enough.
         shell: bash
         run: |
-          swift test --sanitize=thread --package-path TwinPanesKit 2>&1 | tee tsan-tests.log
+          perl scripts/run-with-timeout.pl "$TEST_TIMEOUT_SECONDS" \
+            swift test --sanitize=thread --package-path TwinPanesKit 2>&1 | tee tsan-tests.log
           scripts/check-test-runs.sh tsan-tests.log
 
       - name: Build app (sandboxed, ad-hoc signed)

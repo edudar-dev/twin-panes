@@ -13,6 +13,8 @@ STEP_TIMEOUT_SECONDS = 5
 # Only reached when something survives; a stopped step closes its output at once.
 SURVIVOR_WAIT_SECONDS = 30
 HELPER_LIFETIME_SECONDS = 120
+# Sampling a hung process takes a few seconds on top of the step's own time.
+REPORT_WAIT_SECONDS = 60
 # Like swiftpm-testing-helper under `swift test`: a grandchild in its own process group.
 STEP = f"""
 import os, subprocess, time
@@ -51,6 +53,16 @@ class RunWithTimeoutTests(unittest.TestCase):
         runner, helper = self.start_step(HELPER_LIFETIME_SECONDS)
         runner.terminate()
         self.assert_nothing_survives(runner, helper, 143)
+
+    def test_timeout_prints_the_stacks_of_a_hung_test_process(self):
+        # /bin/sleep stands in for the helper: sample reads it, and its argument
+        # carries the name the runner looks for.
+        step = f"exec -a swiftpm-testing-helper sleep {HELPER_LIFETIME_SECONDS}"
+        result = subprocess.run(
+            ["/usr/bin/perl", RUNNER, str(STEP_TIMEOUT_SECONDS), "bash", "-c", step],
+            capture_output=True, text=True, timeout=REPORT_WAIT_SECONDS)
+        self.assertEqual(result.returncode, 124)
+        self.assertIn("Call graph:", result.stderr)
 
 
 if __name__ == "__main__":
