@@ -49,10 +49,12 @@ import Testing
         #expect(item.image != nil)
     }
 
-    @Test func toggleOpensAndClosesPopoverAndNotifiesUserOpen() async {
+    @Test func toggleOpensAndClosesPopoverAndNotifiesUserOpen() {
         let controller = makeController()
         defer { controller.closeWithoutAsking() }
         let frame = controller.frameController
+        // An animated close needs a lit display to finish.
+        frame.animatesOperationsPopover = false
         let content = NSViewController()
         content.view = NSView(frame: NSRect(x: 0, y: 0, width: 320, height: 120))
         frame.operationsPopoverContent = content
@@ -66,13 +68,10 @@ import Testing
         #expect(userOpenCount == 1)
         #expect(frame.isOperationsPopoverShown)
 
-        await withCheckedContinuation { continuation in
-            frame.onOperationsPopoverClose = {
-                frame.onOperationsPopoverClose = nil
-                continuation.resume()
-            }
-            frame.toggleOperationsPopover(nil)
-        }
+        var closeCount = 0
+        frame.onOperationsPopoverClose = { closeCount += 1 }
+        frame.toggleOperationsPopover(nil)
+        #expect(closeCount == 1)
         #expect(userOpenCount == 1)
         #expect(!frame.isOperationsPopoverShown)
     }

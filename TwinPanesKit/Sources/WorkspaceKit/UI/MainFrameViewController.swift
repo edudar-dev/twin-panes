@@ -553,6 +553,14 @@ public final class MainFrameViewController: NSViewController, WorkspaceHost,
         return popover
     }()
 
+    /// Whether the operations popover fades in and out. AppKit drives the fade from the
+    /// display link, so with the display off an animated close never finishes; tests turn
+    /// this off.
+    var animatesOperationsPopover: Bool {
+        get { operationsPopover.animates }
+        set { operationsPopover.animates = newValue }
+    }
+
     /// Content controller shown inside the toolbar's anchored activity popover.
     public var operationsPopoverContent: NSViewController? {
         didSet {
