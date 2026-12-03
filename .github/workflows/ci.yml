@@ -22,8 +22,8 @@ env:
   NSUnbufferedIO: "YES"
   # Well inside the job limit, so a hung test run is sampled and reported, not cancelled.
   TEST_TIMEOUT_SECONDS: 900
-  # Temporary (PLAN.md 9): the tests run alone need no more than this.
-  FUZZ_ALONE_TIMEOUT_SECONDS: 300
+  # Temporary (PLAN.md 9): one replayed history needs no more than this.
+  REPLAY_TIMEOUT_SECONDS: 90
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -59,16 +59,29 @@ jobs:
           /usr/bin/python3 scripts/test-verification-selection.py
           /usr/bin/python3 scripts/test-run-with-timeout.py
 
-      - name: Text reload layout tests alone
-        # Temporary (PLAN.md 9): shows whether the reduced case reproduces the TextKit hang.
-        # Built first, so the timeout covers only the run.
+      - name: Replayed reload histories, each alone
+        # Temporary (PLAN.md 9): shows which operations before the reload the hang needs.
+        # Built first, so each timeout covers only its run. Every history runs even if an
+        # earlier one hangs.
         shell: bash
         run: |
           swift build --build-tests --package-path TwinPanesKit
-          perl scripts/run-with-timeout.pl "$FUZZ_ALONE_TIMEOUT_SECONDS" \
-            swift test --skip-build --package-path TwinPanesKit \
-            --filter TextReloadLayoutTests 2>&1 | tee reload-alone.log
-          scripts/check-test-runs.sh reload-alone.log
+          failed=()
+          for history in fullHistory chosenByTheSeed withoutCompositions withoutUndoAndRedo \
+            fromOperationTwelve fromOperationFifteen lastTwoOperations reloadOnly; do
+            if perl scripts/run-with-timeout.pl "$REPLAY_TIMEOUT_SECONDS" \
+              swift test --skip-build --package-path TwinPanesKit \
+              --filter "EditorReloadHistoryTests/$history\(" > "$history.log" 2>&1 \
+              && grep -q 'Test run with 1 test ' "$history.log"; then
+              echo "HISTORY $history: passed"
+            else
+              echo "HISTORY $history: FAILED"
+              failed+=("$history")
+              cat "$history.log"
+            fi
+          done
+          echo "Failed histories: ${failed[*]:-none}"
+          [ "${#failed[@]}" -eq 0 ]
 
       - name: Package tests
         # bash here means -o pipefail, so a failing swift test still fails the step.

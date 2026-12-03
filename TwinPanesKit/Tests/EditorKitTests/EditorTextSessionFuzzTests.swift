@@ -58,7 +58,7 @@ import TwinPanesCore
 }
 
 @MainActor
-private final class FuzzRun {
+final class FuzzRun {
     private static let noReplacement = NSRange(location: NSNotFound, length: 0)
     private static let typedTexts = [
         "a", "xy", "\u{E9}", "\u{4F60}", "\u{1F600}", "\r", "\n", "\r\n", "",
@@ -97,6 +97,8 @@ private final class FuzzRun {
         item.setMode(.text)
         await item.finishTextLoad()
     }
+
+    var shownCharacters: NSString { item.textView!.string as NSString }
 
     // MARK: Choosing
 
