@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TwinPanesCore/FileOperationHistory.swift · Twin Panes</title>
+<link rel="stylesheet" href="../../report.css">
+</head>
+<body class="source-page">
+<header class="page-header">
+<div class="site-heading"><h1 class="site-title">Twin Panes</h1><span class="run">59985d8 · CI: Name and sample a hung test run</span></div>
+<nav class="tabs" aria-label="Report"><a href="../../index.html" aria-current="page">Coverage</a><a href="../../tests.html">Tests</a><a href="../../../index.html">History</a></nav>
+<p class="path">TwinPanesCore/FileOperationHistory.swift</p>
+<p class="totals"><span class="percent high">96.6%</span> 112 of 116 lines · 4 missed · 15 partly covered · <span class="percent medium">84.4%</span> 81 of 96 regions · 15 missed</p>
+</header>
+<main>
+<table class="source">
+<tbody>
+<tr id="L1" class="plain"><td class="number"><a href="#L1">1</a></td><td class="count"></td><td class="code"><code>import Foundation</code></td></tr>
+<tr id="L2" class="plain"><td class="number"><a href="#L2">2</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L3" class="plain"><td class="number"><a href="#L3">3</a></td><td class="count"></td><td class="code"><code>/// A finished file operation as undo sees it (docs/plans/M6.md, D-g): what it did, item</code></td></tr>
+<tr id="L4" class="plain"><td class="number"><a href="#L4">4</a></td><td class="count"></td><td class="code"><code>/// by item, so it can be undone, and the request that does it again.</code></td></tr>
+<tr id="L5" class="plain"><td class="number"><a href="#L5">5</a></td><td class="count"></td><td class="code"><code>public struct FileChange: Sendable {</code></td></tr>
+<tr id="L6" class="plain"><td class="number"><a href="#L6">6</a></td><td class="count"></td><td class="code"><code>    public let request: OperationRequest</code></td></tr>
+<tr id="L7" class="plain"><td class="number"><a href="#L7">7</a></td><td class="count"></td><td class="code"><code>    public let result: OperationResult</code></td></tr>
+<tr id="L8" class="plain"><td class="number"><a href="#L8">8</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L9" class="plain"><td class="number"><a href="#L9">9</a></td><td class="count"></td><td class="code"><code>    /// Nil for what changed nothing (a refused name, an operation that did nothing).</code></td></tr>
+<tr id="L10" class="covered"><td class="number"><a href="#L10">10</a></td><td class="count">578</td><td class="code"><code>    public init?(request: OperationRequest, result: OperationResult) {</code></td></tr>
+<tr id="L11" class="covered"><td class="number"><a href="#L11">11</a></td><td class="count">578</td><td class="code"><code>        let changedSomething =</code></td></tr>
+<tr id="L12" class="covered"><td class="number"><a href="#L12">12</a></td><td class="count">578</td><td class="code"><code>            switch result {</code></td></tr>
+<tr id="L13" class="partly"><td class="number"><a href="#L13">13</a></td><td class="count">578</td><td class="code"><code>            case .copied(let outcome): !outcome.created.isEmpty || <span class="unrun">!outcome.replaced.isEmpty</span></code></td></tr>
+<tr id="L14" class="covered"><td class="number"><a href="#L14">14</a></td><td class="count">578</td><td class="code"><code>            case .moved(let outcome): !outcome.moved.isEmpty || !outcome.replaced.isEmpty</code></td></tr>
+<tr id="L15" class="covered"><td class="number"><a href="#L15">15</a></td><td class="count">578</td><td class="code"><code>            case .trashed(let outcome): !outcome.trashed.isEmpty</code></td></tr>
+<tr id="L16" class="covered"><td class="number"><a href="#L16">16</a></td><td class="count">578</td><td class="code"><code>            // Only a delete that actually removed at least one item blocks undo.</code></td></tr>
+<tr id="L17" class="covered"><td class="number"><a href="#L17">17</a></td><td class="count">578</td><td class="code"><code>            case .removed(let outcome): !outcome.removed.isEmpty || outcome.removedAny</code></td></tr>
+<tr id="L18" class="covered"><td class="number"><a href="#L18">18</a></td><td class="count">578</td><td class="code"><code>            case .renamed(let outcome): (try? outcome.get()) != nil</code></td></tr>
+<tr id="L19" class="covered"><td class="number"><a href="#L19">19</a></td><td class="count">578</td><td class="code"><code>            case .madeFolder(let outcome): (try? outcome.get()) != nil</code></td></tr>
+<tr id="L20" class="covered"><td class="number"><a href="#L20">20</a></td><td class="count">578</td><td class="code"><code>            case .madeFile(let outcome): (try? outcome.get()) != nil</code></td></tr>
+<tr id="L21" class="covered"><td class="number"><a href="#L21">21</a></td><td class="count">578</td><td class="code"><code>            }</code></td></tr>
+<tr id="L22" class="covered"><td class="number"><a href="#L22">22</a></td><td class="count">578</td><td class="code"><code>        guard changedSomething else { return nil }</code></td></tr>
+<tr id="L23" class="covered"><td class="number"><a href="#L23">23</a></td><td class="count">544</td><td class="code"><code>        self.request = request</code></td></tr>
+<tr id="L24" class="covered"><td class="number"><a href="#L24">24</a></td><td class="count">544</td><td class="code"><code>        self.result = result</code></td></tr>
+<tr id="L25" class="covered"><td class="number"><a href="#L25">25</a></td><td class="count">544</td><td class="code"><code>    }</code></td></tr>
+<tr id="L26" class="plain"><td class="number"><a href="#L26">26</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L27" class="plain"><td class="number"><a href="#L27">27</a></td><td class="count"></td><td class="code"><code>    /// For the Edit menu: &quot;Copy of 3 Items&quot;, &quot;Rename&quot;.</code></td></tr>
+<tr id="L28" class="covered"><td class="number"><a href="#L28">28</a></td><td class="count">6</td><td class="code"><code>    public var title: String {</code></td></tr>
+<tr id="L29" class="covered"><td class="number"><a href="#L29">29</a></td><td class="count">6</td><td class="code"><code>        switch request {</code></td></tr>
+<tr id="L30" class="covered"><td class="number"><a href="#L30">30</a></td><td class="count">6</td><td class="code"><code>        case .copy(let items, _): &quot;Copy of \(Self.describe(items))&quot;</code></td></tr>
+<tr id="L31" class="partly"><td class="number"><a href="#L31">31</a></td><td class="count">6</td><td class="code"><code>        <span class="unrun">case .move(let items, _): &quot;Move of \(Self.describe(items))&quot;</span></code></td></tr>
+<tr id="L32" class="partly"><td class="number"><a href="#L32">32</a></td><td class="count">6</td><td class="code"><code>        <span class="unrun">case .putBack(let items): &quot;Move of \(Self.describe(items.map(\.to)))&quot;</span></code></td></tr>
+<tr id="L33" class="partly"><td class="number"><a href="#L33">33</a></td><td class="count">6</td><td class="code"><code>        <span class="unrun">case .trash: &quot;Move to Trash&quot;</span></code></td></tr>
+<tr id="L34" class="partly"><td class="number"><a href="#L34">34</a></td><td class="count">6</td><td class="code"><code>        <span class="unrun">case .delete: &quot;Delete&quot;</span></code></td></tr>
+<tr id="L35" class="covered"><td class="number"><a href="#L35">35</a></td><td class="count">6</td><td class="code"><code>        case .rename: &quot;Rename&quot;</code></td></tr>
+<tr id="L36" class="covered"><td class="number"><a href="#L36">36</a></td><td class="count">6</td><td class="code"><code>        case .makeFolder: &quot;New Folder&quot;</code></td></tr>
+<tr id="L37" class="covered"><td class="number"><a href="#L37">37</a></td><td class="count">6</td><td class="code"><code>        case .makeFile: &quot;New File&quot;</code></td></tr>
+<tr id="L38" class="covered"><td class="number"><a href="#L38">38</a></td><td class="count">6</td><td class="code"><code>        }</code></td></tr>
+<tr id="L39" class="covered"><td class="number"><a href="#L39">39</a></td><td class="count">6</td><td class="code"><code>    }</code></td></tr>
+<tr id="L40" class="plain"><td class="number"><a href="#L40">40</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L41" class="plain"><td class="number"><a href="#L41">41</a></td><td class="count"></td><td class="code"><code>    /// The requests that undo it, to run in order; nil for a permanent delete.</code></td></tr>
+<tr id="L42" class="covered"><td class="number"><a href="#L42">42</a></td><td class="count">812</td><td class="code"><code>    public var undoRequests: [OperationRequest]? {</code></td></tr>
+<tr id="L43" class="covered"><td class="number"><a href="#L43">43</a></td><td class="count">812</td><td class="code"><code>        switch result {</code></td></tr>
+<tr id="L44" class="covered"><td class="number"><a href="#L44">44</a></td><td class="count">812</td><td class="code"><code>        case .copied(let outcome):</code></td></tr>
+<tr id="L45" class="covered"><td class="number"><a href="#L45">45</a></td><td class="count">192</td><td class="code"><code>            Self.nonEmpty([.trash(outcome.created.map(\.copy))])</code></td></tr>
+<tr id="L46" class="covered"><td class="number"><a href="#L46">46</a></td><td class="count">189</td><td class="code"><code>                + Self.puttingBack(outcome.replaced)</code></td></tr>
+<tr id="L47" class="covered"><td class="number"><a href="#L47">47</a></td><td class="count">812</td><td class="code"><code>        case .moved(let outcome):</code></td></tr>
+<tr id="L48" class="covered"><td class="number"><a href="#L48">48</a></td><td class="count">84</td><td class="code"><code>            Self.nonEmpty([.putBack(outcome.moved)]) + Self.puttingBack(outcome.replaced)</code></td></tr>
+<tr id="L49" class="covered"><td class="number"><a href="#L49">49</a></td><td class="count">812</td><td class="code"><code>        case .trashed(let outcome): Self.puttingBack(outcome.trashed)</code></td></tr>
+<tr id="L50" class="covered"><td class="number"><a href="#L50">50</a></td><td class="count">812</td><td class="code"><code>        case .removed: nil</code></td></tr>
+<tr id="L51" class="partly"><td class="number"><a href="#L51">51</a></td><td class="count">812</td><td class="code"><code>        case .renamed(let outcome): (try? outcome.get()).map { [.putBack([$0])] } ?? <span class="unrun">[]</span></code></td></tr>
+<tr id="L52" class="partly"><td class="number"><a href="#L52">52</a></td><td class="count">812</td><td class="code"><code>        case .madeFolder(let outcome): (try? outcome.get()).map { [.trash([$0])] } ?? <span class="unrun">[]</span></code></td></tr>
+<tr id="L53" class="partly"><td class="number"><a href="#L53">53</a></td><td class="count">812</td><td class="code"><code>        case .madeFile(let outcome): (try? outcome.get()).map { [.trash([$0])] } ?? <span class="unrun">[]</span></code></td></tr>
+<tr id="L54" class="covered"><td class="number"><a href="#L54">54</a></td><td class="count">812</td><td class="code"><code>        }</code></td></tr>
+<tr id="L55" class="covered"><td class="number"><a href="#L55">55</a></td><td class="count">812</td><td class="code"><code>    }</code></td></tr>
+<tr id="L56" class="plain"><td class="number"><a href="#L56">56</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L57" class="plain"><td class="number"><a href="#L57">57</a></td><td class="count"></td><td class="code"><code>    /// &quot;“a.txt”&quot; for one item, &quot;3 Items&quot; for more.</code></td></tr>
+<tr id="L58" class="covered"><td class="number"><a href="#L58">58</a></td><td class="count">1</td><td class="code"><code>    private static func describe(_ items: [URL]) -&gt; String {</code></td></tr>
+<tr id="L59" class="partly"><td class="number"><a href="#L59">59</a></td><td class="count">1</td><td class="code"><code>        items.count == 1 ? <span class="unrun">&quot;“\(items[0].lastPathComponent)”&quot;</span> : &quot;\(items.count) Items&quot;</code></td></tr>
+<tr id="L60" class="covered"><td class="number"><a href="#L60">60</a></td><td class="count">1</td><td class="code"><code>    }</code></td></tr>
+<tr id="L61" class="plain"><td class="number"><a href="#L61">61</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L62" class="covered"><td class="number"><a href="#L62">62</a></td><td class="count">456</td><td class="code"><code>    private static func puttingBack(_ trashed: [TrashedItem]) -&gt; [OperationRequest] {</code></td></tr>
+<tr id="L63" class="covered"><td class="number"><a href="#L63">63</a></td><td class="count">456</td><td class="code"><code>        nonEmpty([.putBack(trashed.map { MovedItem(from: $0.original, to: $0.trashed) })])</code></td></tr>
+<tr id="L64" class="covered"><td class="number"><a href="#L64">64</a></td><td class="count">456</td><td class="code"><code>    }</code></td></tr>
+<tr id="L65" class="plain"><td class="number"><a href="#L65">65</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L66" class="plain"><td class="number"><a href="#L66">66</a></td><td class="count"></td><td class="code"><code>    /// `requests` without any that would act on nothing.</code></td></tr>
+<tr id="L67" class="covered"><td class="number"><a href="#L67">67</a></td><td class="count">729</td><td class="code"><code>    private static func nonEmpty(_ requests: [OperationRequest]) -&gt; [OperationRequest] {</code></td></tr>
+<tr id="L68" class="covered"><td class="number"><a href="#L68">68</a></td><td class="count">729</td><td class="code"><code>        requests.filter {</code></td></tr>
+<tr id="L69" class="covered"><td class="number"><a href="#L69">69</a></td><td class="count">729</td><td class="code"><code>            switch $0 {</code></td></tr>
+<tr id="L70" class="covered"><td class="number"><a href="#L70">70</a></td><td class="count">729</td><td class="code"><code>            case .trash(let items): !items.isEmpty</code></td></tr>
+<tr id="L71" class="covered"><td class="number"><a href="#L71">71</a></td><td class="count">729</td><td class="code"><code>            case .putBack(let items): !items.isEmpty</code></td></tr>
+<tr id="L72" class="partly"><td class="number"><a href="#L72">72</a></td><td class="count">729</td><td class="code"><code>            <span class="unrun">default: true</span></code></td></tr>
+<tr id="L73" class="covered"><td class="number"><a href="#L73">73</a></td><td class="count">729</td><td class="code"><code>            }</code></td></tr>
+<tr id="L74" class="covered"><td class="number"><a href="#L74">74</a></td><td class="count">729</td><td class="code"><code>        }</code></td></tr>
+<tr id="L75" class="covered"><td class="number"><a href="#L75">75</a></td><td class="count">729</td><td class="code"><code>    }</code></td></tr>
+<tr id="L76" class="plain"><td class="number"><a href="#L76">76</a></td><td class="count"></td><td class="code"><code>}</code></td></tr>
+<tr id="L77" class="plain"><td class="number"><a href="#L77">77</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L78" class="plain"><td class="number"><a href="#L78">78</a></td><td class="count"></td><td class="code"><code>/// One app-wide history of file operations, as Finder keeps (docs/plans/M6.md, D-g).</code></td></tr>
+<tr id="L79" class="plain"><td class="number"><a href="#L79">79</a></td><td class="count"></td><td class="code"><code>/// A permanent delete is a barrier: undo stops there. Not kept across launches.</code></td></tr>
+<tr id="L80" class="plain"><td class="number"><a href="#L80">80</a></td><td class="count"></td><td class="code"><code>@MainActor</code></td></tr>
+<tr id="L81" class="plain"><td class="number"><a href="#L81">81</a></td><td class="count"></td><td class="code"><code>public final class FileOperationHistory {</code></td></tr>
+<tr id="L82" class="plain"><td class="number"><a href="#L82">82</a></td><td class="count"></td><td class="code"><code>    public let limit: Int</code></td></tr>
+<tr id="L83" class="covered"><td class="number"><a href="#L83">83</a></td><td class="count">31</td><td class="code"><code>    private var undoable: [FileChange] = []</code></td></tr>
+<tr id="L84" class="covered"><td class="number"><a href="#L84">84</a></td><td class="count">31</td><td class="code"><code>    private var redoable: [FileChange] = []</code></td></tr>
+<tr id="L85" class="covered"><td class="number"><a href="#L85">85</a></td><td class="count">31</td><td class="code"><code>    private var epoch: UInt64 = 0</code></td></tr>
+<tr id="L86" class="plain"><td class="number"><a href="#L86">86</a></td><td class="count"></td><td class="code"><code>    private var lastTakenEpoch: UInt64?</code></td></tr>
+<tr id="L87" class="plain"><td class="number"><a href="#L87">87</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L88" class="plain"><td class="number"><a href="#L88">88</a></td><td class="count"></td><td class="code"><code>    /// Creates a history keeping at most `limit` undoable changes (newest kept).</code></td></tr>
+<tr id="L89" class="covered"><td class="number"><a href="#L89">89</a></td><td class="count">31</td><td class="code"><code>    public init(limit: Int = 100) { self.limit = max(1, limit) }</code></td></tr>
+<tr id="L90" class="plain"><td class="number"><a href="#L90">90</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L91" class="plain"><td class="number"><a href="#L91">91</a></td><td class="count"></td><td class="code"><code>    /// Records a finished operation; anything to redo is forgotten.</code></td></tr>
+<tr id="L92" class="covered"><td class="number"><a href="#L92">92</a></td><td class="count">279</td><td class="code"><code>    public func record(_ change: FileChange) {</code></td></tr>
+<tr id="L93" class="covered"><td class="number"><a href="#L93">93</a></td><td class="count">279</td><td class="code"><code>        epoch &amp;+= 1</code></td></tr>
+<tr id="L94" class="covered"><td class="number"><a href="#L94">94</a></td><td class="count">279</td><td class="code"><code>        lastTakenEpoch = nil</code></td></tr>
+<tr id="L95" class="covered"><td class="number"><a href="#L95">95</a></td><td class="count">279</td><td class="code"><code>        appendUndoable(change)</code></td></tr>
+<tr id="L96" class="covered"><td class="number"><a href="#L96">96</a></td><td class="count">279</td><td class="code"><code>        redoable = []</code></td></tr>
+<tr id="L97" class="covered"><td class="number"><a href="#L97">97</a></td><td class="count">279</td><td class="code"><code>    }</code></td></tr>
+<tr id="L98" class="plain"><td class="number"><a href="#L98">98</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L99" class="plain"><td class="number"><a href="#L99">99</a></td><td class="count"></td><td class="code"><code>    /// What ⌘Z would undo, if anything can be undone.</code></td></tr>
+<tr id="L100" class="covered"><td class="number"><a href="#L100">100</a></td><td class="count">568</td><td class="code"><code>    public var nextUndo: FileChange? {</code></td></tr>
+<tr id="L101" class="covered"><td class="number"><a href="#L101">101</a></td><td class="count">568</td><td class="code"><code>        undoable.last.flatMap { $0.undoRequests == nil ? nil : $0 }</code></td></tr>
+<tr id="L102" class="covered"><td class="number"><a href="#L102">102</a></td><td class="count">568</td><td class="code"><code>    }</code></td></tr>
+<tr id="L103" class="covered"><td class="number"><a href="#L103">103</a></td><td class="count">293</td><td class="code"><code>    public var nextRedo: FileChange? { redoable.last }</code></td></tr>
+<tr id="L104" class="plain"><td class="number"><a href="#L104">104</a></td><td class="count"></td><td class="code"><code>    /// True when undo is stopped by a permanent delete.</code></td></tr>
+<tr id="L105" class="partly"><td class="number"><a href="#L105">105</a></td><td class="count">5</td><td class="code"><code>    public var isBlockedByDelete: Bool { undoable.last.map { $0.undoRequests == nil } ?? <span class="unrun">false</span> }</code></td></tr>
+<tr id="L106" class="plain"><td class="number"><a href="#L106">106</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L107" class="plain"><td class="number"><a href="#L107">107</a></td><td class="count"></td><td class="code"><code>    /// Takes the change to undo; once its undo requests have run, `didUndo` files it</code></td></tr>
+<tr id="L108" class="plain"><td class="number"><a href="#L108">108</a></td><td class="count"></td><td class="code"><code>    /// for redo.</code></td></tr>
+<tr id="L109" class="covered"><td class="number"><a href="#L109">109</a></td><td class="count">269</td><td class="code"><code>    public func takeUndo() -&gt; FileChange? { takeUndoWithToken()?.change }</code></td></tr>
+<tr id="L110" class="plain"><td class="number"><a href="#L110">110</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L111" class="plain"><td class="number"><a href="#L111">111</a></td><td class="count"></td><td class="code"><code>    /// Takes the change to undo along with the current history epoch.</code></td></tr>
+<tr id="L112" class="covered"><td class="number"><a href="#L112">112</a></td><td class="count">273</td><td class="code"><code>    public func takeUndoWithToken() -&gt; (change: FileChange, epoch: UInt64)? {</code></td></tr>
+<tr id="L113" class="covered"><td class="number"><a href="#L113">113</a></td><td class="count">273</td><td class="code"><code>        guard nextUndo != nil else { return nil }</code></td></tr>
+<tr id="L114" class="covered"><td class="number"><a href="#L114">114</a></td><td class="count">271</td><td class="code"><code>        lastTakenEpoch = epoch</code></td></tr>
+<tr id="L115" class="covered"><td class="number"><a href="#L115">115</a></td><td class="count">271</td><td class="code"><code>        return (undoable.removeLast(), epoch)</code></td></tr>
+<tr id="L116" class="covered"><td class="number"><a href="#L116">116</a></td><td class="count">273</td><td class="code"><code>    }</code></td></tr>
+<tr id="L117" class="plain"><td class="number"><a href="#L117">117</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L118" class="covered"><td class="number"><a href="#L118">118</a></td><td class="count">265</td><td class="code"><code>    public func didUndo(_ change: FileChange) {</code></td></tr>
+<tr id="L119" class="covered"><td class="number"><a href="#L119">119</a></td><td class="count">265</td><td class="code"><code>        guard let epoch = lastTakenEpoch else { return }</code></td></tr>
+<tr id="L120" class="covered"><td class="number"><a href="#L120">120</a></td><td class="count">264</td><td class="code"><code>        didUndo(change, epoch: epoch)</code></td></tr>
+<tr id="L121" class="covered"><td class="number"><a href="#L121">121</a></td><td class="count">264</td><td class="code"><code>    }</code></td></tr>
+<tr id="L122" class="plain"><td class="number"><a href="#L122">122</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L123" class="plain"><td class="number"><a href="#L123">123</a></td><td class="count"></td><td class="code"><code>    /// Files `change` for redo only if no new operation was recorded since `epoch`.</code></td></tr>
+<tr id="L124" class="covered"><td class="number"><a href="#L124">124</a></td><td class="count">267</td><td class="code"><code>    public func didUndo(_ change: FileChange, epoch: UInt64) {</code></td></tr>
+<tr id="L125" class="covered"><td class="number"><a href="#L125">125</a></td><td class="count">267</td><td class="code"><code>        guard self.epoch == epoch else { return }</code></td></tr>
+<tr id="L126" class="covered"><td class="number"><a href="#L126">126</a></td><td class="count">266</td><td class="code"><code>        redoable.append(change)</code></td></tr>
+<tr id="L127" class="covered"><td class="number"><a href="#L127">127</a></td><td class="count">266</td><td class="code"><code>    }</code></td></tr>
+<tr id="L128" class="plain"><td class="number"><a href="#L128">128</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L129" class="plain"><td class="number"><a href="#L129">129</a></td><td class="count"></td><td class="code"><code>    /// Returns an un-applied `change` to the undo stack if the epoch still matches.</code></td></tr>
+<tr id="L130" class="covered"><td class="number"><a href="#L130">130</a></td><td class="count">2</td><td class="code"><code>    public func restoreUndo(_ change: FileChange, epoch: UInt64) {</code></td></tr>
+<tr id="L131" class="covered"><td class="number"><a href="#L131">131</a></td><td class="count">2</td><td class="code"><code>        guard self.epoch == epoch else { return }</code></td></tr>
+<tr id="L132" class="covered"><td class="number"><a href="#L132">132</a></td><td class="count">1</td><td class="code"><code>        appendUndoable(change)</code></td></tr>
+<tr id="L133" class="covered"><td class="number"><a href="#L133">133</a></td><td class="count">1</td><td class="code"><code>    }</code></td></tr>
+<tr id="L134" class="plain"><td class="number"><a href="#L134">134</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L135" class="plain"><td class="number"><a href="#L135">135</a></td><td class="count"></td><td class="code"><code>    /// Takes the change to redo; its request runs again and `didRedo` records the new</code></td></tr>
+<tr id="L136" class="plain"><td class="number"><a href="#L136">136</a></td><td class="count"></td><td class="code"><code>    /// change, keeping what's left to redo.</code></td></tr>
+<tr id="L137" class="covered"><td class="number"><a href="#L137">137</a></td><td class="count">263</td><td class="code"><code>    public func takeRedo() -&gt; FileChange? { takeRedoWithToken()?.change }</code></td></tr>
+<tr id="L138" class="plain"><td class="number"><a href="#L138">138</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L139" class="plain"><td class="number"><a href="#L139">139</a></td><td class="count"></td><td class="code"><code>    /// Takes the change to redo along with the current history epoch.</code></td></tr>
+<tr id="L140" class="covered"><td class="number"><a href="#L140">140</a></td><td class="count">264</td><td class="code"><code>    public func takeRedoWithToken() -&gt; (change: FileChange, epoch: UInt64)? {</code></td></tr>
+<tr id="L141" class="partly"><td class="number"><a href="#L141">141</a></td><td class="count">264</td><td class="code"><code>        guard let change = redoable.popLast() else <span class="unrun">{ return nil }</span></code></td></tr>
+<tr id="L142" class="covered"><td class="number"><a href="#L142">142</a></td><td class="count">264</td><td class="code"><code>        lastTakenEpoch = epoch</code></td></tr>
+<tr id="L143" class="covered"><td class="number"><a href="#L143">143</a></td><td class="count">264</td><td class="code"><code>        return (change, epoch)</code></td></tr>
+<tr id="L144" class="covered"><td class="number"><a href="#L144">144</a></td><td class="count">264</td><td class="code"><code>    }</code></td></tr>
+<tr id="L145" class="plain"><td class="number"><a href="#L145">145</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L146" class="covered"><td class="number"><a href="#L146">146</a></td><td class="count">263</td><td class="code"><code>    public func didRedo(_ change: FileChange) {</code></td></tr>
+<tr id="L147" class="partly"><td class="number"><a href="#L147">147</a></td><td class="count">263</td><td class="code"><code>        guard let epoch = lastTakenEpoch else <span class="unrun">{</span></code></td></tr>
+<tr id="L148" class="missed"><td class="number"><a href="#L148">148</a></td><td class="count">0</td><td class="code"><code>            record(change)</code></td></tr>
+<tr id="L149" class="missed"><td class="number"><a href="#L149">149</a></td><td class="count">0</td><td class="code"><code>            return</code></td></tr>
+<tr id="L150" class="partly"><td class="number"><a href="#L150">150</a></td><td class="count">263</td><td class="code"><code><span class="unrun">        }</span></code></td></tr>
+<tr id="L151" class="covered"><td class="number"><a href="#L151">151</a></td><td class="count">263</td><td class="code"><code>        didRedo(change, epoch: epoch)</code></td></tr>
+<tr id="L152" class="covered"><td class="number"><a href="#L152">152</a></td><td class="count">263</td><td class="code"><code>    }</code></td></tr>
+<tr id="L153" class="plain"><td class="number"><a href="#L153">153</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L154" class="plain"><td class="number"><a href="#L154">154</a></td><td class="count"></td><td class="code"><code>    /// Records a redone `change`, preserving remaining redo entries if `epoch` still matches.</code></td></tr>
+<tr id="L155" class="covered"><td class="number"><a href="#L155">155</a></td><td class="count">264</td><td class="code"><code>    public func didRedo(_ change: FileChange, epoch: UInt64) {</code></td></tr>
+<tr id="L156" class="covered"><td class="number"><a href="#L156">156</a></td><td class="count">264</td><td class="code"><code>        if self.epoch == epoch {</code></td></tr>
+<tr id="L157" class="covered"><td class="number"><a href="#L157">157</a></td><td class="count">264</td><td class="code"><code>            appendUndoable(change)</code></td></tr>
+<tr id="L158" class="partly"><td class="number"><a href="#L158">158</a></td><td class="count">264</td><td class="code"><code>        } else <span class="unrun">{</span></code></td></tr>
+<tr id="L159" class="missed"><td class="number"><a href="#L159">159</a></td><td class="count">0</td><td class="code"><code>            record(change)</code></td></tr>
+<tr id="L160" class="missed"><td class="number"><a href="#L160">160</a></td><td class="count">0</td><td class="code"><code>        }</code></td></tr>
+<tr id="L161" class="covered"><td class="number"><a href="#L161">161</a></td><td class="count">264</td><td class="code"><code>    }</code></td></tr>
+<tr id="L162" class="plain"><td class="number"><a href="#L162">162</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L163" class="covered"><td class="number"><a href="#L163">163</a></td><td class="count">544</td><td class="code"><code>    private func appendUndoable(_ change: FileChange) {</code></td></tr>
+<tr id="L164" class="covered"><td class="number"><a href="#L164">164</a></td><td class="count">544</td><td class="code"><code>        undoable.append(change)</code></td></tr>
+<tr id="L165" class="covered"><td class="number"><a href="#L165">165</a></td><td class="count">544</td><td class="code"><code>        if undoable.count &gt; limit {</code></td></tr>
+<tr id="L166" class="covered"><td class="number"><a href="#L166">166</a></td><td class="count">2</td><td class="code"><code>            undoable.removeFirst(undoable.count - limit)</code></td></tr>
+<tr id="L167" class="covered"><td class="number"><a href="#L167">167</a></td><td class="count">2</td><td class="code"><code>        }</code></td></tr>
+<tr id="L168" class="covered"><td class="number"><a href="#L168">168</a></td><td class="count">544</td><td class="code"><code>    }</code></td></tr>
+<tr id="L169" class="plain"><td class="number"><a href="#L169">169</a></td><td class="count"></td><td class="code"><code>}</code></td></tr>
+</tbody>
+</table>
+</main>
+<nav class="minimap" aria-label="Missed lines"><a class="mark partly" href="#L13" style="top: 7.10%; height: 0.59%"></a><a class="mark partly" href="#L31" style="top: 17.75%; height: 2.37%"></a><a class="mark partly" href="#L51" style="top: 29.59%; height: 1.78%"></a><a class="mark partly" href="#L59" style="top: 34.32%; height: 0.59%"></a><a class="mark partly" href="#L72" style="top: 42.01%; height: 0.59%"></a><a class="mark partly" href="#L105" style="top: 61.54%; height: 0.59%"></a><a class="mark partly" href="#L141" style="top: 82.84%; height: 0.59%"></a><a class="mark missed" href="#L147" style="top: 86.39%; height: 2.37%"></a><a class="mark missed" href="#L158" style="top: 92.90%; height: 1.78%"></a></nav>
+<script>(() => {
+  const header = document.querySelector(".page-header");
+  const measureHeader = () =>
+    document.documentElement.style.setProperty("--header-height", header.offsetHeight + "px");
+  measureHeader();
+  addEventListener("resize", measureHeader);
+  if (location.hash) document.querySelector(location.hash)?.scrollIntoView();
+  const isMiss = row => row && (row.classList.contains("missed") || row.classList.contains("partly"));
+  const runs = [...document.querySelectorAll("tr.missed, tr.partly")]
+    .filter(row => !isMiss(row.previousElementSibling));
+  document.addEventListener("keydown", event => {
+    if (event.metaKey || event.ctrlKey || event.altKey || (event.key !== "n" && event.key !== "p")) return;
+    // Rows land a little below the sticky header, and "next" means below that spot,
+    // so pressing n again moves on instead of finding the same row.
+    const spot = header.getBoundingClientRect().bottom + 24;
+    const target = event.key === "n"
+      ? runs.find(row => row.getBoundingClientRect().top > spot + 2)
+      : runs.findLast(row => row.getBoundingClientRect().top < spot - 2);
+    if (!target) return;
+    event.preventDefault();
+    window.scrollBy(0, target.getBoundingClientRect().top - spot);
+    history.replaceState(null, "", "#" + target.id);
+  });
+})();</script>
+</body>
+</html>

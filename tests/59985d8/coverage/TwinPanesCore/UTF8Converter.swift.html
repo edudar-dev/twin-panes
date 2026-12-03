@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TwinPanesCore/UTF8Converter.swift · Twin Panes</title>
+<link rel="stylesheet" href="../../report.css">
+</head>
+<body class="source-page">
+<header class="page-header">
+<div class="site-heading"><h1 class="site-title">Twin Panes</h1><span class="run">59985d8 · CI: Name and sample a hung test run</span></div>
+<nav class="tabs" aria-label="Report"><a href="../../index.html" aria-current="page">Coverage</a><a href="../../tests.html">Tests</a><a href="../../../index.html">History</a></nav>
+<p class="path">TwinPanesCore/UTF8Converter.swift</p>
+<p class="totals"><span class="percent high">100.0%</span> 78 of 78 lines · 0 missed · 2 partly covered · <span class="percent high">96.2%</span> 50 of 52 regions · 2 missed</p>
+</header>
+<main>
+<table class="source">
+<tbody>
+<tr id="L1" class="plain"><td class="number"><a href="#L1">1</a></td><td class="count"></td><td class="code"><code>import Foundation</code></td></tr>
+<tr id="L2" class="plain"><td class="number"><a href="#L2">2</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L3" class="plain"><td class="number"><a href="#L3">3</a></td><td class="count"></td><td class="code"><code>public enum UTF8ConversionError: Error, Equatable, CustomStringConvertible {</code></td></tr>
+<tr id="L4" class="plain"><td class="number"><a href="#L4">4</a></td><td class="count"></td><td class="code"><code>    /// The text is UTF-8 already; Convert to UTF-8 is not offered for it.</code></td></tr>
+<tr id="L5" class="plain"><td class="number"><a href="#L5">5</a></td><td class="count"></td><td class="code"><code>    case alreadyUTF8</code></td></tr>
+<tr id="L6" class="plain"><td class="number"><a href="#L6">6</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L7" class="covered"><td class="number"><a href="#L7">7</a></td><td class="count">4</td><td class="code"><code>    public var description: String { &quot;The text is already UTF-8&quot; }</code></td></tr>
+<tr id="L8" class="plain"><td class="number"><a href="#L8">8</a></td><td class="count"></td><td class="code"><code>}</code></td></tr>
+<tr id="L9" class="plain"><td class="number"><a href="#L9">9</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L10" class="plain"><td class="number"><a href="#L10">10</a></td><td class="count"></td><td class="code"><code>/// Re-encodes text as UTF-8 from chunks of another encoding, keeping every byte the</code></td></tr>
+<tr id="L11" class="plain"><td class="number"><a href="#L11">11</a></td><td class="count"></td><td class="code"><code>/// encoding can't decode as it was (docs/plans/M9a.md, D-h and review decision 8). It</code></td></tr>
+<tr id="L12" class="plain"><td class="number"><a href="#L12">12</a></td><td class="count"></td><td class="code"><code>/// follows `TextDecoder`'s reading of the bytes, one chunk at a time: a UTF-16 unit or</code></td></tr>
+<tr id="L13" class="plain"><td class="number"><a href="#L13">13</a></td><td class="count"></td><td class="code"><code>/// surrogate pair split across chunks is carried over.</code></td></tr>
+<tr id="L14" class="plain"><td class="number"><a href="#L14">14</a></td><td class="count"></td><td class="code"><code>///</code></td></tr>
+<tr id="L15" class="plain"><td class="number"><a href="#L15">15</a></td><td class="count"></td><td class="code"><code>/// Characters come out as their UTF-8 bytes. A placeholder's bytes come out unchanged,</code></td></tr>
+<tr id="L16" class="plain"><td class="number"><a href="#L16">16</a></td><td class="count"></td><td class="code"><code>/// so the result can read differently from the source where those bytes meet others:</code></td></tr>
+<tr id="L17" class="plain"><td class="number"><a href="#L17">17</a></td><td class="count"></td><td class="code"><code>/// the undefined bytes of a single-byte encoding are continuation bytes in UTF-8 and</code></td></tr>
+<tr id="L18" class="plain"><td class="number"><a href="#L18">18</a></td><td class="count"></td><td class="code"><code>/// stay invalid, but the two bytes of an unpaired UTF-16 surrogate, or an odd trailing</code></td></tr>
+<tr id="L19" class="plain"><td class="number"><a href="#L19">19</a></td><td class="count"></td><td class="code"><code>/// byte, may read as a character or join the bytes beside them.</code></td></tr>
+<tr id="L20" class="plain"><td class="number"><a href="#L20">20</a></td><td class="count"></td><td class="code"><code>public struct UTF8Converter: Sendable {</code></td></tr>
+<tr id="L21" class="plain"><td class="number"><a href="#L21">21</a></td><td class="count"></td><td class="code"><code>    /// Throws `UTF8ConversionError.alreadyUTF8` for UTF-8.</code></td></tr>
+<tr id="L22" class="covered"><td class="number"><a href="#L22">22</a></td><td class="count">1480</td><td class="code"><code>    public init(from encoding: TextEncoding) throws(UTF8ConversionError) {</code></td></tr>
+<tr id="L23" class="covered"><td class="number"><a href="#L23">23</a></td><td class="count">1480</td><td class="code"><code>        switch encoding {</code></td></tr>
+<tr id="L24" class="covered"><td class="number"><a href="#L24">24</a></td><td class="count">1480</td><td class="code"><code>        case .utf8: throw .alreadyUTF8</code></td></tr>
+<tr id="L25" class="covered"><td class="number"><a href="#L25">25</a></td><td class="count">1480</td><td class="code"><code>        case .utf16LittleEndian, .utf16BigEndian:</code></td></tr>
+<tr id="L26" class="covered"><td class="number"><a href="#L26">26</a></td><td class="count">481</td><td class="code"><code>            source = .utf16(isBigEndian: encoding == .utf16BigEndian)</code></td></tr>
+<tr id="L27" class="covered"><td class="number"><a href="#L27">27</a></td><td class="count">1480</td><td class="code"><code>        case .windowsLatin1, .isoLatin1, .macRoman:</code></td></tr>
+<tr id="L28" class="partly"><td class="number"><a href="#L28">28</a></td><td class="count">997</td><td class="code"><code>            guard let table = encoding.singleByteTable else <span class="unrun">{ throw .alreadyUTF8 }</span></code></td></tr>
+<tr id="L29" class="covered"><td class="number"><a href="#L29">29</a></td><td class="count">997</td><td class="code"><code>            source = .singleByte(</code></td></tr>
+<tr id="L30" class="covered"><td class="number"><a href="#L30">30</a></td><td class="count">255k</td><td class="code"><code>                (0...UInt8.max).map { byte in</code></td></tr>
+<tr id="L31" class="covered"><td class="number"><a href="#L31">31</a></td><td class="count">255k</td><td class="code"><code>                    table.scalar(for: byte).map { Array(String($0).utf8) } ?? [byte]</code></td></tr>
+<tr id="L32" class="covered"><td class="number"><a href="#L32">32</a></td><td class="count">255k</td><td class="code"><code>                })</code></td></tr>
+<tr id="L33" class="covered"><td class="number"><a href="#L33">33</a></td><td class="count">1480</td><td class="code"><code>        }</code></td></tr>
+<tr id="L34" class="covered"><td class="number"><a href="#L34">34</a></td><td class="count">1478</td><td class="code"><code>    }</code></td></tr>
+<tr id="L35" class="plain"><td class="number"><a href="#L35">35</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L36" class="plain"><td class="number"><a href="#L36">36</a></td><td class="count"></td><td class="code"><code>    private enum Source: Sendable {</code></td></tr>
+<tr id="L37" class="plain"><td class="number"><a href="#L37">37</a></td><td class="count"></td><td class="code"><code>        /// The UTF-8 bytes of each byte value, or the byte itself where it has no character.</code></td></tr>
+<tr id="L38" class="plain"><td class="number"><a href="#L38">38</a></td><td class="count"></td><td class="code"><code>        case singleByte([[UInt8]])</code></td></tr>
+<tr id="L39" class="plain"><td class="number"><a href="#L39">39</a></td><td class="count"></td><td class="code"><code>        case utf16(isBigEndian: Bool)</code></td></tr>
+<tr id="L40" class="plain"><td class="number"><a href="#L40">40</a></td><td class="count"></td><td class="code"><code>    }</code></td></tr>
+<tr id="L41" class="plain"><td class="number"><a href="#L41">41</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L42" class="plain"><td class="number"><a href="#L42">42</a></td><td class="count"></td><td class="code"><code>    private static let highSurrogates: ClosedRange&lt;UInt16&gt; = 0xD800...0xDBFF</code></td></tr>
+<tr id="L43" class="plain"><td class="number"><a href="#L43">43</a></td><td class="count"></td><td class="code"><code>    private static let lowSurrogates: ClosedRange&lt;UInt16&gt; = 0xDC00...0xDFFF</code></td></tr>
+<tr id="L44" class="plain"><td class="number"><a href="#L44">44</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L45" class="plain"><td class="number"><a href="#L45">45</a></td><td class="count"></td><td class="code"><code>    private let source: Source</code></td></tr>
+<tr id="L46" class="plain"><td class="number"><a href="#L46">46</a></td><td class="count"></td><td class="code"><code>    /// UTF-16 bytes not converted yet: a high surrogate waiting for its pair, then an odd</code></td></tr>
+<tr id="L47" class="plain"><td class="number"><a href="#L47">47</a></td><td class="count"></td><td class="code"><code>    /// byte waiting for its unit. At most three bytes.</code></td></tr>
+<tr id="L48" class="covered"><td class="number"><a href="#L48">48</a></td><td class="count">1480</td><td class="code"><code>    private var held = Data()</code></td></tr>
+<tr id="L49" class="plain"><td class="number"><a href="#L49">49</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L50" class="plain"><td class="number"><a href="#L50">50</a></td><td class="count"></td><td class="code"><code>    /// The UTF-8 for `chunk`, which continues the text after the previous chunk (the</code></td></tr>
+<tr id="L51" class="plain"><td class="number"><a href="#L51">51</a></td><td class="count"></td><td class="code"><code>    /// first chunk starts after any byte order mark). A UTF-16 unit or pair that the chunk</code></td></tr>
+<tr id="L52" class="plain"><td class="number"><a href="#L52">52</a></td><td class="count"></td><td class="code"><code>    /// ends inside is held back for the next chunk or `finish()`.</code></td></tr>
+<tr id="L53" class="covered"><td class="number"><a href="#L53">53</a></td><td class="count">22.8k</td><td class="code"><code>    public mutating func convert(_ chunk: Data) -&gt; Data {</code></td></tr>
+<tr id="L54" class="covered"><td class="number"><a href="#L54">54</a></td><td class="count">22.8k</td><td class="code"><code>        switch source {</code></td></tr>
+<tr id="L55" class="covered"><td class="number"><a href="#L55">55</a></td><td class="count">22.8k</td><td class="code"><code>        case .singleByte(let utf8ByByte):</code></td></tr>
+<tr id="L56" class="covered"><td class="number"><a href="#L56">56</a></td><td class="count">13.2k</td><td class="code"><code>            var output = [UInt8]()</code></td></tr>
+<tr id="L57" class="covered"><td class="number"><a href="#L57">57</a></td><td class="count">13.2k</td><td class="code"><code>            output.reserveCapacity(chunk.count)</code></td></tr>
+<tr id="L58" class="covered"><td class="number"><a href="#L58">58</a></td><td class="count">54.1k</td><td class="code"><code>            for byte in chunk { output.append(contentsOf: utf8ByByte[Int(byte)]) }</code></td></tr>
+<tr id="L59" class="covered"><td class="number"><a href="#L59">59</a></td><td class="count">13.2k</td><td class="code"><code>            return Data(output)</code></td></tr>
+<tr id="L60" class="covered"><td class="number"><a href="#L60">60</a></td><td class="count">22.8k</td><td class="code"><code>        case .utf16(let isBigEndian):</code></td></tr>
+<tr id="L61" class="covered"><td class="number"><a href="#L61">61</a></td><td class="count">9633</td><td class="code"><code>            return convertUTF16(held + chunk, isBigEndian: isBigEndian, isLast: false)</code></td></tr>
+<tr id="L62" class="covered"><td class="number"><a href="#L62">62</a></td><td class="count">22.8k</td><td class="code"><code>        }</code></td></tr>
+<tr id="L63" class="covered"><td class="number"><a href="#L63">63</a></td><td class="count">22.8k</td><td class="code"><code>    }</code></td></tr>
+<tr id="L64" class="plain"><td class="number"><a href="#L64">64</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L65" class="plain"><td class="number"><a href="#L65">65</a></td><td class="count"></td><td class="code"><code>    /// What was held back at the end of the input, as it was: an unpaired high surrogate</code></td></tr>
+<tr id="L66" class="plain"><td class="number"><a href="#L66">66</a></td><td class="count"></td><td class="code"><code>    /// and an odd trailing byte are placeholders.</code></td></tr>
+<tr id="L67" class="covered"><td class="number"><a href="#L67">67</a></td><td class="count">1477</td><td class="code"><code>    public mutating func finish() -&gt; Data {</code></td></tr>
+<tr id="L68" class="covered"><td class="number"><a href="#L68">68</a></td><td class="count">1477</td><td class="code"><code>        guard case .utf16(let isBigEndian) = source else { return Data() }</code></td></tr>
+<tr id="L69" class="covered"><td class="number"><a href="#L69">69</a></td><td class="count">481</td><td class="code"><code>        return convertUTF16(held, isBigEndian: isBigEndian, isLast: true)</code></td></tr>
+<tr id="L70" class="covered"><td class="number"><a href="#L70">70</a></td><td class="count">1477</td><td class="code"><code>    }</code></td></tr>
+<tr id="L71" class="plain"><td class="number"><a href="#L71">71</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L72" class="plain"><td class="number"><a href="#L72">72</a></td><td class="count"></td><td class="code"><code>    /// Converts `bytes` unit by unit, as `TextDecoder` reads them; holds back what the</code></td></tr>
+<tr id="L73" class="plain"><td class="number"><a href="#L73">73</a></td><td class="count"></td><td class="code"><code>    /// next chunk may complete unless `isLast`.</code></td></tr>
+<tr id="L74" class="covered"><td class="number"><a href="#L74">74</a></td><td class="count">10.1k</td><td class="code"><code>    private mutating func convertUTF16(_ bytes: Data, isBigEndian: Bool, isLast: Bool) -&gt; Data {</code></td></tr>
+<tr id="L75" class="covered"><td class="number"><a href="#L75">75</a></td><td class="count">10.1k</td><td class="code"><code>        let start = bytes.startIndex</code></td></tr>
+<tr id="L76" class="covered"><td class="number"><a href="#L76">76</a></td><td class="count">10.1k</td><td class="code"><code>        let unitCount = bytes.count / 2</code></td></tr>
+<tr id="L77" class="covered"><td class="number"><a href="#L77">77</a></td><td class="count">20.9k</td><td class="code"><code>        func unit(_ index: Int) -&gt; UInt16 {</code></td></tr>
+<tr id="L78" class="covered"><td class="number"><a href="#L78">78</a></td><td class="count">20.9k</td><td class="code"><code>            let (first, second) = (</code></td></tr>
+<tr id="L79" class="covered"><td class="number"><a href="#L79">79</a></td><td class="count">20.9k</td><td class="code"><code>                UInt16(bytes[start + 2 * index]), UInt16(bytes[start + 2 * index + 1])</code></td></tr>
+<tr id="L80" class="covered"><td class="number"><a href="#L80">80</a></td><td class="count">20.9k</td><td class="code"><code>            )</code></td></tr>
+<tr id="L81" class="covered"><td class="number"><a href="#L81">81</a></td><td class="count">20.9k</td><td class="code"><code>            return isBigEndian ? first &lt;&lt; 8 | second : second &lt;&lt; 8 | first</code></td></tr>
+<tr id="L82" class="covered"><td class="number"><a href="#L82">82</a></td><td class="count">20.9k</td><td class="code"><code>        }</code></td></tr>
+<tr id="L83" class="covered"><td class="number"><a href="#L83">83</a></td><td class="count">10.1k</td><td class="code"><code>        var output = [UInt8]()</code></td></tr>
+<tr id="L84" class="covered"><td class="number"><a href="#L84">84</a></td><td class="count">10.1k</td><td class="code"><code>        output.reserveCapacity(bytes.count * 3 / 2)</code></td></tr>
+<tr id="L85" class="covered"><td class="number"><a href="#L85">85</a></td><td class="count">10.1k</td><td class="code"><code>        var index = 0</code></td></tr>
+<tr id="L86" class="covered"><td class="number"><a href="#L86">86</a></td><td class="count">10.1k</td><td class="code"><code>        var heldFrom = bytes.count</code></td></tr>
+<tr id="L87" class="covered"><td class="number"><a href="#L87">87</a></td><td class="count">29.1k</td><td class="code"><code>        while index &lt; unitCount {</code></td></tr>
+<tr id="L88" class="covered"><td class="number"><a href="#L88">88</a></td><td class="count">19.6k</td><td class="code"><code>            let current = unit(index)</code></td></tr>
+<tr id="L89" class="covered"><td class="number"><a href="#L89">89</a></td><td class="count">19.6k</td><td class="code"><code>            if Self.highSurrogates.contains(current) {</code></td></tr>
+<tr id="L90" class="covered"><td class="number"><a href="#L90">90</a></td><td class="count">1956</td><td class="code"><code>                guard index + 1 &lt; unitCount else {</code></td></tr>
+<tr id="L91" class="covered"><td class="number"><a href="#L91">91</a></td><td class="count">633</td><td class="code"><code>                    if !isLast { heldFrom = 2 * index; break }</code></td></tr>
+<tr id="L92" class="covered"><td class="number"><a href="#L92">92</a></td><td class="count">31</td><td class="code"><code>                    output.append(contentsOf: bytes[(start + 2 * index)..&lt;(start + 2 * index + 2)])</code></td></tr>
+<tr id="L93" class="covered"><td class="number"><a href="#L93">93</a></td><td class="count">31</td><td class="code"><code>                    index += 1</code></td></tr>
+<tr id="L94" class="covered"><td class="number"><a href="#L94">94</a></td><td class="count">31</td><td class="code"><code>                    continue</code></td></tr>
+<tr id="L95" class="covered"><td class="number"><a href="#L95">95</a></td><td class="count">1323</td><td class="code"><code>                }</code></td></tr>
+<tr id="L96" class="covered"><td class="number"><a href="#L96">96</a></td><td class="count">1323</td><td class="code"><code>                let next = unit(index + 1)</code></td></tr>
+<tr id="L97" class="covered"><td class="number"><a href="#L97">97</a></td><td class="count">1323</td><td class="code"><code>                if Self.lowSurrogates.contains(next) {</code></td></tr>
+<tr id="L98" class="covered"><td class="number"><a href="#L98">98</a></td><td class="count">784</td><td class="code"><code>                    let value = 0x10000 + (UInt32(current - 0xD800) &lt;&lt; 10) + UInt32(next - 0xDC00)</code></td></tr>
+<tr id="L99" class="covered"><td class="number"><a href="#L99">99</a></td><td class="count">784</td><td class="code"><code>                    output.append(contentsOf: Self.utf8(of: value))</code></td></tr>
+<tr id="L100" class="covered"><td class="number"><a href="#L100">100</a></td><td class="count">784</td><td class="code"><code>                    index += 2</code></td></tr>
+<tr id="L101" class="covered"><td class="number"><a href="#L101">101</a></td><td class="count">784</td><td class="code"><code>                } else {</code></td></tr>
+<tr id="L102" class="covered"><td class="number"><a href="#L102">102</a></td><td class="count">539</td><td class="code"><code>                    output.append(contentsOf: bytes[(start + 2 * index)..&lt;(start + 2 * index + 2)])</code></td></tr>
+<tr id="L103" class="covered"><td class="number"><a href="#L103">103</a></td><td class="count">539</td><td class="code"><code>                    index += 1</code></td></tr>
+<tr id="L104" class="covered"><td class="number"><a href="#L104">104</a></td><td class="count">539</td><td class="code"><code>                }</code></td></tr>
+<tr id="L105" class="covered"><td class="number"><a href="#L105">105</a></td><td class="count">17.6k</td><td class="code"><code>            } else if Self.lowSurrogates.contains(current) {</code></td></tr>
+<tr id="L106" class="covered"><td class="number"><a href="#L106">106</a></td><td class="count">536</td><td class="code"><code>                output.append(contentsOf: bytes[(start + 2 * index)..&lt;(start + 2 * index + 2)])</code></td></tr>
+<tr id="L107" class="covered"><td class="number"><a href="#L107">107</a></td><td class="count">536</td><td class="code"><code>                index += 1</code></td></tr>
+<tr id="L108" class="covered"><td class="number"><a href="#L108">108</a></td><td class="count">17.1k</td><td class="code"><code>            } else {</code></td></tr>
+<tr id="L109" class="covered"><td class="number"><a href="#L109">109</a></td><td class="count">17.1k</td><td class="code"><code>                output.append(contentsOf: Self.utf8(of: UInt32(current)))</code></td></tr>
+<tr id="L110" class="covered"><td class="number"><a href="#L110">110</a></td><td class="count">17.1k</td><td class="code"><code>                index += 1</code></td></tr>
+<tr id="L111" class="covered"><td class="number"><a href="#L111">111</a></td><td class="count">18.9k</td><td class="code"><code>            }</code></td></tr>
+<tr id="L112" class="covered"><td class="number"><a href="#L112">112</a></td><td class="count">18.9k</td><td class="code"><code>        }</code></td></tr>
+<tr id="L113" class="covered"><td class="number"><a href="#L113">113</a></td><td class="count">10.1k</td><td class="code"><code>        if heldFrom == bytes.count, bytes.count % 2 == 1, !isLast { heldFrom = bytes.count - 1 }</code></td></tr>
+<tr id="L114" class="covered"><td class="number"><a href="#L114">114</a></td><td class="count">10.1k</td><td class="code"><code>        if isLast { output.append(contentsOf: bytes[(start + 2 * unitCount)...]) }</code></td></tr>
+<tr id="L115" class="covered"><td class="number"><a href="#L115">115</a></td><td class="count">10.1k</td><td class="code"><code>        held = isLast ? Data() : Data(bytes[(start + heldFrom)...])</code></td></tr>
+<tr id="L116" class="covered"><td class="number"><a href="#L116">116</a></td><td class="count">10.1k</td><td class="code"><code>        return Data(output)</code></td></tr>
+<tr id="L117" class="covered"><td class="number"><a href="#L117">117</a></td><td class="count">10.1k</td><td class="code"><code>    }</code></td></tr>
+<tr id="L118" class="plain"><td class="number"><a href="#L118">118</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L119" class="covered"><td class="number"><a href="#L119">119</a></td><td class="count">17.9k</td><td class="code"><code>    private static func utf8(of value: UInt32) -&gt; [UInt8] {</code></td></tr>
+<tr id="L120" class="covered"><td class="number"><a href="#L120">120</a></td><td class="count">17.9k</td><td class="code"><code>        // Callers pass scalar values only: surrogates are handled before.</code></td></tr>
+<tr id="L121" class="partly"><td class="number"><a href="#L121">121</a></td><td class="count">17.9k</td><td class="code"><code>        Array(String(Unicode.Scalar(value).map(Character.init) ?? <span class="unrun">&quot;\u{FFFD}&quot;</span>).utf8)</code></td></tr>
+<tr id="L122" class="covered"><td class="number"><a href="#L122">122</a></td><td class="count">17.9k</td><td class="code"><code>    }</code></td></tr>
+<tr id="L123" class="plain"><td class="number"><a href="#L123">123</a></td><td class="count"></td><td class="code"><code>}</code></td></tr>
+</tbody>
+</table>
+</main>
+<nav class="minimap" aria-label="Missed lines"><a class="mark partly" href="#L28" style="top: 21.95%; height: 0.81%"></a><a class="mark partly" href="#L121" style="top: 97.56%; height: 0.81%"></a></nav>
+<script>(() => {
+  const header = document.querySelector(".page-header");
+  const measureHeader = () =>
+    document.documentElement.style.setProperty("--header-height", header.offsetHeight + "px");
+  measureHeader();
+  addEventListener("resize", measureHeader);
+  if (location.hash) document.querySelector(location.hash)?.scrollIntoView();
+  const isMiss = row => row && (row.classList.contains("missed") || row.classList.contains("partly"));
+  const runs = [...document.querySelectorAll("tr.missed, tr.partly")]
+    .filter(row => !isMiss(row.previousElementSibling));
+  document.addEventListener("keydown", event => {
+    if (event.metaKey || event.ctrlKey || event.altKey || (event.key !== "n" && event.key !== "p")) return;
+    // Rows land a little below the sticky header, and "next" means below that spot,
+    // so pressing n again moves on instead of finding the same row.
+    const spot = header.getBoundingClientRect().bottom + 24;
+    const target = event.key === "n"
+      ? runs.find(row => row.getBoundingClientRect().top > spot + 2)
+      : runs.findLast(row => row.getBoundingClientRect().top < spot - 2);
+    if (!target) return;
+    event.preventDefault();
+    window.scrollBy(0, target.getBoundingClientRect().top - spot);
+    history.replaceState(null, "", "#" + target.id);
+  });
+})();</script>
+</body>
+</html>
