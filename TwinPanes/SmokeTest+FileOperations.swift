@@ -220,8 +220,11 @@ extension SmokeTest {
         else { return check(false, "New File opens the empty file in Text") }
         type("x", in: window)
         check(textView.string == "x\n", "the first typed character adds the line ending")
-        editor.setMode(.hex)
-        let bytes = try? editor.read(0..<editor.length)
+        check(
+            menu(#selector(HexEditorActions.editorSave(_:)), key: "s", in: window),
+            "⌘S saves the new file")
+        await waitFor { !editor.isDirty && !editor.isSaving }
+        let bytes = try? Data(contentsOf: file)
         check(
             bytes == Data("x\n".utf8),
             "the new file holds the character and LF: \(String(describing: bytes))")

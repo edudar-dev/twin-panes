@@ -592,6 +592,8 @@ struct SmokeTest {
         await convertLineEndingsInText(check, window: window)
         await findInText(check, window: window)
         await replaceInText(check, window: window)
+        await composingAndPastingInText(check, window: window)
+        await undoAcrossModesAndSave(check, window: window)
         await readOnlyFile(check, window: window)
         await saving(check, window: window)
         await saveProgress(check, window: window)

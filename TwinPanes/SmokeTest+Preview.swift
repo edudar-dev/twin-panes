@@ -161,6 +161,9 @@ extension SmokeTest {
         controller: MainWindowController, window: NSWindow
     ) async {
         select(name: "hello.txt", in: browser, table: table)
+        await editOpensTextFileInText(check, in: controller, window: window)
+        controller.layout.select(browser.id)
+        window.makeFirstResponder(table)
         check(dispatch(.function(3), in: window), "F3 opens Quick View")
         let qv = controller.layout.selectedItem(in: .rightPanel) as? QuickViewItem
         check(
