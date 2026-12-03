@@ -1,5 +1,7 @@
-import Foundation
+import AppKit
 import Testing
+
+@testable import EditorKit
 
 /// `EditorTextSessionFuzzTests`, utf8 seed 2, never returns from TextKit 2 layout after
 /// its operation 20 on macOS 26. These replay its operations 0 to 20 as a list, whole and
@@ -119,6 +121,42 @@ import Testing
 
     @Test func reloadOnly() async throws {
         try await replay([Self.reloadIndex])
+    }
+
+    private static let scrolledLineCount = 200
+    private static let scrolledWindowSize = NSSize(width: 600, height: 400)
+
+    @Test func aReloadKeepsTheScrollPosition() async throws {
+        let folder = FileManager.default.temporaryDirectory
+            .appendingPathComponent("EditorReloadHistoryTests-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let url = folder.appendingPathComponent("scrolled.txt")
+        let lines = (0..<Self.scrolledLineCount).map { "line \($0)\n" }
+        try Data(lines.joined().utf8).write(to: url)
+        let item = try EditorItem(url: url)
+        let window = NSWindow(
+            contentRect: NSRect(origin: .zero, size: Self.scrolledWindowSize),
+            styleMask: [.titled], backing: .buffered, defer: true)
+        window.contentViewController = item.viewController
+        window.setContentSize(Self.scrolledWindowSize)
+        item.setMode(.text)
+        await item.finishTextLoad()
+        window.layoutIfNeeded()
+        let textView = try #require(item.textView)
+        let middle = lines.prefix(Self.scrolledLineCount / 2).joined().utf16.count
+        textView.scrollRangeToVisible(NSRange(location: middle, length: 0))
+        window.layoutIfNeeded()
+        let clipView = try #require(textView.enclosingScrollView?.contentView)
+        let before = clipView.bounds.origin.y
+        try #require(before > 0)
+        try Data((lines.joined() + "added\n").utf8).write(to: url)
+        try item.session.reloadDiscardingEdits()
+        await item.finishTextLoad()
+        window.layoutIfNeeded()
+        traceFuzzStep(
+            "scroll position: \(before) before the reload, \(clipView.bounds.origin.y) after")
+        #expect(clipView.bounds.origin.y == before)
     }
 
     /// The same operations as the fuzz test chooses them, without its earlier seed.

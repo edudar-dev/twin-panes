@@ -60,16 +60,16 @@ jobs:
           /usr/bin/python3 scripts/test-run-with-timeout.py
 
       - name: Candidate reload fixes against the replayed history
-        # Temporary (PLAN.md 9): "none" shows the hang is still there; the window heights
-        # show whether it needs the very short view. Built first, so each timeout covers
+        # Temporary (PLAN.md 9): the fix against the history in three window heights, and
+        # whether a reload keeps the scroll position. Built first, so each timeout covers
         # only its run. Every case runs even if an earlier one hangs.
         shell: bash
         run: |
           swift build --build-tests --package-path TwinPanesKit
           failed=()
-          for case in none:fullHistory scrollToTop:fullHistory scrollToTopAndBack:fullHistory \
-            clearFirst:fullHistory invalidateLayout:fullHistory freshContentStorage:fullHistory \
-            none:fullHistoryInAMediumWindow none:fullHistoryInATallWindow; do
+          for case in none:aReloadKeepsTheScrollPosition invalidateLayout:fullHistory \
+            invalidateLayout:fullHistoryInAMediumWindow invalidateLayout:fullHistoryInATallWindow \
+            invalidateLayout:aReloadKeepsTheScrollPosition; do
             fix="${case%:*}"
             history="${case#*:}"
             log="$fix-$history.log"
@@ -83,12 +83,17 @@ jobs:
               failed+=("$case")
               cat "$log"
             fi
-            grep 'window height' "$log" || true
+            grep 'window height\|scroll position' "$log" || true
           done
           echo "Failed cases: ${failed[*]:-none}"
           [ "${#failed[@]}" -eq 0 ]
 
       - name: Package tests
+        # Temporary (PLAN.md 9): the whole suite with one candidate fix, even if a case
+        # above failed.
+        if: ${{ !cancelled() }}
+        env:
+          TWINPANES_RELOAD_FIX: invalidateLayout
         # bash here means -o pipefail, so a failing swift test still fails the step.
         shell: bash
         run: |
@@ -111,6 +116,8 @@ jobs:
           done
 
       - name: Smoke test
+        env:
+          TWINPANES_RELOAD_FIX: invalidateLayout
         run: |
           "$APP/Contents/MacOS/Twin Panes" --smoke-test \
             | tee smoke.log
