@@ -38,8 +38,12 @@ struct RoundTripCase: CustomTestStringConvertible, Sendable {
     ) async throws {
         let run = RoundTrip(start: start, seed: seed)
         defer { try? FileManager.default.removeItem(at: run.folder) }
+        let name = "round trip \(start.testDescription), seed \(seed)"
+        traceFuzzStep("\(name): opening")
         try await run.open()
         for index in 0..<Self.operationCount {
+            let context = "\(name), operation \(index)"
+            traceFuzzStep("\(context): starting")
             try await run.step()
             if let mismatch = try run.firstMismatch() {
                 let steps = run.log.joined(separator: "\n")
@@ -48,8 +52,11 @@ struct RoundTripCase: CustomTestStringConvertible, Sendable {
                 )
                 return
             }
+            traceFuzzStep("\(context): done")
         }
+        traceFuzzStep("\(name): last save")
         try await run.saveAndCompare()
+        traceFuzzStep("\(name): finished")
     }
 }
 
@@ -67,7 +74,12 @@ private final class RoundTrip {
 
     let folder = FileManager.default.temporaryDirectory
         .appendingPathComponent("EditorRoundTripFuzzTests-\(UUID().uuidString)")
-    private(set) var log: [String] = []
+    /// Each entry is added before its operation is performed.
+    private(set) var log: [String] = [] {
+        didSet {
+            traceFuzzStep("round trip \(start.testDescription), seed \(seed): \(log.last ?? "")")
+        }
+    }
     private let window = NSWindow(
         contentRect: NSRect(x: 0, y: 0, width: 600, height: 400), styleMask: [.titled],
         backing: .buffered, defer: true)
@@ -77,7 +89,10 @@ private final class RoundTrip {
     private var model = FileModel(FileVersion(Data()))
     private var url: URL { folder.appendingPathComponent("round-trip.txt") }
 
+    private let seed: UInt64
+
     init(start: RoundTripCase, seed: UInt64) {
+        self.seed = seed
         self.start = start
         rng = SplitMix64(state: seed)
     }

@@ -1655,3 +1655,8 @@ byte histogram.
   - *By hand, not yet done:* Japanese and Pinyin input methods, typing over a ⌘-drag
     multi-selection, and undo of a drag-move (nothing groups it, and the spike saw two
     undo steps).
+- **From CI (2026-12-02):**
+  - *Hang in TextKit 2 layout on macOS 15 and 26:* package tests time out with the main
+    thread inside `ensureLayoutForBounds`; whether ordinary editing can reach it is
+    unknown. The editor fuzz tests print each step to stderr to find the operation;
+    remove that tracing once it is found or they are ruled out.

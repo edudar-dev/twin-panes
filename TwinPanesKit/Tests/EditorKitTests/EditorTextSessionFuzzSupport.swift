@@ -7,6 +7,12 @@ import TwinPanesCore
 @testable import HexViewKit
 @testable import TextEditKit
 
+/// Names each fuzz step on stderr, which isn't buffered, so a run that hangs shows the
+/// step it stopped in. Temporary: docs/PLAN.md §9.
+func traceFuzzStep(_ step: String) {
+    FileHandle.standardError.write(Data("fuzz: \(step)\n".utf8))
+}
+
 /// A small seeded generator, so a failing run replays from its seed.
 struct SplitMix64: RandomNumberGenerator {
     var state: UInt64
