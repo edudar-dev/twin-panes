@@ -140,6 +140,68 @@ import Testing
         #expect(abs(afterCloseRatio - beforeRatio) < 0.02)
     }
 
+    private static let narrowWindowSize = NSSize(width: 900, height: 600)
+    /// Leaves the right panel above its minimum width only while no side pane is open.
+    private static let leftHeavyFraction = 0.69
+    private static let movedFraction = 0.4
+    private static let fractionTolerance = 0.005
+
+    /// A placed frame with its panel divider at `leftHeavyFraction`.
+    private func leftHeavyFrame() throws -> (MainWindowController, NSSplitView) {
+        let controller = makeController()
+        let frame = controller.frameController
+        let window = try #require(controller.window)
+        frame.sidebar = focusableVC()
+        frame.previewPane = focusableVC()
+        window.setContentSize(Self.narrowWindowSize)
+        window.layoutIfNeeded()
+        frame.viewDidAppear()
+        if frame.isSidebarShown { frame.toggleSidebarShown(nil) }
+        window.layoutIfNeeded()
+        let panels = try #require(
+            frame.children.first?.children[1].view.subviews.first as? NSSplitView)
+        move(panels, to: Self.leftHeavyFraction, in: window)
+        return (controller, panels)
+    }
+
+    private func move(_ panels: NSSplitView, to fraction: Double, in window: NSWindow) {
+        panels.setPosition(
+            round((panels.bounds.width - panels.dividerThickness) * fraction), ofDividerAt: 0)
+        window.layoutIfNeeded()
+    }
+
+    private func toggle(
+        _ pane: (MainFrameViewController) -> Void, of controller: MainWindowController
+    ) throws -> Double {
+        pane(controller.frameController)
+        try #require(controller.window).layoutIfNeeded()
+        return try #require(controller.frameController.windowState.dividerFraction)
+    }
+
+    @Test func closingThePreviewBringsBackADividerItPushedAside() throws {
+        let (controller, _) = try leftHeavyFrame()
+        let opened = try toggle({ $0.togglePreviewPane(nil) }, of: controller)
+        #expect(opened < Self.leftHeavyFraction - Self.fractionTolerance)
+        let closed = try toggle({ $0.togglePreviewPane(nil) }, of: controller)
+        #expect(abs(closed - Self.leftHeavyFraction) <= Self.fractionTolerance)
+    }
+
+    @Test func closingTheSidebarBringsBackADividerItPushedAside() throws {
+        let (controller, _) = try leftHeavyFrame()
+        let opened = try toggle({ $0.toggleSidebarShown(nil) }, of: controller)
+        #expect(opened < Self.leftHeavyFraction - Self.fractionTolerance)
+        let closed = try toggle({ $0.toggleSidebarShown(nil) }, of: controller)
+        #expect(abs(closed - Self.leftHeavyFraction) <= Self.fractionTolerance)
+    }
+
+    @Test func aDividerMovedBesideThePreviewStaysWhereItWasPut() throws {
+        let (controller, panels) = try leftHeavyFrame()
+        _ = try toggle({ $0.togglePreviewPane(nil) }, of: controller)
+        move(panels, to: Self.movedFraction, in: try #require(controller.window))
+        let closed = try toggle({ $0.togglePreviewPane(nil) }, of: controller)
+        #expect(abs(closed - Self.movedFraction) <= Self.fractionTolerance)
+    }
+
     @Test func dragCollapsingPreviewUpdatesVisibilityAndRestoresFocus() throws {
         let controller = makeController()
         let frame = controller.frameController

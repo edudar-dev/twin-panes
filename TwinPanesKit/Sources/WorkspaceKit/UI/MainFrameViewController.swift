@@ -7,6 +7,12 @@ extension NSToolbarItem.Identifier {
     public static let togglePreviewPane = NSToolbarItem.Identifier("togglePreviewPane")
 }
 
+/// A panel divider that couldn't go where the user had it.
+private struct PushedDivider {
+    let wanted: Double
+    let shown: Double
+}
+
 /// Renders a `MainFrameLayout`: panel slots with tab bars, optional sidebar and trailing
 /// preview pane, the zoom overlay, bottom accessory, and per-panel status lines. Also
 /// the responder for frame-level commands (close tab, zoom, tab switching).
@@ -70,6 +76,10 @@ public final class MainFrameViewController: NSViewController, WorkspaceHost,
     /// Set once the divider is placed, when the window first appears.
     private var hasPlacedDivider = false
     private var restoredDividerFraction: Double?
+    /// Set while a side pane leaves a panel too little room for the user's divider.
+    private var pushedDivider: PushedDivider?
+    /// Above the error that rounding the divider to a whole point makes.
+    private static let dividerFractionTolerance = 0.005
     /// Each item's own host; items hold theirs weakly.
     private var itemHosts: [ItemID: ItemStatusHost] = [:]
 
@@ -457,7 +467,7 @@ public final class MainFrameViewController: NSViewController, WorkspaceHost,
     }
 
     private func withSidePanesPlaced(_ update: () -> Void) {
-        let ratio = hasPlacedDivider ? placedDividerFraction : nil
+        let ratio = hasPlacedDivider ? intendedDividerFraction : nil
         isPlacingSidePanes = true
         defer { isPlacingSidePanes = false }
         update()
@@ -494,8 +504,30 @@ public final class MainFrameViewController: NSViewController, WorkspaceHost,
             contentController.view.layoutSubtreeIfNeeded()
             if usableSplitWidth > 0 {
                 split.setPosition(round(usableSplitWidth * ratio), ofDividerAt: 0)
+                view.window?.layoutIfNeeded()
+                rememberIfPushed(wanted: ratio)
             }
         }
+    }
+
+    /// The divider fraction the user chose: the one on screen, unless a side pane pushed
+    /// the divider there and the user hasn't moved it since.
+    private var intendedDividerFraction: Double? {
+        guard let shown = placedDividerFraction else { return nil }
+        guard let pushedDivider,
+            abs(shown - pushedDivider.shown) <= Self.dividerFractionTolerance
+        else { return shown }
+        return pushedDivider.wanted
+    }
+
+    private func rememberIfPushed(wanted: Double) {
+        guard let shown = placedDividerFraction,
+            abs(shown - wanted) > Self.dividerFractionTolerance
+        else {
+            pushedDivider = nil
+            return
+        }
+        pushedDivider = PushedDivider(wanted: wanted, shown: shown)
     }
 
     /// The panel slot under `windowPoint` (in window coordinates), or nil when the point

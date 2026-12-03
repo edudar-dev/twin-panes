@@ -1219,7 +1219,8 @@ scope only) and `panel.moveTab` (Window › Move Tab to Other Panel, no default 
 Dropping a file on a window opens an editor tab in the panel under the cursor (rejecting
 drops over the sidebar or preview pane); dropping a folder opens a browser tab there
 and saves its grant. Toggling the preview pane (`⇧⌘P`) preserves the inner panel
-split ratio.
+split ratio. When a side pane leaves a panel too little room for that ratio, the divider
+returns to it once there is room again, unless the user has moved it since.
 M6 added the file commands in the browser's scope, each with an F-key and a ⌘ shortcut
 (F2 ⌘R, F5 ⇧⌘C, F6 ⇧⌘M, F7 ⇧⌘N, F8 ⌘⌫, ⇧F8 ⌥⌘⌫) and a File menu item,
 and the function-key bar, whose labels are those commands' titles (D51). After M6 the

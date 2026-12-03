@@ -77,7 +77,8 @@ extension SmokeTest {
         _ check: (Bool, String) -> Void, browser: BrowserItem, table: NSTableView,
         preview: PreviewPaneViewController, controller: MainWindowController, window: NSWindow
     ) async {
-        window.layoutIfNeeded()
+        // Earlier checks leave the divider anywhere; both panels must fit beside the preview.
+        setPanelDivider(in: window) { $0 / 2 }
         let initialFraction = controller.frameController.windowState.dividerFraction
         check(
             dispatch(KeyChord("p", [.command, .shift]), in: window), "⇧⌘P opens the preview pane")
@@ -120,6 +121,39 @@ extension SmokeTest {
         } else {
             check(false, "dividerFraction is available before and after ⇧⌘P")
         }
+        pushedDividerCheck(check, controller: controller, window: window)
+    }
+
+    private func pushedDividerCheck(
+        _ check: (Bool, String) -> Void, controller: MainWindowController, window: NSWindow
+    ) {
+        let rightWidth: CGFloat = 250
+        setPanelDivider(in: window) { $0 - rightWidth }
+        func toggledFraction() -> Double {
+            _ = dispatch(KeyChord("p", [.command, .shift]), in: window)
+            window.layoutIfNeeded()
+            return controller.frameController.windowState.dividerFraction ?? .nan
+        }
+        let before = controller.frameController.windowState.dividerFraction ?? .nan
+        let beside = toggledFraction()
+        let after = toggledFraction()
+        check(
+            before - beside > 0.01 && abs(after - before) <= 0.01,
+            "hiding the preview brings back a divider it pushed (\(String(format: "%.3f -> %.3f -> %.3f", before, beside, after)))"
+        )
+        setPanelDivider(in: window) { $0 / 2 }
+    }
+
+    /// Puts the panel divider where `leftWidth` says, given the width the panels share.
+    private func setPanelDivider(in window: NSWindow, leftWidth: (CGFloat) -> CGFloat) {
+        window.layoutIfNeeded()
+        guard let content = window.contentView,
+            let left = Self.view(in: content, id: SlotID.leftPanel.rawValue),
+            let split = left.superview as? NSSplitView
+        else { return }
+        split.setPosition(
+            round(leftWidth(split.bounds.width - split.dividerThickness)), ofDividerAt: 0)
+        window.layoutIfNeeded()
     }
 
     private func panelSlotChecks(
