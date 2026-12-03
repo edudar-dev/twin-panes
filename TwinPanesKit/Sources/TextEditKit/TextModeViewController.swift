@@ -979,7 +979,13 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
     }
 
     private func show(_ file: DecodedFile) {
-        textView.textStorage?.setAttributedString(Self.attributedText(of: file.text))
+        let text = Self.attributedText(of: file.text)
+        // The first load stays as it is, so a fix changes only what replaces shown text.
+        if let fix = ReloadFix.chosen, textView.textStorage?.length != 0 {
+            fix.replaceText(of: textView, with: text)
+        } else {
+            textView.textStorage?.setAttributedString(text)
+        }
         loadState = .loaded(file.loaded)
         updateEditability()
         lineNumberRuler?.lineStarts = file.loaded.lineStarts

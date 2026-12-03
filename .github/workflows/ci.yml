@@ -59,28 +59,33 @@ jobs:
           /usr/bin/python3 scripts/test-verification-selection.py
           /usr/bin/python3 scripts/test-run-with-timeout.py
 
-      - name: Replayed reload histories, each alone
-        # Temporary (PLAN.md 9): shows which operations before the reload the hang needs.
-        # Built first, so each timeout covers only its run. Every history runs even if an
-        # earlier one hangs.
+      - name: Candidate reload fixes against the replayed history
+        # Temporary (PLAN.md 9): "none" shows the hang is still there; the window heights
+        # show whether it needs the very short view. Built first, so each timeout covers
+        # only its run. Every case runs even if an earlier one hangs.
         shell: bash
         run: |
           swift build --build-tests --package-path TwinPanesKit
           failed=()
-          for history in fullHistory chosenByTheSeed withoutCompositions withoutUndoAndRedo \
-            fromOperationTwelve fromOperationFifteen lastTwoOperations reloadOnly; do
-            if perl scripts/run-with-timeout.pl "$REPLAY_TIMEOUT_SECONDS" \
+          for case in none:fullHistory scrollToTop:fullHistory scrollToTopAndBack:fullHistory \
+            clearFirst:fullHistory invalidateLayout:fullHistory freshContentStorage:fullHistory \
+            none:fullHistoryInAMediumWindow none:fullHistoryInATallWindow; do
+            fix="${case%:*}"
+            history="${case#*:}"
+            log="$fix-$history.log"
+            if TWINPANES_RELOAD_FIX="$fix" perl scripts/run-with-timeout.pl "$REPLAY_TIMEOUT_SECONDS" \
               swift test --skip-build --package-path TwinPanesKit \
-              --filter "EditorReloadHistoryTests/$history\(" > "$history.log" 2>&1 \
-              && grep -q 'Test run with 1 test ' "$history.log"; then
-              echo "HISTORY $history: passed"
+              --filter "EditorReloadHistoryTests/$history\(" > "$log" 2>&1 \
+              && grep -q 'Test run with 1 test ' "$log"; then
+              echo "CASE $case: passed"
             else
-              echo "HISTORY $history: FAILED"
-              failed+=("$history")
-              cat "$history.log"
+              echo "CASE $case: FAILED"
+              failed+=("$case")
+              cat "$log"
             fi
+            grep 'window height' "$log" || true
           done
-          echo "Failed histories: ${failed[*]:-none}"
+          echo "Failed cases: ${failed[*]:-none}"
           [ "${#failed[@]}" -eq 0 ]
 
       - name: Package tests

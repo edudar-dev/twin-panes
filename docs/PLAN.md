@@ -1659,5 +1659,5 @@ byte histogram.
   - *Hang in TextKit 2 layout on macOS 15 and 26:* package tests time out with the main
     thread inside `ensureLayoutForBounds`; whether ordinary editing can reach it is
     unknown. The editor fuzz tests print each step to stderr to find the operation, and
-    CI on macOS 15 and 26 first runs each of `EditorReloadHistoryTests` alone; remove
-    both once the operation is found or the tests are ruled out.
+    CI on macOS 15 and 26 first tries candidate fixes (`ReloadFix`) against
+    `EditorReloadHistoryTests`; remove the tracing and the experiment once fixed.

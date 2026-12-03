@@ -100,6 +100,13 @@ final class FuzzRun {
 
     var shownCharacters: NSString { item.textView!.string as NSString }
 
+    func setWindowHeight(_ height: CGFloat) {
+        window.setContentSize(NSSize(width: window.frame.width, height: height))
+        window.layoutIfNeeded()
+        let clip = item.textView!.enclosingScrollView!.contentView.bounds
+        traceFuzzStep("window height \(height): clip \(clip)")
+    }
+
     // MARK: Choosing
 
     func nextOperation() -> FuzzOperation {

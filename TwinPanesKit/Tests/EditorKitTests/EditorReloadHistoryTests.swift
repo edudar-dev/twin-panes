@@ -62,10 +62,11 @@ import Testing
         }
     }
 
-    private func replay(_ indices: [Int]) async throws {
+    private func replay(_ indices: [Int], windowHeight: CGFloat? = nil) async throws {
         let run = FuzzRun(file: FuzzFile.all[0], seed: Self.seed)
         defer { try? FileManager.default.removeItem(at: run.folder) }
         try await run.start()
+        if let windowHeight { run.setWindowHeight(windowHeight) }
         let operations = try Self.recordedOperations()
         for index in indices {
             if index == Self.reloadIndex, indices.count == operations.count {
@@ -83,6 +84,17 @@ import Testing
 
     @Test func fullHistory() async throws {
         try await replay(Self.all)
+    }
+
+    private static let mediumWindowHeight: CGFloat = 200
+    private static let tallWindowHeight: CGFloat = 400
+
+    @Test func fullHistoryInAMediumWindow() async throws {
+        try await replay(Self.all, windowHeight: Self.mediumWindowHeight)
+    }
+
+    @Test func fullHistoryInATallWindow() async throws {
+        try await replay(Self.all, windowHeight: Self.tallWindowHeight)
     }
 
     @Test func withoutCompositions() async throws {
