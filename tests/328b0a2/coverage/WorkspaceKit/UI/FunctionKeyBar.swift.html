@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WorkspaceKit/UI/FunctionKeyBar.swift · Twin Panes</title>
+<link rel="stylesheet" href="../../../report.css">
+</head>
+<body class="source-page">
+<header class="page-header">
+<div class="site-heading"><h1 class="site-title">Twin Panes</h1><span class="run">328b0a2 · CI: update covane setup action to v0.6.2</span></div>
+<nav class="tabs" aria-label="Report"><a href="../../../index.html" aria-current="page">Coverage</a><a href="../../../tests.html">Tests</a><a href="../../../../index.html">History</a></nav>
+<p class="path">WorkspaceKit/UI/FunctionKeyBar.swift</p>
+<p class="totals"><span class="percent high">98.1%</span> 102 of 104 lines · 2 missed · 5 partly covered · <span class="percent medium">88.9%</span> 40 of 45 regions · 5 missed</p>
+</header>
+<main>
+<table class="source">
+<tbody>
+<tr id="L1" class="plain"><td class="number"><a href="#L1">1</a></td><td class="count"></td><td class="code"><code>import AppKit</code></td></tr>
+<tr id="L2" class="plain"><td class="number"><a href="#L2">2</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L3" class="plain"><td class="number"><a href="#L3">3</a></td><td class="count"></td><td class="code"><code>/// The function-key bar along the bottom of the main window (docs/plans/M6.md, D-b, as</code></td></tr>
+<tr id="L4" class="plain"><td class="number"><a href="#L4">4</a></td><td class="count"></td><td class="code"><code>/// restyled in D51): the F-keys that run something for what has focus, each drawn as its</code></td></tr>
+<tr id="L5" class="plain"><td class="number"><a href="#L5">5</a></td><td class="count"></td><td class="code"><code>/// key name and the command's title, with no button bezel, so it reads like a toolbar</code></td></tr>
+<tr id="L6" class="plain"><td class="number"><a href="#L6">6</a></td><td class="count"></td><td class="code"><code>/// rather than a row of buttons. Labels come from the command registry; a key sends that</code></td></tr>
+<tr id="L7" class="plain"><td class="number"><a href="#L7">7</a></td><td class="count"></td><td class="code"><code>/// command through the responder chain and is enabled by the same validation as the</code></td></tr>
+<tr id="L8" class="plain"><td class="number"><a href="#L8">8</a></td><td class="count"></td><td class="code"><code>/// menu (PLAN.md §4.11).</code></td></tr>
+<tr id="L9" class="plain"><td class="number"><a href="#L9">9</a></td><td class="count"></td><td class="code"><code>@MainActor</code></td></tr>
+<tr id="L10" class="plain"><td class="number"><a href="#L10">10</a></td><td class="count"></td><td class="code"><code>public final class FunctionKeyBar: NSView {</code></td></tr>
+<tr id="L11" class="plain"><td class="number"><a href="#L11">11</a></td><td class="count"></td><td class="code"><code>    public static let keyCount = 10</code></td></tr>
+<tr id="L12" class="plain"><td class="number"><a href="#L12">12</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L13" class="plain"><td class="number"><a href="#L13">13</a></td><td class="count"></td><td class="code"><code>    private let dispatcher: CommandDispatcher</code></td></tr>
+<tr id="L14" class="plain"><td class="number"><a href="#L14">14</a></td><td class="count"></td><td class="code"><code>    private let buttons: [NSButton]</code></td></tr>
+<tr id="L15" class="plain"><td class="number"><a href="#L15">15</a></td><td class="count"></td><td class="code"><code>    /// The command each key runs from the current focus.</code></td></tr>
+<tr id="L16" class="covered"><td class="number"><a href="#L16">16</a></td><td class="count">53</td><td class="code"><code>    private var commands: [Command?] = Array(repeating: nil, count: keyCount)</code></td></tr>
+<tr id="L17" class="plain"><td class="number"><a href="#L17">17</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L18" class="covered"><td class="number"><a href="#L18">18</a></td><td class="count">53</td><td class="code"><code>    public init(dispatcher: CommandDispatcher) {</code></td></tr>
+<tr id="L19" class="covered"><td class="number"><a href="#L19">19</a></td><td class="count">53</td><td class="code"><code>        self.dispatcher = dispatcher</code></td></tr>
+<tr id="L20" class="covered"><td class="number"><a href="#L20">20</a></td><td class="count">530</td><td class="code"><code>        buttons = (1...Self.keyCount).map { number in</code></td></tr>
+<tr id="L21" class="covered"><td class="number"><a href="#L21">21</a></td><td class="count">530</td><td class="code"><code>            let button = NSButton(title: &quot;&quot;, target: nil, action: nil)</code></td></tr>
+<tr id="L22" class="covered"><td class="number"><a href="#L22">22</a></td><td class="count">530</td><td class="code"><code>            button.isBordered = false</code></td></tr>
+<tr id="L23" class="covered"><td class="number"><a href="#L23">23</a></td><td class="count">530</td><td class="code"><code>            button.setButtonType(.momentaryChange)</code></td></tr>
+<tr id="L24" class="covered"><td class="number"><a href="#L24">24</a></td><td class="count">530</td><td class="code"><code>            button.tag = number</code></td></tr>
+<tr id="L25" class="covered"><td class="number"><a href="#L25">25</a></td><td class="count">530</td><td class="code"><code>            button.isHidden = true</code></td></tr>
+<tr id="L26" class="covered"><td class="number"><a href="#L26">26</a></td><td class="count">530</td><td class="code"><code>            button.setAccessibilityIdentifier(&quot;functionKey\(number)&quot;)</code></td></tr>
+<tr id="L27" class="covered"><td class="number"><a href="#L27">27</a></td><td class="count">530</td><td class="code"><code>            return button</code></td></tr>
+<tr id="L28" class="covered"><td class="number"><a href="#L28">28</a></td><td class="count">530</td><td class="code"><code>        }</code></td></tr>
+<tr id="L29" class="covered"><td class="number"><a href="#L29">29</a></td><td class="count">53</td><td class="code"><code>        super.init(frame: .zero)</code></td></tr>
+<tr id="L30" class="covered"><td class="number"><a href="#L30">30</a></td><td class="count">53</td><td class="code"><code>        let separator = NSBox()</code></td></tr>
+<tr id="L31" class="covered"><td class="number"><a href="#L31">31</a></td><td class="count">53</td><td class="code"><code>        separator.boxType = .separator</code></td></tr>
+<tr id="L32" class="covered"><td class="number"><a href="#L32">32</a></td><td class="count">53</td><td class="code"><code>        let stack = NSStackView(views: buttons)</code></td></tr>
+<tr id="L33" class="covered"><td class="number"><a href="#L33">33</a></td><td class="count">53</td><td class="code"><code>        stack.orientation = .horizontal</code></td></tr>
+<tr id="L34" class="covered"><td class="number"><a href="#L34">34</a></td><td class="count">53</td><td class="code"><code>        stack.alignment = .centerY</code></td></tr>
+<tr id="L35" class="covered"><td class="number"><a href="#L35">35</a></td><td class="count">53</td><td class="code"><code>        stack.spacing = 18</code></td></tr>
+<tr id="L36" class="covered"><td class="number"><a href="#L36">36</a></td><td class="count">53</td><td class="code"><code>        // A hidden key takes no room, so the keys shown sit together on the left.</code></td></tr>
+<tr id="L37" class="covered"><td class="number"><a href="#L37">37</a></td><td class="count">53</td><td class="code"><code>        stack.detachesHiddenViews = true</code></td></tr>
+<tr id="L38" class="covered"><td class="number"><a href="#L38">38</a></td><td class="count">106</td><td class="code"><code>        for view in [separator, stack] as [NSView] {</code></td></tr>
+<tr id="L39" class="covered"><td class="number"><a href="#L39">39</a></td><td class="count">106</td><td class="code"><code>            view.translatesAutoresizingMaskIntoConstraints = false</code></td></tr>
+<tr id="L40" class="covered"><td class="number"><a href="#L40">40</a></td><td class="count">106</td><td class="code"><code>            addSubview(view)</code></td></tr>
+<tr id="L41" class="covered"><td class="number"><a href="#L41">41</a></td><td class="count">106</td><td class="code"><code>        }</code></td></tr>
+<tr id="L42" class="covered"><td class="number"><a href="#L42">42</a></td><td class="count">53</td><td class="code"><code>        NSLayoutConstraint.activate([</code></td></tr>
+<tr id="L43" class="covered"><td class="number"><a href="#L43">43</a></td><td class="count">53</td><td class="code"><code>            separator.leadingAnchor.constraint(equalTo: leadingAnchor),</code></td></tr>
+<tr id="L44" class="covered"><td class="number"><a href="#L44">44</a></td><td class="count">53</td><td class="code"><code>            separator.trailingAnchor.constraint(equalTo: trailingAnchor),</code></td></tr>
+<tr id="L45" class="covered"><td class="number"><a href="#L45">45</a></td><td class="count">53</td><td class="code"><code>            separator.topAnchor.constraint(equalTo: topAnchor),</code></td></tr>
+<tr id="L46" class="covered"><td class="number"><a href="#L46">46</a></td><td class="count">53</td><td class="code"><code>            stack.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 8),</code></td></tr>
+<tr id="L47" class="covered"><td class="number"><a href="#L47">47</a></td><td class="count">53</td><td class="code"><code>            stack.trailingAnchor.constraint(lessThanOrEqualTo: trailingAnchor, constant: -8),</code></td></tr>
+<tr id="L48" class="covered"><td class="number"><a href="#L48">48</a></td><td class="count">53</td><td class="code"><code>            stack.centerYAnchor.constraint(equalTo: centerYAnchor, constant: 1),</code></td></tr>
+<tr id="L49" class="covered"><td class="number"><a href="#L49">49</a></td><td class="count">53</td><td class="code"><code>        ])</code></td></tr>
+<tr id="L50" class="covered"><td class="number"><a href="#L50">50</a></td><td class="count">530</td><td class="code"><code>        for button in buttons {</code></td></tr>
+<tr id="L51" class="covered"><td class="number"><a href="#L51">51</a></td><td class="count">530</td><td class="code"><code>            button.target = self</code></td></tr>
+<tr id="L52" class="covered"><td class="number"><a href="#L52">52</a></td><td class="count">530</td><td class="code"><code>            button.action = #selector(keyClicked(_:))</code></td></tr>
+<tr id="L53" class="covered"><td class="number"><a href="#L53">53</a></td><td class="count">530</td><td class="code"><code>        }</code></td></tr>
+<tr id="L54" class="covered"><td class="number"><a href="#L54">54</a></td><td class="count">53</td><td class="code"><code>        setAccessibilityIdentifier(&quot;functionKeyBar&quot;)</code></td></tr>
+<tr id="L55" class="covered"><td class="number"><a href="#L55">55</a></td><td class="count">53</td><td class="code"><code>    }</code></td></tr>
+<tr id="L56" class="plain"><td class="number"><a href="#L56">56</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L57" class="plain"><td class="number"><a href="#L57">57</a></td><td class="count"></td><td class="code"><code>    @available(*, unavailable)</code></td></tr>
+<tr id="L58" class="plain"><td class="number"><a href="#L58">58</a></td><td class="count"></td><td class="code"><code>    required init?(coder: NSCoder) { fatalError(&quot;init(coder:) is not used&quot;) }</code></td></tr>
+<tr id="L59" class="plain"><td class="number"><a href="#L59">59</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L60" class="plain"><td class="number"><a href="#L60">60</a></td><td class="count"></td><td class="code"><code>    /// AppKit updates each window after every event; the bar follows, so a key's label</code></td></tr>
+<tr id="L61" class="plain"><td class="number"><a href="#L61">61</a></td><td class="count"></td><td class="code"><code>    /// and state track focus and selection without each view telling it.</code></td></tr>
+<tr id="L62" class="covered"><td class="number"><a href="#L62">62</a></td><td class="count">96</td><td class="code"><code>    public override func viewDidMoveToWindow() {</code></td></tr>
+<tr id="L63" class="covered"><td class="number"><a href="#L63">63</a></td><td class="count">96</td><td class="code"><code>        super.viewDidMoveToWindow()</code></td></tr>
+<tr id="L64" class="covered"><td class="number"><a href="#L64">64</a></td><td class="count">96</td><td class="code"><code>        NotificationCenter.default.removeObserver(</code></td></tr>
+<tr id="L65" class="covered"><td class="number"><a href="#L65">65</a></td><td class="count">96</td><td class="code"><code>            self, name: NSWindow.didUpdateNotification, object: nil)</code></td></tr>
+<tr id="L66" class="covered"><td class="number"><a href="#L66">66</a></td><td class="count">96</td><td class="code"><code>        guard let window else { return }</code></td></tr>
+<tr id="L67" class="covered"><td class="number"><a href="#L67">67</a></td><td class="count">48</td><td class="code"><code>        NotificationCenter.default.addObserver(</code></td></tr>
+<tr id="L68" class="covered"><td class="number"><a href="#L68">68</a></td><td class="count">48</td><td class="code"><code>            self, selector: #selector(windowDidUpdate(_:)), name: NSWindow.didUpdateNotification,</code></td></tr>
+<tr id="L69" class="covered"><td class="number"><a href="#L69">69</a></td><td class="count">48</td><td class="code"><code>            object: window)</code></td></tr>
+<tr id="L70" class="covered"><td class="number"><a href="#L70">70</a></td><td class="count">48</td><td class="code"><code>        update(for: window)</code></td></tr>
+<tr id="L71" class="covered"><td class="number"><a href="#L71">71</a></td><td class="count">48</td><td class="code"><code>    }</code></td></tr>
+<tr id="L72" class="plain"><td class="number"><a href="#L72">72</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L73" class="covered"><td class="number"><a href="#L73">73</a></td><td class="count">1</td><td class="code"><code>    @objc private func windowDidUpdate(_ notification: Notification) {</code></td></tr>
+<tr id="L74" class="partly"><td class="number"><a href="#L74">74</a></td><td class="count">1</td><td class="code"><code>        guard !isHidden else { return }<span class="unrun"></span></code></td></tr>
+<tr id="L75" class="missed"><td class="number"><a href="#L75">75</a></td><td class="count">0</td><td class="code"><code>        update(for: notification.object as? NSWindow)</code></td></tr>
+<tr id="L76" class="missed"><td class="number"><a href="#L76">76</a></td><td class="count">0</td><td class="code"><code>    }</code></td></tr>
+<tr id="L77" class="plain"><td class="number"><a href="#L77">77</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L78" class="plain"><td class="number"><a href="#L78">78</a></td><td class="count"></td><td class="code"><code>    /// Labels, enables and shows each key for what has focus in `window`.</code></td></tr>
+<tr id="L79" class="covered"><td class="number"><a href="#L79">79</a></td><td class="count">56</td><td class="code"><code>    public func update(for window: NSWindow?) {</code></td></tr>
+<tr id="L80" class="covered"><td class="number"><a href="#L80">80</a></td><td class="count">56</td><td class="code"><code>        let chain = FocusChain.scopes(in: window)</code></td></tr>
+<tr id="L81" class="covered"><td class="number"><a href="#L81">81</a></td><td class="count">560</td><td class="code"><code>        for (index, button) in buttons.enumerated() {</code></td></tr>
+<tr id="L82" class="covered"><td class="number"><a href="#L82">82</a></td><td class="count">560</td><td class="code"><code>            let candidates = dispatcher.registry.candidates(</code></td></tr>
+<tr id="L83" class="covered"><td class="number"><a href="#L83">83</a></td><td class="count">560</td><td class="code"><code>                for: .function(index + 1), chain: chain)</code></td></tr>
+<tr id="L84" class="covered"><td class="number"><a href="#L84">84</a></td><td class="count">560</td><td class="code"><code>            let handled = candidates.first {</code></td></tr>
+<tr id="L85" class="covered"><td class="number"><a href="#L85">85</a></td><td class="count">15</td><td class="code"><code>                CommandDispatcher.target(for: $0.action, in: window) != nil</code></td></tr>
+<tr id="L86" class="covered"><td class="number"><a href="#L86">86</a></td><td class="count">15</td><td class="code"><code>            }</code></td></tr>
+<tr id="L87" class="covered"><td class="number"><a href="#L87">87</a></td><td class="count">560</td><td class="code"><code>            commands[index] = handled</code></td></tr>
+<tr id="L88" class="covered"><td class="number"><a href="#L88">88</a></td><td class="count">560</td><td class="code"><code>            if button.isHidden != (handled == nil) { button.isHidden = handled == nil }</code></td></tr>
+<tr id="L89" class="covered"><td class="number"><a href="#L89">89</a></td><td class="count">560</td><td class="code"><code>            guard let handled else { continue }</code></td></tr>
+<tr id="L90" class="covered"><td class="number"><a href="#L90">90</a></td><td class="count">13</td><td class="code"><code>            let enabled =</code></td></tr>
+<tr id="L91" class="covered"><td class="number"><a href="#L91">91</a></td><td class="count">13</td><td class="code"><code>                CommandDispatcher.target(for: handled.action, in: window).map {</code></td></tr>
+<tr id="L92" class="covered"><td class="number"><a href="#L92">92</a></td><td class="count">13</td><td class="code"><code>                    CommandDispatcher.isEnabled(handled.action, target: $0)</code></td></tr>
+<tr id="L93" class="partly"><td class="number"><a href="#L93">93</a></td><td class="count">13</td><td class="code"><code>                } ?? <span class="unrun">false</span></code></td></tr>
+<tr id="L94" class="covered"><td class="number"><a href="#L94">94</a></td><td class="count">13</td><td class="code"><code>            if button.isEnabled != enabled { button.isEnabled = enabled }</code></td></tr>
+<tr id="L95" class="covered"><td class="number"><a href="#L95">95</a></td><td class="count">13</td><td class="code"><code>            let title = Self.title(key: index + 1, command: handled.title, isEnabled: enabled)</code></td></tr>
+<tr id="L96" class="covered"><td class="number"><a href="#L96">96</a></td><td class="count">13</td><td class="code"><code>            if button.attributedTitle != title { button.attributedTitle = title }</code></td></tr>
+<tr id="L97" class="covered"><td class="number"><a href="#L97">97</a></td><td class="count">56</td><td class="code"><code>        }</code></td></tr>
+<tr id="L98" class="covered"><td class="number"><a href="#L98">98</a></td><td class="count">56</td><td class="code"><code>    }</code></td></tr>
+<tr id="L99" class="plain"><td class="number"><a href="#L99">99</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L100" class="plain"><td class="number"><a href="#L100">100</a></td><td class="count"></td><td class="code"><code>    /// &quot;F5 Copy…&quot;: the key name in the secondary colour and semibold, then the title.</code></td></tr>
+<tr id="L101" class="plain"><td class="number"><a href="#L101">101</a></td><td class="count"></td><td class="code"><code>    /// A borderless button doesn't dim its title when disabled, so the colours do.</code></td></tr>
+<tr id="L102" class="plain"><td class="number"><a href="#L102">102</a></td><td class="count"></td><td class="code"><code>    private static func title(</code></td></tr>
+<tr id="L103" class="plain"><td class="number"><a href="#L103">103</a></td><td class="count"></td><td class="code"><code>        key number: Int, command: String, isEnabled: Bool</code></td></tr>
+<tr id="L104" class="plain"><td class="number"><a href="#L104">104</a></td><td class="count"></td><td class="code"><code>    )</code></td></tr>
+<tr id="L105" class="plain"><td class="number"><a href="#L105">105</a></td><td class="count"></td><td class="code"><code>        -&gt; NSAttributedString</code></td></tr>
+<tr id="L106" class="covered"><td class="number"><a href="#L106">106</a></td><td class="count">13</td><td class="code"><code>    {</code></td></tr>
+<tr id="L107" class="covered"><td class="number"><a href="#L107">107</a></td><td class="count">13</td><td class="code"><code>        let size = NSFont.smallSystemFontSize</code></td></tr>
+<tr id="L108" class="covered"><td class="number"><a href="#L108">108</a></td><td class="count">13</td><td class="code"><code>        let title = NSMutableAttributedString(</code></td></tr>
+<tr id="L109" class="covered"><td class="number"><a href="#L109">109</a></td><td class="count">13</td><td class="code"><code>            string: &quot;F\(number) &quot;,</code></td></tr>
+<tr id="L110" class="covered"><td class="number"><a href="#L110">110</a></td><td class="count">13</td><td class="code"><code>            attributes: [</code></td></tr>
+<tr id="L111" class="covered"><td class="number"><a href="#L111">111</a></td><td class="count">13</td><td class="code"><code>                .font: NSFont.monospacedDigitSystemFont(ofSize: size, weight: .semibold),</code></td></tr>
+<tr id="L112" class="covered"><td class="number"><a href="#L112">112</a></td><td class="count">13</td><td class="code"><code>                .foregroundColor: isEnabled ? NSColor.secondaryLabelColor : .tertiaryLabelColor,</code></td></tr>
+<tr id="L113" class="covered"><td class="number"><a href="#L113">113</a></td><td class="count">13</td><td class="code"><code>            ])</code></td></tr>
+<tr id="L114" class="covered"><td class="number"><a href="#L114">114</a></td><td class="count">13</td><td class="code"><code>        title.append(</code></td></tr>
+<tr id="L115" class="covered"><td class="number"><a href="#L115">115</a></td><td class="count">13</td><td class="code"><code>            NSAttributedString(</code></td></tr>
+<tr id="L116" class="covered"><td class="number"><a href="#L116">116</a></td><td class="count">13</td><td class="code"><code>                string: command,</code></td></tr>
+<tr id="L117" class="covered"><td class="number"><a href="#L117">117</a></td><td class="count">13</td><td class="code"><code>                attributes: [</code></td></tr>
+<tr id="L118" class="covered"><td class="number"><a href="#L118">118</a></td><td class="count">13</td><td class="code"><code>                    .font: NSFont.systemFont(ofSize: size),</code></td></tr>
+<tr id="L119" class="covered"><td class="number"><a href="#L119">119</a></td><td class="count">13</td><td class="code"><code>                    .foregroundColor: isEnabled ? NSColor.labelColor : .tertiaryLabelColor,</code></td></tr>
+<tr id="L120" class="covered"><td class="number"><a href="#L120">120</a></td><td class="count">13</td><td class="code"><code>                ]))</code></td></tr>
+<tr id="L121" class="covered"><td class="number"><a href="#L121">121</a></td><td class="count">13</td><td class="code"><code>        return title</code></td></tr>
+<tr id="L122" class="covered"><td class="number"><a href="#L122">122</a></td><td class="count">13</td><td class="code"><code>    }</code></td></tr>
+<tr id="L123" class="plain"><td class="number"><a href="#L123">123</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L124" class="plain"><td class="number"><a href="#L124">124</a></td><td class="count"></td><td class="code"><code>    /// The label shown for F`number`: its command's title, or &quot;&quot; when it runs nothing</code></td></tr>
+<tr id="L125" class="plain"><td class="number"><a href="#L125">125</a></td><td class="count"></td><td class="code"><code>    /// from the current focus.</code></td></tr>
+<tr id="L126" class="covered"><td class="number"><a href="#L126">126</a></td><td class="count">5</td><td class="code"><code>    func title(ofKey number: Int) -&gt; String { commands[number - 1]?.title ?? &quot;&quot; }</code></td></tr>
+<tr id="L127" class="plain"><td class="number"><a href="#L127">127</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L128" class="covered"><td class="number"><a href="#L128">128</a></td><td class="count">2</td><td class="code"><code>    func isEnabled(key number: Int) -&gt; Bool { buttons[number - 1].isEnabled }</code></td></tr>
+<tr id="L129" class="plain"><td class="number"><a href="#L129">129</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L130" class="covered"><td class="number"><a href="#L130">130</a></td><td class="count">5</td><td class="code"><code>    func isShown(key number: Int) -&gt; Bool { !buttons[number - 1].isHidden }</code></td></tr>
+<tr id="L131" class="plain"><td class="number"><a href="#L131">131</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L132" class="plain"><td class="number"><a href="#L132">132</a></td><td class="count"></td><td class="code"><code>    /// The colour of F`number`'s command title.</code></td></tr>
+<tr id="L133" class="covered"><td class="number"><a href="#L133">133</a></td><td class="count">2</td><td class="code"><code>    func labelColor(ofKey number: Int) -&gt; NSColor? {</code></td></tr>
+<tr id="L134" class="covered"><td class="number"><a href="#L134">134</a></td><td class="count">2</td><td class="code"><code>        let title = buttons[number - 1].attributedTitle</code></td></tr>
+<tr id="L135" class="partly"><td class="number"><a href="#L135">135</a></td><td class="count">2</td><td class="code"><code>        guard title.length &gt; 0 else <span class="unrun">{ return nil }</span></code></td></tr>
+<tr id="L136" class="covered"><td class="number"><a href="#L136">136</a></td><td class="count">2</td><td class="code"><code>        return title.attribute(.foregroundColor, at: title.length - 1, effectiveRange: nil)</code></td></tr>
+<tr id="L137" class="covered"><td class="number"><a href="#L137">137</a></td><td class="count">2</td><td class="code"><code>            as? NSColor</code></td></tr>
+<tr id="L138" class="covered"><td class="number"><a href="#L138">138</a></td><td class="count">2</td><td class="code"><code>    }</code></td></tr>
+<tr id="L139" class="plain"><td class="number"><a href="#L139">139</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L140" class="plain"><td class="number"><a href="#L140">140</a></td><td class="count"></td><td class="code"><code>    /// Clicks F`number`'s button.</code></td></tr>
+<tr id="L141" class="covered"><td class="number"><a href="#L141">141</a></td><td class="count">2</td><td class="code"><code>    func press(key number: Int) { buttons[number - 1].performClick(nil) }</code></td></tr>
+<tr id="L142" class="plain"><td class="number"><a href="#L142">142</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L143" class="covered"><td class="number"><a href="#L143">143</a></td><td class="count">1</td><td class="code"><code>    @objc private func keyClicked(_ sender: NSButton) {</code></td></tr>
+<tr id="L144" class="partly"><td class="number"><a href="#L144">144</a></td><td class="count">1</td><td class="code"><code>        guard let command = commands[sender.tag - 1] else <span class="unrun">{ return NSSound.beep() }</span></code></td></tr>
+<tr id="L145" class="partly"><td class="number"><a href="#L145">145</a></td><td class="count">1</td><td class="code"><code>        if !dispatcher.perform(command, in: window) <span class="unrun">{ NSSound.beep() }</span></code></td></tr>
+<tr id="L146" class="covered"><td class="number"><a href="#L146">146</a></td><td class="count">1</td><td class="code"><code>    }</code></td></tr>
+<tr id="L147" class="plain"><td class="number"><a href="#L147">147</a></td><td class="count"></td><td class="code"><code>}</code></td></tr>
+</tbody>
+</table>
+</main>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title></title>
+<link rel="stylesheet" href="">
+</head>
+<body class="">
+<header class="page-header">
+
+</header>
+<main>
+<nav class="minimap" aria-label="Missed lines"><a class="mark missed" href="#L74" style="top: 49.66%; height: 2.04%"></a><a class="mark partly" href="#L93" style="top: 62.59%; height: 0.68%"></a><a class="mark partly" href="#L135" style="top: 91.16%; height: 0.68%"></a><a class="mark partly" href="#L144" style="top: 97.28%; height: 1.36%"></a></nav>
+</main>
+</body>
+</html>
+
+<script>(() => {
+  const header = document.querySelector(".page-header");
+  const measureHeader = () =>
+    document.documentElement.style.setProperty("--header-height", header.offsetHeight + "px");
+  measureHeader();
+  addEventListener("resize", measureHeader);
+  if (location.hash) document.querySelector(location.hash)?.scrollIntoView();
+  const isMiss = row => row && (row.classList.contains("missed") || row.classList.contains("partly"));
+  const runs = [...document.querySelectorAll("tr.missed, tr.partly")]
+    .filter(row => !isMiss(row.previousElementSibling));
+  document.addEventListener("keydown", event => {
+    if (event.metaKey || event.ctrlKey || event.altKey || (event.key !== "n" && event.key !== "p")) return;
+    // Rows land a little below the sticky header, and "next" means below that spot,
+    // so pressing n again moves on instead of finding the same row.
+    const spot = header.getBoundingClientRect().bottom + 24;
+    const target = event.key === "n"
+      ? runs.find(row => row.getBoundingClientRect().top > spot + 2)
+      : runs.findLast(row => row.getBoundingClientRect().top < spot - 2);
+    if (!target) return;
+    event.preventDefault();
+    window.scrollBy(0, target.getBoundingClientRect().top - spot);
+    history.replaceState(null, "", "#" + target.id);
+  });
+})();</script>
+</body>
+</html>
