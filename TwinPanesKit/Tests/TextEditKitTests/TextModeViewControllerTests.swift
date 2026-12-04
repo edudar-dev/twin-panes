@@ -80,6 +80,32 @@ struct TextModeViewControllerTests {
         #expect(storageText == Self.validPrefix + "\u{FFFD}" + Self.suffix)
     }
 
+    @Test func reloadingTextKeepsTheScrollPosition() async throws {
+        let lineCount = 200
+        let lines = (0..<lineCount).map { "line \($0)\n" }
+        let original = lines.joined()
+        let window = NSWindow(
+            contentRect: NSRect(origin: .zero, size: Self.windowSize),
+            styleMask: [.titled], backing: .buffered, defer: true)
+        window.isReleasedWhenClosed = false
+        defer { window.close() }
+        window.contentViewController = controller
+        window.setContentSize(Self.windowSize)
+        await controller.load(MemoryBytes(data: Data(original.utf8)))
+        window.layoutIfNeeded()
+        let middle = lines.prefix(lineCount / 2).joined().utf16.count
+        controller.textView.scrollRangeToVisible(NSRange(location: middle, length: 0))
+        window.layoutIfNeeded()
+        let clipView = try #require(controller.textView.enclosingScrollView?.contentView)
+        let scrollPosition = clipView.bounds.origin
+        try #require(scrollPosition.y > 0)
+        let reloaded = original + "added\n"
+        await controller.load(MemoryBytes(data: Data(reloaded.utf8)))
+        window.layoutIfNeeded()
+        #expect(storageText == reloaded)
+        #expect(clipView.bounds.origin == scrollPosition)
+    }
+
     @Test func onlyThePlaceholderHasTheTint() async throws {
         await loadMixedBytes()
         let storage = try #require(controller.textView.textStorage)

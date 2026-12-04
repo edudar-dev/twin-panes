@@ -1691,7 +1691,8 @@ byte histogram.
       panels built either way. Not yet tried with the key itself.
 - **From CI (2026-12-02):**
   - *Hang in TextKit 2 layout on macOS 15 and 26:* package tests time out with the main
-    thread inside `ensureLayoutForBounds`; whether ordinary editing can reach it is
-    unknown. The editor fuzz tests print each step to stderr to find the operation, and
-    CI on macOS 15 and 26 first runs `EditorTextSessionFuzzTests` alone; remove both
-    once the operation is found or the tests are ruled out.
+    thread inside `ensureLayoutForBounds` after UTF-8 seed 2's reload at operation 20.
+    Whole-text replacement now invalidates the TextKit document layout before the view
+    uses it again. Regression tests replay the preceding composition and undo history
+    at three window heights and check that a reload preserves the scroll position.
+    The fuzz tracing and isolated CI run remain until the fix passes all three systems.
