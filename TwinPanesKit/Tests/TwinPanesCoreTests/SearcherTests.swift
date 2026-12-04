@@ -143,23 +143,14 @@ final class SearchSignal: Sendable {
             }
         }
         await started.wait()
-        let short = Task { try await Searcher.run { _ in 2 } }
-        // Generous timeout: on Xcode 16/26 all test targets share one process and
-        // Searcher.pool's 2 slots, so parallel EditorKit tests may hold slot 2 for
-        // several seconds while MainActor tests drain.
-        let shortFinishedFirst = await withTaskGroup(of: Bool.self) { group in
-            group.addTask { (try? await short.value) == 2 }
-            group.addTask {
-                try? await Task.sleep(for: .seconds(15))
-                return false
-            }
-            let first = await group.next() ?? false
+        // Other suites share this pool on older toolchains. Let their work drain
+        // without a wall-time race; a serial-pool regression hits the runner timeout.
+        let short = try await Searcher.run { _ in
             release.signal()
-            group.cancelAll()
-            return first
+            return 2
         }
+        #expect(short == 2)
         #expect(try await long.value == 1)
-        #expect(shortFinishedFirst)
     }
 
     @Test func runCancelsWithItsTask() async throws {

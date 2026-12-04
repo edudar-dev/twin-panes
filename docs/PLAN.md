@@ -1396,6 +1396,8 @@ byte histogram.
   with either the old or the new file contents intact and recoverable edits matching
   the reference model.
 - Concurrency: ByteSource hammered from several threads under Thread Sanitizer.
+  The search-pool concurrency test releases its blocked search from a second search,
+  rather than racing a wall-clock timeout against other suites sharing the pool.
 - Large files: sparse 4 GB files via `truncate -s 4G` for open/scroll/memory tests;
   **real-data** patterned files for search and save throughput (sparse files read
   zero pages too fast to be representative). Tagged slow, run nightly; mind runner
