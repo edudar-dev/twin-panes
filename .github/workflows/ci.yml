@@ -110,7 +110,7 @@ jobs:
       APP: build/DerivedData/Build/Products/Debug/Twin Panes.app
     steps:
       - uses: actions/checkout@v7
-      - uses: edudar/covane/setup@v0.4.1
+      - uses: edudar/covane/setup@v0.6.0
 
       - name: Toolchain
         run: |
@@ -143,9 +143,9 @@ jobs:
         # Before the Thread Sanitizer run, which rebuilds the test bundles llvm-cov reads.
         if: ${{ !cancelled() && steps.tests.outcome == 'success' }}
         run: |
-          (cd TwinPanesKit && covane --output ../build/report/site \
-            --junit unit=../build/report --title "Twin Panes" \
-            --pages-branch gh-pages --summary "$GITHUB_STEP_SUMMARY")
+          covane --package-path TwinPanesKit --output build/report/site \
+            --junit unit=build/report --title "Twin Panes" \
+            --pages-branch gh-pages --summary "$GITHUB_STEP_SUMMARY"
 
       - name: Upload test report
         if: ${{ !cancelled() }}
@@ -216,7 +216,7 @@ jobs:
       cancel-in-progress: false
     steps:
       - uses: actions/checkout@v7
-      - uses: edudar/covane/setup@v0.4.1
+      - uses: edudar/covane/setup@v0.6.0
 
       - name: Download the report
         continue-on-error: true
