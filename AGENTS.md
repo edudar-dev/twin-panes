@@ -1,149 +1,117 @@
 # Working on Twin Panes
 
-Instructions for every coding agent and every contributor in this repository, collected
-from the maintainer's feedback. Follow them without being asked again. This file is the
-single source: Claude Code reads it through `CLAUDE.md`, Gemini CLI through
-`.gemini/settings.json`, and Codex, Cursor and Copilot read `AGENTS.md` directly. Don't
-copy these rules into other files; point to this one.
+Single source of working rules for every coding agent and contributor (pointed to by
+`CLAUDE.md` and `.gemini/settings.json`; link here instead of copying). Follow them
+without being asked again.
 
 Background: [README.md](README.md) (what the app is), [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md)
 (build, test, layout), [docs/PLAN.md](docs/PLAN.md) (decisions, architecture,
-milestones). Read the relevant parts of PLAN.md before changing behaviour.
+milestones). Check the relevant sections of `PLAN.md` and `DEVELOPMENT.md` before
+designing or changing behaviour.
 
-When instructions conflict, the maintainer's instruction in the current task wins, then
-this file, then [docs/PLAN.md](docs/PLAN.md), then the patterns in existing code.
+Precedence on conflict: the maintainer's instruction in the current task > this file >
+[docs/PLAN.md](docs/PLAN.md) > patterns in existing code.
 
 ## Task modes and scope
 
 - **Modes:**
   - *Implement or fix:* follow the full workflow below (design, test-first, verify, then
     stop for approval on `main` or commit on a development branch).
-  - *Review:* read-only unless asked to edit. Check claims against the code and by
-    running tests rather than speculating.
+  - *Review:* read-only unless asked to edit. Verify claims against the code and by
+    running tests instead of speculating.
   - *Question or explain:* read-only; make no edits.
   - *Docs-only:* edit documentation only; skip builds and tests.
 - **Scope control:** touch only what the task requires. Don't reformat untouched files or
-  refactor nearby code; note pre-existing issues in your summary instead. Ask before
-  adding external SwiftPM dependencies, changing entitlements, weakening the sandbox, or
-  changing behaviour not covered by [docs/PLAN.md](docs/PLAN.md).
-- **Ambiguity:** stop and ask when instructions conflict, scope is unclear, or a change
-  alters user-visible behaviour not settled in [docs/PLAN.md](docs/PLAN.md). For minor
-  implementation choices within the plan, pick the plain option and state the assumption
-  in your handoff.
+  refactor nearby code; note pre-existing issues in your handoff summary (or `PLAN.md §9`
+  if worth scheduling).
+- **Stop and ask** when instructions conflict, scope is unclear, or a change adds external
+  SwiftPM dependencies, changes entitlements, weakens the sandbox, or alters behaviour not
+  settled in [docs/PLAN.md](docs/PLAN.md). For minor implementation choices within the
+  plan, pick the plain option and state the assumption in your handoff.
 
 ## How to write code
 
-1. **Interface first, then tests, then implementation.** Define the types, protocols and
-   signatures with doc comments and minimal compiling stub bodies. Write fully functional
-   tests that assert the intended behaviour, and watch those assertions fail because the
-   implementation is missing. Never use `fatalError("Implementation incoming")`, an
-   unconditional failure, or a placeholder assertion to manufacture a failing test.
-   Then implement until the tests pass. This is the order of work, not of commits:
-   never commit a stub.
+1. **Interface first, then tests, then implementation.** Define types, protocols and
+   signatures with doc comments and minimal compiling stubs. Write real tests asserting
+   the intended behaviour and watch them fail because the implementation is missing. Never
+   use `fatalError("Implementation incoming")`, an unconditional failure, or a placeholder
+   assertion to manufacture a failing test. Implement until the tests pass. This is the
+   order of work, not of commits: never commit a stub.
 2. **Bugs: one commit each.** Each bug gets its own failing test → fix → verify, and its
    own commit. Order fixes so each commit is safe on its own (a fix that surfaces new
-   errors lands after the fix that handles them). See "Commits and pushing" for when to
-   stop for approval.
+   errors lands after the fix that handles them).
 3. **Plan before big work.** For multi-part work, write a plan with severity or priority,
    get it reviewed, then implement.
-   - Put controls needed for real-app verification early in the commit sequence:
-     toggles, menu items, buttons and other entry points. Deliver them as soon as the
-     underlying path can safely run, so the maintainer can enable, disable and exercise
-     each increment. Don't leave a milestone effectively inaccessible until its final
-     steps; unit tests and smoke-only entry points don't replace manual verification.
-   - A milestone starts with its plan saved as `docs/plans/<milestone>.md` (for example
-     `docs/plans/M3a.md`): context, decisions, behaviour, the commit sequence and how
-     it's verified.
-   - A review's fix list is saved as `docs/reviews/<topic>.md`: the findings, their
-     severity (P0–P3, defined in "Code review" below), and the commit sequence that
-     fixes them.
-   - Keep the file true while the work is in progress (status line, changed steps).
-     Once the work is done the file is frozen; PLAN.md's "As built" notes are the
-     record. The one later edit allowed is adding a link to a review in `docs/reviews/`
-     that fixes something the plan delivered.
-4. **Prove it in the real app.** A feature isn't done because unit tests pass: the smoke
-   test (`--smoke-test`) must exercise it in the running, sandboxed app with its real
-   layout (never by forcing view frames). Milestones must deliver something usable end to
-   end, on real files.
+   - Put user-facing controls needed for real-app verification early in the commit
+     sequence (toggles, menu items, buttons) as soon as the underlying path can safely
+     run, so the maintainer can enable, disable and exercise each increment. Unit tests
+     and smoke-only entry points don't replace manual verification.
+   - Save milestone plans as `docs/plans/<milestone>.md` (for example `docs/plans/M3a.md`:
+     context, decisions, behaviour, commit sequence, verification) and review fix lists as
+     `docs/reviews/<topic>.md` (findings, P0–P3 severity, commit sequence). Don't create
+     other side documents for decisions; fold them into [docs/PLAN.md](docs/PLAN.md).
+   - Keep the file true while in progress (status line, changed steps). Once done, freeze
+     it (`PLAN.md`'s "As built" notes are the record); the only later edit allowed is
+     adding a link to a review in `docs/reviews/` that fixes something the plan delivered.
+4. **Prove it in the real app.** A feature isn't done because unit tests pass:
+   `--smoke-test` must exercise it in the running, sandboxed app with its real layout
+   (never by forcing view frames). Milestones must deliver something usable end to end on
+   real files.
 
 ## Code design
 
-These rules apply to code you write or change. Existing code may not follow them:
-don't copy its violations into new code, and don't refactor code outside your task
-to fix them. Note what you saw in the summary instead (or in PLAN.md §9 if it's
-worth scheduling). Where the rules conflict, the earlier one wins.
+Applies to code you write or change: don't copy existing violations into new code. Where
+rules conflict, the earlier one wins. Language, framework and stdlib conventions win over
+these rules: overrides and protocol conformances keep framework signatures (e.g.
+`animated: Bool`, delegate methods), and stdlib-modelled APIs may follow its shape (e.g.
+`popFirst()` mutates and returns a value).
 
-The rules govern the project's own code and logic. Where the language, a framework or
-the standard library sets a convention, the convention wins: overrides and protocol
-conformances keep the framework's signatures (an `animated: Bool` parameter, a
-delegate method), and APIs modelled on the standard library may follow its shape
-(`popFirst()` both changes state and returns a value).
+1. **Correct and readable before clever.** Prefer the plain version unless a measurement
+   says otherwise.
+2. **Names say what things mean.** Name after the problem domain, not type or code role
+   (`unsavedRanges`, not `list2`; no `Manager`, `Helper`, `Util`, `Data`, `Info`).
+   Booleans read as facts (`isDirty`, `canSave`).
+3. **One responsibility per unit.** A type or module has one reason to change; split if
+   describing it takes "and" or its parts don't share state. A function does one thing at
+   one level of abstraction (decides or does the detail, not both). Extract when a block
+   needs a comment to say what it does, not to hit a line count.
+4. **Dependencies point inward.** Domain logic doesn't depend on UI, frameworks, storage
+   or the OS; business rules must be testable without a window, disk or network. Pass
+   dependencies via initialiser parameters; don't reach for globals or singletons. Cross
+   outer boundaries for test doubles with a small protocol owned by the inner side.
+5. **No speculative abstraction.** Add a protocol, generic, layer or extension point only
+   for a second implementation or a test double needed now. Duplicate twice before
+   extracting a shared helper (rule of three), and only merge code that changes for the
+   same reason. (Extracting a block inside one unit to name it per rule 3 needs no second
+   use.)
+6. **No hidden effects.** A function either answers a question or changes state, not both,
+   and its name says which. Don't mutate arguments or shared state invisibly. Prefer
+   values and immutability; keep mutable state in one owner.
+7. **Errors are explicit.** Handle or propagate every error; never swallow one silently or
+   turn it into a default without saying why. Validate at the boundary, then trust the
+   data inside. No force-unwraps or `fatalError` for runtime conditions.
+8. **Small, honest interfaces.** Keep declarations as private as possible. Few parameters
+   (group related ones into a type past ~3); no Boolean flag switching between two
+   behaviours—write two functions.
+9. **Tests are code too.** Each unit test checks one specific operation (or closely
+   related chain), has a name stating it, and is fast, independent and repeatable. Split
+   independent operations so failures pinpoint the break; keep broader scenarios in
+   integration or smoke tests. Test through public behaviour, not private details.
+10. **Every comment has a reason to exist.** Delete comments that restate the code (or
+    improve names instead): if deleting it loses nothing a reader can't see in a few
+    seconds, delete it. Keep comments only for what code can't say—why, a constraint or
+    invariant, a trade-off or rejected alternative, a workaround and what it works around,
+    or a reference (plan section, bug, spec). Add doc comments to `public` declarations
+    whose contract isn't obvious (promises, expectations, errors, thread/actor; `public`
+    marks a module boundary, not an external library API). No commented-out code,
+    changelogs/author notes, or untracked `TODO`s.
+11. **Meaningful numbers have names.** Replace magic numbers in source and tests with
+    named constants describing what they represent (limits, sizes, durations, offsets,
+    fixture dimensions), placed close to the behaviour they govern and shared when they
+    represent the same contract. Ordinary counting and indexing literals need no names.
 
-1. **Correct and readable before clever.** Code is read far more than it's written.
-   Prefer the plain version unless a measurement says otherwise.
-2. **Names say what things mean.** Name variables, types and functions after what
-   they are in the problem, not their type or role in the code (`unsavedRanges`, not
-   `list2`; no `Manager`, `Helper`, `Util`, `Data`, `Info`). A name that needs a
-   comment to explain it is the wrong name. Booleans read as facts (`isDirty`,
-   `canSave`).
-3. **One responsibility per unit.** A type or module has one reason to change. If
-   describing it takes "and", or its parts don't use each other's state, split it.
-   A function does one thing at one level of abstraction: it either decides or does
-   the detail, not both. Extract when a block needs a comment to say what it does,
-   not to reach a line count.
-4. **Dependencies point inward.** Domain logic doesn't depend on UI, frameworks,
-   storage or the OS; those depend on it. Business rules must be testable without
-   a window, a disk or a network. Pass dependencies in (initialiser parameters);
-   don't reach for globals or singletons from inside the logic. Where a test needs
-   to stand in for the outer side, cross the boundary with a small protocol owned
-   by the inner side; that test double is the second implementation rule 5 asks for.
-5. **No speculative abstraction.** Add a protocol, generic, layer or extension
-   point only when there's a second implementation or a test double that needs it
-   now. Duplicate twice before extracting a shared helper (rule of three), and
-   only merge code that changes for the same reason. This is about sharing code
-   between call sites; extracting a block inside one unit to name it (rule 3)
-   needs no second use.
-6. **No hidden effects.** A function either answers a question or changes state,
-   not both, and its name says which. Don't mutate arguments or shared state
-   that the signature doesn't make obvious. Prefer values and immutability;
-   keep mutable state in one owner.
-7. **Errors are explicit.** Handle or propagate every error; never swallow one
-   silently or turn it into a default value without saying why. Validate at the
-   boundary, then trust the data inside. No force-unwraps or `fatalError` for
-   conditions that can happen at runtime.
-8. **Small, honest interfaces.** Keep things as private as possible. Few
-   parameters (group related ones into a type past about three); no Boolean flag
-   that switches a function between two behaviours: write two functions.
-9. **Tests are code too.** Each test checks one behaviour, has a name that states
-   it, and is fast, independent and repeatable. A unit test asserts one specific
-   operation (or a closely related chain) and its result. Split scenarios that exercise
-   independent operations so a failure identifies the broken behaviour immediately;
-   keep broader scenarios in integration or smoke tests. Test through public behaviour,
-   not private details (see also "Verifying" below).
-10. **Every comment has a reason to exist.** A comment that restates what the code
-    already says is noise: it costs reading time and goes stale when the code
-    changes. Delete it, or improve the names until it isn't needed.
-    - Keep a comment only when it says something the code can't: why it's done
-      this way, a constraint or invariant, a trade-off or rejected alternative, a
-      workaround and what it works around, or a reference (a plan section, a bug,
-      a spec).
-    - Public declarations whose contract isn't obvious from the signature get a
-      doc comment stating it: what it promises, what it expects, what it throws,
-      which thread or actor it runs on. This is an app, not a published library,
-      so `public` marks a module boundary, not an API for outside users.
-    - Test: if deleting the comment loses no information a reader couldn't get
-      from the code in a few seconds, delete it.
-    - No commented-out code, no changelogs or author notes in comments (that's what
-      version control is for), no `TODO` without where it's tracked.
-
-11. **Meaningful numbers have names.** Do not scatter magic numbers through source or
-    test files. Express meaningful numeric values as constants with names describing
-    what they represent (limits, sizes, durations, offsets, or fixture dimensions).
-    Keep constants close to the behavior they govern; share them when they represent
-    the same contract. Ordinary counting and indexing literals need no extra names.
-
-Before handing back a change, check its diff against this list and fix what it
-breaks, or say why you didn't.
+Before handing back a change, check its diff against this list and fix what it breaks, or
+say why you didn't.
 
 ## Concurrency, UI and performance
 
@@ -151,19 +119,17 @@ breaks, or say why you didn't.
   Keep blocking I/O (file reads, coordination, saves, directory listing, icon rendering)
   and large-collection work off the main actor on bounded background queues or I/O pools.
   Pass immutable `Sendable` snapshots or values across actor boundaries. Shared caches
-  read during `draw(_:)` use synchronous lock-protected APIs (such as `Mutex`), not
-  actors, because drawing cannot `await`.
-- **UI patterns:** Follow existing UI patterns in the app first. Introduce a new pattern
-  only when no existing pattern fits.
-- **UI conventions:** AppKit-native single main frame (D7). Route user actions through
-  the command registry and responder chain (D21). Support Light and Dark Mode with
-  semantic `NSColor`s and redraw when appearance changes. Never block the main actor in
-  drawing or layout. Accessibility (VoiceOver) and localization are out of scope for now
-  (D19), but keep view state separable so they can be added later.
-- **Performance:** measure before optimizing (code-design rule 1) and record before/after
-  numbers in the plan or commit message. Respect the 4 GB and 100k-row constraints
-  (PLAN.md §3): O(1) file open, bounded memory, and no work scaling with total file or
-  folder size on the main thread.
+  read during `draw(_:)` use synchronous lock-protected APIs (e.g. `Mutex`), not actors,
+  because drawing cannot `await`.
+- **UI:** follow existing app UI patterns first; introduce a new pattern only when none
+  fits. AppKit-native single main frame (D7). Route user actions through the command
+  registry and responder chain (D21). Support Light and Dark Mode with semantic `NSColor`s
+  and redraw on appearance change. Never block the main actor in drawing or layout.
+  Accessibility (VoiceOver) and localization are out of scope for now (D19), but keep view
+  state separable so they can be added later.
+- **Performance:** record before/after numbers in the plan or commit message when
+  optimizing. Respect the 4 GB and 100k-row constraints (PLAN.md §3): O(1) file open,
+  bounded memory, and no work scaling with total file or folder size on the main thread.
 
 ## Code review
 
@@ -179,184 +145,118 @@ concurrency and sandbox safety, and test coverage.
     design-rule violation in new code. Fix before closing the milestone.
   - **P3 (Low):** clarity, naming, minor cleanup, or non-blocking polish.
 - **Findings format:** cite `file:line`, severity, what fails (or which rule is broken),
-  and a concrete fix. Verify suspected issues in the code or with a test instead of
-  guessing. Separate pre-existing issues from issues introduced by the diff.
+  and a concrete fix. Separate pre-existing issues from issues introduced by the diff.
 
 ## Verifying
 
-Before implementing, run the smallest relevant check that demonstrates the intended
-failure: a filtered unit test for logic, or an app build and smoke test for behaviour
-that needs the running app. An app build and smoke test do not run SwiftPM unit tests.
-Do not run the full verification suite just to establish this failing baseline.
-After implementing, run `scripts/verify.sh --affected BASE`, where BASE is a commit
-before all changes in the logical task, including earlier local commits. This runs
-lint, affected and downstream module tests, and app checks when app or library source
-changes. Infrastructure and unmapped paths require the full suite. For concurrency
-changes, also run `scripts/verify.sh --tests-tsan REGEX` for the affected targets, or
-the full suite when the affected scope is uncertain. Do not use `HEAD` as BASE if
-it would omit earlier changes in the task. Explicit tests use `--tests REGEX`.
-
-Selective verification is sufficient before a commit. Before pushing `main`, run
-`scripts/verify.sh --full` against the complete outgoing change set. Development
-branches need no full run before commits or pushes: affected verification is still
-required, and CI on the pull request is the gate (see "Branches and pull requests").
-No arguments means full verification. The commands below define that
-suite. Never describe selective results as full verification. Reuse successful results
-when the reviewed change is unchanged: approval to commit does not itself require
-another run. Rerun affected checks only when code, tests, build settings, dependencies
-or relevant environment conditions have changed since verification. Otherwise, stage
-the approved files, check the staged diff and commit. A change that touches only
-documentation needs no builds or tests and does not invalidate earlier results.
-
-```bash
-swift format lint --strict --recursive TwinPanesKit TwinPanes
-```
-
-```bash
-swift test --parallel --package-path TwinPanesKit
-```
-
-```bash
-swift test --sanitize=thread --package-path TwinPanesKit
-```
-
-```bash
-swift build --package-path TwinPanesKit --triple x86_64-apple-macosx15.0
-```
-
-```bash
-xcodebuild -project TwinPanes.xcodeproj -scheme TwinPanes -destination 'platform=macOS,arch=arm64' -derivedDataPath build/DerivedData build
-```
-
-```bash
-build/DerivedData/Build/Products/Debug/Twin\ Panes.app/Contents/MacOS/Twin\ Panes --smoke-test
-```
-
-The smoke test passes only if it prints `SMOKE OK`. A `swift test` run passes only if
-every test process printed its `Test run with N tests` line: save its output and run
-`scripts/check-test-runs.sh <log>`, as CI does. When `Config/` or the Xcode
-project changes, also check the signed entitlements the way CI's "Check entitlements"
-step does.
-
-- CI runs on **macOS 15, 26 and 27** (Xcode 16, 26, 27) and must pass on all three. Code
-  that only Xcode 27 accepts breaks CI: in tests, don't capture `Atomic` or other
-  non-copyable locals in `Task` / task-group closures (share a `Sendable` class instead).
-- CI lints with Xcode 27's swift-format. If your local version disagrees with CI, CI is
-  right.
-- The package must build for x86_64 because GitHub's CodeQL builds it that way; guard
-  arm64-only APIs such as `Float16` with `#if arch(arm64)`.
-- Tests leave nothing behind: no files in `~/Library/Preferences` (use an absolute-path
-  `UserDefaults` suite inside a temp folder), nothing in the Trash, temp folders removed.
-- Don't keep tests that can't fail (constants checked against themselves, sandbox checks
-  under the unsandboxed `swift test`); move such checks into the smoke test.
-- **Test frameworks (D22):** use Swift Testing (`import Testing`, `@Test`, `#expect`) for
-  logic tests; use XCTest (`import XCTest`) for `measure` performance tests and UI tests.
-- **No flaky timing tests:** avoid wall-clock sleeps and fixed wall-time thresholds in
-  tests. Use deterministic synchronization (signals, continuations, injected seams) or
-  calibrated/CPU-time gates for stall checks.
+- **Failing baseline (before implementing):** run the smallest relevant check—`scripts/verify.sh --tests REGEX`
+  for logic, or `scripts/verify.sh --app` for running-app behaviour (app build + smoke
+  test does not run SwiftPM unit tests). Never run the full suite just for a baseline.
+- **After implementing:** run `scripts/verify.sh --affected BASE`, where `BASE` precedes
+  all changes in the logical task, including earlier local commits (not `HEAD` if earlier
+  task commits exist). This runs lint, affected and downstream module tests, and app
+  checks when app or library source changes; infrastructure and unmapped paths fall back
+  to `--full`. For concurrency changes, also run `scripts/verify.sh --tests-tsan REGEX`
+  for affected targets (or `--full` when scope is uncertain).
+- **Selective vs full:** selective verification is sufficient before a commit. Before
+  pushing `main`, run `scripts/verify.sh --full` (also the default with no arguments)
+  against the complete outgoing change set. Development branches need only `--affected`
+  before commits and pushes; CI on the PR is the gate.
+- **What `--full` runs:** `scripts/verify.sh` (individual commands in
+  [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md)) runs `swift format lint --strict`, Python
+  verification-script tests, `swift test --parallel`, `swift test --sanitize=thread`,
+  `swift build --triple x86_64-apple-macosx15.0`, `xcodebuild` (arm64 Debug), signed
+  entitlements check, and `--smoke-test`. When running commands manually outside
+  `verify.sh`, smoke passes only if it prints `SMOKE OK`, every `swift test` run must pass
+  `scripts/check-test-runs.sh <log>` (every test process printed `Test run with N tests`),
+  and `Config/` or Xcode project changes require checking signed entitlements as in CI.
+- **Result reuse:** reuse passing results if code, tests, build settings, dependencies and
+  relevant environment conditions are unchanged. Approval to commit and docs-only edits do
+  not require a rerun or invalidate earlier results—just stage the approved files, check
+  the staged diff and commit.
+- **CI & platform compatibility:**
+  - CI runs on **macOS 15, 26 and 27** (Xcode 16, 26, 27) and must pass on all three. In
+    tests, don't capture `Atomic` or other non-copyable locals in `Task` / task-group
+    closures (share a `Sendable` class instead).
+  - CI lints with Xcode 27's `swift-format`; if your local version disagrees, CI wins.
+  - The package must build for `x86_64` (GitHub CodeQL); guard arm64-only APIs such as
+    `Float16` with `#if arch(arm64)`.
+- **Test hygiene:**
+  - Leave nothing behind: no files in `~/Library/Preferences` (use an absolute-path
+    `UserDefaults` suite in a temp folder), nothing in the Trash, temp folders removed.
+  - Don't keep tests that can't fail (constants checked against themselves, sandbox checks
+    under unsandboxed `swift test`); move those into `--smoke-test`.
+  - **Frameworks (D22):** Swift Testing (`import Testing`, `@Test`, `#expect`) for logic
+    tests; XCTest (`import XCTest`) for `measure` performance tests and UI tests.
+  - **No flaky timing tests:** avoid wall-clock sleeps and fixed wall-time thresholds; use
+    deterministic synchronization (signals, continuations, injected seams) or
+    calibrated/CPU-time gates for stall checks.
 - **Honest reporting:** never claim a check passed unless you ran it after your final edit
-  and saw it pass. If a check could not run or was skipped (for example, sandbox limits,
-  no GUI, or a docs-only change), state which check was skipped and why.
+  and saw it pass, and never describe selective results as full verification. State any
+  skipped, filtered or blocked check and why (e.g. sandbox limits, no GUI, docs-only).
 
 ### Verifying in a sandboxed worker
 
-A worker running under Seatbelt (a sandboxed or headless subagent) can't reach some
-system services the full set needs, such as security-scoped bookmarks
-(ScopedBookmarksAgent) and the pasteboard server, and can't write caches outside its
-folder. Unfiltered runs there fail or hang for reasons unrelated to the change. A worker
-runs this reduced set instead:
+Seatbelt blocks services the full suite needs (`ScopedBookmarksAgent`, pasteboard server)
+and writes outside the workspace, causing unfiltered runs to fail or hang. Workers run
+this reduced set instead (with a tool timeout on every build/test command—`swift test` has
+no timeout flag; on timeout, stop the process, report the log tail, and don't rerun
+unchanged):
 
-- The lint and x86_64 build commands above, unchanged.
-- `swift test` and `swift test --sanitize=thread` filtered to the test targets of the
-  modules it changed, with SwiftPM's own sandbox off (it can't nest inside Seatbelt) and
-  temp and module caches in the gitignored `build/` folder:
+```bash
+swift format lint --strict --recursive TwinPanesKit TwinPanes
+swift build --package-path TwinPanesKit --triple x86_64-apple-macosx15.0
+mkdir -p build/tmp && TMPDIR="$PWD/build/tmp" CLANG_MODULE_CACHE_PATH="$PWD/build/tmp/ModuleCache" swift test --disable-sandbox --filter TwinPanesCoreTests --package-path TwinPanesKit
+```
 
-  ```bash
-  mkdir -p build/tmp && TMPDIR="$PWD/build/tmp" CLANG_MODULE_CACHE_PATH="$PWD/build/tmp/ModuleCache" swift test --disable-sandbox --filter TwinPanesCoreTests --package-path TwinPanesKit
-  ```
-
-- Every build or test command gets a timeout from the worker's tool (`swift test` has no
-  timeout flag). When one fires, stop the process and report the tail of its log; don't
-  rerun it unchanged.
-
-The unfiltered `swift test --parallel`, `xcodebuild` and `--smoke-test` stay with the
-unsandboxed coordinator, which runs the applicable checks before commit and the full
-set before pushing `main`. The worker's
-handoff names each check it skipped or filtered. A test that fails only because a service
-is denied is reported, not changed to pass in the worker.
+Run the filtered `swift test` command (and with `--sanitize=thread`) for changed modules'
+test targets; `--disable-sandbox` is required because SwiftPM's sandbox can't nest inside
+Seatbelt. Leave unfiltered `swift test --parallel`, `xcodebuild` and `--smoke-test` to the
+unsandboxed coordinator. Report service-denied test failures instead of working around
+them.
 
 ## Commits and pushing
 
-- **On `main`, commit only when the maintainer says "commit"; push only when they say
-  "push"** ("commit and push" means both). "Push when the check passes" means wait for
-  CI green. Development branches need neither approval (see "Branches and pull
-  requests").
-- **On `main`, by default stop after each logical change.** Implement and verify one
-  commit's worth of work, then wait for approval before committing or starting the next.
-  Never pile several fixes or steps into one dirty working tree. New code is reviewed
-  before it lands on `main`, so this is always the rule for implementation work there.
-- **Batches on `main` only when told.** The maintainer may say to commit and carry on,
-  usually for a list of bug fixes. Then commit each fix on its own once it's verified
-  and move to the next without pausing. Stop and ask if a fix turns out bigger or
-  different than planned.
-- Each commit is **one logical change**, builds, and passes its applicable checks.
-  Aim for **at most 250 changed lines**, counting tests and docs but not generated
-  files (such as `project.pbxproj` or asset catalog JSON); going over is fine
-  only to keep one logical change together, and **350 is the hard limit**. Split
-  larger work into a sequence of commits.
-- Never commit failing or disabled tests.
-- **Commit messages:** short imperative subject or `<Area>: <subject>` (for example
-  `Core:`, `BrowserKit:`, `Smoke:`, `Tests:`, `Docs:`, `Plans:`), plain text without
-  emoji, then a body saying what changed and why.
-- **Git safety:** work on `main` unless asked to use a branch or already on a
-  development branch. Never force-push, rewrite or amend pushed history, or run
-  destructive commands (`git reset --hard`, `git checkout -- .`, `git clean -fd`)
-  without explicit approval. Stage only the files
-  belonging to your change (`git add <paths>`); never use `git add -A` or `git commit -a`
-  so unrelated or parallel work in the tree is left untouched.
+| | On `main` | On a development branch (branch → PR → merge) |
+|---|---|---|
+| **Commits** | Only when maintainer says "commit" | Without asking once `--affected` passes |
+| **Cadence** | Stop after each logical change for review (batches only when told; stop if a fix grows or changes) | Carry on to the next logical change without pausing |
+| **Pushing / PR** | Push only when maintainer says "push" ("commit and push" = both; "push when the check passes" = wait for CI green) | Push branch and open PR without asking |
+| **Verification** | Selective before commit; `--full` before push | `--affected BASE` before commit/push; CI gates the PR |
+| **Merging** | — | Only after maintainer approval and green CI (never while failing or running) |
+
+- **Commit quality & size:** each commit is one logical change, builds, passes its
+  applicable checks, and contains no stubs or failing/disabled tests. Counting tests and
+  docs (excluding generated files like `project.pbxproj` and asset catalog JSON): aim for
+  **≤250 changed lines** per commit (**350** hard limit; exceed 250 only to keep one
+  logical change together) and **<400 changed lines** per PR (**600** hard limit). Split
+  larger work into a sequence.
+- **Commit messages:** short imperative subject or `<Area>: <subject>` (e.g. `Core:`,
+  `BrowserKit:`, `Smoke:`, `Tests:`, `Docs:`, `Plans:`), plain text without emoji, plus a
+  body saying what changed and why.
+- **Git safety:** work on `main` unless asked to use a branch or already on a development
+  branch. Work happens in one place only: once work moves to a branch or PR, never leave
+  staged or unstaged copies of it behind on `main` or in another worktree. Never
+  force-push, rewrite or amend pushed history, or run destructive commands
+  (`git reset --hard`, `git checkout -- .`, `git clean -fd`) without explicit approval.
+  Stage only files belonging to your change (`git add <paths>`); never use `git add -A` or
+  `git commit -a`.
 - **Handoff summary:** when handing back a change or stopping for approval, briefly
-  report: (1) what changed and why, (2) verification results (exact checks run or
-  skipped and why), (3) assumptions made or deviations from these rules, and
-  (4) pre-existing issues noticed outside scope.
-
-### Branches and pull requests
-
-Development on a branch reaches `main` only through a pull request: branch, PR, merge.
-
-- **Commits:** commit to the development branch without asking, once affected
-  verification passes. Carry on to the next logical change without pausing; the rules
-  on commit size, content and messages still apply.
-- **Pushing and pull requests:** push the development branch and open its pull request
-  without asking.
-- **Auto-fix:** enable it by default on every pull request, where the agent's tooling
-  offers it: watch the pull request and fix CI failures, merge conflicts and review
-  comments, committing and pushing as above. Resolve conflicts by merging `main` into the
-  branch. It never covers merging the pull request.
-- **Verification:** run `scripts/verify.sh --affected BASE` as in "Verifying". A full
-  run is not required before commits or pushes; CI on the pull request runs the checks.
-- **Pull request size:** aim for **under 400 changed lines**, counted as for commits;
-  **600 is the hard limit**. Split larger work into a sequence of pull requests.
-- **Merging:** only after the maintainer approves it. Green CI on the pull request is
-  also a prerequisite: never merge while a check is failing or still running.
+  report: (1) what changed and why, (2) verification results (per Honest reporting),
+  (3) assumptions made or deviations from these rules, and (4) pre-existing issues noticed
+  outside scope.
 
 ## Documentation
 
-- **Read before changing behaviour:** check the relevant sections of [docs/PLAN.md](docs/PLAN.md)
-  (decisions, architecture, milestones) and [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md)
-  (build, test, module layout) before designing or editing code.
-- **When to create docs:** a milestone plan in `docs/plans/` and a review's fix list in
-  `docs/reviews/`, as described in "Plan before big work". Don't create other side
-  documents for decisions; fold them into `docs/PLAN.md`.
 - **When to update docs:**
-  - [docs/PLAN.md](docs/PLAN.md) — update in the same piece of work whenever code changes
-    structure, decisions, or behaviour: keep architecture tables accurate, record how
-    features were built in "As built" notes, and log deferred items in §9 with where they
-    land.
-  - [README.md](README.md) — update for user-facing changes (what works today, roadmap).
-  - [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) — update when build commands, test workflows,
-    CI, or module/source layout change.
-- **Public repository hygiene:** never include personal file names or other private details
-  in docs or commits (describe test files by folder, not by name).
+  - [docs/PLAN.md](docs/PLAN.md) — in the same piece of work whenever code changes
+    structure, decisions or behaviour: keep architecture tables accurate, record "As
+    built" notes, and log deferred items in §9 with where they land.
+  - [README.md](README.md) — for user-facing changes (what works today, roadmap).
+  - [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) — when build commands, test workflows, CI
+    or module/source layout change.
+- **Public repository hygiene:** never include personal file names or other private
+  details in docs or commits (describe test files by folder, not by name).
 - **Style:** keep prose concise and plain (no emoji), wrap Markdown lines at ~90–95
-  characters, and cite [docs/PLAN.md](docs/PLAN.md) decisions by ID or section (for
-  example `D38`, `§4.7`).
+  characters, and cite [docs/PLAN.md](docs/PLAN.md) decisions by ID or section (e.g.
+  `D38`, `§4.7`).
