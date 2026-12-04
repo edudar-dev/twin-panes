@@ -1,0 +1,1067 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WorkspaceKit/UI/MainFrameViewController.swift · Twin Panes</title>
+<link rel="stylesheet" href="../../../report.css">
+</head>
+<body class="source-page">
+<header class="page-header">
+<div class="site-heading"><h1 class="site-title">Twin Panes</h1><span class="run">65a044c · CI: update covane to v0.6.0 and use --package-path</span></div>
+<nav class="tabs" aria-label="Report"><a href="../../../index.html" aria-current="page">Coverage</a><a href="../../../tests.html">Tests</a><a href="../../../../index.html">History</a></nav>
+<p class="path">WorkspaceKit/UI/MainFrameViewController.swift</p>
+<p class="totals"><span class="percent high">92.6%</span> 687 of 742 lines · 55 missed · 35 partly covered · <span class="percent medium">83.0%</span> 312 of 376 regions · 64 missed</p>
+</header>
+<main>
+<table class="source">
+<tbody>
+<tr id="L1" class="plain"><td class="number"><a href="#L1">1</a></td><td class="count"></td><td class="code"><code>import AppKit</code></td></tr>
+<tr id="L2" class="plain"><td class="number"><a href="#L2">2</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L3" class="plain"><td class="number"><a href="#L3">3</a></td><td class="count"></td><td class="code"><code>extension NSToolbarItem.Identifier {</code></td></tr>
+<tr id="L4" class="plain"><td class="number"><a href="#L4">4</a></td><td class="count"></td><td class="code"><code>    /// Toolbar identifier for toggling the operations activity popover.</code></td></tr>
+<tr id="L5" class="plain"><td class="number"><a href="#L5">5</a></td><td class="count"></td><td class="code"><code>    public static let toggleOperations = NSToolbarItem.Identifier(&quot;toggleOperations&quot;)</code></td></tr>
+<tr id="L6" class="plain"><td class="number"><a href="#L6">6</a></td><td class="count"></td><td class="code"><code>    /// Toolbar identifier for toggling the trailing preview pane.</code></td></tr>
+<tr id="L7" class="plain"><td class="number"><a href="#L7">7</a></td><td class="count"></td><td class="code"><code>    public static let togglePreviewPane = NSToolbarItem.Identifier(&quot;togglePreviewPane&quot;)</code></td></tr>
+<tr id="L8" class="plain"><td class="number"><a href="#L8">8</a></td><td class="count"></td><td class="code"><code>}</code></td></tr>
+<tr id="L9" class="plain"><td class="number"><a href="#L9">9</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L10" class="plain"><td class="number"><a href="#L10">10</a></td><td class="count"></td><td class="code"><code>/// A panel divider that couldn't go where the user had it.</code></td></tr>
+<tr id="L11" class="plain"><td class="number"><a href="#L11">11</a></td><td class="count"></td><td class="code"><code>private struct PushedDivider {</code></td></tr>
+<tr id="L12" class="plain"><td class="number"><a href="#L12">12</a></td><td class="count"></td><td class="code"><code>    let wanted: Double</code></td></tr>
+<tr id="L13" class="plain"><td class="number"><a href="#L13">13</a></td><td class="count"></td><td class="code"><code>    let shown: Double</code></td></tr>
+<tr id="L14" class="plain"><td class="number"><a href="#L14">14</a></td><td class="count"></td><td class="code"><code>}</code></td></tr>
+<tr id="L15" class="plain"><td class="number"><a href="#L15">15</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L16" class="plain"><td class="number"><a href="#L16">16</a></td><td class="count"></td><td class="code"><code>/// Renders a `MainFrameLayout`: panel slots with tab bars, optional sidebar and trailing</code></td></tr>
+<tr id="L17" class="plain"><td class="number"><a href="#L17">17</a></td><td class="count"></td><td class="code"><code>/// preview pane, the zoom overlay, bottom accessory, and per-panel status lines. Also</code></td></tr>
+<tr id="L18" class="plain"><td class="number"><a href="#L18">18</a></td><td class="count"></td><td class="code"><code>/// the responder for frame-level commands (close tab, zoom, tab switching).</code></td></tr>
+<tr id="L19" class="plain"><td class="number"><a href="#L19">19</a></td><td class="count"></td><td class="code"><code>///</code></td></tr>
+<tr id="L20" class="plain"><td class="number"><a href="#L20">20</a></td><td class="count"></td><td class="code"><code>/// The bottom drawer (M12) exists in the model but isn't drawn yet.</code></td></tr>
+<tr id="L21" class="plain"><td class="number"><a href="#L21">21</a></td><td class="count"></td><td class="code"><code>@MainActor</code></td></tr>
+<tr id="L22" class="plain"><td class="number"><a href="#L22">22</a></td><td class="count"></td><td class="code"><code>public final class MainFrameViewController: NSViewController, WorkspaceHost,</code></td></tr>
+<tr id="L23" class="plain"><td class="number"><a href="#L23">23</a></td><td class="count"></td><td class="code"><code>    CommandScopeProviding, NSMenuItemValidation, NSToolbarItemValidation, NSSplitViewDelegate,</code></td></tr>
+<tr id="L24" class="plain"><td class="number"><a href="#L24">24</a></td><td class="count"></td><td class="code"><code>    NSPopoverDelegate</code></td></tr>
+<tr id="L25" class="plain"><td class="number"><a href="#L25">25</a></td><td class="count"></td><td class="code"><code>{</code></td></tr>
+<tr id="L26" class="plain"><td class="number"><a href="#L26">26</a></td><td class="count"></td><td class="code"><code>    public let layout: MainFrameLayout</code></td></tr>
+<tr id="L27" class="plain"><td class="number"><a href="#L27">27</a></td><td class="count"></td><td class="code"><code>    private let closeCoordinator: CloseCoordinator</code></td></tr>
+<tr id="L28" class="plain"><td class="number"><a href="#L28">28</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L29" class="covered"><td class="number"><a href="#L29">29</a></td><td class="count">66</td><td class="code"><code>    private var slotControllers: [SlotID: SlotViewController] = [:]</code></td></tr>
+<tr id="L30" class="covered"><td class="number"><a href="#L30">30</a></td><td class="count">66</td><td class="code"><code>    private let zoomHost = ItemHostViewController()</code></td></tr>
+<tr id="L31" class="covered"><td class="number"><a href="#L31">31</a></td><td class="count">66</td><td class="code"><code>    private let split = NSSplitView()</code></td></tr>
+<tr id="L32" class="plain"><td class="number"><a href="#L32">32</a></td><td class="count"></td><td class="code"><code>    /// The split controller hosting the sidebar and the panel area so AppKit gives the</code></td></tr>
+<tr id="L33" class="plain"><td class="number"><a href="#L33">33</a></td><td class="count"></td><td class="code"><code>    /// sidebar full-height system material and toolbar tracking.</code></td></tr>
+<tr id="L34" class="covered"><td class="number"><a href="#L34">34</a></td><td class="count">66</td><td class="code"><code>    private let splitViewController = SidebarSplitViewController()</code></td></tr>
+<tr id="L35" class="covered"><td class="number"><a href="#L35">35</a></td><td class="count">66</td><td class="code"><code>    private let sidebarHostController = ContainerViewController()</code></td></tr>
+<tr id="L36" class="covered"><td class="number"><a href="#L36">36</a></td><td class="count">66</td><td class="code"><code>    private let contentController = ContainerViewController()</code></td></tr>
+<tr id="L37" class="covered"><td class="number"><a href="#L37">37</a></td><td class="count">66</td><td class="code"><code>    private let previewHostController = ContainerViewController()</code></td></tr>
+<tr id="L38" class="covered"><td class="number"><a href="#L38">38</a></td><td class="count">57</td><td class="code"><code>    private lazy var sidebarItem: NSSplitViewItem = {</code></td></tr>
+<tr id="L39" class="covered"><td class="number"><a href="#L39">39</a></td><td class="count">57</td><td class="code"><code>        let item = NSSplitViewItem(sidebarWithViewController: sidebarHostController)</code></td></tr>
+<tr id="L40" class="covered"><td class="number"><a href="#L40">40</a></td><td class="count">57</td><td class="code"><code>        item.canCollapse = true</code></td></tr>
+<tr id="L41" class="covered"><td class="number"><a href="#L41">41</a></td><td class="count">57</td><td class="code"><code>        item.isCollapsed = true</code></td></tr>
+<tr id="L42" class="covered"><td class="number"><a href="#L42">42</a></td><td class="count">57</td><td class="code"><code>        item.minimumThickness = 120</code></td></tr>
+<tr id="L43" class="covered"><td class="number"><a href="#L43">43</a></td><td class="count">57</td><td class="code"><code>        item.maximumThickness = 400</code></td></tr>
+<tr id="L44" class="covered"><td class="number"><a href="#L44">44</a></td><td class="count">57</td><td class="code"><code>        item.holdingPriority = .init(260)</code></td></tr>
+<tr id="L45" class="covered"><td class="number"><a href="#L45">45</a></td><td class="count">57</td><td class="code"><code>        return item</code></td></tr>
+<tr id="L46" class="covered"><td class="number"><a href="#L46">46</a></td><td class="count">57</td><td class="code"><code>    }()</code></td></tr>
+<tr id="L47" class="covered"><td class="number"><a href="#L47">47</a></td><td class="count">57</td><td class="code"><code>    private lazy var contentItem: NSSplitViewItem = {</code></td></tr>
+<tr id="L48" class="covered"><td class="number"><a href="#L48">48</a></td><td class="count">57</td><td class="code"><code>        let item = NSSplitViewItem(viewController: contentController)</code></td></tr>
+<tr id="L49" class="covered"><td class="number"><a href="#L49">49</a></td><td class="count">57</td><td class="code"><code>        item.holdingPriority = .defaultLow</code></td></tr>
+<tr id="L50" class="covered"><td class="number"><a href="#L50">50</a></td><td class="count">57</td><td class="code"><code>        return item</code></td></tr>
+<tr id="L51" class="covered"><td class="number"><a href="#L51">51</a></td><td class="count">57</td><td class="code"><code>    }()</code></td></tr>
+<tr id="L52" class="plain"><td class="number"><a href="#L52">52</a></td><td class="count"></td><td class="code"><code>    // Regular split item (never `inspectorWithViewController:`), so `SidebarSplitViewController`</code></td></tr>
+<tr id="L53" class="plain"><td class="number"><a href="#L53">53</a></td><td class="count"></td><td class="code"><code>    // does not claim or validate `toggleInspector:` against the hex editor's Data Inspector.</code></td></tr>
+<tr id="L54" class="covered"><td class="number"><a href="#L54">54</a></td><td class="count">57</td><td class="code"><code>    private lazy var previewItem: NSSplitViewItem = {</code></td></tr>
+<tr id="L55" class="covered"><td class="number"><a href="#L55">55</a></td><td class="count">57</td><td class="code"><code>        let item = NSSplitViewItem(viewController: previewHostController)</code></td></tr>
+<tr id="L56" class="covered"><td class="number"><a href="#L56">56</a></td><td class="count">57</td><td class="code"><code>        item.canCollapse = true</code></td></tr>
+<tr id="L57" class="covered"><td class="number"><a href="#L57">57</a></td><td class="count">57</td><td class="code"><code>        item.isCollapsed = true</code></td></tr>
+<tr id="L58" class="covered"><td class="number"><a href="#L58">58</a></td><td class="count">57</td><td class="code"><code>        item.minimumThickness = 220</code></td></tr>
+<tr id="L59" class="covered"><td class="number"><a href="#L59">59</a></td><td class="count">57</td><td class="code"><code>        item.maximumThickness = 480</code></td></tr>
+<tr id="L60" class="covered"><td class="number"><a href="#L60">60</a></td><td class="count">57</td><td class="code"><code>        item.holdingPriority = .init(260)</code></td></tr>
+<tr id="L61" class="covered"><td class="number"><a href="#L61">61</a></td><td class="count">57</td><td class="code"><code>        return item</code></td></tr>
+<tr id="L62" class="covered"><td class="number"><a href="#L62">62</a></td><td class="count">57</td><td class="code"><code>    }()</code></td></tr>
+<tr id="L63" class="plain"><td class="number"><a href="#L63">63</a></td><td class="count"></td><td class="code"><code>    private static let defaultSidebarWidth: CGFloat = 180</code></td></tr>
+<tr id="L64" class="plain"><td class="number"><a href="#L64">64</a></td><td class="count"></td><td class="code"><code>    private static let defaultPreviewWidth: CGFloat = 260</code></td></tr>
+<tr id="L65" class="plain"><td class="number"><a href="#L65">65</a></td><td class="count"></td><td class="code"><code>    /// The width to show the sidebar at: restored, or its last width before hiding.</code></td></tr>
+<tr id="L66" class="covered"><td class="number"><a href="#L66">66</a></td><td class="count">66</td><td class="code"><code>    private var sidebarWidth = MainFrameViewController.defaultSidebarWidth</code></td></tr>
+<tr id="L67" class="covered"><td class="number"><a href="#L67">67</a></td><td class="count">66</td><td class="code"><code>    private var wantsSidebarShown = true</code></td></tr>
+<tr id="L68" class="plain"><td class="number"><a href="#L68">68</a></td><td class="count"></td><td class="code"><code>    /// The width to show the preview pane at: restored, or its last width before hiding.</code></td></tr>
+<tr id="L69" class="covered"><td class="number"><a href="#L69">69</a></td><td class="count">66</td><td class="code"><code>    private var previewWidth = MainFrameViewController.defaultPreviewWidth</code></td></tr>
+<tr id="L70" class="covered"><td class="number"><a href="#L70">70</a></td><td class="count">66</td><td class="code"><code>    private var wantsPreviewShown = false</code></td></tr>
+<tr id="L71" class="covered"><td class="number"><a href="#L71">71</a></td><td class="count">66</td><td class="code"><code>    private var isPlacingSidePanes = false</code></td></tr>
+<tr id="L72" class="plain"><td class="number"><a href="#L72">72</a></td><td class="count"></td><td class="code"><code>    private var lastNotifiedPreviewShown: Bool?</code></td></tr>
+<tr id="L73" class="covered"><td class="number"><a href="#L73">73</a></td><td class="count">66</td><td class="code"><code>    private let zoomStatus = PanelStatusView()</code></td></tr>
+<tr id="L74" class="plain"><td class="number"><a href="#L74">74</a></td><td class="count"></td><td class="code"><code>    private var token: ObservationToken?</code></td></tr>
+<tr id="L75" class="plain"><td class="number"><a href="#L75">75</a></td><td class="count"></td><td class="code"><code>    private var lastFocusedItemID: ItemID?</code></td></tr>
+<tr id="L76" class="plain"><td class="number"><a href="#L76">76</a></td><td class="count"></td><td class="code"><code>    /// Set once the divider is placed, when the window first appears.</code></td></tr>
+<tr id="L77" class="covered"><td class="number"><a href="#L77">77</a></td><td class="count">66</td><td class="code"><code>    private var hasPlacedDivider = false</code></td></tr>
+<tr id="L78" class="plain"><td class="number"><a href="#L78">78</a></td><td class="count"></td><td class="code"><code>    private var restoredDividerFraction: Double?</code></td></tr>
+<tr id="L79" class="plain"><td class="number"><a href="#L79">79</a></td><td class="count"></td><td class="code"><code>    /// Set while a side pane leaves a panel too little room for the user's divider.</code></td></tr>
+<tr id="L80" class="plain"><td class="number"><a href="#L80">80</a></td><td class="count"></td><td class="code"><code>    private var pushedDivider: PushedDivider?</code></td></tr>
+<tr id="L81" class="plain"><td class="number"><a href="#L81">81</a></td><td class="count"></td><td class="code"><code>    /// Above the error that rounding the divider to a whole point makes.</code></td></tr>
+<tr id="L82" class="plain"><td class="number"><a href="#L82">82</a></td><td class="count"></td><td class="code"><code>    private static let dividerFractionTolerance = 0.005</code></td></tr>
+<tr id="L83" class="plain"><td class="number"><a href="#L83">83</a></td><td class="count"></td><td class="code"><code>    /// Each item's own host; items hold theirs weakly.</code></td></tr>
+<tr id="L84" class="covered"><td class="number"><a href="#L84">84</a></td><td class="count">66</td><td class="code"><code>    private var itemHosts: [ItemID: ItemStatusHost] = [:]</code></td></tr>
+<tr id="L85" class="plain"><td class="number"><a href="#L85">85</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L86" class="plain"><td class="number"><a href="#L86">86</a></td><td class="count"></td><td class="code"><code>    /// With a `dispatcher`, the frame shows the function-key bar (docs/plans/M6.md, D-b).</code></td></tr>
+<tr id="L87" class="plain"><td class="number"><a href="#L87">87</a></td><td class="count"></td><td class="code"><code>    public init(</code></td></tr>
+<tr id="L88" class="plain"><td class="number"><a href="#L88">88</a></td><td class="count"></td><td class="code"><code>        layout: MainFrameLayout, closeCoordinator: CloseCoordinator,</code></td></tr>
+<tr id="L89" class="plain"><td class="number"><a href="#L89">89</a></td><td class="count"></td><td class="code"><code>        dispatcher: CommandDispatcher? = nil</code></td></tr>
+<tr id="L90" class="covered"><td class="number"><a href="#L90">90</a></td><td class="count">66</td><td class="code"><code>    ) {</code></td></tr>
+<tr id="L91" class="covered"><td class="number"><a href="#L91">91</a></td><td class="count">66</td><td class="code"><code>        self.layout = layout</code></td></tr>
+<tr id="L92" class="covered"><td class="number"><a href="#L92">92</a></td><td class="count">66</td><td class="code"><code>        self.closeCoordinator = closeCoordinator</code></td></tr>
+<tr id="L93" class="covered"><td class="number"><a href="#L93">93</a></td><td class="count">66</td><td class="code"><code>        functionKeyBar = dispatcher.map(FunctionKeyBar.init(dispatcher:))</code></td></tr>
+<tr id="L94" class="covered"><td class="number"><a href="#L94">94</a></td><td class="count">66</td><td class="code"><code>        super.init(nibName: nil, bundle: nil)</code></td></tr>
+<tr id="L95" class="covered"><td class="number"><a href="#L95">95</a></td><td class="count">66</td><td class="code"><code>    }</code></td></tr>
+<tr id="L96" class="plain"><td class="number"><a href="#L96">96</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L97" class="plain"><td class="number"><a href="#L97">97</a></td><td class="count"></td><td class="code"><code>    public let functionKeyBar: FunctionKeyBar?</code></td></tr>
+<tr id="L98" class="plain"><td class="number"><a href="#L98">98</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L99" class="plain"><td class="number"><a href="#L99">99</a></td><td class="count"></td><td class="code"><code>    /// Whether the function-key bar shows; it starts hidden (D51), and the app keeps the</code></td></tr>
+<tr id="L100" class="plain"><td class="number"><a href="#L100">100</a></td><td class="count"></td><td class="code"><code>    /// choice for every window.</code></td></tr>
+<tr id="L101" class="covered"><td class="number"><a href="#L101">101</a></td><td class="count">66</td><td class="code"><code>    public var isFunctionKeyBarShown = false {</code></td></tr>
+<tr id="L102" class="covered"><td class="number"><a href="#L102">102</a></td><td class="count">1</td><td class="code"><code>        didSet { showFunctionKeyBar() }</code></td></tr>
+<tr id="L103" class="plain"><td class="number"><a href="#L103">103</a></td><td class="count"></td><td class="code"><code>    }</code></td></tr>
+<tr id="L104" class="plain"><td class="number"><a href="#L104">104</a></td><td class="count"></td><td class="code"><code>    private var functionKeyBarHeight: NSLayoutConstraint?</code></td></tr>
+<tr id="L105" class="plain"><td class="number"><a href="#L105">105</a></td><td class="count"></td><td class="code"><code>    private static let functionKeyBarShownHeight: CGFloat = 24</code></td></tr>
+<tr id="L106" class="plain"><td class="number"><a href="#L106">106</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L107" class="covered"><td class="number"><a href="#L107">107</a></td><td class="count">58</td><td class="code"><code>    private func showFunctionKeyBar() {</code></td></tr>
+<tr id="L108" class="covered"><td class="number"><a href="#L108">108</a></td><td class="count">58</td><td class="code"><code>        guard let functionKeyBar else { return }</code></td></tr>
+<tr id="L109" class="covered"><td class="number"><a href="#L109">109</a></td><td class="count">49</td><td class="code"><code>        functionKeyBar.isHidden = !isFunctionKeyBarShown</code></td></tr>
+<tr id="L110" class="covered"><td class="number"><a href="#L110">110</a></td><td class="count">49</td><td class="code"><code>        functionKeyBarHeight?.constant =</code></td></tr>
+<tr id="L111" class="covered"><td class="number"><a href="#L111">111</a></td><td class="count">49</td><td class="code"><code>            isFunctionKeyBarShown ? Self.functionKeyBarShownHeight : 0</code></td></tr>
+<tr id="L112" class="covered"><td class="number"><a href="#L112">112</a></td><td class="count">49</td><td class="code"><code>        if isFunctionKeyBarShown { functionKeyBar.update(for: viewIfLoaded?.window) }</code></td></tr>
+<tr id="L113" class="covered"><td class="number"><a href="#L113">113</a></td><td class="count">49</td><td class="code"><code>    }</code></td></tr>
+<tr id="L114" class="plain"><td class="number"><a href="#L114">114</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L115" class="plain"><td class="number"><a href="#L115">115</a></td><td class="count"></td><td class="code"><code>    @available(*, unavailable)</code></td></tr>
+<tr id="L116" class="plain"><td class="number"><a href="#L116">116</a></td><td class="count"></td><td class="code"><code>    required init?(coder: NSCoder) { fatalError(&quot;init(coder:) is not used&quot;) }</code></td></tr>
+<tr id="L117" class="plain"><td class="number"><a href="#L117">117</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L118" class="covered"><td class="number"><a href="#L118">118</a></td><td class="count">47</td><td class="code"><code>    public var commandScopes: [BindingScope] { [.mainFrame] }</code></td></tr>
+<tr id="L119" class="plain"><td class="number"><a href="#L119">119</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L120" class="plain"><td class="number"><a href="#L120">120</a></td><td class="count"></td><td class="code"><code>    // MARK: View</code></td></tr>
+<tr id="L121" class="plain"><td class="number"><a href="#L121">121</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L122" class="covered"><td class="number"><a href="#L122">122</a></td><td class="count">57</td><td class="code"><code>    public override func loadView() {</code></td></tr>
+<tr id="L123" class="covered"><td class="number"><a href="#L123">123</a></td><td class="count">57</td><td class="code"><code>        let root = NSView()</code></td></tr>
+<tr id="L124" class="covered"><td class="number"><a href="#L124">124</a></td><td class="count">57</td><td class="code"><code></code></td></tr>
+<tr id="L125" class="covered"><td class="number"><a href="#L125">125</a></td><td class="count">57</td><td class="code"><code>        split.isVertical = true</code></td></tr>
+<tr id="L126" class="covered"><td class="number"><a href="#L126">126</a></td><td class="count">57</td><td class="code"><code>        split.delegate = self</code></td></tr>
+<tr id="L127" class="covered"><td class="number"><a href="#L127">127</a></td><td class="count">57</td><td class="code"><code>        split.dividerStyle = .thin</code></td></tr>
+<tr id="L128" class="covered"><td class="number"><a href="#L128">128</a></td><td class="count">57</td><td class="code"><code>        split.translatesAutoresizingMaskIntoConstraints = false</code></td></tr>
+<tr id="L129" class="covered"><td class="number"><a href="#L129">129</a></td><td class="count">114</td><td class="code"><code>        for slot in [SlotID.leftPanel, .rightPanel] {</code></td></tr>
+<tr id="L130" class="covered"><td class="number"><a href="#L130">130</a></td><td class="count">114</td><td class="code"><code>            let controller = SlotViewController(slot: slot, frame: self)</code></td></tr>
+<tr id="L131" class="covered"><td class="number"><a href="#L131">131</a></td><td class="count">114</td><td class="code"><code>            slotControllers[slot] = controller</code></td></tr>
+<tr id="L132" class="covered"><td class="number"><a href="#L132">132</a></td><td class="count">114</td><td class="code"><code>            contentController.addChild(controller)</code></td></tr>
+<tr id="L133" class="covered"><td class="number"><a href="#L133">133</a></td><td class="count">114</td><td class="code"><code>            split.addArrangedSubview(controller.view)</code></td></tr>
+<tr id="L134" class="covered"><td class="number"><a href="#L134">134</a></td><td class="count">114</td><td class="code"><code>        }</code></td></tr>
+<tr id="L135" class="covered"><td class="number"><a href="#L135">135</a></td><td class="count">57</td><td class="code"><code>        // Outrank content hugging (250) while letting the surrounding side panes hold at 260.</code></td></tr>
+<tr id="L136" class="covered"><td class="number"><a href="#L136">136</a></td><td class="count">57</td><td class="code"><code>        split.setHoldingPriority(.init(251), forSubviewAt: 0)</code></td></tr>
+<tr id="L137" class="covered"><td class="number"><a href="#L137">137</a></td><td class="count">57</td><td class="code"><code>        split.setHoldingPriority(.init(251), forSubviewAt: 1)</code></td></tr>
+<tr id="L138" class="covered"><td class="number"><a href="#L138">138</a></td><td class="count">57</td><td class="code"><code></code></td></tr>
+<tr id="L139" class="covered"><td class="number"><a href="#L139">139</a></td><td class="count">57</td><td class="code"><code>        contentController.addChild(zoomHost)</code></td></tr>
+<tr id="L140" class="covered"><td class="number"><a href="#L140">140</a></td><td class="count">57</td><td class="code"><code>        zoomHost.view.translatesAutoresizingMaskIntoConstraints = false</code></td></tr>
+<tr id="L141" class="covered"><td class="number"><a href="#L141">141</a></td><td class="count">57</td><td class="code"><code>        zoomHost.view.isHidden = true</code></td></tr>
+<tr id="L142" class="covered"><td class="number"><a href="#L142">142</a></td><td class="count">57</td><td class="code"><code></code></td></tr>
+<tr id="L143" class="covered"><td class="number"><a href="#L143">143</a></td><td class="count">57</td><td class="code"><code>        zoomStatus.translatesAutoresizingMaskIntoConstraints = false</code></td></tr>
+<tr id="L144" class="covered"><td class="number"><a href="#L144">144</a></td><td class="count">57</td><td class="code"><code>        zoomStatus.setAccessibilityIdentifier(&quot;zoomStatus&quot;)</code></td></tr>
+<tr id="L145" class="covered"><td class="number"><a href="#L145">145</a></td><td class="count">57</td><td class="code"><code>        zoomStatus.isHidden = true</code></td></tr>
+<tr id="L146" class="covered"><td class="number"><a href="#L146">146</a></td><td class="count">57</td><td class="code"><code></code></td></tr>
+<tr id="L147" class="covered"><td class="number"><a href="#L147">147</a></td><td class="count">57</td><td class="code"><code>        let titlebarSeparator = NSBox(frame: NSRect(x: 0, y: 0, width: 100, height: 1))</code></td></tr>
+<tr id="L148" class="covered"><td class="number"><a href="#L148">148</a></td><td class="count">57</td><td class="code"><code>        titlebarSeparator.boxType = .separator</code></td></tr>
+<tr id="L149" class="covered"><td class="number"><a href="#L149">149</a></td><td class="count">57</td><td class="code"><code>        titlebarSeparator.translatesAutoresizingMaskIntoConstraints = false</code></td></tr>
+<tr id="L150" class="covered"><td class="number"><a href="#L150">150</a></td><td class="count">57</td><td class="code"><code>        titlebarSeparator.setAccessibilityIdentifier(&quot;titlebarSeparator&quot;)</code></td></tr>
+<tr id="L151" class="covered"><td class="number"><a href="#L151">151</a></td><td class="count">57</td><td class="code"><code></code></td></tr>
+<tr id="L152" class="covered"><td class="number"><a href="#L152">152</a></td><td class="count">57</td><td class="code"><code>        let contentView = contentController.view</code></td></tr>
+<tr id="L153" class="covered"><td class="number"><a href="#L153">153</a></td><td class="count">57</td><td class="code"><code>        contentView.addSubview(split)</code></td></tr>
+<tr id="L154" class="covered"><td class="number"><a href="#L154">154</a></td><td class="count">57</td><td class="code"><code>        contentView.addSubview(zoomHost.view)</code></td></tr>
+<tr id="L155" class="covered"><td class="number"><a href="#L155">155</a></td><td class="count">57</td><td class="code"><code>        contentView.addSubview(zoomStatus)</code></td></tr>
+<tr id="L156" class="covered"><td class="number"><a href="#L156">156</a></td><td class="count">57</td><td class="code"><code>        contentView.addSubview(titlebarSeparator)</code></td></tr>
+<tr id="L157" class="covered"><td class="number"><a href="#L157">157</a></td><td class="count">57</td><td class="code"><code>        accessoryHolder.translatesAutoresizingMaskIntoConstraints = false</code></td></tr>
+<tr id="L158" class="covered"><td class="number"><a href="#L158">158</a></td><td class="count">57</td><td class="code"><code>        contentView.addSubview(accessoryHolder)</code></td></tr>
+<tr id="L159" class="covered"><td class="number"><a href="#L159">159</a></td><td class="count">57</td><td class="code"><code>        NSLayoutConstraint.activate([</code></td></tr>
+<tr id="L160" class="covered"><td class="number"><a href="#L160">160</a></td><td class="count">57</td><td class="code"><code>            titlebarSeparator.leadingAnchor.constraint(equalTo: contentView.leadingAnchor),</code></td></tr>
+<tr id="L161" class="covered"><td class="number"><a href="#L161">161</a></td><td class="count">57</td><td class="code"><code>            titlebarSeparator.trailingAnchor.constraint(equalTo: contentView.trailingAnchor),</code></td></tr>
+<tr id="L162" class="covered"><td class="number"><a href="#L162">162</a></td><td class="count">57</td><td class="code"><code>            titlebarSeparator.topAnchor.constraint(</code></td></tr>
+<tr id="L163" class="covered"><td class="number"><a href="#L163">163</a></td><td class="count">57</td><td class="code"><code>                equalTo: contentView.safeAreaLayoutGuide.topAnchor),</code></td></tr>
+<tr id="L164" class="covered"><td class="number"><a href="#L164">164</a></td><td class="count">57</td><td class="code"><code>            titlebarSeparator.heightAnchor.constraint(equalToConstant: 1),</code></td></tr>
+<tr id="L165" class="covered"><td class="number"><a href="#L165">165</a></td><td class="count">57</td><td class="code"><code>            split.leadingAnchor.constraint(equalTo: contentView.leadingAnchor),</code></td></tr>
+<tr id="L166" class="covered"><td class="number"><a href="#L166">166</a></td><td class="count">57</td><td class="code"><code>            split.trailingAnchor.constraint(equalTo: contentView.trailingAnchor),</code></td></tr>
+<tr id="L167" class="covered"><td class="number"><a href="#L167">167</a></td><td class="count">57</td><td class="code"><code>            split.topAnchor.constraint(equalTo: titlebarSeparator.bottomAnchor),</code></td></tr>
+<tr id="L168" class="covered"><td class="number"><a href="#L168">168</a></td><td class="count">57</td><td class="code"><code>            split.bottomAnchor.constraint(equalTo: accessoryHolder.topAnchor),</code></td></tr>
+<tr id="L169" class="covered"><td class="number"><a href="#L169">169</a></td><td class="count">57</td><td class="code"><code>            zoomHost.view.leadingAnchor.constraint(equalTo: split.leadingAnchor),</code></td></tr>
+<tr id="L170" class="covered"><td class="number"><a href="#L170">170</a></td><td class="count">57</td><td class="code"><code>            zoomHost.view.trailingAnchor.constraint(equalTo: split.trailingAnchor),</code></td></tr>
+<tr id="L171" class="covered"><td class="number"><a href="#L171">171</a></td><td class="count">57</td><td class="code"><code>            zoomHost.view.topAnchor.constraint(equalTo: split.topAnchor),</code></td></tr>
+<tr id="L172" class="covered"><td class="number"><a href="#L172">172</a></td><td class="count">57</td><td class="code"><code>            zoomHost.view.bottomAnchor.constraint(equalTo: zoomStatus.topAnchor),</code></td></tr>
+<tr id="L173" class="covered"><td class="number"><a href="#L173">173</a></td><td class="count">57</td><td class="code"><code>            zoomStatus.leadingAnchor.constraint(equalTo: split.leadingAnchor),</code></td></tr>
+<tr id="L174" class="covered"><td class="number"><a href="#L174">174</a></td><td class="count">57</td><td class="code"><code>            zoomStatus.trailingAnchor.constraint(equalTo: split.trailingAnchor),</code></td></tr>
+<tr id="L175" class="covered"><td class="number"><a href="#L175">175</a></td><td class="count">57</td><td class="code"><code>            zoomStatus.bottomAnchor.constraint(equalTo: split.bottomAnchor),</code></td></tr>
+<tr id="L176" class="covered"><td class="number"><a href="#L176">176</a></td><td class="count">57</td><td class="code"><code>        ])</code></td></tr>
+<tr id="L177" class="covered"><td class="number"><a href="#L177">177</a></td><td class="count">57</td><td class="code"><code></code></td></tr>
+<tr id="L178" class="covered"><td class="number"><a href="#L178">178</a></td><td class="count">57</td><td class="code"><code>        splitViewController.splitView.dividerStyle = .thin</code></td></tr>
+<tr id="L179" class="covered"><td class="number"><a href="#L179">179</a></td><td class="count">741</td><td class="code"><code>        splitViewController.onResize = { [weak self] in self?.sidePanesDidResize() }</code></td></tr>
+<tr id="L180" class="partly"><td class="number"><a href="#L180">180</a></td><td class="count">57</td><td class="code"><code>        splitViewController.onToggleSidebar = <span class="unrun">{ [weak self] sender in</span></code></td></tr>
+<tr id="L181" class="missed"><td class="number"><a href="#L181">181</a></td><td class="count">0</td><td class="code"><code>            self?.toggleSidebarShown(sender)</code></td></tr>
+<tr id="L182" class="missed"><td class="number"><a href="#L182">182</a></td><td class="count">0</td><td class="code"><code>        }</code></td></tr>
+<tr id="L183" class="covered"><td class="number"><a href="#L183">183</a></td><td class="count">57</td><td class="code"><code>        splitViewController.addSplitViewItem(sidebarItem)</code></td></tr>
+<tr id="L184" class="covered"><td class="number"><a href="#L184">184</a></td><td class="count">57</td><td class="code"><code>        splitViewController.addSplitViewItem(contentItem)</code></td></tr>
+<tr id="L185" class="covered"><td class="number"><a href="#L185">185</a></td><td class="count">57</td><td class="code"><code>        splitViewController.addSplitViewItem(previewItem)</code></td></tr>
+<tr id="L186" class="covered"><td class="number"><a href="#L186">186</a></td><td class="count">57</td><td class="code"><code>        addChild(splitViewController)</code></td></tr>
+<tr id="L187" class="covered"><td class="number"><a href="#L187">187</a></td><td class="count">57</td><td class="code"><code>        splitViewController.view.translatesAutoresizingMaskIntoConstraints = false</code></td></tr>
+<tr id="L188" class="covered"><td class="number"><a href="#L188">188</a></td><td class="count">57</td><td class="code"><code>        root.addSubview(splitViewController.view)</code></td></tr>
+<tr id="L189" class="covered"><td class="number"><a href="#L189">189</a></td><td class="count">57</td><td class="code"><code>        let bar = functionKeyBar ?? NSView()</code></td></tr>
+<tr id="L190" class="covered"><td class="number"><a href="#L190">190</a></td><td class="count">57</td><td class="code"><code>        bar.translatesAutoresizingMaskIntoConstraints = false</code></td></tr>
+<tr id="L191" class="covered"><td class="number"><a href="#L191">191</a></td><td class="count">57</td><td class="code"><code>        contentView.addSubview(bar)</code></td></tr>
+<tr id="L192" class="covered"><td class="number"><a href="#L192">192</a></td><td class="count">57</td><td class="code"><code>        // Empty, it takes no height; a strip's content sets it, hugging its rows.</code></td></tr>
+<tr id="L193" class="covered"><td class="number"><a href="#L193">193</a></td><td class="count">57</td><td class="code"><code>        let barHeight = bar.heightAnchor.constraint(equalToConstant: 0)</code></td></tr>
+<tr id="L194" class="covered"><td class="number"><a href="#L194">194</a></td><td class="count">57</td><td class="code"><code>        functionKeyBarHeight = barHeight</code></td></tr>
+<tr id="L195" class="covered"><td class="number"><a href="#L195">195</a></td><td class="count">57</td><td class="code"><code>        showFunctionKeyBar()</code></td></tr>
+<tr id="L196" class="covered"><td class="number"><a href="#L196">196</a></td><td class="count">57</td><td class="code"><code>        NSLayoutConstraint.activate([</code></td></tr>
+<tr id="L197" class="covered"><td class="number"><a href="#L197">197</a></td><td class="count">57</td><td class="code"><code>            splitViewController.view.leadingAnchor.constraint(equalTo: root.leadingAnchor),</code></td></tr>
+<tr id="L198" class="covered"><td class="number"><a href="#L198">198</a></td><td class="count">57</td><td class="code"><code>            splitViewController.view.trailingAnchor.constraint(equalTo: root.trailingAnchor),</code></td></tr>
+<tr id="L199" class="covered"><td class="number"><a href="#L199">199</a></td><td class="count">57</td><td class="code"><code>            splitViewController.view.topAnchor.constraint(equalTo: root.topAnchor),</code></td></tr>
+<tr id="L200" class="covered"><td class="number"><a href="#L200">200</a></td><td class="count">57</td><td class="code"><code>            splitViewController.view.bottomAnchor.constraint(equalTo: root.bottomAnchor),</code></td></tr>
+<tr id="L201" class="covered"><td class="number"><a href="#L201">201</a></td><td class="count">57</td><td class="code"><code>            accessoryHolder.leadingAnchor.constraint(equalTo: contentView.leadingAnchor),</code></td></tr>
+<tr id="L202" class="covered"><td class="number"><a href="#L202">202</a></td><td class="count">57</td><td class="code"><code>            accessoryHolder.trailingAnchor.constraint(equalTo: contentView.trailingAnchor),</code></td></tr>
+<tr id="L203" class="covered"><td class="number"><a href="#L203">203</a></td><td class="count">57</td><td class="code"><code>            accessoryHolder.bottomAnchor.constraint(equalTo: bar.topAnchor),</code></td></tr>
+<tr id="L204" class="covered"><td class="number"><a href="#L204">204</a></td><td class="count">57</td><td class="code"><code>            emptyAccessoryHeight,</code></td></tr>
+<tr id="L205" class="covered"><td class="number"><a href="#L205">205</a></td><td class="count">57</td><td class="code"><code>            bar.leadingAnchor.constraint(equalTo: contentView.leadingAnchor, constant: 4),</code></td></tr>
+<tr id="L206" class="covered"><td class="number"><a href="#L206">206</a></td><td class="count">57</td><td class="code"><code>            bar.trailingAnchor.constraint(equalTo: contentView.trailingAnchor, constant: -4),</code></td></tr>
+<tr id="L207" class="covered"><td class="number"><a href="#L207">207</a></td><td class="count">57</td><td class="code"><code>            bar.bottomAnchor.constraint(equalTo: contentView.bottomAnchor),</code></td></tr>
+<tr id="L208" class="covered"><td class="number"><a href="#L208">208</a></td><td class="count">57</td><td class="code"><code>            barHeight,</code></td></tr>
+<tr id="L209" class="covered"><td class="number"><a href="#L209">209</a></td><td class="count">57</td><td class="code"><code>            root.widthAnchor.constraint(greaterThanOrEqualToConstant: 481),</code></td></tr>
+<tr id="L210" class="covered"><td class="number"><a href="#L210">210</a></td><td class="count">57</td><td class="code"><code>            root.heightAnchor.constraint(greaterThanOrEqualToConstant: 320),</code></td></tr>
+<tr id="L211" class="covered"><td class="number"><a href="#L211">211</a></td><td class="count">57</td><td class="code"><code>        ])</code></td></tr>
+<tr id="L212" class="covered"><td class="number"><a href="#L212">212</a></td><td class="count">57</td><td class="code"><code>        view = root</code></td></tr>
+<tr id="L213" class="covered"><td class="number"><a href="#L213">213</a></td><td class="count">65</td><td class="code"><code>        token = layout.observe { [weak self] in self?.render() }</code></td></tr>
+<tr id="L214" class="covered"><td class="number"><a href="#L214">214</a></td><td class="count">57</td><td class="code"><code>        render()</code></td></tr>
+<tr id="L215" class="covered"><td class="number"><a href="#L215">215</a></td><td class="count">57</td><td class="code"><code>    }</code></td></tr>
+<tr id="L216" class="plain"><td class="number"><a href="#L216">216</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L217" class="plain"><td class="number"><a href="#L217">217</a></td><td class="count"></td><td class="code"><code>    /// Brings the view hierarchy in line with the layout. Hosts release items before</code></td></tr>
+<tr id="L218" class="plain"><td class="number"><a href="#L218">218</a></td><td class="count"></td><td class="code"><code>    /// others attach them, so an item is never shown twice.</code></td></tr>
+<tr id="L219" class="covered"><td class="number"><a href="#L219">219</a></td><td class="count">126</td><td class="code"><code>    func render() {</code></td></tr>
+<tr id="L220" class="partly"><td class="number"><a href="#L220">220</a></td><td class="count">126</td><td class="code"><code>        guard isViewLoaded else <span class="unrun">{ return }</span></code></td></tr>
+<tr id="L221" class="covered"><td class="number"><a href="#L221">221</a></td><td class="count">126</td><td class="code"><code>        let zoomed = layout.zoomedItem</code></td></tr>
+<tr id="L222" class="covered"><td class="number"><a href="#L222">222</a></td><td class="count">126</td><td class="code"><code>        if zoomed == nil { zoomHost.release() }</code></td></tr>
+<tr id="L223" class="covered"><td class="number"><a href="#L223">223</a></td><td class="count">252</td><td class="code"><code>        for (slot, controller) in slotControllers {</code></td></tr>
+<tr id="L224" class="covered"><td class="number"><a href="#L224">224</a></td><td class="count">252</td><td class="code"><code>            let selected = layout.selectedItem(in: slot)</code></td></tr>
+<tr id="L225" class="covered"><td class="number"><a href="#L225">225</a></td><td class="count">252</td><td class="code"><code>            controller.update(</code></td></tr>
+<tr id="L226" class="covered"><td class="number"><a href="#L226">226</a></td><td class="count">252</td><td class="code"><code>                items: layout.items(in: slot),</code></td></tr>
+<tr id="L227" class="covered"><td class="number"><a href="#L227">227</a></td><td class="count">252</td><td class="code"><code>                showing: selected?.id == zoomed?.id ? nil : selected,</code></td></tr>
+<tr id="L228" class="covered"><td class="number"><a href="#L228">228</a></td><td class="count">252</td><td class="code"><code>                isActive: layout.activePanel == slot)</code></td></tr>
+<tr id="L229" class="covered"><td class="number"><a href="#L229">229</a></td><td class="count">252</td><td class="code"><code>        }</code></td></tr>
+<tr id="L230" class="covered"><td class="number"><a href="#L230">230</a></td><td class="count">126</td><td class="code"><code>        zoomHost.display(zoomed)</code></td></tr>
+<tr id="L231" class="covered"><td class="number"><a href="#L231">231</a></td><td class="count">126</td><td class="code"><code>        zoomHost.view.isHidden = zoomed == nil</code></td></tr>
+<tr id="L232" class="covered"><td class="number"><a href="#L232">232</a></td><td class="count">126</td><td class="code"><code>        split.isHidden = zoomed != nil</code></td></tr>
+<tr id="L233" class="covered"><td class="number"><a href="#L233">233</a></td><td class="count">126</td><td class="code"><code>        let items = layout.allItems</code></td></tr>
+<tr id="L234" class="covered"><td class="number"><a href="#L234">234</a></td><td class="count">126</td><td class="code"><code>        itemHosts = Dictionary(</code></td></tr>
+<tr id="L235" class="covered"><td class="number"><a href="#L235">235</a></td><td class="count">266</td><td class="code"><code>            uniqueKeysWithValues: items.map { item in</code></td></tr>
+<tr id="L236" class="covered"><td class="number"><a href="#L236">236</a></td><td class="count">266</td><td class="code"><code>                (item.id, itemHosts[item.id] ?? ItemStatusHost(frame: self))</code></td></tr>
+<tr id="L237" class="covered"><td class="number"><a href="#L237">237</a></td><td class="count">266</td><td class="code"><code>            })</code></td></tr>
+<tr id="L238" class="covered"><td class="number"><a href="#L238">238</a></td><td class="count">266</td><td class="code"><code>        for item in items {</code></td></tr>
+<tr id="L239" class="covered"><td class="number"><a href="#L239">239</a></td><td class="count">266</td><td class="code"><code>            item.host = itemHosts[item.id]</code></td></tr>
+<tr id="L240" class="covered"><td class="number"><a href="#L240">240</a></td><td class="count">266</td><td class="code"><code>            item.onChange = { [weak self] in self?.render() }</code></td></tr>
+<tr id="L241" class="covered"><td class="number"><a href="#L241">241</a></td><td class="count">266</td><td class="code"><code>        }</code></td></tr>
+<tr id="L242" class="covered"><td class="number"><a href="#L242">242</a></td><td class="count">126</td><td class="code"><code>        refreshStatus()</code></td></tr>
+<tr id="L243" class="covered"><td class="number"><a href="#L243">243</a></td><td class="count">126</td><td class="code"><code>        focusCurrentItemIfChanged()</code></td></tr>
+<tr id="L244" class="covered"><td class="number"><a href="#L244">244</a></td><td class="count">126</td><td class="code"><code>        view.window?.invalidateRestorableState()</code></td></tr>
+<tr id="L245" class="covered"><td class="number"><a href="#L245">245</a></td><td class="count">126</td><td class="code"><code>        onUpdate?()</code></td></tr>
+<tr id="L246" class="covered"><td class="number"><a href="#L246">246</a></td><td class="count">126</td><td class="code"><code>    }</code></td></tr>
+<tr id="L247" class="plain"><td class="number"><a href="#L247">247</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L248" class="plain"><td class="number"><a href="#L248">248</a></td><td class="count"></td><td class="code"><code>    /// Moves keyboard focus into the item that just became current.</code></td></tr>
+<tr id="L249" class="covered"><td class="number"><a href="#L249">249</a></td><td class="count">142</td><td class="code"><code>    private func focusCurrentItemIfChanged() {</code></td></tr>
+<tr id="L250" class="covered"><td class="number"><a href="#L250">250</a></td><td class="count">142</td><td class="code"><code>        let current = layout.zoomedItem ?? layout.focusedPanelItem</code></td></tr>
+<tr id="L251" class="covered"><td class="number"><a href="#L251">251</a></td><td class="count">142</td><td class="code"><code>        // Re-hosting a view (zoom, moving tabs) drops its focus back to the window, so</code></td></tr>
+<tr id="L252" class="covered"><td class="number"><a href="#L252">252</a></td><td class="count">142</td><td class="code"><code>        // also refocus when nothing inside the window has focus any more.</code></td></tr>
+<tr id="L253" class="covered"><td class="number"><a href="#L253">253</a></td><td class="count">142</td><td class="code"><code>        let window = view.window</code></td></tr>
+<tr id="L254" class="covered"><td class="number"><a href="#L254">254</a></td><td class="count">142</td><td class="code"><code>        let focusLost = window.map { $0.firstResponder == nil || $0.firstResponder === $0 } ?? false</code></td></tr>
+<tr id="L255" class="covered"><td class="number"><a href="#L255">255</a></td><td class="count">142</td><td class="code"><code>        guard current?.id != lastFocusedItemID || focusLost else { return }</code></td></tr>
+<tr id="L256" class="covered"><td class="number"><a href="#L256">256</a></td><td class="count">119</td><td class="code"><code>        lastFocusedItemID = current?.id</code></td></tr>
+<tr id="L257" class="covered"><td class="number"><a href="#L257">257</a></td><td class="count">119</td><td class="code"><code>        guard let current, let window else { return }</code></td></tr>
+<tr id="L258" class="covered"><td class="number"><a href="#L258">258</a></td><td class="count">57</td><td class="code"><code>        if let responderView = window.firstResponder as? NSView,</code></td></tr>
+<tr id="L259" class="covered"><td class="number"><a href="#L259">259</a></td><td class="count">57</td><td class="code"><code>            responderView.isDescendant(of: current.viewController.view)</code></td></tr>
+<tr id="L260" class="covered"><td class="number"><a href="#L260">260</a></td><td class="count">57</td><td class="code"><code>        {</code></td></tr>
+<tr id="L261" class="covered"><td class="number"><a href="#L261">261</a></td><td class="count">8</td><td class="code"><code>            return</code></td></tr>
+<tr id="L262" class="covered"><td class="number"><a href="#L262">262</a></td><td class="count">49</td><td class="code"><code>        }</code></td></tr>
+<tr id="L263" class="covered"><td class="number"><a href="#L263">263</a></td><td class="count">49</td><td class="code"><code>        let target = current.preferredFirstResponder</code></td></tr>
+<tr id="L264" class="covered"><td class="number"><a href="#L264">264</a></td><td class="count">49</td><td class="code"><code>        window.makeFirstResponder(target ?? current.viewController.view)</code></td></tr>
+<tr id="L265" class="covered"><td class="number"><a href="#L265">265</a></td><td class="count">49</td><td class="code"><code>    }</code></td></tr>
+<tr id="L266" class="plain"><td class="number"><a href="#L266">266</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L267" class="missed"><td class="number"><a href="#L267">267</a></td><td class="count">0</td><td class="code"><code>    public func showStatus(_ message: String) {</code></td></tr>
+<tr id="L268" class="missed"><td class="number"><a href="#L268">268</a></td><td class="count">0</td><td class="code"><code>        showStatus(message, trailing: &quot;&quot;)</code></td></tr>
+<tr id="L269" class="missed"><td class="number"><a href="#L269">269</a></td><td class="count">0</td><td class="code"><code>    }</code></td></tr>
+<tr id="L270" class="plain"><td class="number"><a href="#L270">270</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L271" class="missed"><td class="number"><a href="#L271">271</a></td><td class="count">0</td><td class="code"><code>    public func showStatus(_ message: String, trailing: String) {</code></td></tr>
+<tr id="L272" class="missed"><td class="number"><a href="#L272">272</a></td><td class="count">0</td><td class="code"><code>        guard let item = layout.zoomedItem ?? layout.focusedPanelItem else { return }</code></td></tr>
+<tr id="L273" class="missed"><td class="number"><a href="#L273">273</a></td><td class="count">0</td><td class="code"><code>        itemHosts[item.id]?.showStatus(message, trailing: trailing)</code></td></tr>
+<tr id="L274" class="missed"><td class="number"><a href="#L274">274</a></td><td class="count">0</td><td class="code"><code>    }</code></td></tr>
+<tr id="L275" class="plain"><td class="number"><a href="#L275">275</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L276" class="covered"><td class="number"><a href="#L276">276</a></td><td class="count">152</td><td class="code"><code>    fileprivate func refreshStatus() {</code></td></tr>
+<tr id="L277" class="covered"><td class="number"><a href="#L277">277</a></td><td class="count">304</td><td class="code"><code>        for (slot, controller) in slotControllers {</code></td></tr>
+<tr id="L278" class="covered"><td class="number"><a href="#L278">278</a></td><td class="count">304</td><td class="code"><code>            let status = layout.selection[slot].flatMap { itemHosts[$0] }</code></td></tr>
+<tr id="L279" class="covered"><td class="number"><a href="#L279">279</a></td><td class="count">304</td><td class="code"><code>            controller.status.update(</code></td></tr>
+<tr id="L280" class="covered"><td class="number"><a href="#L280">280</a></td><td class="count">304</td><td class="code"><code>                message: status?.message ?? &quot;&quot;, trailing: status?.trailing ?? &quot;&quot;)</code></td></tr>
+<tr id="L281" class="covered"><td class="number"><a href="#L281">281</a></td><td class="count">304</td><td class="code"><code>        }</code></td></tr>
+<tr id="L282" class="covered"><td class="number"><a href="#L282">282</a></td><td class="count">152</td><td class="code"><code>        let status = layout.zoomedItemID.flatMap { itemHosts[$0] }</code></td></tr>
+<tr id="L283" class="covered"><td class="number"><a href="#L283">283</a></td><td class="count">152</td><td class="code"><code>        zoomStatus.update(</code></td></tr>
+<tr id="L284" class="covered"><td class="number"><a href="#L284">284</a></td><td class="count">152</td><td class="code"><code>            message: status?.message ?? &quot;&quot;, trailing: status?.trailing ?? &quot;&quot;)</code></td></tr>
+<tr id="L285" class="covered"><td class="number"><a href="#L285">285</a></td><td class="count">152</td><td class="code"><code>        zoomStatus.isHidden = layout.zoomedItemID == nil</code></td></tr>
+<tr id="L286" class="covered"><td class="number"><a href="#L286">286</a></td><td class="count">152</td><td class="code"><code>    }</code></td></tr>
+<tr id="L287" class="plain"><td class="number"><a href="#L287">287</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L288" class="covered"><td class="number"><a href="#L288">288</a></td><td class="count">16</td><td class="code"><code>    public override func viewDidAppear() {</code></td></tr>
+<tr id="L289" class="covered"><td class="number"><a href="#L289">289</a></td><td class="count">16</td><td class="code"><code>        super.viewDidAppear()</code></td></tr>
+<tr id="L290" class="covered"><td class="number"><a href="#L290">290</a></td><td class="count">16</td><td class="code"><code>        // The panels start as two equal halves (docs/plans/M5.md, D-a), or where a</code></td></tr>
+<tr id="L291" class="covered"><td class="number"><a href="#L291">291</a></td><td class="count">16</td><td class="code"><code>        // restored window had them. Earlier layouts run before the window has its size,</code></td></tr>
+<tr id="L292" class="covered"><td class="number"><a href="#L292">292</a></td><td class="count">16</td><td class="code"><code>        // and the split gives later growth to one side.</code></td></tr>
+<tr id="L293" class="covered"><td class="number"><a href="#L293">293</a></td><td class="count">16</td><td class="code"><code>        if !hasPlacedDivider {</code></td></tr>
+<tr id="L294" class="covered"><td class="number"><a href="#L294">294</a></td><td class="count">16</td><td class="code"><code>            hasPlacedDivider = true</code></td></tr>
+<tr id="L295" class="covered"><td class="number"><a href="#L295">295</a></td><td class="count">16</td><td class="code"><code>            view.layoutSubtreeIfNeeded()</code></td></tr>
+<tr id="L296" class="covered"><td class="number"><a href="#L296">296</a></td><td class="count">16</td><td class="code"><code>            withSidePanesPlaced {}</code></td></tr>
+<tr id="L297" class="covered"><td class="number"><a href="#L297">297</a></td><td class="count">16</td><td class="code"><code>            view.layoutSubtreeIfNeeded()</code></td></tr>
+<tr id="L298" class="covered"><td class="number"><a href="#L298">298</a></td><td class="count">16</td><td class="code"><code>            let fraction = restoredDividerFraction ?? 0.5</code></td></tr>
+<tr id="L299" class="covered"><td class="number"><a href="#L299">299</a></td><td class="count">16</td><td class="code"><code>            split.setPosition(usableSplitWidth * fraction, ofDividerAt: 0)</code></td></tr>
+<tr id="L300" class="covered"><td class="number"><a href="#L300">300</a></td><td class="count">16</td><td class="code"><code>        }</code></td></tr>
+<tr id="L301" class="covered"><td class="number"><a href="#L301">301</a></td><td class="count">16</td><td class="code"><code>        lastFocusedItemID = nil</code></td></tr>
+<tr id="L302" class="covered"><td class="number"><a href="#L302">302</a></td><td class="count">16</td><td class="code"><code>        focusCurrentItemIfChanged()</code></td></tr>
+<tr id="L303" class="covered"><td class="number"><a href="#L303">303</a></td><td class="count">16</td><td class="code"><code>        updateOperationsToolbarItem()</code></td></tr>
+<tr id="L304" class="covered"><td class="number"><a href="#L304">304</a></td><td class="count">16</td><td class="code"><code>    }</code></td></tr>
+<tr id="L305" class="plain"><td class="number"><a href="#L305">305</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L306" class="plain"><td class="number"><a href="#L306">306</a></td><td class="count"></td><td class="code"><code>    // MARK: Restoration (docs/plans/M5.md, D-c)</code></td></tr>
+<tr id="L307" class="plain"><td class="number"><a href="#L307">307</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L308" class="plain"><td class="number"><a href="#L308">308</a></td><td class="count"></td><td class="code"><code>    /// The window's tabs, panel divider, sidebar, and preview state, to save.</code></td></tr>
+<tr id="L309" class="covered"><td class="number"><a href="#L309">309</a></td><td class="count">22</td><td class="code"><code>    public var windowState: WindowState {</code></td></tr>
+<tr id="L310" class="covered"><td class="number"><a href="#L310">310</a></td><td class="count">22</td><td class="code"><code>        var state = layout.savedState</code></td></tr>
+<tr id="L311" class="covered"><td class="number"><a href="#L311">311</a></td><td class="count">22</td><td class="code"><code>        state.dividerFraction = placedDividerFraction ?? restoredDividerFraction</code></td></tr>
+<tr id="L312" class="covered"><td class="number"><a href="#L312">312</a></td><td class="count">22</td><td class="code"><code>        if sidebar != nil {</code></td></tr>
+<tr id="L313" class="covered"><td class="number"><a href="#L313">313</a></td><td class="count">7</td><td class="code"><code>            state.sidebarShown = isSidebarShown</code></td></tr>
+<tr id="L314" class="covered"><td class="number"><a href="#L314">314</a></td><td class="count">7</td><td class="code"><code>            state.sidebarWidth = Double(</code></td></tr>
+<tr id="L315" class="covered"><td class="number"><a href="#L315">315</a></td><td class="count">7</td><td class="code"><code>                isSidebarShown &amp;&amp; hasPlacedDivider</code></td></tr>
+<tr id="L316" class="covered"><td class="number"><a href="#L316">316</a></td><td class="count">7</td><td class="code"><code>                    ? displayedSidebarWidth : sidebarWidth)</code></td></tr>
+<tr id="L317" class="covered"><td class="number"><a href="#L317">317</a></td><td class="count">7</td><td class="code"><code>        }</code></td></tr>
+<tr id="L318" class="covered"><td class="number"><a href="#L318">318</a></td><td class="count">22</td><td class="code"><code>        if previewPane != nil {</code></td></tr>
+<tr id="L319" class="covered"><td class="number"><a href="#L319">319</a></td><td class="count">17</td><td class="code"><code>            state.previewShown = isPreviewPaneShown</code></td></tr>
+<tr id="L320" class="covered"><td class="number"><a href="#L320">320</a></td><td class="count">17</td><td class="code"><code>            let shownWidth =</code></td></tr>
+<tr id="L321" class="covered"><td class="number"><a href="#L321">321</a></td><td class="count">17</td><td class="code"><code>                isPreviewPaneShown &amp;&amp; hasPlacedDivider &amp;&amp; displayedPreviewWidth &gt;= 220</code></td></tr>
+<tr id="L322" class="covered"><td class="number"><a href="#L322">322</a></td><td class="count">17</td><td class="code"><code>                ? min(displayedPreviewWidth, 480) : previewWidth</code></td></tr>
+<tr id="L323" class="covered"><td class="number"><a href="#L323">323</a></td><td class="count">17</td><td class="code"><code>            state.previewWidth = Double(shownWidth)</code></td></tr>
+<tr id="L324" class="covered"><td class="number"><a href="#L324">324</a></td><td class="count">17</td><td class="code"><code>        }</code></td></tr>
+<tr id="L325" class="covered"><td class="number"><a href="#L325">325</a></td><td class="count">22</td><td class="code"><code>        return state</code></td></tr>
+<tr id="L326" class="covered"><td class="number"><a href="#L326">326</a></td><td class="count">22</td><td class="code"><code>    }</code></td></tr>
+<tr id="L327" class="plain"><td class="number"><a href="#L327">327</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L328" class="covered"><td class="number"><a href="#L328">328</a></td><td class="count">238</td><td class="code"><code>    private var usableSplitWidth: CGFloat { split.bounds.width - split.dividerThickness }</code></td></tr>
+<tr id="L329" class="plain"><td class="number"><a href="#L329">329</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L330" class="covered"><td class="number"><a href="#L330">330</a></td><td class="count">90</td><td class="code"><code>    private var placedDividerFraction: Double? {</code></td></tr>
+<tr id="L331" class="covered"><td class="number"><a href="#L331">331</a></td><td class="count">90</td><td class="code"><code>        guard hasPlacedDivider, usableSplitWidth &gt; 0,</code></td></tr>
+<tr id="L332" class="covered"><td class="number"><a href="#L332">332</a></td><td class="count">90</td><td class="code"><code>            let left = slotControllers[.leftPanel]?.view</code></td></tr>
+<tr id="L333" class="covered"><td class="number"><a href="#L333">333</a></td><td class="count">90</td><td class="code"><code>        else { return nil }</code></td></tr>
+<tr id="L334" class="covered"><td class="number"><a href="#L334">334</a></td><td class="count">77</td><td class="code"><code>        return Double(left.frame.width / usableSplitWidth)</code></td></tr>
+<tr id="L335" class="covered"><td class="number"><a href="#L335">335</a></td><td class="count">90</td><td class="code"><code>    }</code></td></tr>
+<tr id="L336" class="plain"><td class="number"><a href="#L336">336</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L337" class="covered"><td class="number"><a href="#L337">337</a></td><td class="count">682</td><td class="code"><code>    public func splitViewDidResizeSubviews(_ notification: Notification) {</code></td></tr>
+<tr id="L338" class="covered"><td class="number"><a href="#L338">338</a></td><td class="count">682</td><td class="code"><code>        if hasPlacedDivider { view.window?.invalidateRestorableState() }</code></td></tr>
+<tr id="L339" class="covered"><td class="number"><a href="#L339">339</a></td><td class="count">682</td><td class="code"><code>    }</code></td></tr>
+<tr id="L340" class="plain"><td class="number"><a href="#L340">340</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L341" class="covered"><td class="number"><a href="#L341">341</a></td><td class="count">6</td><td class="code"><code>    private var displayedSidebarWidth: CGFloat {</code></td></tr>
+<tr id="L342" class="covered"><td class="number"><a href="#L342">342</a></td><td class="count">6</td><td class="code"><code>        splitViewController.splitView.arrangedSubviews.first?.frame.width</code></td></tr>
+<tr id="L343" class="partly"><td class="number"><a href="#L343">343</a></td><td class="count">6</td><td class="code"><code>            ?? <span class="unrun">sidebarHostController.view.frame.width</span></code></td></tr>
+<tr id="L344" class="covered"><td class="number"><a href="#L344">344</a></td><td class="count">6</td><td class="code"><code>    }</code></td></tr>
+<tr id="L345" class="plain"><td class="number"><a href="#L345">345</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L346" class="covered"><td class="number"><a href="#L346">346</a></td><td class="count">10</td><td class="code"><code>    private var displayedPreviewWidth: CGFloat {</code></td></tr>
+<tr id="L347" class="covered"><td class="number"><a href="#L347">347</a></td><td class="count">10</td><td class="code"><code>        splitViewController.splitView.arrangedSubviews.last?.frame.width</code></td></tr>
+<tr id="L348" class="partly"><td class="number"><a href="#L348">348</a></td><td class="count">10</td><td class="code"><code>            ?? <span class="unrun">previewHostController.view.frame.width</span></code></td></tr>
+<tr id="L349" class="covered"><td class="number"><a href="#L349">349</a></td><td class="count">10</td><td class="code"><code>    }</code></td></tr>
+<tr id="L350" class="plain"><td class="number"><a href="#L350">350</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L351" class="covered"><td class="number"><a href="#L351">351</a></td><td class="count">741</td><td class="code"><code>    private func sidePanesDidResize() {</code></td></tr>
+<tr id="L352" class="covered"><td class="number"><a href="#L352">352</a></td><td class="count">741</td><td class="code"><code>        guard hasPlacedDivider, !isPlacingSidePanes else { return }</code></td></tr>
+<tr id="L353" class="covered"><td class="number"><a href="#L353">353</a></td><td class="count">6</td><td class="code"><code>        if sidebar != nil {</code></td></tr>
+<tr id="L354" class="covered"><td class="number"><a href="#L354">354</a></td><td class="count">3</td><td class="code"><code>            if !sidebarItem.isCollapsed {</code></td></tr>
+<tr id="L355" class="covered"><td class="number"><a href="#L355">355</a></td><td class="count">1</td><td class="code"><code>                let width = displayedSidebarWidth</code></td></tr>
+<tr id="L356" class="covered"><td class="number"><a href="#L356">356</a></td><td class="count">1</td><td class="code"><code>                if width &gt;= 120 { sidebarWidth = min(width, 400) }</code></td></tr>
+<tr id="L357" class="covered"><td class="number"><a href="#L357">357</a></td><td class="count">1</td><td class="code"><code>            }</code></td></tr>
+<tr id="L358" class="covered"><td class="number"><a href="#L358">358</a></td><td class="count">3</td><td class="code"><code>            if isSidebarShown != wantsSidebarShown {</code></td></tr>
+<tr id="L359" class="covered"><td class="number"><a href="#L359">359</a></td><td class="count">1</td><td class="code"><code>                wantsSidebarShown = isSidebarShown</code></td></tr>
+<tr id="L360" class="covered"><td class="number"><a href="#L360">360</a></td><td class="count">1</td><td class="code"><code>                if !isSidebarShown { restoreFocusIfInside(sidebarHostController.view) }</code></td></tr>
+<tr id="L361" class="covered"><td class="number"><a href="#L361">361</a></td><td class="count">1</td><td class="code"><code>            }</code></td></tr>
+<tr id="L362" class="covered"><td class="number"><a href="#L362">362</a></td><td class="count">3</td><td class="code"><code>        }</code></td></tr>
+<tr id="L363" class="covered"><td class="number"><a href="#L363">363</a></td><td class="count">6</td><td class="code"><code>        if previewPane != nil {</code></td></tr>
+<tr id="L364" class="covered"><td class="number"><a href="#L364">364</a></td><td class="count">3</td><td class="code"><code>            if !previewItem.isCollapsed {</code></td></tr>
+<tr id="L365" class="covered"><td class="number"><a href="#L365">365</a></td><td class="count">1</td><td class="code"><code>                let width = displayedPreviewWidth</code></td></tr>
+<tr id="L366" class="covered"><td class="number"><a href="#L366">366</a></td><td class="count">1</td><td class="code"><code>                if width &gt;= 220 { previewWidth = min(width, 480) }</code></td></tr>
+<tr id="L367" class="covered"><td class="number"><a href="#L367">367</a></td><td class="count">1</td><td class="code"><code>            }</code></td></tr>
+<tr id="L368" class="covered"><td class="number"><a href="#L368">368</a></td><td class="count">3</td><td class="code"><code>            if isPreviewPaneShown != lastNotifiedPreviewShown {</code></td></tr>
+<tr id="L369" class="covered"><td class="number"><a href="#L369">369</a></td><td class="count">1</td><td class="code"><code>                wantsPreviewShown = isPreviewPaneShown</code></td></tr>
+<tr id="L370" class="covered"><td class="number"><a href="#L370">370</a></td><td class="count">1</td><td class="code"><code>                if !isPreviewPaneShown { restoreFocusIfInside(previewHostController.view) }</code></td></tr>
+<tr id="L371" class="covered"><td class="number"><a href="#L371">371</a></td><td class="count">1</td><td class="code"><code>                notifyPreviewVisibilityChange()</code></td></tr>
+<tr id="L372" class="covered"><td class="number"><a href="#L372">372</a></td><td class="count">1</td><td class="code"><code>            }</code></td></tr>
+<tr id="L373" class="covered"><td class="number"><a href="#L373">373</a></td><td class="count">3</td><td class="code"><code>        }</code></td></tr>
+<tr id="L374" class="covered"><td class="number"><a href="#L374">374</a></td><td class="count">6</td><td class="code"><code>        view.window?.invalidateRestorableState()</code></td></tr>
+<tr id="L375" class="covered"><td class="number"><a href="#L375">375</a></td><td class="count">6</td><td class="code"><code>    }</code></td></tr>
+<tr id="L376" class="plain"><td class="number"><a href="#L376">376</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L377" class="plain"><td class="number"><a href="#L377">377</a></td><td class="count"></td><td class="code"><code>    /// Puts back saved tabs, panel divider, sidebar, and preview state. Call before the</code></td></tr>
+<tr id="L378" class="plain"><td class="number"><a href="#L378">378</a></td><td class="count"></td><td class="code"><code>    /// window first appears: the panel divider is placed then, instead of the even split.</code></td></tr>
+<tr id="L379" class="covered"><td class="number"><a href="#L379">379</a></td><td class="count">10</td><td class="code"><code>    public func restore(_ state: WindowState, using restorer: ItemRestorer) {</code></td></tr>
+<tr id="L380" class="covered"><td class="number"><a href="#L380">380</a></td><td class="count">10</td><td class="code"><code>        layout.restore(state, using: restorer)</code></td></tr>
+<tr id="L381" class="covered"><td class="number"><a href="#L381">381</a></td><td class="count">10</td><td class="code"><code>        // Saved state is data from disk: keep the fraction a fraction.</code></td></tr>
+<tr id="L382" class="covered"><td class="number"><a href="#L382">382</a></td><td class="count">10</td><td class="code"><code>        restoredDividerFraction = state.dividerFraction.flatMap {</code></td></tr>
+<tr id="L383" class="partly"><td class="number"><a href="#L383">383</a></td><td class="count">1</td><td class="code"><code>            $0.isFinite ? min(max($0, 0), 1) : <span class="unrun">nil</span></code></td></tr>
+<tr id="L384" class="covered"><td class="number"><a href="#L384">384</a></td><td class="count">1</td><td class="code"><code>        }</code></td></tr>
+<tr id="L385" class="covered"><td class="number"><a href="#L385">385</a></td><td class="count">10</td><td class="code"><code>        // Saved state is data from disk: a width the window can show.</code></td></tr>
+<tr id="L386" class="covered"><td class="number"><a href="#L386">386</a></td><td class="count">10</td><td class="code"><code>        if let width = state.sidebarWidth, width.isFinite {</code></td></tr>
+<tr id="L387" class="covered"><td class="number"><a href="#L387">387</a></td><td class="count">2</td><td class="code"><code>            sidebarWidth = min(max(CGFloat(width), 120), 400)</code></td></tr>
+<tr id="L388" class="covered"><td class="number"><a href="#L388">388</a></td><td class="count">2</td><td class="code"><code>        }</code></td></tr>
+<tr id="L389" class="covered"><td class="number"><a href="#L389">389</a></td><td class="count">10</td><td class="code"><code>        if let shown = state.sidebarShown {</code></td></tr>
+<tr id="L390" class="covered"><td class="number"><a href="#L390">390</a></td><td class="count">3</td><td class="code"><code>            wantsSidebarShown = shown</code></td></tr>
+<tr id="L391" class="covered"><td class="number"><a href="#L391">391</a></td><td class="count">3</td><td class="code"><code>            if sidebar != nil { withSidePanesPlaced { sidebarItem.isCollapsed = !shown } }</code></td></tr>
+<tr id="L392" class="covered"><td class="number"><a href="#L392">392</a></td><td class="count">3</td><td class="code"><code>        }</code></td></tr>
+<tr id="L393" class="covered"><td class="number"><a href="#L393">393</a></td><td class="count">10</td><td class="code"><code>        if let width = state.previewWidth, width.isFinite {</code></td></tr>
+<tr id="L394" class="covered"><td class="number"><a href="#L394">394</a></td><td class="count">4</td><td class="code"><code>            previewWidth = min(max(CGFloat(width), 220), 480)</code></td></tr>
+<tr id="L395" class="covered"><td class="number"><a href="#L395">395</a></td><td class="count">4</td><td class="code"><code>        }</code></td></tr>
+<tr id="L396" class="covered"><td class="number"><a href="#L396">396</a></td><td class="count">10</td><td class="code"><code>        if let shown = state.previewShown {</code></td></tr>
+<tr id="L397" class="covered"><td class="number"><a href="#L397">397</a></td><td class="count">7</td><td class="code"><code>            wantsPreviewShown = shown</code></td></tr>
+<tr id="L398" class="covered"><td class="number"><a href="#L398">398</a></td><td class="count">7</td><td class="code"><code>            if previewPane != nil {</code></td></tr>
+<tr id="L399" class="covered"><td class="number"><a href="#L399">399</a></td><td class="count">5</td><td class="code"><code>                withSidePanesPlaced { previewItem.isCollapsed = !shown }</code></td></tr>
+<tr id="L400" class="covered"><td class="number"><a href="#L400">400</a></td><td class="count">5</td><td class="code"><code>                notifyPreviewVisibilityChange()</code></td></tr>
+<tr id="L401" class="covered"><td class="number"><a href="#L401">401</a></td><td class="count">5</td><td class="code"><code>            }</code></td></tr>
+<tr id="L402" class="partly"><td class="number"><a href="#L402">402</a></td><td class="count">7</td><td class="code"><code>        } else if isPreviewPaneShown <span class="unrun">{</span></code></td></tr>
+<tr id="L403" class="missed"><td class="number"><a href="#L403">403</a></td><td class="count">0</td><td class="code"><code>            withSidePanesPlaced {}</code></td></tr>
+<tr id="L404" class="missed"><td class="number"><a href="#L404">404</a></td><td class="count">0</td><td class="code"><code>        }</code></td></tr>
+<tr id="L405" class="covered"><td class="number"><a href="#L405">405</a></td><td class="count">10</td><td class="code"><code>    }</code></td></tr>
+<tr id="L406" class="plain"><td class="number"><a href="#L406">406</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L407" class="plain"><td class="number"><a href="#L407">407</a></td><td class="count"></td><td class="code"><code>    // MARK: The sidebar (docs/plans/M5.md, D-d)</code></td></tr>
+<tr id="L408" class="plain"><td class="number"><a href="#L408">408</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L409" class="covered"><td class="number"><a href="#L409">409</a></td><td class="count">66</td><td class="code"><code>    private let accessoryHolder = NSView()</code></td></tr>
+<tr id="L410" class="covered"><td class="number"><a href="#L410">410</a></td><td class="count">57</td><td class="code"><code>    private lazy var emptyAccessoryHeight = accessoryHolder.heightAnchor.constraint(</code></td></tr>
+<tr id="L411" class="covered"><td class="number"><a href="#L411">411</a></td><td class="count">57</td><td class="code"><code>        equalToConstant: 0)</code></td></tr>
+<tr id="L412" class="plain"><td class="number"><a href="#L412">412</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L413" class="plain"><td class="number"><a href="#L413">413</a></td><td class="count"></td><td class="code"><code>    /// A view controller shown under the panels, above the function-key bar, as tall as</code></td></tr>
+<tr id="L414" class="plain"><td class="number"><a href="#L414">414</a></td><td class="count"></td><td class="code"><code>    /// it needs: the file operations' progress strip (docs/plans/M6.md, D-e). The app</code></td></tr>
+<tr id="L415" class="plain"><td class="number"><a href="#L415">415</a></td><td class="count"></td><td class="code"><code>    /// supplies it, so WorkspaceKit doesn't know what it shows.</code></td></tr>
+<tr id="L416" class="plain"><td class="number"><a href="#L416">416</a></td><td class="count"></td><td class="code"><code>    public var bottomAccessory: NSViewController? {</code></td></tr>
+<tr id="L417" class="covered"><td class="number"><a href="#L417">417</a></td><td class="count">2</td><td class="code"><code>        didSet {</code></td></tr>
+<tr id="L418" class="covered"><td class="number"><a href="#L418">418</a></td><td class="count">2</td><td class="code"><code>            oldValue?.view.removeFromSuperview()</code></td></tr>
+<tr id="L419" class="covered"><td class="number"><a href="#L419">419</a></td><td class="count">2</td><td class="code"><code>            oldValue?.removeFromParent()</code></td></tr>
+<tr id="L420" class="covered"><td class="number"><a href="#L420">420</a></td><td class="count">2</td><td class="code"><code>            _ = view</code></td></tr>
+<tr id="L421" class="covered"><td class="number"><a href="#L421">421</a></td><td class="count">2</td><td class="code"><code>            emptyAccessoryHeight.isActive = bottomAccessory == nil</code></td></tr>
+<tr id="L422" class="covered"><td class="number"><a href="#L422">422</a></td><td class="count">2</td><td class="code"><code>            guard let bottomAccessory else { return }</code></td></tr>
+<tr id="L423" class="covered"><td class="number"><a href="#L423">423</a></td><td class="count">1</td><td class="code"><code>            addChild(bottomAccessory)</code></td></tr>
+<tr id="L424" class="covered"><td class="number"><a href="#L424">424</a></td><td class="count">1</td><td class="code"><code>            let content = bottomAccessory.view</code></td></tr>
+<tr id="L425" class="covered"><td class="number"><a href="#L425">425</a></td><td class="count">1</td><td class="code"><code>            content.translatesAutoresizingMaskIntoConstraints = false</code></td></tr>
+<tr id="L426" class="covered"><td class="number"><a href="#L426">426</a></td><td class="count">1</td><td class="code"><code>            accessoryHolder.addSubview(content)</code></td></tr>
+<tr id="L427" class="covered"><td class="number"><a href="#L427">427</a></td><td class="count">1</td><td class="code"><code>            NSLayoutConstraint.activate([</code></td></tr>
+<tr id="L428" class="covered"><td class="number"><a href="#L428">428</a></td><td class="count">1</td><td class="code"><code>                content.leadingAnchor.constraint(equalTo: accessoryHolder.leadingAnchor),</code></td></tr>
+<tr id="L429" class="covered"><td class="number"><a href="#L429">429</a></td><td class="count">1</td><td class="code"><code>                content.trailingAnchor.constraint(equalTo: accessoryHolder.trailingAnchor),</code></td></tr>
+<tr id="L430" class="covered"><td class="number"><a href="#L430">430</a></td><td class="count">1</td><td class="code"><code>                content.topAnchor.constraint(equalTo: accessoryHolder.topAnchor),</code></td></tr>
+<tr id="L431" class="covered"><td class="number"><a href="#L431">431</a></td><td class="count">1</td><td class="code"><code>                content.bottomAnchor.constraint(equalTo: accessoryHolder.bottomAnchor),</code></td></tr>
+<tr id="L432" class="covered"><td class="number"><a href="#L432">432</a></td><td class="count">1</td><td class="code"><code>            ])</code></td></tr>
+<tr id="L433" class="covered"><td class="number"><a href="#L433">433</a></td><td class="count">1</td><td class="code"><code>        }</code></td></tr>
+<tr id="L434" class="plain"><td class="number"><a href="#L434">434</a></td><td class="count"></td><td class="code"><code>    }</code></td></tr>
+<tr id="L435" class="plain"><td class="number"><a href="#L435">435</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L436" class="plain"><td class="number"><a href="#L436">436</a></td><td class="count"></td><td class="code"><code>    /// A view controller shown at the leading edge, beside the panels; the app supplies</code></td></tr>
+<tr id="L437" class="plain"><td class="number"><a href="#L437">437</a></td><td class="count"></td><td class="code"><code>    /// it, so WorkspaceKit doesn't know what a sidebar holds.</code></td></tr>
+<tr id="L438" class="plain"><td class="number"><a href="#L438">438</a></td><td class="count"></td><td class="code"><code>    public var sidebar: NSViewController? {</code></td></tr>
+<tr id="L439" class="covered"><td class="number"><a href="#L439">439</a></td><td class="count">15</td><td class="code"><code>        didSet {</code></td></tr>
+<tr id="L440" class="covered"><td class="number"><a href="#L440">440</a></td><td class="count">15</td><td class="code"><code>            attachSidePane(</code></td></tr>
+<tr id="L441" class="covered"><td class="number"><a href="#L441">441</a></td><td class="count">15</td><td class="code"><code>                sidebar, replacing: oldValue, in: sidebarHostController, item: sidebarItem,</code></td></tr>
+<tr id="L442" class="covered"><td class="number"><a href="#L442">442</a></td><td class="count">15</td><td class="code"><code>                shown: wantsSidebarShown)</code></td></tr>
+<tr id="L443" class="covered"><td class="number"><a href="#L443">443</a></td><td class="count">15</td><td class="code"><code>        }</code></td></tr>
+<tr id="L444" class="plain"><td class="number"><a href="#L444">444</a></td><td class="count"></td><td class="code"><code>    }</code></td></tr>
+<tr id="L445" class="plain"><td class="number"><a href="#L445">445</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L446" class="covered"><td class="number"><a href="#L446">446</a></td><td class="count">217</td><td class="code"><code>    public var isSidebarShown: Bool { sidebar != nil &amp;&amp; !sidebarItem.isCollapsed }</code></td></tr>
+<tr id="L447" class="plain"><td class="number"><a href="#L447">447</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L448" class="plain"><td class="number"><a href="#L448">448</a></td><td class="count"></td><td class="code"><code>    private func attachSidePane(</code></td></tr>
+<tr id="L449" class="plain"><td class="number"><a href="#L449">449</a></td><td class="count"></td><td class="code"><code>        _ pane: NSViewController?, replacing oldValue: NSViewController?,</code></td></tr>
+<tr id="L450" class="plain"><td class="number"><a href="#L450">450</a></td><td class="count"></td><td class="code"><code>        in host: NSViewController, item: NSSplitViewItem, shown: Bool</code></td></tr>
+<tr id="L451" class="covered"><td class="number"><a href="#L451">451</a></td><td class="count">29</td><td class="code"><code>    ) {</code></td></tr>
+<tr id="L452" class="covered"><td class="number"><a href="#L452">452</a></td><td class="count">29</td><td class="code"><code>        oldValue?.view.removeFromSuperview()</code></td></tr>
+<tr id="L453" class="covered"><td class="number"><a href="#L453">453</a></td><td class="count">29</td><td class="code"><code>        oldValue?.removeFromParent()</code></td></tr>
+<tr id="L454" class="covered"><td class="number"><a href="#L454">454</a></td><td class="count">29</td><td class="code"><code>        if let pane {</code></td></tr>
+<tr id="L455" class="covered"><td class="number"><a href="#L455">455</a></td><td class="count">29</td><td class="code"><code>            _ = view</code></td></tr>
+<tr id="L456" class="covered"><td class="number"><a href="#L456">456</a></td><td class="count">29</td><td class="code"><code>            host.addChild(pane)</code></td></tr>
+<tr id="L457" class="covered"><td class="number"><a href="#L457">457</a></td><td class="count">29</td><td class="code"><code>            pane.view.translatesAutoresizingMaskIntoConstraints = false</code></td></tr>
+<tr id="L458" class="covered"><td class="number"><a href="#L458">458</a></td><td class="count">29</td><td class="code"><code>            host.view.addSubview(pane.view)</code></td></tr>
+<tr id="L459" class="covered"><td class="number"><a href="#L459">459</a></td><td class="count">29</td><td class="code"><code>            NSLayoutConstraint.activate([</code></td></tr>
+<tr id="L460" class="covered"><td class="number"><a href="#L460">460</a></td><td class="count">29</td><td class="code"><code>                pane.view.leadingAnchor.constraint(equalTo: host.view.leadingAnchor),</code></td></tr>
+<tr id="L461" class="covered"><td class="number"><a href="#L461">461</a></td><td class="count">29</td><td class="code"><code>                pane.view.trailingAnchor.constraint(equalTo: host.view.trailingAnchor),</code></td></tr>
+<tr id="L462" class="covered"><td class="number"><a href="#L462">462</a></td><td class="count">29</td><td class="code"><code>                pane.view.topAnchor.constraint(equalTo: host.view.topAnchor),</code></td></tr>
+<tr id="L463" class="covered"><td class="number"><a href="#L463">463</a></td><td class="count">29</td><td class="code"><code>                pane.view.bottomAnchor.constraint(equalTo: host.view.bottomAnchor),</code></td></tr>
+<tr id="L464" class="covered"><td class="number"><a href="#L464">464</a></td><td class="count">29</td><td class="code"><code>            ])</code></td></tr>
+<tr id="L465" class="covered"><td class="number"><a href="#L465">465</a></td><td class="count">29</td><td class="code"><code>        }</code></td></tr>
+<tr id="L466" class="covered"><td class="number"><a href="#L466">466</a></td><td class="count">29</td><td class="code"><code>        withSidePanesPlaced { item.isCollapsed = pane == nil || !shown }</code></td></tr>
+<tr id="L467" class="covered"><td class="number"><a href="#L467">467</a></td><td class="count">29</td><td class="code"><code>    }</code></td></tr>
+<tr id="L468" class="plain"><td class="number"><a href="#L468">468</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L469" class="covered"><td class="number"><a href="#L469">469</a></td><td class="count">76</td><td class="code"><code>    private func withSidePanesPlaced(_ update: () -&gt; Void) {</code></td></tr>
+<tr id="L470" class="covered"><td class="number"><a href="#L470">470</a></td><td class="count">76</td><td class="code"><code>        let ratio = hasPlacedDivider ? intendedDividerFraction : nil</code></td></tr>
+<tr id="L471" class="covered"><td class="number"><a href="#L471">471</a></td><td class="count">76</td><td class="code"><code>        isPlacingSidePanes = true</code></td></tr>
+<tr id="L472" class="covered"><td class="number"><a href="#L472">472</a></td><td class="count">76</td><td class="code"><code>        defer { isPlacingSidePanes = false }</code></td></tr>
+<tr id="L473" class="covered"><td class="number"><a href="#L473">473</a></td><td class="count">76</td><td class="code"><code>        update()</code></td></tr>
+<tr id="L474" class="covered"><td class="number"><a href="#L474">474</a></td><td class="count">76</td><td class="code"><code>        let splitView = splitViewController.splitView</code></td></tr>
+<tr id="L475" class="covered"><td class="number"><a href="#L475">475</a></td><td class="count">76</td><td class="code"><code>        splitView.adjustSubviews()</code></td></tr>
+<tr id="L476" class="covered"><td class="number"><a href="#L476">476</a></td><td class="count">76</td><td class="code"><code>        view.window?.layoutIfNeeded()</code></td></tr>
+<tr id="L477" class="covered"><td class="number"><a href="#L477">477</a></td><td class="count">76</td><td class="code"><code>        let totalWidth = splitView.bounds.width</code></td></tr>
+<tr id="L478" class="covered"><td class="number"><a href="#L478">478</a></td><td class="count">76</td><td class="code"><code>        let divider = splitView.dividerThickness</code></td></tr>
+<tr id="L479" class="covered"><td class="number"><a href="#L479">479</a></td><td class="count">76</td><td class="code"><code>        let activeDividers = CGFloat((isSidebarShown ? 1 : 0) + (isPreviewPaneShown ? 1 : 0))</code></td></tr>
+<tr id="L480" class="covered"><td class="number"><a href="#L480">480</a></td><td class="count">76</td><td class="code"><code>        let minContentWidth: CGFloat = 481</code></td></tr>
+<tr id="L481" class="covered"><td class="number"><a href="#L481">481</a></td><td class="count">76</td><td class="code"><code>        var remaining = totalWidth - minContentWidth - activeDividers * divider</code></td></tr>
+<tr id="L482" class="covered"><td class="number"><a href="#L482">482</a></td><td class="count">76</td><td class="code"><code>        var contentStart: CGFloat = 0</code></td></tr>
+<tr id="L483" class="covered"><td class="number"><a href="#L483">483</a></td><td class="count">76</td><td class="code"><code>        if isSidebarShown {</code></td></tr>
+<tr id="L484" class="covered"><td class="number"><a href="#L484">484</a></td><td class="count">34</td><td class="code"><code>            let reservedPreview = isPreviewPaneShown ? previewItem.minimumThickness : 0</code></td></tr>
+<tr id="L485" class="covered"><td class="number"><a href="#L485">485</a></td><td class="count">34</td><td class="code"><code>            let maxSidebar = max(sidebarItem.minimumThickness, remaining - reservedPreview)</code></td></tr>
+<tr id="L486" class="covered"><td class="number"><a href="#L486">486</a></td><td class="count">34</td><td class="code"><code>            let targetSidebar = min(sidebarWidth, maxSidebar)</code></td></tr>
+<tr id="L487" class="covered"><td class="number"><a href="#L487">487</a></td><td class="count">34</td><td class="code"><code>            if totalWidth &gt;= minContentWidth + divider + sidebarItem.minimumThickness {</code></td></tr>
+<tr id="L488" class="covered"><td class="number"><a href="#L488">488</a></td><td class="count">34</td><td class="code"><code>                splitView.setPosition(targetSidebar, ofDividerAt: 0)</code></td></tr>
+<tr id="L489" class="covered"><td class="number"><a href="#L489">489</a></td><td class="count">34</td><td class="code"><code>            }</code></td></tr>
+<tr id="L490" class="covered"><td class="number"><a href="#L490">490</a></td><td class="count">34</td><td class="code"><code>            let actualSidebar =</code></td></tr>
+<tr id="L491" class="partly"><td class="number"><a href="#L491">491</a></td><td class="count">34</td><td class="code"><code>                splitView.arrangedSubviews.first?.frame.width ?? <span class="unrun">targetSidebar</span></code></td></tr>
+<tr id="L492" class="covered"><td class="number"><a href="#L492">492</a></td><td class="count">34</td><td class="code"><code>            remaining -= actualSidebar</code></td></tr>
+<tr id="L493" class="covered"><td class="number"><a href="#L493">493</a></td><td class="count">34</td><td class="code"><code>            contentStart = actualSidebar + divider</code></td></tr>
+<tr id="L494" class="covered"><td class="number"><a href="#L494">494</a></td><td class="count">34</td><td class="code"><code>        }</code></td></tr>
+<tr id="L495" class="covered"><td class="number"><a href="#L495">495</a></td><td class="count">76</td><td class="code"><code>        if isPreviewPaneShown {</code></td></tr>
+<tr id="L496" class="covered"><td class="number"><a href="#L496">496</a></td><td class="count">18</td><td class="code"><code>            let maxPreview = max(previewItem.minimumThickness, remaining)</code></td></tr>
+<tr id="L497" class="covered"><td class="number"><a href="#L497">497</a></td><td class="count">18</td><td class="code"><code>            let targetPreview = min(previewWidth, maxPreview)</code></td></tr>
+<tr id="L498" class="covered"><td class="number"><a href="#L498">498</a></td><td class="count">18</td><td class="code"><code>            let position = totalWidth - targetPreview - divider</code></td></tr>
+<tr id="L499" class="covered"><td class="number"><a href="#L499">499</a></td><td class="count">18</td><td class="code"><code>            if position &gt;= contentStart + minContentWidth {</code></td></tr>
+<tr id="L500" class="covered"><td class="number"><a href="#L500">500</a></td><td class="count">18</td><td class="code"><code>                splitView.setPosition(position, ofDividerAt: 1)</code></td></tr>
+<tr id="L501" class="covered"><td class="number"><a href="#L501">501</a></td><td class="count">18</td><td class="code"><code>            }</code></td></tr>
+<tr id="L502" class="covered"><td class="number"><a href="#L502">502</a></td><td class="count">18</td><td class="code"><code>        }</code></td></tr>
+<tr id="L503" class="covered"><td class="number"><a href="#L503">503</a></td><td class="count">76</td><td class="code"><code>        if let ratio {</code></td></tr>
+<tr id="L504" class="covered"><td class="number"><a href="#L504">504</a></td><td class="count">34</td><td class="code"><code>            contentController.view.layoutSubtreeIfNeeded()</code></td></tr>
+<tr id="L505" class="covered"><td class="number"><a href="#L505">505</a></td><td class="count">34</td><td class="code"><code>            if usableSplitWidth &gt; 0 {</code></td></tr>
+<tr id="L506" class="covered"><td class="number"><a href="#L506">506</a></td><td class="count">34</td><td class="code"><code>                split.setPosition(round(usableSplitWidth * ratio), ofDividerAt: 0)</code></td></tr>
+<tr id="L507" class="covered"><td class="number"><a href="#L507">507</a></td><td class="count">34</td><td class="code"><code>                view.window?.layoutIfNeeded()</code></td></tr>
+<tr id="L508" class="covered"><td class="number"><a href="#L508">508</a></td><td class="count">34</td><td class="code"><code>                rememberIfPushed(wanted: ratio)</code></td></tr>
+<tr id="L509" class="covered"><td class="number"><a href="#L509">509</a></td><td class="count">34</td><td class="code"><code>            }</code></td></tr>
+<tr id="L510" class="covered"><td class="number"><a href="#L510">510</a></td><td class="count">34</td><td class="code"><code>        }</code></td></tr>
+<tr id="L511" class="covered"><td class="number"><a href="#L511">511</a></td><td class="count">76</td><td class="code"><code>    }</code></td></tr>
+<tr id="L512" class="plain"><td class="number"><a href="#L512">512</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L513" class="plain"><td class="number"><a href="#L513">513</a></td><td class="count"></td><td class="code"><code>    /// The divider fraction the user chose: the one on screen, unless a side pane pushed</code></td></tr>
+<tr id="L514" class="plain"><td class="number"><a href="#L514">514</a></td><td class="count"></td><td class="code"><code>    /// the divider there and the user hasn't moved it since.</code></td></tr>
+<tr id="L515" class="covered"><td class="number"><a href="#L515">515</a></td><td class="count">34</td><td class="code"><code>    private var intendedDividerFraction: Double? {</code></td></tr>
+<tr id="L516" class="partly"><td class="number"><a href="#L516">516</a></td><td class="count">34</td><td class="code"><code>        guard let shown = placedDividerFraction else <span class="unrun">{ return nil }</span></code></td></tr>
+<tr id="L517" class="covered"><td class="number"><a href="#L517">517</a></td><td class="count">34</td><td class="code"><code>        guard let pushedDivider,</code></td></tr>
+<tr id="L518" class="covered"><td class="number"><a href="#L518">518</a></td><td class="count">34</td><td class="code"><code>            abs(shown - pushedDivider.shown) &lt;= Self.dividerFractionTolerance</code></td></tr>
+<tr id="L519" class="covered"><td class="number"><a href="#L519">519</a></td><td class="count">34</td><td class="code"><code>        else { return shown }</code></td></tr>
+<tr id="L520" class="covered"><td class="number"><a href="#L520">520</a></td><td class="count">2</td><td class="code"><code>        return pushedDivider.wanted</code></td></tr>
+<tr id="L521" class="covered"><td class="number"><a href="#L521">521</a></td><td class="count">34</td><td class="code"><code>    }</code></td></tr>
+<tr id="L522" class="plain"><td class="number"><a href="#L522">522</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L523" class="covered"><td class="number"><a href="#L523">523</a></td><td class="count">34</td><td class="code"><code>    private func rememberIfPushed(wanted: Double) {</code></td></tr>
+<tr id="L524" class="covered"><td class="number"><a href="#L524">524</a></td><td class="count">34</td><td class="code"><code>        guard let shown = placedDividerFraction,</code></td></tr>
+<tr id="L525" class="covered"><td class="number"><a href="#L525">525</a></td><td class="count">34</td><td class="code"><code>            abs(shown - wanted) &gt; Self.dividerFractionTolerance</code></td></tr>
+<tr id="L526" class="covered"><td class="number"><a href="#L526">526</a></td><td class="count">34</td><td class="code"><code>        else {</code></td></tr>
+<tr id="L527" class="covered"><td class="number"><a href="#L527">527</a></td><td class="count">31</td><td class="code"><code>            pushedDivider = nil</code></td></tr>
+<tr id="L528" class="covered"><td class="number"><a href="#L528">528</a></td><td class="count">31</td><td class="code"><code>            return</code></td></tr>
+<tr id="L529" class="covered"><td class="number"><a href="#L529">529</a></td><td class="count">31</td><td class="code"><code>        }</code></td></tr>
+<tr id="L530" class="covered"><td class="number"><a href="#L530">530</a></td><td class="count">3</td><td class="code"><code>        pushedDivider = PushedDivider(wanted: wanted, shown: shown)</code></td></tr>
+<tr id="L531" class="covered"><td class="number"><a href="#L531">531</a></td><td class="count">3</td><td class="code"><code>    }</code></td></tr>
+<tr id="L532" class="plain"><td class="number"><a href="#L532">532</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L533" class="plain"><td class="number"><a href="#L533">533</a></td><td class="count"></td><td class="code"><code>    /// The panel slot under `windowPoint` (in window coordinates), or nil when the point</code></td></tr>
+<tr id="L534" class="plain"><td class="number"><a href="#L534">534</a></td><td class="count"></td><td class="code"><code>    /// lies over the sidebar, the preview pane, or outside the panels.</code></td></tr>
+<tr id="L535" class="covered"><td class="number"><a href="#L535">535</a></td><td class="count">8</td><td class="code"><code>    public func panelSlot(at windowPoint: NSPoint) -&gt; SlotID? {</code></td></tr>
+<tr id="L536" class="partly"><td class="number"><a href="#L536">536</a></td><td class="count">8</td><td class="code"><code>        guard isViewLoaded else <span class="unrun">{ return nil }</span></code></td></tr>
+<tr id="L537" class="covered"><td class="number"><a href="#L537">537</a></td><td class="count">8</td><td class="code"><code>        if isPreviewPaneShown, contains(windowPoint, in: previewHostController.view) {</code></td></tr>
+<tr id="L538" class="covered"><td class="number"><a href="#L538">538</a></td><td class="count">2</td><td class="code"><code>            return nil</code></td></tr>
+<tr id="L539" class="covered"><td class="number"><a href="#L539">539</a></td><td class="count">6</td><td class="code"><code>        }</code></td></tr>
+<tr id="L540" class="covered"><td class="number"><a href="#L540">540</a></td><td class="count">6</td><td class="code"><code>        if isSidebarShown, contains(windowPoint, in: sidebarHostController.view) {</code></td></tr>
+<tr id="L541" class="covered"><td class="number"><a href="#L541">541</a></td><td class="count">1</td><td class="code"><code>            return nil</code></td></tr>
+<tr id="L542" class="covered"><td class="number"><a href="#L542">542</a></td><td class="count">5</td><td class="code"><code>        }</code></td></tr>
+<tr id="L543" class="covered"><td class="number"><a href="#L543">543</a></td><td class="count">5</td><td class="code"><code>        if let zoomed = layout.zoomedItem {</code></td></tr>
+<tr id="L544" class="covered"><td class="number"><a href="#L544">544</a></td><td class="count">1</td><td class="code"><code>            return contains(windowPoint, in: zoomHost.view)</code></td></tr>
+<tr id="L545" class="partly"><td class="number"><a href="#L545">545</a></td><td class="count">1</td><td class="code"><code>                ? (layout.slot(of: zoomed.id) ?? <span class="unrun">layout.activePanel</span>) : <span class="unrun">nil</span></code></td></tr>
+<tr id="L546" class="covered"><td class="number"><a href="#L546">546</a></td><td class="count">4</td><td class="code"><code>        }</code></td></tr>
+<tr id="L547" class="covered"><td class="number"><a href="#L547">547</a></td><td class="count">7</td><td class="code"><code>        return slotControllers.first { contains(windowPoint, in: $0.value.view) }?.key</code></td></tr>
+<tr id="L548" class="covered"><td class="number"><a href="#L548">548</a></td><td class="count">8</td><td class="code"><code>    }</code></td></tr>
+<tr id="L549" class="plain"><td class="number"><a href="#L549">549</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L550" class="covered"><td class="number"><a href="#L550">550</a></td><td class="count">20</td><td class="code"><code>    private func contains(_ windowPoint: NSPoint, in target: NSView) -&gt; Bool {</code></td></tr>
+<tr id="L551" class="covered"><td class="number"><a href="#L551">551</a></td><td class="count">20</td><td class="code"><code>        !target.isHidden &amp;&amp; target.bounds.contains(target.convert(windowPoint, from: nil))</code></td></tr>
+<tr id="L552" class="covered"><td class="number"><a href="#L552">552</a></td><td class="count">20</td><td class="code"><code>    }</code></td></tr>
+<tr id="L553" class="plain"><td class="number"><a href="#L553">553</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L554" class="plain"><td class="number"><a href="#L554">554</a></td><td class="count"></td><td class="code"><code>    /// Called after every redraw of the layout: a tab, the selection, or an item's title</code></td></tr>
+<tr id="L555" class="plain"><td class="number"><a href="#L555">555</a></td><td class="count"></td><td class="code"><code>    /// changed. The app keeps the sidebar's highlight on the active panel's folder.</code></td></tr>
+<tr id="L556" class="plain"><td class="number"><a href="#L556">556</a></td><td class="count"></td><td class="code"><code>    public var onUpdate: (() -&gt; Void)?</code></td></tr>
+<tr id="L557" class="plain"><td class="number"><a href="#L557">557</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L558" class="plain"><td class="number"><a href="#L558">558</a></td><td class="count"></td><td class="code"><code>    /// A view controller shown at the trailing edge, beside the panels; the app supplies</code></td></tr>
+<tr id="L559" class="plain"><td class="number"><a href="#L559">559</a></td><td class="count"></td><td class="code"><code>    /// it, so WorkspaceKit doesn't know what a preview pane holds.</code></td></tr>
+<tr id="L560" class="plain"><td class="number"><a href="#L560">560</a></td><td class="count"></td><td class="code"><code>    public var previewPane: NSViewController? {</code></td></tr>
+<tr id="L561" class="covered"><td class="number"><a href="#L561">561</a></td><td class="count">14</td><td class="code"><code>        didSet {</code></td></tr>
+<tr id="L562" class="covered"><td class="number"><a href="#L562">562</a></td><td class="count">14</td><td class="code"><code>            attachSidePane(</code></td></tr>
+<tr id="L563" class="covered"><td class="number"><a href="#L563">563</a></td><td class="count">14</td><td class="code"><code>                previewPane, replacing: oldValue, in: previewHostController, item: previewItem,</code></td></tr>
+<tr id="L564" class="covered"><td class="number"><a href="#L564">564</a></td><td class="count">14</td><td class="code"><code>                shown: wantsPreviewShown)</code></td></tr>
+<tr id="L565" class="covered"><td class="number"><a href="#L565">565</a></td><td class="count">14</td><td class="code"><code>            notifyPreviewVisibilityChange()</code></td></tr>
+<tr id="L566" class="covered"><td class="number"><a href="#L566">566</a></td><td class="count">14</td><td class="code"><code>        }</code></td></tr>
+<tr id="L567" class="plain"><td class="number"><a href="#L567">567</a></td><td class="count"></td><td class="code"><code>    }</code></td></tr>
+<tr id="L568" class="plain"><td class="number"><a href="#L568">568</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L569" class="plain"><td class="number"><a href="#L569">569</a></td><td class="count"></td><td class="code"><code>    /// Whether the trailing preview pane is currently visible.</code></td></tr>
+<tr id="L570" class="covered"><td class="number"><a href="#L570">570</a></td><td class="count">321</td><td class="code"><code>    public var isPreviewPaneShown: Bool { previewPane != nil &amp;&amp; !previewItem.isCollapsed }</code></td></tr>
+<tr id="L571" class="plain"><td class="number"><a href="#L571">571</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L572" class="plain"><td class="number"><a href="#L572">572</a></td><td class="count"></td><td class="code"><code>    /// Called when the preview pane is attached, restored, toggled, or collapsed/expanded by drag.</code></td></tr>
+<tr id="L573" class="plain"><td class="number"><a href="#L573">573</a></td><td class="count"></td><td class="code"><code>    public var onPreviewVisibilityChange: ((Bool) -&gt; Void)?</code></td></tr>
+<tr id="L574" class="plain"><td class="number"><a href="#L574">574</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L575" class="plain"><td class="number"><a href="#L575">575</a></td><td class="count"></td><td class="code"><code>    /// Called when the owning window is about to close so external hosts can tear down resources.</code></td></tr>
+<tr id="L576" class="plain"><td class="number"><a href="#L576">576</a></td><td class="count"></td><td class="code"><code>    public var onWillClose: (() -&gt; Void)?</code></td></tr>
+<tr id="L577" class="plain"><td class="number"><a href="#L577">577</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L578" class="plain"><td class="number"><a href="#L578">578</a></td><td class="count"></td><td class="code"><code>    // MARK: Operations popover</code></td></tr>
+<tr id="L579" class="plain"><td class="number"><a href="#L579">579</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L580" class="covered"><td class="number"><a href="#L580">580</a></td><td class="count">6</td><td class="code"><code>    private lazy var operationsPopover: NSPopover = {</code></td></tr>
+<tr id="L581" class="covered"><td class="number"><a href="#L581">581</a></td><td class="count">6</td><td class="code"><code>        let popover = NSPopover()</code></td></tr>
+<tr id="L582" class="covered"><td class="number"><a href="#L582">582</a></td><td class="count">6</td><td class="code"><code>        popover.behavior = .transient</code></td></tr>
+<tr id="L583" class="covered"><td class="number"><a href="#L583">583</a></td><td class="count">6</td><td class="code"><code>        popover.animates = true</code></td></tr>
+<tr id="L584" class="covered"><td class="number"><a href="#L584">584</a></td><td class="count">6</td><td class="code"><code>        popover.delegate = self</code></td></tr>
+<tr id="L585" class="covered"><td class="number"><a href="#L585">585</a></td><td class="count">6</td><td class="code"><code>        return popover</code></td></tr>
+<tr id="L586" class="covered"><td class="number"><a href="#L586">586</a></td><td class="count">6</td><td class="code"><code>    }()</code></td></tr>
+<tr id="L587" class="plain"><td class="number"><a href="#L587">587</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L588" class="plain"><td class="number"><a href="#L588">588</a></td><td class="count"></td><td class="code"><code>    /// Whether the operations popover fades in and out. AppKit drives the fade from the</code></td></tr>
+<tr id="L589" class="plain"><td class="number"><a href="#L589">589</a></td><td class="count"></td><td class="code"><code>    /// display link, so with the display off an animated close never finishes; tests turn</code></td></tr>
+<tr id="L590" class="plain"><td class="number"><a href="#L590">590</a></td><td class="count"></td><td class="code"><code>    /// this off.</code></td></tr>
+<tr id="L591" class="plain"><td class="number"><a href="#L591">591</a></td><td class="count"></td><td class="code"><code>    var animatesOperationsPopover: Bool {</code></td></tr>
+<tr id="L592" class="missed"><td class="number"><a href="#L592">592</a></td><td class="count">0</td><td class="code"><code>        get { operationsPopover.animates }</code></td></tr>
+<tr id="L593" class="covered"><td class="number"><a href="#L593">593</a></td><td class="count">1</td><td class="code"><code>        set { operationsPopover.animates = newValue }</code></td></tr>
+<tr id="L594" class="plain"><td class="number"><a href="#L594">594</a></td><td class="count"></td><td class="code"><code>    }</code></td></tr>
+<tr id="L595" class="plain"><td class="number"><a href="#L595">595</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L596" class="plain"><td class="number"><a href="#L596">596</a></td><td class="count"></td><td class="code"><code>    /// Content controller shown inside the toolbar's anchored activity popover.</code></td></tr>
+<tr id="L597" class="plain"><td class="number"><a href="#L597">597</a></td><td class="count"></td><td class="code"><code>    public var operationsPopoverContent: NSViewController? {</code></td></tr>
+<tr id="L598" class="covered"><td class="number"><a href="#L598">598</a></td><td class="count">2</td><td class="code"><code>        didSet {</code></td></tr>
+<tr id="L599" class="partly"><td class="number"><a href="#L599">599</a></td><td class="count">2</td><td class="code"><code>            if operationsPopoverContent == nil <span class="unrun">{ hideOperationsPopover() }</span></code></td></tr>
+<tr id="L600" class="covered"><td class="number"><a href="#L600">600</a></td><td class="count">2</td><td class="code"><code>            operationsPopover.contentViewController = operationsPopoverContent</code></td></tr>
+<tr id="L601" class="covered"><td class="number"><a href="#L601">601</a></td><td class="count">2</td><td class="code"><code>            updateOperationsToolbarItem()</code></td></tr>
+<tr id="L602" class="covered"><td class="number"><a href="#L602">602</a></td><td class="count">2</td><td class="code"><code>        }</code></td></tr>
+<tr id="L603" class="plain"><td class="number"><a href="#L603">603</a></td><td class="count"></td><td class="code"><code>    }</code></td></tr>
+<tr id="L604" class="plain"><td class="number"><a href="#L604">604</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L605" class="plain"><td class="number"><a href="#L605">605</a></td><td class="count"></td><td class="code"><code>    /// Visual state reflected on the toolbar's activity button.</code></td></tr>
+<tr id="L606" class="covered"><td class="number"><a href="#L606">606</a></td><td class="count">66</td><td class="code"><code>    public var operationsIndicatorState: OperationsIndicatorState = .idle {</code></td></tr>
+<tr id="L607" class="covered"><td class="number"><a href="#L607">607</a></td><td class="count">3</td><td class="code"><code>        didSet {</code></td></tr>
+<tr id="L608" class="partly"><td class="number"><a href="#L608">608</a></td><td class="count">3</td><td class="code"><code>            guard operationsIndicatorState != oldValue else <span class="unrun">{ return }</span></code></td></tr>
+<tr id="L609" class="covered"><td class="number"><a href="#L609">609</a></td><td class="count">3</td><td class="code"><code>            updateOperationsToolbarItem()</code></td></tr>
+<tr id="L610" class="covered"><td class="number"><a href="#L610">610</a></td><td class="count">3</td><td class="code"><code>        }</code></td></tr>
+<tr id="L611" class="plain"><td class="number"><a href="#L611">611</a></td><td class="count"></td><td class="code"><code>    }</code></td></tr>
+<tr id="L612" class="plain"><td class="number"><a href="#L612">612</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L613" class="plain"><td class="number"><a href="#L613">613</a></td><td class="count"></td><td class="code"><code>    /// Whether the operations popover is currently open.</code></td></tr>
+<tr id="L614" class="covered"><td class="number"><a href="#L614">614</a></td><td class="count">2</td><td class="code"><code>    public var isOperationsPopoverShown: Bool { operationsPopover.isShown }</code></td></tr>
+<tr id="L615" class="plain"><td class="number"><a href="#L615">615</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L616" class="plain"><td class="number"><a href="#L616">616</a></td><td class="count"></td><td class="code"><code>    /// Called right before the user opens the popover via the toolbar button.</code></td></tr>
+<tr id="L617" class="plain"><td class="number"><a href="#L617">617</a></td><td class="count"></td><td class="code"><code>    public var onOperationsPopoverUserOpen: (() -&gt; Void)?</code></td></tr>
+<tr id="L618" class="plain"><td class="number"><a href="#L618">618</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L619" class="plain"><td class="number"><a href="#L619">619</a></td><td class="count"></td><td class="code"><code>    /// Called after the popover closes (programmatically or when the user dismisses it).</code></td></tr>
+<tr id="L620" class="plain"><td class="number"><a href="#L620">620</a></td><td class="count"></td><td class="code"><code>    public var onOperationsPopoverClose: (() -&gt; Void)?</code></td></tr>
+<tr id="L621" class="plain"><td class="number"><a href="#L621">621</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L622" class="plain"><td class="number"><a href="#L622">622</a></td><td class="count"></td><td class="code"><code>    /// Opens the operations popover anchored to the toolbar button, if attached to a window.</code></td></tr>
+<tr id="L623" class="covered"><td class="number"><a href="#L623">623</a></td><td class="count">1</td><td class="code"><code>    public func showOperationsPopover() {</code></td></tr>
+<tr id="L624" class="covered"><td class="number"><a href="#L624">624</a></td><td class="count">1</td><td class="code"><code>        guard operationsPopoverContent != nil, !operationsPopover.isShown,</code></td></tr>
+<tr id="L625" class="covered"><td class="number"><a href="#L625">625</a></td><td class="count">1</td><td class="code"><code>            let window = viewIfLoaded?.window</code></td></tr>
+<tr id="L626" class="partly"><td class="number"><a href="#L626">626</a></td><td class="count">1</td><td class="code"><code>        else <span class="unrun">{ return }</span></code></td></tr>
+<tr id="L627" class="covered"><td class="number"><a href="#L627">627</a></td><td class="count">1</td><td class="code"><code>        if let toolbarItem = operationsToolbarItem(in: window) {</code></td></tr>
+<tr id="L628" class="covered"><td class="number"><a href="#L628">628</a></td><td class="count">1</td><td class="code"><code>            operationsPopover.show(relativeTo: toolbarItem)</code></td></tr>
+<tr id="L629" class="partly"><td class="number"><a href="#L629">629</a></td><td class="count">1</td><td class="code"><code>        } else <span class="unrun">{</span></code></td></tr>
+<tr id="L630" class="missed"><td class="number"><a href="#L630">630</a></td><td class="count">0</td><td class="code"><code>            let anchor = NSRect(</code></td></tr>
+<tr id="L631" class="missed"><td class="number"><a href="#L631">631</a></td><td class="count">0</td><td class="code"><code>                x: max(view.bounds.maxX - 36, 0), y: max(view.bounds.maxY - 8, 0),</code></td></tr>
+<tr id="L632" class="missed"><td class="number"><a href="#L632">632</a></td><td class="count">0</td><td class="code"><code>                width: 28, height: 8)</code></td></tr>
+<tr id="L633" class="missed"><td class="number"><a href="#L633">633</a></td><td class="count">0</td><td class="code"><code>            operationsPopover.show(relativeTo: anchor, of: view, preferredEdge: .minY)</code></td></tr>
+<tr id="L634" class="missed"><td class="number"><a href="#L634">634</a></td><td class="count">0</td><td class="code"><code>        }</code></td></tr>
+<tr id="L635" class="covered"><td class="number"><a href="#L635">635</a></td><td class="count">1</td><td class="code"><code>    }</code></td></tr>
+<tr id="L636" class="plain"><td class="number"><a href="#L636">636</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L637" class="plain"><td class="number"><a href="#L637">637</a></td><td class="count"></td><td class="code"><code>    /// Closes the operations popover if it is open.</code></td></tr>
+<tr id="L638" class="covered"><td class="number"><a href="#L638">638</a></td><td class="count">7</td><td class="code"><code>    public func hideOperationsPopover() {</code></td></tr>
+<tr id="L639" class="covered"><td class="number"><a href="#L639">639</a></td><td class="count">7</td><td class="code"><code>        guard operationsPopover.isShown else { return }</code></td></tr>
+<tr id="L640" class="covered"><td class="number"><a href="#L640">640</a></td><td class="count">1</td><td class="code"><code>        operationsPopover.performClose(nil)</code></td></tr>
+<tr id="L641" class="covered"><td class="number"><a href="#L641">641</a></td><td class="count">1</td><td class="code"><code>    }</code></td></tr>
+<tr id="L642" class="plain"><td class="number"><a href="#L642">642</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L643" class="plain"><td class="number"><a href="#L643">643</a></td><td class="count"></td><td class="code"><code>    /// Toggles the operations popover from the toolbar button.</code></td></tr>
+<tr id="L644" class="covered"><td class="number"><a href="#L644">644</a></td><td class="count">2</td><td class="code"><code>    @objc public func toggleOperationsPopover(_ sender: Any?) {</code></td></tr>
+<tr id="L645" class="covered"><td class="number"><a href="#L645">645</a></td><td class="count">2</td><td class="code"><code>        if operationsPopover.isShown {</code></td></tr>
+<tr id="L646" class="covered"><td class="number"><a href="#L646">646</a></td><td class="count">1</td><td class="code"><code>            hideOperationsPopover()</code></td></tr>
+<tr id="L647" class="covered"><td class="number"><a href="#L647">647</a></td><td class="count">1</td><td class="code"><code>        } else {</code></td></tr>
+<tr id="L648" class="covered"><td class="number"><a href="#L648">648</a></td><td class="count">1</td><td class="code"><code>            onOperationsPopoverUserOpen?()</code></td></tr>
+<tr id="L649" class="covered"><td class="number"><a href="#L649">649</a></td><td class="count">1</td><td class="code"><code>            showOperationsPopover()</code></td></tr>
+<tr id="L650" class="covered"><td class="number"><a href="#L650">650</a></td><td class="count">1</td><td class="code"><code>        }</code></td></tr>
+<tr id="L651" class="covered"><td class="number"><a href="#L651">651</a></td><td class="count">2</td><td class="code"><code>    }</code></td></tr>
+<tr id="L652" class="plain"><td class="number"><a href="#L652">652</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L653" class="covered"><td class="number"><a href="#L653">653</a></td><td class="count">1</td><td class="code"><code>    public func popoverDidClose(_ notification: Notification) {</code></td></tr>
+<tr id="L654" class="covered"><td class="number"><a href="#L654">654</a></td><td class="count">1</td><td class="code"><code>        onOperationsPopoverClose?()</code></td></tr>
+<tr id="L655" class="covered"><td class="number"><a href="#L655">655</a></td><td class="count">1</td><td class="code"><code>    }</code></td></tr>
+<tr id="L656" class="plain"><td class="number"><a href="#L656">656</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L657" class="covered"><td class="number"><a href="#L657">657</a></td><td class="count">22</td><td class="code"><code>    private func operationsToolbarItem(in window: NSWindow) -&gt; NSToolbarItem? {</code></td></tr>
+<tr id="L658" class="covered"><td class="number"><a href="#L658">658</a></td><td class="count">66</td><td class="code"><code>        window.toolbar?.items.first { $0.itemIdentifier == .toggleOperations }</code></td></tr>
+<tr id="L659" class="covered"><td class="number"><a href="#L659">659</a></td><td class="count">22</td><td class="code"><code>    }</code></td></tr>
+<tr id="L660" class="plain"><td class="number"><a href="#L660">660</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L661" class="covered"><td class="number"><a href="#L661">661</a></td><td class="count">21</td><td class="code"><code>    private func updateOperationsToolbarItem() {</code></td></tr>
+<tr id="L662" class="partly"><td class="number"><a href="#L662">662</a></td><td class="count">21</td><td class="code"><code>        guard let window = viewIfLoaded?.window, let item = operationsToolbarItem(in: window) else <span class="unrun">{</span></code></td></tr>
+<tr id="L663" class="missed"><td class="number"><a href="#L663">663</a></td><td class="count">0</td><td class="code"><code>            return</code></td></tr>
+<tr id="L664" class="partly"><td class="number"><a href="#L664">664</a></td><td class="count">21</td><td class="code"><code><span class="unrun">        }</span></code></td></tr>
+<tr id="L665" class="covered"><td class="number"><a href="#L665">665</a></td><td class="count">21</td><td class="code"><code>        item.image = OperationsToolbarIcon.image(for: operationsIndicatorState)</code></td></tr>
+<tr id="L666" class="covered"><td class="number"><a href="#L666">666</a></td><td class="count">21</td><td class="code"><code>        item.toolTip = OperationsToolbarIcon.toolTip(for: operationsIndicatorState)</code></td></tr>
+<tr id="L667" class="covered"><td class="number"><a href="#L667">667</a></td><td class="count">21</td><td class="code"><code>    }</code></td></tr>
+<tr id="L668" class="plain"><td class="number"><a href="#L668">668</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L669" class="covered"><td class="number"><a href="#L669">669</a></td><td class="count">35</td><td class="code"><code>    private func notifyPreviewVisibilityChange() {</code></td></tr>
+<tr id="L670" class="covered"><td class="number"><a href="#L670">670</a></td><td class="count">35</td><td class="code"><code>        let shown = isPreviewPaneShown</code></td></tr>
+<tr id="L671" class="covered"><td class="number"><a href="#L671">671</a></td><td class="count">35</td><td class="code"><code>        lastNotifiedPreviewShown = shown</code></td></tr>
+<tr id="L672" class="covered"><td class="number"><a href="#L672">672</a></td><td class="count">35</td><td class="code"><code>        onPreviewVisibilityChange?(shown)</code></td></tr>
+<tr id="L673" class="covered"><td class="number"><a href="#L673">673</a></td><td class="count">35</td><td class="code"><code>    }</code></td></tr>
+<tr id="L674" class="plain"><td class="number"><a href="#L674">674</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L675" class="covered"><td class="number"><a href="#L675">675</a></td><td class="count">13</td><td class="code"><code>    private func restoreFocusIfInside(_ container: NSView) {</code></td></tr>
+<tr id="L676" class="covered"><td class="number"><a href="#L676">676</a></td><td class="count">13</td><td class="code"><code>        guard let responder = view.window?.firstResponder as? NSView,</code></td></tr>
+<tr id="L677" class="covered"><td class="number"><a href="#L677">677</a></td><td class="count">13</td><td class="code"><code>            responder.isDescendant(of: container)</code></td></tr>
+<tr id="L678" class="partly"><td class="number"><a href="#L678">678</a></td><td class="count">13</td><td class="code"><code>        else { return }<span class="unrun"></span></code></td></tr>
+<tr id="L679" class="missed"><td class="number"><a href="#L679">679</a></td><td class="count">0</td><td class="code"><code>        lastFocusedItemID = nil</code></td></tr>
+<tr id="L680" class="missed"><td class="number"><a href="#L680">680</a></td><td class="count">0</td><td class="code"><code>        focusCurrentItemIfChanged()</code></td></tr>
+<tr id="L681" class="missed"><td class="number"><a href="#L681">681</a></td><td class="count">0</td><td class="code"><code>    }</code></td></tr>
+<tr id="L682" class="plain"><td class="number"><a href="#L682">682</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L683" class="plain"><td class="number"><a href="#L683">683</a></td><td class="count"></td><td class="code"><code>    /// View › Show/Hide Preview (⇧⌘P).</code></td></tr>
+<tr id="L684" class="covered"><td class="number"><a href="#L684">684</a></td><td class="count">15</td><td class="code"><code>    @objc public func togglePreviewPane(_ sender: Any?) {</code></td></tr>
+<tr id="L685" class="partly"><td class="number"><a href="#L685">685</a></td><td class="count">15</td><td class="code"><code>        guard previewPane != nil else <span class="unrun">{ return }</span></code></td></tr>
+<tr id="L686" class="covered"><td class="number"><a href="#L686">686</a></td><td class="count">15</td><td class="code"><code>        if isPreviewPaneShown, hasPlacedDivider {</code></td></tr>
+<tr id="L687" class="covered"><td class="number"><a href="#L687">687</a></td><td class="count">3</td><td class="code"><code>            let width = displayedPreviewWidth</code></td></tr>
+<tr id="L688" class="covered"><td class="number"><a href="#L688">688</a></td><td class="count">3</td><td class="code"><code>            if width &gt;= 220 { previewWidth = min(width, 480) }</code></td></tr>
+<tr id="L689" class="covered"><td class="number"><a href="#L689">689</a></td><td class="count">3</td><td class="code"><code>        }</code></td></tr>
+<tr id="L690" class="covered"><td class="number"><a href="#L690">690</a></td><td class="count">15</td><td class="code"><code>        wantsPreviewShown = !isPreviewPaneShown</code></td></tr>
+<tr id="L691" class="covered"><td class="number"><a href="#L691">691</a></td><td class="count">15</td><td class="code"><code>        withSidePanesPlaced { previewItem.isCollapsed = !wantsPreviewShown }</code></td></tr>
+<tr id="L692" class="covered"><td class="number"><a href="#L692">692</a></td><td class="count">15</td><td class="code"><code>        if !wantsPreviewShown { restoreFocusIfInside(previewHostController.view) }</code></td></tr>
+<tr id="L693" class="covered"><td class="number"><a href="#L693">693</a></td><td class="count">15</td><td class="code"><code>        view.window?.invalidateRestorableState()</code></td></tr>
+<tr id="L694" class="covered"><td class="number"><a href="#L694">694</a></td><td class="count">15</td><td class="code"><code>        notifyPreviewVisibilityChange()</code></td></tr>
+<tr id="L695" class="covered"><td class="number"><a href="#L695">695</a></td><td class="count">15</td><td class="code"><code>    }</code></td></tr>
+<tr id="L696" class="plain"><td class="number"><a href="#L696">696</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L697" class="plain"><td class="number"><a href="#L697">697</a></td><td class="count"></td><td class="code"><code>    /// View › Show/Hide Sidebar (⌃⌘S). Forwarded here from the sidebar split controller.</code></td></tr>
+<tr id="L698" class="covered"><td class="number"><a href="#L698">698</a></td><td class="count">10</td><td class="code"><code>    @objc public func toggleSidebarShown(_ sender: Any?) {</code></td></tr>
+<tr id="L699" class="partly"><td class="number"><a href="#L699">699</a></td><td class="count">10</td><td class="code"><code>        guard sidebar != nil else <span class="unrun">{ return }</span></code></td></tr>
+<tr id="L700" class="covered"><td class="number"><a href="#L700">700</a></td><td class="count">10</td><td class="code"><code>        if isSidebarShown, hasPlacedDivider {</code></td></tr>
+<tr id="L701" class="covered"><td class="number"><a href="#L701">701</a></td><td class="count">4</td><td class="code"><code>            let width = displayedSidebarWidth</code></td></tr>
+<tr id="L702" class="covered"><td class="number"><a href="#L702">702</a></td><td class="count">4</td><td class="code"><code>            if width &gt;= 120 { sidebarWidth = min(width, 400) }</code></td></tr>
+<tr id="L703" class="covered"><td class="number"><a href="#L703">703</a></td><td class="count">4</td><td class="code"><code>        }</code></td></tr>
+<tr id="L704" class="covered"><td class="number"><a href="#L704">704</a></td><td class="count">10</td><td class="code"><code>        wantsSidebarShown = !isSidebarShown</code></td></tr>
+<tr id="L705" class="covered"><td class="number"><a href="#L705">705</a></td><td class="count">10</td><td class="code"><code>        withSidePanesPlaced { sidebarItem.isCollapsed = !wantsSidebarShown }</code></td></tr>
+<tr id="L706" class="covered"><td class="number"><a href="#L706">706</a></td><td class="count">10</td><td class="code"><code>        if !wantsSidebarShown { restoreFocusIfInside(sidebarHostController.view) }</code></td></tr>
+<tr id="L707" class="covered"><td class="number"><a href="#L707">707</a></td><td class="count">10</td><td class="code"><code>        view.window?.invalidateRestorableState()</code></td></tr>
+<tr id="L708" class="covered"><td class="number"><a href="#L708">708</a></td><td class="count">10</td><td class="code"><code>    }</code></td></tr>
+<tr id="L709" class="plain"><td class="number"><a href="#L709">709</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L710" class="plain"><td class="number"><a href="#L710">710</a></td><td class="count"></td><td class="code"><code>    /// Makes the panel that holds `responder` the active one, so clicking or tabbing into</code></td></tr>
+<tr id="L711" class="plain"><td class="number"><a href="#L711">711</a></td><td class="count"></td><td class="code"><code>    /// a panel activates it (docs/plans/M5.md, D-b). Focus outside both panels, such as</code></td></tr>
+<tr id="L712" class="plain"><td class="number"><a href="#L712">712</a></td><td class="count"></td><td class="code"><code>    /// in the zoomed item or on the window itself, leaves the active panel as it is.</code></td></tr>
+<tr id="L713" class="covered"><td class="number"><a href="#L713">713</a></td><td class="count">65</td><td class="code"><code>    public func followFocus(to responder: NSResponder?) {</code></td></tr>
+<tr id="L714" class="covered"><td class="number"><a href="#L714">714</a></td><td class="count">65</td><td class="code"><code>        guard let view = responder as? NSView,</code></td></tr>
+<tr id="L715" class="covered"><td class="number"><a href="#L715">715</a></td><td class="count">91</td><td class="code"><code>            let panel = slotControllers.first(where: { view.isDescendant(of: $0.value.view) })?</code></td></tr>
+<tr id="L716" class="covered"><td class="number"><a href="#L716">716</a></td><td class="count">65</td><td class="code"><code>                .key,</code></td></tr>
+<tr id="L717" class="covered"><td class="number"><a href="#L717">717</a></td><td class="count">65</td><td class="code"><code>            panel != layout.activePanel</code></td></tr>
+<tr id="L718" class="covered"><td class="number"><a href="#L718">718</a></td><td class="count">65</td><td class="code"><code>        else { return }</code></td></tr>
+<tr id="L719" class="covered"><td class="number"><a href="#L719">719</a></td><td class="count">6</td><td class="code"><code>        layout.activate(panel)</code></td></tr>
+<tr id="L720" class="covered"><td class="number"><a href="#L720">720</a></td><td class="count">6</td><td class="code"><code>    }</code></td></tr>
+<tr id="L721" class="plain"><td class="number"><a href="#L721">721</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L722" class="plain"><td class="number"><a href="#L722">722</a></td><td class="count"></td><td class="code"><code>    // MARK: Item management</code></td></tr>
+<tr id="L723" class="plain"><td class="number"><a href="#L723">723</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L724" class="plain"><td class="number"><a href="#L724">724</a></td><td class="count"></td><td class="code"><code>    /// Asks the close workflow, then removes the item. A tab the layout won't remove</code></td></tr>
+<tr id="L725" class="plain"><td class="number"><a href="#L725">725</a></td><td class="count"></td><td class="code"><code>    /// (a panel's only browser) isn't asked about.</code></td></tr>
+<tr id="L726" class="covered"><td class="number"><a href="#L726">726</a></td><td class="count">3</td><td class="code"><code>    public func closeItem(_ id: ItemID) {</code></td></tr>
+<tr id="L727" class="partly"><td class="number"><a href="#L727">727</a></td><td class="count">3</td><td class="code"><code>        guard let item = layout.item(id), layout.canRemove(id) else <span class="unrun">{ return }</span></code></td></tr>
+<tr id="L728" class="covered"><td class="number"><a href="#L728">728</a></td><td class="count">3</td><td class="code"><code>        Task {</code></td></tr>
+<tr id="L729" class="covered"><td class="number"><a href="#L729">729</a></td><td class="count">3</td><td class="code"><code>            guard await closeCoordinator.confirmClose([item]), layout.item(id) != nil,</code></td></tr>
+<tr id="L730" class="covered"><td class="number"><a href="#L730">730</a></td><td class="count">3</td><td class="code"><code>                layout.canRemove(id)</code></td></tr>
+<tr id="L731" class="covered"><td class="number"><a href="#L731">731</a></td><td class="count">3</td><td class="code"><code>            else { return }</code></td></tr>
+<tr id="L732" class="covered"><td class="number"><a href="#L732">732</a></td><td class="count">2</td><td class="code"><code>            item.willClose()</code></td></tr>
+<tr id="L733" class="covered"><td class="number"><a href="#L733">733</a></td><td class="count">2</td><td class="code"><code>            item.host = nil</code></td></tr>
+<tr id="L734" class="covered"><td class="number"><a href="#L734">734</a></td><td class="count">2</td><td class="code"><code>            item.onChange = nil</code></td></tr>
+<tr id="L735" class="covered"><td class="number"><a href="#L735">735</a></td><td class="count">2</td><td class="code"><code>            layout.remove(id)</code></td></tr>
+<tr id="L736" class="covered"><td class="number"><a href="#L736">736</a></td><td class="count">2</td><td class="code"><code>        }</code></td></tr>
+<tr id="L737" class="covered"><td class="number"><a href="#L737">737</a></td><td class="count">3</td><td class="code"><code>    }</code></td></tr>
+<tr id="L738" class="plain"><td class="number"><a href="#L738">738</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L739" class="plain"><td class="number"><a href="#L739">739</a></td><td class="count"></td><td class="code"><code>    // MARK: Commands</code></td></tr>
+<tr id="L740" class="plain"><td class="number"><a href="#L740">740</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L741" class="missed"><td class="number"><a href="#L741">741</a></td><td class="count">0</td><td class="code"><code>    @objc public func closeTab(_ sender: Any?) {</code></td></tr>
+<tr id="L742" class="missed"><td class="number"><a href="#L742">742</a></td><td class="count">0</td><td class="code"><code>        if let id = (layout.zoomedItem ?? layout.focusedPanelItem)?.id { closeItem(id) }</code></td></tr>
+<tr id="L743" class="missed"><td class="number"><a href="#L743">743</a></td><td class="count">0</td><td class="code"><code>    }</code></td></tr>
+<tr id="L744" class="plain"><td class="number"><a href="#L744">744</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L745" class="missed"><td class="number"><a href="#L745">745</a></td><td class="count">0</td><td class="code"><code>    @objc public func toggleZoom(_ sender: Any?) {</code></td></tr>
+<tr id="L746" class="missed"><td class="number"><a href="#L746">746</a></td><td class="count">0</td><td class="code"><code>        layout.toggleZoom()</code></td></tr>
+<tr id="L747" class="missed"><td class="number"><a href="#L747">747</a></td><td class="count">0</td><td class="code"><code>        showStatus(layout.zoomedItem.map { &quot;Zoomed: \($0.title)&quot; } ?? &quot;Zoom off&quot;)</code></td></tr>
+<tr id="L748" class="missed"><td class="number"><a href="#L748">748</a></td><td class="count">0</td><td class="code"><code>    }</code></td></tr>
+<tr id="L749" class="plain"><td class="number"><a href="#L749">749</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L750" class="missed"><td class="number"><a href="#L750">750</a></td><td class="count">0</td><td class="code"><code>    @objc public func exitZoom(_ sender: Any?) {</code></td></tr>
+<tr id="L751" class="missed"><td class="number"><a href="#L751">751</a></td><td class="count">0</td><td class="code"><code>        layout.exitZoom()</code></td></tr>
+<tr id="L752" class="missed"><td class="number"><a href="#L752">752</a></td><td class="count">0</td><td class="code"><code>        showStatus(&quot;Zoom off&quot;)</code></td></tr>
+<tr id="L753" class="missed"><td class="number"><a href="#L753">753</a></td><td class="count">0</td><td class="code"><code>    }</code></td></tr>
+<tr id="L754" class="plain"><td class="number"><a href="#L754">754</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L755" class="plain"><td class="number"><a href="#L755">755</a></td><td class="count"></td><td class="code"><code>    /// Makes the other panel active and focuses its tab (`panel.switch`, docs/plans/M5.md,</code></td></tr>
+<tr id="L756" class="plain"><td class="number"><a href="#L756">756</a></td><td class="count"></td><td class="code"><code>    /// D-b). Does nothing while an item is zoomed.</code></td></tr>
+<tr id="L757" class="covered"><td class="number"><a href="#L757">757</a></td><td class="count">4</td><td class="code"><code>    @objc public func switchPanel(_ sender: Any?) {</code></td></tr>
+<tr id="L758" class="covered"><td class="number"><a href="#L758">758</a></td><td class="count">4</td><td class="code"><code>        guard canSwitchPanel, let other = layout.activePanel.otherPanel else { return }</code></td></tr>
+<tr id="L759" class="covered"><td class="number"><a href="#L759">759</a></td><td class="count">3</td><td class="code"><code>        layout.activate(other)</code></td></tr>
+<tr id="L760" class="covered"><td class="number"><a href="#L760">760</a></td><td class="count">3</td><td class="code"><code>    }</code></td></tr>
+<tr id="L761" class="plain"><td class="number"><a href="#L761">761</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L762" class="covered"><td class="number"><a href="#L762">762</a></td><td class="count">6</td><td class="code"><code>    private var canSwitchPanel: Bool {</code></td></tr>
+<tr id="L763" class="covered"><td class="number"><a href="#L763">763</a></td><td class="count">6</td><td class="code"><code>        layout.zoomedItem == nil</code></td></tr>
+<tr id="L764" class="covered"><td class="number"><a href="#L764">764</a></td><td class="count">6</td><td class="code"><code>            &amp;&amp; layout.activePanel.otherPanel.flatMap { layout.selectedItem(in: $0) } != nil</code></td></tr>
+<tr id="L765" class="covered"><td class="number"><a href="#L765">765</a></td><td class="count">6</td><td class="code"><code>    }</code></td></tr>
+<tr id="L766" class="plain"><td class="number"><a href="#L766">766</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L767" class="plain"><td class="number"><a href="#L767">767</a></td><td class="count"></td><td class="code"><code>    /// Moves the active panel's tab to the other panel, which becomes active, unless the</code></td></tr>
+<tr id="L768" class="plain"><td class="number"><a href="#L768">768</a></td><td class="count"></td><td class="code"><code>    /// layout won't let it go (a panel's only browser).</code></td></tr>
+<tr id="L769" class="covered"><td class="number"><a href="#L769">769</a></td><td class="count">1</td><td class="code"><code>    @objc public func moveTabToOtherPanel(_ sender: Any?) {</code></td></tr>
+<tr id="L770" class="partly"><td class="number"><a href="#L770">770</a></td><td class="count">1</td><td class="code"><code>        guard let (item, other) = movableTab else <span class="unrun">{ return }</span></code></td></tr>
+<tr id="L771" class="covered"><td class="number"><a href="#L771">771</a></td><td class="count">1</td><td class="code"><code>        layout.move(item.id, to: other)</code></td></tr>
+<tr id="L772" class="covered"><td class="number"><a href="#L772">772</a></td><td class="count">1</td><td class="code"><code>    }</code></td></tr>
+<tr id="L773" class="plain"><td class="number"><a href="#L773">773</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L774" class="plain"><td class="number"><a href="#L774">774</a></td><td class="count"></td><td class="code"><code>    /// The tab Move Tab to Other Panel would move, and where to.</code></td></tr>
+<tr id="L775" class="covered"><td class="number"><a href="#L775">775</a></td><td class="count">2</td><td class="code"><code>    private var movableTab: (any WorkspaceItem, SlotID)? {</code></td></tr>
+<tr id="L776" class="covered"><td class="number"><a href="#L776">776</a></td><td class="count">2</td><td class="code"><code>        guard layout.zoomedItem == nil, let item = layout.focusedPanelItem,</code></td></tr>
+<tr id="L777" class="covered"><td class="number"><a href="#L777">777</a></td><td class="count">2</td><td class="code"><code>            let other = layout.activePanel.otherPanel, layout.canMove(item.id, to: other)</code></td></tr>
+<tr id="L778" class="covered"><td class="number"><a href="#L778">778</a></td><td class="count">2</td><td class="code"><code>        else { return nil }</code></td></tr>
+<tr id="L779" class="covered"><td class="number"><a href="#L779">779</a></td><td class="count">1</td><td class="code"><code>        return (item, other)</code></td></tr>
+<tr id="L780" class="covered"><td class="number"><a href="#L780">780</a></td><td class="count">2</td><td class="code"><code>    }</code></td></tr>
+<tr id="L781" class="plain"><td class="number"><a href="#L781">781</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L782" class="plain"><td class="number"><a href="#L782">782</a></td><td class="count"></td><td class="code"><code>    // MARK: Dragging tabs</code></td></tr>
+<tr id="L783" class="plain"><td class="number"><a href="#L783">783</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L784" class="plain"><td class="number"><a href="#L784">784</a></td><td class="count"></td><td class="code"><code>    /// Whether a dragged tab can land on `slot`'s tab bar: it's from this window and the</code></td></tr>
+<tr id="L785" class="plain"><td class="number"><a href="#L785">785</a></td><td class="count"></td><td class="code"><code>    /// layout lets it go there. Tabs from other windows wait for M11.</code></td></tr>
+<tr id="L786" class="covered"><td class="number"><a href="#L786">786</a></td><td class="count">9</td><td class="code"><code>    func canDropTab(_ id: ItemID, in slot: SlotID) -&gt; Bool {</code></td></tr>
+<tr id="L787" class="covered"><td class="number"><a href="#L787">787</a></td><td class="count">9</td><td class="code"><code>        layout.item(id) != nil &amp;&amp; layout.canMove(id, to: slot)</code></td></tr>
+<tr id="L788" class="covered"><td class="number"><a href="#L788">788</a></td><td class="count">9</td><td class="code"><code>    }</code></td></tr>
+<tr id="L789" class="plain"><td class="number"><a href="#L789">789</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L790" class="plain"><td class="number"><a href="#L790">790</a></td><td class="count"></td><td class="code"><code>    /// Moves a dropped tab into `slot` at `insertion`, an index into the slot's tabs as</code></td></tr>
+<tr id="L791" class="plain"><td class="number"><a href="#L791">791</a></td><td class="count"></td><td class="code"><code>    /// the tab bar shows them during the drag, with the dragged tab still in its place.</code></td></tr>
+<tr id="L792" class="covered"><td class="number"><a href="#L792">792</a></td><td class="count">5</td><td class="code"><code>    func dropTab(_ id: ItemID, in slot: SlotID, at insertion: Int) {</code></td></tr>
+<tr id="L793" class="partly"><td class="number"><a href="#L793">793</a></td><td class="count">5</td><td class="code"><code>        guard canDropTab(id, in: slot) else <span class="unrun">{ return }</span></code></td></tr>
+<tr id="L794" class="covered"><td class="number"><a href="#L794">794</a></td><td class="count">5</td><td class="code"><code>        // `move` takes the tab out before putting it back, so a tab moving right</code></td></tr>
+<tr id="L795" class="covered"><td class="number"><a href="#L795">795</a></td><td class="count">5</td><td class="code"><code>        // within its own bar lands one place earlier than the bar's index.</code></td></tr>
+<tr id="L796" class="covered"><td class="number"><a href="#L796">796</a></td><td class="count">9</td><td class="code"><code>        let current = layout.items(in: slot).firstIndex { $0.id == id }</code></td></tr>
+<tr id="L797" class="covered"><td class="number"><a href="#L797">797</a></td><td class="count">5</td><td class="code"><code>        let index = current.map { $0 &lt; insertion ? insertion - 1 : insertion } ?? insertion</code></td></tr>
+<tr id="L798" class="covered"><td class="number"><a href="#L798">798</a></td><td class="count">5</td><td class="code"><code>        layout.move(id, to: slot, at: index)</code></td></tr>
+<tr id="L799" class="covered"><td class="number"><a href="#L799">799</a></td><td class="count">5</td><td class="code"><code>    }</code></td></tr>
+<tr id="L800" class="plain"><td class="number"><a href="#L800">800</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L801" class="missed"><td class="number"><a href="#L801">801</a></td><td class="count">0</td><td class="code"><code>    @objc public func selectNextTab(_ sender: Any?) { layout.selectAdjacentTab(1) }</code></td></tr>
+<tr id="L802" class="missed"><td class="number"><a href="#L802">802</a></td><td class="count">0</td><td class="code"><code>    @objc public func selectPreviousTab(_ sender: Any?) { layout.selectAdjacentTab(-1) }</code></td></tr>
+<tr id="L803" class="plain"><td class="number"><a href="#L803">803</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L804" class="covered"><td class="number"><a href="#L804">804</a></td><td class="count">13</td><td class="code"><code>    public func validateMenuItem(_ menuItem: NSMenuItem) -&gt; Bool {</code></td></tr>
+<tr id="L805" class="covered"><td class="number"><a href="#L805">805</a></td><td class="count">13</td><td class="code"><code>        switch menuItem.action {</code></td></tr>
+<tr id="L806" class="partly"><td class="number"><a href="#L806">806</a></td><td class="count">13</td><td class="code"><code>        <span class="unrun">case #selector(closeTab(_:)):</span></code></td></tr>
+<tr id="L807" class="missed"><td class="number"><a href="#L807">807</a></td><td class="count">0</td><td class="code"><code>            return (layout.zoomedItem ?? layout.focusedPanelItem).map { layout.canRemove($0.id) }</code></td></tr>
+<tr id="L808" class="missed"><td class="number"><a href="#L808">808</a></td><td class="count">0</td><td class="code"><code>                ?? false</code></td></tr>
+<tr id="L809" class="partly"><td class="number"><a href="#L809">809</a></td><td class="count">13</td><td class="code"><code>        <span class="unrun">case #selector(toggleZoom(_:)):</span></code></td></tr>
+<tr id="L810" class="missed"><td class="number"><a href="#L810">810</a></td><td class="count">0</td><td class="code"><code>            menuItem.title = layout.zoomedItem == nil ? &quot;Zoom Item&quot; : &quot;Exit Zoom&quot;</code></td></tr>
+<tr id="L811" class="missed"><td class="number"><a href="#L811">811</a></td><td class="count">0</td><td class="code"><code>            return layout.focusedPanelItem != nil || layout.zoomedItem != nil</code></td></tr>
+<tr id="L812" class="covered"><td class="number"><a href="#L812">812</a></td><td class="count">13</td><td class="code"><code>        case #selector(switchPanel(_:)):</code></td></tr>
+<tr id="L813" class="covered"><td class="number"><a href="#L813">813</a></td><td class="count">2</td><td class="code"><code>            return canSwitchPanel</code></td></tr>
+<tr id="L814" class="covered"><td class="number"><a href="#L814">814</a></td><td class="count">13</td><td class="code"><code>        case #selector(moveTabToOtherPanel(_:)):</code></td></tr>
+<tr id="L815" class="covered"><td class="number"><a href="#L815">815</a></td><td class="count">1</td><td class="code"><code>            return movableTab != nil</code></td></tr>
+<tr id="L816" class="covered"><td class="number"><a href="#L816">816</a></td><td class="count">13</td><td class="code"><code>        case #selector(toggleSidebarShown(_:)):</code></td></tr>
+<tr id="L817" class="covered"><td class="number"><a href="#L817">817</a></td><td class="count">3</td><td class="code"><code>            menuItem.title = isSidebarShown ? &quot;Hide Sidebar&quot; : &quot;Show Sidebar&quot;</code></td></tr>
+<tr id="L818" class="covered"><td class="number"><a href="#L818">818</a></td><td class="count">3</td><td class="code"><code>            return sidebar != nil</code></td></tr>
+<tr id="L819" class="covered"><td class="number"><a href="#L819">819</a></td><td class="count">13</td><td class="code"><code>        case #selector(togglePreviewPane(_:)):</code></td></tr>
+<tr id="L820" class="covered"><td class="number"><a href="#L820">820</a></td><td class="count">3</td><td class="code"><code>            menuItem.title = isPreviewPaneShown ? &quot;Hide Preview&quot; : &quot;Show Preview&quot;</code></td></tr>
+<tr id="L821" class="covered"><td class="number"><a href="#L821">821</a></td><td class="count">3</td><td class="code"><code>            return previewPane != nil</code></td></tr>
+<tr id="L822" class="partly"><td class="number"><a href="#L822">822</a></td><td class="count">13</td><td class="code"><code>        <span class="unrun">case #selector(exitZoom(_:)):</span></code></td></tr>
+<tr id="L823" class="missed"><td class="number"><a href="#L823">823</a></td><td class="count">0</td><td class="code"><code>            return layout.zoomedItem != nil</code></td></tr>
+<tr id="L824" class="covered"><td class="number"><a href="#L824">824</a></td><td class="count">13</td><td class="code"><code>        case #selector(selectNextTab(_:)), #selector(selectPreviousTab(_:)):</code></td></tr>
+<tr id="L825" class="covered"><td class="number"><a href="#L825">825</a></td><td class="count">4</td><td class="code"><code>            return layout.zoomedItem == nil &amp;&amp; layout.items(in: layout.activePanel).count &gt; 1</code></td></tr>
+<tr id="L826" class="partly"><td class="number"><a href="#L826">826</a></td><td class="count">13</td><td class="code"><code>        <span class="unrun">default:</span></code></td></tr>
+<tr id="L827" class="missed"><td class="number"><a href="#L827">827</a></td><td class="count">0</td><td class="code"><code>            return true</code></td></tr>
+<tr id="L828" class="covered"><td class="number"><a href="#L828">828</a></td><td class="count">13</td><td class="code"><code>        }</code></td></tr>
+<tr id="L829" class="covered"><td class="number"><a href="#L829">829</a></td><td class="count">13</td><td class="code"><code>    }</code></td></tr>
+<tr id="L830" class="plain"><td class="number"><a href="#L830">830</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L831" class="covered"><td class="number"><a href="#L831">831</a></td><td class="count">16</td><td class="code"><code>    public func validateToolbarItem(_ item: NSToolbarItem) -&gt; Bool {</code></td></tr>
+<tr id="L832" class="covered"><td class="number"><a href="#L832">832</a></td><td class="count">16</td><td class="code"><code>        if item.itemIdentifier == .toggleSidebar</code></td></tr>
+<tr id="L833" class="covered"><td class="number"><a href="#L833">833</a></td><td class="count">16</td><td class="code"><code>            || item.action == #selector(toggleSidebarShown(_:))</code></td></tr>
+<tr id="L834" class="covered"><td class="number"><a href="#L834">834</a></td><td class="count">16</td><td class="code"><code>        {</code></td></tr>
+<tr id="L835" class="covered"><td class="number"><a href="#L835">835</a></td><td class="count">2</td><td class="code"><code>            item.toolTip = isSidebarShown ? &quot;Hide Sidebar&quot; : &quot;Show Sidebar&quot;</code></td></tr>
+<tr id="L836" class="covered"><td class="number"><a href="#L836">836</a></td><td class="count">2</td><td class="code"><code>            return sidebar != nil</code></td></tr>
+<tr id="L837" class="covered"><td class="number"><a href="#L837">837</a></td><td class="count">14</td><td class="code"><code>        }</code></td></tr>
+<tr id="L838" class="covered"><td class="number"><a href="#L838">838</a></td><td class="count">14</td><td class="code"><code>        if item.itemIdentifier == .toggleOperations</code></td></tr>
+<tr id="L839" class="covered"><td class="number"><a href="#L839">839</a></td><td class="count">14</td><td class="code"><code>            || item.action == #selector(toggleOperationsPopover(_:))</code></td></tr>
+<tr id="L840" class="covered"><td class="number"><a href="#L840">840</a></td><td class="count">14</td><td class="code"><code>        {</code></td></tr>
+<tr id="L841" class="covered"><td class="number"><a href="#L841">841</a></td><td class="count">7</td><td class="code"><code>            item.toolTip = OperationsToolbarIcon.toolTip(for: operationsIndicatorState)</code></td></tr>
+<tr id="L842" class="covered"><td class="number"><a href="#L842">842</a></td><td class="count">7</td><td class="code"><code>            return operationsPopoverContent != nil</code></td></tr>
+<tr id="L843" class="covered"><td class="number"><a href="#L843">843</a></td><td class="count">7</td><td class="code"><code>        }</code></td></tr>
+<tr id="L844" class="covered"><td class="number"><a href="#L844">844</a></td><td class="count">7</td><td class="code"><code>        if item.itemIdentifier == .togglePreviewPane</code></td></tr>
+<tr id="L845" class="partly"><td class="number"><a href="#L845">845</a></td><td class="count">7</td><td class="code"><code>            || <span class="unrun">item.action == #selector(togglePreviewPane(_:))</span></code></td></tr>
+<tr id="L846" class="covered"><td class="number"><a href="#L846">846</a></td><td class="count">7</td><td class="code"><code>        {</code></td></tr>
+<tr id="L847" class="covered"><td class="number"><a href="#L847">847</a></td><td class="count">7</td><td class="code"><code>            item.toolTip = isPreviewPaneShown ? &quot;Hide Preview&quot; : &quot;Show Preview&quot;</code></td></tr>
+<tr id="L848" class="covered"><td class="number"><a href="#L848">848</a></td><td class="count">7</td><td class="code"><code>            return previewPane != nil</code></td></tr>
+<tr id="L849" class="partly"><td class="number"><a href="#L849">849</a></td><td class="count">7</td><td class="code"><code>        }<span class="unrun"></span></code></td></tr>
+<tr id="L850" class="missed"><td class="number"><a href="#L850">850</a></td><td class="count">0</td><td class="code"><code>        return true</code></td></tr>
+<tr id="L851" class="covered"><td class="number"><a href="#L851">851</a></td><td class="count">16</td><td class="code"><code>    }</code></td></tr>
+<tr id="L852" class="plain"><td class="number"><a href="#L852">852</a></td><td class="count"></td><td class="code"><code>}</code></td></tr>
+<tr id="L853" class="plain"><td class="number"><a href="#L853">853</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L854" class="plain"><td class="number"><a href="#L854">854</a></td><td class="count"></td><td class="code"><code>/// One panel slot: its tab bar, selected item's view, and status line.</code></td></tr>
+<tr id="L855" class="plain"><td class="number"><a href="#L855">855</a></td><td class="count"></td><td class="code"><code>@MainActor</code></td></tr>
+<tr id="L856" class="plain"><td class="number"><a href="#L856">856</a></td><td class="count"></td><td class="code"><code>final class SlotViewController: NSViewController, CommandScopeProviding {</code></td></tr>
+<tr id="L857" class="plain"><td class="number"><a href="#L857">857</a></td><td class="count"></td><td class="code"><code>    let slot: SlotID</code></td></tr>
+<tr id="L858" class="plain"><td class="number"><a href="#L858">858</a></td><td class="count"></td><td class="code"><code>    private weak var frame: MainFrameViewController?</code></td></tr>
+<tr id="L859" class="covered"><td class="number"><a href="#L859">859</a></td><td class="count">114</td><td class="code"><code>    private let tabBar = TabBarView()</code></td></tr>
+<tr id="L860" class="covered"><td class="number"><a href="#L860">860</a></td><td class="count">114</td><td class="code"><code>    private let host = ItemHostViewController()</code></td></tr>
+<tr id="L861" class="covered"><td class="number"><a href="#L861">861</a></td><td class="count">114</td><td class="code"><code>    let status = PanelStatusView()</code></td></tr>
+<tr id="L862" class="plain"><td class="number"><a href="#L862">862</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L863" class="covered"><td class="number"><a href="#L863">863</a></td><td class="count">114</td><td class="code"><code>    init(slot: SlotID, frame: MainFrameViewController) {</code></td></tr>
+<tr id="L864" class="covered"><td class="number"><a href="#L864">864</a></td><td class="count">114</td><td class="code"><code>        self.slot = slot</code></td></tr>
+<tr id="L865" class="covered"><td class="number"><a href="#L865">865</a></td><td class="count">114</td><td class="code"><code>        self.frame = frame</code></td></tr>
+<tr id="L866" class="covered"><td class="number"><a href="#L866">866</a></td><td class="count">114</td><td class="code"><code>        super.init(nibName: nil, bundle: nil)</code></td></tr>
+<tr id="L867" class="covered"><td class="number"><a href="#L867">867</a></td><td class="count">114</td><td class="code"><code>    }</code></td></tr>
+<tr id="L868" class="plain"><td class="number"><a href="#L868">868</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L869" class="plain"><td class="number"><a href="#L869">869</a></td><td class="count"></td><td class="code"><code>    @available(*, unavailable)</code></td></tr>
+<tr id="L870" class="plain"><td class="number"><a href="#L870">870</a></td><td class="count"></td><td class="code"><code>    required init?(coder: NSCoder) { fatalError(&quot;init(coder:) is not used&quot;) }</code></td></tr>
+<tr id="L871" class="plain"><td class="number"><a href="#L871">871</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L872" class="missed"><td class="number"><a href="#L872">872</a></td><td class="count">0</td><td class="code"><code>    var commandScopes: [BindingScope] { [.slot(slot)] }</code></td></tr>
+<tr id="L873" class="plain"><td class="number"><a href="#L873">873</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L874" class="plain"><td class="number"><a href="#L874">874</a></td><td class="count"></td><td class="code"><code>    /// The narrowest a panel gets.</code></td></tr>
+<tr id="L875" class="plain"><td class="number"><a href="#L875">875</a></td><td class="count"></td><td class="code"><code>    private static let minimumWidth: CGFloat = 240</code></td></tr>
+<tr id="L876" class="plain"><td class="number"><a href="#L876">876</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L877" class="covered"><td class="number"><a href="#L877">877</a></td><td class="count">114</td><td class="code"><code>    override func loadView() {</code></td></tr>
+<tr id="L878" class="covered"><td class="number"><a href="#L878">878</a></td><td class="count">114</td><td class="code"><code>        // The split view sizes its panels by frame, through autoresizing constraints; a</code></td></tr>
+<tr id="L879" class="covered"><td class="number"><a href="#L879">879</a></td><td class="count">114</td><td class="code"><code>        // panel that started at zero size would contradict its own minimums until then.</code></td></tr>
+<tr id="L880" class="covered"><td class="number"><a href="#L880">880</a></td><td class="count">114</td><td class="code"><code>        let root = NSView(</code></td></tr>
+<tr id="L881" class="covered"><td class="number"><a href="#L881">881</a></td><td class="count">114</td><td class="code"><code>            frame: NSRect(x: 0, y: 0, width: Self.minimumWidth, height: TabBarView.height))</code></td></tr>
+<tr id="L882" class="covered"><td class="number"><a href="#L882">882</a></td><td class="count">114</td><td class="code"><code>        tabBar.translatesAutoresizingMaskIntoConstraints = false</code></td></tr>
+<tr id="L883" class="covered"><td class="number"><a href="#L883">883</a></td><td class="count">114</td><td class="code"><code>        addChild(host)</code></td></tr>
+<tr id="L884" class="covered"><td class="number"><a href="#L884">884</a></td><td class="count">114</td><td class="code"><code>        host.view.translatesAutoresizingMaskIntoConstraints = false</code></td></tr>
+<tr id="L885" class="covered"><td class="number"><a href="#L885">885</a></td><td class="count">114</td><td class="code"><code>        root.addSubview(tabBar)</code></td></tr>
+<tr id="L886" class="covered"><td class="number"><a href="#L886">886</a></td><td class="count">114</td><td class="code"><code>        root.addSubview(host.view)</code></td></tr>
+<tr id="L887" class="covered"><td class="number"><a href="#L887">887</a></td><td class="count">114</td><td class="code"><code>        status.translatesAutoresizingMaskIntoConstraints = false</code></td></tr>
+<tr id="L888" class="covered"><td class="number"><a href="#L888">888</a></td><td class="count">114</td><td class="code"><code>        root.addSubview(status)</code></td></tr>
+<tr id="L889" class="covered"><td class="number"><a href="#L889">889</a></td><td class="count">114</td><td class="code"><code>        NSLayoutConstraint.activate([</code></td></tr>
+<tr id="L890" class="covered"><td class="number"><a href="#L890">890</a></td><td class="count">114</td><td class="code"><code>            tabBar.leadingAnchor.constraint(equalTo: root.leadingAnchor),</code></td></tr>
+<tr id="L891" class="covered"><td class="number"><a href="#L891">891</a></td><td class="count">114</td><td class="code"><code>            tabBar.trailingAnchor.constraint(equalTo: root.trailingAnchor),</code></td></tr>
+<tr id="L892" class="covered"><td class="number"><a href="#L892">892</a></td><td class="count">114</td><td class="code"><code>            tabBar.topAnchor.constraint(equalTo: root.topAnchor),</code></td></tr>
+<tr id="L893" class="covered"><td class="number"><a href="#L893">893</a></td><td class="count">114</td><td class="code"><code>            host.view.leadingAnchor.constraint(equalTo: root.leadingAnchor),</code></td></tr>
+<tr id="L894" class="covered"><td class="number"><a href="#L894">894</a></td><td class="count">114</td><td class="code"><code>            host.view.trailingAnchor.constraint(equalTo: root.trailingAnchor),</code></td></tr>
+<tr id="L895" class="covered"><td class="number"><a href="#L895">895</a></td><td class="count">114</td><td class="code"><code>            host.view.topAnchor.constraint(equalTo: tabBar.bottomAnchor),</code></td></tr>
+<tr id="L896" class="covered"><td class="number"><a href="#L896">896</a></td><td class="count">114</td><td class="code"><code>            host.view.bottomAnchor.constraint(equalTo: status.topAnchor),</code></td></tr>
+<tr id="L897" class="covered"><td class="number"><a href="#L897">897</a></td><td class="count">114</td><td class="code"><code>            status.leadingAnchor.constraint(equalTo: root.leadingAnchor),</code></td></tr>
+<tr id="L898" class="covered"><td class="number"><a href="#L898">898</a></td><td class="count">114</td><td class="code"><code>            status.trailingAnchor.constraint(equalTo: root.trailingAnchor),</code></td></tr>
+<tr id="L899" class="covered"><td class="number"><a href="#L899">899</a></td><td class="count">114</td><td class="code"><code>            status.bottomAnchor.constraint(equalTo: root.bottomAnchor),</code></td></tr>
+<tr id="L900" class="covered"><td class="number"><a href="#L900">900</a></td><td class="count">114</td><td class="code"><code>            root.widthAnchor.constraint(greaterThanOrEqualToConstant: Self.minimumWidth),</code></td></tr>
+<tr id="L901" class="covered"><td class="number"><a href="#L901">901</a></td><td class="count">114</td><td class="code"><code>        ])</code></td></tr>
+<tr id="L902" class="covered"><td class="number"><a href="#L902">902</a></td><td class="count">114</td><td class="code"><code>        root.setAccessibilityIdentifier(slot.rawValue)</code></td></tr>
+<tr id="L903" class="partly"><td class="number"><a href="#L903">903</a></td><td class="count">114</td><td class="code"><code>        tabBar.onSelect = <span class="unrun">{ [weak self] id in self?.frame?.layout.select(id) }</span></code></td></tr>
+<tr id="L904" class="partly"><td class="number"><a href="#L904">904</a></td><td class="count">114</td><td class="code"><code>        tabBar.onClose = <span class="unrun">{ [weak self] id in self?.frame?.closeItem(id) }</span></code></td></tr>
+<tr id="L905" class="partly"><td class="number"><a href="#L905">905</a></td><td class="count">114</td><td class="code"><code>        tabBar.canDrop = <span class="unrun">{ [weak self] id in</span></code></td></tr>
+<tr id="L906" class="missed"><td class="number"><a href="#L906">906</a></td><td class="count">0</td><td class="code"><code>            guard let self, let frame else { return false }</code></td></tr>
+<tr id="L907" class="missed"><td class="number"><a href="#L907">907</a></td><td class="count">0</td><td class="code"><code>            return frame.canDropTab(id, in: slot)</code></td></tr>
+<tr id="L908" class="missed"><td class="number"><a href="#L908">908</a></td><td class="count">0</td><td class="code"><code>        }</code></td></tr>
+<tr id="L909" class="partly"><td class="number"><a href="#L909">909</a></td><td class="count">114</td><td class="code"><code>        tabBar.onDrop = <span class="unrun">{ [weak self] id, insertion in</span></code></td></tr>
+<tr id="L910" class="missed"><td class="number"><a href="#L910">910</a></td><td class="count">0</td><td class="code"><code>            guard let self else { return }</code></td></tr>
+<tr id="L911" class="missed"><td class="number"><a href="#L911">911</a></td><td class="count">0</td><td class="code"><code>            frame?.dropTab(id, in: slot, at: insertion)</code></td></tr>
+<tr id="L912" class="missed"><td class="number"><a href="#L912">912</a></td><td class="count">0</td><td class="code"><code>        }</code></td></tr>
+<tr id="L913" class="covered"><td class="number"><a href="#L913">913</a></td><td class="count">114</td><td class="code"><code>        view = root</code></td></tr>
+<tr id="L914" class="covered"><td class="number"><a href="#L914">914</a></td><td class="count">114</td><td class="code"><code>    }</code></td></tr>
+<tr id="L915" class="plain"><td class="number"><a href="#L915">915</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L916" class="covered"><td class="number"><a href="#L916">916</a></td><td class="count">252</td><td class="code"><code>    func update(items: [any WorkspaceItem], showing: (any WorkspaceItem)?, isActive: Bool) {</code></td></tr>
+<tr id="L917" class="covered"><td class="number"><a href="#L917">917</a></td><td class="count">252</td><td class="code"><code>        _ = view</code></td></tr>
+<tr id="L918" class="covered"><td class="number"><a href="#L918">918</a></td><td class="count">252</td><td class="code"><code>        tabBar.update(</code></td></tr>
+<tr id="L919" class="covered"><td class="number"><a href="#L919">919</a></td><td class="count">252</td><td class="code"><code>            items: items, selected: frame?.layout.selection[slot], isActivePanel: isActive,</code></td></tr>
+<tr id="L920" class="partly"><td class="number"><a href="#L920">920</a></td><td class="count">266</td><td class="code"><code>            canClose: { [weak self] id in self?.frame?.layout.canRemove(id) ?? <span class="unrun">false</span> })</code></td></tr>
+<tr id="L921" class="covered"><td class="number"><a href="#L921">921</a></td><td class="count">252</td><td class="code"><code>        host.display(showing)</code></td></tr>
+<tr id="L922" class="covered"><td class="number"><a href="#L922">922</a></td><td class="count">252</td><td class="code"><code>    }</code></td></tr>
+<tr id="L923" class="plain"><td class="number"><a href="#L923">923</a></td><td class="count"></td><td class="code"><code>}</code></td></tr>
+<tr id="L924" class="plain"><td class="number"><a href="#L924">924</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L925" class="plain"><td class="number"><a href="#L925">925</a></td><td class="count"></td><td class="code"><code>/// Keeps each tab's latest status so selection, moving tabs, and zoom can restore it.</code></td></tr>
+<tr id="L926" class="plain"><td class="number"><a href="#L926">926</a></td><td class="count"></td><td class="code"><code>@MainActor</code></td></tr>
+<tr id="L927" class="plain"><td class="number"><a href="#L927">927</a></td><td class="count"></td><td class="code"><code>private final class ItemStatusHost: WorkspaceHost {</code></td></tr>
+<tr id="L928" class="covered"><td class="number"><a href="#L928">928</a></td><td class="count">125</td><td class="code"><code>    private(set) var message = &quot;&quot;</code></td></tr>
+<tr id="L929" class="covered"><td class="number"><a href="#L929">929</a></td><td class="count">125</td><td class="code"><code>    private(set) var trailing = &quot;&quot;</code></td></tr>
+<tr id="L930" class="plain"><td class="number"><a href="#L930">930</a></td><td class="count"></td><td class="code"><code>    private weak var frame: MainFrameViewController?</code></td></tr>
+<tr id="L931" class="plain"><td class="number"><a href="#L931">931</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L932" class="covered"><td class="number"><a href="#L932">932</a></td><td class="count">125</td><td class="code"><code>    init(frame: MainFrameViewController) {</code></td></tr>
+<tr id="L933" class="covered"><td class="number"><a href="#L933">933</a></td><td class="count">125</td><td class="code"><code>        self.frame = frame</code></td></tr>
+<tr id="L934" class="covered"><td class="number"><a href="#L934">934</a></td><td class="count">125</td><td class="code"><code>    }</code></td></tr>
+<tr id="L935" class="plain"><td class="number"><a href="#L935">935</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L936" class="covered"><td class="number"><a href="#L936">936</a></td><td class="count">13</td><td class="code"><code>    func showStatus(_ message: String) {</code></td></tr>
+<tr id="L937" class="covered"><td class="number"><a href="#L937">937</a></td><td class="count">13</td><td class="code"><code>        showStatus(message, trailing: &quot;&quot;)</code></td></tr>
+<tr id="L938" class="covered"><td class="number"><a href="#L938">938</a></td><td class="count">13</td><td class="code"><code>    }</code></td></tr>
+<tr id="L939" class="plain"><td class="number"><a href="#L939">939</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L940" class="covered"><td class="number"><a href="#L940">940</a></td><td class="count">26</td><td class="code"><code>    func showStatus(_ message: String, trailing: String) {</code></td></tr>
+<tr id="L941" class="covered"><td class="number"><a href="#L941">941</a></td><td class="count">26</td><td class="code"><code>        self.message = message</code></td></tr>
+<tr id="L942" class="covered"><td class="number"><a href="#L942">942</a></td><td class="count">26</td><td class="code"><code>        self.trailing = trailing</code></td></tr>
+<tr id="L943" class="covered"><td class="number"><a href="#L943">943</a></td><td class="count">26</td><td class="code"><code>        frame?.refreshStatus()</code></td></tr>
+<tr id="L944" class="covered"><td class="number"><a href="#L944">944</a></td><td class="count">26</td><td class="code"><code>    }</code></td></tr>
+<tr id="L945" class="plain"><td class="number"><a href="#L945">945</a></td><td class="count"></td><td class="code"><code>}</code></td></tr>
+<tr id="L946" class="plain"><td class="number"><a href="#L946">946</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L947" class="plain"><td class="number"><a href="#L947">947</a></td><td class="count"></td><td class="code"><code>@MainActor</code></td></tr>
+<tr id="L948" class="plain"><td class="number"><a href="#L948">948</a></td><td class="count"></td><td class="code"><code>final class SidebarSplitView: NSSplitView {</code></td></tr>
+<tr id="L949" class="plain"><td class="number"><a href="#L949">949</a></td><td class="count"></td><td class="code"><code>    /// Clips the trailing preview-pane divider so it starts below the unified toolbar</code></td></tr>
+<tr id="L950" class="plain"><td class="number"><a href="#L950">950</a></td><td class="count"></td><td class="code"><code>    /// rather than cutting through the titlebar; the leading sidebar divider stays full height.</code></td></tr>
+<tr id="L951" class="covered"><td class="number"><a href="#L951">951</a></td><td class="count">2</td><td class="code"><code>    func clippedDividerRect(for rect: NSRect) -&gt; NSRect {</code></td></tr>
+<tr id="L952" class="covered"><td class="number"><a href="#L952">952</a></td><td class="count">2</td><td class="code"><code>        guard isVertical, arrangedSubviews.count &gt;= 3,</code></td></tr>
+<tr id="L953" class="covered"><td class="number"><a href="#L953">953</a></td><td class="count">2</td><td class="code"><code>            !arrangedSubviews[2].isHidden,</code></td></tr>
+<tr id="L954" class="covered"><td class="number"><a href="#L954">954</a></td><td class="count">2</td><td class="code"><code>            rect.minX &gt;= arrangedSubviews[1].frame.maxX - 1</code></td></tr>
+<tr id="L955" class="covered"><td class="number"><a href="#L955">955</a></td><td class="count">2</td><td class="code"><code>        else { return rect }</code></td></tr>
+<tr id="L956" class="covered"><td class="number"><a href="#L956">956</a></td><td class="count">1</td><td class="code"><code>        let top = safeAreaInsets.top</code></td></tr>
+<tr id="L957" class="partly"><td class="number"><a href="#L957">957</a></td><td class="count">1</td><td class="code"><code>        guard top &gt; 0, rect.height &gt; top else <span class="unrun">{ return rect }</span></code></td></tr>
+<tr id="L958" class="covered"><td class="number"><a href="#L958">958</a></td><td class="count">1</td><td class="code"><code>        return NSRect(</code></td></tr>
+<tr id="L959" class="covered"><td class="number"><a href="#L959">959</a></td><td class="count">1</td><td class="code"><code>            x: rect.minX, y: rect.minY + top, width: rect.width, height: rect.height - top)</code></td></tr>
+<tr id="L960" class="covered"><td class="number"><a href="#L960">960</a></td><td class="count">2</td><td class="code"><code>    }</code></td></tr>
+<tr id="L961" class="plain"><td class="number"><a href="#L961">961</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L962" class="missed"><td class="number"><a href="#L962">962</a></td><td class="count">0</td><td class="code"><code>    override func drawDivider(in rect: NSRect) {</code></td></tr>
+<tr id="L963" class="missed"><td class="number"><a href="#L963">963</a></td><td class="count">0</td><td class="code"><code>        super.drawDivider(in: clippedDividerRect(for: rect))</code></td></tr>
+<tr id="L964" class="missed"><td class="number"><a href="#L964">964</a></td><td class="count">0</td><td class="code"><code>    }</code></td></tr>
+<tr id="L965" class="plain"><td class="number"><a href="#L965">965</a></td><td class="count"></td><td class="code"><code>}</code></td></tr>
+<tr id="L966" class="plain"><td class="number"><a href="#L966">966</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L967" class="plain"><td class="number"><a href="#L967">967</a></td><td class="count"></td><td class="code"><code>private final class SidebarSplitViewController: NSSplitViewController {</code></td></tr>
+<tr id="L968" class="plain"><td class="number"><a href="#L968">968</a></td><td class="count"></td><td class="code"><code>    var onResize: (() -&gt; Void)?</code></td></tr>
+<tr id="L969" class="plain"><td class="number"><a href="#L969">969</a></td><td class="count"></td><td class="code"><code>    var onToggleSidebar: ((Any?) -&gt; Void)?</code></td></tr>
+<tr id="L970" class="plain"><td class="number"><a href="#L970">970</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L971" class="covered"><td class="number"><a href="#L971">971</a></td><td class="count">66</td><td class="code"><code>    init() {</code></td></tr>
+<tr id="L972" class="covered"><td class="number"><a href="#L972">972</a></td><td class="count">66</td><td class="code"><code>        super.init(nibName: nil, bundle: nil)</code></td></tr>
+<tr id="L973" class="covered"><td class="number"><a href="#L973">973</a></td><td class="count">66</td><td class="code"><code>        let custom = SidebarSplitView()</code></td></tr>
+<tr id="L974" class="covered"><td class="number"><a href="#L974">974</a></td><td class="count">66</td><td class="code"><code>        custom.isVertical = true</code></td></tr>
+<tr id="L975" class="covered"><td class="number"><a href="#L975">975</a></td><td class="count">66</td><td class="code"><code>        splitView = custom</code></td></tr>
+<tr id="L976" class="covered"><td class="number"><a href="#L976">976</a></td><td class="count">66</td><td class="code"><code>    }</code></td></tr>
+<tr id="L977" class="plain"><td class="number"><a href="#L977">977</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L978" class="plain"><td class="number"><a href="#L978">978</a></td><td class="count"></td><td class="code"><code>    @available(*, unavailable)</code></td></tr>
+<tr id="L979" class="plain"><td class="number"><a href="#L979">979</a></td><td class="count"></td><td class="code"><code>    required init?(coder: NSCoder) { fatalError(&quot;init(coder:) is not used&quot;) }</code></td></tr>
+<tr id="L980" class="plain"><td class="number"><a href="#L980">980</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L981" class="covered"><td class="number"><a href="#L981">981</a></td><td class="count">741</td><td class="code"><code>    override func splitViewDidResizeSubviews(_ notification: Notification) {</code></td></tr>
+<tr id="L982" class="covered"><td class="number"><a href="#L982">982</a></td><td class="count">741</td><td class="code"><code>        super.splitViewDidResizeSubviews(notification)</code></td></tr>
+<tr id="L983" class="covered"><td class="number"><a href="#L983">983</a></td><td class="count">741</td><td class="code"><code>        onResize?()</code></td></tr>
+<tr id="L984" class="covered"><td class="number"><a href="#L984">984</a></td><td class="count">741</td><td class="code"><code>    }</code></td></tr>
+<tr id="L985" class="plain"><td class="number"><a href="#L985">985</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L986" class="missed"><td class="number"><a href="#L986">986</a></td><td class="count">0</td><td class="code"><code>    @objc override func toggleSidebar(_ sender: Any?) {</code></td></tr>
+<tr id="L987" class="missed"><td class="number"><a href="#L987">987</a></td><td class="count">0</td><td class="code"><code>        onToggleSidebar?(sender)</code></td></tr>
+<tr id="L988" class="missed"><td class="number"><a href="#L988">988</a></td><td class="count">0</td><td class="code"><code>    }</code></td></tr>
+<tr id="L989" class="plain"><td class="number"><a href="#L989">989</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L990" class="plain"><td class="number"><a href="#L990">990</a></td><td class="count"></td><td class="code"><code>    /// D59: the preview pane is a regular item, so there is no inspector to toggle. macOS 15</code></td></tr>
+<tr id="L991" class="plain"><td class="number"><a href="#L991">991</a></td><td class="count"></td><td class="code"><code>    /// still validates `toggleInspector:` here (macOS 26 doesn't), which would enable the</code></td></tr>
+<tr id="L992" class="plain"><td class="number"><a href="#L992">992</a></td><td class="count"></td><td class="code"><code>    /// hex editor's Show Inspector with no editor focused.</code></td></tr>
+<tr id="L993" class="covered"><td class="number"><a href="#L993">993</a></td><td class="count">1</td><td class="code"><code>    override func validateUserInterfaceItem(_ item: any NSValidatedUserInterfaceItem) -&gt; Bool {</code></td></tr>
+<tr id="L994" class="partly"><td class="number"><a href="#L994">994</a></td><td class="count">1</td><td class="code"><code>        guard item.action != #selector(toggleInspector(_:)) else { return false }<span class="unrun"></span></code></td></tr>
+<tr id="L995" class="missed"><td class="number"><a href="#L995">995</a></td><td class="count">0</td><td class="code"><code>        return super.validateUserInterfaceItem(item)</code></td></tr>
+<tr id="L996" class="covered"><td class="number"><a href="#L996">996</a></td><td class="count">1</td><td class="code"><code>    }</code></td></tr>
+<tr id="L997" class="plain"><td class="number"><a href="#L997">997</a></td><td class="count"></td><td class="code"><code>}</code></td></tr>
+<tr id="L998" class="plain"><td class="number"><a href="#L998">998</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L999" class="plain"><td class="number"><a href="#L999">999</a></td><td class="count"></td><td class="code"><code>@MainActor</code></td></tr>
+<tr id="L1000" class="plain"><td class="number"><a href="#L1000">1000</a></td><td class="count"></td><td class="code"><code>private final class ContainerViewController: NSViewController {</code></td></tr>
+<tr id="L1001" class="covered"><td class="number"><a href="#L1001">1001</a></td><td class="count">128</td><td class="code"><code>    override func loadView() { view = NSView() }</code></td></tr>
+<tr id="L1002" class="plain"><td class="number"><a href="#L1002">1002</a></td><td class="count"></td><td class="code"><code>}</code></td></tr>
+</tbody>
+</table>
+</main>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title></title>
+<link rel="stylesheet" href="">
+</head>
+<body class="">
+<header class="page-header">
+
+</header>
+<main>
+<nav class="minimap" aria-label="Missed lines"><a class="mark missed" href="#L180" style="top: 17.86%; height: 0.30%"></a><a class="mark partly" href="#L220" style="top: 21.86%; height: 0.10%"></a><a class="mark missed" href="#L267" style="top: 26.55%; height: 0.30%"></a><a class="mark missed" href="#L271" style="top: 26.95%; height: 0.40%"></a><a class="mark partly" href="#L343" style="top: 34.13%; height: 0.10%"></a><a class="mark partly" href="#L348" style="top: 34.63%; height: 0.10%"></a><a class="mark partly" href="#L383" style="top: 38.12%; height: 0.10%"></a><a class="mark missed" href="#L402" style="top: 40.02%; height: 0.30%"></a><a class="mark partly" href="#L491" style="top: 48.90%; height: 0.10%"></a><a class="mark partly" href="#L516" style="top: 51.40%; height: 0.10%"></a><a class="mark partly" href="#L536" style="top: 53.39%; height: 0.10%"></a><a class="mark partly" href="#L545" style="top: 54.29%; height: 0.10%"></a><a class="mark missed" href="#L592" style="top: 58.98%; height: 0.10%"></a><a class="mark partly" href="#L599" style="top: 59.68%; height: 0.10%"></a><a class="mark partly" href="#L608" style="top: 60.58%; height: 0.10%"></a><a class="mark partly" href="#L626" style="top: 62.38%; height: 0.10%"></a><a class="mark missed" href="#L629" style="top: 62.67%; height: 0.60%"></a><a class="mark missed" href="#L662" style="top: 65.97%; height: 0.30%"></a><a class="mark missed" href="#L678" style="top: 67.56%; height: 0.40%"></a><a class="mark partly" href="#L685" style="top: 68.26%; height: 0.10%"></a><a class="mark partly" href="#L699" style="top: 69.66%; height: 0.10%"></a><a class="mark partly" href="#L727" style="top: 72.46%; height: 0.10%"></a><a class="mark missed" href="#L741" style="top: 73.85%; height: 0.30%"></a><a class="mark missed" href="#L745" style="top: 74.25%; height: 0.40%"></a><a class="mark missed" href="#L750" style="top: 74.75%; height: 0.40%"></a><a class="mark partly" href="#L770" style="top: 76.75%; height: 0.10%"></a><a class="mark partly" href="#L793" style="top: 79.04%; height: 0.10%"></a><a class="mark missed" href="#L801" style="top: 79.84%; height: 0.20%"></a><a class="mark missed" href="#L806" style="top: 80.34%; height: 0.60%"></a><a class="mark missed" href="#L822" style="top: 81.94%; height: 0.20%"></a><a class="mark missed" href="#L826" style="top: 82.34%; height: 0.20%"></a><a class="mark partly" href="#L845" style="top: 84.23%; height: 0.10%"></a><a class="mark missed" href="#L849" style="top: 84.63%; height: 0.20%"></a><a class="mark missed" href="#L872" style="top: 86.93%; height: 0.10%"></a><a class="mark missed" href="#L903" style="top: 90.02%; height: 1.00%"></a><a class="mark partly" href="#L920" style="top: 91.72%; height: 0.10%"></a><a class="mark partly" href="#L957" style="top: 95.41%; height: 0.10%"></a><a class="mark missed" href="#L962" style="top: 95.91%; height: 0.30%"></a><a class="mark missed" href="#L986" style="top: 98.30%; height: 0.30%"></a><a class="mark missed" href="#L994" style="top: 99.10%; height: 0.20%"></a></nav>
+</main>
+</body>
+</html>
+
+<script>(() => {
+  const header = document.querySelector(".page-header");
+  const measureHeader = () =>
+    document.documentElement.style.setProperty("--header-height", header.offsetHeight + "px");
+  measureHeader();
+  addEventListener("resize", measureHeader);
+  if (location.hash) document.querySelector(location.hash)?.scrollIntoView();
+  const isMiss = row => row && (row.classList.contains("missed") || row.classList.contains("partly"));
+  const runs = [...document.querySelectorAll("tr.missed, tr.partly")]
+    .filter(row => !isMiss(row.previousElementSibling));
+  document.addEventListener("keydown", event => {
+    if (event.metaKey || event.ctrlKey || event.altKey || (event.key !== "n" && event.key !== "p")) return;
+    // Rows land a little below the sticky header, and "next" means below that spot,
+    // so pressing n again moves on instead of finding the same row.
+    const spot = header.getBoundingClientRect().bottom + 24;
+    const target = event.key === "n"
+      ? runs.find(row => row.getBoundingClientRect().top > spot + 2)
+      : runs.findLast(row => row.getBoundingClientRect().top < spot - 2);
+    if (!target) return;
+    event.preventDefault();
+    window.scrollBy(0, target.getBoundingClientRect().top - spot);
+    history.replaceState(null, "", "#" + target.id);
+  });
+})();</script>
+</body>
+</html>
