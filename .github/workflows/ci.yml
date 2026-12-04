@@ -124,19 +124,49 @@ jobs:
 
       - name: Verification script tests
         run: |
-          /usr/bin/python3 scripts/test-verification-selection.py
-          /usr/bin/python3 scripts/test-run-with-timeout.py
+          mkdir -p build/junit/smoke
+          covane record --output build/junit/smoke/verification-selection.xml \
+            --suite smoke --name "Verification selection script" \
+            -- /usr/bin/python3 scripts/test-verification-selection.py
+          covane record --output build/junit/smoke/run-with-timeout.xml \
+            --suite smoke --name "Run-with-timeout script" \
+            -- /usr/bin/python3 scripts/test-run-with-timeout.py
 
       - name: Package tests
         id: tests
         # bash here means -o pipefail, so a failing swift test still fails the step.
         shell: bash
         run: |
-          mkdir -p build/report
+          mkdir -p build/junit/unit
           perl scripts/run-with-timeout.pl "$TEST_TIMEOUT_SECONDS" \
-            swift test --parallel --enable-code-coverage --xunit-output build/report/tests.xml \
+            swift test --parallel --enable-code-coverage --xunit-output build/junit/unit/tests.xml \
             --package-path TwinPanesKit 2>&1 | tee package-tests.log
           scripts/check-test-runs.sh package-tests.log
+
+      - name: Build app (sandboxed, ad-hoc signed)
+        run: |
+          xcodebuild -project TwinPanes.xcodeproj -scheme TwinPanes -configuration Debug \
+            -destination 'platform=macOS,arch=arm64' -derivedDataPath build/DerivedData \
+            CODE_SIGN_IDENTITY=- build
+
+      - name: Check entitlements
+        run: |
+          codesign -d --entitlements :- "$APP" \
+            > entitlements.plist
+          for key in app-sandbox files.user-selected.read-write files.bookmarks.app-scope; do
+            grep -q "com.apple.security.$key" entitlements.plist || { echo "missing $key"; exit 1; }
+          done
+
+      - name: Smoke test
+        id: smoke
+        continue-on-error: true
+        shell: bash
+        run: |
+          mkdir -p build/junit/smoke
+          covane record --output build/junit/smoke/app-launch.xml \
+            --suite smoke --name "App launch" \
+            -- "$APP/Contents/MacOS/Twin Panes" --smoke-test | tee smoke.log
+          grep -q "SMOKE OK" smoke.log
 
       - name: Test report
         id: report
@@ -144,8 +174,8 @@ jobs:
         if: ${{ !cancelled() && steps.tests.outcome == 'success' }}
         run: |
           covane --package-path TwinPanesKit --output build/report/site \
-            --junit unit=build/report --title "Twin Panes" \
-            --pages-branch gh-pages --summary "$GITHUB_STEP_SUMMARY"
+            --junit unit=build/junit/unit --junit smoke=build/junit/smoke \
+            --title "Twin Panes" --pages-branch gh-pages --summary "$GITHUB_STEP_SUMMARY"
 
       - name: Upload test report
         if: ${{ !cancelled() }}
@@ -160,7 +190,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: test-results
-          path: build/report/*.xml
+          path: build/junit
           if-no-files-found: ignore
 
       - name: Upload test results page
@@ -180,25 +210,9 @@ jobs:
             swift test --sanitize=thread --package-path TwinPanesKit 2>&1 | tee tsan-tests.log
           scripts/check-test-runs.sh tsan-tests.log
 
-      - name: Build app (sandboxed, ad-hoc signed)
-        run: |
-          xcodebuild -project TwinPanes.xcodeproj -scheme TwinPanes -configuration Debug \
-            -destination 'platform=macOS,arch=arm64' -derivedDataPath build/DerivedData \
-            CODE_SIGN_IDENTITY=- build
-
-      - name: Check entitlements
-        run: |
-          codesign -d --entitlements :- "$APP" \
-            > entitlements.plist
-          for key in app-sandbox files.user-selected.read-write files.bookmarks.app-scope; do
-            grep -q "com.apple.security.$key" entitlements.plist || { echo "missing $key"; exit 1; }
-          done
-
-      - name: Smoke test
-        run: |
-          "$APP/Contents/MacOS/Twin Panes" --smoke-test \
-            | tee smoke.log
-          grep -q "SMOKE OK" smoke.log
+      - name: Enforce smoke test result
+        if: ${{ steps.smoke.outcome == 'failure' }}
+        run: exit 1
 
   publish:
     # Adds the commit's report, or a page saying why there is none, to the gh-pages
@@ -230,15 +244,23 @@ jobs:
         uses: actions/download-artifact@v8
         with:
           name: test-results
-          path: build/report/results
+          path: build/junit
 
       - name: Publish
+        shell: bash
         env:
           TESTS_OUTCOME: ${{ needs.test-macos-27.outputs.tests || 'skipped' }}
           REPORT_OUTCOME: ${{ needs.test-macos-27.outputs.report || 'skipped' }}
         run: |
+          JUNIT_ARGS=()
+          if compgen -G "build/junit/unit/*.xml" > /dev/null; then
+            JUNIT_ARGS+=(--junit unit=build/junit/unit)
+          fi
+          if compgen -G "build/junit/smoke/*.xml" > /dev/null; then
+            JUNIT_ARGS+=(--junit smoke=build/junit/smoke)
+          fi
           covane publish --site build/report/site --pages-branch gh-pages \
             --title "Twin Panes" --tests-outcome "$TESTS_OUTCOME" \
             --report-outcome "$REPORT_OUTCOME" \
             --run-url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" \
-            --junit unit=build/report/results
+            "${JUNIT_ARGS[@]}"
