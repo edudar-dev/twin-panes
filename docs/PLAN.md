@@ -1697,4 +1697,5 @@ byte histogram.
     Whole-text replacement now invalidates the TextKit document layout before the view
     uses it again. Regression tests replay the preceding composition and undo history
     at three window heights and check that a reload preserves the scroll position.
-    The fuzz tracing and isolated CI run remain until the fix passes all three systems.
+    The fix passed CI on all three systems. Temporary per-operation tracing and the
+    isolated fuzz run were removed; the full package suite retains the regressions.

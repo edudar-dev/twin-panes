@@ -50,14 +50,12 @@ import TwinPanesCore
     private static func runFuzz(file: FuzzFile, seed: UInt64) async throws {
         let run = FuzzRun(file: file, seed: seed)
         defer { try? FileManager.default.removeItem(at: run.folder) }
-        traceFuzzStep("\(file.testDescription), seed \(seed): opening")
         try await run.start()
         var performed: [String] = []
         for index in 0..<file.operationCount {
             let operation = run.nextOperation()
             performed.append("\(operation)")
             let context = "\(file.testDescription), seed \(seed), operation \(index)"
-            traceFuzzStep("\(context): \(operation)")
             do {
                 try await run.perform(operation)
                 if let mismatch = try run.firstMismatch() {
@@ -68,7 +66,6 @@ import TwinPanesCore
                 Issue.record("\(context): \(error)\n\(performed.joined(separator: "\n"))")
                 return
             }
-            traceFuzzStep("\(context): done")
         }
     }
 }
