@@ -149,7 +149,8 @@ use `--affected BASE` with a commit preceding the entire task, including local c
 Selection includes downstream module tests and app checks as applicable;
 unmapped paths and infrastructure changes fall back to full verification. Concurrency
 changes also need `--tests-tsan REGEX`. See `AGENTS.md` for the policy.
-Before push, run `./scripts/verify.sh --full` (also the default without arguments).
+Before pushing `main`, run `./scripts/verify.sh --full` (also the default without
+arguments); development branches rely on CI on the pull request instead.
 Lint runs first, followed by package tests. Thread Sanitizer,
 the Intel build and the app build then run concurrently, with separate build
 folders. All three must finish successfully before signed-entitlement and smoke

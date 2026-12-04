@@ -6,9 +6,10 @@ Read AGENTS.md's Verifying section first; it is the single source of requirement
 Do not edit source, commit, push, or change agent settings during verification.
 
 Follow AGENTS.md's selection and baseline rules: `--tests REGEX` before implementing,
-`--affected BASE` afterward, and `--full` before push. For concurrency changes also
-use `--tests-tsan REGEX`. No arguments means full verification. Reduced modes report
-selective success, never full verification. Unmapped changes fall back to full.
+`--affected BASE` afterward, and `--full` before pushing `main`. For concurrency
+changes also use `--tests-tsan REGEX`. No arguments means full verification. Reduced
+modes report selective success, never full verification. Unmapped changes fall back
+to full.
 Each step has a hard 300-second timeout (override with the positive integer
 `VERIFY_STEP_TIMEOUT_SECONDS`); timed-out process groups are killed, with status
 124 and a diagnostic tail. Lint fails fast. After ordinary package

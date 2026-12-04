@@ -16,8 +16,8 @@ this file, then [docs/PLAN.md](docs/PLAN.md), then the patterns in existing code
 ## Task modes and scope
 
 - **Modes:**
-  - *Implement or fix:* follow the full workflow below (design, test-first, verify, stop
-    for approval).
+  - *Implement or fix:* follow the full workflow below (design, test-first, verify, then
+    stop for approval on `main` or commit on a development branch).
   - *Review:* read-only unless asked to edit. Check claims against the code and by
     running tests rather than speculating.
   - *Question or explain:* read-only; make no edits.
@@ -196,9 +196,11 @@ changes, also run `scripts/verify.sh --tests-tsan REGEX` for the affected target
 the full suite when the affected scope is uncertain. Do not use `HEAD` as BASE if
 it would omit earlier changes in the task. Explicit tests use `--tests REGEX`.
 
-Selective verification is sufficient before a local commit. Before pushing, run
-`scripts/verify.sh --full` against the complete outgoing change set; CI also runs the
-full suite. No arguments means full verification. The commands below define that
+Selective verification is sufficient before a commit. Before pushing `main`, run
+`scripts/verify.sh --full` against the complete outgoing change set. Development
+branches need no full run before commits or pushes: affected verification is still
+required, and CI on the pull request is the gate (see "Branches and pull requests").
+No arguments means full verification. The commands below define that
 suite. Never describe selective results as full verification. Reuse successful results
 when the reviewed change is unchanged: approval to commit does not itself require
 another run. Rerun affected checks only when code, tests, build settings, dependencies
@@ -279,21 +281,24 @@ runs this reduced set instead:
 
 The unfiltered `swift test --parallel`, `xcodebuild` and `--smoke-test` stay with the
 unsandboxed coordinator, which runs the applicable checks before commit and the full
-set before push. The worker's
+set before pushing `main`. The worker's
 handoff names each check it skipped or filtered. A test that fails only because a service
 is denied is reported, not changed to pass in the worker.
 
 ## Commits and pushing
 
-- **Commit only when the maintainer says "commit"; push only when they say "push"**
-  ("commit and push" means both). "Push when the check passes" means wait for CI green.
-- **By default, stop after each logical change.** Implement and verify one commit's worth
-  of work, then wait for approval before committing or starting the next. Never pile
-  several fixes or steps into one dirty working tree. New code is reviewed before it's
-  committed, so this is always the rule for implementation work.
-- **Batches only when told.** The maintainer may say to commit and carry on, usually for
-  a list of bug fixes. Then commit each fix on its own once it's verified and move to the
-  next without pausing. Stop and ask if a fix turns out bigger or different than planned.
+- **On `main`, commit only when the maintainer says "commit"; push only when they say
+  "push"** ("commit and push" means both). "Push when the check passes" means wait for
+  CI green. Development branches need neither approval (see "Branches and pull
+  requests").
+- **On `main`, by default stop after each logical change.** Implement and verify one
+  commit's worth of work, then wait for approval before committing or starting the next.
+  Never pile several fixes or steps into one dirty working tree. New code is reviewed
+  before it lands on `main`, so this is always the rule for implementation work there.
+- **Batches on `main` only when told.** The maintainer may say to commit and carry on,
+  usually for a list of bug fixes. Then commit each fix on its own once it's verified
+  and move to the next without pausing. Stop and ask if a fix turns out bigger or
+  different than planned.
 - Each commit is **one logical change**, builds, and passes its applicable checks.
   Aim for **at most 250 changed lines**, counting tests and docs but not generated
   files (such as `project.pbxproj` or asset catalog JSON); going over is fine
@@ -303,15 +308,36 @@ is denied is reported, not changed to pass in the worker.
 - **Commit messages:** short imperative subject or `<Area>: <subject>` (for example
   `Core:`, `BrowserKit:`, `Smoke:`, `Tests:`, `Docs:`, `Plans:`), plain text without
   emoji, then a body saying what changed and why.
-- **Git safety:** work on `main` unless asked to use a branch. Never force-push, rewrite
-  or amend pushed history, or run destructive commands (`git reset --hard`,
-  `git checkout -- .`, `git clean -fd`) without explicit approval. Stage only the files
+- **Git safety:** work on `main` unless asked to use a branch or already on a
+  development branch. Never force-push, rewrite or amend pushed history, or run
+  destructive commands (`git reset --hard`, `git checkout -- .`, `git clean -fd`)
+  without explicit approval. Stage only the files
   belonging to your change (`git add <paths>`); never use `git add -A` or `git commit -a`
   so unrelated or parallel work in the tree is left untouched.
 - **Handoff summary:** when handing back a change or stopping for approval, briefly
   report: (1) what changed and why, (2) verification results (exact checks run or
   skipped and why), (3) assumptions made or deviations from these rules, and
   (4) pre-existing issues noticed outside scope.
+
+### Branches and pull requests
+
+Development on a branch reaches `main` only through a pull request: branch, PR, merge.
+
+- **Commits:** commit to the development branch without asking, once affected
+  verification passes. Carry on to the next logical change without pausing; the rules
+  on commit size, content and messages still apply.
+- **Pushing and pull requests:** push the development branch and open its pull request
+  without asking.
+- **Auto-fix:** enable it by default on every pull request, where the agent's tooling
+  offers it: watch the pull request and fix CI failures, merge conflicts and review
+  comments, committing and pushing as above. Resolve conflicts by merging `main` into the
+  branch. It never covers merging the pull request.
+- **Verification:** run `scripts/verify.sh --affected BASE` as in "Verifying". A full
+  run is not required before commits or pushes; CI on the pull request runs the checks.
+- **Pull request size:** aim for **under 400 changed lines**, counted as for commits;
+  **600 is the hard limit**. Split larger work into a sequence of pull requests.
+- **Merging:** only after the maintainer approves it. Green CI on the pull request is
+  also a prerequisite: never merge while a check is failing or still running.
 
 ## Documentation
 
