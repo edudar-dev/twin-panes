@@ -235,7 +235,9 @@ them.
   `BrowserKit:`, `Smoke:`, `Tests:`, `Docs:`, `Plans:`), plain text without emoji, plus a
   body saying what changed and why.
 - **Git safety:** work on `main` unless asked to use a branch or already on a development
-  branch. Never force-push, rewrite or amend pushed history, or run destructive commands
+  branch. Work happens in one place only: once work moves to a branch or PR, never leave
+  staged or unstaged copies of it behind on `main` or in another worktree. Never
+  force-push, rewrite or amend pushed history, or run destructive commands
   (`git reset --hard`, `git checkout -- .`, `git clean -fd`) without explicit approval.
   Stage only files belonging to your change (`git add <paths>`); never use `git add -A` or
   `git commit -a`.
