@@ -1,0 +1,1043 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TextEditKit/TextModeViewController.swift · Twin Panes</title>
+<link rel="stylesheet" href="../../report.css">
+</head>
+<body class="source-page">
+<header class="page-header">
+<div class="site-heading"><h1 class="site-title">Twin Panes</h1><span class="run">28badd9 · Docs: Define the development branch and pull request workflow (#3)</span></div>
+<nav class="tabs" aria-label="Report"><a href="../../index.html" aria-current="page">Coverage</a><a href="../../tests.html">Tests</a><a href="../../../index.html">History</a></nav>
+<p class="path">TextEditKit/TextModeViewController.swift</p>
+<p class="totals"><span class="percent high">97.7%</span> 638 of 653 lines · 15 missed · 20 partly covered · <span class="percent high">91.4%</span> 233 of 255 regions · 22 missed</p>
+</header>
+<main>
+<table class="source">
+<tbody>
+<tr id="L1" class="plain"><td class="number"><a href="#L1">1</a></td><td class="count"></td><td class="code"><code>import AppKit</code></td></tr>
+<tr id="L2" class="plain"><td class="number"><a href="#L2">2</a></td><td class="count"></td><td class="code"><code>import TwinPanesCore</code></td></tr>
+<tr id="L3" class="plain"><td class="number"><a href="#L3">3</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L4" class="plain"><td class="number"><a href="#L4">4</a></td><td class="count"></td><td class="code"><code>/// A file's text as the view shows it: the encoding it was decoded with and the map</code></td></tr>
+<tr id="L5" class="plain"><td class="number"><a href="#L5">5</a></td><td class="count"></td><td class="code"><code>/// between the view's UTF-16 offsets and the file's bytes after the byte order mark (D-d).</code></td></tr>
+<tr id="L6" class="plain"><td class="number"><a href="#L6">6</a></td><td class="count"></td><td class="code"><code>public struct LoadedText: Sendable {</code></td></tr>
+<tr id="L7" class="plain"><td class="number"><a href="#L7">7</a></td><td class="count"></td><td class="code"><code>    public let detection: EncodingDetection</code></td></tr>
+<tr id="L8" class="plain"><td class="number"><a href="#L8">8</a></td><td class="count"></td><td class="code"><code>    public internal(set) var byteMap: TextByteMap</code></td></tr>
+<tr id="L9" class="plain"><td class="number"><a href="#L9">9</a></td><td class="count"></td><td class="code"><code>    /// Where the lines start in the view's UTF-16 offsets (D-g).</code></td></tr>
+<tr id="L10" class="plain"><td class="number"><a href="#L10">10</a></td><td class="count"></td><td class="code"><code>    public internal(set) var lineStarts: LineStarts</code></td></tr>
+<tr id="L11" class="plain"><td class="number"><a href="#L11">11</a></td><td class="count"></td><td class="code"><code>    /// The longest line's bytes as UTF-8 in the decoded text (`TextModeLimits.lineByteCount`).</code></td></tr>
+<tr id="L12" class="plain"><td class="number"><a href="#L12">12</a></td><td class="count"></td><td class="code"><code>    public let longestLineByteCount: Int</code></td></tr>
+<tr id="L13" class="plain"><td class="number"><a href="#L13">13</a></td><td class="count"></td><td class="code"><code>    /// The line endings the file has: counted while decoding, then kept up to date by</code></td></tr>
+<tr id="L14" class="plain"><td class="number"><a href="#L14">14</a></td><td class="count"></td><td class="code"><code>    /// edits (D-j).</code></td></tr>
+<tr id="L15" class="plain"><td class="number"><a href="#L15">15</a></td><td class="count"></td><td class="code"><code>    public internal(set) var lineEndings: LineEndingCounts</code></td></tr>
+<tr id="L16" class="plain"><td class="number"><a href="#L16">16</a></td><td class="count"></td><td class="code"><code>}</code></td></tr>
+<tr id="L17" class="plain"><td class="number"><a href="#L17">17</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L18" class="plain"><td class="number"><a href="#L18">18</a></td><td class="count"></td><td class="code"><code>/// What typing in the text view does to the file: `range` of the bytes becomes `bytes`,</code></td></tr>
+<tr id="L19" class="plain"><td class="number"><a href="#L19">19</a></td><td class="count"></td><td class="code"><code>/// and the selection goes from `selectionBefore` to `selectionAfter`, all in file bytes.</code></td></tr>
+<tr id="L20" class="plain"><td class="number"><a href="#L20">20</a></td><td class="count"></td><td class="code"><code>public struct TextByteEdit: Equatable, Sendable {</code></td></tr>
+<tr id="L21" class="plain"><td class="number"><a href="#L21">21</a></td><td class="count"></td><td class="code"><code>    public let range: Range&lt;UInt64&gt;</code></td></tr>
+<tr id="L22" class="plain"><td class="number"><a href="#L22">22</a></td><td class="count"></td><td class="code"><code>    public let bytes: Data</code></td></tr>
+<tr id="L23" class="plain"><td class="number"><a href="#L23">23</a></td><td class="count"></td><td class="code"><code>    public let selectionBefore: Range&lt;UInt64&gt;</code></td></tr>
+<tr id="L24" class="plain"><td class="number"><a href="#L24">24</a></td><td class="count"></td><td class="code"><code>    public let selectionAfter: Range&lt;UInt64&gt;</code></td></tr>
+<tr id="L25" class="plain"><td class="number"><a href="#L25">25</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L26" class="plain"><td class="number"><a href="#L26">26</a></td><td class="count"></td><td class="code"><code>    public init(</code></td></tr>
+<tr id="L27" class="plain"><td class="number"><a href="#L27">27</a></td><td class="count"></td><td class="code"><code>        range: Range&lt;UInt64&gt;, bytes: Data, selectionBefore: Range&lt;UInt64&gt;,</code></td></tr>
+<tr id="L28" class="plain"><td class="number"><a href="#L28">28</a></td><td class="count"></td><td class="code"><code>        selectionAfter: Range&lt;UInt64&gt;</code></td></tr>
+<tr id="L29" class="covered"><td class="number"><a href="#L29">29</a></td><td class="count">2018</td><td class="code"><code>    ) {</code></td></tr>
+<tr id="L30" class="covered"><td class="number"><a href="#L30">30</a></td><td class="count">2018</td><td class="code"><code>        self.range = range</code></td></tr>
+<tr id="L31" class="covered"><td class="number"><a href="#L31">31</a></td><td class="count">2018</td><td class="code"><code>        self.bytes = bytes</code></td></tr>
+<tr id="L32" class="covered"><td class="number"><a href="#L32">32</a></td><td class="count">2018</td><td class="code"><code>        self.selectionBefore = selectionBefore</code></td></tr>
+<tr id="L33" class="covered"><td class="number"><a href="#L33">33</a></td><td class="count">2018</td><td class="code"><code>        self.selectionAfter = selectionAfter</code></td></tr>
+<tr id="L34" class="covered"><td class="number"><a href="#L34">34</a></td><td class="count">2018</td><td class="code"><code>    }</code></td></tr>
+<tr id="L35" class="plain"><td class="number"><a href="#L35">35</a></td><td class="count"></td><td class="code"><code>}</code></td></tr>
+<tr id="L36" class="plain"><td class="number"><a href="#L36">36</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L37" class="plain"><td class="number"><a href="#L37">37</a></td><td class="count"></td><td class="code"><code>/// What typing over several selections does to the file (D-e): every part of `replacements`</code></td></tr>
+<tr id="L38" class="plain"><td class="number"><a href="#L38">38</a></td><td class="count"></td><td class="code"><code>/// at once, sorted and not overlapping, in file bytes. The selection goes from</code></td></tr>
+<tr id="L39" class="plain"><td class="number"><a href="#L39">39</a></td><td class="count"></td><td class="code"><code>/// `selectionBefore`, the first selection's bytes, to `selectionAfter`, the caret after the</code></td></tr>
+<tr id="L40" class="plain"><td class="number"><a href="#L40">40</a></td><td class="count"></td><td class="code"><code>/// first part's new bytes: the session holds one selection (D-l).</code></td></tr>
+<tr id="L41" class="plain"><td class="number"><a href="#L41">41</a></td><td class="count"></td><td class="code"><code>public struct TextMultiByteEdit: Equatable, Sendable {</code></td></tr>
+<tr id="L42" class="plain"><td class="number"><a href="#L42">42</a></td><td class="count"></td><td class="code"><code>    public let replacements: [RangeReplacement]</code></td></tr>
+<tr id="L43" class="plain"><td class="number"><a href="#L43">43</a></td><td class="count"></td><td class="code"><code>    public let selectionBefore: Range&lt;UInt64&gt;</code></td></tr>
+<tr id="L44" class="plain"><td class="number"><a href="#L44">44</a></td><td class="count"></td><td class="code"><code>    public let selectionAfter: Range&lt;UInt64&gt;</code></td></tr>
+<tr id="L45" class="plain"><td class="number"><a href="#L45">45</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L46" class="plain"><td class="number"><a href="#L46">46</a></td><td class="count"></td><td class="code"><code>    public init(</code></td></tr>
+<tr id="L47" class="plain"><td class="number"><a href="#L47">47</a></td><td class="count"></td><td class="code"><code>        replacements: [RangeReplacement], selectionBefore: Range&lt;UInt64&gt;,</code></td></tr>
+<tr id="L48" class="plain"><td class="number"><a href="#L48">48</a></td><td class="count"></td><td class="code"><code>        selectionAfter: Range&lt;UInt64&gt;</code></td></tr>
+<tr id="L49" class="covered"><td class="number"><a href="#L49">49</a></td><td class="count">14</td><td class="code"><code>    ) {</code></td></tr>
+<tr id="L50" class="covered"><td class="number"><a href="#L50">50</a></td><td class="count">14</td><td class="code"><code>        self.replacements = replacements</code></td></tr>
+<tr id="L51" class="covered"><td class="number"><a href="#L51">51</a></td><td class="count">14</td><td class="code"><code>        self.selectionBefore = selectionBefore</code></td></tr>
+<tr id="L52" class="covered"><td class="number"><a href="#L52">52</a></td><td class="count">14</td><td class="code"><code>        self.selectionAfter = selectionAfter</code></td></tr>
+<tr id="L53" class="covered"><td class="number"><a href="#L53">53</a></td><td class="count">14</td><td class="code"><code>    }</code></td></tr>
+<tr id="L54" class="plain"><td class="number"><a href="#L54">54</a></td><td class="count"></td><td class="code"><code>}</code></td></tr>
+<tr id="L55" class="plain"><td class="number"><a href="#L55">55</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L56" class="plain"><td class="number"><a href="#L56">56</a></td><td class="count"></td><td class="code"><code>/// Where the latest `TextModeViewController.load` stands.</code></td></tr>
+<tr id="L57" class="plain"><td class="number"><a href="#L57">57</a></td><td class="count"></td><td class="code"><code>public enum TextLoadState: Sendable {</code></td></tr>
+<tr id="L58" class="plain"><td class="number"><a href="#L58">58</a></td><td class="count"></td><td class="code"><code>    case notLoaded</code></td></tr>
+<tr id="L59" class="plain"><td class="number"><a href="#L59">59</a></td><td class="count"></td><td class="code"><code>    case loading</code></td></tr>
+<tr id="L60" class="plain"><td class="number"><a href="#L60">60</a></td><td class="count"></td><td class="code"><code>    case loaded(LoadedText)</code></td></tr>
+<tr id="L61" class="plain"><td class="number"><a href="#L61">61</a></td><td class="count"></td><td class="code"><code>    /// Reading the file failed; the view is empty.</code></td></tr>
+<tr id="L62" class="plain"><td class="number"><a href="#L62">62</a></td><td class="count"></td><td class="code"><code>    case failed(any Error)</code></td></tr>
+<tr id="L63" class="plain"><td class="number"><a href="#L63">63</a></td><td class="count"></td><td class="code"><code>}</code></td></tr>
+<tr id="L64" class="plain"><td class="number"><a href="#L64">64</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L65" class="plain"><td class="number"><a href="#L65">65</a></td><td class="count"></td><td class="code"><code>/// The text mode's view (`docs/plans/M9a.md`, D-g): a read-only TextKit 2 text view over a</code></td></tr>
+<tr id="L66" class="plain"><td class="number"><a href="#L66">66</a></td><td class="count"></td><td class="code"><code>/// file's decoded text, placeholders (D-c) on a tinted background, lines wrapped to the view unless</code></td></tr>
+<tr id="L67" class="plain"><td class="number"><a href="#L67">67</a></td><td class="count"></td><td class="code"><code>/// `setWrapsLines(false)`.</code></td></tr>
+<tr id="L68" class="plain"><td class="number"><a href="#L68">68</a></td><td class="count"></td><td class="code"><code>@MainActor</code></td></tr>
+<tr id="L69" class="plain"><td class="number"><a href="#L69">69</a></td><td class="count"></td><td class="code"><code>public final class TextModeViewController: NSViewController, NSTextViewDelegate {</code></td></tr>
+<tr id="L70" class="plain"><td class="number"><a href="#L70">70</a></td><td class="count"></td><td class="code"><code>    /// The hex view's default font size, so switching modes keeps the text's size.</code></td></tr>
+<tr id="L71" class="plain"><td class="number"><a href="#L71">71</a></td><td class="count"></td><td class="code"><code>    static let fontSize: CGFloat = 13</code></td></tr>
+<tr id="L72" class="plain"><td class="number"><a href="#L72">72</a></td><td class="count"></td><td class="code"><code>    /// Semantic, so it follows Light and Dark Mode; set as a storage attribute, so it is</code></td></tr>
+<tr id="L73" class="plain"><td class="number"><a href="#L73">73</a></td><td class="count"></td><td class="code"><code>    /// resolved when drawn.</code></td></tr>
+<tr id="L74" class="plain"><td class="number"><a href="#L74">74</a></td><td class="count"></td><td class="code"><code>    /// Behind every match of Find All.</code></td></tr>
+<tr id="L75" class="plain"><td class="number"><a href="#L75">75</a></td><td class="count"></td><td class="code"><code>    static let findHighlight = NSColor.findHighlightColor</code></td></tr>
+<tr id="L76" class="plain"><td class="number"><a href="#L76">76</a></td><td class="count"></td><td class="code"><code>    static let placeholderBackground = NSColor.systemOrange.withAlphaComponent(0.3)</code></td></tr>
+<tr id="L77" class="plain"><td class="number"><a href="#L77">77</a></td><td class="count"></td><td class="code"><code>    /// Leaves room at the line ends. Unwrapped, TextKit 2 sizes the view without the line</code></td></tr>
+<tr id="L78" class="plain"><td class="number"><a href="#L78">78</a></td><td class="count"></td><td class="code"><code>    /// fragment padding (spike finding), so the inset replaces the padding.</code></td></tr>
+<tr id="L79" class="plain"><td class="number"><a href="#L79">79</a></td><td class="count"></td><td class="code"><code>    private static let textInset = NSSize(width: 5, height: 0)</code></td></tr>
+<tr id="L80" class="plain"><td class="number"><a href="#L80">80</a></td><td class="count"></td><td class="code"><code>    /// A text container's size in the direction it doesn't limit.</code></td></tr>
+<tr id="L81" class="plain"><td class="number"><a href="#L81">81</a></td><td class="count"></td><td class="code"><code>    private static let unlimited = CGFloat.greatestFiniteMagnitude</code></td></tr>
+<tr id="L82" class="plain"><td class="number"><a href="#L82">82</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L83" class="plain"><td class="number"><a href="#L83">83</a></td><td class="count"></td><td class="code"><code>    /// What `load` produces off the main actor: the text with its placeholders, and the</code></td></tr>
+<tr id="L84" class="plain"><td class="number"><a href="#L84">84</a></td><td class="count"></td><td class="code"><code>    /// encoding and map that go with it.</code></td></tr>
+<tr id="L85" class="plain"><td class="number"><a href="#L85">85</a></td><td class="count"></td><td class="code"><code>    private struct DecodedFile: Sendable {</code></td></tr>
+<tr id="L86" class="plain"><td class="number"><a href="#L86">86</a></td><td class="count"></td><td class="code"><code>        let loaded: LoadedText</code></td></tr>
+<tr id="L87" class="plain"><td class="number"><a href="#L87">87</a></td><td class="count"></td><td class="code"><code>        let text: DecodedText</code></td></tr>
+<tr id="L88" class="plain"><td class="number"><a href="#L88">88</a></td><td class="count"></td><td class="code"><code>    }</code></td></tr>
+<tr id="L89" class="plain"><td class="number"><a href="#L89">89</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L90" class="covered"><td class="number"><a href="#L90">90</a></td><td class="count">467</td><td class="code"><code>    private let composingView = ComposingTextView(usingTextLayoutManager: true)</code></td></tr>
+<tr id="L91" class="covered"><td class="number"><a href="#L91">91</a></td><td class="count">57.6k</td><td class="code"><code>    public var textView: NSTextView { composingView }</code></td></tr>
+<tr id="L92" class="covered"><td class="number"><a href="#L92">92</a></td><td class="count">467</td><td class="code"><code>    public private(set) var loadState = TextLoadState.notLoaded</code></td></tr>
+<tr id="L93" class="plain"><td class="number"><a href="#L93">93</a></td><td class="count"></td><td class="code"><code>    /// How many loads have started.</code></td></tr>
+<tr id="L94" class="covered"><td class="number"><a href="#L94">94</a></td><td class="count">467</td><td class="code"><code>    public private(set) var latestLoad = 0</code></td></tr>
+<tr id="L95" class="plain"><td class="number"><a href="#L95">95</a></td><td class="count"></td><td class="code"><code>    /// Counts what changes the text under a window being read: a load, an accepted edit,</code></td></tr>
+<tr id="L96" class="plain"><td class="number"><a href="#L96">96</a></td><td class="count"></td><td class="code"><code>    /// a composition, another window. A window read for an older count is dropped.</code></td></tr>
+<tr id="L97" class="covered"><td class="number"><a href="#L97">97</a></td><td class="count">467</td><td class="code"><code>    private var contentGeneration = 0</code></td></tr>
+<tr id="L98" class="plain"><td class="number"><a href="#L98">98</a></td><td class="count"></td><td class="code"><code>    /// Set while `apply` changes the storage: the selection moves then are not announced</code></td></tr>
+<tr id="L99" class="plain"><td class="number"><a href="#L99">99</a></td><td class="count"></td><td class="code"><code>    /// until the indexes match.</code></td></tr>
+<tr id="L100" class="covered"><td class="number"><a href="#L100">100</a></td><td class="count">467</td><td class="code"><code>    private var isReplacingShownText = false</code></td></tr>
+<tr id="L101" class="plain"><td class="number"><a href="#L101">101</a></td><td class="count"></td><td class="code"><code>    /// The edit in flight, until `textDidChange`: a single replacement's map half waits for</code></td></tr>
+<tr id="L102" class="plain"><td class="number"><a href="#L102">102</a></td><td class="count"></td><td class="code"><code>    /// the changed storage, and the selection must not be announced before both indexes are</code></td></tr>
+<tr id="L103" class="plain"><td class="number"><a href="#L103">103</a></td><td class="count"></td><td class="code"><code>    /// current.</code></td></tr>
+<tr id="L104" class="plain"><td class="number"><a href="#L104">104</a></td><td class="count"></td><td class="code"><code>    private var pendingMapEdit: PendingMapEdit?</code></td></tr>
+<tr id="L105" class="plain"><td class="number"><a href="#L105">105</a></td><td class="count"></td><td class="code"><code>    private enum PendingMapEdit {</code></td></tr>
+<tr id="L106" class="plain"><td class="number"><a href="#L106">106</a></td><td class="count"></td><td class="code"><code>        case single(</code></td></tr>
+<tr id="L107" class="plain"><td class="number"><a href="#L107">107</a></td><td class="count"></td><td class="code"><code>            units: Range&lt;Int&gt;, replacement: TextReplacement, translator: TextEditTranslator,</code></td></tr>
+<tr id="L108" class="plain"><td class="number"><a href="#L108">108</a></td><td class="count"></td><td class="code"><code>            finalLineEnding: String?, decodeAgain: NeighbourUnits?)</code></td></tr>
+<tr id="L109" class="plain"><td class="number"><a href="#L109">109</a></td><td class="count"></td><td class="code"><code>        case indexesUpdated</code></td></tr>
+<tr id="L110" class="plain"><td class="number"><a href="#L110">110</a></td><td class="count"></td><td class="code"><code>    }</code></td></tr>
+<tr id="L111" class="plain"><td class="number"><a href="#L111">111</a></td><td class="count"></td><td class="code"><code>    /// An input method's composition in progress (D-e): what its marked text replaced.</code></td></tr>
+<tr id="L112" class="plain"><td class="number"><a href="#L112">112</a></td><td class="count"></td><td class="code"><code>    private struct Composition {</code></td></tr>
+<tr id="L113" class="plain"><td class="number"><a href="#L113">113</a></td><td class="count"></td><td class="code"><code>        /// Where the marked text started, in the text before the composition.</code></td></tr>
+<tr id="L114" class="plain"><td class="number"><a href="#L114">114</a></td><td class="count"></td><td class="code"><code>        let units: NSRange</code></td></tr>
+<tr id="L115" class="plain"><td class="number"><a href="#L115">115</a></td><td class="count"></td><td class="code"><code>        let replacedText: NSAttributedString</code></td></tr>
+<tr id="L116" class="plain"><td class="number"><a href="#L116">116</a></td><td class="count"></td><td class="code"><code>        let selection: NSRange</code></td></tr>
+<tr id="L117" class="plain"><td class="number"><a href="#L117">117</a></td><td class="count"></td><td class="code"><code>        let storageLength: Int</code></td></tr>
+<tr id="L118" class="plain"><td class="number"><a href="#L118">118</a></td><td class="count"></td><td class="code"><code>    }</code></td></tr>
+<tr id="L119" class="plain"><td class="number"><a href="#L119">119</a></td><td class="count"></td><td class="code"><code>    /// While set, the storage holds the marked text and the indexes still describe the text</code></td></tr>
+<tr id="L120" class="plain"><td class="number"><a href="#L120">120</a></td><td class="count"></td><td class="code"><code>    /// without it.</code></td></tr>
+<tr id="L121" class="plain"><td class="number"><a href="#L121">121</a></td><td class="count"></td><td class="code"><code>    private var composition: Composition?</code></td></tr>
+<tr id="L122" class="covered"><td class="number"><a href="#L122">122</a></td><td class="count">467</td><td class="code"><code>    private var isAbandoningComposition = false</code></td></tr>
+<tr id="L123" class="plain"><td class="number"><a href="#L123">123</a></td><td class="count"></td><td class="code"><code>    /// Whether lines wrap to the view's width (D-g); unwrapped, the view scrolls</code></td></tr>
+<tr id="L124" class="plain"><td class="number"><a href="#L124">124</a></td><td class="count"></td><td class="code"><code>    /// horizontally.</code></td></tr>
+<tr id="L125" class="covered"><td class="number"><a href="#L125">125</a></td><td class="count">467</td><td class="code"><code>    public private(set) var wrapsLines = true</code></td></tr>
+<tr id="L126" class="plain"><td class="number"><a href="#L126">126</a></td><td class="count"></td><td class="code"><code>    /// Called on the main actor when a load, an edit or a synchronisation changes the shown</code></td></tr>
+<tr id="L127" class="plain"><td class="number"><a href="#L127">127</a></td><td class="count"></td><td class="code"><code>    /// text, after the highlights are dropped.</code></td></tr>
+<tr id="L128" class="plain"><td class="number"><a href="#L128">128</a></td><td class="count"></td><td class="code"><code>    public var onContentChange: (@MainActor () -&gt; Void)?</code></td></tr>
+<tr id="L129" class="plain"><td class="number"><a href="#L129">129</a></td><td class="count"></td><td class="code"><code>    /// Called on the main actor whenever the selection or the cursor moves, or typing</code></td></tr>
+<tr id="L130" class="plain"><td class="number"><a href="#L130">130</a></td><td class="count"></td><td class="code"><code>    /// changes the text.</code></td></tr>
+<tr id="L131" class="plain"><td class="number"><a href="#L131">131</a></td><td class="count"></td><td class="code"><code>    public var onSelectionChange: (@MainActor () -&gt; Void)?</code></td></tr>
+<tr id="L132" class="plain"><td class="number"><a href="#L132">132</a></td><td class="count"></td><td class="code"><code>    /// Whether the owner lets the text be edited (the session isn't read-only). The view is</code></td></tr>
+<tr id="L133" class="plain"><td class="number"><a href="#L133">133</a></td><td class="count"></td><td class="code"><code>    /// editable only while this holds and a load has finished.</code></td></tr>
+<tr id="L134" class="covered"><td class="number"><a href="#L134">134</a></td><td class="count">467</td><td class="code"><code>    public var canEdit = false {</code></td></tr>
+<tr id="L135" class="covered"><td class="number"><a href="#L135">135</a></td><td class="count">4817</td><td class="code"><code>        didSet { updateEditability() }</code></td></tr>
+<tr id="L136" class="plain"><td class="number"><a href="#L136">136</a></td><td class="count"></td><td class="code"><code>    }</code></td></tr>
+<tr id="L137" class="plain"><td class="number"><a href="#L137">137</a></td><td class="count"></td><td class="code"><code>    /// Offers the owner a typing edit before the storage changes. Returns whether the</code></td></tr>
+<tr id="L138" class="plain"><td class="number"><a href="#L138">138</a></td><td class="count"></td><td class="code"><code>    /// session took it; if not, the storage stays as it was.</code></td></tr>
+<tr id="L139" class="plain"><td class="number"><a href="#L139">139</a></td><td class="count"></td><td class="code"><code>    public var onEdit: (@MainActor (TextByteEdit) -&gt; Bool)?</code></td></tr>
+<tr id="L140" class="plain"><td class="number"><a href="#L140">140</a></td><td class="count"></td><td class="code"><code>    /// Offers the owner an edit over several selections as one step, before the storage</code></td></tr>
+<tr id="L141" class="plain"><td class="number"><a href="#L141">141</a></td><td class="count"></td><td class="code"><code>    /// changes. Returns whether the session took it; without it, such edits are refused.</code></td></tr>
+<tr id="L142" class="plain"><td class="number"><a href="#L142">142</a></td><td class="count"></td><td class="code"><code>    public var onMultiEdit: (@MainActor (TextMultiByteEdit) -&gt; Bool)?</code></td></tr>
+<tr id="L143" class="plain"><td class="number"><a href="#L143">143</a></td><td class="count"></td><td class="code"><code>    /// Undo and Redo from the menu or the keyboard while the text view has focus, and</code></td></tr>
+<tr id="L144" class="plain"><td class="number"><a href="#L144">144</a></td><td class="count"></td><td class="code"><code>    /// whether each is available. The owner's history answers; the view keeps none (D-e).</code></td></tr>
+<tr id="L145" class="plain"><td class="number"><a href="#L145">145</a></td><td class="count"></td><td class="code"><code>    public var onUndo: (@MainActor () -&gt; Void)? {</code></td></tr>
+<tr id="L146" class="missed"><td class="number"><a href="#L146">146</a></td><td class="count">0</td><td class="code"><code>        get { composingView.onUndo }</code></td></tr>
+<tr id="L147" class="covered"><td class="number"><a href="#L147">147</a></td><td class="count">271</td><td class="code"><code>        set { composingView.onUndo = newValue }</code></td></tr>
+<tr id="L148" class="plain"><td class="number"><a href="#L148">148</a></td><td class="count"></td><td class="code"><code>    }</code></td></tr>
+<tr id="L149" class="plain"><td class="number"><a href="#L149">149</a></td><td class="count"></td><td class="code"><code>    public var onRedo: (@MainActor () -&gt; Void)? {</code></td></tr>
+<tr id="L150" class="missed"><td class="number"><a href="#L150">150</a></td><td class="count">0</td><td class="code"><code>        get { composingView.onRedo }</code></td></tr>
+<tr id="L151" class="covered"><td class="number"><a href="#L151">151</a></td><td class="count">271</td><td class="code"><code>        set { composingView.onRedo = newValue }</code></td></tr>
+<tr id="L152" class="plain"><td class="number"><a href="#L152">152</a></td><td class="count"></td><td class="code"><code>    }</code></td></tr>
+<tr id="L153" class="plain"><td class="number"><a href="#L153">153</a></td><td class="count"></td><td class="code"><code>    public var canUndo: (@MainActor () -&gt; Bool)? {</code></td></tr>
+<tr id="L154" class="missed"><td class="number"><a href="#L154">154</a></td><td class="count">0</td><td class="code"><code>        get { composingView.canUndo }</code></td></tr>
+<tr id="L155" class="covered"><td class="number"><a href="#L155">155</a></td><td class="count">271</td><td class="code"><code>        set { composingView.canUndo = newValue }</code></td></tr>
+<tr id="L156" class="plain"><td class="number"><a href="#L156">156</a></td><td class="count"></td><td class="code"><code>    }</code></td></tr>
+<tr id="L157" class="plain"><td class="number"><a href="#L157">157</a></td><td class="count"></td><td class="code"><code>    public var canRedo: (@MainActor () -&gt; Bool)? {</code></td></tr>
+<tr id="L158" class="missed"><td class="number"><a href="#L158">158</a></td><td class="count">0</td><td class="code"><code>        get { composingView.canRedo }</code></td></tr>
+<tr id="L159" class="covered"><td class="number"><a href="#L159">159</a></td><td class="count">271</td><td class="code"><code>        set { composingView.canRedo = newValue }</code></td></tr>
+<tr id="L160" class="plain"><td class="number"><a href="#L160">160</a></td><td class="count"></td><td class="code"><code>    }</code></td></tr>
+<tr id="L161" class="plain"><td class="number"><a href="#L161">161</a></td><td class="count"></td><td class="code"><code>    /// The owner's current version of the file, read when an edit leaves bytes that decode</code></td></tr>
+<tr id="L162" class="plain"><td class="number"><a href="#L162">162</a></td><td class="count"></td><td class="code"><code>    /// differently from the text typed (`decodeNeighbourhoodAgain`).</code></td></tr>
+<tr id="L163" class="plain"><td class="number"><a href="#L163">163</a></td><td class="count"></td><td class="code"><code>    public var currentBytes: (@MainActor () -&gt; (any ByteReading)?)?</code></td></tr>
+<tr id="L164" class="plain"><td class="number"><a href="#L164">164</a></td><td class="count"></td><td class="code"><code>    /// How many times typing needed the neighbouring bytes decoded again.</code></td></tr>
+<tr id="L165" class="covered"><td class="number"><a href="#L165">165</a></td><td class="count">467</td><td class="code"><code>    private(set) var neighbourhoodDecodeCount = 0</code></td></tr>
+<tr id="L166" class="plain"><td class="number"><a href="#L166">166</a></td><td class="count"></td><td class="code"><code>    /// Called when typing was refused because the file's encoding can't hold a character.</code></td></tr>
+<tr id="L167" class="plain"><td class="number"><a href="#L167">167</a></td><td class="count"></td><td class="code"><code>    public var onRefusedInput: (@MainActor (UnencodableCharacter) -&gt; Void)?</code></td></tr>
+<tr id="L168" class="plain"><td class="number"><a href="#L168">168</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L169" class="covered"><td class="number"><a href="#L169">169</a></td><td class="count">467</td><td class="code"><code>    public init() {</code></td></tr>
+<tr id="L170" class="covered"><td class="number"><a href="#L170">170</a></td><td class="count">467</td><td class="code"><code>        super.init(nibName: nil, bundle: nil)</code></td></tr>
+<tr id="L171" class="covered"><td class="number"><a href="#L171">171</a></td><td class="count">467</td><td class="code"><code>        configureTextView()</code></td></tr>
+<tr id="L172" class="covered"><td class="number"><a href="#L172">172</a></td><td class="count">467</td><td class="code"><code>        textView.delegate = self</code></td></tr>
+<tr id="L173" class="covered"><td class="number"><a href="#L173">173</a></td><td class="count">2473</td><td class="code"><code>        composingView.onCompositionMayHaveEnded = { [weak self] in</code></td></tr>
+<tr id="L174" class="covered"><td class="number"><a href="#L174">174</a></td><td class="count">2473</td><td class="code"><code>            self?.finishCompositionIfEnded()</code></td></tr>
+<tr id="L175" class="covered"><td class="number"><a href="#L175">175</a></td><td class="count">2473</td><td class="code"><code>        }</code></td></tr>
+<tr id="L176" class="covered"><td class="number"><a href="#L176">176</a></td><td class="count">467</td><td class="code"><code>    }</code></td></tr>
+<tr id="L177" class="plain"><td class="number"><a href="#L177">177</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L178" class="plain"><td class="number"><a href="#L178">178</a></td><td class="count"></td><td class="code"><code>    @available(*, unavailable)</code></td></tr>
+<tr id="L179" class="plain"><td class="number"><a href="#L179">179</a></td><td class="count"></td><td class="code"><code>    required init?(coder: NSCoder) { fatalError(&quot;init(coder:) is not used&quot;) }</code></td></tr>
+<tr id="L180" class="plain"><td class="number"><a href="#L180">180</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L181" class="covered"><td class="number"><a href="#L181">181</a></td><td class="count">460</td><td class="code"><code>    override public func loadView() {</code></td></tr>
+<tr id="L182" class="covered"><td class="number"><a href="#L182">182</a></td><td class="count">460</td><td class="code"><code>        let scrollView = NSScrollView()</code></td></tr>
+<tr id="L183" class="covered"><td class="number"><a href="#L183">183</a></td><td class="count">460</td><td class="code"><code>        scrollView.hasVerticalScroller = true</code></td></tr>
+<tr id="L184" class="covered"><td class="number"><a href="#L184">184</a></td><td class="count">460</td><td class="code"><code>        scrollView.documentView = textView</code></td></tr>
+<tr id="L185" class="covered"><td class="number"><a href="#L185">185</a></td><td class="count">460</td><td class="code"><code>        scrollView.verticalRulerView = LineNumberRuler(textView: textView, scrollView: scrollView)</code></td></tr>
+<tr id="L186" class="covered"><td class="number"><a href="#L186">186</a></td><td class="count">460</td><td class="code"><code>        scrollView.hasVerticalRuler = true</code></td></tr>
+<tr id="L187" class="covered"><td class="number"><a href="#L187">187</a></td><td class="count">460</td><td class="code"><code>        scrollView.rulersVisible = true</code></td></tr>
+<tr id="L188" class="covered"><td class="number"><a href="#L188">188</a></td><td class="count">460</td><td class="code"><code>        view = scrollView</code></td></tr>
+<tr id="L189" class="covered"><td class="number"><a href="#L189">189</a></td><td class="count">460</td><td class="code"><code>        applyWrapping()</code></td></tr>
+<tr id="L190" class="covered"><td class="number"><a href="#L190">190</a></td><td class="count">460</td><td class="code"><code>        scrollView.contentView.postsBoundsChangedNotifications = true</code></td></tr>
+<tr id="L191" class="covered"><td class="number"><a href="#L191">191</a></td><td class="count">460</td><td class="code"><code>        NotificationCenter.default.addObserver(</code></td></tr>
+<tr id="L192" class="covered"><td class="number"><a href="#L192">192</a></td><td class="count">460</td><td class="code"><code>            self, selector: #selector(viewportMoved), name: NSView.boundsDidChangeNotification,</code></td></tr>
+<tr id="L193" class="covered"><td class="number"><a href="#L193">193</a></td><td class="count">460</td><td class="code"><code>            object: scrollView.contentView)</code></td></tr>
+<tr id="L194" class="covered"><td class="number"><a href="#L194">194</a></td><td class="count">460</td><td class="code"><code>    }</code></td></tr>
+<tr id="L195" class="plain"><td class="number"><a href="#L195">195</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L196" class="covered"><td class="number"><a href="#L196">196</a></td><td class="count">6756</td><td class="code"><code>    var lineNumberRuler: LineNumberRuler? {</code></td></tr>
+<tr id="L197" class="covered"><td class="number"><a href="#L197">197</a></td><td class="count">6756</td><td class="code"><code>        (view as? NSScrollView)?.verticalRulerView as? LineNumberRuler</code></td></tr>
+<tr id="L198" class="covered"><td class="number"><a href="#L198">198</a></td><td class="count">6756</td><td class="code"><code>    }</code></td></tr>
+<tr id="L199" class="plain"><td class="number"><a href="#L199">199</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L200" class="covered"><td class="number"><a href="#L200">200</a></td><td class="count">4805</td><td class="code"><code>    private static var textAttributes: [NSAttributedString.Key: Any] {</code></td></tr>
+<tr id="L201" class="covered"><td class="number"><a href="#L201">201</a></td><td class="count">4805</td><td class="code"><code>        [</code></td></tr>
+<tr id="L202" class="covered"><td class="number"><a href="#L202">202</a></td><td class="count">4805</td><td class="code"><code>            .font: NSFont.monospacedSystemFont(ofSize: fontSize, weight: .regular),</code></td></tr>
+<tr id="L203" class="covered"><td class="number"><a href="#L203">203</a></td><td class="count">4805</td><td class="code"><code>            .foregroundColor: NSColor.textColor,</code></td></tr>
+<tr id="L204" class="covered"><td class="number"><a href="#L204">204</a></td><td class="count">4805</td><td class="code"><code>        ]</code></td></tr>
+<tr id="L205" class="covered"><td class="number"><a href="#L205">205</a></td><td class="count">4805</td><td class="code"><code>    }</code></td></tr>
+<tr id="L206" class="plain"><td class="number"><a href="#L206">206</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L207" class="covered"><td class="number"><a href="#L207">207</a></td><td class="count">467</td><td class="code"><code>    private func configureTextView() {</code></td></tr>
+<tr id="L208" class="covered"><td class="number"><a href="#L208">208</a></td><td class="count">467</td><td class="code"><code>        textView.isEditable = false</code></td></tr>
+<tr id="L209" class="covered"><td class="number"><a href="#L209">209</a></td><td class="count">467</td><td class="code"><code>        textView.isRichText = false</code></td></tr>
+<tr id="L210" class="covered"><td class="number"><a href="#L210">210</a></td><td class="count">467</td><td class="code"><code>        textView.allowsUndo = false</code></td></tr>
+<tr id="L211" class="covered"><td class="number"><a href="#L211">211</a></td><td class="count">467</td><td class="code"><code>        textView.isContinuousSpellCheckingEnabled = false</code></td></tr>
+<tr id="L212" class="covered"><td class="number"><a href="#L212">212</a></td><td class="count">467</td><td class="code"><code>        textView.isGrammarCheckingEnabled = false</code></td></tr>
+<tr id="L213" class="covered"><td class="number"><a href="#L213">213</a></td><td class="count">467</td><td class="code"><code>        textView.isAutomaticSpellingCorrectionEnabled = false</code></td></tr>
+<tr id="L214" class="covered"><td class="number"><a href="#L214">214</a></td><td class="count">467</td><td class="code"><code>        textView.isAutomaticQuoteSubstitutionEnabled = false</code></td></tr>
+<tr id="L215" class="covered"><td class="number"><a href="#L215">215</a></td><td class="count">467</td><td class="code"><code>        textView.isAutomaticDashSubstitutionEnabled = false</code></td></tr>
+<tr id="L216" class="covered"><td class="number"><a href="#L216">216</a></td><td class="count">467</td><td class="code"><code>        textView.isAutomaticTextReplacementEnabled = false</code></td></tr>
+<tr id="L217" class="covered"><td class="number"><a href="#L217">217</a></td><td class="count">467</td><td class="code"><code>        textView.isAutomaticDataDetectionEnabled = false</code></td></tr>
+<tr id="L218" class="covered"><td class="number"><a href="#L218">218</a></td><td class="count">467</td><td class="code"><code>        textView.isAutomaticLinkDetectionEnabled = false</code></td></tr>
+<tr id="L219" class="covered"><td class="number"><a href="#L219">219</a></td><td class="count">467</td><td class="code"><code>        textView.usesFindBar = false</code></td></tr>
+<tr id="L220" class="covered"><td class="number"><a href="#L220">220</a></td><td class="count">467</td><td class="code"><code>        textView.usesFindPanel = false</code></td></tr>
+<tr id="L221" class="covered"><td class="number"><a href="#L221">221</a></td><td class="count">467</td><td class="code"><code>        textView.typingAttributes = Self.textAttributes</code></td></tr>
+<tr id="L222" class="covered"><td class="number"><a href="#L222">222</a></td><td class="count">467</td><td class="code"><code>        textView.isVerticallyResizable = true</code></td></tr>
+<tr id="L223" class="covered"><td class="number"><a href="#L223">223</a></td><td class="count">467</td><td class="code"><code>        textView.isHorizontallyResizable = false</code></td></tr>
+<tr id="L224" class="covered"><td class="number"><a href="#L224">224</a></td><td class="count">467</td><td class="code"><code>        textView.autoresizingMask = [.width]</code></td></tr>
+<tr id="L225" class="covered"><td class="number"><a href="#L225">225</a></td><td class="count">467</td><td class="code"><code>        textView.textContainer?.widthTracksTextView = true</code></td></tr>
+<tr id="L226" class="covered"><td class="number"><a href="#L226">226</a></td><td class="count">467</td><td class="code"><code>        textView.textContainer?.lineFragmentPadding = 0</code></td></tr>
+<tr id="L227" class="covered"><td class="number"><a href="#L227">227</a></td><td class="count">467</td><td class="code"><code>        textView.textContainerInset = Self.textInset</code></td></tr>
+<tr id="L228" class="covered"><td class="number"><a href="#L228">228</a></td><td class="count">467</td><td class="code"><code>    }</code></td></tr>
+<tr id="L229" class="plain"><td class="number"><a href="#L229">229</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L230" class="plain"><td class="number"><a href="#L230">230</a></td><td class="count"></td><td class="code"><code>    /// Reads `source` off the main actor, decodes it in the encoding `EncodingDetector`</code></td></tr>
+<tr id="L231" class="plain"><td class="number"><a href="#L231">231</a></td><td class="count"></td><td class="code"><code>    /// picks (D-b) and shows the text. Returns once the view shows it, the load failed</code></td></tr>
+<tr id="L232" class="plain"><td class="number"><a href="#L232">232</a></td><td class="count"></td><td class="code"><code>    /// (`loadState` says why), or a later call superseded it; a superseded load changes</code></td></tr>
+<tr id="L233" class="plain"><td class="number"><a href="#L233">233</a></td><td class="count"></td><td class="code"><code>    /// nothing.</code></td></tr>
+<tr id="L234" class="covered"><td class="number"><a href="#L234">234</a></td><td class="count">489</td><td class="code"><code>    public func load(_ source: any ByteReading) async {</code></td></tr>
+<tr id="L235" class="covered"><td class="number"><a href="#L235">235</a></td><td class="count">489</td><td class="code"><code>        await load(source, request: .detect)</code></td></tr>
+<tr id="L236" class="covered"><td class="number"><a href="#L236">236</a></td><td class="count">489</td><td class="code"><code>    }</code></td></tr>
+<tr id="L237" class="plain"><td class="number"><a href="#L237">237</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L238" class="plain"><td class="number"><a href="#L238">238</a></td><td class="count"></td><td class="code"><code>    /// How a load picks the encoding it decodes in.</code></td></tr>
+<tr id="L239" class="plain"><td class="number"><a href="#L239">239</a></td><td class="count"></td><td class="code"><code>    private enum EncodingRequest {</code></td></tr>
+<tr id="L240" class="plain"><td class="number"><a href="#L240">240</a></td><td class="count"></td><td class="code"><code>        case detect</code></td></tr>
+<tr id="L241" class="plain"><td class="number"><a href="#L241">241</a></td><td class="count"></td><td class="code"><code>        case given(EncodingDetection)</code></td></tr>
+<tr id="L242" class="plain"><td class="number"><a href="#L242">242</a></td><td class="count"></td><td class="code"><code>        case forced(TextEncoding)</code></td></tr>
+<tr id="L243" class="plain"><td class="number"><a href="#L243">243</a></td><td class="count"></td><td class="code"><code>    }</code></td></tr>
+<tr id="L244" class="plain"><td class="number"><a href="#L244">244</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L245" class="covered"><td class="number"><a href="#L245">245</a></td><td class="count">585</td><td class="code"><code>    private func load(_ source: any ByteReading, request: EncodingRequest) async {</code></td></tr>
+<tr id="L246" class="covered"><td class="number"><a href="#L246">246</a></td><td class="count">585</td><td class="code"><code>        abandonComposition()</code></td></tr>
+<tr id="L247" class="covered"><td class="number"><a href="#L247">247</a></td><td class="count">585</td><td class="code"><code>        noteContentChange()</code></td></tr>
+<tr id="L248" class="covered"><td class="number"><a href="#L248">248</a></td><td class="count">585</td><td class="code"><code>        latestLoad += 1</code></td></tr>
+<tr id="L249" class="covered"><td class="number"><a href="#L249">249</a></td><td class="count">585</td><td class="code"><code>        let thisLoad = latestLoad</code></td></tr>
+<tr id="L250" class="covered"><td class="number"><a href="#L250">250</a></td><td class="count">585</td><td class="code"><code>        loadState = .loading</code></td></tr>
+<tr id="L251" class="covered"><td class="number"><a href="#L251">251</a></td><td class="count">585</td><td class="code"><code>        updateEditability()</code></td></tr>
+<tr id="L252" class="covered"><td class="number"><a href="#L252">252</a></td><td class="count">585</td><td class="code"><code>        let result = await Self.decodeOffMain(source, request: request)</code></td></tr>
+<tr id="L253" class="covered"><td class="number"><a href="#L253">253</a></td><td class="count">585</td><td class="code"><code>        guard thisLoad == latestLoad else { return }</code></td></tr>
+<tr id="L254" class="covered"><td class="number"><a href="#L254">254</a></td><td class="count">583</td><td class="code"><code>        switch result {</code></td></tr>
+<tr id="L255" class="covered"><td class="number"><a href="#L255">255</a></td><td class="count">583</td><td class="code"><code>        case .success(let file): show(file)</code></td></tr>
+<tr id="L256" class="covered"><td class="number"><a href="#L256">256</a></td><td class="count">583</td><td class="code"><code>        case .failure(let error): showFailure(error)</code></td></tr>
+<tr id="L257" class="covered"><td class="number"><a href="#L257">257</a></td><td class="count">583</td><td class="code"><code>        }</code></td></tr>
+<tr id="L258" class="covered"><td class="number"><a href="#L258">258</a></td><td class="count">583</td><td class="code"><code>    }</code></td></tr>
+<tr id="L259" class="plain"><td class="number"><a href="#L259">259</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L260" class="plain"><td class="number"><a href="#L260">260</a></td><td class="count"></td><td class="code"><code>    /// Reads `source` as `detection` says instead of detecting the encoding; otherwise as</code></td></tr>
+<tr id="L261" class="plain"><td class="number"><a href="#L261">261</a></td><td class="count"></td><td class="code"><code>    /// `load(_:)`.</code></td></tr>
+<tr id="L262" class="covered"><td class="number"><a href="#L262">262</a></td><td class="count">76</td><td class="code"><code>    public func load(_ source: any ByteReading, as detection: EncodingDetection) async {</code></td></tr>
+<tr id="L263" class="covered"><td class="number"><a href="#L263">263</a></td><td class="count">76</td><td class="code"><code>        await load(source, request: .given(detection))</code></td></tr>
+<tr id="L264" class="covered"><td class="number"><a href="#L264">264</a></td><td class="count">76</td><td class="code"><code>    }</code></td></tr>
+<tr id="L265" class="plain"><td class="number"><a href="#L265">265</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L266" class="plain"><td class="number"><a href="#L266">266</a></td><td class="count"></td><td class="code"><code>    /// Reads `source` as `encoding`, whatever its bytes say (Text › Encoding, D-i): a byte</code></td></tr>
+<tr id="L267" class="plain"><td class="number"><a href="#L267">267</a></td><td class="count"></td><td class="code"><code>    /// order mark that belongs to `encoding` stays outside the text, any other bytes are</code></td></tr>
+<tr id="L268" class="plain"><td class="number"><a href="#L268">268</a></td><td class="count"></td><td class="code"><code>    /// text. Otherwise as `load(_:)`.</code></td></tr>
+<tr id="L269" class="covered"><td class="number"><a href="#L269">269</a></td><td class="count">20</td><td class="code"><code>    public func load(_ source: any ByteReading, readAs encoding: TextEncoding) async {</code></td></tr>
+<tr id="L270" class="covered"><td class="number"><a href="#L270">270</a></td><td class="count">20</td><td class="code"><code>        await load(source, request: .forced(encoding))</code></td></tr>
+<tr id="L271" class="covered"><td class="number"><a href="#L271">271</a></td><td class="count">20</td><td class="code"><code>    }</code></td></tr>
+<tr id="L272" class="plain"><td class="number"><a href="#L272">272</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L273" class="plain"><td class="number"><a href="#L273">273</a></td><td class="count"></td><td class="code"><code>    /// Puts the text of a changed window of the file in place of the text of the old</code></td></tr>
+<tr id="L274" class="plain"><td class="number"><a href="#L274">274</a></td><td class="count"></td><td class="code"><code>    /// window, in one storage edit that the owner isn't told of (D-e). `window` is</code></td></tr>
+<tr id="L275" class="plain"><td class="number"><a href="#L275">275</a></td><td class="count"></td><td class="code"><code>    /// `TextTreeDiff`'s, for the version the view shows and `snapshot`, the new version;</code></td></tr>
+<tr id="L276" class="plain"><td class="number"><a href="#L276">276</a></td><td class="count"></td><td class="code"><code>    /// the encoding and the byte order mark stay the loaded ones. Reads at most</code></td></tr>
+<tr id="L277" class="plain"><td class="number"><a href="#L277">277</a></td><td class="count"></td><td class="code"><code>    /// `TextTreeDiff.cheapWindowByteCount` bytes, off the main actor.</code></td></tr>
+<tr id="L278" class="plain"><td class="number"><a href="#L278">278</a></td><td class="count"></td><td class="code"><code>    ///</code></td></tr>
+<tr id="L279" class="plain"><td class="number"><a href="#L279">279</a></td><td class="count"></td><td class="code"><code>    /// The selection and the scroll position outside the window are kept: an end of the</code></td></tr>
+<tr id="L280" class="plain"><td class="number"><a href="#L280">280</a></td><td class="count"></td><td class="code"><code>    /// selection before the window stays, one after it shifts by the change in length, and</code></td></tr>
+<tr id="L281" class="plain"><td class="number"><a href="#L281">281</a></td><td class="count"></td><td class="code"><code>    /// one inside it moves to the window's start. A composition in progress is abandoned</code></td></tr>
+<tr id="L282" class="plain"><td class="number"><a href="#L282">282</a></td><td class="count"></td><td class="code"><code>    /// first, as `load` does.</code></td></tr>
+<tr id="L283" class="plain"><td class="number"><a href="#L283">283</a></td><td class="count"></td><td class="code"><code>    ///</code></td></tr>
+<tr id="L284" class="plain"><td class="number"><a href="#L284">284</a></td><td class="count"></td><td class="code"><code>    /// Returns whether the view shows the new version now. On false nothing changed and</code></td></tr>
+<tr id="L285" class="plain"><td class="number"><a href="#L285">285</a></td><td class="count"></td><td class="code"><code>    /// the caller decodes again with `load`: the view isn't loaded, an edit is in flight,</code></td></tr>
+<tr id="L286" class="plain"><td class="number"><a href="#L286">286</a></td><td class="count"></td><td class="code"><code>    /// the window doesn't fit the shown text, the bytes couldn't be read, or the content</code></td></tr>
+<tr id="L287" class="plain"><td class="number"><a href="#L287">287</a></td><td class="count"></td><td class="code"><code>    /// changed while they were read (a later `load`, `apply` or typing). `loadState` stays</code></td></tr>
+<tr id="L288" class="plain"><td class="number"><a href="#L288">288</a></td><td class="count"></td><td class="code"><code>    /// `.loaded` and `isEditable` is untouched.</code></td></tr>
+<tr id="L289" class="covered"><td class="number"><a href="#L289">289</a></td><td class="count">994</td><td class="code"><code>    public func apply(_ window: TextWindow, from snapshot: any ByteReading) async -&gt; Bool {</code></td></tr>
+<tr id="L290" class="partly"><td class="number"><a href="#L290">290</a></td><td class="count">994</td><td class="code"><code>        guard case .loaded(let loaded) = loadState, pendingMapEdit == nil else <span class="unrun">{ return false }</span></code></td></tr>
+<tr id="L291" class="covered"><td class="number"><a href="#L291">291</a></td><td class="count">994</td><td class="code"><code>        revertComposition()</code></td></tr>
+<tr id="L292" class="covered"><td class="number"><a href="#L292">292</a></td><td class="count">994</td><td class="code"><code>        guard window.newBytes.count &lt;= TextTreeDiff.cheapWindowByteCount,</code></td></tr>
+<tr id="L293" class="covered"><td class="number"><a href="#L293">293</a></td><td class="count">994</td><td class="code"><code>            window.oldBytes.lowerBound == window.newBytes.lowerBound,</code></td></tr>
+<tr id="L294" class="covered"><td class="number"><a href="#L294">294</a></td><td class="count">994</td><td class="code"><code>            window.newBytes.upperBound &lt;= snapshot.length</code></td></tr>
+<tr id="L295" class="covered"><td class="number"><a href="#L295">295</a></td><td class="count">994</td><td class="code"><code>        else { return false }</code></td></tr>
+<tr id="L296" class="covered"><td class="number"><a href="#L296">296</a></td><td class="count">993</td><td class="code"><code>        noteContentChange()</code></td></tr>
+<tr id="L297" class="covered"><td class="number"><a href="#L297">297</a></td><td class="count">993</td><td class="code"><code>        let thisContent = contentGeneration</code></td></tr>
+<tr id="L298" class="covered"><td class="number"><a href="#L298">298</a></td><td class="count">993</td><td class="code"><code>        let encoding = loaded.detection.encoding</code></td></tr>
+<tr id="L299" class="covered"><td class="number"><a href="#L299">299</a></td><td class="count">993</td><td class="code"><code>        let decoded = await Self.decodeWindowOffMain(</code></td></tr>
+<tr id="L300" class="covered"><td class="number"><a href="#L300">300</a></td><td class="count">993</td><td class="code"><code>            snapshot, window.newBytes, as: encoding)</code></td></tr>
+<tr id="L301" class="covered"><td class="number"><a href="#L301">301</a></td><td class="count">993</td><td class="code"><code>        guard thisContent == contentGeneration, let decoded else { return false }</code></td></tr>
+<tr id="L302" class="covered"><td class="number"><a href="#L302">302</a></td><td class="count">989</td><td class="code"><code>        return replaceShownText(of: window.oldBytes, with: decoded) { selections, units, change in</code></td></tr>
+<tr id="L303" class="covered"><td class="number"><a href="#L303">303</a></td><td class="count">987</td><td class="code"><code>            selections.map { Self.selection($0, afterReplacing: units, lengthChange: change) }</code></td></tr>
+<tr id="L304" class="covered"><td class="number"><a href="#L304">304</a></td><td class="count">987</td><td class="code"><code>        }</code></td></tr>
+<tr id="L305" class="covered"><td class="number"><a href="#L305">305</a></td><td class="count">994</td><td class="code"><code>    }</code></td></tr>
+<tr id="L306" class="plain"><td class="number"><a href="#L306">306</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L307" class="plain"><td class="number"><a href="#L307">307</a></td><td class="count"></td><td class="code"><code>    /// Nil when the bytes can't be read, or fewer came than the window holds; the caller</code></td></tr>
+<tr id="L308" class="plain"><td class="number"><a href="#L308">308</a></td><td class="count"></td><td class="code"><code>    /// decodes the whole file then, which reports what went wrong.</code></td></tr>
+<tr id="L309" class="plain"><td class="number"><a href="#L309">309</a></td><td class="count"></td><td class="code"><code>    private nonisolated static func decodeWindowOffMain(</code></td></tr>
+<tr id="L310" class="plain"><td class="number"><a href="#L310">310</a></td><td class="count"></td><td class="code"><code>        _ source: any ByteReading, _ bytes: Range&lt;UInt64&gt;, as encoding: TextEncoding</code></td></tr>
+<tr id="L311" class="covered"><td class="number"><a href="#L311">311</a></td><td class="count">993</td><td class="code"><code>    ) async -&gt; DecodedText? {</code></td></tr>
+<tr id="L312" class="covered"><td class="number"><a href="#L312">312</a></td><td class="count">993</td><td class="code"><code>        await withCheckedContinuation { continuation in</code></td></tr>
+<tr id="L313" class="covered"><td class="number"><a href="#L313">313</a></td><td class="count">993</td><td class="code"><code>            DispatchQueue.global(qos: .userInitiated).async {</code></td></tr>
+<tr id="L314" class="covered"><td class="number"><a href="#L314">314</a></td><td class="count">992</td><td class="code"><code>                let data = try? source.readSequential(bytes)</code></td></tr>
+<tr id="L315" class="covered"><td class="number"><a href="#L315">315</a></td><td class="count">992</td><td class="code"><code>                guard let data, UInt64(data.count) == bytes.count else {</code></td></tr>
+<tr id="L316" class="covered"><td class="number"><a href="#L316">316</a></td><td class="count">2</td><td class="code"><code>                    continuation.resume(returning: nil)</code></td></tr>
+<tr id="L317" class="covered"><td class="number"><a href="#L317">317</a></td><td class="count">2</td><td class="code"><code>                    return</code></td></tr>
+<tr id="L318" class="covered"><td class="number"><a href="#L318">318</a></td><td class="count">990</td><td class="code"><code>                }</code></td></tr>
+<tr id="L319" class="covered"><td class="number"><a href="#L319">319</a></td><td class="count">990</td><td class="code"><code>                continuation.resume(returning: TextDecoder.decode(data, as: encoding))</code></td></tr>
+<tr id="L320" class="covered"><td class="number"><a href="#L320">320</a></td><td class="count">990</td><td class="code"><code>            }</code></td></tr>
+<tr id="L321" class="covered"><td class="number"><a href="#L321">321</a></td><td class="count">993</td><td class="code"><code>        }</code></td></tr>
+<tr id="L322" class="covered"><td class="number"><a href="#L322">322</a></td><td class="count">993</td><td class="code"><code>    }</code></td></tr>
+<tr id="L323" class="plain"><td class="number"><a href="#L323">323</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L324" class="plain"><td class="number"><a href="#L324">324</a></td><td class="count"></td><td class="code"><code>    /// Replaces the characters `oldBytes` (file offsets) stand for with `decoded`, and brings</code></td></tr>
+<tr id="L325" class="plain"><td class="number"><a href="#L325">325</a></td><td class="count"></td><td class="code"><code>    /// the indexes along. Does nothing when the offsets don't start and end characters.</code></td></tr>
+<tr id="L326" class="plain"><td class="number"><a href="#L326">326</a></td><td class="count"></td><td class="code"><code>    /// `movedSelections` answers where the selections go, given where they were, the units</code></td></tr>
+<tr id="L327" class="plain"><td class="number"><a href="#L327">327</a></td><td class="count"></td><td class="code"><code>    /// replaced and the change in length; the indexes are current when it runs.</code></td></tr>
+<tr id="L328" class="plain"><td class="number"><a href="#L328">328</a></td><td class="count"></td><td class="code"><code>    private func replaceShownText(</code></td></tr>
+<tr id="L329" class="plain"><td class="number"><a href="#L329">329</a></td><td class="count"></td><td class="code"><code>        of oldBytes: Range&lt;UInt64&gt;, with decoded: DecodedText,</code></td></tr>
+<tr id="L330" class="plain"><td class="number"><a href="#L330">330</a></td><td class="count"></td><td class="code"><code>        movedSelections: ([NSRange], Range&lt;Int&gt;, Int) -&gt; [NSRange]</code></td></tr>
+<tr id="L331" class="covered"><td class="number"><a href="#L331">331</a></td><td class="count">1011</td><td class="code"><code>    ) -&gt; Bool {</code></td></tr>
+<tr id="L332" class="covered"><td class="number"><a href="#L332">332</a></td><td class="count">1011</td><td class="code"><code>        guard case .loaded(let loaded) = loadState, let storage = textView.textStorage,</code></td></tr>
+<tr id="L333" class="covered"><td class="number"><a href="#L333">333</a></td><td class="count">1011</td><td class="code"><code>            let units = shownUnits(of: oldBytes, in: loaded, storage: storage)</code></td></tr>
+<tr id="L334" class="covered"><td class="number"><a href="#L334">334</a></td><td class="count">1011</td><td class="code"><code>        else { return false }</code></td></tr>
+<tr id="L335" class="covered"><td class="number"><a href="#L335">335</a></td><td class="count">1009</td><td class="code"><code>        let selections = textView.selectedRanges.map { $0.rangeValue }</code></td></tr>
+<tr id="L336" class="covered"><td class="number"><a href="#L336">336</a></td><td class="count">1009</td><td class="code"><code>        let clipView = scrollView?.contentView</code></td></tr>
+<tr id="L337" class="covered"><td class="number"><a href="#L337">337</a></td><td class="count">1009</td><td class="code"><code>        let scrollOrigin = clipView?.bounds.origin</code></td></tr>
+<tr id="L338" class="covered"><td class="number"><a href="#L338">338</a></td><td class="count">1009</td><td class="code"><code>        let replacement = Self.attributedText(of: decoded)</code></td></tr>
+<tr id="L339" class="covered"><td class="number"><a href="#L339">339</a></td><td class="count">1009</td><td class="code"><code>        let lengthChange = decoded.text.utf16.count - units.count</code></td></tr>
+<tr id="L340" class="covered"><td class="number"><a href="#L340">340</a></td><td class="count">1009</td><td class="code"><code></code></td></tr>
+<tr id="L341" class="covered"><td class="number"><a href="#L341">341</a></td><td class="count">1009</td><td class="code"><code>        let lineEndingChange = TextEdit([TextReplacement(units, with: decoded.text)])</code></td></tr>
+<tr id="L342" class="covered"><td class="number"><a href="#L342">342</a></td><td class="count">1009</td><td class="code"><code>            .map { LineEndingChange(of: $0, in: storage.mutableString) }</code></td></tr>
+<tr id="L343" class="covered"><td class="number"><a href="#L343">343</a></td><td class="count">1009</td><td class="code"><code>        isReplacingShownText = true</code></td></tr>
+<tr id="L344" class="covered"><td class="number"><a href="#L344">344</a></td><td class="count">1009</td><td class="code"><code>        lineNumberRuler?.releaseLineStarts()</code></td></tr>
+<tr id="L345" class="covered"><td class="number"><a href="#L345">345</a></td><td class="count">1009</td><td class="code"><code>        editLoadedText { loaded in</code></td></tr>
+<tr id="L346" class="covered"><td class="number"><a href="#L346">346</a></td><td class="count">1009</td><td class="code"><code>            if let lineEndingChange { loaded.lineEndings.apply(lineEndingChange) }</code></td></tr>
+<tr id="L347" class="covered"><td class="number"><a href="#L347">347</a></td><td class="count">1009</td><td class="code"><code>            loaded.lineStarts.replaceRange(</code></td></tr>
+<tr id="L348" class="covered"><td class="number"><a href="#L348">348</a></td><td class="count">1009</td><td class="code"><code>                units, withText: decoded.text, in: storage.mutableString)</code></td></tr>
+<tr id="L349" class="covered"><td class="number"><a href="#L349">349</a></td><td class="count">1009</td><td class="code"><code>        }</code></td></tr>
+<tr id="L350" class="covered"><td class="number"><a href="#L350">350</a></td><td class="count">1009</td><td class="code"><code>        storage.beginEditing()</code></td></tr>
+<tr id="L351" class="covered"><td class="number"><a href="#L351">351</a></td><td class="count">1009</td><td class="code"><code>        storage.replaceCharacters(in: NSRange(units), with: replacement)</code></td></tr>
+<tr id="L352" class="covered"><td class="number"><a href="#L352">352</a></td><td class="count">1009</td><td class="code"><code>        storage.endEditing()</code></td></tr>
+<tr id="L353" class="covered"><td class="number"><a href="#L353">353</a></td><td class="count">1009</td><td class="code"><code>        editLoadedText { loaded in</code></td></tr>
+<tr id="L354" class="covered"><td class="number"><a href="#L354">354</a></td><td class="count">1009</td><td class="code"><code>            loaded.byteMap.replace(units: units, with: decoded, in: storage.mutableString)</code></td></tr>
+<tr id="L355" class="covered"><td class="number"><a href="#L355">355</a></td><td class="count">1009</td><td class="code"><code>        }</code></td></tr>
+<tr id="L356" class="covered"><td class="number"><a href="#L356">356</a></td><td class="count">1009</td><td class="code"><code>        lineNumberRuler?.lineStarts = self.loadedText?.lineStarts</code></td></tr>
+<tr id="L357" class="covered"><td class="number"><a href="#L357">357</a></td><td class="count">1009</td><td class="code"><code>        textView.selectedRanges = movedSelections(selections, units, lengthChange).map {</code></td></tr>
+<tr id="L358" class="covered"><td class="number"><a href="#L358">358</a></td><td class="count">1009</td><td class="code"><code>            NSValue(range: $0)</code></td></tr>
+<tr id="L359" class="covered"><td class="number"><a href="#L359">359</a></td><td class="count">1009</td><td class="code"><code>        }</code></td></tr>
+<tr id="L360" class="partly"><td class="number"><a href="#L360">360</a></td><td class="count">1009</td><td class="code"><code>        if let scrollView, let clipView, clipView.bounds.origin != scrollOrigin <span class="unrun">{</span></code></td></tr>
+<tr id="L361" class="missed"><td class="number"><a href="#L361">361</a></td><td class="count">0</td><td class="code"><code>            clipView.scroll(to: scrollOrigin ?? .zero)</code></td></tr>
+<tr id="L362" class="missed"><td class="number"><a href="#L362">362</a></td><td class="count">0</td><td class="code"><code>            scrollView.reflectScrolledClipView(clipView)</code></td></tr>
+<tr id="L363" class="missed"><td class="number"><a href="#L363">363</a></td><td class="count">0</td><td class="code"><code>        }</code></td></tr>
+<tr id="L364" class="covered"><td class="number"><a href="#L364">364</a></td><td class="count">1009</td><td class="code"><code>        isReplacingShownText = false</code></td></tr>
+<tr id="L365" class="covered"><td class="number"><a href="#L365">365</a></td><td class="count">1009</td><td class="code"><code>        fitWidthToLaidOutLines()</code></td></tr>
+<tr id="L366" class="covered"><td class="number"><a href="#L366">366</a></td><td class="count">1009</td><td class="code"><code>        onSelectionChange?()</code></td></tr>
+<tr id="L367" class="covered"><td class="number"><a href="#L367">367</a></td><td class="count">1009</td><td class="code"><code>        return true</code></td></tr>
+<tr id="L368" class="covered"><td class="number"><a href="#L368">368</a></td><td class="count">1011</td><td class="code"><code>    }</code></td></tr>
+<tr id="L369" class="plain"><td class="number"><a href="#L369">369</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L370" class="plain"><td class="number"><a href="#L370">370</a></td><td class="count"></td><td class="code"><code>    /// The characters the file bytes `oldBytes` are, by the map of the text shown; nil if</code></td></tr>
+<tr id="L371" class="plain"><td class="number"><a href="#L371">371</a></td><td class="count"></td><td class="code"><code>    /// they aren't whole characters of it.</code></td></tr>
+<tr id="L372" class="plain"><td class="number"><a href="#L372">372</a></td><td class="count"></td><td class="code"><code>    private func shownUnits(</code></td></tr>
+<tr id="L373" class="plain"><td class="number"><a href="#L373">373</a></td><td class="count"></td><td class="code"><code>        of oldBytes: Range&lt;UInt64&gt;, in loaded: LoadedText, storage: NSTextStorage</code></td></tr>
+<tr id="L374" class="covered"><td class="number"><a href="#L374">374</a></td><td class="count">1011</td><td class="code"><code>    ) -&gt; Range&lt;Int&gt;? {</code></td></tr>
+<tr id="L375" class="covered"><td class="number"><a href="#L375">375</a></td><td class="count">1011</td><td class="code"><code>        let skip = UInt64(loaded.detection.byteOrderMarkLength)</code></td></tr>
+<tr id="L376" class="covered"><td class="number"><a href="#L376">376</a></td><td class="count">1011</td><td class="code"><code>        guard storage.length == loaded.byteMap.unitCount, oldBytes.lowerBound &gt;= skip,</code></td></tr>
+<tr id="L377" class="covered"><td class="number"><a href="#L377">377</a></td><td class="count">1011</td><td class="code"><code>            oldBytes.upperBound - skip &lt;= UInt64(loaded.byteMap.byteCount)</code></td></tr>
+<tr id="L378" class="covered"><td class="number"><a href="#L378">378</a></td><td class="count">1011</td><td class="code"><code>        else { return nil }</code></td></tr>
+<tr id="L379" class="covered"><td class="number"><a href="#L379">379</a></td><td class="count">1010</td><td class="code"><code>        let characters = storage.mutableString</code></td></tr>
+<tr id="L380" class="covered"><td class="number"><a href="#L380">380</a></td><td class="count">1010</td><td class="code"><code>        let bytes = Int(oldBytes.lowerBound - skip)..&lt;Int(oldBytes.upperBound - skip)</code></td></tr>
+<tr id="L381" class="covered"><td class="number"><a href="#L381">381</a></td><td class="count">1010</td><td class="code"><code>        let start = loaded.byteMap.unitOffset(forByte: bytes.lowerBound, in: characters)</code></td></tr>
+<tr id="L382" class="covered"><td class="number"><a href="#L382">382</a></td><td class="count">1010</td><td class="code"><code>        let end = loaded.byteMap.unitOffset(forByte: bytes.upperBound, in: characters)</code></td></tr>
+<tr id="L383" class="covered"><td class="number"><a href="#L383">383</a></td><td class="count">1010</td><td class="code"><code>        let units = start..&lt;end</code></td></tr>
+<tr id="L384" class="covered"><td class="number"><a href="#L384">384</a></td><td class="count">1010</td><td class="code"><code>        let startsCharacter = loaded.byteMap.byteOffset(forUnit: units.lowerBound, in: characters)</code></td></tr>
+<tr id="L385" class="covered"><td class="number"><a href="#L385">385</a></td><td class="count">1010</td><td class="code"><code>        let endsCharacter = loaded.byteMap.byteOffset(forUnit: units.upperBound, in: characters)</code></td></tr>
+<tr id="L386" class="covered"><td class="number"><a href="#L386">386</a></td><td class="count">1010</td><td class="code"><code>        guard startsCharacter == bytes.lowerBound, endsCharacter == bytes.upperBound else {</code></td></tr>
+<tr id="L387" class="covered"><td class="number"><a href="#L387">387</a></td><td class="count">1</td><td class="code"><code>            return nil</code></td></tr>
+<tr id="L388" class="covered"><td class="number"><a href="#L388">388</a></td><td class="count">1009</td><td class="code"><code>        }</code></td></tr>
+<tr id="L389" class="covered"><td class="number"><a href="#L389">389</a></td><td class="count">1009</td><td class="code"><code>        return units</code></td></tr>
+<tr id="L390" class="covered"><td class="number"><a href="#L390">390</a></td><td class="count">1011</td><td class="code"><code>    }</code></td></tr>
+<tr id="L391" class="plain"><td class="number"><a href="#L391">391</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L392" class="plain"><td class="number"><a href="#L392">392</a></td><td class="count"></td><td class="code"><code>    private static func selection(</code></td></tr>
+<tr id="L393" class="plain"><td class="number"><a href="#L393">393</a></td><td class="count"></td><td class="code"><code>        _ selection: NSRange, afterReplacing units: Range&lt;Int&gt;, lengthChange: Int</code></td></tr>
+<tr id="L394" class="covered"><td class="number"><a href="#L394">394</a></td><td class="count">987</td><td class="code"><code>    ) -&gt; NSRange {</code></td></tr>
+<tr id="L395" class="covered"><td class="number"><a href="#L395">395</a></td><td class="count">1974</td><td class="code"><code>        func moved(_ unit: Int) -&gt; Int {</code></td></tr>
+<tr id="L396" class="covered"><td class="number"><a href="#L396">396</a></td><td class="count">1974</td><td class="code"><code>            if unit &lt;= units.lowerBound { return unit }</code></td></tr>
+<tr id="L397" class="covered"><td class="number"><a href="#L397">397</a></td><td class="count">1391</td><td class="code"><code>            return unit &gt;= units.upperBound ? unit + lengthChange : units.lowerBound</code></td></tr>
+<tr id="L398" class="covered"><td class="number"><a href="#L398">398</a></td><td class="count">1974</td><td class="code"><code>        }</code></td></tr>
+<tr id="L399" class="covered"><td class="number"><a href="#L399">399</a></td><td class="count">987</td><td class="code"><code>        let start = moved(selection.location)</code></td></tr>
+<tr id="L400" class="covered"><td class="number"><a href="#L400">400</a></td><td class="count">987</td><td class="code"><code>        return NSRange(location: start, length: moved(NSMaxRange(selection)) - start)</code></td></tr>
+<tr id="L401" class="covered"><td class="number"><a href="#L401">401</a></td><td class="count">987</td><td class="code"><code>    }</code></td></tr>
+<tr id="L402" class="plain"><td class="number"><a href="#L402">402</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L403" class="plain"><td class="number"><a href="#L403">403</a></td><td class="count"></td><td class="code"><code>    /// Runs on a dispatch queue, not Swift concurrency's few threads: reading blocks on</code></td></tr>
+<tr id="L404" class="plain"><td class="number"><a href="#L404">404</a></td><td class="count"></td><td class="code"><code>    /// disk I/O.</code></td></tr>
+<tr id="L405" class="plain"><td class="number"><a href="#L405">405</a></td><td class="count"></td><td class="code"><code>    private nonisolated static func decodeOffMain(</code></td></tr>
+<tr id="L406" class="plain"><td class="number"><a href="#L406">406</a></td><td class="count"></td><td class="code"><code>        _ source: any ByteReading, request: EncodingRequest</code></td></tr>
+<tr id="L407" class="covered"><td class="number"><a href="#L407">407</a></td><td class="count">585</td><td class="code"><code>    ) async -&gt; Result&lt;DecodedFile, any Error&gt; {</code></td></tr>
+<tr id="L408" class="covered"><td class="number"><a href="#L408">408</a></td><td class="count">585</td><td class="code"><code>        await withCheckedContinuation { continuation in</code></td></tr>
+<tr id="L409" class="covered"><td class="number"><a href="#L409">409</a></td><td class="count">585</td><td class="code"><code>            DispatchQueue.global(qos: .userInitiated).async {</code></td></tr>
+<tr id="L410" class="covered"><td class="number"><a href="#L410">410</a></td><td class="count">585</td><td class="code"><code>                continuation.resume(returning: Result { try decode(source, request: request) })</code></td></tr>
+<tr id="L411" class="covered"><td class="number"><a href="#L411">411</a></td><td class="count">585</td><td class="code"><code>            }</code></td></tr>
+<tr id="L412" class="covered"><td class="number"><a href="#L412">412</a></td><td class="count">585</td><td class="code"><code>        }</code></td></tr>
+<tr id="L413" class="covered"><td class="number"><a href="#L413">413</a></td><td class="count">585</td><td class="code"><code>    }</code></td></tr>
+<tr id="L414" class="plain"><td class="number"><a href="#L414">414</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L415" class="plain"><td class="number"><a href="#L415">415</a></td><td class="count"></td><td class="code"><code>    private nonisolated static func decode(</code></td></tr>
+<tr id="L416" class="plain"><td class="number"><a href="#L416">416</a></td><td class="count"></td><td class="code"><code>        _ source: any ByteReading, request: EncodingRequest</code></td></tr>
+<tr id="L417" class="covered"><td class="number"><a href="#L417">417</a></td><td class="count">584</td><td class="code"><code>    ) throws -&gt; DecodedFile {</code></td></tr>
+<tr id="L418" class="covered"><td class="number"><a href="#L418">418</a></td><td class="count">584</td><td class="code"><code>        let detection: EncodingDetection</code></td></tr>
+<tr id="L419" class="covered"><td class="number"><a href="#L419">419</a></td><td class="count">584</td><td class="code"><code>        switch request {</code></td></tr>
+<tr id="L420" class="covered"><td class="number"><a href="#L420">420</a></td><td class="count">584</td><td class="code"><code>        case .detect: detection = try EncodingDetector.detect(source)</code></td></tr>
+<tr id="L421" class="covered"><td class="number"><a href="#L421">421</a></td><td class="count">584</td><td class="code"><code>        case .given(let given): detection = given</code></td></tr>
+<tr id="L422" class="covered"><td class="number"><a href="#L422">422</a></td><td class="count">584</td><td class="code"><code>        case .forced(let encoding): detection = try EncodingDetector.detect(source, as: encoding)</code></td></tr>
+<tr id="L423" class="covered"><td class="number"><a href="#L423">423</a></td><td class="count">584</td><td class="code"><code>        }</code></td></tr>
+<tr id="L424" class="covered"><td class="number"><a href="#L424">424</a></td><td class="count">580</td><td class="code"><code>        let start = min(UInt64(detection.byteOrderMarkLength), source.length)</code></td></tr>
+<tr id="L425" class="covered"><td class="number"><a href="#L425">425</a></td><td class="count">580</td><td class="code"><code>        let bytes = try source.readSequential(start..&lt;source.length)</code></td></tr>
+<tr id="L426" class="covered"><td class="number"><a href="#L426">426</a></td><td class="count">580</td><td class="code"><code>        let text = TextDecoder.decode(bytes, as: detection.encoding)</code></td></tr>
+<tr id="L427" class="covered"><td class="number"><a href="#L427">427</a></td><td class="count">580</td><td class="code"><code>        let byteMap = TextByteMap(text, encoding: detection.encoding)</code></td></tr>
+<tr id="L428" class="covered"><td class="number"><a href="#L428">428</a></td><td class="count">580</td><td class="code"><code>        var lineEndingCounter = LineEndingCounter(encoding: detection.encoding)</code></td></tr>
+<tr id="L429" class="covered"><td class="number"><a href="#L429">429</a></td><td class="count">580</td><td class="code"><code>        lineEndingCounter.add(bytes)</code></td></tr>
+<tr id="L430" class="covered"><td class="number"><a href="#L430">430</a></td><td class="count">580</td><td class="code"><code>        return DecodedFile(</code></td></tr>
+<tr id="L431" class="covered"><td class="number"><a href="#L431">431</a></td><td class="count">580</td><td class="code"><code>            loaded: LoadedText(</code></td></tr>
+<tr id="L432" class="covered"><td class="number"><a href="#L432">432</a></td><td class="count">580</td><td class="code"><code>                detection: detection, byteMap: byteMap, lineStarts: LineStarts(text.text),</code></td></tr>
+<tr id="L433" class="covered"><td class="number"><a href="#L433">433</a></td><td class="count">580</td><td class="code"><code>                longestLineByteCount: longestLineByteCount(of: text.text),</code></td></tr>
+<tr id="L434" class="covered"><td class="number"><a href="#L434">434</a></td><td class="count">580</td><td class="code"><code>                lineEndings: lineEndingCounter.counts), text: text)</code></td></tr>
+<tr id="L435" class="covered"><td class="number"><a href="#L435">435</a></td><td class="count">584</td><td class="code"><code>    }</code></td></tr>
+<tr id="L436" class="plain"><td class="number"><a href="#L436">436</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L437" class="plain"><td class="number"><a href="#L437">437</a></td><td class="count"></td><td class="code"><code>    /// Lines end at LF, CR or CR LF; the CR LF pair adds an empty line, which is shorter.</code></td></tr>
+<tr id="L438" class="covered"><td class="number"><a href="#L438">438</a></td><td class="count">581</td><td class="code"><code>    private nonisolated static func longestLineByteCount(of text: String) -&gt; Int {</code></td></tr>
+<tr id="L439" class="covered"><td class="number"><a href="#L439">439</a></td><td class="count">581</td><td class="code"><code>        var text = text</code></td></tr>
+<tr id="L440" class="covered"><td class="number"><a href="#L440">440</a></td><td class="count">581</td><td class="code"><code>        return text.withUTF8 { bytes in</code></td></tr>
+<tr id="L441" class="covered"><td class="number"><a href="#L441">441</a></td><td class="count">581</td><td class="code"><code>            var longest = 0</code></td></tr>
+<tr id="L442" class="covered"><td class="number"><a href="#L442">442</a></td><td class="count">581</td><td class="code"><code>            var current = 0</code></td></tr>
+<tr id="L443" class="covered"><td class="number"><a href="#L443">443</a></td><td class="count">4.9M</td><td class="code"><code>            for byte in bytes {</code></td></tr>
+<tr id="L444" class="covered"><td class="number"><a href="#L444">444</a></td><td class="count">4.9M</td><td class="code"><code>                if byte == UInt8(ascii: &quot;\n&quot;) || byte == UInt8(ascii: &quot;\r&quot;) {</code></td></tr>
+<tr id="L445" class="covered"><td class="number"><a href="#L445">445</a></td><td class="count">449k</td><td class="code"><code>                    longest = max(longest, current)</code></td></tr>
+<tr id="L446" class="covered"><td class="number"><a href="#L446">446</a></td><td class="count">449k</td><td class="code"><code>                    current = 0</code></td></tr>
+<tr id="L447" class="covered"><td class="number"><a href="#L447">447</a></td><td class="count">4.4M</td><td class="code"><code>                } else {</code></td></tr>
+<tr id="L448" class="covered"><td class="number"><a href="#L448">448</a></td><td class="count">4.4M</td><td class="code"><code>                    current += 1</code></td></tr>
+<tr id="L449" class="covered"><td class="number"><a href="#L449">449</a></td><td class="count">4.4M</td><td class="code"><code>                }</code></td></tr>
+<tr id="L450" class="covered"><td class="number"><a href="#L450">450</a></td><td class="count">4.9M</td><td class="code"><code>            }</code></td></tr>
+<tr id="L451" class="covered"><td class="number"><a href="#L451">451</a></td><td class="count">581</td><td class="code"><code>            return max(longest, current)</code></td></tr>
+<tr id="L452" class="covered"><td class="number"><a href="#L452">452</a></td><td class="count">581</td><td class="code"><code>        }</code></td></tr>
+<tr id="L453" class="covered"><td class="number"><a href="#L453">453</a></td><td class="count">581</td><td class="code"><code>    }</code></td></tr>
+<tr id="L454" class="plain"><td class="number"><a href="#L454">454</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L455" class="plain"><td class="number"><a href="#L455">455</a></td><td class="count"></td><td class="code"><code>    /// Wraps lines to the view, or lays each out on one line with horizontal scrolling,</code></td></tr>
+<tr id="L456" class="plain"><td class="number"><a href="#L456">456</a></td><td class="count"></td><td class="code"><code>    /// the view as wide as the longest line laid out so far. The selection stays and is</code></td></tr>
+<tr id="L457" class="plain"><td class="number"><a href="#L457">457</a></td><td class="count"></td><td class="code"><code>    /// scrolled into view.</code></td></tr>
+<tr id="L458" class="covered"><td class="number"><a href="#L458">458</a></td><td class="count">284</td><td class="code"><code>    public func setWrapsLines(_ wraps: Bool) {</code></td></tr>
+<tr id="L459" class="covered"><td class="number"><a href="#L459">459</a></td><td class="count">284</td><td class="code"><code>        wrapsLines = wraps</code></td></tr>
+<tr id="L460" class="covered"><td class="number"><a href="#L460">460</a></td><td class="count">284</td><td class="code"><code>        guard isViewLoaded else { return }</code></td></tr>
+<tr id="L461" class="covered"><td class="number"><a href="#L461">461</a></td><td class="count">12</td><td class="code"><code>        applyWrapping()</code></td></tr>
+<tr id="L462" class="covered"><td class="number"><a href="#L462">462</a></td><td class="count">12</td><td class="code"><code>        textView.scrollRangeToVisible(textView.selectedRange())</code></td></tr>
+<tr id="L463" class="covered"><td class="number"><a href="#L463">463</a></td><td class="count">12</td><td class="code"><code>    }</code></td></tr>
+<tr id="L464" class="plain"><td class="number"><a href="#L464">464</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L465" class="covered"><td class="number"><a href="#L465">465</a></td><td class="count">2514</td><td class="code"><code>    private var scrollView: NSScrollView? { viewIfLoaded as? NSScrollView }</code></td></tr>
+<tr id="L466" class="plain"><td class="number"><a href="#L466">466</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L467" class="covered"><td class="number"><a href="#L467">467</a></td><td class="count">472</td><td class="code"><code>    private func applyWrapping() {</code></td></tr>
+<tr id="L468" class="partly"><td class="number"><a href="#L468">468</a></td><td class="count">472</td><td class="code"><code>        guard let scrollView, let container = textView.textContainer else <span class="unrun">{ return }</span></code></td></tr>
+<tr id="L469" class="covered"><td class="number"><a href="#L469">469</a></td><td class="count">472</td><td class="code"><code>        scrollView.hasHorizontalScroller = !wrapsLines</code></td></tr>
+<tr id="L470" class="covered"><td class="number"><a href="#L470">470</a></td><td class="count">472</td><td class="code"><code>        textView.isHorizontallyResizable = !wrapsLines</code></td></tr>
+<tr id="L471" class="covered"><td class="number"><a href="#L471">471</a></td><td class="count">472</td><td class="code"><code>        textView.autoresizingMask = wrapsLines ? [.width] : []</code></td></tr>
+<tr id="L472" class="covered"><td class="number"><a href="#L472">472</a></td><td class="count">472</td><td class="code"><code>        container.widthTracksTextView = wrapsLines</code></td></tr>
+<tr id="L473" class="covered"><td class="number"><a href="#L473">473</a></td><td class="count">472</td><td class="code"><code>        if wrapsLines {</code></td></tr>
+<tr id="L474" class="covered"><td class="number"><a href="#L474">474</a></td><td class="count">461</td><td class="code"><code>            let clipWidth = scrollView.contentView.bounds.width</code></td></tr>
+<tr id="L475" class="covered"><td class="number"><a href="#L475">475</a></td><td class="count">461</td><td class="code"><code>            textView.setFrameSize(NSSize(width: clipWidth, height: textView.frame.height))</code></td></tr>
+<tr id="L476" class="covered"><td class="number"><a href="#L476">476</a></td><td class="count">461</td><td class="code"><code>            container.size = NSSize(width: clipWidth, height: Self.unlimited)</code></td></tr>
+<tr id="L477" class="covered"><td class="number"><a href="#L477">477</a></td><td class="count">461</td><td class="code"><code>        } else {</code></td></tr>
+<tr id="L478" class="covered"><td class="number"><a href="#L478">478</a></td><td class="count">11</td><td class="code"><code>            container.size = NSSize(width: Self.unlimited, height: Self.unlimited)</code></td></tr>
+<tr id="L479" class="covered"><td class="number"><a href="#L479">479</a></td><td class="count">11</td><td class="code"><code>            fitWidthToLaidOutLines()</code></td></tr>
+<tr id="L480" class="covered"><td class="number"><a href="#L480">480</a></td><td class="count">11</td><td class="code"><code>        }</code></td></tr>
+<tr id="L481" class="covered"><td class="number"><a href="#L481">481</a></td><td class="count">472</td><td class="code"><code>    }</code></td></tr>
+<tr id="L482" class="plain"><td class="number"><a href="#L482">482</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L483" class="plain"><td class="number"><a href="#L483">483</a></td><td class="count"></td><td class="code"><code>    /// Unwrapped, TextKit 2 leaves the view at the clip view's width and doesn't count the</code></td></tr>
+<tr id="L484" class="plain"><td class="number"><a href="#L484">484</a></td><td class="count"></td><td class="code"><code>    /// inset (spike finding, D-a), so the view is sized to the longest line laid out so</code></td></tr>
+<tr id="L485" class="plain"><td class="number"><a href="#L485">485</a></td><td class="count"></td><td class="code"><code>    /// far. Only the viewport is laid out here: a longer line further away widens the view</code></td></tr>
+<tr id="L486" class="plain"><td class="number"><a href="#L486">486</a></td><td class="count"></td><td class="code"><code>    /// once it has scrolled into view.</code></td></tr>
+<tr id="L487" class="covered"><td class="number"><a href="#L487">487</a></td><td class="count">6051</td><td class="code"><code>    private func fitWidthToLaidOutLines() {</code></td></tr>
+<tr id="L488" class="covered"><td class="number"><a href="#L488">488</a></td><td class="count">6051</td><td class="code"><code>        guard !wrapsLines, let scrollView, let layout = textView.textLayoutManager else { return }</code></td></tr>
+<tr id="L489" class="covered"><td class="number"><a href="#L489">489</a></td><td class="count">24</td><td class="code"><code>        layout.textViewportLayoutController.layoutViewport()</code></td></tr>
+<tr id="L490" class="covered"><td class="number"><a href="#L490">490</a></td><td class="count">24</td><td class="code"><code>        let usedWidth = ceil(layout.usageBoundsForTextContainer.width)</code></td></tr>
+<tr id="L491" class="covered"><td class="number"><a href="#L491">491</a></td><td class="count">24</td><td class="code"><code>        let width = max(</code></td></tr>
+<tr id="L492" class="covered"><td class="number"><a href="#L492">492</a></td><td class="count">24</td><td class="code"><code>            scrollView.contentView.bounds.width, usedWidth + 2 * Self.textInset.width)</code></td></tr>
+<tr id="L493" class="covered"><td class="number"><a href="#L493">493</a></td><td class="count">24</td><td class="code"><code>        guard width != textView.frame.width else { return }</code></td></tr>
+<tr id="L494" class="covered"><td class="number"><a href="#L494">494</a></td><td class="count">15</td><td class="code"><code>        textView.setFrameSize(NSSize(width: width, height: textView.frame.height))</code></td></tr>
+<tr id="L495" class="covered"><td class="number"><a href="#L495">495</a></td><td class="count">15</td><td class="code"><code>    }</code></td></tr>
+<tr id="L496" class="plain"><td class="number"><a href="#L496">496</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L497" class="covered"><td class="number"><a href="#L497">497</a></td><td class="count">2438</td><td class="code"><code>    @objc private func viewportMoved(_ notification: Notification) {</code></td></tr>
+<tr id="L498" class="covered"><td class="number"><a href="#L498">498</a></td><td class="count">2438</td><td class="code"><code>        fitWidthToLaidOutLines()</code></td></tr>
+<tr id="L499" class="covered"><td class="number"><a href="#L499">499</a></td><td class="count">2438</td><td class="code"><code>    }</code></td></tr>
+<tr id="L500" class="plain"><td class="number"><a href="#L500">500</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L501" class="plain"><td class="number"><a href="#L501">501</a></td><td class="count"></td><td class="code"><code>    // MARK: Find (docs/plans/M9a.md, D-k)</code></td></tr>
+<tr id="L502" class="plain"><td class="number"><a href="#L502">502</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L503" class="plain"><td class="number"><a href="#L503">503</a></td><td class="count"></td><td class="code"><code>    /// Find All's highlights, as a TextKit rendering attribute: the storage is untouched,</code></td></tr>
+<tr id="L504" class="plain"><td class="number"><a href="#L504">504</a></td><td class="count"></td><td class="code"><code>    /// and any content change drops them.</code></td></tr>
+<tr id="L505" class="covered"><td class="number"><a href="#L505">505</a></td><td class="count">467</td><td class="code"><code>    public private(set) var highlightedUnits: [Range&lt;Int&gt;] = []</code></td></tr>
+<tr id="L506" class="plain"><td class="number"><a href="#L506">506</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L507" class="plain"><td class="number"><a href="#L507">507</a></td><td class="count"></td><td class="code"><code>    /// The shown text, placeholders included; find ranges are UTF-16 offsets into it.</code></td></tr>
+<tr id="L508" class="covered"><td class="number"><a href="#L508">508</a></td><td class="count">123</td><td class="code"><code>    public var shownText: String { textView.string }</code></td></tr>
+<tr id="L509" class="plain"><td class="number"><a href="#L509">509</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L510" class="covered"><td class="number"><a href="#L510">510</a></td><td class="count">29</td><td class="code"><code>    public var selectedUnits: Range&lt;Int&gt; {</code></td></tr>
+<tr id="L511" class="covered"><td class="number"><a href="#L511">511</a></td><td class="count">29</td><td class="code"><code>        let selection = textView.selectedRange()</code></td></tr>
+<tr id="L512" class="covered"><td class="number"><a href="#L512">512</a></td><td class="count">29</td><td class="code"><code>        return selection.location..&lt;(selection.location + selection.length)</code></td></tr>
+<tr id="L513" class="covered"><td class="number"><a href="#L513">513</a></td><td class="count">29</td><td class="code"><code>    }</code></td></tr>
+<tr id="L514" class="plain"><td class="number"><a href="#L514">514</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L515" class="plain"><td class="number"><a href="#L515">515</a></td><td class="count"></td><td class="code"><code>    /// Selects `units` of the shown text and scrolls it into view.</code></td></tr>
+<tr id="L516" class="covered"><td class="number"><a href="#L516">516</a></td><td class="count">19</td><td class="code"><code>    public func select(units: Range&lt;Int&gt;) {</code></td></tr>
+<tr id="L517" class="covered"><td class="number"><a href="#L517">517</a></td><td class="count">19</td><td class="code"><code>        let range = NSRange(location: units.lowerBound, length: units.count)</code></td></tr>
+<tr id="L518" class="covered"><td class="number"><a href="#L518">518</a></td><td class="count">19</td><td class="code"><code>        textView.setSelectedRange(range)</code></td></tr>
+<tr id="L519" class="covered"><td class="number"><a href="#L519">519</a></td><td class="count">19</td><td class="code"><code>        textView.scrollRangeToVisible(range)</code></td></tr>
+<tr id="L520" class="covered"><td class="number"><a href="#L520">520</a></td><td class="count">19</td><td class="code"><code>    }</code></td></tr>
+<tr id="L521" class="plain"><td class="number"><a href="#L521">521</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L522" class="plain"><td class="number"><a href="#L522">522</a></td><td class="count"></td><td class="code"><code>    /// Replaces the highlights with `units` (sorted, within the shown text).</code></td></tr>
+<tr id="L523" class="covered"><td class="number"><a href="#L523">523</a></td><td class="count">8</td><td class="code"><code>    public func highlight(_ units: [Range&lt;Int&gt;]) {</code></td></tr>
+<tr id="L524" class="covered"><td class="number"><a href="#L524">524</a></td><td class="count">8</td><td class="code"><code>        clearHighlights()</code></td></tr>
+<tr id="L525" class="covered"><td class="number"><a href="#L525">525</a></td><td class="count">8</td><td class="code"><code>        guard let layout = textView.textLayoutManager,</code></td></tr>
+<tr id="L526" class="covered"><td class="number"><a href="#L526">526</a></td><td class="count">8</td><td class="code"><code>            let content = layout.textContentManager</code></td></tr>
+<tr id="L527" class="partly"><td class="number"><a href="#L527">527</a></td><td class="count">8</td><td class="code"><code>        else <span class="unrun">{ return }</span></code></td></tr>
+<tr id="L528" class="covered"><td class="number"><a href="#L528">528</a></td><td class="count">8</td><td class="code"><code>        var position = layout.documentRange.location</code></td></tr>
+<tr id="L529" class="covered"><td class="number"><a href="#L529">529</a></td><td class="count">8</td><td class="code"><code>        var positionUnit = 0</code></td></tr>
+<tr id="L530" class="covered"><td class="number"><a href="#L530">530</a></td><td class="count">23</td><td class="code"><code>        for range in units {</code></td></tr>
+<tr id="L531" class="covered"><td class="number"><a href="#L531">531</a></td><td class="count">23</td><td class="code"><code>            guard let start = content.location(position, offsetBy: range.lowerBound - positionUnit),</code></td></tr>
+<tr id="L532" class="covered"><td class="number"><a href="#L532">532</a></td><td class="count">23</td><td class="code"><code>                let end = content.location(start, offsetBy: range.count),</code></td></tr>
+<tr id="L533" class="covered"><td class="number"><a href="#L533">533</a></td><td class="count">23</td><td class="code"><code>                let textRange = NSTextRange(location: start, end: end)</code></td></tr>
+<tr id="L534" class="partly"><td class="number"><a href="#L534">534</a></td><td class="count">23</td><td class="code"><code>            else <span class="unrun">{ continue }</span></code></td></tr>
+<tr id="L535" class="covered"><td class="number"><a href="#L535">535</a></td><td class="count">23</td><td class="code"><code>            layout.addRenderingAttribute(</code></td></tr>
+<tr id="L536" class="covered"><td class="number"><a href="#L536">536</a></td><td class="count">23</td><td class="code"><code>                .backgroundColor, value: Self.findHighlight, for: textRange)</code></td></tr>
+<tr id="L537" class="covered"><td class="number"><a href="#L537">537</a></td><td class="count">23</td><td class="code"><code>            position = start</code></td></tr>
+<tr id="L538" class="covered"><td class="number"><a href="#L538">538</a></td><td class="count">23</td><td class="code"><code>            positionUnit = range.lowerBound</code></td></tr>
+<tr id="L539" class="covered"><td class="number"><a href="#L539">539</a></td><td class="count">23</td><td class="code"><code>        }</code></td></tr>
+<tr id="L540" class="covered"><td class="number"><a href="#L540">540</a></td><td class="count">8</td><td class="code"><code>        highlightedUnits = units</code></td></tr>
+<tr id="L541" class="covered"><td class="number"><a href="#L541">541</a></td><td class="count">8</td><td class="code"><code>    }</code></td></tr>
+<tr id="L542" class="plain"><td class="number"><a href="#L542">542</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L543" class="covered"><td class="number"><a href="#L543">543</a></td><td class="count">13.3k</td><td class="code"><code>    public func clearHighlights() {</code></td></tr>
+<tr id="L544" class="covered"><td class="number"><a href="#L544">544</a></td><td class="count">13.3k</td><td class="code"><code>        guard !highlightedUnits.isEmpty, let layout = textView.textLayoutManager else { return }</code></td></tr>
+<tr id="L545" class="covered"><td class="number"><a href="#L545">545</a></td><td class="count">5</td><td class="code"><code>        layout.removeRenderingAttribute(.backgroundColor, for: layout.documentRange)</code></td></tr>
+<tr id="L546" class="covered"><td class="number"><a href="#L546">546</a></td><td class="count">5</td><td class="code"><code>        highlightedUnits = []</code></td></tr>
+<tr id="L547" class="covered"><td class="number"><a href="#L547">547</a></td><td class="count">5</td><td class="code"><code>    }</code></td></tr>
+<tr id="L548" class="plain"><td class="number"><a href="#L548">548</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L549" class="covered"><td class="number"><a href="#L549">549</a></td><td class="count">9468</td><td class="code"><code>    public func textViewDidChangeSelection(_ notification: Notification) {</code></td></tr>
+<tr id="L550" class="covered"><td class="number"><a href="#L550">550</a></td><td class="count">9468</td><td class="code"><code>        // Typing moves the cursor before `textDidChange` brings the indexes up to date, and</code></td></tr>
+<tr id="L551" class="covered"><td class="number"><a href="#L551">551</a></td><td class="count">9468</td><td class="code"><code>        // composing leaves them describing the text without the marked text.</code></td></tr>
+<tr id="L552" class="covered"><td class="number"><a href="#L552">552</a></td><td class="count">9468</td><td class="code"><code>        guard pendingMapEdit == nil, composition == nil, !isReplacingShownText else { return }</code></td></tr>
+<tr id="L553" class="covered"><td class="number"><a href="#L553">553</a></td><td class="count">4433</td><td class="code"><code>        onSelectionChange?()</code></td></tr>
+<tr id="L554" class="covered"><td class="number"><a href="#L554">554</a></td><td class="count">4433</td><td class="code"><code>    }</code></td></tr>
+<tr id="L555" class="plain"><td class="number"><a href="#L555">555</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L556" class="plain"><td class="number"><a href="#L556">556</a></td><td class="count"></td><td class="code"><code>    // MARK: Typing (D-e)</code></td></tr>
+<tr id="L557" class="plain"><td class="number"><a href="#L557">557</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L558" class="covered"><td class="number"><a href="#L558">558</a></td><td class="count">5985</td><td class="code"><code>    private func updateEditability() {</code></td></tr>
+<tr id="L559" class="covered"><td class="number"><a href="#L559">559</a></td><td class="count">5985</td><td class="code"><code>        if case .loaded = loadState {</code></td></tr>
+<tr id="L560" class="covered"><td class="number"><a href="#L560">560</a></td><td class="count">4765</td><td class="code"><code>            textView.isEditable = canEdit</code></td></tr>
+<tr id="L561" class="covered"><td class="number"><a href="#L561">561</a></td><td class="count">4765</td><td class="code"><code>        } else {</code></td></tr>
+<tr id="L562" class="covered"><td class="number"><a href="#L562">562</a></td><td class="count">1220</td><td class="code"><code>            textView.isEditable = false</code></td></tr>
+<tr id="L563" class="covered"><td class="number"><a href="#L563">563</a></td><td class="count">1220</td><td class="code"><code>        }</code></td></tr>
+<tr id="L564" class="covered"><td class="number"><a href="#L564">564</a></td><td class="count">5985</td><td class="code"><code>    }</code></td></tr>
+<tr id="L565" class="plain"><td class="number"><a href="#L565">565</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L566" class="plain"><td class="number"><a href="#L566">566</a></td><td class="count"></td><td class="code"><code>    /// Offers the edit to the owner as byte edits: one replacement through `onEdit`, several</code></td></tr>
+<tr id="L567" class="plain"><td class="number"><a href="#L567">567</a></td><td class="count"></td><td class="code"><code>    /// (a multi-selection edit) as one step through `onMultiEdit`. Refuses what the encoding</code></td></tr>
+<tr id="L568" class="plain"><td class="number"><a href="#L568">568</a></td><td class="count"></td><td class="code"><code>    /// can't hold and what the owner refuses.</code></td></tr>
+<tr id="L569" class="plain"><td class="number"><a href="#L569">569</a></td><td class="count"></td><td class="code"><code>    public func textView(</code></td></tr>
+<tr id="L570" class="plain"><td class="number"><a href="#L570">570</a></td><td class="count"></td><td class="code"><code>        _ textView: NSTextView, shouldChangeTextInRanges affectedRanges: [NSValue],</code></td></tr>
+<tr id="L571" class="plain"><td class="number"><a href="#L571">571</a></td><td class="count"></td><td class="code"><code>        replacementStrings: [String]?</code></td></tr>
+<tr id="L572" class="covered"><td class="number"><a href="#L572">572</a></td><td class="count">2721</td><td class="code"><code>    ) -&gt; Bool {</code></td></tr>
+<tr id="L573" class="partly"><td class="number"><a href="#L573">573</a></td><td class="count">2721</td><td class="code"><code>        guard let replacementStrings else <span class="unrun">{ return true }</span>  // attributes only</code></td></tr>
+<tr id="L574" class="covered"><td class="number"><a href="#L574">574</a></td><td class="count">2721</td><td class="code"><code>        guard canEdit, case .loaded(let loaded) = loadState,</code></td></tr>
+<tr id="L575" class="covered"><td class="number"><a href="#L575">575</a></td><td class="count">2721</td><td class="code"><code>            let edit = Self.sortedEdit(affectedRanges, replacementStrings)</code></td></tr>
+<tr id="L576" class="covered"><td class="number"><a href="#L576">576</a></td><td class="count">2721</td><td class="code"><code>        else {</code></td></tr>
+<tr id="L577" class="covered"><td class="number"><a href="#L577">577</a></td><td class="count">5</td><td class="code"><code>            NSSound.beep()</code></td></tr>
+<tr id="L578" class="covered"><td class="number"><a href="#L578">578</a></td><td class="count">5</td><td class="code"><code>            return false</code></td></tr>
+<tr id="L579" class="covered"><td class="number"><a href="#L579">579</a></td><td class="count">2716</td><td class="code"><code>        }</code></td></tr>
+<tr id="L580" class="covered"><td class="number"><a href="#L580">580</a></td><td class="count">2716</td><td class="code"><code>        // The cursor's neighbours may be placeholders, whose tint typed text mustn't take.</code></td></tr>
+<tr id="L581" class="covered"><td class="number"><a href="#L581">581</a></td><td class="count">2716</td><td class="code"><code>        textView.typingAttributes = Self.textAttributes</code></td></tr>
+<tr id="L582" class="covered"><td class="number"><a href="#L582">582</a></td><td class="count">2716</td><td class="code"><code>        if composition != nil { return true }</code></td></tr>
+<tr id="L583" class="covered"><td class="number"><a href="#L583">583</a></td><td class="count">2377</td><td class="code"><code>        if composingView.isSettingMarkedText { return beginComposition(over: affectedRanges) }</code></td></tr>
+<tr id="L584" class="covered"><td class="number"><a href="#L584">584</a></td><td class="count">2058</td><td class="code"><code>        let translator = TextEditTranslator(</code></td></tr>
+<tr id="L585" class="covered"><td class="number"><a href="#L585">585</a></td><td class="count">2058</td><td class="code"><code>            encoding: loaded.detection.encoding,</code></td></tr>
+<tr id="L586" class="covered"><td class="number"><a href="#L586">586</a></td><td class="count">2058</td><td class="code"><code>            byteOrderMarkLength: loaded.detection.byteOrderMarkLength)</code></td></tr>
+<tr id="L587" class="covered"><td class="number"><a href="#L587">587</a></td><td class="count">2058</td><td class="code"><code>        let characters = textView.string as NSString</code></td></tr>
+<tr id="L588" class="covered"><td class="number"><a href="#L588">588</a></td><td class="count">2058</td><td class="code"><code>        let byteEdits: [RangeReplacement]</code></td></tr>
+<tr id="L589" class="covered"><td class="number"><a href="#L589">589</a></td><td class="count">2058</td><td class="code"><code>        switch translator.translate(edit, in: characters, map: loaded.byteMap) {</code></td></tr>
+<tr id="L590" class="covered"><td class="number"><a href="#L590">590</a></td><td class="count">2058</td><td class="code"><code>        case .success(let translated): byteEdits = translated</code></td></tr>
+<tr id="L591" class="covered"><td class="number"><a href="#L591">591</a></td><td class="count">2058</td><td class="code"><code>        case .failure(let unencodable):</code></td></tr>
+<tr id="L592" class="covered"><td class="number"><a href="#L592">592</a></td><td class="count">37</td><td class="code"><code>            NSSound.beep()</code></td></tr>
+<tr id="L593" class="covered"><td class="number"><a href="#L593">593</a></td><td class="count">37</td><td class="code"><code>            onRefusedInput?(unencodable)</code></td></tr>
+<tr id="L594" class="covered"><td class="number"><a href="#L594">594</a></td><td class="count">37</td><td class="code"><code>            return false</code></td></tr>
+<tr id="L595" class="covered"><td class="number"><a href="#L595">595</a></td><td class="count">2058</td><td class="code"><code>        }</code></td></tr>
+<tr id="L596" class="covered"><td class="number"><a href="#L596">596</a></td><td class="count">2021</td><td class="code"><code>        if byteEdits.count == 1 {</code></td></tr>
+<tr id="L597" class="covered"><td class="number"><a href="#L597">597</a></td><td class="count">2008</td><td class="code"><code>            return offerSingle(edit, byteEdit: byteEdits[0], translator: translator, loaded: loaded)</code></td></tr>
+<tr id="L598" class="covered"><td class="number"><a href="#L598">598</a></td><td class="count">2008</td><td class="code"><code>        }</code></td></tr>
+<tr id="L599" class="covered"><td class="number"><a href="#L599">599</a></td><td class="count">13</td><td class="code"><code>        return offerSeveral(edit, byteEdits: byteEdits, translator: translator)</code></td></tr>
+<tr id="L600" class="covered"><td class="number"><a href="#L600">600</a></td><td class="count">2721</td><td class="code"><code>    }</code></td></tr>
+<tr id="L601" class="plain"><td class="number"><a href="#L601">601</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L602" class="plain"><td class="number"><a href="#L602">602</a></td><td class="count"></td><td class="code"><code>    // MARK: Marked text (D-e)</code></td></tr>
+<tr id="L603" class="plain"><td class="number"><a href="#L603">603</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L604" class="plain"><td class="number"><a href="#L604">604</a></td><td class="count"></td><td class="code"><code>    /// Lets the storage take the marked text without telling the owner: the composition's</code></td></tr>
+<tr id="L605" class="plain"><td class="number"><a href="#L605">605</a></td><td class="count"></td><td class="code"><code>    /// first call replaces the selection, whose text is kept to put back on a cancel and</code></td></tr>
+<tr id="L606" class="plain"><td class="number"><a href="#L606">606</a></td><td class="count"></td><td class="code"><code>    /// whose range is what a commit replaces.</code></td></tr>
+<tr id="L607" class="covered"><td class="number"><a href="#L607">607</a></td><td class="count">319</td><td class="code"><code>    private func beginComposition(over affectedRanges: [NSValue]) -&gt; Bool {</code></td></tr>
+<tr id="L608" class="covered"><td class="number"><a href="#L608">608</a></td><td class="count">319</td><td class="code"><code>        guard let storage = textView.textStorage, let units = affectedRanges.first?.rangeValue,</code></td></tr>
+<tr id="L609" class="covered"><td class="number"><a href="#L609">609</a></td><td class="count">319</td><td class="code"><code>            NSMaxRange(units) &lt;= storage.length</code></td></tr>
+<tr id="L610" class="partly"><td class="number"><a href="#L610">610</a></td><td class="count">319</td><td class="code"><code>        else <span class="unrun">{</span></code></td></tr>
+<tr id="L611" class="missed"><td class="number"><a href="#L611">611</a></td><td class="count">0</td><td class="code"><code>            NSSound.beep()</code></td></tr>
+<tr id="L612" class="missed"><td class="number"><a href="#L612">612</a></td><td class="count">0</td><td class="code"><code>            return false</code></td></tr>
+<tr id="L613" class="partly"><td class="number"><a href="#L613">613</a></td><td class="count">319</td><td class="code"><code><span class="unrun">        }</span></code></td></tr>
+<tr id="L614" class="covered"><td class="number"><a href="#L614">614</a></td><td class="count">319</td><td class="code"><code>        noteContentChange()</code></td></tr>
+<tr id="L615" class="covered"><td class="number"><a href="#L615">615</a></td><td class="count">319</td><td class="code"><code>        composition = Composition(</code></td></tr>
+<tr id="L616" class="covered"><td class="number"><a href="#L616">616</a></td><td class="count">319</td><td class="code"><code>            units: units, replacedText: storage.attributedSubstring(from: units),</code></td></tr>
+<tr id="L617" class="covered"><td class="number"><a href="#L617">617</a></td><td class="count">319</td><td class="code"><code>            selection: textView.selectedRange(), storageLength: storage.length)</code></td></tr>
+<tr id="L618" class="covered"><td class="number"><a href="#L618">618</a></td><td class="count">319</td><td class="code"><code>        return true</code></td></tr>
+<tr id="L619" class="covered"><td class="number"><a href="#L619">619</a></td><td class="count">319</td><td class="code"><code>    }</code></td></tr>
+<tr id="L620" class="plain"><td class="number"><a href="#L620">620</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L621" class="plain"><td class="number"><a href="#L621">621</a></td><td class="count"></td><td class="code"><code>    /// Commits what an input method has marked, as it stands, so an owner that is about to</code></td></tr>
+<tr id="L622" class="plain"><td class="number"><a href="#L622">622</a></td><td class="count"></td><td class="code"><code>    /// read the text or the selection finds no composition in the way.</code></td></tr>
+<tr id="L623" class="covered"><td class="number"><a href="#L623">623</a></td><td class="count">878</td><td class="code"><code>    public func endComposition() {</code></td></tr>
+<tr id="L624" class="covered"><td class="number"><a href="#L624">624</a></td><td class="count">878</td><td class="code"><code>        guard composition != nil else { return }</code></td></tr>
+<tr id="L625" class="covered"><td class="number"><a href="#L625">625</a></td><td class="count">4</td><td class="code"><code>        composingView.unmarkText()</code></td></tr>
+<tr id="L626" class="covered"><td class="number"><a href="#L626">626</a></td><td class="count">4</td><td class="code"><code>    }</code></td></tr>
+<tr id="L627" class="plain"><td class="number"><a href="#L627">627</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L628" class="plain"><td class="number"><a href="#L628">628</a></td><td class="count"></td><td class="code"><code>    /// Forgets a composition without sending it: the owner is about to replace the whole</code></td></tr>
+<tr id="L629" class="plain"><td class="number"><a href="#L629">629</a></td><td class="count"></td><td class="code"><code>    /// text, so there is nothing to put back.</code></td></tr>
+<tr id="L630" class="covered"><td class="number"><a href="#L630">630</a></td><td class="count">586</td><td class="code"><code>    private func abandonComposition() {</code></td></tr>
+<tr id="L631" class="covered"><td class="number"><a href="#L631">631</a></td><td class="count">586</td><td class="code"><code>        guard composition != nil else { return }</code></td></tr>
+<tr id="L632" class="covered"><td class="number"><a href="#L632">632</a></td><td class="count">2</td><td class="code"><code>        // Still set, so the storage edits AppKit makes to clear the marked text aren't typing.</code></td></tr>
+<tr id="L633" class="covered"><td class="number"><a href="#L633">633</a></td><td class="count">2</td><td class="code"><code>        isAbandoningComposition = true</code></td></tr>
+<tr id="L634" class="covered"><td class="number"><a href="#L634">634</a></td><td class="count">2</td><td class="code"><code>        textView.inputContext?.discardMarkedText()</code></td></tr>
+<tr id="L635" class="covered"><td class="number"><a href="#L635">635</a></td><td class="count">2</td><td class="code"><code>        composingView.unmarkText()</code></td></tr>
+<tr id="L636" class="covered"><td class="number"><a href="#L636">636</a></td><td class="count">2</td><td class="code"><code>        isAbandoningComposition = false</code></td></tr>
+<tr id="L637" class="covered"><td class="number"><a href="#L637">637</a></td><td class="count">2</td><td class="code"><code>        composition = nil</code></td></tr>
+<tr id="L638" class="covered"><td class="number"><a href="#L638">638</a></td><td class="count">2</td><td class="code"><code>    }</code></td></tr>
+<tr id="L639" class="plain"><td class="number"><a href="#L639">639</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L640" class="plain"><td class="number"><a href="#L640">640</a></td><td class="count"></td><td class="code"><code>    /// Cancels a composition, sending nothing: the storage goes back to the text before it,</code></td></tr>
+<tr id="L641" class="plain"><td class="number"><a href="#L641">641</a></td><td class="count"></td><td class="code"><code>    /// the indexes' text, with the selection it had.</code></td></tr>
+<tr id="L642" class="covered"><td class="number"><a href="#L642">642</a></td><td class="count">994</td><td class="code"><code>    private func revertComposition() {</code></td></tr>
+<tr id="L643" class="covered"><td class="number"><a href="#L643">643</a></td><td class="count">994</td><td class="code"><code>        guard let started = composition, let storage = textView.textStorage else { return }</code></td></tr>
+<tr id="L644" class="covered"><td class="number"><a href="#L644">644</a></td><td class="count">1</td><td class="code"><code>        isReplacingShownText = true</code></td></tr>
+<tr id="L645" class="covered"><td class="number"><a href="#L645">645</a></td><td class="count">1</td><td class="code"><code>        abandonComposition()</code></td></tr>
+<tr id="L646" class="covered"><td class="number"><a href="#L646">646</a></td><td class="count">1</td><td class="code"><code>        let markedLength = started.units.length + storage.length - started.storageLength</code></td></tr>
+<tr id="L647" class="covered"><td class="number"><a href="#L647">647</a></td><td class="count">1</td><td class="code"><code>        let markedRange = NSRange(location: started.units.location, length: markedLength)</code></td></tr>
+<tr id="L648" class="covered"><td class="number"><a href="#L648">648</a></td><td class="count">1</td><td class="code"><code>        if markedLength &gt;= 0, NSMaxRange(markedRange) &lt;= storage.length {</code></td></tr>
+<tr id="L649" class="covered"><td class="number"><a href="#L649">649</a></td><td class="count">1</td><td class="code"><code>            storage.replaceCharacters(in: markedRange, with: started.replacedText)</code></td></tr>
+<tr id="L650" class="covered"><td class="number"><a href="#L650">650</a></td><td class="count">1</td><td class="code"><code>            textView.setSelectedRange(started.selection)</code></td></tr>
+<tr id="L651" class="covered"><td class="number"><a href="#L651">651</a></td><td class="count">1</td><td class="code"><code>        }</code></td></tr>
+<tr id="L652" class="covered"><td class="number"><a href="#L652">652</a></td><td class="count">1</td><td class="code"><code>        isReplacingShownText = false</code></td></tr>
+<tr id="L653" class="covered"><td class="number"><a href="#L653">653</a></td><td class="count">1</td><td class="code"><code>    }</code></td></tr>
+<tr id="L654" class="plain"><td class="number"><a href="#L654">654</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L655" class="plain"><td class="number"><a href="#L655">655</a></td><td class="count"></td><td class="code"><code>    /// Every call that may have ended a composition lands here, as AppKit tells the delegate</code></td></tr>
+<tr id="L656" class="plain"><td class="number"><a href="#L656">656</a></td><td class="count"></td><td class="code"><code>    /// of none. The storage goes back to the text before the composition, and a commit is</code></td></tr>
+<tr id="L657" class="plain"><td class="number"><a href="#L657">657</a></td><td class="count"></td><td class="code"><code>    /// then typed over the range the composition started from: one ordinary edit, so it is</code></td></tr>
+<tr id="L658" class="plain"><td class="number"><a href="#L658">658</a></td><td class="count"></td><td class="code"><code>    /// translated, offered, mapped and given a final line ending as typing is, and a refusal</code></td></tr>
+<tr id="L659" class="plain"><td class="number"><a href="#L659">659</a></td><td class="count"></td><td class="code"><code>    /// leaves the storage as the composition found it. A cancel stops after the restore.</code></td></tr>
+<tr id="L660" class="covered"><td class="number"><a href="#L660">660</a></td><td class="count">2473</td><td class="code"><code>    private func finishCompositionIfEnded() {</code></td></tr>
+<tr id="L661" class="covered"><td class="number"><a href="#L661">661</a></td><td class="count">2473</td><td class="code"><code>        guard let started = composition, !isAbandoningComposition, !textView.hasMarkedText(),</code></td></tr>
+<tr id="L662" class="covered"><td class="number"><a href="#L662">662</a></td><td class="count">2473</td><td class="code"><code>            let storage = textView.textStorage</code></td></tr>
+<tr id="L663" class="covered"><td class="number"><a href="#L663">663</a></td><td class="count">2473</td><td class="code"><code>        else { return }</code></td></tr>
+<tr id="L664" class="covered"><td class="number"><a href="#L664">664</a></td><td class="count">317</td><td class="code"><code>        composition = nil</code></td></tr>
+<tr id="L665" class="covered"><td class="number"><a href="#L665">665</a></td><td class="count">317</td><td class="code"><code>        let committedLength = started.units.length + storage.length - started.storageLength</code></td></tr>
+<tr id="L666" class="covered"><td class="number"><a href="#L666">666</a></td><td class="count">317</td><td class="code"><code>        let committedRange = NSRange(location: started.units.location, length: committedLength)</code></td></tr>
+<tr id="L667" class="partly"><td class="number"><a href="#L667">667</a></td><td class="count">317</td><td class="code"><code>        guard committedLength &gt;= 0, NSMaxRange(committedRange) &lt;= storage.length else <span class="unrun">{</span></code></td></tr>
+<tr id="L668" class="missed"><td class="number"><a href="#L668">668</a></td><td class="count">0</td><td class="code"><code>            NSSound.beep()</code></td></tr>
+<tr id="L669" class="missed"><td class="number"><a href="#L669">669</a></td><td class="count">0</td><td class="code"><code>            return</code></td></tr>
+<tr id="L670" class="partly"><td class="number"><a href="#L670">670</a></td><td class="count">317</td><td class="code"><code><span class="unrun">        }</span></code></td></tr>
+<tr id="L671" class="covered"><td class="number"><a href="#L671">671</a></td><td class="count">317</td><td class="code"><code>        let committed = (storage.string as NSString).substring(with: committedRange)</code></td></tr>
+<tr id="L672" class="covered"><td class="number"><a href="#L672">672</a></td><td class="count">317</td><td class="code"><code>        storage.replaceCharacters(in: committedRange, with: started.replacedText)</code></td></tr>
+<tr id="L673" class="covered"><td class="number"><a href="#L673">673</a></td><td class="count">317</td><td class="code"><code>        textView.setSelectedRange(started.selection)</code></td></tr>
+<tr id="L674" class="covered"><td class="number"><a href="#L674">674</a></td><td class="count">317</td><td class="code"><code>        let isCommit =</code></td></tr>
+<tr id="L675" class="covered"><td class="number"><a href="#L675">675</a></td><td class="count">317</td><td class="code"><code>            committed != started.replacedText.string</code></td></tr>
+<tr id="L676" class="covered"><td class="number"><a href="#L676">676</a></td><td class="count">317</td><td class="code"><code>            &amp;&amp; (!committed.isEmpty || composingView.isInsertingText)</code></td></tr>
+<tr id="L677" class="covered"><td class="number"><a href="#L677">677</a></td><td class="count">317</td><td class="code"><code>        guard isCommit else { return }</code></td></tr>
+<tr id="L678" class="covered"><td class="number"><a href="#L678">678</a></td><td class="count">181</td><td class="code"><code>        textView.insertText(committed, replacementRange: started.units)</code></td></tr>
+<tr id="L679" class="covered"><td class="number"><a href="#L679">679</a></td><td class="count">181</td><td class="code"><code>    }</code></td></tr>
+<tr id="L680" class="plain"><td class="number"><a href="#L680">680</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L681" class="plain"><td class="number"><a href="#L681">681</a></td><td class="count"></td><td class="code"><code>    /// The edit with its parts in text order: AppKit's ranges aren't promised to be sorted.</code></td></tr>
+<tr id="L682" class="plain"><td class="number"><a href="#L682">682</a></td><td class="count"></td><td class="code"><code>    /// Nil when there are no parts, ranges and strings don't pair up, or parts overlap.</code></td></tr>
+<tr id="L683" class="covered"><td class="number"><a href="#L683">683</a></td><td class="count">2718</td><td class="code"><code>    private static func sortedEdit(_ ranges: [NSValue], _ strings: [String]) -&gt; TextEdit? {</code></td></tr>
+<tr id="L684" class="covered"><td class="number"><a href="#L684">684</a></td><td class="count">2718</td><td class="code"><code>        guard !ranges.isEmpty, ranges.count == strings.count else { return nil }</code></td></tr>
+<tr id="L685" class="covered"><td class="number"><a href="#L685">685</a></td><td class="count">2717</td><td class="code"><code>        var parts: [TextReplacement] = []</code></td></tr>
+<tr id="L686" class="covered"><td class="number"><a href="#L686">686</a></td><td class="count">2732</td><td class="code"><code>        for (value, string) in zip(ranges, strings) {</code></td></tr>
+<tr id="L687" class="partly"><td class="number"><a href="#L687">687</a></td><td class="count">2732</td><td class="code"><code>            guard let range = Range(value.rangeValue) else <span class="unrun">{ return nil }</span></code></td></tr>
+<tr id="L688" class="covered"><td class="number"><a href="#L688">688</a></td><td class="count">2732</td><td class="code"><code>            parts.append(TextReplacement(range, with: string))</code></td></tr>
+<tr id="L689" class="covered"><td class="number"><a href="#L689">689</a></td><td class="count">2732</td><td class="code"><code>        }</code></td></tr>
+<tr id="L690" class="covered"><td class="number"><a href="#L690">690</a></td><td class="count">2717</td><td class="code"><code>        // An insert sorts before a replacement starting at the same offset, which keeps them</code></td></tr>
+<tr id="L691" class="covered"><td class="number"><a href="#L691">691</a></td><td class="count">2717</td><td class="code"><code>        // from overlapping; `sorted` isn't stable, so equal parts are told apart by position.</code></td></tr>
+<tr id="L692" class="covered"><td class="number"><a href="#L692">692</a></td><td class="count">2717</td><td class="code"><code>        let order = parts.indices.sorted {</code></td></tr>
+<tr id="L693" class="covered"><td class="number"><a href="#L693">693</a></td><td class="count">15</td><td class="code"><code>            let (first, second) = (parts[$0].range, parts[$1].range)</code></td></tr>
+<tr id="L694" class="covered"><td class="number"><a href="#L694">694</a></td><td class="count">15</td><td class="code"><code>            return (first.lowerBound, first.upperBound, $0)</code></td></tr>
+<tr id="L695" class="covered"><td class="number"><a href="#L695">695</a></td><td class="count">15</td><td class="code"><code>                &lt; (second.lowerBound, second.upperBound, $1)</code></td></tr>
+<tr id="L696" class="covered"><td class="number"><a href="#L696">696</a></td><td class="count">15</td><td class="code"><code>        }</code></td></tr>
+<tr id="L697" class="covered"><td class="number"><a href="#L697">697</a></td><td class="count">2732</td><td class="code"><code>        return TextEdit(order.map { parts[$0] })</code></td></tr>
+<tr id="L698" class="covered"><td class="number"><a href="#L698">698</a></td><td class="count">2718</td><td class="code"><code>    }</code></td></tr>
+<tr id="L699" class="plain"><td class="number"><a href="#L699">699</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L700" class="plain"><td class="number"><a href="#L700">700</a></td><td class="count"></td><td class="code"><code>    private func offerSingle(</code></td></tr>
+<tr id="L701" class="plain"><td class="number"><a href="#L701">701</a></td><td class="count"></td><td class="code"><code>        _ edit: TextEdit, byteEdit: RangeReplacement, translator: TextEditTranslator,</code></td></tr>
+<tr id="L702" class="plain"><td class="number"><a href="#L702">702</a></td><td class="count"></td><td class="code"><code>        loaded: LoadedText</code></td></tr>
+<tr id="L703" class="covered"><td class="number"><a href="#L703">703</a></td><td class="count">2008</td><td class="code"><code>    ) -&gt; Bool {</code></td></tr>
+<tr id="L704" class="covered"><td class="number"><a href="#L704">704</a></td><td class="count">2008</td><td class="code"><code>        let replacement = edit.replacements[0]</code></td></tr>
+<tr id="L705" class="covered"><td class="number"><a href="#L705">705</a></td><td class="count">2008</td><td class="code"><code>        let units = translator.characterRange(replacement.range, in: textView.string as NSString)</code></td></tr>
+<tr id="L706" class="covered"><td class="number"><a href="#L706">706</a></td><td class="count">2008</td><td class="code"><code>        let cursorAfter = byteEdit.range.lowerBound + UInt64(byteEdit.bytes.count)</code></td></tr>
+<tr id="L707" class="covered"><td class="number"><a href="#L707">707</a></td><td class="count">2008</td><td class="code"><code>        let finalLineEnding = finalLineEnding(appendedBy: replacement, loaded: loaded)</code></td></tr>
+<tr id="L708" class="covered"><td class="number"><a href="#L708">708</a></td><td class="count">2008</td><td class="code"><code>        var bytes = byteEdit.bytes</code></td></tr>
+<tr id="L709" class="covered"><td class="number"><a href="#L709">709</a></td><td class="count">2008</td><td class="code"><code>        if let finalLineEnding {</code></td></tr>
+<tr id="L710" class="covered"><td class="number"><a href="#L710">710</a></td><td class="count">35</td><td class="code"><code>            guard</code></td></tr>
+<tr id="L711" class="covered"><td class="number"><a href="#L711">711</a></td><td class="count">35</td><td class="code"><code>                let encodedEnding = try? TextEncoder.encode(</code></td></tr>
+<tr id="L712" class="covered"><td class="number"><a href="#L712">712</a></td><td class="count">35</td><td class="code"><code>                    finalLineEnding, as: translator.encoding)</code></td></tr>
+<tr id="L713" class="partly"><td class="number"><a href="#L713">713</a></td><td class="count">35</td><td class="code"><code>            else <span class="unrun">{</span></code></td></tr>
+<tr id="L714" class="missed"><td class="number"><a href="#L714">714</a></td><td class="count">0</td><td class="code"><code>                // A line ending is ASCII, which every supported encoding holds.</code></td></tr>
+<tr id="L715" class="missed"><td class="number"><a href="#L715">715</a></td><td class="count">0</td><td class="code"><code>                NSSound.beep()</code></td></tr>
+<tr id="L716" class="missed"><td class="number"><a href="#L716">716</a></td><td class="count">0</td><td class="code"><code>                return false</code></td></tr>
+<tr id="L717" class="partly"><td class="number"><a href="#L717">717</a></td><td class="count">35</td><td class="code"><code><span class="unrun">            }</span></code></td></tr>
+<tr id="L718" class="covered"><td class="number"><a href="#L718">718</a></td><td class="count">35</td><td class="code"><code>            bytes.append(encodedEnding)</code></td></tr>
+<tr id="L719" class="covered"><td class="number"><a href="#L719">719</a></td><td class="count">2008</td><td class="code"><code>        }</code></td></tr>
+<tr id="L720" class="covered"><td class="number"><a href="#L720">720</a></td><td class="count">2008</td><td class="code"><code>        let accepted =</code></td></tr>
+<tr id="L721" class="covered"><td class="number"><a href="#L721">721</a></td><td class="count">2008</td><td class="code"><code>            onEdit?(</code></td></tr>
+<tr id="L722" class="covered"><td class="number"><a href="#L722">722</a></td><td class="count">2008</td><td class="code"><code>                TextByteEdit(</code></td></tr>
+<tr id="L723" class="covered"><td class="number"><a href="#L723">723</a></td><td class="count">2008</td><td class="code"><code>                    range: byteEdit.range, bytes: bytes,</code></td></tr>
+<tr id="L724" class="covered"><td class="number"><a href="#L724">724</a></td><td class="count">2008</td><td class="code"><code>                    selectionBefore: fileBytes(of: textView.selectedRange(), in: loaded),</code></td></tr>
+<tr id="L725" class="partly"><td class="number"><a href="#L725">725</a></td><td class="count">2008</td><td class="code"><code>                    selectionAfter: cursorAfter..&lt;cursorAfter)) ?? <span class="unrun">false</span></code></td></tr>
+<tr id="L726" class="covered"><td class="number"><a href="#L726">726</a></td><td class="count">2008</td><td class="code"><code>        guard accepted else { return false }</code></td></tr>
+<tr id="L727" class="covered"><td class="number"><a href="#L727">727</a></td><td class="count">2004</td><td class="code"><code>        acceptedEditCount += 1</code></td></tr>
+<tr id="L728" class="covered"><td class="number"><a href="#L728">728</a></td><td class="count">2004</td><td class="code"><code>        noteContentChange()</code></td></tr>
+<tr id="L729" class="covered"><td class="number"><a href="#L729">729</a></td><td class="count">2004</td><td class="code"><code>        var lineEndingChange = LineEndingChange(of: edit, in: textView.string as NSString)</code></td></tr>
+<tr id="L730" class="covered"><td class="number"><a href="#L730">730</a></td><td class="count">2004</td><td class="code"><code>        if let finalLineEnding {</code></td></tr>
+<tr id="L731" class="covered"><td class="number"><a href="#L731">731</a></td><td class="count">34</td><td class="code"><code>            lineEndingChange.include(LineEndingChange(adding: finalLineEnding))</code></td></tr>
+<tr id="L732" class="covered"><td class="number"><a href="#L732">732</a></td><td class="count">34</td><td class="code"><code>        }</code></td></tr>
+<tr id="L733" class="covered"><td class="number"><a href="#L733">733</a></td><td class="count">2004</td><td class="code"><code>        editLoadedText { $0.lineEndings.apply(lineEndingChange) }</code></td></tr>
+<tr id="L734" class="covered"><td class="number"><a href="#L734">734</a></td><td class="count">2004</td><td class="code"><code>        updateLineStarts(replacing: units, with: replacement, translator: translator)</code></td></tr>
+<tr id="L735" class="covered"><td class="number"><a href="#L735">735</a></td><td class="count">2004</td><td class="code"><code>        pendingMapEdit = .single(</code></td></tr>
+<tr id="L736" class="covered"><td class="number"><a href="#L736">736</a></td><td class="count">2004</td><td class="code"><code>            units: units, replacement: replacement, translator: translator,</code></td></tr>
+<tr id="L737" class="covered"><td class="number"><a href="#L737">737</a></td><td class="count">2004</td><td class="code"><code>            finalLineEnding: finalLineEnding,</code></td></tr>
+<tr id="L738" class="covered"><td class="number"><a href="#L738">738</a></td><td class="count">2004</td><td class="code"><code>            decodeAgain: translator.unitsToDecodeAgain(</code></td></tr>
+<tr id="L739" class="covered"><td class="number"><a href="#L739">739</a></td><td class="count">2004</td><td class="code"><code>                afterReplacing: units, with: replacement, map: loaded.byteMap))</code></td></tr>
+<tr id="L740" class="covered"><td class="number"><a href="#L740">740</a></td><td class="count">2004</td><td class="code"><code>        return true</code></td></tr>
+<tr id="L741" class="covered"><td class="number"><a href="#L741">741</a></td><td class="count">2008</td><td class="code"><code>    }</code></td></tr>
+<tr id="L742" class="plain"><td class="number"><a href="#L742">742</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L743" class="plain"><td class="number"><a href="#L743">743</a></td><td class="count"></td><td class="code"><code>    /// The file's line ending when `replacement` leaves the text without a final one (D-g):</code></td></tr>
+<tr id="L744" class="plain"><td class="number"><a href="#L744">744</a></td><td class="count"></td><td class="code"><code>    /// the dominant ending, LF in an empty file. The rule for typing,</code></td></tr>
+<tr id="L745" class="plain"><td class="number"><a href="#L745">745</a></td><td class="count"></td><td class="code"><code>    /// pasting and dropping; committed marked text calls it too (step 14f).</code></td></tr>
+<tr id="L746" class="covered"><td class="number"><a href="#L746">746</a></td><td class="count">2008</td><td class="code"><code>    func finalLineEnding(appendedBy replacement: TextReplacement, loaded: LoadedText) -&gt; String? {</code></td></tr>
+<tr id="L747" class="covered"><td class="number"><a href="#L747">747</a></td><td class="count">2008</td><td class="code"><code>        let length = (textView.string as NSString).length</code></td></tr>
+<tr id="L748" class="covered"><td class="number"><a href="#L748">748</a></td><td class="count">2008</td><td class="code"><code>        guard !isReplacingMatch,</code></td></tr>
+<tr id="L749" class="covered"><td class="number"><a href="#L749">749</a></td><td class="count">2008</td><td class="code"><code>            TextEditTranslator.leavesNoFinalLineEnding(replacement, inTextOfLength: length)</code></td></tr>
+<tr id="L750" class="covered"><td class="number"><a href="#L750">750</a></td><td class="count">2008</td><td class="code"><code>        else { return nil }</code></td></tr>
+<tr id="L751" class="covered"><td class="number"><a href="#L751">751</a></td><td class="count">35</td><td class="code"><code>        return Self.characters(of: loaded.lineEndings.dominant)</code></td></tr>
+<tr id="L752" class="covered"><td class="number"><a href="#L752">752</a></td><td class="count">2008</td><td class="code"><code>    }</code></td></tr>
+<tr id="L753" class="plain"><td class="number"><a href="#L753">753</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L754" class="plain"><td class="number"><a href="#L754">754</a></td><td class="count"></td><td class="code"><code>    /// Both indexes update here, from the text before the edit; `textDidChange` only</code></td></tr>
+<tr id="L755" class="plain"><td class="number"><a href="#L755">755</a></td><td class="count"></td><td class="code"><code>    /// announces it.</code></td></tr>
+<tr id="L756" class="plain"><td class="number"><a href="#L756">756</a></td><td class="count"></td><td class="code"><code>    private func offerSeveral(</code></td></tr>
+<tr id="L757" class="plain"><td class="number"><a href="#L757">757</a></td><td class="count"></td><td class="code"><code>        _ edit: TextEdit, byteEdits: [RangeReplacement], translator: TextEditTranslator</code></td></tr>
+<tr id="L758" class="covered"><td class="number"><a href="#L758">758</a></td><td class="count">13</td><td class="code"><code>    ) -&gt; Bool {</code></td></tr>
+<tr id="L759" class="covered"><td class="number"><a href="#L759">759</a></td><td class="count">13</td><td class="code"><code>        let first = byteEdits[0]</code></td></tr>
+<tr id="L760" class="covered"><td class="number"><a href="#L760">760</a></td><td class="count">13</td><td class="code"><code>        let cursorAfter = first.range.lowerBound + UInt64(first.bytes.count)</code></td></tr>
+<tr id="L761" class="covered"><td class="number"><a href="#L761">761</a></td><td class="count">13</td><td class="code"><code>        let accepted =</code></td></tr>
+<tr id="L762" class="covered"><td class="number"><a href="#L762">762</a></td><td class="count">13</td><td class="code"><code>            onMultiEdit?(</code></td></tr>
+<tr id="L763" class="covered"><td class="number"><a href="#L763">763</a></td><td class="count">13</td><td class="code"><code>                TextMultiByteEdit(</code></td></tr>
+<tr id="L764" class="covered"><td class="number"><a href="#L764">764</a></td><td class="count">13</td><td class="code"><code>                    replacements: byteEdits, selectionBefore: first.range,</code></td></tr>
+<tr id="L765" class="covered"><td class="number"><a href="#L765">765</a></td><td class="count">13</td><td class="code"><code>                    selectionAfter: cursorAfter..&lt;cursorAfter)) ?? false</code></td></tr>
+<tr id="L766" class="covered"><td class="number"><a href="#L766">766</a></td><td class="count">13</td><td class="code"><code>        guard accepted else { return false }</code></td></tr>
+<tr id="L767" class="covered"><td class="number"><a href="#L767">767</a></td><td class="count">11</td><td class="code"><code>        acceptedEditCount += 1</code></td></tr>
+<tr id="L768" class="covered"><td class="number"><a href="#L768">768</a></td><td class="count">11</td><td class="code"><code>        noteContentChange()</code></td></tr>
+<tr id="L769" class="covered"><td class="number"><a href="#L769">769</a></td><td class="count">11</td><td class="code"><code>        let characters = textView.string as NSString</code></td></tr>
+<tr id="L770" class="covered"><td class="number"><a href="#L770">770</a></td><td class="count">11</td><td class="code"><code>        let lineEndingChange = LineEndingChange(of: edit, in: characters)</code></td></tr>
+<tr id="L771" class="covered"><td class="number"><a href="#L771">771</a></td><td class="count">11</td><td class="code"><code>        lineNumberRuler?.releaseLineStarts()</code></td></tr>
+<tr id="L772" class="covered"><td class="number"><a href="#L772">772</a></td><td class="count">11</td><td class="code"><code>        editLoadedText { loaded in</code></td></tr>
+<tr id="L773" class="covered"><td class="number"><a href="#L773">773</a></td><td class="count">11</td><td class="code"><code>            loaded.lineEndings.apply(lineEndingChange)</code></td></tr>
+<tr id="L774" class="covered"><td class="number"><a href="#L774">774</a></td><td class="count">11</td><td class="code"><code>            // `newText` is read only for a single replacement.</code></td></tr>
+<tr id="L775" class="covered"><td class="number"><a href="#L775">775</a></td><td class="count">11</td><td class="code"><code>            translator.apply(</code></td></tr>
+<tr id="L776" class="covered"><td class="number"><a href="#L776">776</a></td><td class="count">11</td><td class="code"><code>                edit, to: &amp;loaded.byteMap, lineStarts: &amp;loaded.lineStarts, oldText: characters,</code></td></tr>
+<tr id="L777" class="covered"><td class="number"><a href="#L777">777</a></td><td class="count">11</td><td class="code"><code>                newText: characters)</code></td></tr>
+<tr id="L778" class="covered"><td class="number"><a href="#L778">778</a></td><td class="count">11</td><td class="code"><code>        }</code></td></tr>
+<tr id="L779" class="covered"><td class="number"><a href="#L779">779</a></td><td class="count">11</td><td class="code"><code>        lineNumberRuler?.lineStarts = loadedText?.lineStarts</code></td></tr>
+<tr id="L780" class="covered"><td class="number"><a href="#L780">780</a></td><td class="count">11</td><td class="code"><code>        pendingMapEdit = .indexesUpdated</code></td></tr>
+<tr id="L781" class="covered"><td class="number"><a href="#L781">781</a></td><td class="count">11</td><td class="code"><code>        return true</code></td></tr>
+<tr id="L782" class="covered"><td class="number"><a href="#L782">782</a></td><td class="count">13</td><td class="code"><code>    }</code></td></tr>
+<tr id="L783" class="plain"><td class="number"><a href="#L783">783</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L784" class="covered"><td class="number"><a href="#L784">784</a></td><td class="count">2197</td><td class="code"><code>    public func textDidChange(_ notification: Notification) {</code></td></tr>
+<tr id="L785" class="covered"><td class="number"><a href="#L785">785</a></td><td class="count">2197</td><td class="code"><code>        guard let pending = pendingMapEdit else { return }</code></td></tr>
+<tr id="L786" class="covered"><td class="number"><a href="#L786">786</a></td><td class="count">2014</td><td class="code"><code>        if case .single(</code></td></tr>
+<tr id="L787" class="covered"><td class="number"><a href="#L787">787</a></td><td class="count">2014</td><td class="code"><code>            let units, let replacement, let translator, let finalLineEnding, let decodeAgain) =</code></td></tr>
+<tr id="L788" class="covered"><td class="number"><a href="#L788">788</a></td><td class="count">2014</td><td class="code"><code>            pending</code></td></tr>
+<tr id="L789" class="covered"><td class="number"><a href="#L789">789</a></td><td class="count">2014</td><td class="code"><code>        {</code></td></tr>
+<tr id="L790" class="covered"><td class="number"><a href="#L790">790</a></td><td class="count">2004</td><td class="code"><code>            let characters = textView.string as NSString</code></td></tr>
+<tr id="L791" class="covered"><td class="number"><a href="#L791">791</a></td><td class="count">2004</td><td class="code"><code>            editLoadedText { loaded in</code></td></tr>
+<tr id="L792" class="covered"><td class="number"><a href="#L792">792</a></td><td class="count">2004</td><td class="code"><code>                translator.updateMap(</code></td></tr>
+<tr id="L793" class="covered"><td class="number"><a href="#L793">793</a></td><td class="count">2004</td><td class="code"><code>                    &amp;loaded.byteMap, replacing: units, with: replacement, in: characters)</code></td></tr>
+<tr id="L794" class="covered"><td class="number"><a href="#L794">794</a></td><td class="count">2004</td><td class="code"><code>            }</code></td></tr>
+<tr id="L795" class="covered"><td class="number"><a href="#L795">795</a></td><td class="count">2004</td><td class="code"><code>            if let finalLineEnding {</code></td></tr>
+<tr id="L796" class="covered"><td class="number"><a href="#L796">796</a></td><td class="count">34</td><td class="code"><code>                appendFinalLineEnding(finalLineEnding, translator: translator)</code></td></tr>
+<tr id="L797" class="covered"><td class="number"><a href="#L797">797</a></td><td class="count">34</td><td class="code"><code>            }</code></td></tr>
+<tr id="L798" class="covered"><td class="number"><a href="#L798">798</a></td><td class="count">2004</td><td class="code"><code>            if let decodeAgain {</code></td></tr>
+<tr id="L799" class="covered"><td class="number"><a href="#L799">799</a></td><td class="count">22</td><td class="code"><code>                let typed = units.lowerBound..&lt;(units.lowerBound + replacement.text.utf16.count)</code></td></tr>
+<tr id="L800" class="covered"><td class="number"><a href="#L800">800</a></td><td class="count">22</td><td class="code"><code>                decodeNeighbourhoodAgain(decodeAgain, around: typed)</code></td></tr>
+<tr id="L801" class="covered"><td class="number"><a href="#L801">801</a></td><td class="count">22</td><td class="code"><code>            }</code></td></tr>
+<tr id="L802" class="covered"><td class="number"><a href="#L802">802</a></td><td class="count">2004</td><td class="code"><code>        }</code></td></tr>
+<tr id="L803" class="covered"><td class="number"><a href="#L803">803</a></td><td class="count">2014</td><td class="code"><code>        pendingMapEdit = nil</code></td></tr>
+<tr id="L804" class="covered"><td class="number"><a href="#L804">804</a></td><td class="count">2014</td><td class="code"><code>        fitWidthToLaidOutLines()</code></td></tr>
+<tr id="L805" class="covered"><td class="number"><a href="#L805">805</a></td><td class="count">2014</td><td class="code"><code>        onSelectionChange?()</code></td></tr>
+<tr id="L806" class="covered"><td class="number"><a href="#L806">806</a></td><td class="count">2014</td><td class="code"><code>    }</code></td></tr>
+<tr id="L807" class="plain"><td class="number"><a href="#L807">807</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L808" class="plain"><td class="number"><a href="#L808">808</a></td><td class="count"></td><td class="code"><code>    /// Brings the text next to an edit to what a fresh decode of the file shows: the edit</code></td></tr>
+<tr id="L809" class="plain"><td class="number"><a href="#L809">809</a></td><td class="count"></td><td class="code"><code>    /// joined bytes that were placeholders into characters, or the reverse. `typed` is the</code></td></tr>
+<tr id="L810" class="plain"><td class="number"><a href="#L810">810</a></td><td class="count"></td><td class="code"><code>    /// new text's units and `neighbours` the units to take on each side. Runs once the</code></td></tr>
+<tr id="L811" class="plain"><td class="number"><a href="#L811">811</a></td><td class="count"></td><td class="code"><code>    /// storage and the indexes show the edit, and reads the owner's version of the same</code></td></tr>
+<tr id="L812" class="plain"><td class="number"><a href="#L812">812</a></td><td class="count"></td><td class="code"><code>    /// bytes, at most a few characters (so on the main actor); the owner is not told, as</code></td></tr>
+<tr id="L813" class="plain"><td class="number"><a href="#L813">813</a></td><td class="count"></td><td class="code"><code>    /// the edit it took is one step and this only catches the view up with its bytes. The</code></td></tr>
+<tr id="L814" class="plain"><td class="number"><a href="#L814">814</a></td><td class="count"></td><td class="code"><code>    /// carets keep their byte, which lands at the start of the character holding it.</code></td></tr>
+<tr id="L815" class="plain"><td class="number"><a href="#L815">815</a></td><td class="count"></td><td class="code"><code>    /// Without the bytes (none offered, unreadable, or past `cheapWindowByteCount`) the text</code></td></tr>
+<tr id="L816" class="plain"><td class="number"><a href="#L816">816</a></td><td class="count"></td><td class="code"><code>    /// stays as typed.</code></td></tr>
+<tr id="L817" class="covered"><td class="number"><a href="#L817">817</a></td><td class="count">22</td><td class="code"><code>    private func decodeNeighbourhoodAgain(_ neighbours: NeighbourUnits, around typed: Range&lt;Int&gt;) {</code></td></tr>
+<tr id="L818" class="covered"><td class="number"><a href="#L818">818</a></td><td class="count">22</td><td class="code"><code>        guard case .loaded(let loaded) = loadState, let storage = textView.textStorage,</code></td></tr>
+<tr id="L819" class="covered"><td class="number"><a href="#L819">819</a></td><td class="count">22</td><td class="code"><code>            let source = currentBytes?()</code></td></tr>
+<tr id="L820" class="partly"><td class="number"><a href="#L820">820</a></td><td class="count">22</td><td class="code"><code>        else <span class="unrun">{ return }</span></code></td></tr>
+<tr id="L821" class="covered"><td class="number"><a href="#L821">821</a></td><td class="count">22</td><td class="code"><code>        let characters = storage.mutableString</code></td></tr>
+<tr id="L822" class="covered"><td class="number"><a href="#L822">822</a></td><td class="count">22</td><td class="code"><code>        let end = neighbours.after.map { typed.upperBound + $0 } ?? storage.length</code></td></tr>
+<tr id="L823" class="covered"><td class="number"><a href="#L823">823</a></td><td class="count">22</td><td class="code"><code>        let units = (typed.lowerBound - neighbours.before)..&lt;end</code></td></tr>
+<tr id="L824" class="covered"><td class="number"><a href="#L824">824</a></td><td class="count">22</td><td class="code"><code>        let skip = UInt64(loaded.detection.byteOrderMarkLength)</code></td></tr>
+<tr id="L825" class="covered"><td class="number"><a href="#L825">825</a></td><td class="count">44</td><td class="code"><code>        func fileByte(_ unit: Int) -&gt; UInt64 {</code></td></tr>
+<tr id="L826" class="covered"><td class="number"><a href="#L826">826</a></td><td class="count">44</td><td class="code"><code>            skip + UInt64(loaded.byteMap.byteOffset(forUnit: unit, in: characters))</code></td></tr>
+<tr id="L827" class="covered"><td class="number"><a href="#L827">827</a></td><td class="count">44</td><td class="code"><code>        }</code></td></tr>
+<tr id="L828" class="covered"><td class="number"><a href="#L828">828</a></td><td class="count">22</td><td class="code"><code>        let bytes = fileByte(units.lowerBound)..&lt;fileByte(units.upperBound)</code></td></tr>
+<tr id="L829" class="covered"><td class="number"><a href="#L829">829</a></td><td class="count">22</td><td class="code"><code>        // Reading can fail only if the file shrank under the session; the typed text then</code></td></tr>
+<tr id="L830" class="covered"><td class="number"><a href="#L830">830</a></td><td class="count">22</td><td class="code"><code>        // stays and the next load shows the bytes.</code></td></tr>
+<tr id="L831" class="covered"><td class="number"><a href="#L831">831</a></td><td class="count">22</td><td class="code"><code>        guard bytes.count &lt;= TextTreeDiff.cheapWindowByteCount, bytes.upperBound &lt;= source.length,</code></td></tr>
+<tr id="L832" class="covered"><td class="number"><a href="#L832">832</a></td><td class="count">22</td><td class="code"><code>            let data = try? source.read(bytes), UInt64(data.count) == bytes.count</code></td></tr>
+<tr id="L833" class="partly"><td class="number"><a href="#L833">833</a></td><td class="count">22</td><td class="code"><code>        else <span class="unrun">{ return }</span></code></td></tr>
+<tr id="L834" class="covered"><td class="number"><a href="#L834">834</a></td><td class="count">22</td><td class="code"><code>        neighbourhoodDecodeCount += 1</code></td></tr>
+<tr id="L835" class="covered"><td class="number"><a href="#L835">835</a></td><td class="count">22</td><td class="code"><code>        let carets = textView.selectedRanges.map { fileBytes(of: $0.rangeValue, in: loaded) }</code></td></tr>
+<tr id="L836" class="covered"><td class="number"><a href="#L836">836</a></td><td class="count">22</td><td class="code"><code>        _ = replaceShownText(</code></td></tr>
+<tr id="L837" class="covered"><td class="number"><a href="#L837">837</a></td><td class="count">22</td><td class="code"><code>            of: bytes, with: TextDecoder.decode(data, as: loaded.detection.encoding)</code></td></tr>
+<tr id="L838" class="covered"><td class="number"><a href="#L838">838</a></td><td class="count">22</td><td class="code"><code>        ) { _, _, _ in</code></td></tr>
+<tr id="L839" class="covered"><td class="number"><a href="#L839">839</a></td><td class="count">22</td><td class="code"><code>            carets.map { caret in</code></td></tr>
+<tr id="L840" class="covered"><td class="number"><a href="#L840">840</a></td><td class="count">22</td><td class="code"><code>                let start = self.unit(ofFileByte: caret.lowerBound)</code></td></tr>
+<tr id="L841" class="covered"><td class="number"><a href="#L841">841</a></td><td class="count">22</td><td class="code"><code>                return NSRange(</code></td></tr>
+<tr id="L842" class="covered"><td class="number"><a href="#L842">842</a></td><td class="count">22</td><td class="code"><code>                    location: start, length: self.unit(ofFileByte: caret.upperBound) - start)</code></td></tr>
+<tr id="L843" class="covered"><td class="number"><a href="#L843">843</a></td><td class="count">22</td><td class="code"><code>            }</code></td></tr>
+<tr id="L844" class="covered"><td class="number"><a href="#L844">844</a></td><td class="count">22</td><td class="code"><code>        }</code></td></tr>
+<tr id="L845" class="covered"><td class="number"><a href="#L845">845</a></td><td class="count">22</td><td class="code"><code>    }</code></td></tr>
+<tr id="L846" class="plain"><td class="number"><a href="#L846">846</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L847" class="covered"><td class="number"><a href="#L847">847</a></td><td class="count">44</td><td class="code"><code>    private func unit(ofFileByte byte: UInt64) -&gt; Int {</code></td></tr>
+<tr id="L848" class="partly"><td class="number"><a href="#L848">848</a></td><td class="count">44</td><td class="code"><code>        guard let loaded = loadedText else <span class="unrun">{ return 0 }</span></code></td></tr>
+<tr id="L849" class="covered"><td class="number"><a href="#L849">849</a></td><td class="count">44</td><td class="code"><code>        return loaded.byteMap.unitOffset(</code></td></tr>
+<tr id="L850" class="covered"><td class="number"><a href="#L850">850</a></td><td class="count">44</td><td class="code"><code>            forByte: Int(byte) - loaded.detection.byteOrderMarkLength,</code></td></tr>
+<tr id="L851" class="covered"><td class="number"><a href="#L851">851</a></td><td class="count">44</td><td class="code"><code>            in: textView.string as NSString)</code></td></tr>
+<tr id="L852" class="covered"><td class="number"><a href="#L852">852</a></td><td class="count">44</td><td class="code"><code>    }</code></td></tr>
+<tr id="L853" class="plain"><td class="number"><a href="#L853">853</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L854" class="plain"><td class="number"><a href="#L854">854</a></td><td class="count"></td><td class="code"><code>    /// Puts the final line ending, already part of the byte edit the owner took, into the</code></td></tr>
+<tr id="L855" class="plain"><td class="number"><a href="#L855">855</a></td><td class="count"></td><td class="code"><code>    /// storage and the indexes, with the cursor where typing left it. A storage edit made</code></td></tr>
+<tr id="L856" class="plain"><td class="number"><a href="#L856">856</a></td><td class="count"></td><td class="code"><code>    /// here isn't offered to the delegate, so the owner doesn't hear of it twice and the</code></td></tr>
+<tr id="L857" class="plain"><td class="number"><a href="#L857">857</a></td><td class="count"></td><td class="code"><code>    /// rule doesn't run on it.</code></td></tr>
+<tr id="L858" class="covered"><td class="number"><a href="#L858">858</a></td><td class="count">34</td><td class="code"><code>    private func appendFinalLineEnding(_ ending: String, translator: TextEditTranslator) {</code></td></tr>
+<tr id="L859" class="partly"><td class="number"><a href="#L859">859</a></td><td class="count">34</td><td class="code"><code>        guard let storage = textView.textStorage else <span class="unrun">{ return }</span></code></td></tr>
+<tr id="L860" class="covered"><td class="number"><a href="#L860">860</a></td><td class="count">34</td><td class="code"><code>        let cursor = textView.selectedRange()</code></td></tr>
+<tr id="L861" class="covered"><td class="number"><a href="#L861">861</a></td><td class="count">34</td><td class="code"><code>        let end = storage.length</code></td></tr>
+<tr id="L862" class="covered"><td class="number"><a href="#L862">862</a></td><td class="count">34</td><td class="code"><code>        let replacement = TextReplacement(end..&lt;end, with: ending)</code></td></tr>
+<tr id="L863" class="covered"><td class="number"><a href="#L863">863</a></td><td class="count">34</td><td class="code"><code>        updateLineStarts(replacing: end..&lt;end, with: replacement, translator: translator)</code></td></tr>
+<tr id="L864" class="covered"><td class="number"><a href="#L864">864</a></td><td class="count">34</td><td class="code"><code>        storage.replaceCharacters(</code></td></tr>
+<tr id="L865" class="covered"><td class="number"><a href="#L865">865</a></td><td class="count">34</td><td class="code"><code>            in: NSRange(location: end, length: 0),</code></td></tr>
+<tr id="L866" class="covered"><td class="number"><a href="#L866">866</a></td><td class="count">34</td><td class="code"><code>            with: NSAttributedString(string: ending, attributes: Self.textAttributes))</code></td></tr>
+<tr id="L867" class="covered"><td class="number"><a href="#L867">867</a></td><td class="count">34</td><td class="code"><code>        let characters = textView.string as NSString</code></td></tr>
+<tr id="L868" class="covered"><td class="number"><a href="#L868">868</a></td><td class="count">34</td><td class="code"><code>        editLoadedText { loaded in</code></td></tr>
+<tr id="L869" class="covered"><td class="number"><a href="#L869">869</a></td><td class="count">34</td><td class="code"><code>            translator.updateMap(</code></td></tr>
+<tr id="L870" class="covered"><td class="number"><a href="#L870">870</a></td><td class="count">34</td><td class="code"><code>                &amp;loaded.byteMap, replacing: end..&lt;end, with: replacement, in: characters)</code></td></tr>
+<tr id="L871" class="covered"><td class="number"><a href="#L871">871</a></td><td class="count">34</td><td class="code"><code>        }</code></td></tr>
+<tr id="L872" class="covered"><td class="number"><a href="#L872">872</a></td><td class="count">34</td><td class="code"><code>        textView.setSelectedRange(cursor)</code></td></tr>
+<tr id="L873" class="covered"><td class="number"><a href="#L873">873</a></td><td class="count">34</td><td class="code"><code>    }</code></td></tr>
+<tr id="L874" class="plain"><td class="number"><a href="#L874">874</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L875" class="plain"><td class="number"><a href="#L875">875</a></td><td class="count"></td><td class="code"><code>    // MARK: Replace (D-k)</code></td></tr>
+<tr id="L876" class="plain"><td class="number"><a href="#L876">876</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L877" class="plain"><td class="number"><a href="#L877">877</a></td><td class="count"></td><td class="code"><code>    /// Whether the edit being made is a find-bar replacement, which never adds the final</code></td></tr>
+<tr id="L878" class="plain"><td class="number"><a href="#L878">878</a></td><td class="count"></td><td class="code"><code>    /// line ending typing does (D-g).</code></td></tr>
+<tr id="L879" class="covered"><td class="number"><a href="#L879">879</a></td><td class="count">467</td><td class="code"><code>    private var isReplacingMatch = false</code></td></tr>
+<tr id="L880" class="plain"><td class="number"><a href="#L880">880</a></td><td class="count"></td><td class="code"><code>    /// How many edits the owner has taken, to tell whether a replacement went through.</code></td></tr>
+<tr id="L881" class="covered"><td class="number"><a href="#L881">881</a></td><td class="count">467</td><td class="code"><code>    private var acceptedEditCount = 0</code></td></tr>
+<tr id="L882" class="plain"><td class="number"><a href="#L882">882</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L883" class="plain"><td class="number"><a href="#L883">883</a></td><td class="count"></td><td class="code"><code>    /// Replaces `units` of the shown text with `text` as typing over a selection would: one</code></td></tr>
+<tr id="L884" class="plain"><td class="number"><a href="#L884">884</a></td><td class="count"></td><td class="code"><code>    /// undo step, encoded and offered to the owner, so a character the encoding can't hold</code></td></tr>
+<tr id="L885" class="plain"><td class="number"><a href="#L885">885</a></td><td class="count"></td><td class="code"><code>    /// is refused as typed text is. Unlike typing it never adds a final line ending. False</code></td></tr>
+<tr id="L886" class="plain"><td class="number"><a href="#L886">886</a></td><td class="count"></td><td class="code"><code>    /// when the view can't be edited, `units` isn't in the text, or the edit was refused.</code></td></tr>
+<tr id="L887" class="covered"><td class="number"><a href="#L887">887</a></td><td class="count">12</td><td class="code"><code>    public func replace(units: Range&lt;Int&gt;, with text: String) -&gt; Bool {</code></td></tr>
+<tr id="L888" class="covered"><td class="number"><a href="#L888">888</a></td><td class="count">12</td><td class="code"><code>        guard canEdit, case .loaded = loadState,</code></td></tr>
+<tr id="L889" class="covered"><td class="number"><a href="#L889">889</a></td><td class="count">12</td><td class="code"><code>            units.upperBound &lt;= (textView.string as NSString).length</code></td></tr>
+<tr id="L890" class="covered"><td class="number"><a href="#L890">890</a></td><td class="count">12</td><td class="code"><code>        else { return false }</code></td></tr>
+<tr id="L891" class="covered"><td class="number"><a href="#L891">891</a></td><td class="count">10</td><td class="code"><code>        endComposition()</code></td></tr>
+<tr id="L892" class="covered"><td class="number"><a href="#L892">892</a></td><td class="count">10</td><td class="code"><code>        let acceptedBefore = acceptedEditCount</code></td></tr>
+<tr id="L893" class="covered"><td class="number"><a href="#L893">893</a></td><td class="count">10</td><td class="code"><code>        isReplacingMatch = true</code></td></tr>
+<tr id="L894" class="covered"><td class="number"><a href="#L894">894</a></td><td class="count">10</td><td class="code"><code>        defer { isReplacingMatch = false }</code></td></tr>
+<tr id="L895" class="covered"><td class="number"><a href="#L895">895</a></td><td class="count">10</td><td class="code"><code>        textView.insertText(text, replacementRange: NSRange(units))</code></td></tr>
+<tr id="L896" class="covered"><td class="number"><a href="#L896">896</a></td><td class="count">10</td><td class="code"><code>        return acceptedEditCount &gt; acceptedBefore</code></td></tr>
+<tr id="L897" class="covered"><td class="number"><a href="#L897">897</a></td><td class="count">12</td><td class="code"><code>    }</code></td></tr>
+<tr id="L898" class="plain"><td class="number"><a href="#L898">898</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L899" class="plain"><td class="number"><a href="#L899">899</a></td><td class="count"></td><td class="code"><code>    // MARK: Return (D-g, D-j)</code></td></tr>
+<tr id="L900" class="plain"><td class="number"><a href="#L900">900</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L901" class="plain"><td class="number"><a href="#L901">901</a></td><td class="count"></td><td class="code"><code>    private static let lineBreakCommands = [</code></td></tr>
+<tr id="L902" class="plain"><td class="number"><a href="#L902">902</a></td><td class="count"></td><td class="code"><code>        #selector(NSResponder.insertNewline(_:)), #selector(NSResponder.insertLineBreak(_:)),</code></td></tr>
+<tr id="L903" class="plain"><td class="number"><a href="#L903">903</a></td><td class="count"></td><td class="code"><code>        #selector(NSResponder.insertNewlineIgnoringFieldEditor(_:)),</code></td></tr>
+<tr id="L904" class="plain"><td class="number"><a href="#L904">904</a></td><td class="count"></td><td class="code"><code>    ]</code></td></tr>
+<tr id="L905" class="plain"><td class="number"><a href="#L905">905</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L906" class="plain"><td class="number"><a href="#L906">906</a></td><td class="count"></td><td class="code"><code>    /// Return inserts the file's line ending, as typed text, instead of AppKit's LF. The</code></td></tr>
+<tr id="L907" class="plain"><td class="number"><a href="#L907">907</a></td><td class="count"></td><td class="code"><code>    /// ending is the dominant one, counted when the file loaded and kept up to date by edits</code></td></tr>
+<tr id="L908" class="plain"><td class="number"><a href="#L908">908</a></td><td class="count"></td><td class="code"><code>    /// (D-j).</code></td></tr>
+<tr id="L909" class="covered"><td class="number"><a href="#L909">909</a></td><td class="count">193</td><td class="code"><code>    public func textView(_ textView: NSTextView, doCommandBy commandSelector: Selector) -&gt; Bool {</code></td></tr>
+<tr id="L910" class="covered"><td class="number"><a href="#L910">910</a></td><td class="count">193</td><td class="code"><code>        guard Self.lineBreakCommands.contains(commandSelector), canEdit,</code></td></tr>
+<tr id="L911" class="covered"><td class="number"><a href="#L911">911</a></td><td class="count">193</td><td class="code"><code>            case .loaded(let loaded) = loadState</code></td></tr>
+<tr id="L912" class="covered"><td class="number"><a href="#L912">912</a></td><td class="count">193</td><td class="code"><code>        else { return false }</code></td></tr>
+<tr id="L913" class="covered"><td class="number"><a href="#L913">913</a></td><td class="count">189</td><td class="code"><code>        textView.insertText(</code></td></tr>
+<tr id="L914" class="covered"><td class="number"><a href="#L914">914</a></td><td class="count">189</td><td class="code"><code>            Self.characters(of: loaded.lineEndings.dominant),</code></td></tr>
+<tr id="L915" class="covered"><td class="number"><a href="#L915">915</a></td><td class="count">189</td><td class="code"><code>            replacementRange: NSRange(location: NSNotFound, length: 0))</code></td></tr>
+<tr id="L916" class="covered"><td class="number"><a href="#L916">916</a></td><td class="count">189</td><td class="code"><code>        return true</code></td></tr>
+<tr id="L917" class="covered"><td class="number"><a href="#L917">917</a></td><td class="count">193</td><td class="code"><code>    }</code></td></tr>
+<tr id="L918" class="plain"><td class="number"><a href="#L918">918</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L919" class="covered"><td class="number"><a href="#L919">919</a></td><td class="count">224</td><td class="code"><code>    private static func characters(of ending: LineEnding) -&gt; String {</code></td></tr>
+<tr id="L920" class="covered"><td class="number"><a href="#L920">920</a></td><td class="count">224</td><td class="code"><code>        switch ending {</code></td></tr>
+<tr id="L921" class="covered"><td class="number"><a href="#L921">921</a></td><td class="count">224</td><td class="code"><code>        case .lf: &quot;\n&quot;</code></td></tr>
+<tr id="L922" class="covered"><td class="number"><a href="#L922">922</a></td><td class="count">224</td><td class="code"><code>        case .crlf: &quot;\r\n&quot;</code></td></tr>
+<tr id="L923" class="covered"><td class="number"><a href="#L923">923</a></td><td class="count">224</td><td class="code"><code>        case .cr: &quot;\r&quot;</code></td></tr>
+<tr id="L924" class="covered"><td class="number"><a href="#L924">924</a></td><td class="count">224</td><td class="code"><code>        }</code></td></tr>
+<tr id="L925" class="covered"><td class="number"><a href="#L925">925</a></td><td class="count">224</td><td class="code"><code>    }</code></td></tr>
+<tr id="L926" class="plain"><td class="number"><a href="#L926">926</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L927" class="covered"><td class="number"><a href="#L927">927</a></td><td class="count">2030</td><td class="code"><code>    private func fileBytes(of selection: NSRange, in loaded: LoadedText) -&gt; Range&lt;UInt64&gt; {</code></td></tr>
+<tr id="L928" class="covered"><td class="number"><a href="#L928">928</a></td><td class="count">2030</td><td class="code"><code>        let characters = textView.string as NSString</code></td></tr>
+<tr id="L929" class="covered"><td class="number"><a href="#L929">929</a></td><td class="count">2030</td><td class="code"><code>        let skip = UInt64(loaded.detection.byteOrderMarkLength)</code></td></tr>
+<tr id="L930" class="covered"><td class="number"><a href="#L930">930</a></td><td class="count">4060</td><td class="code"><code>        func fileByte(_ unit: Int) -&gt; UInt64 {</code></td></tr>
+<tr id="L931" class="covered"><td class="number"><a href="#L931">931</a></td><td class="count">4060</td><td class="code"><code>            skip + UInt64(loaded.byteMap.byteOffset(forUnit: unit, in: characters))</code></td></tr>
+<tr id="L932" class="covered"><td class="number"><a href="#L932">932</a></td><td class="count">4060</td><td class="code"><code>        }</code></td></tr>
+<tr id="L933" class="covered"><td class="number"><a href="#L933">933</a></td><td class="count">2030</td><td class="code"><code>        return fileByte(selection.location)..&lt;fileByte(NSMaxRange(selection))</code></td></tr>
+<tr id="L934" class="covered"><td class="number"><a href="#L934">934</a></td><td class="count">2030</td><td class="code"><code>    }</code></td></tr>
+<tr id="L935" class="plain"><td class="number"><a href="#L935">935</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L936" class="plain"><td class="number"><a href="#L936">936</a></td><td class="count"></td><td class="code"><code>    /// Runs while the storage still holds the text before the edit.</code></td></tr>
+<tr id="L937" class="plain"><td class="number"><a href="#L937">937</a></td><td class="count"></td><td class="code"><code>    private func updateLineStarts(</code></td></tr>
+<tr id="L938" class="plain"><td class="number"><a href="#L938">938</a></td><td class="count"></td><td class="code"><code>        replacing units: Range&lt;Int&gt;, with replacement: TextReplacement,</code></td></tr>
+<tr id="L939" class="plain"><td class="number"><a href="#L939">939</a></td><td class="count"></td><td class="code"><code>        translator: TextEditTranslator</code></td></tr>
+<tr id="L940" class="covered"><td class="number"><a href="#L940">940</a></td><td class="count">2038</td><td class="code"><code>    ) {</code></td></tr>
+<tr id="L941" class="covered"><td class="number"><a href="#L941">941</a></td><td class="count">2038</td><td class="code"><code>        let characters = textView.string as NSString</code></td></tr>
+<tr id="L942" class="covered"><td class="number"><a href="#L942">942</a></td><td class="count">2038</td><td class="code"><code>        lineNumberRuler?.releaseLineStarts()</code></td></tr>
+<tr id="L943" class="covered"><td class="number"><a href="#L943">943</a></td><td class="count">2038</td><td class="code"><code>        editLoadedText { loaded in</code></td></tr>
+<tr id="L944" class="covered"><td class="number"><a href="#L944">944</a></td><td class="count">2038</td><td class="code"><code>            translator.updateLineStarts(</code></td></tr>
+<tr id="L945" class="covered"><td class="number"><a href="#L945">945</a></td><td class="count">2038</td><td class="code"><code>                &amp;loaded.lineStarts, replacing: units, with: replacement, in: characters)</code></td></tr>
+<tr id="L946" class="covered"><td class="number"><a href="#L946">946</a></td><td class="count">2038</td><td class="code"><code>        }</code></td></tr>
+<tr id="L947" class="covered"><td class="number"><a href="#L947">947</a></td><td class="count">2038</td><td class="code"><code>        lineNumberRuler?.lineStarts = loadedText?.lineStarts</code></td></tr>
+<tr id="L948" class="covered"><td class="number"><a href="#L948">948</a></td><td class="count">2038</td><td class="code"><code>    }</code></td></tr>
+<tr id="L949" class="plain"><td class="number"><a href="#L949">949</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L950" class="covered"><td class="number"><a href="#L950">950</a></td><td class="count">3912</td><td class="code"><code>    private func noteContentChange() {</code></td></tr>
+<tr id="L951" class="covered"><td class="number"><a href="#L951">951</a></td><td class="count">3912</td><td class="code"><code>        contentGeneration += 1</code></td></tr>
+<tr id="L952" class="covered"><td class="number"><a href="#L952">952</a></td><td class="count">3912</td><td class="code"><code>        clearHighlights()</code></td></tr>
+<tr id="L953" class="covered"><td class="number"><a href="#L953">953</a></td><td class="count">3912</td><td class="code"><code>        onContentChange?()</code></td></tr>
+<tr id="L954" class="covered"><td class="number"><a href="#L954">954</a></td><td class="count">3912</td><td class="code"><code>    }</code></td></tr>
+<tr id="L955" class="plain"><td class="number"><a href="#L955">955</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L956" class="covered"><td class="number"><a href="#L956">956</a></td><td class="count">3102</td><td class="code"><code>    private var loadedText: LoadedText? {</code></td></tr>
+<tr id="L957" class="partly"><td class="number"><a href="#L957">957</a></td><td class="count">3102</td><td class="code"><code>        if case .loaded(let loaded) = loadState { return loaded }<span class="unrun"></span></code></td></tr>
+<tr id="L958" class="missed"><td class="number"><a href="#L958">958</a></td><td class="count">0</td><td class="code"><code>        return nil</code></td></tr>
+<tr id="L959" class="covered"><td class="number"><a href="#L959">959</a></td><td class="count">3102</td><td class="code"><code>    }</code></td></tr>
+<tr id="L960" class="plain"><td class="number"><a href="#L960">960</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L961" class="plain"><td class="number"><a href="#L961">961</a></td><td class="count"></td><td class="code"><code>    /// Changes the loaded text's indexes in place: `loadState` lets go of its copy first, so</code></td></tr>
+<tr id="L962" class="plain"><td class="number"><a href="#L962">962</a></td><td class="count"></td><td class="code"><code>    /// the arrays aren't copied whole (the edit costs the edit, not the file).</code></td></tr>
+<tr id="L963" class="covered"><td class="number"><a href="#L963">963</a></td><td class="count">8109</td><td class="code"><code>    private func editLoadedText(_ change: (inout LoadedText) -&gt; Void) {</code></td></tr>
+<tr id="L964" class="partly"><td class="number"><a href="#L964">964</a></td><td class="count">8109</td><td class="code"><code>        guard case .loaded(var loaded) = loadState else <span class="unrun">{ return }</span></code></td></tr>
+<tr id="L965" class="covered"><td class="number"><a href="#L965">965</a></td><td class="count">8109</td><td class="code"><code>        loadState = .loading</code></td></tr>
+<tr id="L966" class="covered"><td class="number"><a href="#L966">966</a></td><td class="count">8109</td><td class="code"><code>        change(&amp;loaded)</code></td></tr>
+<tr id="L967" class="covered"><td class="number"><a href="#L967">967</a></td><td class="count">8109</td><td class="code"><code>        loadState = .loaded(loaded)</code></td></tr>
+<tr id="L968" class="covered"><td class="number"><a href="#L968">968</a></td><td class="count">8109</td><td class="code"><code>    }</code></td></tr>
+<tr id="L969" class="plain"><td class="number"><a href="#L969">969</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L970" class="plain"><td class="number"><a href="#L970">970</a></td><td class="count"></td><td class="code"><code>    /// The text with the placeholders on their tinted background.</code></td></tr>
+<tr id="L971" class="covered"><td class="number"><a href="#L971">971</a></td><td class="count">1588</td><td class="code"><code>    private static func attributedText(of decoded: DecodedText) -&gt; NSAttributedString {</code></td></tr>
+<tr id="L972" class="covered"><td class="number"><a href="#L972">972</a></td><td class="count">1588</td><td class="code"><code>        let text = NSMutableAttributedString(string: decoded.text, attributes: textAttributes)</code></td></tr>
+<tr id="L973" class="covered"><td class="number"><a href="#L973">973</a></td><td class="count">4049</td><td class="code"><code>        for placeholder in decoded.placeholders {</code></td></tr>
+<tr id="L974" class="covered"><td class="number"><a href="#L974">974</a></td><td class="count">4049</td><td class="code"><code>            text.addAttribute(</code></td></tr>
+<tr id="L975" class="covered"><td class="number"><a href="#L975">975</a></td><td class="count">4049</td><td class="code"><code>                .backgroundColor, value: placeholderBackground,</code></td></tr>
+<tr id="L976" class="covered"><td class="number"><a href="#L976">976</a></td><td class="count">4049</td><td class="code"><code>                range: NSRange(location: placeholder.unitOffset, length: 1))</code></td></tr>
+<tr id="L977" class="covered"><td class="number"><a href="#L977">977</a></td><td class="count">4049</td><td class="code"><code>        }</code></td></tr>
+<tr id="L978" class="covered"><td class="number"><a href="#L978">978</a></td><td class="count">1588</td><td class="code"><code>        return text</code></td></tr>
+<tr id="L979" class="covered"><td class="number"><a href="#L979">979</a></td><td class="count">1588</td><td class="code"><code>    }</code></td></tr>
+<tr id="L980" class="plain"><td class="number"><a href="#L980">980</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L981" class="covered"><td class="number"><a href="#L981">981</a></td><td class="count">579</td><td class="code"><code>    private func show(_ file: DecodedFile) {</code></td></tr>
+<tr id="L982" class="covered"><td class="number"><a href="#L982">982</a></td><td class="count">579</td><td class="code"><code>        textView.textStorage?.setAttributedString(Self.attributedText(of: file.text))</code></td></tr>
+<tr id="L983" class="covered"><td class="number"><a href="#L983">983</a></td><td class="count">579</td><td class="code"><code>        loadState = .loaded(file.loaded)</code></td></tr>
+<tr id="L984" class="covered"><td class="number"><a href="#L984">984</a></td><td class="count">579</td><td class="code"><code>        updateEditability()</code></td></tr>
+<tr id="L985" class="covered"><td class="number"><a href="#L985">985</a></td><td class="count">579</td><td class="code"><code>        lineNumberRuler?.lineStarts = file.loaded.lineStarts</code></td></tr>
+<tr id="L986" class="covered"><td class="number"><a href="#L986">986</a></td><td class="count">579</td><td class="code"><code>        fitWidthToLaidOutLines()</code></td></tr>
+<tr id="L987" class="covered"><td class="number"><a href="#L987">987</a></td><td class="count">579</td><td class="code"><code>    }</code></td></tr>
+<tr id="L988" class="plain"><td class="number"><a href="#L988">988</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L989" class="covered"><td class="number"><a href="#L989">989</a></td><td class="count">4</td><td class="code"><code>    private func showFailure(_ error: any Error) {</code></td></tr>
+<tr id="L990" class="covered"><td class="number"><a href="#L990">990</a></td><td class="count">4</td><td class="code"><code>        textView.textStorage?.setAttributedString(NSAttributedString())</code></td></tr>
+<tr id="L991" class="covered"><td class="number"><a href="#L991">991</a></td><td class="count">4</td><td class="code"><code>        loadState = .failed(error)</code></td></tr>
+<tr id="L992" class="covered"><td class="number"><a href="#L992">992</a></td><td class="count">4</td><td class="code"><code>        updateEditability()</code></td></tr>
+<tr id="L993" class="covered"><td class="number"><a href="#L993">993</a></td><td class="count">4</td><td class="code"><code>        lineNumberRuler?.lineStarts = nil</code></td></tr>
+<tr id="L994" class="covered"><td class="number"><a href="#L994">994</a></td><td class="count">4</td><td class="code"><code>    }</code></td></tr>
+<tr id="L995" class="plain"><td class="number"><a href="#L995">995</a></td><td class="count"></td><td class="code"><code>}</code></td></tr>
+</tbody>
+</table>
+</main>
+<nav class="minimap" aria-label="Missed lines"><a class="mark missed" href="#L146" style="top: 14.57%; height: 0.10%"></a><a class="mark missed" href="#L150" style="top: 14.97%; height: 0.10%"></a><a class="mark missed" href="#L154" style="top: 15.38%; height: 0.10%"></a><a class="mark missed" href="#L158" style="top: 15.78%; height: 0.10%"></a><a class="mark partly" href="#L290" style="top: 29.05%; height: 0.10%"></a><a class="mark missed" href="#L360" style="top: 36.08%; height: 0.40%"></a><a class="mark partly" href="#L468" style="top: 46.93%; height: 0.10%"></a><a class="mark partly" href="#L527" style="top: 52.86%; height: 0.10%"></a><a class="mark partly" href="#L534" style="top: 53.57%; height: 0.10%"></a><a class="mark partly" href="#L573" style="top: 57.49%; height: 0.10%"></a><a class="mark missed" href="#L610" style="top: 61.21%; height: 0.40%"></a><a class="mark missed" href="#L667" style="top: 66.93%; height: 0.40%"></a><a class="mark partly" href="#L687" style="top: 68.94%; height: 0.10%"></a><a class="mark missed" href="#L713" style="top: 71.56%; height: 0.50%"></a><a class="mark partly" href="#L725" style="top: 72.76%; height: 0.10%"></a><a class="mark partly" href="#L820" style="top: 82.31%; height: 0.10%"></a><a class="mark partly" href="#L833" style="top: 83.62%; height: 0.10%"></a><a class="mark partly" href="#L848" style="top: 85.13%; height: 0.10%"></a><a class="mark partly" href="#L859" style="top: 86.23%; height: 0.10%"></a><a class="mark missed" href="#L957" style="top: 96.08%; height: 0.20%"></a><a class="mark partly" href="#L964" style="top: 96.78%; height: 0.10%"></a></nav>
+<script>(() => {
+  const header = document.querySelector(".page-header");
+  const measureHeader = () =>
+    document.documentElement.style.setProperty("--header-height", header.offsetHeight + "px");
+  measureHeader();
+  addEventListener("resize", measureHeader);
+  if (location.hash) document.querySelector(location.hash)?.scrollIntoView();
+  const isMiss = row => row && (row.classList.contains("missed") || row.classList.contains("partly"));
+  const runs = [...document.querySelectorAll("tr.missed, tr.partly")]
+    .filter(row => !isMiss(row.previousElementSibling));
+  document.addEventListener("keydown", event => {
+    if (event.metaKey || event.ctrlKey || event.altKey || (event.key !== "n" && event.key !== "p")) return;
+    // Rows land a little below the sticky header, and "next" means below that spot,
+    // so pressing n again moves on instead of finding the same row.
+    const spot = header.getBoundingClientRect().bottom + 24;
+    const target = event.key === "n"
+      ? runs.find(row => row.getBoundingClientRect().top > spot + 2)
+      : runs.findLast(row => row.getBoundingClientRect().top < spot - 2);
+    if (!target) return;
+    event.preventDefault();
+    window.scrollBy(0, target.getBoundingClientRect().top - spot);
+    history.replaceState(null, "", "#" + target.id);
+  });
+})();</script>
+</body>
+</html>

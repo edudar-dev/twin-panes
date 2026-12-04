@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TextEditKit/TextEditTranslator.swift · Twin Panes</title>
+<link rel="stylesheet" href="../../report.css">
+</head>
+<body class="source-page">
+<header class="page-header">
+<div class="site-heading"><h1 class="site-title">Twin Panes</h1><span class="run">28badd9 · Docs: Define the development branch and pull request workflow (#3)</span></div>
+<nav class="tabs" aria-label="Report"><a href="../../index.html" aria-current="page">Coverage</a><a href="../../tests.html">Tests</a><a href="../../../index.html">History</a></nav>
+<p class="path">TextEditKit/TextEditTranslator.swift</p>
+<p class="totals"><span class="percent high">100.0%</span> 118 of 118 lines · 0 missed · 0 partly covered · <span class="percent high">100.0%</span> 57 of 57 regions · 0 missed</p>
+</header>
+<main>
+<table class="source">
+<tbody>
+<tr id="L1" class="plain"><td class="number"><a href="#L1">1</a></td><td class="count"></td><td class="code"><code>import Foundation</code></td></tr>
+<tr id="L2" class="plain"><td class="number"><a href="#L2">2</a></td><td class="count"></td><td class="code"><code>import TwinPanesCore</code></td></tr>
+<tr id="L3" class="plain"><td class="number"><a href="#L3">3</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L4" class="plain"><td class="number"><a href="#L4">4</a></td><td class="count"></td><td class="code"><code>/// One part of a text edit: `range`, in UTF-16 units of the text before the edit, becomes</code></td></tr>
+<tr id="L5" class="plain"><td class="number"><a href="#L5">5</a></td><td class="count"></td><td class="code"><code>/// `text`.</code></td></tr>
+<tr id="L6" class="plain"><td class="number"><a href="#L6">6</a></td><td class="count"></td><td class="code"><code>public struct TextReplacement: Equatable, Sendable {</code></td></tr>
+<tr id="L7" class="plain"><td class="number"><a href="#L7">7</a></td><td class="count"></td><td class="code"><code>    public let range: Range&lt;Int&gt;</code></td></tr>
+<tr id="L8" class="plain"><td class="number"><a href="#L8">8</a></td><td class="count"></td><td class="code"><code>    public let text: String</code></td></tr>
+<tr id="L9" class="plain"><td class="number"><a href="#L9">9</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L10" class="covered"><td class="number"><a href="#L10">10</a></td><td class="count">14.5k</td><td class="code"><code>    public init(_ range: Range&lt;Int&gt;, with text: String) {</code></td></tr>
+<tr id="L11" class="covered"><td class="number"><a href="#L11">11</a></td><td class="count">14.5k</td><td class="code"><code>        self.range = range</code></td></tr>
+<tr id="L12" class="covered"><td class="number"><a href="#L12">12</a></td><td class="count">14.5k</td><td class="code"><code>        self.text = text</code></td></tr>
+<tr id="L13" class="covered"><td class="number"><a href="#L13">13</a></td><td class="count">14.5k</td><td class="code"><code>    }</code></td></tr>
+<tr id="L14" class="plain"><td class="number"><a href="#L14">14</a></td><td class="count"></td><td class="code"><code>}</code></td></tr>
+<tr id="L15" class="plain"><td class="number"><a href="#L15">15</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L16" class="plain"><td class="number"><a href="#L16">16</a></td><td class="count"></td><td class="code"><code>/// An edit of the text view's storage (`docs/plans/M9a.md`, D-e): one replacement, or several</code></td></tr>
+<tr id="L17" class="plain"><td class="number"><a href="#L17">17</a></td><td class="count"></td><td class="code"><code>/// for a multi-selection, all against the text before the edit.</code></td></tr>
+<tr id="L18" class="plain"><td class="number"><a href="#L18">18</a></td><td class="count"></td><td class="code"><code>public struct TextEdit: Equatable, Sendable {</code></td></tr>
+<tr id="L19" class="plain"><td class="number"><a href="#L19">19</a></td><td class="count"></td><td class="code"><code>    public let replacements: [TextReplacement]</code></td></tr>
+<tr id="L20" class="plain"><td class="number"><a href="#L20">20</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L21" class="plain"><td class="number"><a href="#L21">21</a></td><td class="count"></td><td class="code"><code>    /// Nil when a range is negative, or a replacement starts before the one before it ends.</code></td></tr>
+<tr id="L22" class="plain"><td class="number"><a href="#L22">22</a></td><td class="count"></td><td class="code"><code>    /// Ranges may touch, as `RangeReplacement`'s do, and inserts at one offset keep their</code></td></tr>
+<tr id="L23" class="plain"><td class="number"><a href="#L23">23</a></td><td class="count"></td><td class="code"><code>    /// order.</code></td></tr>
+<tr id="L24" class="covered"><td class="number"><a href="#L24">24</a></td><td class="count">4792</td><td class="code"><code>    public init?(_ replacements: [TextReplacement]) {</code></td></tr>
+<tr id="L25" class="covered"><td class="number"><a href="#L25">25</a></td><td class="count">4792</td><td class="code"><code>        var previousEnd = 0</code></td></tr>
+<tr id="L26" class="covered"><td class="number"><a href="#L26">26</a></td><td class="count">14.5k</td><td class="code"><code>        for replacement in replacements {</code></td></tr>
+<tr id="L27" class="covered"><td class="number"><a href="#L27">27</a></td><td class="count">14.5k</td><td class="code"><code>            guard replacement.range.lowerBound &gt;= previousEnd else { return nil }</code></td></tr>
+<tr id="L28" class="covered"><td class="number"><a href="#L28">28</a></td><td class="count">14.4k</td><td class="code"><code>            previousEnd = replacement.range.upperBound</code></td></tr>
+<tr id="L29" class="covered"><td class="number"><a href="#L29">29</a></td><td class="count">14.4k</td><td class="code"><code>        }</code></td></tr>
+<tr id="L30" class="covered"><td class="number"><a href="#L30">30</a></td><td class="count">4788</td><td class="code"><code>        self.replacements = replacements</code></td></tr>
+<tr id="L31" class="covered"><td class="number"><a href="#L31">31</a></td><td class="count">4788</td><td class="code"><code>    }</code></td></tr>
+<tr id="L32" class="plain"><td class="number"><a href="#L32">32</a></td><td class="count"></td><td class="code"><code>}</code></td></tr>
+<tr id="L33" class="plain"><td class="number"><a href="#L33">33</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L34" class="plain"><td class="number"><a href="#L34">34</a></td><td class="count"></td><td class="code"><code>/// The units on each side of an edit's new text to decode again with it.</code></td></tr>
+<tr id="L35" class="plain"><td class="number"><a href="#L35">35</a></td><td class="count"></td><td class="code"><code>public struct NeighbourUnits: Equatable, Sendable {</code></td></tr>
+<tr id="L36" class="plain"><td class="number"><a href="#L36">36</a></td><td class="count"></td><td class="code"><code>    public let before: Int</code></td></tr>
+<tr id="L37" class="plain"><td class="number"><a href="#L37">37</a></td><td class="count"></td><td class="code"><code>    /// Nil for all that follows, to the end of the text.</code></td></tr>
+<tr id="L38" class="plain"><td class="number"><a href="#L38">38</a></td><td class="count"></td><td class="code"><code>    public let after: Int?</code></td></tr>
+<tr id="L39" class="plain"><td class="number"><a href="#L39">39</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L40" class="covered"><td class="number"><a href="#L40">40</a></td><td class="count">28</td><td class="code"><code>    public init(before: Int, after: Int?) {</code></td></tr>
+<tr id="L41" class="covered"><td class="number"><a href="#L41">41</a></td><td class="count">28</td><td class="code"><code>        self.before = before</code></td></tr>
+<tr id="L42" class="covered"><td class="number"><a href="#L42">42</a></td><td class="count">28</td><td class="code"><code>        self.after = after</code></td></tr>
+<tr id="L43" class="covered"><td class="number"><a href="#L43">43</a></td><td class="count">28</td><td class="code"><code>    }</code></td></tr>
+<tr id="L44" class="plain"><td class="number"><a href="#L44">44</a></td><td class="count"></td><td class="code"><code>}</code></td></tr>
+<tr id="L45" class="plain"><td class="number"><a href="#L45">45</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L46" class="plain"><td class="number"><a href="#L46">46</a></td><td class="count"></td><td class="code"><code>/// Turns storage edits into byte edits for the session and keeps the text indexes in step</code></td></tr>
+<tr id="L47" class="plain"><td class="number"><a href="#L47">47</a></td><td class="count"></td><td class="code"><code>/// (D-e). A pure value: `translate` answers, `apply` is the one place that changes the</code></td></tr>
+<tr id="L48" class="plain"><td class="number"><a href="#L48">48</a></td><td class="count"></td><td class="code"><code>/// indexes, once the storage has changed.</code></td></tr>
+<tr id="L49" class="plain"><td class="number"><a href="#L49">49</a></td><td class="count"></td><td class="code"><code>public struct TextEditTranslator: Sendable {</code></td></tr>
+<tr id="L50" class="plain"><td class="number"><a href="#L50">50</a></td><td class="count"></td><td class="code"><code>    public let encoding: TextEncoding</code></td></tr>
+<tr id="L51" class="plain"><td class="number"><a href="#L51">51</a></td><td class="count"></td><td class="code"><code>    /// The bytes of the byte order mark; the map counts from after it, the file from before.</code></td></tr>
+<tr id="L52" class="plain"><td class="number"><a href="#L52">52</a></td><td class="count"></td><td class="code"><code>    public let byteOrderMarkLength: Int</code></td></tr>
+<tr id="L53" class="plain"><td class="number"><a href="#L53">53</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L54" class="covered"><td class="number"><a href="#L54">54</a></td><td class="count">2196</td><td class="code"><code>    public init(encoding: TextEncoding, byteOrderMarkLength: Int) {</code></td></tr>
+<tr id="L55" class="covered"><td class="number"><a href="#L55">55</a></td><td class="count">2196</td><td class="code"><code>        self.encoding = encoding</code></td></tr>
+<tr id="L56" class="covered"><td class="number"><a href="#L56">56</a></td><td class="count">2196</td><td class="code"><code>        self.byteOrderMarkLength = byteOrderMarkLength</code></td></tr>
+<tr id="L57" class="covered"><td class="number"><a href="#L57">57</a></td><td class="count">2196</td><td class="code"><code>    }</code></td></tr>
+<tr id="L58" class="plain"><td class="number"><a href="#L58">58</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L59" class="plain"><td class="number"><a href="#L59">59</a></td><td class="count"></td><td class="code"><code>    /// The file byte ranges `edit` replaces, with the encoded replacements, in order. Never</code></td></tr>
+<tr id="L60" class="plain"><td class="number"><a href="#L60">60</a></td><td class="count"></td><td class="code"><code>    /// touches the byte order mark. Deleting a placeholder deletes exactly its bytes (D-c).</code></td></tr>
+<tr id="L61" class="plain"><td class="number"><a href="#L61">61</a></td><td class="count"></td><td class="code"><code>    /// A range boundary inside a surrogate pair widens to the whole pair, which is the</code></td></tr>
+<tr id="L62" class="plain"><td class="number"><a href="#L62">62</a></td><td class="count"></td><td class="code"><code>    /// character the bytes hold. The failure is the first character, in order, that the</code></td></tr>
+<tr id="L63" class="plain"><td class="number"><a href="#L63">63</a></td><td class="count"></td><td class="code"><code>    /// encoding can't hold: the edit is refused (D-h). `text` and `map` describe the text</code></td></tr>
+<tr id="L64" class="plain"><td class="number"><a href="#L64">64</a></td><td class="count"></td><td class="code"><code>    /// before the edit.</code></td></tr>
+<tr id="L65" class="plain"><td class="number"><a href="#L65">65</a></td><td class="count"></td><td class="code"><code>    public func translate(</code></td></tr>
+<tr id="L66" class="plain"><td class="number"><a href="#L66">66</a></td><td class="count"></td><td class="code"><code>        _ edit: TextEdit, in text: NSString, map: TextByteMap</code></td></tr>
+<tr id="L67" class="covered"><td class="number"><a href="#L67">67</a></td><td class="count">2311</td><td class="code"><code>    ) -&gt; Result&lt;[RangeReplacement], UnencodableCharacter&gt; {</code></td></tr>
+<tr id="L68" class="covered"><td class="number"><a href="#L68">68</a></td><td class="count">2311</td><td class="code"><code>        var byteEdits: [RangeReplacement] = []</code></td></tr>
+<tr id="L69" class="covered"><td class="number"><a href="#L69">69</a></td><td class="count">11.1k</td><td class="code"><code>        for replacement in edit.replacements {</code></td></tr>
+<tr id="L70" class="covered"><td class="number"><a href="#L70">70</a></td><td class="count">11.1k</td><td class="code"><code>            let encoded: Data</code></td></tr>
+<tr id="L71" class="covered"><td class="number"><a href="#L71">71</a></td><td class="count">11.1k</td><td class="code"><code>            do {</code></td></tr>
+<tr id="L72" class="covered"><td class="number"><a href="#L72">72</a></td><td class="count">11.1k</td><td class="code"><code>                encoded = try TextEncoder.encode(replacement.text, as: encoding)</code></td></tr>
+<tr id="L73" class="covered"><td class="number"><a href="#L73">73</a></td><td class="count">11.0k</td><td class="code"><code>            } catch {</code></td></tr>
+<tr id="L74" class="covered"><td class="number"><a href="#L74">74</a></td><td class="count">77</td><td class="code"><code>                return .failure(error)</code></td></tr>
+<tr id="L75" class="covered"><td class="number"><a href="#L75">75</a></td><td class="count">11.0k</td><td class="code"><code>            }</code></td></tr>
+<tr id="L76" class="covered"><td class="number"><a href="#L76">76</a></td><td class="count">11.0k</td><td class="code"><code>            let units = Self.wholeCharacters(replacement.range, in: text)</code></td></tr>
+<tr id="L77" class="covered"><td class="number"><a href="#L77">77</a></td><td class="count">11.0k</td><td class="code"><code>            let start = map.byteOffset(forUnit: units.lowerBound, in: text)</code></td></tr>
+<tr id="L78" class="covered"><td class="number"><a href="#L78">78</a></td><td class="count">11.0k</td><td class="code"><code>            let end = map.byteOffset(forUnit: units.upperBound, in: text)</code></td></tr>
+<tr id="L79" class="covered"><td class="number"><a href="#L79">79</a></td><td class="count">11.0k</td><td class="code"><code>            let shift = UInt64(byteOrderMarkLength)</code></td></tr>
+<tr id="L80" class="covered"><td class="number"><a href="#L80">80</a></td><td class="count">11.0k</td><td class="code"><code>            byteEdits.append(</code></td></tr>
+<tr id="L81" class="covered"><td class="number"><a href="#L81">81</a></td><td class="count">11.0k</td><td class="code"><code>                RangeReplacement(UInt64(start) + shift..&lt;UInt64(end) + shift, with: encoded))</code></td></tr>
+<tr id="L82" class="covered"><td class="number"><a href="#L82">82</a></td><td class="count">11.0k</td><td class="code"><code>        }</code></td></tr>
+<tr id="L83" class="covered"><td class="number"><a href="#L83">83</a></td><td class="count">2234</td><td class="code"><code>        return .success(byteEdits)</code></td></tr>
+<tr id="L84" class="covered"><td class="number"><a href="#L84">84</a></td><td class="count">2311</td><td class="code"><code>    }</code></td></tr>
+<tr id="L85" class="plain"><td class="number"><a href="#L85">85</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L86" class="plain"><td class="number"><a href="#L86">86</a></td><td class="count"></td><td class="code"><code>    private static let lineFeed: UInt16 = 0x0A</code></td></tr>
+<tr id="L87" class="plain"><td class="number"><a href="#L87">87</a></td><td class="count"></td><td class="code"><code>    private static let carriageReturn: UInt16 = 0x0D</code></td></tr>
+<tr id="L88" class="plain"><td class="number"><a href="#L88">88</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L89" class="plain"><td class="number"><a href="#L89">89</a></td><td class="count"></td><td class="code"><code>    /// Whether `replacement`, made in a text of `textLength` UTF-16 units, leaves the file</code></td></tr>
+<tr id="L90" class="plain"><td class="number"><a href="#L90">90</a></td><td class="count"></td><td class="code"><code>    /// needing a final line ending (D-g): it inserts text at the end of the text, and that</code></td></tr>
+<tr id="L91" class="plain"><td class="number"><a href="#L91">91</a></td><td class="count"></td><td class="code"><code>    /// text doesn't end with CR or LF. Deletions and edits elsewhere never do.</code></td></tr>
+<tr id="L92" class="plain"><td class="number"><a href="#L92">92</a></td><td class="count"></td><td class="code"><code>    public static func leavesNoFinalLineEnding(</code></td></tr>
+<tr id="L93" class="plain"><td class="number"><a href="#L93">93</a></td><td class="count"></td><td class="code"><code>        _ replacement: TextReplacement, inTextOfLength textLength: Int</code></td></tr>
+<tr id="L94" class="covered"><td class="number"><a href="#L94">94</a></td><td class="count">2008</td><td class="code"><code>    ) -&gt; Bool {</code></td></tr>
+<tr id="L95" class="covered"><td class="number"><a href="#L95">95</a></td><td class="count">2008</td><td class="code"><code>        guard replacement.range.upperBound == textLength, let last = replacement.text.utf16.last</code></td></tr>
+<tr id="L96" class="covered"><td class="number"><a href="#L96">96</a></td><td class="count">2008</td><td class="code"><code>        else { return false }</code></td></tr>
+<tr id="L97" class="covered"><td class="number"><a href="#L97">97</a></td><td class="count">58</td><td class="code"><code>        return last != Self.lineFeed &amp;&amp; last != Self.carriageReturn</code></td></tr>
+<tr id="L98" class="covered"><td class="number"><a href="#L98">98</a></td><td class="count">2008</td><td class="code"><code>    }</code></td></tr>
+<tr id="L99" class="plain"><td class="number"><a href="#L99">99</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L100" class="plain"><td class="number"><a href="#L100">100</a></td><td class="count"></td><td class="code"><code>    /// Updates `map` and `lineStarts` after the storage changed from `oldText` to `newText`</code></td></tr>
+<tr id="L101" class="plain"><td class="number"><a href="#L101">101</a></td><td class="count"></td><td class="code"><code>    /// by `edit`. A single replacement reads only near the edit; several make one copy of</code></td></tr>
+<tr id="L102" class="plain"><td class="number"><a href="#L102">102</a></td><td class="count"></td><td class="code"><code>    /// `oldText`, because each index reads the text between the parts.</code></td></tr>
+<tr id="L103" class="plain"><td class="number"><a href="#L103">103</a></td><td class="count"></td><td class="code"><code>    public func apply(</code></td></tr>
+<tr id="L104" class="plain"><td class="number"><a href="#L104">104</a></td><td class="count"></td><td class="code"><code>        _ edit: TextEdit, to map: inout TextByteMap, lineStarts: inout LineStarts,</code></td></tr>
+<tr id="L105" class="plain"><td class="number"><a href="#L105">105</a></td><td class="count"></td><td class="code"><code>        oldText: NSString, newText: NSString</code></td></tr>
+<tr id="L106" class="covered"><td class="number"><a href="#L106">106</a></td><td class="count">123</td><td class="code"><code>    ) {</code></td></tr>
+<tr id="L107" class="covered"><td class="number"><a href="#L107">107</a></td><td class="count">123</td><td class="code"><code>        if edit.replacements.count == 1, let replacement = edit.replacements.first {</code></td></tr>
+<tr id="L108" class="covered"><td class="number"><a href="#L108">108</a></td><td class="count">40</td><td class="code"><code>            let units = characterRange(replacement.range, in: oldText)</code></td></tr>
+<tr id="L109" class="covered"><td class="number"><a href="#L109">109</a></td><td class="count">40</td><td class="code"><code>            updateLineStarts(&amp;lineStarts, replacing: units, with: replacement, in: oldText)</code></td></tr>
+<tr id="L110" class="covered"><td class="number"><a href="#L110">110</a></td><td class="count">40</td><td class="code"><code>            updateMap(&amp;map, replacing: units, with: replacement, in: newText)</code></td></tr>
+<tr id="L111" class="covered"><td class="number"><a href="#L111">111</a></td><td class="count">40</td><td class="code"><code>            return</code></td></tr>
+<tr id="L112" class="covered"><td class="number"><a href="#L112">112</a></td><td class="count">83</td><td class="code"><code>        }</code></td></tr>
+<tr id="L113" class="covered"><td class="number"><a href="#L113">113</a></td><td class="count">83</td><td class="code"><code>        // Last part first, so the earlier parts' offsets stay valid in the shrinking copy.</code></td></tr>
+<tr id="L114" class="covered"><td class="number"><a href="#L114">114</a></td><td class="count">83</td><td class="code"><code>        let working = NSMutableString(string: oldText as String)</code></td></tr>
+<tr id="L115" class="covered"><td class="number"><a href="#L115">115</a></td><td class="count">196</td><td class="code"><code>        for replacement in edit.replacements.reversed() {</code></td></tr>
+<tr id="L116" class="covered"><td class="number"><a href="#L116">116</a></td><td class="count">196</td><td class="code"><code>            let units = characterRange(replacement.range, in: working)</code></td></tr>
+<tr id="L117" class="covered"><td class="number"><a href="#L117">117</a></td><td class="count">196</td><td class="code"><code>            updateLineStarts(&amp;lineStarts, replacing: units, with: replacement, in: working)</code></td></tr>
+<tr id="L118" class="covered"><td class="number"><a href="#L118">118</a></td><td class="count">196</td><td class="code"><code>            working.replaceCharacters(in: NSRange(units), with: replacement.text)</code></td></tr>
+<tr id="L119" class="covered"><td class="number"><a href="#L119">119</a></td><td class="count">196</td><td class="code"><code>            updateMap(&amp;map, replacing: units, with: replacement, in: working)</code></td></tr>
+<tr id="L120" class="covered"><td class="number"><a href="#L120">120</a></td><td class="count">196</td><td class="code"><code>        }</code></td></tr>
+<tr id="L121" class="covered"><td class="number"><a href="#L121">121</a></td><td class="count">83</td><td class="code"><code>    }</code></td></tr>
+<tr id="L122" class="plain"><td class="number"><a href="#L122">122</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L123" class="plain"><td class="number"><a href="#L123">123</a></td><td class="count"></td><td class="code"><code>    /// `range` widened to whole characters, which is what an edit of it replaces.</code></td></tr>
+<tr id="L124" class="covered"><td class="number"><a href="#L124">124</a></td><td class="count">2244</td><td class="code"><code>    public func characterRange(_ range: Range&lt;Int&gt;, in text: NSString) -&gt; Range&lt;Int&gt; {</code></td></tr>
+<tr id="L125" class="covered"><td class="number"><a href="#L125">125</a></td><td class="count">2244</td><td class="code"><code>        Self.wholeCharacters(range, in: text)</code></td></tr>
+<tr id="L126" class="covered"><td class="number"><a href="#L126">126</a></td><td class="count">2244</td><td class="code"><code>    }</code></td></tr>
+<tr id="L127" class="plain"><td class="number"><a href="#L127">127</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L128" class="plain"><td class="number"><a href="#L128">128</a></td><td class="count"></td><td class="code"><code>    /// The first half of `apply` for one replacement, for a caller that can read the text</code></td></tr>
+<tr id="L129" class="plain"><td class="number"><a href="#L129">129</a></td><td class="count"></td><td class="code"><code>    /// only until the storage changes: `oldText` is the text before the edit, `units` the</code></td></tr>
+<tr id="L130" class="plain"><td class="number"><a href="#L130">130</a></td><td class="count"></td><td class="code"><code>    /// `characterRange` the replacement replaces.</code></td></tr>
+<tr id="L131" class="plain"><td class="number"><a href="#L131">131</a></td><td class="count"></td><td class="code"><code>    public func updateLineStarts(</code></td></tr>
+<tr id="L132" class="plain"><td class="number"><a href="#L132">132</a></td><td class="count"></td><td class="code"><code>        _ lineStarts: inout LineStarts, replacing units: Range&lt;Int&gt;,</code></td></tr>
+<tr id="L133" class="plain"><td class="number"><a href="#L133">133</a></td><td class="count"></td><td class="code"><code>        with replacement: TextReplacement, in oldText: NSString</code></td></tr>
+<tr id="L134" class="covered"><td class="number"><a href="#L134">134</a></td><td class="count">2274</td><td class="code"><code>    ) {</code></td></tr>
+<tr id="L135" class="covered"><td class="number"><a href="#L135">135</a></td><td class="count">2274</td><td class="code"><code>        lineStarts.replaceRange(units, withText: replacement.text, in: oldText)</code></td></tr>
+<tr id="L136" class="covered"><td class="number"><a href="#L136">136</a></td><td class="count">2274</td><td class="code"><code>    }</code></td></tr>
+<tr id="L137" class="plain"><td class="number"><a href="#L137">137</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L138" class="plain"><td class="number"><a href="#L138">138</a></td><td class="count"></td><td class="code"><code>    /// The second half of `apply` for one replacement: `newText` is the text after the edit.</code></td></tr>
+<tr id="L139" class="plain"><td class="number"><a href="#L139">139</a></td><td class="count"></td><td class="code"><code>    public func updateMap(</code></td></tr>
+<tr id="L140" class="plain"><td class="number"><a href="#L140">140</a></td><td class="count"></td><td class="code"><code>        _ map: inout TextByteMap, replacing units: Range&lt;Int&gt;,</code></td></tr>
+<tr id="L141" class="plain"><td class="number"><a href="#L141">141</a></td><td class="count"></td><td class="code"><code>        with replacement: TextReplacement, in newText: NSString</code></td></tr>
+<tr id="L142" class="covered"><td class="number"><a href="#L142">142</a></td><td class="count">2274</td><td class="code"><code>    ) {</code></td></tr>
+<tr id="L143" class="covered"><td class="number"><a href="#L143">143</a></td><td class="count">2274</td><td class="code"><code>        map.replace(units: units, with: Self.inserted(replacement), in: newText)</code></td></tr>
+<tr id="L144" class="covered"><td class="number"><a href="#L144">144</a></td><td class="count">2274</td><td class="code"><code>    }</code></td></tr>
+<tr id="L145" class="plain"><td class="number"><a href="#L145">145</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L146" class="plain"><td class="number"><a href="#L146">146</a></td><td class="count"></td><td class="code"><code>    /// The most placeholders that can take part in one character: a UTF-8 sequence has at</code></td></tr>
+<tr id="L147" class="plain"><td class="number"><a href="#L147">147</a></td><td class="count"></td><td class="code"><code>    /// most four bytes, each its own placeholder when ill-formed.</code></td></tr>
+<tr id="L148" class="plain"><td class="number"><a href="#L148">148</a></td><td class="count"></td><td class="code"><code>    private static let longestCharacterUnits = 4</code></td></tr>
+<tr id="L149" class="plain"><td class="number"><a href="#L149">149</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L150" class="plain"><td class="number"><a href="#L150">150</a></td><td class="count"></td><td class="code"><code>    /// The stretch of the text after `replacement` that a fresh decode of the file may read</code></td></tr>
+<tr id="L151" class="plain"><td class="number"><a href="#L151">151</a></td><td class="count"></td><td class="code"><code>    /// differently from the text the edit left (D-c, D-e), as the units it takes on each side</code></td></tr>
+<tr id="L152" class="plain"><td class="number"><a href="#L152">152</a></td><td class="count"></td><td class="code"><code>    /// of the new text; nil for the ordinary edit, which needs no decoding again. `units` is</code></td></tr>
+<tr id="L153" class="plain"><td class="number"><a href="#L153">153</a></td><td class="count"></td><td class="code"><code>    /// `characterRange` of the replacement and `map` describes the text before the edit.</code></td></tr>
+<tr id="L154" class="plain"><td class="number"><a href="#L154">154</a></td><td class="count"></td><td class="code"><code>    ///</code></td></tr>
+<tr id="L155" class="plain"><td class="number"><a href="#L155">155</a></td><td class="count"></td><td class="code"><code>    /// Typed text is whole characters, so it separates what lies on its two sides; only</code></td></tr>
+<tr id="L156" class="plain"><td class="number"><a href="#L156">156</a></td><td class="count"></td><td class="code"><code>    /// deleting text can join the placeholders next to it into a character, in the encodings</code></td></tr>
+<tr id="L157" class="plain"><td class="number"><a href="#L157">157</a></td><td class="count"></td><td class="code"><code>    /// that have multi-unit characters. The window takes the placeholders touching the</code></td></tr>
+<tr id="L158" class="plain"><td class="number"><a href="#L158">158</a></td><td class="count"></td><td class="code"><code>    /// deleted text, up to the longest character on each side.</code></td></tr>
+<tr id="L159" class="plain"><td class="number"><a href="#L159">159</a></td><td class="count"></td><td class="code"><code>    ///</code></td></tr>
+<tr id="L160" class="plain"><td class="number"><a href="#L160">160</a></td><td class="count"></td><td class="code"><code>    /// The other case is typing after the odd trailing byte of a UTF-16 file: the byte pairs</code></td></tr>
+<tr id="L161" class="plain"><td class="number"><a href="#L161">161</a></td><td class="count"></td><td class="code"><code>    /// with the first typed byte, so every unit typed, and the final line ending that goes</code></td></tr>
+<tr id="L162" class="plain"><td class="number"><a href="#L162">162</a></td><td class="count"></td><td class="code"><code>    /// with it, is read one byte out of step. The window is the byte and all that follows.</code></td></tr>
+<tr id="L163" class="plain"><td class="number"><a href="#L163">163</a></td><td class="count"></td><td class="code"><code>    public func unitsToDecodeAgain(</code></td></tr>
+<tr id="L164" class="plain"><td class="number"><a href="#L164">164</a></td><td class="count"></td><td class="code"><code>        afterReplacing units: Range&lt;Int&gt;, with replacement: TextReplacement, map: TextByteMap</code></td></tr>
+<tr id="L165" class="covered"><td class="number"><a href="#L165">165</a></td><td class="count">2012</td><td class="code"><code>    ) -&gt; NeighbourUnits? {</code></td></tr>
+<tr id="L166" class="covered"><td class="number"><a href="#L166">166</a></td><td class="count">2012</td><td class="code"><code>        if isTypingAfterOddTrailingByte(at: units, in: map) {</code></td></tr>
+<tr id="L167" class="covered"><td class="number"><a href="#L167">167</a></td><td class="count">16</td><td class="code"><code>            return NeighbourUnits(before: 1, after: nil)</code></td></tr>
+<tr id="L168" class="covered"><td class="number"><a href="#L168">168</a></td><td class="count">1996</td><td class="code"><code>        }</code></td></tr>
+<tr id="L169" class="covered"><td class="number"><a href="#L169">169</a></td><td class="count">1996</td><td class="code"><code>        guard replacement.text.isEmpty, !units.isEmpty, hasMultiUnitCharacters,</code></td></tr>
+<tr id="L170" class="covered"><td class="number"><a href="#L170">170</a></td><td class="count">1996</td><td class="code"><code>            map.placeholderByteCount(atUnit: units.lowerBound - 1) != nil,</code></td></tr>
+<tr id="L171" class="covered"><td class="number"><a href="#L171">171</a></td><td class="count">1996</td><td class="code"><code>            map.placeholderByteCount(atUnit: units.upperBound) != nil</code></td></tr>
+<tr id="L172" class="covered"><td class="number"><a href="#L172">172</a></td><td class="count">1996</td><td class="code"><code>        else { return nil }</code></td></tr>
+<tr id="L173" class="covered"><td class="number"><a href="#L173">173</a></td><td class="count">9</td><td class="code"><code>        let before = Self.placeholderRunLength(</code></td></tr>
+<tr id="L174" class="covered"><td class="number"><a href="#L174">174</a></td><td class="count">9</td><td class="code"><code>            from: units.lowerBound - 1, step: -1, in: map)</code></td></tr>
+<tr id="L175" class="covered"><td class="number"><a href="#L175">175</a></td><td class="count">9</td><td class="code"><code>        let after = Self.placeholderRunLength(from: units.upperBound, step: 1, in: map)</code></td></tr>
+<tr id="L176" class="covered"><td class="number"><a href="#L176">176</a></td><td class="count">9</td><td class="code"><code>        return NeighbourUnits(before: before, after: after)</code></td></tr>
+<tr id="L177" class="covered"><td class="number"><a href="#L177">177</a></td><td class="count">2012</td><td class="code"><code>    }</code></td></tr>
+<tr id="L178" class="plain"><td class="number"><a href="#L178">178</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L179" class="plain"><td class="number"><a href="#L179">179</a></td><td class="count"></td><td class="code"><code>    private static let oddTrailingByteCount = 1</code></td></tr>
+<tr id="L180" class="plain"><td class="number"><a href="#L180">180</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L181" class="covered"><td class="number"><a href="#L181">181</a></td><td class="count">2012</td><td class="code"><code>    private func isTypingAfterOddTrailingByte(at units: Range&lt;Int&gt;, in map: TextByteMap) -&gt; Bool {</code></td></tr>
+<tr id="L182" class="covered"><td class="number"><a href="#L182">182</a></td><td class="count">2012</td><td class="code"><code>        guard encoding == .utf16LittleEndian || encoding == .utf16BigEndian,</code></td></tr>
+<tr id="L183" class="covered"><td class="number"><a href="#L183">183</a></td><td class="count">2012</td><td class="code"><code>            units.lowerBound == map.unitCount</code></td></tr>
+<tr id="L184" class="covered"><td class="number"><a href="#L184">184</a></td><td class="count">2012</td><td class="code"><code>        else { return false }</code></td></tr>
+<tr id="L185" class="covered"><td class="number"><a href="#L185">185</a></td><td class="count">19</td><td class="code"><code>        return map.placeholderByteCount(atUnit: units.lowerBound - 1) == Self.oddTrailingByteCount</code></td></tr>
+<tr id="L186" class="covered"><td class="number"><a href="#L186">186</a></td><td class="count">2012</td><td class="code"><code>    }</code></td></tr>
+<tr id="L187" class="plain"><td class="number"><a href="#L187">187</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L188" class="plain"><td class="number"><a href="#L188">188</a></td><td class="count"></td><td class="code"><code>    /// UTF-8 and UTF-16 have characters of several code units, which ill-formed units</code></td></tr>
+<tr id="L189" class="plain"><td class="number"><a href="#L189">189</a></td><td class="count"></td><td class="code"><code>    /// next to each other can complete; the single-byte encodings don't.</code></td></tr>
+<tr id="L190" class="covered"><td class="number"><a href="#L190">190</a></td><td class="count">446</td><td class="code"><code>    private var hasMultiUnitCharacters: Bool {</code></td></tr>
+<tr id="L191" class="covered"><td class="number"><a href="#L191">191</a></td><td class="count">446</td><td class="code"><code>        switch encoding {</code></td></tr>
+<tr id="L192" class="covered"><td class="number"><a href="#L192">192</a></td><td class="count">446</td><td class="code"><code>        case .utf8, .utf16LittleEndian, .utf16BigEndian: true</code></td></tr>
+<tr id="L193" class="covered"><td class="number"><a href="#L193">193</a></td><td class="count">446</td><td class="code"><code>        case .windowsLatin1, .isoLatin1, .macRoman: false</code></td></tr>
+<tr id="L194" class="covered"><td class="number"><a href="#L194">194</a></td><td class="count">446</td><td class="code"><code>        }</code></td></tr>
+<tr id="L195" class="covered"><td class="number"><a href="#L195">195</a></td><td class="count">446</td><td class="code"><code>    }</code></td></tr>
+<tr id="L196" class="plain"><td class="number"><a href="#L196">196</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L197" class="plain"><td class="number"><a href="#L197">197</a></td><td class="count"></td><td class="code"><code>    /// How many consecutive placeholders start at `unit`, walking by `step`, up to the</code></td></tr>
+<tr id="L198" class="plain"><td class="number"><a href="#L198">198</a></td><td class="count"></td><td class="code"><code>    /// longest character.</code></td></tr>
+<tr id="L199" class="plain"><td class="number"><a href="#L199">199</a></td><td class="count"></td><td class="code"><code>    private static func placeholderRunLength(from unit: Int, step: Int, in map: TextByteMap) -&gt; Int</code></td></tr>
+<tr id="L200" class="covered"><td class="number"><a href="#L200">200</a></td><td class="count">18</td><td class="code"><code>    {</code></td></tr>
+<tr id="L201" class="covered"><td class="number"><a href="#L201">201</a></td><td class="count">18</td><td class="code"><code>        var length = 0</code></td></tr>
+<tr id="L202" class="covered"><td class="number"><a href="#L202">202</a></td><td class="count">46</td><td class="code"><code>        while length &lt; longestCharacterUnits,</code></td></tr>
+<tr id="L203" class="covered"><td class="number"><a href="#L203">203</a></td><td class="count">18</td><td class="code"><code>            map.placeholderByteCount(atUnit: unit + step * length) != nil</code></td></tr>
+<tr id="L204" class="covered"><td class="number"><a href="#L204">204</a></td><td class="count">28</td><td class="code"><code>        {</code></td></tr>
+<tr id="L205" class="covered"><td class="number"><a href="#L205">205</a></td><td class="count">28</td><td class="code"><code>            length += 1</code></td></tr>
+<tr id="L206" class="covered"><td class="number"><a href="#L206">206</a></td><td class="count">28</td><td class="code"><code>        }</code></td></tr>
+<tr id="L207" class="covered"><td class="number"><a href="#L207">207</a></td><td class="count">18</td><td class="code"><code>        return length</code></td></tr>
+<tr id="L208" class="covered"><td class="number"><a href="#L208">208</a></td><td class="count">18</td><td class="code"><code>    }</code></td></tr>
+<tr id="L209" class="plain"><td class="number"><a href="#L209">209</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L210" class="covered"><td class="number"><a href="#L210">210</a></td><td class="count">2274</td><td class="code"><code>    private static func inserted(_ replacement: TextReplacement) -&gt; DecodedText {</code></td></tr>
+<tr id="L211" class="covered"><td class="number"><a href="#L211">211</a></td><td class="count">2274</td><td class="code"><code>        DecodedText(text: replacement.text, placeholders: [])</code></td></tr>
+<tr id="L212" class="covered"><td class="number"><a href="#L212">212</a></td><td class="count">2274</td><td class="code"><code>    }</code></td></tr>
+<tr id="L213" class="plain"><td class="number"><a href="#L213">213</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L214" class="covered"><td class="number"><a href="#L214">214</a></td><td class="count">13.3k</td><td class="code"><code>    private static func wholeCharacters(_ range: Range&lt;Int&gt;, in text: NSString) -&gt; Range&lt;Int&gt; {</code></td></tr>
+<tr id="L215" class="covered"><td class="number"><a href="#L215">215</a></td><td class="count">13.3k</td><td class="code"><code>        let lower =</code></td></tr>
+<tr id="L216" class="covered"><td class="number"><a href="#L216">216</a></td><td class="count">13.3k</td><td class="code"><code>            isInsideSurrogatePair(at: range.lowerBound, in: text)</code></td></tr>
+<tr id="L217" class="covered"><td class="number"><a href="#L217">217</a></td><td class="count">13.3k</td><td class="code"><code>            ? range.lowerBound - 1 : range.lowerBound</code></td></tr>
+<tr id="L218" class="covered"><td class="number"><a href="#L218">218</a></td><td class="count">13.3k</td><td class="code"><code>        let upper =</code></td></tr>
+<tr id="L219" class="covered"><td class="number"><a href="#L219">219</a></td><td class="count">13.3k</td><td class="code"><code>            isInsideSurrogatePair(at: range.upperBound, in: text)</code></td></tr>
+<tr id="L220" class="covered"><td class="number"><a href="#L220">220</a></td><td class="count">13.3k</td><td class="code"><code>            ? range.upperBound + 1 : range.upperBound</code></td></tr>
+<tr id="L221" class="covered"><td class="number"><a href="#L221">221</a></td><td class="count">13.3k</td><td class="code"><code>        return lower..&lt;upper</code></td></tr>
+<tr id="L222" class="covered"><td class="number"><a href="#L222">222</a></td><td class="count">13.3k</td><td class="code"><code>    }</code></td></tr>
+<tr id="L223" class="plain"><td class="number"><a href="#L223">223</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L224" class="covered"><td class="number"><a href="#L224">224</a></td><td class="count">26.6k</td><td class="code"><code>    private static func isInsideSurrogatePair(at unit: Int, in text: NSString) -&gt; Bool {</code></td></tr>
+<tr id="L225" class="covered"><td class="number"><a href="#L225">225</a></td><td class="count">26.6k</td><td class="code"><code>        unit &gt; 0 &amp;&amp; unit &lt; text.length &amp;&amp; UTF16.isLeadSurrogate(text.character(at: unit - 1))</code></td></tr>
+<tr id="L226" class="covered"><td class="number"><a href="#L226">226</a></td><td class="count">26.6k</td><td class="code"><code>            &amp;&amp; UTF16.isTrailSurrogate(text.character(at: unit))</code></td></tr>
+<tr id="L227" class="covered"><td class="number"><a href="#L227">227</a></td><td class="count">26.6k</td><td class="code"><code>    }</code></td></tr>
+<tr id="L228" class="plain"><td class="number"><a href="#L228">228</a></td><td class="count"></td><td class="code"><code>}</code></td></tr>
+</tbody>
+</table>
+</main>
+
+<script>(() => {
+  const header = document.querySelector(".page-header");
+  const measureHeader = () =>
+    document.documentElement.style.setProperty("--header-height", header.offsetHeight + "px");
+  measureHeader();
+  addEventListener("resize", measureHeader);
+  if (location.hash) document.querySelector(location.hash)?.scrollIntoView();
+  const isMiss = row => row && (row.classList.contains("missed") || row.classList.contains("partly"));
+  const runs = [...document.querySelectorAll("tr.missed, tr.partly")]
+    .filter(row => !isMiss(row.previousElementSibling));
+  document.addEventListener("keydown", event => {
+    if (event.metaKey || event.ctrlKey || event.altKey || (event.key !== "n" && event.key !== "p")) return;
+    // Rows land a little below the sticky header, and "next" means below that spot,
+    // so pressing n again moves on instead of finding the same row.
+    const spot = header.getBoundingClientRect().bottom + 24;
+    const target = event.key === "n"
+      ? runs.find(row => row.getBoundingClientRect().top > spot + 2)
+      : runs.findLast(row => row.getBoundingClientRect().top < spot - 2);
+    if (!target) return;
+    event.preventDefault();
+    window.scrollBy(0, target.getBoundingClientRect().top - spot);
+    history.replaceState(null, "", "#" + target.id);
+  });
+})();</script>
+</body>
+</html>
