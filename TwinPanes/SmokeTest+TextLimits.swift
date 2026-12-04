@@ -147,27 +147,9 @@ extension SmokeTest {
                 showNow(opened)
             }
             guard let item = opened else { return check(false, what) }
-            if mode == .hex { await checkTheFindBarAppearsOnDemand(check, in: item) }
             discard(item)
             await settle()
         }
-    }
-
-    /// A new tab has no find bar until Find asks for one (PLAN.md §9); one added to a
-    /// window already on screen must still take focus.
-    private func checkTheFindBarAppearsOnDemand(
-        _ check: (Bool, String) -> Void, in item: EditorItem
-    ) async {
-        let root = item.viewController.view
-        guard let window = root.window else { return check(false, "a window for the new tab") }
-        check(Self.view(in: root, id: "findField") == nil, "a new tab has built no find bar")
-        window.makeFirstResponder(item.hexView)
-        check(dispatch(KeyChord("f", [.command, .option]), in: window), "⌥⌘F is handled")
-        await settle()
-        guard let field = Self.view(in: root, id: "findField") as? NSSearchField
-        else { return check(false, "⌥⌘F builds the find bar") }
-        check(field.currentEditor() != nil, "the find field built on demand takes focus")
-        check(dispatch(.escape, in: window), "Esc closes the find bar")
     }
 
     private func discard(_ item: EditorItem) {

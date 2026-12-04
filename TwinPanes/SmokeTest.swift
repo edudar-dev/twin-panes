@@ -659,12 +659,13 @@ struct SmokeTest {
     /// starts at 0x41 + 256·k, 781 times in 200,000 bytes.
     private func find(_ check: (Bool, String) -> Void, hex: EditorItem, window: NSWindow) async {
         let root = hex.viewController.view
-        let contentHeight = hex.hexView.frame.height
-        window.makeFirstResponder(hex.hexView)
-        check(dispatch(KeyChord("f", .command), in: window), "⌘F opens the find bar")
         guard let field = Self.view(in: root, id: "findField") as? NSSearchField,
             let status = Self.view(in: root, id: "findStatus") as? NSTextField
         else { return check(false, "editor has a find bar") }
+        let contentHeight = hex.hexView.frame.height
+        check(Self.view(in: root, id: "inspectorTable") != nil, "editor has an inspector")
+        window.makeFirstResponder(hex.hexView)
+        check(dispatch(KeyChord("f", .command), in: window), "⌘F opens the find bar")
         check(window.firstResponder === field.currentEditor(), "find field has focus")
         root.layoutSubtreeIfNeeded()
         check(
@@ -701,7 +702,6 @@ struct SmokeTest {
             hex.hexView.frame.width == root.bounds.width - 281
                 && hex.hexView.frame.height == contentHeight,
             "hex view sits beside the inspector: \(hex.hexView.frame)")
-        check(Self.view(in: root, id: "inspectorTable") != nil, "editor has an inspector")
         if let table = Self.view(in: root, id: "inspectorTable") as? NSTableView {
             check(table.numberOfRows == 17, "inspector has a row per type: \(table.numberOfRows)")
             check(

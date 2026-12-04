@@ -121,9 +121,9 @@ extension HexEditorViewController: NSMenuItemValidation {
             #selector(editorReplaceAll(_:)):
             return item?.mode == .text ? item?.canReplaceInText == true : item?.canSave == true
         case #selector(editorCloseFind(_:)):
-            return isFindBarShown
+            return !findBar.isHidden
         case #selector(toggleInspector(_:)):
-            menuItem.title = isInspectorShown ? "Hide Inspector" : "Show Inspector"
+            menuItem.title = inspector.isHidden ? "Show Inspector" : "Hide Inspector"
         default:
             break
         }

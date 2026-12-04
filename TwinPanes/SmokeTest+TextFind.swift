@@ -19,16 +19,15 @@ extension SmokeTest {
         }
         await item.finishTextLoad()
         let root = item.viewController.view
-        guard item.mode == .text, let textView = item.textView, window.makeFirstResponder(textView)
-        else { return check(false, "the sample opens in Text") }
-        check(dispatch(KeyChord("f", .command), in: window), "⌘F opens the find bar in Text")
-        guard let field = Self.view(in: root, id: "findField") as? NSSearchField,
+        guard item.mode == .text, let textView = item.textView, window.makeFirstResponder(textView),
+            let field = Self.view(in: root, id: "findField") as? NSSearchField,
             let status = Self.view(in: root, id: "findStatus") as? NSTextField,
             let ignoreCase = Self.view(in: root, id: "findIgnoreCase") as? NSButton,
             let wholeWord = Self.view(in: root, id: "findWholeWord") as? NSButton,
             let regex = Self.view(in: root, id: "findRegularExpression") as? NSButton
         else { return check(false, "the sample opens in Text with a find bar") }
 
+        check(dispatch(KeyChord("f", .command), in: window), "⌘F opens the find bar in Text")
         check(
             !wholeWord.isHidden && !regex.isHidden && !ignoreCase.isHidden,
             "Text shows Ignore Case, Whole Word and Regular Expression")

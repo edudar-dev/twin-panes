@@ -19,8 +19,8 @@ extension HexEditorViewController {
     func syncFindBarMode() {
         if isSearching { cancelSearch() }
         clearFindResults()
-        builtFindBar?.show("")
-        builtFindBar?.isTextMode = item?.mode == .text
+        findBar.show("")
+        findBar.isTextMode = item?.mode == .text
     }
 
     func useTextSelectionForFind() {

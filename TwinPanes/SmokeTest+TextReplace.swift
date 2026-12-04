@@ -20,10 +20,8 @@ extension SmokeTest {
         }
         await item.finishTextLoad()
         let root = item.viewController.view
-        guard item.mode == .text, let textView = item.textView, window.makeFirstResponder(textView)
-        else { return check(false, "the sample opens in Text") }
-        check(dispatch(KeyChord("f", [.command, .option]), in: window), "⌥⌘F is handled in Text")
-        guard let field = Self.view(in: root, id: "findField") as? NSSearchField,
+        guard item.mode == .text, let textView = item.textView, window.makeFirstResponder(textView),
+            let field = Self.view(in: root, id: "findField") as? NSSearchField,
             let replacement = Self.view(in: root, id: "replaceField") as? NSTextField,
             let regex = Self.view(in: root, id: "findRegularExpression") as? NSButton,
             let replace = app.registry.command(.editorReplace),
@@ -36,6 +34,7 @@ extension SmokeTest {
             (try? item.read(0..<item.length)).map { String(decoding: $0, as: UTF8.self) }
         }
 
+        check(dispatch(KeyChord("f", [.command, .option]), in: window), "⌥⌘F is handled in Text")
         check(!replacement.isHidden, "⌥⌘F shows the replace row in Text")
         field.stringValue = "cat"
         replacement.stringValue = "dog"

@@ -47,30 +47,27 @@ final class HexEditorViewController: NSViewController, CommandScopeProviding, He
     weak var item: EditorItem?
     let preferences: HexViewPreferences?
     let hexView = HexView(frame: NSRect(x: 0, y: 0, width: 600, height: 400))
+    let findBar = FindBarView(frame: NSRect(x: 0, y: 0, width: 600, height: 32))
+    let inspector = InspectorView(frame: NSRect(x: 0, y: 0, width: 280, height: 400))
     let insertModeControl = NSSegmentedControl()
     let modeControl = NSSegmentedControl(
         labels: ["Text", "Hex"], trackingMode: .selectOne, target: nil, action: nil)
     let encodingPopUp = NSPopUpButton(frame: .zero, pullsDown: false)
     let lineEndingPopUp = NSPopUpButton(frame: .zero, pullsDown: false)
-    /// The find bar and the inspector, once something has needed them
-    /// (HexEditorViewController+Panels.swift).
-    var builtFindBar: FindBarView?
-    var builtInspector: InspectorView?
     /// Built when Text is first shown, then kept while the tab lives.
     var textController: TextModeViewController?
     /// Whether the inspector was open when Text hid it.
     var inspectorWasShown = false
     static let textSegment = 0
     static let hexSegment = 1
-    let headerDivider = NSBox()
+    private let divider = NSBox()
     private let saveSelectionQueue = DispatchQueue(
         label: "TwinPanes.HexEditorViewController.saveSelection", qos: .userInitiated)
     /// Switched by `applyVisibility()` as the find bar and inspector come and go.
     private var hexBelowTop: NSLayoutConstraint?
-    var hexBelowFindBar: NSLayoutConstraint?
+    private var hexBelowFindBar: NSLayoutConstraint?
     private var hexToEdge: NSLayoutConstraint?
-    var hexToInspector: NSLayoutConstraint?
-    var inspectorDivider: NSBox?
+    private var hexToInspector: NSLayoutConstraint?
 
     // Find state (HexEditorViewController+Find.swift).
     /// Internal test seam so search tests can inject a deterministic `ByteReading`.
@@ -136,6 +133,12 @@ final class HexEditorViewController: NSViewController, CommandScopeProviding, He
         hexView.delegate = self
         hexView.dataSource = item
         hexView.setAccessibilityIdentifier("hexView")
+        // Both panels appear on demand: ⌘F for the find bar, ⌥⌘I for the inspector.
+        findBar.isHidden = true
+        inspector.isHidden = true
+        configureFindBar()
+        divider.boxType = .separator
+
         let root = NSView()
         insertModeControl.segmentCount = 2
         insertModeControl.setLabel("Insert", forSegment: 0)
@@ -165,14 +168,19 @@ final class HexEditorViewController: NSViewController, CommandScopeProviding, He
             top: verticalInset, left: horizontalInset,
             bottom: verticalInset, right: horizontalInset)
         header.translatesAutoresizingMaskIntoConstraints = false
+        let headerDivider = NSBox()
         headerDivider.boxType = .separator
         headerDivider.translatesAutoresizingMaskIntoConstraints = false
         root.addSubview(header)
         root.addSubview(headerDivider)
-        hexView.translatesAutoresizingMaskIntoConstraints = false
-        root.addSubview(hexView)
+        for child in [findBar, hexView, divider, inspector] as [NSView] {
+            child.translatesAutoresizingMaskIntoConstraints = false
+            root.addSubview(child)
+        }
         hexBelowTop = hexView.topAnchor.constraint(equalTo: headerDivider.bottomAnchor)
+        hexBelowFindBar = hexView.topAnchor.constraint(equalTo: findBar.bottomAnchor)
         hexToEdge = hexView.trailingAnchor.constraint(equalTo: root.trailingAnchor)
+        hexToInspector = hexView.trailingAnchor.constraint(equalTo: divider.leadingAnchor)
         NSLayoutConstraint.activate([
             header.topAnchor.constraint(equalTo: root.topAnchor),
             header.leadingAnchor.constraint(equalTo: root.leadingAnchor),
@@ -181,8 +189,19 @@ final class HexEditorViewController: NSViewController, CommandScopeProviding, He
             headerDivider.leadingAnchor.constraint(equalTo: root.leadingAnchor),
             headerDivider.trailingAnchor.constraint(equalTo: root.trailingAnchor),
             headerDivider.heightAnchor.constraint(equalToConstant: 1),
+            findBar.topAnchor.constraint(equalTo: headerDivider.bottomAnchor),
+            findBar.leadingAnchor.constraint(equalTo: root.leadingAnchor),
+            findBar.trailingAnchor.constraint(equalTo: root.trailingAnchor),
             hexView.leadingAnchor.constraint(equalTo: root.leadingAnchor),
             hexView.bottomAnchor.constraint(equalTo: root.bottomAnchor),
+            divider.topAnchor.constraint(equalTo: hexView.topAnchor),
+            divider.bottomAnchor.constraint(equalTo: root.bottomAnchor),
+            divider.widthAnchor.constraint(equalToConstant: 1),
+            divider.trailingAnchor.constraint(equalTo: inspector.leadingAnchor),
+            inspector.topAnchor.constraint(equalTo: hexView.topAnchor),
+            inspector.bottomAnchor.constraint(equalTo: root.bottomAnchor),
+            inspector.trailingAnchor.constraint(equalTo: root.trailingAnchor),
+            inspector.widthAnchor.constraint(equalToConstant: 280),
         ])
         view = root
         applyVisibility()
@@ -195,14 +214,14 @@ final class HexEditorViewController: NSViewController, CommandScopeProviding, He
 
     /// Puts the hex view below the find bar and left of the inspector when they show.
     func applyVisibility() {
-        inspectorDivider?.isHidden = !isInspectorShown
+        divider.isHidden = inspector.isHidden
         let pairs = [
-            (hexBelowTop, hexBelowFindBar, isFindBarShown),
-            (hexToEdge, hexToInspector, isInspectorShown),
+            (hexBelowTop, hexBelowFindBar, findBar.isHidden),
+            (hexToEdge, hexToInspector, inspector.isHidden),
         ]
-        for (alone, besidePanel, isShown) in pairs {
-            (isShown ? alone : besidePanel)?.isActive = false
-            (isShown ? besidePanel : alone)?.isActive = true
+        for (whenHidden, whenShown, hidden) in pairs {
+            (hidden ? whenShown : whenHidden)?.isActive = false
+            (hidden ? whenHidden : whenShown)?.isActive = true
         }
     }
 
@@ -257,7 +276,7 @@ final class HexEditorViewController: NSViewController, CommandScopeProviding, He
     /// Shows the bytes at the cursor; waits for the page if it isn't cached yet without
     /// cancelling the hex view's own viewport prefetch.
     func updateInspector() {
-        guard let inspector = builtInspector, !inspector.isHidden, let item else { return }
+        guard !inspector.isHidden, let item else { return }
         let cursor = hexView.selection.cursor
         let range = cursor..<min(item.length, cursor + UInt64(Inspector.byteCount))
         if let bytes = item.cachedBytes(range) { return inspector.show(bytes) }
@@ -265,7 +284,7 @@ final class HexEditorViewController: NSViewController, CommandScopeProviding, He
             guard let self, let item = self.item, self.hexView.selection.cursor == cursor else {
                 return
             }
-            inspector.show(item.cachedBytes(range) ?? Data())
+            self.inspector.show(item.cachedBytes(range) ?? Data())
         }
     }
 

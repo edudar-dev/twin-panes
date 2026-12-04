@@ -23,8 +23,8 @@ extension HexEditorViewController {
         let text = prepareText()
         text.view.isHidden = false
         hexView.isHidden = true
-        inspectorWasShown = isInspectorShown
-        builtInspector?.isHidden = true
+        inspectorWasShown = !inspector.isHidden
+        inspector.isHidden = true
         applyVisibility()
         finishModeSwitch(focus: text.textView)
     }
@@ -32,7 +32,7 @@ extension HexEditorViewController {
     func showHex() {
         textController?.view.isHidden = true
         hexView.isHidden = false
-        builtInspector?.isHidden = !inspectorWasShown
+        inspector.isHidden = !inspectorWasShown
         applyVisibility()
         updateInspector()
         finishModeSwitch(focus: hexView)
