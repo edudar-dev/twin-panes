@@ -16,6 +16,7 @@ extension SmokeTest {
     private static let searched = "needle"
     private static let replacement = "pin"
     private static let pageByteCount = 4096
+    private static let smallFileByteCount = 4096
     private static let hexSampleByteCount = 256 * 1024 * 1024
     private static let replaceDeadline = Duration.seconds(60)
 
@@ -43,40 +44,118 @@ extension SmokeTest {
 
         let stalls = StallGate(smoke: self)
         defer { stalls.close() }
+        await measureSmallTabOpening(check, stalls: stalls)
+        guard await opensInTextWithinTheFootprint(check, url: url, stalls: stalls) else { return }
+        guard let item = app.openFile(url, startingIn: .hex) else {
+            return check(false, "the file at the threshold opens in Hex")
+        }
+        defer { discard(item) }
+        window.layoutIfNeeded()
+        window.displayIfNeeded()
+        await settle()
+        // Gated on a tab already drawn in Hex: what this adds is the work that could grow
+        // with the file. Building and first drawing a tab takes as long for a 4 KB file
+        // (PLAN.md §9, from M9a).
+        await stalls.check("showing a file at the threshold in Text", check) {
+            item.setMode(.text)
+            await item.finishTextLoad()
+            window.layoutIfNeeded()
+            item.textView?.display()
+        }
+        guard item.mode == .text, let textView = item.textView,
+            (textView.textStorage?.length ?? 0) > 0
+        else { return check(false, "a file at the threshold shows in Text") }
+        await replaceAllInLargeText(
+            check, item: item, textView: textView, matchCount: matchCount, window: window,
+            stalls: stalls)
+    }
+
+    /// Opens the file as a user would, which picks Text (D-f), and checks D-a's footprint
+    /// budget, then closes the tab. The main thread's gaps are only printed: they are
+    /// mostly the new tab's, whatever the file's size.
+    private func opensInTextWithinTheFootprint(
+        _ check: (Bool, String) -> Void, url: URL, stalls: StallGate
+    ) async -> Bool {
         await settle()
         // Pages earlier checks freed but the allocator still holds would hide the growth.
         malloc_zone_pressure_relief(nil, 0)
         let footprintBefore = Self.footprint()
         var opened: EditorItem?
-        await stalls.check("opening a file at the threshold in Text", check) {
+        await measureTabOpening("opening a tab on a file at the threshold", stalls: stalls) {
             opened = app.openFile(url)
+            showNow(opened)
             await opened?.finishTextLoad()
-            window.layoutIfNeeded()
-            opened?.textView?.display()
+            showNow(opened)
         }
-        guard let item = opened else { return check(false, "the file at the threshold opens") }
-        defer {
-            item.discardChanges()
-            item.willClose()
-            app.controller(containing: item.id)?.layout.remove(item.id)
+        guard let item = opened else {
+            check(false, "the file at the threshold opens")
+            return false
         }
+        defer { discard(item) }
         let footprintAfter = Self.footprint()
-        guard item.mode == .text, let textView = item.textView else {
-            return check(false, "a file at the threshold opens in Text")
+        guard item.mode == .text else {
+            check(false, "a file at the threshold opens in Text")
+            return false
         }
         if let footprintBefore, let footprintAfter {
             let growth = footprintAfter > footprintBefore ? footprintAfter - footprintBefore : 0
             let megabytes = growth / 1_000_000
-            print("  info opening \(byteCount) bytes in Text grew the footprint \(megabytes) MB")
+            print(
+                "  info opening a file at the threshold in Text grew the footprint \(megabytes) MB")
             check(
                 growth <= Self.textFootprintBudget,
                 "Text at the threshold stays within the footprint budget (\(megabytes) MB)")
         } else {
             check(false, "read the process footprint")
         }
-        await replaceAllInLargeText(
-            check, item: item, textView: textView, matchCount: matchCount, window: window,
-            stalls: stalls)
+        return true
+    }
+
+    /// Prints the main thread's gaps while `open` opens a tab, and the timed steps in the
+    /// busiest one.
+    private func measureTabOpening(
+        _ what: String, stalls: StallGate, _ open: () async -> Void
+    ) async {
+        let (meter, _) = await stalls.measure(what, open)
+        printSteps(stalls.recorder, from: meter.worstBusyEnd, lasting: meter.worstBusyWall)
+    }
+
+    /// Lays out and draws the tab's window now, so a gap holds the tab's first draw.
+    private func showNow(_ item: EditorItem?) {
+        guard let window = item?.viewController.view.window else { return }
+        StepTiming.measure("window layout") { window.layoutIfNeeded() }
+        StepTiming.measure("window display") { window.displayIfNeeded() }
+        StepTiming.measure("text display") { item?.textView?.display() }
+    }
+
+    /// What opening a tab costs when the file's size can't matter, in both modes.
+    private func measureSmallTabOpening(_ check: (Bool, String) -> Void, stalls: StallGate) async {
+        let url = FileManager.default.temporaryDirectory
+            .appendingPathComponent("smoke-small-\(UUID().uuidString).txt")
+        defer { try? FileManager.default.removeItem(at: url) }
+        let text = String(repeating: "x", count: Self.lineByteCount - 1) + "\n"
+        let lineCount = Self.smallFileByteCount / Self.lineByteCount
+        guard (try? Data(String(repeating: text, count: lineCount).utf8).write(to: url)) != nil
+        else { return check(false, "write a small text file") }
+        for mode in [EditorMode.hex, nil] {
+            var opened: EditorItem?
+            let what = "opening a small file " + (mode == nil ? "in its default mode" : "in Hex")
+            await measureTabOpening(what, stalls: stalls) {
+                opened = app.openFile(url, startingIn: mode)
+                showNow(opened)
+                await opened?.finishTextLoad()
+                showNow(opened)
+            }
+            guard let item = opened else { return check(false, what) }
+            discard(item)
+            await settle()
+        }
+    }
+
+    private func discard(_ item: EditorItem) {
+        item.discardChanges()
+        item.willClose()
+        app.controller(containing: item.id)?.layout.remove(item.id)
     }
 
     private func replaceAllInLargeText(

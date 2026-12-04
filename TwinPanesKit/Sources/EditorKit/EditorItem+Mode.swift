@@ -9,6 +9,8 @@ extension EditorItem {
     /// carrying the selection across.
     public func setMode(_ newMode: EditorMode) {
         guard newMode != mode else { return }
+        let step = StepTiming.start("set mode")
+        defer { step?.end() }
         controller.textController?.endComposition()
         modeSwitchCount += 1
         lastTyping = nil

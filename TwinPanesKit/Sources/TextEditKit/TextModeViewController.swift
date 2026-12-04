@@ -979,7 +979,14 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
     }
 
     private func show(_ file: DecodedFile) {
+        let step = StepTiming.start("show loaded text")
+        defer { step?.end() }
         textView.textStorage?.setAttributedString(Self.attributedText(of: file.text))
+        // TextKit 2 on macOS 15/26 can retain stale viewport layout after a reload
+        // following composition and undo, then loop in ensureLayoutForBounds.
+        if let layout = textView.textLayoutManager {
+            layout.invalidateLayout(for: layout.documentRange)
+        }
         loadState = .loaded(file.loaded)
         updateEditability()
         lineNumberRuler?.lineStarts = file.loaded.lineStarts

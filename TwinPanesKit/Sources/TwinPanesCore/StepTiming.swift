@@ -7,24 +7,24 @@ import Foundation
 public enum StepTiming {
     public static var recorder: StepRecorder?
 
-    static func measure<T>(_ name: String, _ body: () throws -> T) rethrows -> T {
+    public static func measure<T>(_ name: String, _ body: () throws -> T) rethrows -> T {
         let step = start(name)
         defer { step?.end() }
         return try body()
     }
 
     /// For a whole function: `let step = StepTiming.start("show"); defer { step?.end() }`.
-    static func start(_ name: String) -> Running? {
+    public static func start(_ name: String) -> Running? {
         recorder.map { Running(recorder: $0, name: name, start: .now, cpuStart: threadCPU()) }
     }
 
-    @MainActor struct Running {
+    @MainActor public struct Running {
         let recorder: StepRecorder
         let name: String
         let start: ContinuousClock.Instant
         let cpuStart: Duration
 
-        func end() {
+        public func end() {
             recorder.record(name, from: start, to: .now, onCPU: threadCPU() - cpuStart)
         }
     }

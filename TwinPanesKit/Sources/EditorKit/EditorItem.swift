@@ -80,7 +80,9 @@ public final class EditorItem: WorkspaceItem {
     var modeSwitchCount = 0
 
     let preferences: HexViewPreferences?
-    lazy var controller = HexEditorViewController(item: self, preferences: preferences)
+    lazy var controller = StepTiming.measure("build editor controller") {
+        HexEditorViewController(item: self, preferences: preferences)
+    }
 
     /// Opens `url` in a new session. Throws `ByteSourceError` for anything but a readable
     /// regular file.
@@ -102,7 +104,9 @@ public final class EditorItem: WorkspaceItem {
     public var snapshot: EditSnapshot { buffer.snapshot() }
 
     public var title: String { url.lastPathComponent }
-    public var icon: NSImage? { NSWorkspace.shared.icon(forFile: url.path) }
+    public var icon: NSImage? {
+        StepTiming.measure("editor icon") { NSWorkspace.shared.icon(forFile: url.path) }
+    }
     public var viewController: NSViewController { controller }
     public var preferredFirstResponder: NSView? {
         mode == .text ? controller.textController?.textView : controller.hexView
@@ -199,6 +203,8 @@ public final class EditorItem: WorkspaceItem {
     }
 
     func updateStatus() {
+        let step = StepTiming.start("editor status")
+        defer { step?.end() }
         controller.syncInsertMode()
         controller.syncEncodingPopUp()
         controller.syncLineEndingPopUp()

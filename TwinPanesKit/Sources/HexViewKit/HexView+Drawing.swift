@@ -1,8 +1,11 @@
 import AppKit
 import CoreText
+import TwinPanesCore
 
 extension HexView {
     public override func draw(_ dirtyRect: NSRect) {
+        let step = StepTiming.start("draw hex")
+        defer { step?.end() }
         NSColor.textBackgroundColor.setFill()
         dirtyRect.intersection(bounds).fill()
 

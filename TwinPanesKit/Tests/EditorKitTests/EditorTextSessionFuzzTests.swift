@@ -18,6 +18,22 @@ import TwinPanesCore
 @MainActor
 @Suite(.serialized) struct EditorTextSessionFuzzTests {
     nonisolated static let seeds: [UInt64] = [1, 2, 3]
+    nonisolated static let reloadWindowHeights = [100, 200, 400]
+    private static let reloadSeed: UInt64 = 2
+    private static let reloadOperationIndex = 20
+
+    @Test(arguments: reloadWindowHeights)
+    func reloadAfterCompositionAndUndoKeepsTextAndIndexesConsistent(windowHeight: Int) async throws
+    {
+        let run = FuzzRun(file: FuzzFile(kind: .utf8, isBigEndian: false), seed: Self.reloadSeed)
+        defer { try? FileManager.default.removeItem(at: run.folder) }
+        try await run.start()
+        run.setWindowHeight(CGFloat(windowHeight))
+        for _ in 0...Self.reloadOperationIndex {
+            try await run.perform(run.nextOperation())
+            #expect(try run.firstMismatch() == nil)
+        }
+    }
 
     @Test(arguments: FuzzFile.all, seeds)
     func theTextAndItsIndexesMatchTheSessionAfterEveryOperation(
@@ -96,6 +112,11 @@ private final class FuzzRun {
         item.isInsertMode = Bool.random(using: &rng)
         item.setMode(.text)
         await item.finishTextLoad()
+    }
+
+    func setWindowHeight(_ height: CGFloat) {
+        window.setContentSize(NSSize(width: window.contentLayoutRect.width, height: height))
+        window.layoutIfNeeded()
     }
 
     // MARK: Choosing

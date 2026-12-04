@@ -1,7 +1,7 @@
 import Foundation
 import Testing
 
-@testable import BrowserKit
+@testable import TwinPanesCore
 
 /// Timed main-actor steps for the smoke test's stall report (docs/plans/M4.md,
 /// performance pass, step 1).

@@ -563,8 +563,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         slot: SlotID? = nil, startingIn mode: EditorMode? = nil
     ) -> EditorItem? {
         do {
-            let (session, isNew) = try sessions.open(url, scope: scope)
-            recentFiles.note(url)
+            let (session, isNew) = try StepTiming.measure("open session") {
+                try sessions.open(url, scope: scope)
+            }
+            StepTiming.measure("note recent file") { recentFiles.note(url) }
             if !isNew, let item = editorItem(showing: session),
                 let controller = controller(containing: item.id)
             {
@@ -573,10 +575,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
                 controller.window?.makeKeyAndOrderFront(nil)
                 return item
             }
-            let item = EditorItem(session: session, preferences: hexViewPreferences)
+            let item = StepTiming.measure("make editor item") {
+                EditorItem(session: session, preferences: hexViewPreferences)
+            }
             item.didSaveAs = { [weak self] url in self?.recentFiles.note(url) }
-            show(item, in: target, slot: slot)
-            if let mode { item.setMode(mode) } else { item.openInDefaultMode() }
+            StepTiming.measure("show tab") { show(item, in: target, slot: slot) }
+            StepTiming.measure("pick the mode") {
+                if let mode { item.setMode(mode) } else { item.openInDefaultMode() }
+            }
             return item
         } catch {
             presentOpenError(error, url: url, in: target)
