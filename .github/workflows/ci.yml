@@ -110,7 +110,7 @@ jobs:
       APP: build/DerivedData/Build/Products/Debug/Twin Panes.app
     steps:
       - uses: actions/checkout@v7
-      - uses: edudar/covane/setup@v0.6.0
+      - uses: edudar/covane/setup@v0.6.1
 
       - name: Toolchain
         run: |
@@ -216,7 +216,7 @@ jobs:
       cancel-in-progress: false
     steps:
       - uses: actions/checkout@v7
-      - uses: edudar/covane/setup@v0.6.0
+      - uses: edudar/covane/setup@v0.6.1
 
       - name: Download the report
         continue-on-error: true
