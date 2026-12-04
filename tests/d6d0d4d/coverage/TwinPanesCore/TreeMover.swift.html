@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TwinPanesCore/TreeMover.swift · Twin Panes</title>
+<link rel="stylesheet" href="../../report.css">
+</head>
+<body class="source-page">
+<header class="page-header">
+<div class="site-heading"><h1 class="site-title">Twin Panes</h1><span class="run">d6d0d4d · Docs: Compact AGENTS.md without losing rules (#6)</span></div>
+<nav class="tabs" aria-label="Report"><a href="../../index.html" aria-current="page">Coverage</a><a href="../../tests.html">Tests</a><a href="../../../index.html">History</a></nav>
+<p class="path">TwinPanesCore/TreeMover.swift</p>
+<p class="totals"><span class="percent high">96.9%</span> 94 of 97 lines · 3 missed · 4 partly covered · <span class="percent high">95.9%</span> 47 of 49 regions · 2 missed</p>
+</header>
+<main>
+<table class="source">
+<tbody>
+<tr id="L1" class="plain"><td class="number"><a href="#L1">1</a></td><td class="count"></td><td class="code"><code>import Foundation</code></td></tr>
+<tr id="L2" class="plain"><td class="number"><a href="#L2">2</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L3" class="plain"><td class="number"><a href="#L3">3</a></td><td class="count"></td><td class="code"><code>/// An item now somewhere else: undo moves it back.</code></td></tr>
+<tr id="L4" class="plain"><td class="number"><a href="#L4">4</a></td><td class="count"></td><td class="code"><code>public struct MovedItem: Sendable, Equatable {</code></td></tr>
+<tr id="L5" class="plain"><td class="number"><a href="#L5">5</a></td><td class="count"></td><td class="code"><code>    public let from: URL</code></td></tr>
+<tr id="L6" class="plain"><td class="number"><a href="#L6">6</a></td><td class="count"></td><td class="code"><code>    public let to: URL</code></td></tr>
+<tr id="L7" class="plain"><td class="number"><a href="#L7">7</a></td><td class="count"></td><td class="code"><code>}</code></td></tr>
+<tr id="L8" class="plain"><td class="number"><a href="#L8">8</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L9" class="plain"><td class="number"><a href="#L9">9</a></td><td class="count"></td><td class="code"><code>/// What a move did.</code></td></tr>
+<tr id="L10" class="plain"><td class="number"><a href="#L10">10</a></td><td class="count"></td><td class="code"><code>public struct MoveOutcome: Sendable {</code></td></tr>
+<tr id="L11" class="covered"><td class="number"><a href="#L11">11</a></td><td class="count">261</td><td class="code"><code>    public var moved: [MovedItem] = []</code></td></tr>
+<tr id="L12" class="plain"><td class="number"><a href="#L12">12</a></td><td class="count"></td><td class="code"><code>    /// What Replace sent to the Trash.</code></td></tr>
+<tr id="L13" class="covered"><td class="number"><a href="#L13">13</a></td><td class="count">261</td><td class="code"><code>    public var replaced: [TrashedItem] = []</code></td></tr>
+<tr id="L14" class="covered"><td class="number"><a href="#L14">14</a></td><td class="count">261</td><td class="code"><code>    public var failures: [FileSystemError] = []</code></td></tr>
+<tr id="L15" class="covered"><td class="number"><a href="#L15">15</a></td><td class="count">261</td><td class="code"><code>    public var wasCancelled = false</code></td></tr>
+<tr id="L16" class="plain"><td class="number"><a href="#L16">16</a></td><td class="count"></td><td class="code"><code>}</code></td></tr>
+<tr id="L17" class="plain"><td class="number"><a href="#L17">17</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L18" class="plain"><td class="number"><a href="#L18">18</a></td><td class="count"></td><td class="code"><code>/// Moves items into a folder (docs/plans/M6.md, D-c), off the main actor. On one volume</code></td></tr>
+<tr id="L19" class="plain"><td class="number"><a href="#L19">19</a></td><td class="count"></td><td class="code"><code>/// each item is renamed, atomically. An item on another volume, or whose name is taken</code></td></tr>
+<tr id="L20" class="plain"><td class="number"><a href="#L20">20</a></td><td class="count"></td><td class="code"><code>/// (the copier settles the conflict), is copied; then each source item whose copy is</code></td></tr>
+<tr id="L21" class="plain"><td class="number"><a href="#L21">21</a></td><td class="count"></td><td class="code"><code>/// complete and the right size is removed, deepest first. Whatever was skipped, failed</code></td></tr>
+<tr id="L22" class="plain"><td class="number"><a href="#L22">22</a></td><td class="count"></td><td class="code"><code>/// or not reached when cancelled keeps its source, so nothing is lost.</code></td></tr>
+<tr id="L23" class="plain"><td class="number"><a href="#L23">23</a></td><td class="count"></td><td class="code"><code>public struct TreeMover: Sendable {</code></td></tr>
+<tr id="L24" class="plain"><td class="number"><a href="#L24">24</a></td><td class="count"></td><td class="code"><code>    let fileSystem: any FileOperationSystem</code></td></tr>
+<tr id="L25" class="plain"><td class="number"><a href="#L25">25</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L26" class="covered"><td class="number"><a href="#L26">26</a></td><td class="count">105</td><td class="code"><code>    public init(fileSystem: any FileOperationSystem) {</code></td></tr>
+<tr id="L27" class="covered"><td class="number"><a href="#L27">27</a></td><td class="count">105</td><td class="code"><code>        self.fileSystem = fileSystem</code></td></tr>
+<tr id="L28" class="covered"><td class="number"><a href="#L28">28</a></td><td class="count">105</td><td class="code"><code>    }</code></td></tr>
+<tr id="L29" class="plain"><td class="number"><a href="#L29">29</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L30" class="plain"><td class="number"><a href="#L30">30</a></td><td class="count"></td><td class="code"><code>    /// Blocks until done; `resolve` and `progress` as for `TreeCopier.copy`.</code></td></tr>
+<tr id="L31" class="plain"><td class="number"><a href="#L31">31</a></td><td class="count"></td><td class="code"><code>    public func move(</code></td></tr>
+<tr id="L32" class="plain"><td class="number"><a href="#L32">32</a></td><td class="count"></td><td class="code"><code>        _ sources: [URL], into destination: URL, control: OperationControl,</code></td></tr>
+<tr id="L33" class="plain"><td class="number"><a href="#L33">33</a></td><td class="count"></td><td class="code"><code>        resolve: (Conflict) -&gt; ConflictAnswer, progress: (OperationProgress) -&gt; Void</code></td></tr>
+<tr id="L34" class="covered"><td class="number"><a href="#L34">34</a></td><td class="count">105</td><td class="code"><code>    ) -&gt; MoveOutcome {</code></td></tr>
+<tr id="L35" class="covered"><td class="number"><a href="#L35">35</a></td><td class="count">105</td><td class="code"><code>        var outcome = MoveOutcome()</code></td></tr>
+<tr id="L36" class="covered"><td class="number"><a href="#L36">36</a></td><td class="count">105</td><td class="code"><code>        var state = OperationProgress(itemsTotal: sources.count)</code></td></tr>
+<tr id="L37" class="covered"><td class="number"><a href="#L37">37</a></td><td class="count">105</td><td class="code"><code>        var toCopy: [URL] = []</code></td></tr>
+<tr id="L38" class="covered"><td class="number"><a href="#L38">38</a></td><td class="count">111</td><td class="code"><code>        for source in sources {</code></td></tr>
+<tr id="L39" class="partly"><td class="number"><a href="#L39">39</a></td><td class="count">111</td><td class="code"><code>            guard control.checkpoint() else <span class="unrun">{</span></code></td></tr>
+<tr id="L40" class="missed"><td class="number"><a href="#L40">40</a></td><td class="count">0</td><td class="code"><code>                outcome.wasCancelled = true</code></td></tr>
+<tr id="L41" class="missed"><td class="number"><a href="#L41">41</a></td><td class="count">0</td><td class="code"><code>                return outcome</code></td></tr>
+<tr id="L42" class="partly"><td class="number"><a href="#L42">42</a></td><td class="count">111</td><td class="code"><code><span class="unrun">            }</span></code></td></tr>
+<tr id="L43" class="covered"><td class="number"><a href="#L43">43</a></td><td class="count">111</td><td class="code"><code>            let target = destination.appendingPathComponent(source.lastPathComponent)</code></td></tr>
+<tr id="L44" class="covered"><td class="number"><a href="#L44">44</a></td><td class="count">111</td><td class="code"><code>            state.currentItem = source.lastPathComponent</code></td></tr>
+<tr id="L45" class="covered"><td class="number"><a href="#L45">45</a></td><td class="count">111</td><td class="code"><code>            // Already there: nothing to move, and nothing for undo to move back.</code></td></tr>
+<tr id="L46" class="covered"><td class="number"><a href="#L46">46</a></td><td class="count">111</td><td class="code"><code>            if BookmarkStore.pathsEqual(source.deletingLastPathComponent(), destination) {</code></td></tr>
+<tr id="L47" class="covered"><td class="number"><a href="#L47">47</a></td><td class="count">22</td><td class="code"><code>                state.itemsDone += 1</code></td></tr>
+<tr id="L48" class="covered"><td class="number"><a href="#L48">48</a></td><td class="count">22</td><td class="code"><code>                progress(state)</code></td></tr>
+<tr id="L49" class="covered"><td class="number"><a href="#L49">49</a></td><td class="count">22</td><td class="code"><code>                continue</code></td></tr>
+<tr id="L50" class="covered"><td class="number"><a href="#L50">50</a></td><td class="count">89</td><td class="code"><code>            }</code></td></tr>
+<tr id="L51" class="covered"><td class="number"><a href="#L51">51</a></td><td class="count">89</td><td class="code"><code>            do {</code></td></tr>
+<tr id="L52" class="covered"><td class="number"><a href="#L52">52</a></td><td class="count">89</td><td class="code"><code>                try fileSystem.rename(source, to: target)</code></td></tr>
+<tr id="L53" class="covered"><td class="number"><a href="#L53">53</a></td><td class="count">57</td><td class="code"><code>                outcome.moved.append(MovedItem(from: source, to: target))</code></td></tr>
+<tr id="L54" class="covered"><td class="number"><a href="#L54">54</a></td><td class="count">57</td><td class="code"><code>                state.itemsDone += 1</code></td></tr>
+<tr id="L55" class="covered"><td class="number"><a href="#L55">55</a></td><td class="count">57</td><td class="code"><code>                progress(state)</code></td></tr>
+<tr id="L56" class="covered"><td class="number"><a href="#L56">56</a></td><td class="count">57</td><td class="code"><code>            } catch  where error.errno == EXDEV || error.errno == EEXIST {</code></td></tr>
+<tr id="L57" class="covered"><td class="number"><a href="#L57">57</a></td><td class="count">23</td><td class="code"><code>                toCopy.append(source)</code></td></tr>
+<tr id="L58" class="covered"><td class="number"><a href="#L58">58</a></td><td class="count">23</td><td class="code"><code>            } catch {</code></td></tr>
+<tr id="L59" class="covered"><td class="number"><a href="#L59">59</a></td><td class="count">9</td><td class="code"><code>                outcome.failures.append(error)</code></td></tr>
+<tr id="L60" class="covered"><td class="number"><a href="#L60">60</a></td><td class="count">9</td><td class="code"><code>                state.itemsDone += 1</code></td></tr>
+<tr id="L61" class="covered"><td class="number"><a href="#L61">61</a></td><td class="count">9</td><td class="code"><code>                progress(state)</code></td></tr>
+<tr id="L62" class="covered"><td class="number"><a href="#L62">62</a></td><td class="count">89</td><td class="code"><code>            }</code></td></tr>
+<tr id="L63" class="covered"><td class="number"><a href="#L63">63</a></td><td class="count">105</td><td class="code"><code>        }</code></td></tr>
+<tr id="L64" class="covered"><td class="number"><a href="#L64">64</a></td><td class="count">105</td><td class="code"><code>        guard !toCopy.isEmpty else { return outcome }</code></td></tr>
+<tr id="L65" class="covered"><td class="number"><a href="#L65">65</a></td><td class="count">21</td><td class="code"><code>        let planner = OperationPlanner(fileSystem: fileSystem)</code></td></tr>
+<tr id="L66" class="covered"><td class="number"><a href="#L66">66</a></td><td class="count">46</td><td class="code"><code>        let walks = toCopy.map { planner.walk($0, isCancelled: { control.isCancelled }) }</code></td></tr>
+<tr id="L67" class="covered"><td class="number"><a href="#L67">67</a></td><td class="count">21</td><td class="code"><code>        let baseDone = state.itemsDone</code></td></tr>
+<tr id="L68" class="covered"><td class="number"><a href="#L68">68</a></td><td class="count">21</td><td class="code"><code>        let copy = TreeCopier(fileSystem: fileSystem).copy(</code></td></tr>
+<tr id="L69" class="covered"><td class="number"><a href="#L69">69</a></td><td class="count">21</td><td class="code"><code>            walks, into: destination, control: control, resolve: resolve</code></td></tr>
+<tr id="L70" class="covered"><td class="number"><a href="#L70">70</a></td><td class="count">52</td><td class="code"><code>        ) { report in</code></td></tr>
+<tr id="L71" class="covered"><td class="number"><a href="#L71">71</a></td><td class="count">52</td><td class="code"><code>            var combined = report</code></td></tr>
+<tr id="L72" class="covered"><td class="number"><a href="#L72">72</a></td><td class="count">52</td><td class="code"><code>            combined.itemsDone += baseDone</code></td></tr>
+<tr id="L73" class="covered"><td class="number"><a href="#L73">73</a></td><td class="count">52</td><td class="code"><code>            combined.itemsTotal += baseDone</code></td></tr>
+<tr id="L74" class="covered"><td class="number"><a href="#L74">74</a></td><td class="count">52</td><td class="code"><code>            progress(combined)</code></td></tr>
+<tr id="L75" class="covered"><td class="number"><a href="#L75">75</a></td><td class="count">52</td><td class="code"><code>        }</code></td></tr>
+<tr id="L76" class="covered"><td class="number"><a href="#L76">76</a></td><td class="count">21</td><td class="code"><code>        outcome.replaced += copy.replaced</code></td></tr>
+<tr id="L77" class="covered"><td class="number"><a href="#L77">77</a></td><td class="count">21</td><td class="code"><code>        outcome.failures += copy.failures</code></td></tr>
+<tr id="L78" class="covered"><td class="number"><a href="#L78">78</a></td><td class="count">21</td><td class="code"><code>        outcome.wasCancelled = copy.wasCancelled</code></td></tr>
+<tr id="L79" class="covered"><td class="number"><a href="#L79">79</a></td><td class="count">21</td><td class="code"><code>        let removal = removeSources(of: walks, finished: copy.finished)</code></td></tr>
+<tr id="L80" class="covered"><td class="number"><a href="#L80">80</a></td><td class="count">21</td><td class="code"><code>        outcome.failures += removal.failures</code></td></tr>
+<tr id="L81" class="covered"><td class="number"><a href="#L81">81</a></td><td class="count">21</td><td class="code"><code>        outcome.moved += Self.movedItems(from: walks, copy: copy, removed: removal.removed)</code></td></tr>
+<tr id="L82" class="covered"><td class="number"><a href="#L82">82</a></td><td class="count">21</td><td class="code"><code>        return outcome</code></td></tr>
+<tr id="L83" class="covered"><td class="number"><a href="#L83">83</a></td><td class="count">105</td><td class="code"><code>    }</code></td></tr>
+<tr id="L84" class="plain"><td class="number"><a href="#L84">84</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L85" class="plain"><td class="number"><a href="#L85">85</a></td><td class="count"></td><td class="code"><code>    /// Top-most removed items that were created (not merged into an existing folder) at</code></td></tr>
+<tr id="L86" class="plain"><td class="number"><a href="#L86">86</a></td><td class="count"></td><td class="code"><code>    /// the destination, so `PutBack` restores only what this move actually moved.</code></td></tr>
+<tr id="L87" class="plain"><td class="number"><a href="#L87">87</a></td><td class="count"></td><td class="code"><code>    private static func movedItems(</code></td></tr>
+<tr id="L88" class="plain"><td class="number"><a href="#L88">88</a></td><td class="count"></td><td class="code"><code>        from walks: [SourceWalk], copy: CopyOutcome, removed: Set&lt;String&gt;</code></td></tr>
+<tr id="L89" class="covered"><td class="number"><a href="#L89">89</a></td><td class="count">21</td><td class="code"><code>    ) -&gt; [MovedItem] {</code></td></tr>
+<tr id="L90" class="covered"><td class="number"><a href="#L90">90</a></td><td class="count">21</td><td class="code"><code>        var moved: [MovedItem] = []</code></td></tr>
+<tr id="L91" class="covered"><td class="number"><a href="#L91">91</a></td><td class="count">21</td><td class="code"><code>        var covered: Set&lt;String&gt; = []</code></td></tr>
+<tr id="L92" class="covered"><td class="number"><a href="#L92">92</a></td><td class="count">46</td><td class="code"><code>        for item in walks.flatMap(\.items) {</code></td></tr>
+<tr id="L93" class="covered"><td class="number"><a href="#L93">93</a></td><td class="count">46</td><td class="code"><code>            let parent = (item.relativePath as NSString).deletingLastPathComponent</code></td></tr>
+<tr id="L94" class="covered"><td class="number"><a href="#L94">94</a></td><td class="count">46</td><td class="code"><code>            if covered.contains(parent) {</code></td></tr>
+<tr id="L95" class="covered"><td class="number"><a href="#L95">95</a></td><td class="count">7</td><td class="code"><code>                covered.insert(item.relativePath)</code></td></tr>
+<tr id="L96" class="covered"><td class="number"><a href="#L96">96</a></td><td class="count">7</td><td class="code"><code>                continue</code></td></tr>
+<tr id="L97" class="covered"><td class="number"><a href="#L97">97</a></td><td class="count">39</td><td class="code"><code>            }</code></td></tr>
+<tr id="L98" class="covered"><td class="number"><a href="#L98">98</a></td><td class="count">39</td><td class="code"><code>            guard removed.contains(item.relativePath),</code></td></tr>
+<tr id="L99" class="covered"><td class="number"><a href="#L99">99</a></td><td class="count">39</td><td class="code"><code>                !copy.merged.contains(item.relativePath),</code></td></tr>
+<tr id="L100" class="covered"><td class="number"><a href="#L100">100</a></td><td class="count">39</td><td class="code"><code>                let destination = copy.finished[item.relativePath]</code></td></tr>
+<tr id="L101" class="covered"><td class="number"><a href="#L101">101</a></td><td class="count">39</td><td class="code"><code>            else { continue }</code></td></tr>
+<tr id="L102" class="covered"><td class="number"><a href="#L102">102</a></td><td class="count">25</td><td class="code"><code>            moved.append(MovedItem(from: item.source, to: destination))</code></td></tr>
+<tr id="L103" class="covered"><td class="number"><a href="#L103">103</a></td><td class="count">25</td><td class="code"><code>            covered.insert(item.relativePath)</code></td></tr>
+<tr id="L104" class="covered"><td class="number"><a href="#L104">104</a></td><td class="count">25</td><td class="code"><code>        }</code></td></tr>
+<tr id="L105" class="covered"><td class="number"><a href="#L105">105</a></td><td class="count">21</td><td class="code"><code>        return moved</code></td></tr>
+<tr id="L106" class="covered"><td class="number"><a href="#L106">106</a></td><td class="count">21</td><td class="code"><code>    }</code></td></tr>
+<tr id="L107" class="plain"><td class="number"><a href="#L107">107</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L108" class="plain"><td class="number"><a href="#L108">108</a></td><td class="count"></td><td class="code"><code>    /// Removes each source item whose copy finished, deepest first: a file once its copy</code></td></tr>
+<tr id="L109" class="plain"><td class="number"><a href="#L109">109</a></td><td class="count"></td><td class="code"><code>    /// is the right size, a folder once it's empty. A folder still holding what wasn't</code></td></tr>
+<tr id="L110" class="plain"><td class="number"><a href="#L110">110</a></td><td class="count"></td><td class="code"><code>    /// moved stays, and that isn't a failure.</code></td></tr>
+<tr id="L111" class="plain"><td class="number"><a href="#L111">111</a></td><td class="count"></td><td class="code"><code>    private func removeSources(</code></td></tr>
+<tr id="L112" class="plain"><td class="number"><a href="#L112">112</a></td><td class="count"></td><td class="code"><code>        of walks: [SourceWalk], finished: [String: URL]</code></td></tr>
+<tr id="L113" class="covered"><td class="number"><a href="#L113">113</a></td><td class="count">21</td><td class="code"><code>    ) -&gt; (removed: Set&lt;String&gt;, failures: [FileSystemError]) {</code></td></tr>
+<tr id="L114" class="covered"><td class="number"><a href="#L114">114</a></td><td class="count">21</td><td class="code"><code>        var removed: Set&lt;String&gt; = []</code></td></tr>
+<tr id="L115" class="covered"><td class="number"><a href="#L115">115</a></td><td class="count">21</td><td class="code"><code>        var failures: [FileSystemError] = []</code></td></tr>
+<tr id="L116" class="covered"><td class="number"><a href="#L116">116</a></td><td class="count">46</td><td class="code"><code>        for item in walks.flatMap(\.items).reversed() {</code></td></tr>
+<tr id="L117" class="covered"><td class="number"><a href="#L117">117</a></td><td class="count">46</td><td class="code"><code>            guard let copy = finished[item.relativePath] else { continue }</code></td></tr>
+<tr id="L118" class="covered"><td class="number"><a href="#L118">118</a></td><td class="count">41</td><td class="code"><code>            if item.metadata.kind == .file,</code></td></tr>
+<tr id="L119" class="covered"><td class="number"><a href="#L119">119</a></td><td class="count">41</td><td class="code"><code>                (try? fileSystem.metadata(of: copy).size) != item.metadata.size</code></td></tr>
+<tr id="L120" class="covered"><td class="number"><a href="#L120">120</a></td><td class="count">41</td><td class="code"><code>            {</code></td></tr>
+<tr id="L121" class="covered"><td class="number"><a href="#L121">121</a></td><td class="count">1</td><td class="code"><code>                failures.append(FileSystemError(&quot;verify the copy of&quot;, item.source.path, errno: EIO))</code></td></tr>
+<tr id="L122" class="covered"><td class="number"><a href="#L122">122</a></td><td class="count">1</td><td class="code"><code>                continue</code></td></tr>
+<tr id="L123" class="covered"><td class="number"><a href="#L123">123</a></td><td class="count">40</td><td class="code"><code>            }</code></td></tr>
+<tr id="L124" class="covered"><td class="number"><a href="#L124">124</a></td><td class="count">40</td><td class="code"><code>            do {</code></td></tr>
+<tr id="L125" class="covered"><td class="number"><a href="#L125">125</a></td><td class="count">40</td><td class="code"><code>                try fileSystem.remove(item.source)</code></td></tr>
+<tr id="L126" class="covered"><td class="number"><a href="#L126">126</a></td><td class="count">35</td><td class="code"><code>                removed.insert(item.relativePath)</code></td></tr>
+<tr id="L127" class="covered"><td class="number"><a href="#L127">127</a></td><td class="count">35</td><td class="code"><code>            } catch  where item.metadata.kind == .folder &amp;&amp; error.errno == ENOTEMPTY {</code></td></tr>
+<tr id="L128" class="covered"><td class="number"><a href="#L128">128</a></td><td class="count">5</td><td class="code"><code>                // Skipped or failed items are still inside.</code></td></tr>
+<tr id="L129" class="partly"><td class="number"><a href="#L129">129</a></td><td class="count">5</td><td class="code"><code>            } catch <span class="unrun">{</span></code></td></tr>
+<tr id="L130" class="missed"><td class="number"><a href="#L130">130</a></td><td class="count">0</td><td class="code"><code>                failures.append(error)</code></td></tr>
+<tr id="L131" class="partly"><td class="number"><a href="#L131">131</a></td><td class="count">40</td><td class="code"><code><span class="unrun">            }</span></code></td></tr>
+<tr id="L132" class="covered"><td class="number"><a href="#L132">132</a></td><td class="count">40</td><td class="code"><code>        }</code></td></tr>
+<tr id="L133" class="covered"><td class="number"><a href="#L133">133</a></td><td class="count">21</td><td class="code"><code>        return (removed, failures)</code></td></tr>
+<tr id="L134" class="covered"><td class="number"><a href="#L134">134</a></td><td class="count">21</td><td class="code"><code>    }</code></td></tr>
+<tr id="L135" class="plain"><td class="number"><a href="#L135">135</a></td><td class="count"></td><td class="code"><code>}</code></td></tr>
+</tbody>
+</table>
+</main>
+<nav class="minimap" aria-label="Missed lines"><a class="mark missed" href="#L39" style="top: 28.15%; height: 2.96%"></a><a class="mark missed" href="#L129" style="top: 94.81%; height: 2.22%"></a></nav>
+<script>(() => {
+  const header = document.querySelector(".page-header");
+  const measureHeader = () =>
+    document.documentElement.style.setProperty("--header-height", header.offsetHeight + "px");
+  measureHeader();
+  addEventListener("resize", measureHeader);
+  if (location.hash) document.querySelector(location.hash)?.scrollIntoView();
+  const isMiss = row => row && (row.classList.contains("missed") || row.classList.contains("partly"));
+  const runs = [...document.querySelectorAll("tr.missed, tr.partly")]
+    .filter(row => !isMiss(row.previousElementSibling));
+  document.addEventListener("keydown", event => {
+    if (event.metaKey || event.ctrlKey || event.altKey || (event.key !== "n" && event.key !== "p")) return;
+    // Rows land a little below the sticky header, and "next" means below that spot,
+    // so pressing n again moves on instead of finding the same row.
+    const spot = header.getBoundingClientRect().bottom + 24;
+    const target = event.key === "n"
+      ? runs.find(row => row.getBoundingClientRect().top > spot + 2)
+      : runs.findLast(row => row.getBoundingClientRect().top < spot - 2);
+    if (!target) return;
+    event.preventDefault();
+    window.scrollBy(0, target.getBoundingClientRect().top - spot);
+    history.replaceState(null, "", "#" + target.id);
+  });
+})();</script>
+</body>
+</html>

@@ -1,0 +1,2213 @@
+{
+  "commit" : "d6d0d4d",
+  "date" : "2026-12-04T05:05:29Z",
+  "formatVersion" : 1,
+  "hasTestsPage" : true,
+  "lines" : {
+    "covered" : 18253,
+    "total" : 19473
+  },
+  "modules" : [
+    {
+      "files" : [
+        {
+          "lines" : {
+            "covered" : 47,
+            "total" : 47
+          },
+          "path" : "BrowserKit/AccessRequest.swift",
+          "regions" : {
+            "covered" : 22,
+            "total" : 23
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 39,
+            "total" : 40
+          },
+          "path" : "BrowserKit/AutoHide.swift",
+          "regions" : {
+            "covered" : 24,
+            "total" : 27
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 42,
+            "total" : 46
+          },
+          "path" : "BrowserKit/BrowserItem+FileCommands.swift",
+          "regions" : {
+            "covered" : 30,
+            "total" : 39
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 45,
+            "total" : 45
+          },
+          "path" : "BrowserKit/BrowserItem+History.swift",
+          "regions" : {
+            "covered" : 26,
+            "total" : 26
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 135,
+            "total" : 156
+          },
+          "path" : "BrowserKit/BrowserItem+Live.swift",
+          "regions" : {
+            "covered" : 62,
+            "total" : 71
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 67,
+            "total" : 68
+          },
+          "path" : "BrowserKit/BrowserItem+Restoring.swift",
+          "regions" : {
+            "covered" : 27,
+            "total" : 29
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 368,
+            "total" : 380
+          },
+          "path" : "BrowserKit/BrowserItem.swift",
+          "regions" : {
+            "covered" : 175,
+            "total" : 186
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 44,
+            "total" : 46
+          },
+          "path" : "BrowserKit/BrowserViewController+Completion.swift",
+          "regions" : {
+            "covered" : 20,
+            "total" : 21
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 71,
+            "total" : 86
+          },
+          "path" : "BrowserKit/BrowserViewController+PathBar.swift",
+          "regions" : {
+            "covered" : 26,
+            "total" : 37
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 483,
+            "total" : 540
+          },
+          "path" : "BrowserKit/BrowserViewController.swift",
+          "regions" : {
+            "covered" : 254,
+            "total" : 302
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 72,
+            "total" : 72
+          },
+          "path" : "BrowserKit/ConflictSheet.swift",
+          "regions" : {
+            "covered" : 36,
+            "total" : 37
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 583,
+            "total" : 614
+          },
+          "path" : "BrowserKit/FileListTable.swift",
+          "regions" : {
+            "covered" : 274,
+            "total" : 325
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 65,
+            "total" : 65
+          },
+          "path" : "BrowserKit/OperationSheets.swift",
+          "regions" : {
+            "covered" : 25,
+            "total" : 28
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 71,
+            "total" : 74
+          },
+          "path" : "BrowserKit/OperationTexts.swift",
+          "regions" : {
+            "covered" : 65,
+            "total" : 77
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 497,
+            "total" : 518
+          },
+          "path" : "BrowserKit/OperationsPopoverViewController.swift",
+          "regions" : {
+            "covered" : 162,
+            "total" : 186
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 0,
+            "total" : 1
+          },
+          "path" : "BrowserKit/PathField.swift",
+          "regions" : {
+            "covered" : 0,
+            "total" : 1
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 48,
+            "total" : 52
+          },
+          "path" : "BrowserKit/PathSuggestions.swift",
+          "regions" : {
+            "covered" : 23,
+            "total" : 27
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 184,
+            "total" : 184
+          },
+          "path" : "BrowserKit/PreviewMetadataView.swift",
+          "regions" : {
+            "covered" : 49,
+            "total" : 50
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 261,
+            "total" : 268
+          },
+          "path" : "BrowserKit/PreviewPaneViewController.swift",
+          "regions" : {
+            "covered" : 106,
+            "total" : 121
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 72,
+            "total" : 98
+          },
+          "path" : "BrowserKit/QuickLookHostView.swift",
+          "regions" : {
+            "covered" : 32,
+            "total" : 48
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 263,
+            "total" : 283
+          },
+          "path" : "BrowserKit/QuickViewItem.swift",
+          "regions" : {
+            "covered" : 119,
+            "total" : 145
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 422,
+            "total" : 436
+          },
+          "path" : "BrowserKit/QuickViewViewController.swift",
+          "regions" : {
+            "covered" : 144,
+            "total" : 168
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 91,
+            "total" : 108
+          },
+          "path" : "BrowserKit/SidebarViewController+Editing.swift",
+          "regions" : {
+            "covered" : 43,
+            "total" : 58
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 258,
+            "total" : 261
+          },
+          "path" : "BrowserKit/SidebarViewController.swift",
+          "regions" : {
+            "covered" : 87,
+            "total" : 97
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 43,
+            "total" : 43
+          },
+          "path" : "BrowserKit/StepTiming.swift",
+          "regions" : {
+            "covered" : 22,
+            "total" : 22
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 22,
+            "total" : 22
+          },
+          "path" : "BrowserKit/StructuredSyntaxPalette.swift",
+          "regions" : {
+            "covered" : 12,
+            "total" : 13
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 147,
+            "total" : 151
+          },
+          "path" : "BrowserKit/StructuredTextViewController.swift",
+          "regions" : {
+            "covered" : 55,
+            "total" : 57
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 61,
+            "total" : 62
+          },
+          "path" : "BrowserKit/VolumeWatcher.swift",
+          "regions" : {
+            "covered" : 31,
+            "total" : 33
+          }
+        }
+      ],
+      "lines" : {
+        "covered" : 4501,
+        "total" : 4766
+      },
+      "name" : "BrowserKit",
+      "regions" : {
+        "covered" : 1951,
+        "total" : 2254
+      }
+    },
+    {
+      "files" : [
+        {
+          "lines" : {
+            "covered" : 56,
+            "total" : 72
+          },
+          "path" : "EditorKit/EditorItem+ConvertToUTF8.swift",
+          "regions" : {
+            "covered" : 27,
+            "total" : 37
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 118,
+            "total" : 127
+          },
+          "path" : "EditorKit/EditorItem+Editing.swift",
+          "regions" : {
+            "covered" : 78,
+            "total" : 83
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 11,
+            "total" : 11
+          },
+          "path" : "EditorKit/EditorItem+Encoding.swift",
+          "regions" : {
+            "covered" : 8,
+            "total" : 9
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 24,
+            "total" : 24
+          },
+          "path" : "EditorKit/EditorItem+GoToLine.swift",
+          "regions" : {
+            "covered" : 9,
+            "total" : 10
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 53,
+            "total" : 70
+          },
+          "path" : "EditorKit/EditorItem+LineEndings.swift",
+          "regions" : {
+            "covered" : 29,
+            "total" : 39
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 98,
+            "total" : 98
+          },
+          "path" : "EditorKit/EditorItem+Mode.swift",
+          "regions" : {
+            "covered" : 33,
+            "total" : 34
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 36,
+            "total" : 36
+          },
+          "path" : "EditorKit/EditorItem+ReadAs.swift",
+          "regions" : {
+            "covered" : 18,
+            "total" : 19
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 88,
+            "total" : 90
+          },
+          "path" : "EditorKit/EditorItem+Restoring.swift",
+          "regions" : {
+            "covered" : 37,
+            "total" : 42
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 47,
+            "total" : 51
+          },
+          "path" : "EditorKit/EditorItem+TextEditing.swift",
+          "regions" : {
+            "covered" : 26,
+            "total" : 30
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 77,
+            "total" : 79
+          },
+          "path" : "EditorKit/EditorItem+TextSync.swift",
+          "regions" : {
+            "covered" : 46,
+            "total" : 48
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 12,
+            "total" : 12
+          },
+          "path" : "EditorKit/EditorItem+TextUndo.swift",
+          "regions" : {
+            "covered" : 5,
+            "total" : 5
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 161,
+            "total" : 162
+          },
+          "path" : "EditorKit/EditorItem.swift",
+          "regions" : {
+            "covered" : 90,
+            "total" : 97
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 9,
+            "total" : 9
+          },
+          "path" : "EditorKit/EditorMode.swift",
+          "regions" : {
+            "covered" : 6,
+            "total" : 6
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 214,
+            "total" : 232
+          },
+          "path" : "EditorKit/FindBarView.swift",
+          "regions" : {
+            "covered" : 87,
+            "total" : 107
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 24,
+            "total" : 24
+          },
+          "path" : "EditorKit/FindStepper.swift",
+          "regions" : {
+            "covered" : 21,
+            "total" : 21
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 0,
+            "total" : 24
+          },
+          "path" : "EditorKit/HexEditorViewController+Convert.swift",
+          "regions" : {
+            "covered" : 0,
+            "total" : 11
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 40,
+            "total" : 44
+          },
+          "path" : "EditorKit/HexEditorViewController+Editing.swift",
+          "regions" : {
+            "covered" : 15,
+            "total" : 20
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 25,
+            "total" : 34
+          },
+          "path" : "EditorKit/HexEditorViewController+Encoding.swift",
+          "regions" : {
+            "covered" : 7,
+            "total" : 12
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 240,
+            "total" : 264
+          },
+          "path" : "EditorKit/HexEditorViewController+Find.swift",
+          "regions" : {
+            "covered" : 125,
+            "total" : 168
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 33,
+            "total" : 50
+          },
+          "path" : "EditorKit/HexEditorViewController+LineEndings.swift",
+          "regions" : {
+            "covered" : 15,
+            "total" : 25
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 64,
+            "total" : 68
+          },
+          "path" : "EditorKit/HexEditorViewController+Mode.swift",
+          "regions" : {
+            "covered" : 23,
+            "total" : 33
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 95,
+            "total" : 104
+          },
+          "path" : "EditorKit/HexEditorViewController+Options.swift",
+          "regions" : {
+            "covered" : 70,
+            "total" : 89
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 95,
+            "total" : 99
+          },
+          "path" : "EditorKit/HexEditorViewController+ReplaceAll.swift",
+          "regions" : {
+            "covered" : 51,
+            "total" : 62
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 50,
+            "total" : 97
+          },
+          "path" : "EditorKit/HexEditorViewController+Saving.swift",
+          "regions" : {
+            "covered" : 32,
+            "total" : 59
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 102,
+            "total" : 111
+          },
+          "path" : "EditorKit/HexEditorViewController+TextFind.swift",
+          "regions" : {
+            "covered" : 51,
+            "total" : 66
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 126,
+            "total" : 140
+          },
+          "path" : "EditorKit/HexEditorViewController+TextReplace.swift",
+          "regions" : {
+            "covered" : 69,
+            "total" : 92
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 210,
+            "total" : 286
+          },
+          "path" : "EditorKit/HexEditorViewController.swift",
+          "regions" : {
+            "covered" : 69,
+            "total" : 109
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 19,
+            "total" : 19
+          },
+          "path" : "EditorKit/RecordedEncodings.swift",
+          "regions" : {
+            "covered" : 14,
+            "total" : 14
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 24,
+            "total" : 24
+          },
+          "path" : "EditorKit/ReplaceAllPlanner.swift",
+          "regions" : {
+            "covered" : 14,
+            "total" : 16
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 79,
+            "total" : 79
+          },
+          "path" : "EditorKit/TextStatus.swift",
+          "regions" : {
+            "covered" : 49,
+            "total" : 50
+          }
+        }
+      ],
+      "lines" : {
+        "covered" : 2230,
+        "total" : 2540
+      },
+      "name" : "EditorKit",
+      "regions" : {
+        "covered" : 1124,
+        "total" : 1413
+      }
+    },
+    {
+      "files" : [
+        {
+          "lines" : {
+            "covered" : 12,
+            "total" : 12
+          },
+          "path" : "HexViewKit/ClipboardWork.swift",
+          "regions" : {
+            "covered" : 9,
+            "total" : 9
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 52,
+            "total" : 52
+          },
+          "path" : "HexViewKit/HexGlyphTable.swift",
+          "regions" : {
+            "covered" : 18,
+            "total" : 22
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 77,
+            "total" : 77
+          },
+          "path" : "HexViewKit/HexLayout.swift",
+          "regions" : {
+            "covered" : 41,
+            "total" : 41
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 24,
+            "total" : 24
+          },
+          "path" : "HexViewKit/HexOffsetParser.swift",
+          "regions" : {
+            "covered" : 30,
+            "total" : 30
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 58,
+            "total" : 58
+          },
+          "path" : "HexViewKit/HexPasteParser.swift",
+          "regions" : {
+            "covered" : 41,
+            "total" : 43
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 36,
+            "total" : 36
+          },
+          "path" : "HexViewKit/HexScrollPosition.swift",
+          "regions" : {
+            "covered" : 22,
+            "total" : 23
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 65,
+            "total" : 65
+          },
+          "path" : "HexViewKit/HexSelection.swift",
+          "regions" : {
+            "covered" : 46,
+            "total" : 48
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 77,
+            "total" : 87
+          },
+          "path" : "HexViewKit/HexView+Clipboard.swift",
+          "regions" : {
+            "covered" : 56,
+            "total" : 69
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 27,
+            "total" : 27
+          },
+          "path" : "HexViewKit/HexView+Deletion.swift",
+          "regions" : {
+            "covered" : 20,
+            "total" : 20
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 215,
+            "total" : 215
+          },
+          "path" : "HexViewKit/HexView+Drawing.swift",
+          "regions" : {
+            "covered" : 94,
+            "total" : 105
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 76,
+            "total" : 77
+          },
+          "path" : "HexViewKit/HexView+Editing.swift",
+          "regions" : {
+            "covered" : 47,
+            "total" : 49
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 100,
+            "total" : 166
+          },
+          "path" : "HexViewKit/HexView+Input.swift",
+          "regions" : {
+            "covered" : 47,
+            "total" : 84
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 221,
+            "total" : 263
+          },
+          "path" : "HexViewKit/HexView.swift",
+          "regions" : {
+            "covered" : 100,
+            "total" : 138
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 31,
+            "total" : 31
+          },
+          "path" : "HexViewKit/HexViewOptions.swift",
+          "regions" : {
+            "covered" : 23,
+            "total" : 23
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 50,
+            "total" : 50
+          },
+          "path" : "HexViewKit/HexViewPreferences.swift",
+          "regions" : {
+            "covered" : 30,
+            "total" : 30
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 58,
+            "total" : 72
+          },
+          "path" : "HexViewKit/InspectorView.swift",
+          "regions" : {
+            "covered" : 14,
+            "total" : 26
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 44,
+            "total" : 45
+          },
+          "path" : "HexViewKit/ReadOnlyHexViewController+Options.swift",
+          "regions" : {
+            "covered" : 23,
+            "total" : 31
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 258,
+            "total" : 279
+          },
+          "path" : "HexViewKit/ReadOnlyHexViewController.swift",
+          "regions" : {
+            "covered" : 124,
+            "total" : 146
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 10,
+            "total" : 10
+          },
+          "path" : "HexViewKit/SessionHexViewerFactory.swift",
+          "regions" : {
+            "covered" : 2,
+            "total" : 2
+          }
+        }
+      ],
+      "lines" : {
+        "covered" : 1491,
+        "total" : 1646
+      },
+      "name" : "HexViewKit",
+      "regions" : {
+        "covered" : 787,
+        "total" : 939
+      }
+    },
+    {
+      "files" : [
+        {
+          "lines" : {
+            "covered" : 84,
+            "total" : 106
+          },
+          "path" : "SandboxProbe/ProbePrimitives.swift",
+          "regions" : {
+            "covered" : 39,
+            "total" : 62
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 40,
+            "total" : 42
+          },
+          "path" : "SandboxProbe/ProbeReport.swift",
+          "regions" : {
+            "covered" : 14,
+            "total" : 22
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 16,
+            "total" : 16
+          },
+          "path" : "SandboxProbe/ProbeResult.swift",
+          "regions" : {
+            "covered" : 9,
+            "total" : 11
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 126,
+            "total" : 138
+          },
+          "path" : "SandboxProbe/SandboxProbe+Runs.swift",
+          "regions" : {
+            "covered" : 70,
+            "total" : 84
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 9,
+            "total" : 17
+          },
+          "path" : "SandboxProbe/SandboxProbe.swift",
+          "regions" : {
+            "covered" : 3,
+            "total" : 6
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 62,
+            "total" : 71
+          },
+          "path" : "SandboxProbe/StageAndReplace.swift",
+          "regions" : {
+            "covered" : 33,
+            "total" : 47
+          }
+        }
+      ],
+      "lines" : {
+        "covered" : 337,
+        "total" : 390
+      },
+      "name" : "SandboxProbe",
+      "regions" : {
+        "covered" : 168,
+        "total" : 232
+      }
+    },
+    {
+      "files" : [
+        {
+          "lines" : {
+            "covered" : 29,
+            "total" : 29
+          },
+          "path" : "TextEditKit/ComposingTextView+FileDrops.swift",
+          "regions" : {
+            "covered" : 17,
+            "total" : 21
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 45,
+            "total" : 46
+          },
+          "path" : "TextEditKit/ComposingTextView.swift",
+          "regions" : {
+            "covered" : 30,
+            "total" : 33
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 51,
+            "total" : 51
+          },
+          "path" : "TextEditKit/LineColumn.swift",
+          "regions" : {
+            "covered" : 37,
+            "total" : 40
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 66,
+            "total" : 66
+          },
+          "path" : "TextEditKit/LineEndingChange.swift",
+          "regions" : {
+            "covered" : 35,
+            "total" : 36
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 110,
+            "total" : 110
+          },
+          "path" : "TextEditKit/LineNumberRuler.swift",
+          "regions" : {
+            "covered" : 31,
+            "total" : 35
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 17,
+            "total" : 17
+          },
+          "path" : "TextEditKit/LineNumbering.swift",
+          "regions" : {
+            "covered" : 7,
+            "total" : 7
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 73,
+            "total" : 73
+          },
+          "path" : "TextEditKit/LineStarts.swift",
+          "regions" : {
+            "covered" : 41,
+            "total" : 41
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 118,
+            "total" : 118
+          },
+          "path" : "TextEditKit/TextEditTranslator.swift",
+          "regions" : {
+            "covered" : 57,
+            "total" : 57
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 638,
+            "total" : 653
+          },
+          "path" : "TextEditKit/TextModeViewController.swift",
+          "regions" : {
+            "covered" : 233,
+            "total" : 255
+          }
+        }
+      ],
+      "lines" : {
+        "covered" : 1147,
+        "total" : 1163
+      },
+      "name" : "TextEditKit",
+      "regions" : {
+        "covered" : 488,
+        "total" : 525
+      }
+    },
+    {
+      "files" : [
+        {
+          "lines" : {
+            "covered" : 201,
+            "total" : 225
+          },
+          "path" : "TwinPanesCore/AddBuffer.swift",
+          "regions" : {
+            "covered" : 123,
+            "total" : 157
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 140,
+            "total" : 145
+          },
+          "path" : "TwinPanesCore/BookmarkStore.swift",
+          "regions" : {
+            "covered" : 79,
+            "total" : 91
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 15,
+            "total" : 15
+          },
+          "path" : "TwinPanesCore/ByteReading+Write.swift",
+          "regions" : {
+            "covered" : 10,
+            "total" : 10
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 181,
+            "total" : 188
+          },
+          "path" : "TwinPanesCore/ByteSource.swift",
+          "regions" : {
+            "covered" : 113,
+            "total" : 125
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 5,
+            "total" : 8
+          },
+          "path" : "TwinPanesCore/CloudDownloads.swift",
+          "regions" : {
+            "covered" : 3,
+            "total" : 5
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 73,
+            "total" : 73
+          },
+          "path" : "TwinPanesCore/CompletionNames.swift",
+          "regions" : {
+            "covered" : 31,
+            "total" : 35
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 38,
+            "total" : 41
+          },
+          "path" : "TwinPanesCore/Conflict.swift",
+          "regions" : {
+            "covered" : 29,
+            "total" : 31
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 174,
+            "total" : 174
+          },
+          "path" : "TwinPanesCore/DelimitedFormatter.swift",
+          "regions" : {
+            "covered" : 102,
+            "total" : 102
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 128,
+            "total" : 131
+          },
+          "path" : "TwinPanesCore/DirectoryReader.swift",
+          "regions" : {
+            "covered" : 81,
+            "total" : 93
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 205,
+            "total" : 205
+          },
+          "path" : "TwinPanesCore/EditBuffer.swift",
+          "regions" : {
+            "covered" : 110,
+            "total" : 112
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 78,
+            "total" : 78
+          },
+          "path" : "TwinPanesCore/EditorSession+Folder.swift",
+          "regions" : {
+            "covered" : 48,
+            "total" : 48
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 131,
+            "total" : 131
+          },
+          "path" : "TwinPanesCore/EditorSession+Saving.swift",
+          "regions" : {
+            "covered" : 79,
+            "total" : 80
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 42,
+            "total" : 42
+          },
+          "path" : "TwinPanesCore/EditorSession+Watching.swift",
+          "regions" : {
+            "covered" : 22,
+            "total" : 26
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 176,
+            "total" : 178
+          },
+          "path" : "TwinPanesCore/EditorSession.swift",
+          "regions" : {
+            "covered" : 119,
+            "total" : 127
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 90,
+            "total" : 90
+          },
+          "path" : "TwinPanesCore/EncodingDetector.swift",
+          "regions" : {
+            "covered" : 65,
+            "total" : 71
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 29,
+            "total" : 29
+          },
+          "path" : "TwinPanesCore/Favorites.swift",
+          "regions" : {
+            "covered" : 16,
+            "total" : 16
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 71,
+            "total" : 77
+          },
+          "path" : "TwinPanesCore/FileIdentity.swift",
+          "regions" : {
+            "covered" : 48,
+            "total" : 51
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 141,
+            "total" : 147
+          },
+          "path" : "TwinPanesCore/FileMetadata.swift",
+          "regions" : {
+            "covered" : 64,
+            "total" : 86
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 112,
+            "total" : 116
+          },
+          "path" : "TwinPanesCore/FileOperationHistory.swift",
+          "regions" : {
+            "covered" : 81,
+            "total" : 96
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 247,
+            "total" : 256
+          },
+          "path" : "TwinPanesCore/FileOperationQueue.swift",
+          "regions" : {
+            "covered" : 107,
+            "total" : 118
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 133,
+            "total" : 169
+          },
+          "path" : "TwinPanesCore/FileOperationSystem.swift",
+          "regions" : {
+            "covered" : 69,
+            "total" : 105
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 80,
+            "total" : 83
+          },
+          "path" : "TwinPanesCore/FileSystem.swift",
+          "regions" : {
+            "covered" : 44,
+            "total" : 51
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 19,
+            "total" : 19
+          },
+          "path" : "TwinPanesCore/FileWatcher.swift",
+          "regions" : {
+            "covered" : 9,
+            "total" : 9
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 87,
+            "total" : 92
+          },
+          "path" : "TwinPanesCore/FolderGrants.swift",
+          "regions" : {
+            "covered" : 42,
+            "total" : 52
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 101,
+            "total" : 101
+          },
+          "path" : "TwinPanesCore/FolderLister.swift",
+          "regions" : {
+            "covered" : 66,
+            "total" : 71
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 139,
+            "total" : 139
+          },
+          "path" : "TwinPanesCore/FolderListing.swift",
+          "regions" : {
+            "covered" : 99,
+            "total" : 100
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 145,
+            "total" : 155
+          },
+          "path" : "TwinPanesCore/FolderWatcher.swift",
+          "regions" : {
+            "covered" : 90,
+            "total" : 99
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 22,
+            "total" : 22
+          },
+          "path" : "TwinPanesCore/GapMeter.swift",
+          "regions" : {
+            "covered" : 14,
+            "total" : 14
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 92,
+            "total" : 92
+          },
+          "path" : "TwinPanesCore/Inspector.swift",
+          "regions" : {
+            "covered" : 43,
+            "total" : 43
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 40,
+            "total" : 43
+          },
+          "path" : "TwinPanesCore/ItemNamer.swift",
+          "regions" : {
+            "covered" : 36,
+            "total" : 45
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 208,
+            "total" : 214
+          },
+          "path" : "TwinPanesCore/JSONFormatter.swift",
+          "regions" : {
+            "covered" : 184,
+            "total" : 202
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 101,
+            "total" : 102
+          },
+          "path" : "TwinPanesCore/Journal.swift",
+          "regions" : {
+            "covered" : 48,
+            "total" : 53
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 8,
+            "total" : 8
+          },
+          "path" : "TwinPanesCore/LaunchRecovery.swift",
+          "regions" : {
+            "covered" : 5,
+            "total" : 5
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 13,
+            "total" : 13
+          },
+          "path" : "TwinPanesCore/LineEndings+SpanRewrite.swift",
+          "regions" : {
+            "covered" : 9,
+            "total" : 9
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 109,
+            "total" : 109
+          },
+          "path" : "TwinPanesCore/LineEndings.swift",
+          "regions" : {
+            "covered" : 68,
+            "total" : 69
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 12,
+            "total" : 12
+          },
+          "path" : "TwinPanesCore/ListingSelection.swift",
+          "regions" : {
+            "covered" : 9,
+            "total" : 9
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 45,
+            "total" : 46
+          },
+          "path" : "TwinPanesCore/MountedVolumes.swift",
+          "regions" : {
+            "covered" : 18,
+            "total" : 25
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 28,
+            "total" : 28
+          },
+          "path" : "TwinPanesCore/OperationControl.swift",
+          "regions" : {
+            "covered" : 22,
+            "total" : 22
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 59,
+            "total" : 61
+          },
+          "path" : "TwinPanesCore/OperationPlanner.swift",
+          "regions" : {
+            "covered" : 37,
+            "total" : 40
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 57,
+            "total" : 57
+          },
+          "path" : "TwinPanesCore/PathCompletion.swift",
+          "regions" : {
+            "covered" : 41,
+            "total" : 43
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 17,
+            "total" : 17
+          },
+          "path" : "TwinPanesCore/PendingEntries.swift",
+          "regions" : {
+            "covered" : 17,
+            "total" : 17
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 51,
+            "total" : 51
+          },
+          "path" : "TwinPanesCore/PieceTree+Edit.swift",
+          "regions" : {
+            "covered" : 25,
+            "total" : 26
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 140,
+            "total" : 141
+          },
+          "path" : "TwinPanesCore/PieceTree.swift",
+          "regions" : {
+            "covered" : 89,
+            "total" : 95
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 64,
+            "total" : 64
+          },
+          "path" : "TwinPanesCore/PreviewClassifier.swift",
+          "regions" : {
+            "covered" : 48,
+            "total" : 48
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 51,
+            "total" : 51
+          },
+          "path" : "TwinPanesCore/PreviewFormatOverrides.swift",
+          "regions" : {
+            "covered" : 33,
+            "total" : 35
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 106,
+            "total" : 108
+          },
+          "path" : "TwinPanesCore/PropertiesTokenizer.swift",
+          "regions" : {
+            "covered" : 83,
+            "total" : 87
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 147,
+            "total" : 160
+          },
+          "path" : "TwinPanesCore/PutBack.swift",
+          "regions" : {
+            "covered" : 73,
+            "total" : 86
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 66,
+            "total" : 66
+          },
+          "path" : "TwinPanesCore/QueuedOperation.swift",
+          "regions" : {
+            "covered" : 42,
+            "total" : 46
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 120,
+            "total" : 122
+          },
+          "path" : "TwinPanesCore/SaveJournal.swift",
+          "regions" : {
+            "covered" : 91,
+            "total" : 95
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 49,
+            "total" : 49
+          },
+          "path" : "TwinPanesCore/SavePlan.swift",
+          "regions" : {
+            "covered" : 27,
+            "total" : 27
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 141,
+            "total" : 145
+          },
+          "path" : "TwinPanesCore/Saver.swift",
+          "regions" : {
+            "covered" : 80,
+            "total" : 83
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 86,
+            "total" : 86
+          },
+          "path" : "TwinPanesCore/SearchPattern.swift",
+          "regions" : {
+            "covered" : 66,
+            "total" : 66
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 121,
+            "total" : 121
+          },
+          "path" : "TwinPanesCore/SearchScan.swift",
+          "regions" : {
+            "covered" : 75,
+            "total" : 76
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 54,
+            "total" : 54
+          },
+          "path" : "TwinPanesCore/Searcher.swift",
+          "regions" : {
+            "covered" : 29,
+            "total" : 29
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 7,
+            "total" : 7
+          },
+          "path" : "TwinPanesCore/SecurityScope.swift",
+          "regions" : {
+            "covered" : 4,
+            "total" : 4
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 51,
+            "total" : 57
+          },
+          "path" : "TwinPanesCore/SessionFolder.swift",
+          "regions" : {
+            "covered" : 33,
+            "total" : 35
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 95,
+            "total" : 97
+          },
+          "path" : "TwinPanesCore/SessionJournal.swift",
+          "regions" : {
+            "covered" : 49,
+            "total" : 53
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 64,
+            "total" : 64
+          },
+          "path" : "TwinPanesCore/SessionRegistry.swift",
+          "regions" : {
+            "covered" : 45,
+            "total" : 48
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 68,
+            "total" : 69
+          },
+          "path" : "TwinPanesCore/SpanRewrite.swift",
+          "regions" : {
+            "covered" : 40,
+            "total" : 42
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 49,
+            "total" : 51
+          },
+          "path" : "TwinPanesCore/SpanWriter+Edits.swift",
+          "regions" : {
+            "covered" : 23,
+            "total" : 25
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 38,
+            "total" : 46
+          },
+          "path" : "TwinPanesCore/SpanWriter+Replace.swift",
+          "regions" : {
+            "covered" : 12,
+            "total" : 18
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 22,
+            "total" : 22
+          },
+          "path" : "TwinPanesCore/StallLimit.swift",
+          "regions" : {
+            "covered" : 11,
+            "total" : 15
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 115,
+            "total" : 116
+          },
+          "path" : "TwinPanesCore/StructuredDocument.swift",
+          "regions" : {
+            "covered" : 68,
+            "total" : 78
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 121,
+            "total" : 123
+          },
+          "path" : "TwinPanesCore/TOMLTokenizer.swift",
+          "regions" : {
+            "covered" : 132,
+            "total" : 142
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 123,
+            "total" : 123
+          },
+          "path" : "TwinPanesCore/TextByteMap.swift",
+          "regions" : {
+            "covered" : 69,
+            "total" : 72
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 60,
+            "total" : 60
+          },
+          "path" : "TwinPanesCore/TextDecoder.swift",
+          "regions" : {
+            "covered" : 34,
+            "total" : 34
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 24,
+            "total" : 24
+          },
+          "path" : "TwinPanesCore/TextEncoder.swift",
+          "regions" : {
+            "covered" : 18,
+            "total" : 18
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 29,
+            "total" : 29
+          },
+          "path" : "TwinPanesCore/TextEncoding.swift",
+          "regions" : {
+            "covered" : 24,
+            "total" : 25
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 113,
+            "total" : 115
+          },
+          "path" : "TwinPanesCore/TextSearch.swift",
+          "regions" : {
+            "covered" : 67,
+            "total" : 70
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 104,
+            "total" : 104
+          },
+          "path" : "TwinPanesCore/TextTreeDiff.swift",
+          "regions" : {
+            "covered" : 82,
+            "total" : 85
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 8,
+            "total" : 8
+          },
+          "path" : "TwinPanesCore/TrashFolder.swift",
+          "regions" : {
+            "covered" : 4,
+            "total" : 4
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 63,
+            "total" : 67
+          },
+          "path" : "TwinPanesCore/Trasher.swift",
+          "regions" : {
+            "covered" : 40,
+            "total" : 42
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 176,
+            "total" : 182
+          },
+          "path" : "TwinPanesCore/TreeCopier.swift",
+          "regions" : {
+            "covered" : 109,
+            "total" : 113
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 94,
+            "total" : 97
+          },
+          "path" : "TwinPanesCore/TreeMover.swift",
+          "regions" : {
+            "covered" : 47,
+            "total" : 49
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 22,
+            "total" : 22
+          },
+          "path" : "TwinPanesCore/UTF8Conversion+SpanRewrite.swift",
+          "regions" : {
+            "covered" : 13,
+            "total" : 13
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 78,
+            "total" : 78
+          },
+          "path" : "TwinPanesCore/UTF8Converter.swift",
+          "regions" : {
+            "covered" : 50,
+            "total" : 52
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 36,
+            "total" : 36
+          },
+          "path" : "TwinPanesCore/UndoStack.swift",
+          "regions" : {
+            "covered" : 22,
+            "total" : 22
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 150,
+            "total" : 156
+          },
+          "path" : "TwinPanesCore/XMLFormatter.swift",
+          "regions" : {
+            "covered" : 121,
+            "total" : 129
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 104,
+            "total" : 106
+          },
+          "path" : "TwinPanesCore/YAMLTokenizer.swift",
+          "regions" : {
+            "covered" : 118,
+            "total" : 130
+          }
+        }
+      ],
+      "lines" : {
+        "covered" : 6802,
+        "total" : 7008
+      },
+      "name" : "TwinPanesCore",
+      "regions" : {
+        "covered" : 4296,
+        "total" : 4680
+      }
+    },
+    {
+      "files" : [
+        {
+          "lines" : {
+            "covered" : 60,
+            "total" : 60
+          },
+          "path" : "WorkspaceKit/CloseCoordinator.swift",
+          "regions" : {
+            "covered" : 38,
+            "total" : 38
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 14,
+            "total" : 16
+          },
+          "path" : "WorkspaceKit/Commands/Command.swift",
+          "regions" : {
+            "covered" : 8,
+            "total" : 10
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 38,
+            "total" : 40
+          },
+          "path" : "WorkspaceKit/Commands/CommandDispatcher.swift",
+          "regions" : {
+            "covered" : 21,
+            "total" : 25
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 43,
+            "total" : 44
+          },
+          "path" : "WorkspaceKit/Commands/CommandRegistry.swift",
+          "regions" : {
+            "covered" : 32,
+            "total" : 37
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 25,
+            "total" : 25
+          },
+          "path" : "WorkspaceKit/Commands/FocusChain.swift",
+          "regions" : {
+            "covered" : 12,
+            "total" : 12
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 72,
+            "total" : 72
+          },
+          "path" : "WorkspaceKit/Commands/KeyChord.swift",
+          "regions" : {
+            "covered" : 45,
+            "total" : 58
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 34,
+            "total" : 44
+          },
+          "path" : "WorkspaceKit/Commands/MenuBindingUpdater.swift",
+          "regions" : {
+            "covered" : 13,
+            "total" : 24
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 160,
+            "total" : 160
+          },
+          "path" : "WorkspaceKit/MainFrameLayout.swift",
+          "regions" : {
+            "covered" : 111,
+            "total" : 117
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 102,
+            "total" : 104
+          },
+          "path" : "WorkspaceKit/UI/FunctionKeyBar.swift",
+          "regions" : {
+            "covered" : 40,
+            "total" : 45
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 28,
+            "total" : 28
+          },
+          "path" : "WorkspaceKit/UI/ItemHostViewController.swift",
+          "regions" : {
+            "covered" : 8,
+            "total" : 8
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 687,
+            "total" : 742
+          },
+          "path" : "WorkspaceKit/UI/MainFrameViewController.swift",
+          "regions" : {
+            "covered" : 312,
+            "total" : 376
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 154,
+            "total" : 171
+          },
+          "path" : "WorkspaceKit/UI/MainWindow.swift",
+          "regions" : {
+            "covered" : 61,
+            "total" : 75
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 30,
+            "total" : 59
+          },
+          "path" : "WorkspaceKit/UI/OperationsToolbarIcon.swift",
+          "regions" : {
+            "covered" : 12,
+            "total" : 15
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 38,
+            "total" : 38
+          },
+          "path" : "WorkspaceKit/UI/PanelStatusView.swift",
+          "regions" : {
+            "covered" : 4,
+            "total" : 4
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 131,
+            "total" : 214
+          },
+          "path" : "WorkspaceKit/UI/TabBarView.swift",
+          "regions" : {
+            "covered" : 47,
+            "total" : 101
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 13,
+            "total" : 13
+          },
+          "path" : "WorkspaceKit/UI/TabDrag.swift",
+          "regions" : {
+            "covered" : 6,
+            "total" : 6
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 83,
+            "total" : 83
+          },
+          "path" : "WorkspaceKit/WindowState.swift",
+          "regions" : {
+            "covered" : 50,
+            "total" : 50
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 23,
+            "total" : 34
+          },
+          "path" : "WorkspaceKit/WorkspaceItem.swift",
+          "regions" : {
+            "covered" : 21,
+            "total" : 32
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 10,
+            "total" : 13
+          },
+          "path" : "WorkspaceKit/WorkspaceRegistry.swift",
+          "regions" : {
+            "covered" : 8,
+            "total" : 10
+          }
+        }
+      ],
+      "lines" : {
+        "covered" : 1745,
+        "total" : 1960
+      },
+      "name" : "WorkspaceKit",
+      "regions" : {
+        "covered" : 849,
+        "total" : 1043
+      }
+    }
+  ],
+  "regions" : {
+    "covered" : 9663,
+    "total" : 11086
+  },
+  "subject" : "Docs: Compact AGENTS.md without losing rules (#6)",
+  "testGroups" : [
+    {
+      "counts" : {
+        "failed" : 0,
+        "skipped" : 0,
+        "total" : 1693
+      },
+      "label" : "unit"
+    }
+  ],
+  "tests" : {
+    "failed" : 0,
+    "skipped" : 0,
+    "total" : 1693
+  }
+}
