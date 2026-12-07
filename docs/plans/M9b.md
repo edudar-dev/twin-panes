@@ -1,7 +1,8 @@
 # M9b plan: large-text viewer
 
-_Status: draft (2026-12-07), settled through design review. Pending step 0 spike measurements
-before production commits begin._
+_Status: draft (2026-12-07), settled through design review. Step 0 spike done (see "Step 0
+results"), which revised the segment size, checkpoint contents and drawing approach in D-c,
+D-d and D-f. No production commits yet._
 
 M9 is three milestones (PLAN.md §6): M9a (editable text mode and find/replace, done), M9b
 (this plan: virtualized read-only large-text viewer) and M9c (Markdown mode).
@@ -115,12 +116,13 @@ laying out the whole file. Large-text mode is **unwrapped with horizontal scroll
 
 To keep memory, layout and horizontal extent strictly bounded even on a 4 GiB file with
 zero newlines:
-- Every logical line longer than `LargeTextLimits.segmentByteCount` (default **16 KiB**,
-  confirmed in step 0) is split into continuation **visual rows** (segments).
+- Every logical line longer than `LargeTextLimits.segmentByteCount` (default **4 KiB**,
+  lowered from 16 KiB by step 0 to bound shaped-line memory) is split into continuation
+  **visual rows** (segments).
 - Splits align to encoding boundaries (never mid-UTF-8 sequence, never mid-UTF-16 code
   unit or surrogate pair; prefer splitting before a code-unit boundary within the segment
   budget).
-- Normal lines (≤ 16 KiB) are 1:1 logical line to visual row. Continuation segments render
+- Normal lines (≤ 4 KiB) are 1:1 logical line to visual row. Continuation segments render
   a subtle continuation marker (e.g. `↪`) in the line-number gutter instead of repeating
   the line number.
 - Horizontal scroll extent tracks the maximum measured pixel width of currently cached /
@@ -135,11 +137,12 @@ zero newlines:
   `byteOrderMarkLength`, matching `LineStarts` / `LineEndings` (LF, CR, CRLF = one break;
   a CRLF split across chunk boundaries counts once; a trailing CR without LF is CR).
   Single-byte/UTF-8 encodings use `memchr` for `0x0A` / `0x0D` fast scanning; UTF-16
-  scans 2-byte aligned units in the encoding's byte order.
+  also uses `memchr`, then keeps only hits that form a 2-byte aligned LF / CR unit in the
+  encoding's byte order (a unit-by-unit loop is six times slower in Debug builds).
 - **Checkpoints:** stores one `Checkpoint` roughly every **64 KiB** (`byteOffset: UInt64`,
-  `logicalLine: UInt64`, `visualRow: UInt64`, `segmentStartOffset: UInt64` / flags for
-  whether the checkpoint starts mid-logical-line and whether the prior unit was CR).
-  - For a 4 GiB file: ~65,536 checkpoints × 32 bytes ≈ **2 MiB** (well within tens of MB).
+  `logicalLine: UInt64`, `visualRow: UInt64`), always at a visual-row start, so it needs no
+  mid-row or pending-CR state; spacing is at most 64 KiB plus one segment.
+  - For a 4 GiB file: ~65,500 checkpoints × 24 bytes ≈ **1.5 MiB**.
 - **Exact lookups:**
   - `visualRow → byteRange` and `logicalLine → visualRow`: binary search checkpoints in
     O(log C), then scan forward at most one checkpoint span (≤ 64 KiB) from `ByteReading`
@@ -192,13 +195,18 @@ following `HexView`'s architecture:
   2. `StructuredVirtualTextContent` (M9b factory boundary, ready for `M7b-rendering`
      adoption): backed by `StructuredDocument` + `StructuredSyntaxPalette` colors.
 - **Shaping and caching:** visible rows ± prefetch margin are fetched and shaped into
-  immutable `CTLine`s on a bounded background queue, using appearance-resolved `CGColor`s
-  captured on `@MainActor` before dispatch. Shaped lines live in a byte-budgeted LRU cache
-  (e.g. 512 rows / 8 MiB) guarded by `Synchronization.Mutex` so `draw(_:)` never awaits
-  or blocks on I/O or shaping. Pending rows draw blank/placeholder until prefetch lands.
-- **Appearance changes:** switching Light ↔ Dark increments a theme generation, clears the
-  shaped-line cache and triggers an immediate redraw/prefetch of visible rows with zero
-  file re-reads.
+  immutable `CTLine`s on one serial background queue (parallel shaping was no faster).
+  `CTLine` is not `Sendable`, so a small immutable `@unchecked Sendable` value carries it
+  with its runs' x extents and color roles. Shaped lines live in a byte-budgeted LRU cache
+  (**32 MiB**) guarded by `Synchronization.Mutex` so `draw(_:)` never awaits or blocks on
+  I/O or shaping. Pending rows draw blank/placeholder until prefetch lands.
+- **Drawing:** never `CTLineDraw` a whole row. `draw(_:)` binary-searches the runs, then
+  the glyphs, for the visible x range plus a 64 pt margin (combining marks sit outside
+  their run order position) and draws those with `CTRunDraw`.
+- **Colors and appearance changes:** lines are shaped with
+  `kCTForegroundColorFromContextAttributeName` and a role attribute per colored range;
+  `draw(_:)` sets the fill color per run from semantic `NSColor`s. Switching Light ↔ Dark
+  is a redraw: no re-shape, no cache invalidation and no file re-reads.
 - **Cross-kit factory (`WorkspaceKit`):** defines `VirtualTextPreviewing` and
   `VirtualTextViewerFactory` (paralleling `HexPreviewing` / `HexViewerFactory`, D56) so
   `BrowserKit` can instantiate a `TextEditKit`-backed virtualized viewer for
@@ -237,8 +245,10 @@ following `HexView`'s architecture:
 
 - **Selection model:** represented as anchor + head **file byte offsets**
   (`Range<UInt64>` in `bomLength..<snapshot.length`), mapped to/from UTF-16 offsets inside
-  each visible decoded segment via `TextByteMap` (or per-segment byte-offset array, ≤ 16
+  each visible decoded segment via `TextByteMap` (or per-segment byte-offset array, ≤ 4
   KiB per segment so mapping is O(1) and negligible).
+  - Selection and highlight rects are the union of per-grapheme caret offsets, so bidi
+    ranges draw as several rects (step 0).
   - Switching Text ↔ Hex carries the exact byte selection in O(1).
   - Supports click, drag (including autoscroll), Shift-click, double-click word selection,
     triple-click visual/logical line selection, keyboard caret/scroll movement (arrows,
@@ -299,11 +309,11 @@ interface → failing tests → implementation, verified with `scripts/verify.sh
 
 ### Part A: spike and Core foundations (`TwinPanesCore`)
 
-- [ ] 0. **Spike (uncommitted measurements):** validate off-main-actor CoreText `CTLine`
+- [x] 0. **Spike (uncommitted measurements):** validate off-main-actor CoreText `CTLine`
       shaping under TSan, `CTLine` hit-testing on Unicode/CJK/bidi/tabs, 4 GiB sparse
       line-index throughput/memory (UTF-8 and UTF-16 LE) and 120 Hz draw budget. Record
       results in this file and confirm `segmentByteCount` (16 KiB) and checkpoint spacing
-      (64 KiB).
+      (64 KiB). Done: spacing confirmed, segment size revised to 4 KiB.
 - [ ] 1. **Core: `EncodingDetector` bounded sample & fast longest-line scan** (D-b, D-g):
       expose O(1) 64 KiB sample detection helper and a fast streaming `TextLineScanner`
       (code-unit max line length over ≤ 16 MiB snapshots without decoding to `String`).
@@ -334,9 +344,8 @@ interface → failing tests → implementation, verified with `scripts/verify.sh
       (paralleling `HexViewerFactory`, D56), with unit tests for the boundary types.
 - [ ] 7. **TextEditKit: `VirtualTextLineShaper` & bounded `CTLine` cache** (D-f):
       background shaping of `VirtualTextRow` (decoded text + placeholder/syntax color
-      spans) into immutable `CTLine`s using main-actor-captured `CGColor` theme values,
-      `Mutex`-guarded byte-budgeted LRU cache, appearance generation invalidation, and
-      TSan tests.
+      spans) into immutable `CTLine`s with color roles resolved at draw time,
+      `Mutex`-guarded byte-budgeted LRU cache and TSan tests.
 - [ ] 8. **TextEditKit: `VirtualTextScrollState` & `VirtualTextView` drawing** (D-c,
       D-e, D-f): dual-anchor virtual scroll state (exact row mode + beyond-frontier byte
       jump + seamless lock-in), horizontal scroll extent, line-number gutter (with
@@ -387,6 +396,75 @@ interface → failing tests → implementation, verified with `scripts/verify.sh
       items), `README.md`, `docs/DEVELOPMENT.md` if layout changed, and freeze this plan's
       status.
 
+## Step 0 results
+
+Measured 2026-12-07 on an M1 Max (64 GB, macOS 27.2, Swift 6.4, built-in 120 Hz display)
+with throwaway code outside the repository, unsandboxed, on a desktop in normal use. Test
+files were 4 GiB non-sparse files made by repeating the system's install log (about 157
+bytes a line), converted to UTF-16 LE for the second, with newlines replaced by spaces for
+the third, and written with `F_NOCACHE`. UTF-16 BE and a slow volume were not measured.
+
+**Line index** (`ByteSource.readSequential`, 4 MiB chunks, 64 KiB checkpoints):
+
+| 4 GiB file | Release | Debug | Checkpoint table | Peak footprint |
+|---|---|---|---|---|
+| UTF-8, 27.4M lines | 2.7 GB/s (1.6 s) | 1.2 GB/s | 1.50 MiB (2 MiB reserved) | 18 MiB |
+| UTF-16 LE, 13.7M lines | 3.0 GB/s (1.4 s) | 1.6 GB/s | 1.49 MiB | 18 MiB |
+| UTF-8, no newlines | 3.5 GB/s (1.2 s) | 3.5 GB/s | 1.50 MiB | 18 MiB |
+
+- The UTF-8 line count matches `wc -l`. These runs split rows at 16 KiB; the table size
+  follows the checkpoint spacing, not the segment size.
+- Row lookup (binary search, cached read, forward scan): p50 0.27 ms, p99 0.40 ms, worst
+  0.8 ms in Release. 16 KiB spacing gives p50 0.13 ms for a 6 MiB table; 256 KiB gives
+  0.40 ms for 0.4 MiB. **64 KiB spacing is confirmed.**
+- A UTF-16 unit-by-unit scan reached only 1.3 GB/s in Release and 0.25 GB/s in Debug.
+- 1 MiB chunks scan at 2.2 GB/s; 16 MiB chunks at 3.2 GB/s but with a 57 MiB footprint.
+
+**Shaping and drawing** (11 pt monospaced, 80 visible rows, 1400 pt wide, Retina). "Plain"
+is the large-text case; "colored" has a color span every 24 characters, as structured
+previews do. Draw times are p95 main-thread CPU per frame: on screen while scrolling, and
+into a bitmap context, which includes all rasterization; each is the worse of two runs.
+
+| Row bytes | Shape per row, plain / colored | Heap per row, plain / colored | On screen | Bitmap |
+|---|---|---|---|---|
+| 120 | 0.01 / 0.02 ms | 6 / 11 KiB | 0.8 / 1.6 ms | 2.0 / 2.8 ms |
+| 1 KiB | 0.02 / 0.15 ms | 41 / 88 KiB | 1.1 / 2.8 ms | 3.2 / 4.7 ms |
+| 4 KiB | 0.09 / 0.6 ms | 161 / 347 KiB | 1.1 / 3.0 ms | 3.2 / 4.7 ms |
+| 16 KiB | 0.25 / 2.3 ms | 609 KiB / 1.3 MiB | 1.2 / 2.9 ms | 3.3 / 4.7 ms |
+
+- With visible-glyph drawing (D-f) on-screen frames stay within the 4 ms budget at every
+  size. Colored rows of 1 KiB and more can exceed it by up to 0.7 ms in a bitmap context.
+- The display link delivered 87–120 fps over two runs on the busy desktop, so sustained
+  120 Hz is not proven; check it with Instruments on the real view (Verification).
+- `CTLineDraw` of whole rows fails: at 1 KiB colored 9 ms a frame; at 16 KiB 126 ms
+  colored, and 5 fps even for plain rows.
+- Re-shaping 80 rows after an appearance change with colors baked into the lines took
+  1.3 ms at 120 bytes, but 7 ms at 1 KiB, 26 ms at 4 KiB and 98 ms at 16 KiB, over the 5 ms
+  target. With draw-time colors the switch costs one redraw (the table above).
+- **Segment size is revised to 4 KiB.** Speed allows 16 KiB, but 80 visible 16 KiB rows
+  hold 48 MiB of shaped lines (105 MiB colored), far past the planned 8 MiB cache. At
+  4 KiB they hold 13 MiB (27 MiB colored), hence the 32 MiB budget. Keeping 16 KiB would
+  need a budget of 64 MiB for plain rows alone.
+- Clipped drawing matched `CTLineDraw` pixel for pixel on 4,000-unit lines of ASCII, tabs,
+  CJK, supplementary-plane, Hebrew, Arabic, combining-mark and placeholder text once the
+  margin was added. Lines with color emoji differ in emoji edge pixels; magnified they
+  look the same, and the cause was not found.
+- Off-main shaping with main-thread drawing across 20 theme flips ran clean under Thread
+  Sanitizer. It instruments the spike's code, not CoreText's internals.
+
+**Hit-testing and selection geometry** (ASCII, tabs, CJK, emoji sequences, combining
+marks, surrogate pairs, Hebrew, Arabic, placeholders):
+
+- `CTLineGetStringIndexForPosition` never returned an index inside a surrogate pair or a
+  grapheme cluster.
+- In bidi lines, offsets are not monotonic in string order, a direction boundary has two
+  caret offsets, and one index per sample did not survive offset → index. Selection must
+  not be one rectangle from the start offset to the end offset: take the union of the
+  caret offsets from `CTLineEnumerateCaretOffsets` per grapheme cluster (a lookup per
+  UTF-16 unit leaves gaps in emoji and combining sequences).
+- Cost on a 4 KiB row: index or offset query under 0.04 ms, caret enumeration 0.3 ms
+  (1.6 ms at 16 KiB), so enumerate only the partly selected rows.
+
 ## Out of scope
 
 - Editing inside the large-text viewer (read-only per PLAN.md §4.10; editing huge files
@@ -407,8 +485,8 @@ All settled during design review (2026-12-07):
    stays 2 segments); files > 16 MiB or with any line > 64 KiB use the large-text viewer
    under Text, and large text-typed files default to Text on open/F4.
 2. **Line wrapping & pathological lines (D-c):** unwrapped with horizontal scroll +
-   hard-split lines past 16 KiB into continuation segments (`↪` gutter); `Wrap Lines`
-   disabled in large-text mode.
+   hard-split lines past 4 KiB (16 KiB before step 0) into continuation segments (`↪`
+   gutter); `Wrap Lines` disabled in large-text mode.
 3. **Scrolling during indexing (D-e):** immediate full-file jump past the indexed frontier
    by byte offset (pending `~` gutter + indexing % in status), locking cleanly to exact
    row scrolling at the same visible byte once indexed.
