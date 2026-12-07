@@ -1,0 +1,745 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BrowserKit/BrowserViewController.swift · Twin Panes</title>
+<link rel="stylesheet" href="../../report.css">
+</head>
+<body class="source-page">
+<header class="page-header">
+<div class="site-heading"><h1 class="site-title">Twin Panes</h1><span class="run">988fd9b · Core: bounded encoding sample and longest-line scanner (#69)</span></div>
+<nav class="tabs" aria-label="Report"><a href="../../index.html" aria-current="page">Coverage</a><a href="../../tests.html">Tests</a><a href="../../../index.html">History</a></nav>
+<p class="path">BrowserKit/BrowserViewController.swift</p>
+<p class="totals"><span class="percent medium">89.4%</span> 483 of 540 lines · 57 missed · 35 partly covered · <span class="percent medium">84.1%</span> 254 of 302 regions · 48 missed</p>
+</header>
+<main>
+<table class="source">
+<tbody>
+<tr id="L1" class="plain"><td class="number"><a href="#L1">1</a></td><td class="count"></td><td class="code"><code>import AppKit</code></td></tr>
+<tr id="L2" class="plain"><td class="number"><a href="#L2">2</a></td><td class="count"></td><td class="code"><code>import TwinPanesCore</code></td></tr>
+<tr id="L3" class="plain"><td class="number"><a href="#L3">3</a></td><td class="count"></td><td class="code"><code>import WorkspaceKit</code></td></tr>
+<tr id="L4" class="plain"><td class="number"><a href="#L4">4</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L5" class="plain"><td class="number"><a href="#L5">5</a></td><td class="count"></td><td class="code"><code>/// The browser tab's view: a path field, the file list, and an access prompt shown in</code></td></tr>
+<tr id="L6" class="plain"><td class="number"><a href="#L6">6</a></td><td class="count"></td><td class="code"><code>/// place of the list when the sandbox refuses the folder.</code></td></tr>
+<tr id="L7" class="plain"><td class="number"><a href="#L7">7</a></td><td class="count"></td><td class="code"><code>@MainActor</code></td></tr>
+<tr id="L8" class="plain"><td class="number"><a href="#L8">8</a></td><td class="count"></td><td class="code"><code>final class BrowserViewController: NSViewController, CommandScopeProviding, NSMenuItemValidation {</code></td></tr>
+<tr id="L9" class="plain"><td class="number"><a href="#L9">9</a></td><td class="count"></td><td class="code"><code>    weak var item: BrowserItem?</code></td></tr>
+<tr id="L10" class="covered"><td class="number"><a href="#L10">10</a></td><td class="count">140</td><td class="code"><code>    let tableView = FileListTableView()</code></td></tr>
+<tr id="L11" class="covered"><td class="number"><a href="#L11">11</a></td><td class="count">140</td><td class="code"><code>    let pathField = PathField()</code></td></tr>
+<tr id="L12" class="plain"><td class="number"><a href="#L12">12</a></td><td class="count"></td><td class="code"><code>    /// The clickable path above the list (D-h); the field replaces it while editing.</code></td></tr>
+<tr id="L13" class="covered"><td class="number"><a href="#L13">13</a></td><td class="count">140</td><td class="code"><code>    let pathControl = NSPathControl()</code></td></tr>
+<tr id="L14" class="plain"><td class="number"><a href="#L14">14</a></td><td class="count"></td><td class="code"><code>    /// The folder each of the bar's items stands for.</code></td></tr>
+<tr id="L15" class="covered"><td class="number"><a href="#L15">15</a></td><td class="count">140</td><td class="code"><code>    var pathURLs: [URL] = []</code></td></tr>
+<tr id="L16" class="plain"><td class="number"><a href="#L16">16</a></td><td class="count"></td><td class="code"><code>    /// The names path completion offers, kept while the path field is open (D-e).</code></td></tr>
+<tr id="L17" class="plain"><td class="number"><a href="#L17">17</a></td><td class="count"></td><td class="code"><code>    var completionNames: CompletionNames?</code></td></tr>
+<tr id="L18" class="plain"><td class="number"><a href="#L18">18</a></td><td class="count"></td><td class="code"><code>    /// The completion waiting for a folder's names; for tests.</code></td></tr>
+<tr id="L19" class="plain"><td class="number"><a href="#L19">19</a></td><td class="count"></td><td class="code"><code>    nonisolated(unsafe) var pendingCompletion: Task&lt;Void, Never&gt;?</code></td></tr>
+<tr id="L20" class="plain"><td class="number"><a href="#L20">20</a></td><td class="count"></td><td class="code"><code>    /// Generation bumped on selection/folder changes so stale summary tasks drop.</code></td></tr>
+<tr id="L21" class="covered"><td class="number"><a href="#L21">21</a></td><td class="count">140</td><td class="code"><code>    var selectionSummaryGeneration: UInt64 = 0</code></td></tr>
+<tr id="L22" class="plain"><td class="number"><a href="#L22">22</a></td><td class="count"></td><td class="code"><code>    /// The active off-main-actor selection summary task; for tests.</code></td></tr>
+<tr id="L23" class="plain"><td class="number"><a href="#L23">23</a></td><td class="count"></td><td class="code"><code>    nonisolated(unsafe) var selectionSummaryTask: Task&lt;Void, Never&gt;?</code></td></tr>
+<tr id="L24" class="plain"><td class="number"><a href="#L24">24</a></td><td class="count"></td><td class="code"><code>    /// The path field's list of matches; the field holds it weakly.</code></td></tr>
+<tr id="L25" class="partly"><td class="number"><a href="#L25">25</a></td><td class="count">134</td><td class="code"><code>    lazy var pathSuggestions = PathSuggestions(matchTexts: <span class="unrun">{ [weak self] typed in</span></code></td></tr>
+<tr id="L26" class="missed"><td class="number"><a href="#L26">26</a></td><td class="count">0</td><td class="code"><code>        await self?.listedMatchTexts(for: typed) ?? []</code></td></tr>
+<tr id="L27" class="missed"><td class="number"><a href="#L27">27</a></td><td class="count">0</td><td class="code"><code>    })</code></td></tr>
+<tr id="L28" class="plain"><td class="number"><a href="#L28">28</a></td><td class="count"></td><td class="code"><code>    /// Lists these texts under the field; tests stand in for it.</code></td></tr>
+<tr id="L29" class="missed"><td class="number"><a href="#L29">29</a></td><td class="count">0</td><td class="code"><code>    lazy var showCompletionList: ([String], NSTextView) -&gt; Void = { [pathSuggestions] in</code></td></tr>
+<tr id="L30" class="missed"><td class="number"><a href="#L30">30</a></td><td class="count">0</td><td class="code"><code>        pathSuggestions.list($0, in: $1)</code></td></tr>
+<tr id="L31" class="missed"><td class="number"><a href="#L31">31</a></td><td class="count">0</td><td class="code"><code>    }</code></td></tr>
+<tr id="L32" class="covered"><td class="number"><a href="#L32">32</a></td><td class="count">140</td><td class="code"><code>    private let scrollView = NSScrollView()</code></td></tr>
+<tr id="L33" class="covered"><td class="number"><a href="#L33">33</a></td><td class="count">140</td><td class="code"><code>    private let accessPrompt = NSStackView()</code></td></tr>
+<tr id="L34" class="covered"><td class="number"><a href="#L34">34</a></td><td class="count">140</td><td class="code"><code>    private let accessLabel = NSTextField(wrappingLabelWithString: &quot;&quot;)</code></td></tr>
+<tr id="L35" class="covered"><td class="number"><a href="#L35">35</a></td><td class="count">140</td><td class="code"><code>    let grantButton = NSButton()</code></td></tr>
+<tr id="L36" class="plain"><td class="number"><a href="#L36">36</a></td><td class="count"></td><td class="code"><code>    nonisolated(unsafe) var iconObserver: NSObjectProtocol?</code></td></tr>
+<tr id="L37" class="plain"><td class="number"><a href="#L37">37</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L38" class="covered"><td class="number"><a href="#L38">38</a></td><td class="count">140</td><td class="code"><code>    init(item: BrowserItem) {</code></td></tr>
+<tr id="L39" class="covered"><td class="number"><a href="#L39">39</a></td><td class="count">140</td><td class="code"><code>        self.item = item</code></td></tr>
+<tr id="L40" class="covered"><td class="number"><a href="#L40">40</a></td><td class="count">140</td><td class="code"><code>        super.init(nibName: nil, bundle: nil)</code></td></tr>
+<tr id="L41" class="covered"><td class="number"><a href="#L41">41</a></td><td class="count">140</td><td class="code"><code>    }</code></td></tr>
+<tr id="L42" class="plain"><td class="number"><a href="#L42">42</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L43" class="covered"><td class="number"><a href="#L43">43</a></td><td class="count">140</td><td class="code"><code>    deinit {</code></td></tr>
+<tr id="L44" class="covered"><td class="number"><a href="#L44">44</a></td><td class="count">140</td><td class="code"><code>        pendingCompletion?.cancel()</code></td></tr>
+<tr id="L45" class="covered"><td class="number"><a href="#L45">45</a></td><td class="count">140</td><td class="code"><code>        selectionSummaryTask?.cancel()</code></td></tr>
+<tr id="L46" class="covered"><td class="number"><a href="#L46">46</a></td><td class="count">140</td><td class="code"><code>        if let iconObserver { NotificationCenter.default.removeObserver(iconObserver) }</code></td></tr>
+<tr id="L47" class="covered"><td class="number"><a href="#L47">47</a></td><td class="count">140</td><td class="code"><code>    }</code></td></tr>
+<tr id="L48" class="plain"><td class="number"><a href="#L48">48</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L49" class="plain"><td class="number"><a href="#L49">49</a></td><td class="count"></td><td class="code"><code>    @available(*, unavailable)</code></td></tr>
+<tr id="L50" class="plain"><td class="number"><a href="#L50">50</a></td><td class="count"></td><td class="code"><code>    required init?(coder: NSCoder) { fatalError(&quot;init(coder:) is not used&quot;) }</code></td></tr>
+<tr id="L51" class="plain"><td class="number"><a href="#L51">51</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L52" class="covered"><td class="number"><a href="#L52">52</a></td><td class="count">2</td><td class="code"><code>    var commandScopes: [BindingScope] { [.item(.browser)] }</code></td></tr>
+<tr id="L53" class="plain"><td class="number"><a href="#L53">53</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L54" class="covered"><td class="number"><a href="#L54">54</a></td><td class="count">134</td><td class="code"><code>    override func loadView() {</code></td></tr>
+<tr id="L55" class="covered"><td class="number"><a href="#L55">55</a></td><td class="count">134</td><td class="code"><code>        pathField.font = .systemFont(ofSize: NSFont.smallSystemFontSize)</code></td></tr>
+<tr id="L56" class="covered"><td class="number"><a href="#L56">56</a></td><td class="count">134</td><td class="code"><code>        // The size the suggestions list takes its font and row height from.</code></td></tr>
+<tr id="L57" class="covered"><td class="number"><a href="#L57">57</a></td><td class="count">134</td><td class="code"><code>        pathField.controlSize = .small</code></td></tr>
+<tr id="L58" class="covered"><td class="number"><a href="#L58">58</a></td><td class="count">134</td><td class="code"><code>        pathField.lineBreakMode = .byTruncatingHead</code></td></tr>
+<tr id="L59" class="covered"><td class="number"><a href="#L59">59</a></td><td class="count">134</td><td class="code"><code>        pathField.placeholderString = &quot;Folder path&quot;</code></td></tr>
+<tr id="L60" class="covered"><td class="number"><a href="#L60">60</a></td><td class="count">134</td><td class="code"><code>        pathField.target = self</code></td></tr>
+<tr id="L61" class="covered"><td class="number"><a href="#L61">61</a></td><td class="count">134</td><td class="code"><code>        pathField.action = #selector(pathEntered(_:))</code></td></tr>
+<tr id="L62" class="covered"><td class="number"><a href="#L62">62</a></td><td class="count">134</td><td class="code"><code>        pathField.setAccessibilityIdentifier(&quot;browserPath&quot;)</code></td></tr>
+<tr id="L63" class="covered"><td class="number"><a href="#L63">63</a></td><td class="count">134</td><td class="code"><code>        pathField.delegate = self</code></td></tr>
+<tr id="L64" class="covered"><td class="number"><a href="#L64">64</a></td><td class="count">134</td><td class="code"><code>        pathField.suggestionsDelegate = pathSuggestions</code></td></tr>
+<tr id="L65" class="covered"><td class="number"><a href="#L65">65</a></td><td class="count">134</td><td class="code"><code>        configurePathBar()</code></td></tr>
+<tr id="L66" class="covered"><td class="number"><a href="#L66">66</a></td><td class="count">134</td><td class="code"><code></code></td></tr>
+<tr id="L67" class="covered"><td class="number"><a href="#L67">67</a></td><td class="count">134</td><td class="code"><code>        configureTable()</code></td></tr>
+<tr id="L68" class="covered"><td class="number"><a href="#L68">68</a></td><td class="count">134</td><td class="code"><code>        if let item { showSortIndicator(item.order) }</code></td></tr>
+<tr id="L69" class="covered"><td class="number"><a href="#L69">69</a></td><td class="count">134</td><td class="code"><code>        scrollView.documentView = tableView</code></td></tr>
+<tr id="L70" class="covered"><td class="number"><a href="#L70">70</a></td><td class="count">134</td><td class="code"><code>        scrollView.hasVerticalScroller = true</code></td></tr>
+<tr id="L71" class="covered"><td class="number"><a href="#L71">71</a></td><td class="count">134</td><td class="code"><code>        scrollView.autohidesScrollers = true</code></td></tr>
+<tr id="L72" class="covered"><td class="number"><a href="#L72">72</a></td><td class="count">134</td><td class="code"><code></code></td></tr>
+<tr id="L73" class="covered"><td class="number"><a href="#L73">73</a></td><td class="count">134</td><td class="code"><code>        accessLabel.alignment = .center</code></td></tr>
+<tr id="L74" class="covered"><td class="number"><a href="#L74">74</a></td><td class="count">134</td><td class="code"><code>        let grant = grantButton</code></td></tr>
+<tr id="L75" class="covered"><td class="number"><a href="#L75">75</a></td><td class="count">134</td><td class="code"><code>        grant.bezelStyle = .push</code></td></tr>
+<tr id="L76" class="covered"><td class="number"><a href="#L76">76</a></td><td class="count">134</td><td class="code"><code>        grant.target = self</code></td></tr>
+<tr id="L77" class="covered"><td class="number"><a href="#L77">77</a></td><td class="count">134</td><td class="code"><code>        grant.action = #selector(browserGrantAccess(_:))</code></td></tr>
+<tr id="L78" class="covered"><td class="number"><a href="#L78">78</a></td><td class="count">134</td><td class="code"><code>        grant.keyEquivalent = &quot;\r&quot;</code></td></tr>
+<tr id="L79" class="covered"><td class="number"><a href="#L79">79</a></td><td class="count">134</td><td class="code"><code>        grant.setAccessibilityIdentifier(&quot;grantAccess&quot;)</code></td></tr>
+<tr id="L80" class="covered"><td class="number"><a href="#L80">80</a></td><td class="count">134</td><td class="code"><code>        accessPrompt.orientation = .vertical</code></td></tr>
+<tr id="L81" class="covered"><td class="number"><a href="#L81">81</a></td><td class="count">134</td><td class="code"><code>        accessPrompt.spacing = 12</code></td></tr>
+<tr id="L82" class="covered"><td class="number"><a href="#L82">82</a></td><td class="count">134</td><td class="code"><code>        accessPrompt.addArrangedSubview(accessLabel)</code></td></tr>
+<tr id="L83" class="covered"><td class="number"><a href="#L83">83</a></td><td class="count">134</td><td class="code"><code>        accessPrompt.addArrangedSubview(grant)</code></td></tr>
+<tr id="L84" class="covered"><td class="number"><a href="#L84">84</a></td><td class="count">134</td><td class="code"><code></code></td></tr>
+<tr id="L85" class="covered"><td class="number"><a href="#L85">85</a></td><td class="count">134</td><td class="code"><code>        let root = NSView()</code></td></tr>
+<tr id="L86" class="covered"><td class="number"><a href="#L86">86</a></td><td class="count">536</td><td class="code"><code>        for view in [pathControl, pathField, scrollView, accessPrompt] as [NSView] {</code></td></tr>
+<tr id="L87" class="covered"><td class="number"><a href="#L87">87</a></td><td class="count">536</td><td class="code"><code>            view.translatesAutoresizingMaskIntoConstraints = false</code></td></tr>
+<tr id="L88" class="covered"><td class="number"><a href="#L88">88</a></td><td class="count">536</td><td class="code"><code>            root.addSubview(view)</code></td></tr>
+<tr id="L89" class="covered"><td class="number"><a href="#L89">89</a></td><td class="count">536</td><td class="code"><code>        }</code></td></tr>
+<tr id="L90" class="covered"><td class="number"><a href="#L90">90</a></td><td class="count">134</td><td class="code"><code>        NSLayoutConstraint.activate([</code></td></tr>
+<tr id="L91" class="covered"><td class="number"><a href="#L91">91</a></td><td class="count">134</td><td class="code"><code>            pathField.topAnchor.constraint(equalTo: root.topAnchor, constant: 6),</code></td></tr>
+<tr id="L92" class="covered"><td class="number"><a href="#L92">92</a></td><td class="count">134</td><td class="code"><code>            pathField.leadingAnchor.constraint(equalTo: root.leadingAnchor, constant: 6),</code></td></tr>
+<tr id="L93" class="covered"><td class="number"><a href="#L93">93</a></td><td class="count">134</td><td class="code"><code>            pathField.trailingAnchor.constraint(equalTo: root.trailingAnchor, constant: -6),</code></td></tr>
+<tr id="L94" class="covered"><td class="number"><a href="#L94">94</a></td><td class="count">134</td><td class="code"><code>            pathControl.centerYAnchor.constraint(equalTo: pathField.centerYAnchor),</code></td></tr>
+<tr id="L95" class="covered"><td class="number"><a href="#L95">95</a></td><td class="count">134</td><td class="code"><code>            pathControl.leadingAnchor.constraint(equalTo: pathField.leadingAnchor),</code></td></tr>
+<tr id="L96" class="covered"><td class="number"><a href="#L96">96</a></td><td class="count">134</td><td class="code"><code>            pathControl.trailingAnchor.constraint(equalTo: pathField.trailingAnchor),</code></td></tr>
+<tr id="L97" class="covered"><td class="number"><a href="#L97">97</a></td><td class="count">134</td><td class="code"><code>            scrollView.topAnchor.constraint(equalTo: pathField.bottomAnchor, constant: 6),</code></td></tr>
+<tr id="L98" class="covered"><td class="number"><a href="#L98">98</a></td><td class="count">134</td><td class="code"><code>            scrollView.leadingAnchor.constraint(equalTo: root.leadingAnchor),</code></td></tr>
+<tr id="L99" class="covered"><td class="number"><a href="#L99">99</a></td><td class="count">134</td><td class="code"><code>            scrollView.trailingAnchor.constraint(equalTo: root.trailingAnchor),</code></td></tr>
+<tr id="L100" class="covered"><td class="number"><a href="#L100">100</a></td><td class="count">134</td><td class="code"><code>            scrollView.bottomAnchor.constraint(equalTo: root.bottomAnchor),</code></td></tr>
+<tr id="L101" class="covered"><td class="number"><a href="#L101">101</a></td><td class="count">134</td><td class="code"><code>            accessPrompt.centerXAnchor.constraint(equalTo: scrollView.centerXAnchor),</code></td></tr>
+<tr id="L102" class="covered"><td class="number"><a href="#L102">102</a></td><td class="count">134</td><td class="code"><code>            accessPrompt.centerYAnchor.constraint(equalTo: scrollView.centerYAnchor),</code></td></tr>
+<tr id="L103" class="covered"><td class="number"><a href="#L103">103</a></td><td class="count">134</td><td class="code"><code>            accessPrompt.widthAnchor.constraint(</code></td></tr>
+<tr id="L104" class="covered"><td class="number"><a href="#L104">104</a></td><td class="count">134</td><td class="code"><code>                lessThanOrEqualTo: scrollView.widthAnchor, constant: -40),</code></td></tr>
+<tr id="L105" class="covered"><td class="number"><a href="#L105">105</a></td><td class="count">134</td><td class="code"><code>        ])</code></td></tr>
+<tr id="L106" class="covered"><td class="number"><a href="#L106">106</a></td><td class="count">134</td><td class="code"><code>        view = root</code></td></tr>
+<tr id="L107" class="covered"><td class="number"><a href="#L107">107</a></td><td class="count">134</td><td class="code"><code>    }</code></td></tr>
+<tr id="L108" class="plain"><td class="number"><a href="#L108">108</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L109" class="covered"><td class="number"><a href="#L109">109</a></td><td class="count">134</td><td class="code"><code>    override func viewDidLoad() {</code></td></tr>
+<tr id="L110" class="covered"><td class="number"><a href="#L110">110</a></td><td class="count">134</td><td class="code"><code>        super.viewDidLoad()</code></td></tr>
+<tr id="L111" class="partly"><td class="number"><a href="#L111">111</a></td><td class="count">134</td><td class="code"><code>        guard let item else <span class="unrun">{ return }</span></code></td></tr>
+<tr id="L112" class="covered"><td class="number"><a href="#L112">112</a></td><td class="count">134</td><td class="code"><code>        if !item.hasListed {</code></td></tr>
+<tr id="L113" class="covered"><td class="number"><a href="#L113">113</a></td><td class="count">134</td><td class="code"><code>            item.listFirstTime()</code></td></tr>
+<tr id="L114" class="partly"><td class="number"><a href="#L114">114</a></td><td class="count">134</td><td class="code"><code>        } else <span class="unrun">{</span></code></td></tr>
+<tr id="L115" class="missed"><td class="number"><a href="#L115">115</a></td><td class="count">0</td><td class="code"><code>            startShowing(selecting: nil)</code></td></tr>
+<tr id="L116" class="missed"><td class="number"><a href="#L116">116</a></td><td class="count">0</td><td class="code"><code>            reloadKeepingSelection()</code></td></tr>
+<tr id="L117" class="missed"><td class="number"><a href="#L117">117</a></td><td class="count">0</td><td class="code"><code>        }</code></td></tr>
+<tr id="L118" class="covered"><td class="number"><a href="#L118">118</a></td><td class="count">134</td><td class="code"><code>    }</code></td></tr>
+<tr id="L119" class="plain"><td class="number"><a href="#L119">119</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L120" class="covered"><td class="number"><a href="#L120">120</a></td><td class="count">1</td><td class="code"><code>    override func viewDidAppear() {</code></td></tr>
+<tr id="L121" class="covered"><td class="number"><a href="#L121">121</a></td><td class="count">1</td><td class="code"><code>        super.viewDidAppear()</code></td></tr>
+<tr id="L122" class="covered"><td class="number"><a href="#L122">122</a></td><td class="count">1</td><td class="code"><code>        item?.updateStatus()</code></td></tr>
+<tr id="L123" class="covered"><td class="number"><a href="#L123">123</a></td><td class="count">1</td><td class="code"><code>    }</code></td></tr>
+<tr id="L124" class="plain"><td class="number"><a href="#L124">124</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L125" class="plain"><td class="number"><a href="#L125">125</a></td><td class="count"></td><td class="code"><code>    /// The entry to select once it has been listed (the folder you came from), until the</code></td></tr>
+<tr id="L126" class="plain"><td class="number"><a href="#L126">126</a></td><td class="count"></td><td class="code"><code>    /// user moves the selection first.</code></td></tr>
+<tr id="L127" class="plain"><td class="number"><a href="#L127">127</a></td><td class="count"></td><td class="code"><code>    private(set) var wantedSelection: String?</code></td></tr>
+<tr id="L128" class="plain"><td class="number"><a href="#L128">128</a></td><td class="count"></td><td class="code"><code>    /// Set while the selection is changed here rather than by the user.</code></td></tr>
+<tr id="L129" class="covered"><td class="number"><a href="#L129">129</a></td><td class="count">140</td><td class="code"><code>    private(set) var isRestoringSelection = false</code></td></tr>
+<tr id="L130" class="plain"><td class="number"><a href="#L130">130</a></td><td class="count"></td><td class="code"><code>    /// What's selected, recorded as it changes: by the time the table reloads, the</code></td></tr>
+<tr id="L131" class="plain"><td class="number"><a href="#L131">131</a></td><td class="count"></td><td class="code"><code>    /// item's rows may already be new, so its old row no longer names the entry.</code></td></tr>
+<tr id="L132" class="plain"><td class="number"><a href="#L132">132</a></td><td class="count"></td><td class="code"><code>    private(set) var selectedName: String?</code></td></tr>
+<tr id="L133" class="plain"><td class="number"><a href="#L133">133</a></td><td class="count"></td><td class="code"><code>    /// Every selected entry, found again by name after the rows change</code></td></tr>
+<tr id="L134" class="plain"><td class="number"><a href="#L134">134</a></td><td class="count"></td><td class="code"><code>    /// (docs/plans/M6.md, D-a).</code></td></tr>
+<tr id="L135" class="covered"><td class="number"><a href="#L135">135</a></td><td class="count">140</td><td class="code"><code>    private(set) var selection = ListingSelection.none</code></td></tr>
+<tr id="L136" class="covered"><td class="number"><a href="#L136">136</a></td><td class="count">140</td><td class="code"><code>    private var selectedParentRow = false</code></td></tr>
+<tr id="L137" class="plain"><td class="number"><a href="#L137">137</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L138" class="plain"><td class="number"><a href="#L138">138</a></td><td class="count"></td><td class="code"><code>    /// Selects `name` once the listing has it, as a navigation selects the folder you</code></td></tr>
+<tr id="L139" class="plain"><td class="number"><a href="#L139">139</a></td><td class="count"></td><td class="code"><code>    /// came from.</code></td></tr>
+<tr id="L140" class="covered"><td class="number"><a href="#L140">140</a></td><td class="count">5</td><td class="code"><code>    func selectWhenListed(_ name: String) {</code></td></tr>
+<tr id="L141" class="covered"><td class="number"><a href="#L141">141</a></td><td class="count">5</td><td class="code"><code>        if isViewLoaded, let row = row(named: name) {</code></td></tr>
+<tr id="L142" class="covered"><td class="number"><a href="#L142">142</a></td><td class="count">1</td><td class="code"><code>            wantedSelection = nil</code></td></tr>
+<tr id="L143" class="covered"><td class="number"><a href="#L143">143</a></td><td class="count">1</td><td class="code"><code>            restoreSelection(row, parentRow: false)</code></td></tr>
+<tr id="L144" class="covered"><td class="number"><a href="#L144">144</a></td><td class="count">1</td><td class="code"><code>            tableView.scrollRowToVisible(row)</code></td></tr>
+<tr id="L145" class="covered"><td class="number"><a href="#L145">145</a></td><td class="count">4</td><td class="code"><code>        } else {</code></td></tr>
+<tr id="L146" class="covered"><td class="number"><a href="#L146">146</a></td><td class="count">4</td><td class="code"><code>            wantedSelection = name</code></td></tr>
+<tr id="L147" class="covered"><td class="number"><a href="#L147">147</a></td><td class="count">4</td><td class="code"><code>        }</code></td></tr>
+<tr id="L148" class="covered"><td class="number"><a href="#L148">148</a></td><td class="count">5</td><td class="code"><code>    }</code></td></tr>
+<tr id="L149" class="plain"><td class="number"><a href="#L149">149</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L150" class="plain"><td class="number"><a href="#L150">150</a></td><td class="count"></td><td class="code"><code>    /// A new folder: empties the list (it fills as batches arrive), selects the first</code></td></tr>
+<tr id="L151" class="plain"><td class="number"><a href="#L151">151</a></td><td class="count"></td><td class="code"><code>    /// row, and remembers `name` to select once it's listed.</code></td></tr>
+<tr id="L152" class="covered"><td class="number"><a href="#L152">152</a></td><td class="count">320</td><td class="code"><code>    func startShowing(selecting name: String?) {</code></td></tr>
+<tr id="L153" class="covered"><td class="number"><a href="#L153">153</a></td><td class="count">320</td><td class="code"><code>        let step = StepTiming.start(&quot;start showing&quot;)</code></td></tr>
+<tr id="L154" class="covered"><td class="number"><a href="#L154">154</a></td><td class="count">320</td><td class="code"><code>        defer { step?.end() }</code></td></tr>
+<tr id="L155" class="covered"><td class="number"><a href="#L155">155</a></td><td class="count">320</td><td class="code"><code>        selectionSummaryGeneration &amp;+= 1</code></td></tr>
+<tr id="L156" class="covered"><td class="number"><a href="#L156">156</a></td><td class="count">320</td><td class="code"><code>        guard isViewLoaded, let item else {</code></td></tr>
+<tr id="L157" class="covered"><td class="number"><a href="#L157">157</a></td><td class="count">9</td><td class="code"><code>            self.item?.notifySelectionChange()</code></td></tr>
+<tr id="L158" class="covered"><td class="number"><a href="#L158">158</a></td><td class="count">9</td><td class="code"><code>            return</code></td></tr>
+<tr id="L159" class="covered"><td class="number"><a href="#L159">159</a></td><td class="count">311</td><td class="code"><code>        }</code></td></tr>
+<tr id="L160" class="covered"><td class="number"><a href="#L160">160</a></td><td class="count">311</td><td class="code"><code>        pathField.stringValue = item.folder.path</code></td></tr>
+<tr id="L161" class="covered"><td class="number"><a href="#L161">161</a></td><td class="count">311</td><td class="code"><code>        showPath(item.folder)</code></td></tr>
+<tr id="L162" class="covered"><td class="number"><a href="#L162">162</a></td><td class="count">311</td><td class="code"><code>        updateAccessPrompt()</code></td></tr>
+<tr id="L163" class="covered"><td class="number"><a href="#L163">163</a></td><td class="count">311</td><td class="code"><code>        wantedSelection = name</code></td></tr>
+<tr id="L164" class="covered"><td class="number"><a href="#L164">164</a></td><td class="count">311</td><td class="code"><code>        tableView.reloadData()</code></td></tr>
+<tr id="L165" class="covered"><td class="number"><a href="#L165">165</a></td><td class="count">311</td><td class="code"><code>        restoreSelection(nil, parentRow: true)</code></td></tr>
+<tr id="L166" class="covered"><td class="number"><a href="#L166">166</a></td><td class="count">311</td><td class="code"><code>        tableView.scrollRowToVisible(0)</code></td></tr>
+<tr id="L167" class="covered"><td class="number"><a href="#L167">167</a></td><td class="count">311</td><td class="code"><code>    }</code></td></tr>
+<tr id="L168" class="plain"><td class="number"><a href="#L168">168</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L169" class="plain"><td class="number"><a href="#L169">169</a></td><td class="count"></td><td class="code"><code>    /// Shows the item's current rows, keeping the selected entries selected by name;</code></td></tr>
+<tr id="L170" class="plain"><td class="number"><a href="#L170">170</a></td><td class="count"></td><td class="code"><code>    /// after a re-sort, the lead one also in view. Batches don't scroll. `selectedRows`</code></td></tr>
+<tr id="L171" class="plain"><td class="number"><a href="#L171">171</a></td><td class="count"></td><td class="code"><code>    /// are the selection's rows in the item's listing, when the pipeline found them off</code></td></tr>
+<tr id="L172" class="plain"><td class="number"><a href="#L172">172</a></td><td class="count"></td><td class="code"><code>    /// the main actor.</code></td></tr>
+<tr id="L173" class="plain"><td class="number"><a href="#L173">173</a></td><td class="count"></td><td class="code"><code>    func reloadKeepingSelection(</code></td></tr>
+<tr id="L174" class="plain"><td class="number"><a href="#L174">174</a></td><td class="count"></td><td class="code"><code>        scrolling: Bool = false, asked: Set&lt;String&gt; = [], found: [String: Int] = [:],</code></td></tr>
+<tr id="L175" class="plain"><td class="number"><a href="#L175">175</a></td><td class="count"></td><td class="code"><code>        selectedRows: IndexSet? = nil</code></td></tr>
+<tr id="L176" class="covered"><td class="number"><a href="#L176">176</a></td><td class="count">235</td><td class="code"><code>    ) {</code></td></tr>
+<tr id="L177" class="covered"><td class="number"><a href="#L177">177</a></td><td class="count">235</td><td class="code"><code>        guard isViewLoaded, let item else {</code></td></tr>
+<tr id="L178" class="covered"><td class="number"><a href="#L178">178</a></td><td class="count">8</td><td class="code"><code>            self.item?.notifySelectionChange()</code></td></tr>
+<tr id="L179" class="covered"><td class="number"><a href="#L179">179</a></td><td class="count">8</td><td class="code"><code>            return</code></td></tr>
+<tr id="L180" class="covered"><td class="number"><a href="#L180">180</a></td><td class="count">227</td><td class="code"><code>        }</code></td></tr>
+<tr id="L181" class="covered"><td class="number"><a href="#L181">181</a></td><td class="count">227</td><td class="code"><code>        // The rows of the names asked about were found off the main actor; only a name</code></td></tr>
+<tr id="L182" class="covered"><td class="number"><a href="#L182">182</a></td><td class="count">227</td><td class="code"><code>        // that wasn't asked about (the selection moved meanwhile) is searched for here.</code></td></tr>
+<tr id="L183" class="covered"><td class="number"><a href="#L183">183</a></td><td class="count">227</td><td class="code"><code>        func row(named name: String) -&gt; Int? {</code></td></tr>
+<tr id="L184" class="covered"><td class="number"><a href="#L184">184</a></td><td class="count">32</td><td class="code"><code>            guard asked.contains(name) else { return self.row(named: name) }</code></td></tr>
+<tr id="L185" class="partly"><td class="number"><a href="#L185">185</a></td><td class="count">29</td><td class="code"><code>            return found[name].map { $0 + (showsParentRow ? 1 : <span class="unrun">0</span>) }</code></td></tr>
+<tr id="L186" class="covered"><td class="number"><a href="#L186">186</a></td><td class="count">32</td><td class="code"><code>        }</code></td></tr>
+<tr id="L187" class="covered"><td class="number"><a href="#L187">187</a></td><td class="count">227</td><td class="code"><code>        showSortIndicator(item.order)</code></td></tr>
+<tr id="L188" class="covered"><td class="number"><a href="#L188">188</a></td><td class="count">227</td><td class="code"><code>        updateAccessPrompt()</code></td></tr>
+<tr id="L189" class="covered"><td class="number"><a href="#L189">189</a></td><td class="count">227</td><td class="code"><code>        let lead = selectedName</code></td></tr>
+<tr id="L190" class="covered"><td class="number"><a href="#L190">190</a></td><td class="count">227</td><td class="code"><code>        let onParent = selectedParentRow</code></td></tr>
+<tr id="L191" class="partly"><td class="number"><a href="#L191">191</a></td><td class="count">227</td><td class="code"><code>        var restoredRows = tableRows(selectedRows ?? <span class="unrun">selectionRows(selection, in: item.listing)</span>)</code></td></tr>
+<tr id="L192" class="covered"><td class="number"><a href="#L192">192</a></td><td class="count">227</td><td class="code"><code>        refreshRows()</code></td></tr>
+<tr id="L193" class="covered"><td class="number"><a href="#L193">193</a></td><td class="count">227</td><td class="code"><code>        if let wanted = wantedSelection, let row = row(named: wanted) {</code></td></tr>
+<tr id="L194" class="covered"><td class="number"><a href="#L194">194</a></td><td class="count">19</td><td class="code"><code>            wantedSelection = nil</code></td></tr>
+<tr id="L195" class="covered"><td class="number"><a href="#L195">195</a></td><td class="count">19</td><td class="code"><code>            restoreSelection(row, parentRow: false)</code></td></tr>
+<tr id="L196" class="covered"><td class="number"><a href="#L196">196</a></td><td class="count">19</td><td class="code"><code>            tableView.scrollRowToVisible(row)</code></td></tr>
+<tr id="L197" class="covered"><td class="number"><a href="#L197">197</a></td><td class="count">208</td><td class="code"><code>        } else {</code></td></tr>
+<tr id="L198" class="covered"><td class="number"><a href="#L198">198</a></td><td class="count">208</td><td class="code"><code>            // The lead row last, so it stays the one `selectedRow` reports.</code></td></tr>
+<tr id="L199" class="covered"><td class="number"><a href="#L199">199</a></td><td class="count">208</td><td class="code"><code>            let leadRow = lead.flatMap(row(named:))</code></td></tr>
+<tr id="L200" class="covered"><td class="number"><a href="#L200">200</a></td><td class="count">208</td><td class="code"><code>            if let leadRow { restoredRows.remove(leadRow) }</code></td></tr>
+<tr id="L201" class="covered"><td class="number"><a href="#L201">201</a></td><td class="count">208</td><td class="code"><code>            restoreSelection(restoredRows, lead: leadRow, parentRow: onParent)</code></td></tr>
+<tr id="L202" class="covered"><td class="number"><a href="#L202">202</a></td><td class="count">208</td><td class="code"><code>            if scrolling, tableView.selectedRow &gt;= 0 {</code></td></tr>
+<tr id="L203" class="covered"><td class="number"><a href="#L203">203</a></td><td class="count">14</td><td class="code"><code>                tableView.scrollRowToVisible(tableView.selectedRow)</code></td></tr>
+<tr id="L204" class="covered"><td class="number"><a href="#L204">204</a></td><td class="count">14</td><td class="code"><code>            }</code></td></tr>
+<tr id="L205" class="covered"><td class="number"><a href="#L205">205</a></td><td class="count">208</td><td class="code"><code>        }</code></td></tr>
+<tr id="L206" class="covered"><td class="number"><a href="#L206">206</a></td><td class="count">227</td><td class="code"><code>    }</code></td></tr>
+<tr id="L207" class="plain"><td class="number"><a href="#L207">207</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L208" class="plain"><td class="number"><a href="#L208">208</a></td><td class="count"></td><td class="code"><code>    /// Shows the item's rows again. reloadData would build every visible row view anew</code></td></tr>
+<tr id="L209" class="plain"><td class="number"><a href="#L209">209</a></td><td class="count"></td><td class="code"><code>    /// (with its key-view loop): tens of milliseconds for each sort or listing batch of</code></td></tr>
+<tr id="L210" class="plain"><td class="number"><a href="#L210">210</a></td><td class="count"></td><td class="code"><code>    /// a big folder. The table only needs the new count, and the cells it already shows</code></td></tr>
+<tr id="L211" class="plain"><td class="number"><a href="#L211">211</a></td><td class="count"></td><td class="code"><code>    /// given their new rows (docs/plans/M4.md, performance pass, step 5).</code></td></tr>
+<tr id="L212" class="covered"><td class="number"><a href="#L212">212</a></td><td class="count">227</td><td class="code"><code>    func refreshRows() {</code></td></tr>
+<tr id="L213" class="covered"><td class="number"><a href="#L213">213</a></td><td class="count">227</td><td class="code"><code>        let step = StepTiming.start(&quot;refresh rows&quot;)</code></td></tr>
+<tr id="L214" class="covered"><td class="number"><a href="#L214">214</a></td><td class="count">227</td><td class="code"><code>        defer { step?.end() }</code></td></tr>
+<tr id="L215" class="covered"><td class="number"><a href="#L215">215</a></td><td class="count">227</td><td class="code"><code>        // Most of a big folder deleted is slower this way than a plain reload:</code></td></tr>
+<tr id="L216" class="covered"><td class="number"><a href="#L216">216</a></td><td class="count">227</td><td class="code"><code>        // NSTableView then reworks its row data from scratch.</code></td></tr>
+<tr id="L217" class="covered"><td class="number"><a href="#L217">217</a></td><td class="count">227</td><td class="code"><code>        guard tableView.numberOfRows - numberOfRows(in: tableView) &lt;= 1_000 else {</code></td></tr>
+<tr id="L218" class="covered"><td class="number"><a href="#L218">218</a></td><td class="count">1</td><td class="code"><code>            return tableView.reloadData()</code></td></tr>
+<tr id="L219" class="covered"><td class="number"><a href="#L219">219</a></td><td class="count">226</td><td class="code"><code>        }</code></td></tr>
+<tr id="L220" class="covered"><td class="number"><a href="#L220">220</a></td><td class="count">226</td><td class="code"><code>        tableView.noteNumberOfRowsChanged()</code></td></tr>
+<tr id="L221" class="covered"><td class="number"><a href="#L221">221</a></td><td class="count">226</td><td class="code"><code>        var stale = IndexSet()</code></td></tr>
+<tr id="L222" class="covered"><td class="number"><a href="#L222">222</a></td><td class="count">226</td><td class="code"><code>        tableView.enumerateAvailableRowViews { rowView, row in</code></td></tr>
+<tr id="L223" class="covered"><td class="number"><a href="#L223">223</a></td><td class="count">44</td><td class="code"><code>            if showsParentRow, row == 0 { return }</code></td></tr>
+<tr id="L224" class="covered"><td class="number"><a href="#L224">224</a></td><td class="count">37</td><td class="code"><code>            // Row views past the new end are the table's to remove.</code></td></tr>
+<tr id="L225" class="partly"><td class="number"><a href="#L225">225</a></td><td class="count">37</td><td class="code"><code>            if row &lt; tableView.numberOfRows, !refreshCells(in: rowView, row: row) <span class="unrun">{</span></code></td></tr>
+<tr id="L226" class="missed"><td class="number"><a href="#L226">226</a></td><td class="count">0</td><td class="code"><code>                stale.insert(row)</code></td></tr>
+<tr id="L227" class="missed"><td class="number"><a href="#L227">227</a></td><td class="count">0</td><td class="code"><code>            }</code></td></tr>
+<tr id="L228" class="covered"><td class="number"><a href="#L228">228</a></td><td class="count">37</td><td class="code"><code>        }</code></td></tr>
+<tr id="L229" class="partly"><td class="number"><a href="#L229">229</a></td><td class="count">226</td><td class="code"><code>        if !stale.isEmpty <span class="unrun">{</span></code></td></tr>
+<tr id="L230" class="missed"><td class="number"><a href="#L230">230</a></td><td class="count">0</td><td class="code"><code>            tableView.reloadData(</code></td></tr>
+<tr id="L231" class="missed"><td class="number"><a href="#L231">231</a></td><td class="count">0</td><td class="code"><code>                forRowIndexes: stale, columnIndexes: IndexSet(0..&lt;tableView.numberOfColumns))</code></td></tr>
+<tr id="L232" class="missed"><td class="number"><a href="#L232">232</a></td><td class="count">0</td><td class="code"><code>        }</code></td></tr>
+<tr id="L233" class="covered"><td class="number"><a href="#L233">233</a></td><td class="count">226</td><td class="code"><code>        restripe()</code></td></tr>
+<tr id="L234" class="covered"><td class="number"><a href="#L234">234</a></td><td class="count">226</td><td class="code"><code>    }</code></td></tr>
+<tr id="L235" class="plain"><td class="number"><a href="#L235">235</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L236" class="plain"><td class="number"><a href="#L236">236</a></td><td class="count"></td><td class="code"><code>    /// The names whose rows a reload needs: the selected entry and the one to select.</code></td></tr>
+<tr id="L237" class="covered"><td class="number"><a href="#L237">237</a></td><td class="count">890</td><td class="code"><code>    var namesToKeep: Set&lt;String&gt; { Set([selectedName, wantedSelection].compactMap { $0 }) }</code></td></tr>
+<tr id="L238" class="plain"><td class="number"><a href="#L238">238</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L239" class="plain"><td class="number"><a href="#L239">239</a></td><td class="count"></td><td class="code"><code>    /// The selection's rows in `listing`, worked out here only while that's cheap; a big</code></td></tr>
+<tr id="L240" class="plain"><td class="number"><a href="#L240">240</a></td><td class="count"></td><td class="code"><code>    /// selection is found off the main actor by the item's pipeline, and without that</code></td></tr>
+<tr id="L241" class="plain"><td class="number"><a href="#L241">241</a></td><td class="count"></td><td class="code"><code>    /// only the lead row is kept.</code></td></tr>
+<tr id="L242" class="plain"><td class="number"><a href="#L242">242</a></td><td class="count"></td><td class="code"><code>    private func selectionRows(</code></td></tr>
+<tr id="L243" class="plain"><td class="number"><a href="#L243">243</a></td><td class="count"></td><td class="code"><code>        _ selection: ListingSelection, in listing: FolderListing</code></td></tr>
+<tr id="L244" class="plain"><td class="number"><a href="#L244">244</a></td><td class="count"></td><td class="code"><code>    )</code></td></tr>
+<tr id="L245" class="plain"><td class="number"><a href="#L245">245</a></td><td class="count"></td><td class="code"><code>        -&gt; IndexSet</code></td></tr>
+<tr id="L246" class="missed"><td class="number"><a href="#L246">246</a></td><td class="count">0</td><td class="code"><code>    {</code></td></tr>
+<tr id="L247" class="missed"><td class="number"><a href="#L247">247</a></td><td class="count">0</td><td class="code"><code>        selection.count &lt;= FolderListing.mainActorLimit ? selection.rows(in: listing) : []</code></td></tr>
+<tr id="L248" class="missed"><td class="number"><a href="#L248">248</a></td><td class="count">0</td><td class="code"><code>    }</code></td></tr>
+<tr id="L249" class="plain"><td class="number"><a href="#L249">249</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L250" class="plain"><td class="number"><a href="#L250">250</a></td><td class="count"></td><td class="code"><code>    /// Listing rows as table rows, past the &quot;..&quot; row.</code></td></tr>
+<tr id="L251" class="covered"><td class="number"><a href="#L251">251</a></td><td class="count">232</td><td class="code"><code>    private func tableRows(_ listingRows: IndexSet) -&gt; IndexSet {</code></td></tr>
+<tr id="L252" class="covered"><td class="number"><a href="#L252">252</a></td><td class="count">232</td><td class="code"><code>        var rows = listingRows</code></td></tr>
+<tr id="L253" class="covered"><td class="number"><a href="#L253">253</a></td><td class="count">232</td><td class="code"><code>        if showsParentRow { rows.shift(startingAt: 0, by: 1) }</code></td></tr>
+<tr id="L254" class="covered"><td class="number"><a href="#L254">254</a></td><td class="count">232</td><td class="code"><code>        return rows</code></td></tr>
+<tr id="L255" class="covered"><td class="number"><a href="#L255">255</a></td><td class="count">232</td><td class="code"><code>    }</code></td></tr>
+<tr id="L256" class="plain"><td class="number"><a href="#L256">256</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L257" class="plain"><td class="number"><a href="#L257">257</a></td><td class="count"></td><td class="code"><code>    /// A small live update (D-f): removes, inserts and reloads just the rows that</code></td></tr>
+<tr id="L258" class="plain"><td class="number"><a href="#L258">258</a></td><td class="count"></td><td class="code"><code>    /// changed, so the scroll position, the selection and the other rows' views stay.</code></td></tr>
+<tr id="L259" class="plain"><td class="number"><a href="#L259">259</a></td><td class="count"></td><td class="code"><code>    /// The changes were worked out with the listing; false if there's no view to update.</code></td></tr>
+<tr id="L260" class="plain"><td class="number"><a href="#L260">260</a></td><td class="count"></td><td class="code"><code>    func applyRowChanges(</code></td></tr>
+<tr id="L261" class="plain"><td class="number"><a href="#L261">261</a></td><td class="count"></td><td class="code"><code>        _ changes: RowChanges, asked: Set&lt;String&gt; = [], found: [String: Int] = [:],</code></td></tr>
+<tr id="L262" class="plain"><td class="number"><a href="#L262">262</a></td><td class="count"></td><td class="code"><code>        selectedRows: IndexSet? = nil</code></td></tr>
+<tr id="L263" class="covered"><td class="number"><a href="#L263">263</a></td><td class="count">67</td><td class="code"><code>    ) -&gt; Bool {</code></td></tr>
+<tr id="L264" class="covered"><td class="number"><a href="#L264">264</a></td><td class="count">67</td><td class="code"><code>        let step = StepTiming.start(&quot;row changes&quot;)</code></td></tr>
+<tr id="L265" class="covered"><td class="number"><a href="#L265">265</a></td><td class="count">67</td><td class="code"><code>        defer { step?.end() }</code></td></tr>
+<tr id="L266" class="partly"><td class="number"><a href="#L266">266</a></td><td class="count">67</td><td class="code"><code>        guard isViewLoaded, let item, !item.needsAccess else <span class="unrun">{ return false }</span></code></td></tr>
+<tr id="L267" class="partly"><td class="number"><a href="#L267">267</a></td><td class="count">67</td><td class="code"><code>        let offset = showsParentRow ? 1 : <span class="unrun">0</span></code></td></tr>
+<tr id="L268" class="covered"><td class="number"><a href="#L268">268</a></td><td class="count">67</td><td class="code"><code>        // Changes worked out against other rows than the table shows would make</code></td></tr>
+<tr id="L269" class="covered"><td class="number"><a href="#L269">269</a></td><td class="count">67</td><td class="code"><code>        // NSTableView throw: show everything again instead.</code></td></tr>
+<tr id="L270" class="covered"><td class="number"><a href="#L270">270</a></td><td class="count">67</td><td class="code"><code>        guard tableView.numberOfRows == changes.oldCount + offset,</code></td></tr>
+<tr id="L271" class="covered"><td class="number"><a href="#L271">271</a></td><td class="count">67</td><td class="code"><code>            item.listing.rows.count == changes.newCount,</code></td></tr>
+<tr id="L272" class="covered"><td class="number"><a href="#L272">272</a></td><td class="count">67</td><td class="code"><code>            changes.oldCount - changes.removed.count + changes.inserted.count == changes.newCount</code></td></tr>
+<tr id="L273" class="covered"><td class="number"><a href="#L273">273</a></td><td class="count">67</td><td class="code"><code>        else { return false }</code></td></tr>
+<tr id="L274" class="covered"><td class="number"><a href="#L274">274</a></td><td class="count">66</td><td class="code"><code>        let removed = IndexSet(changes.removed.map { $0 + offset })</code></td></tr>
+<tr id="L275" class="covered"><td class="number"><a href="#L275">275</a></td><td class="count">66</td><td class="code"><code>        let inserted = IndexSet(changes.inserted.map { $0 + offset })</code></td></tr>
+<tr id="L276" class="covered"><td class="number"><a href="#L276">276</a></td><td class="count">143</td><td class="code"><code>        let changed = IndexSet(changes.changed.map { $0 + offset })</code></td></tr>
+<tr id="L277" class="covered"><td class="number"><a href="#L277">277</a></td><td class="count">66</td><td class="code"><code>        let selected = tableView.selectedRow</code></td></tr>
+<tr id="L278" class="covered"><td class="number"><a href="#L278">278</a></td><td class="count">66</td><td class="code"><code>        let priorName = selectedName</code></td></tr>
+<tr id="L279" class="covered"><td class="number"><a href="#L279">279</a></td><td class="count">66</td><td class="code"><code>        let priorTableSelected = tableView.selectedRowIndexes</code></td></tr>
+<tr id="L280" class="covered"><td class="number"><a href="#L280">280</a></td><td class="count">66</td><td class="code"><code>        let survivingRows =</code></td></tr>
+<tr id="L281" class="covered"><td class="number"><a href="#L281">281</a></td><td class="count">66</td><td class="code"><code>            !priorTableSelected.intersection(removed).isEmpty</code></td></tr>
+<tr id="L282" class="covered"><td class="number"><a href="#L282">282</a></td><td class="count">66</td><td class="code"><code>            ? (selectedRows</code></td></tr>
+<tr id="L283" class="covered"><td class="number"><a href="#L283">283</a></td><td class="count">5</td><td class="code"><code>                ?? (selection.count &lt;= FolderListing.mainActorLimit</code></td></tr>
+<tr id="L284" class="partly"><td class="number"><a href="#L284">284</a></td><td class="count">1</td><td class="code"><code>                    ? selection.rows(in: item.listing) : <span class="unrun">nil</span>))</code></td></tr>
+<tr id="L285" class="covered"><td class="number"><a href="#L285">285</a></td><td class="count">66</td><td class="code"><code>            : nil</code></td></tr>
+<tr id="L286" class="covered"><td class="number"><a href="#L286">286</a></td><td class="count">66</td><td class="code"><code>        // Removing a selected row fires tableViewSelectionDidChange synchronously; keep</code></td></tr>
+<tr id="L287" class="covered"><td class="number"><a href="#L287">287</a></td><td class="count">66</td><td class="code"><code>        // `wantedSelection` intact until lines below restore or fulfill it.</code></td></tr>
+<tr id="L288" class="covered"><td class="number"><a href="#L288">288</a></td><td class="count">66</td><td class="code"><code>        isRestoringSelection = true</code></td></tr>
+<tr id="L289" class="covered"><td class="number"><a href="#L289">289</a></td><td class="count">66</td><td class="code"><code>        tableView.beginUpdates()</code></td></tr>
+<tr id="L290" class="covered"><td class="number"><a href="#L290">290</a></td><td class="count">66</td><td class="code"><code>        tableView.removeRows(at: removed, withAnimation: [])</code></td></tr>
+<tr id="L291" class="covered"><td class="number"><a href="#L291">291</a></td><td class="count">66</td><td class="code"><code>        tableView.insertRows(at: inserted, withAnimation: [])</code></td></tr>
+<tr id="L292" class="covered"><td class="number"><a href="#L292">292</a></td><td class="count">66</td><td class="code"><code>        tableView.endUpdates()</code></td></tr>
+<tr id="L293" class="covered"><td class="number"><a href="#L293">293</a></td><td class="count">66</td><td class="code"><code>        isRestoringSelection = false</code></td></tr>
+<tr id="L294" class="covered"><td class="number"><a href="#L294">294</a></td><td class="count">66</td><td class="code"><code>        tableView.reloadData(</code></td></tr>
+<tr id="L295" class="covered"><td class="number"><a href="#L295">295</a></td><td class="count">66</td><td class="code"><code>            forRowIndexes: changed, columnIndexes: IndexSet(0..&lt;tableView.numberOfColumns))</code></td></tr>
+<tr id="L296" class="covered"><td class="number"><a href="#L296">296</a></td><td class="count">66</td><td class="code"><code>        restripe()</code></td></tr>
+<tr id="L297" class="covered"><td class="number"><a href="#L297">297</a></td><td class="count">66</td><td class="code"><code>        if !priorTableSelected.intersection(removed).isEmpty {</code></td></tr>
+<tr id="L298" class="covered"><td class="number"><a href="#L298">298</a></td><td class="count">5</td><td class="code"><code>            let leadRow = priorName.flatMap { name in</code></td></tr>
+<tr id="L299" class="covered"><td class="number"><a href="#L299">299</a></td><td class="count">5</td><td class="code"><code>                asked.contains(name) ? found[name].map { $0 + offset } : self.row(named: name)</code></td></tr>
+<tr id="L300" class="covered"><td class="number"><a href="#L300">300</a></td><td class="count">5</td><td class="code"><code>            }</code></td></tr>
+<tr id="L301" class="covered"><td class="number"><a href="#L301">301</a></td><td class="count">5</td><td class="code"><code>            if let surviving = survivingRows {</code></td></tr>
+<tr id="L302" class="covered"><td class="number"><a href="#L302">302</a></td><td class="count">5</td><td class="code"><code>                var rows = tableRows(surviving)</code></td></tr>
+<tr id="L303" class="covered"><td class="number"><a href="#L303">303</a></td><td class="count">5</td><td class="code"><code>                if let leadRow { rows.remove(leadRow) }</code></td></tr>
+<tr id="L304" class="covered"><td class="number"><a href="#L304">304</a></td><td class="count">5</td><td class="code"><code>                if !rows.isEmpty || leadRow != nil {</code></td></tr>
+<tr id="L305" class="covered"><td class="number"><a href="#L305">305</a></td><td class="count">2</td><td class="code"><code>                    restoreSelection(rows, lead: leadRow, parentRow: false)</code></td></tr>
+<tr id="L306" class="covered"><td class="number"><a href="#L306">306</a></td><td class="count">3</td><td class="code"><code>                } else if tableView.numberOfRows &gt; 0, selected &gt;= 0 {</code></td></tr>
+<tr id="L307" class="covered"><td class="number"><a href="#L307">307</a></td><td class="count">3</td><td class="code"><code>                    // The selected entries went: the row that took the lead's place is selected.</code></td></tr>
+<tr id="L308" class="covered"><td class="number"><a href="#L308">308</a></td><td class="count">3</td><td class="code"><code>                    restoreSelection(min(selected, tableView.numberOfRows - 1), parentRow: false)</code></td></tr>
+<tr id="L309" class="partly"><td class="number"><a href="#L309">309</a></td><td class="count">3</td><td class="code"><code>                } else <span class="unrun">{</span></code></td></tr>
+<tr id="L310" class="missed"><td class="number"><a href="#L310">310</a></td><td class="count">0</td><td class="code"><code>                    restoreSelection([], lead: nil, parentRow: false)</code></td></tr>
+<tr id="L311" class="missed"><td class="number"><a href="#L311">311</a></td><td class="count">0</td><td class="code"><code>                }</code></td></tr>
+<tr id="L312" class="partly"><td class="number"><a href="#L312">312</a></td><td class="count">5</td><td class="code"><code>            } else if <span class="unrun">tableView.selectedRow &lt; 0</span>, selected &gt;= 0, tableView.numberOfRows &gt; 0 <span class="unrun">{</span></code></td></tr>
+<tr id="L313" class="missed"><td class="number"><a href="#L313">313</a></td><td class="count">0</td><td class="code"><code>                if let leadRow {</code></td></tr>
+<tr id="L314" class="missed"><td class="number"><a href="#L314">314</a></td><td class="count">0</td><td class="code"><code>                    restoreSelection(leadRow, parentRow: false)</code></td></tr>
+<tr id="L315" class="missed"><td class="number"><a href="#L315">315</a></td><td class="count">0</td><td class="code"><code>                } else {</code></td></tr>
+<tr id="L316" class="missed"><td class="number"><a href="#L316">316</a></td><td class="count">0</td><td class="code"><code>                    restoreSelection(min(selected, tableView.numberOfRows - 1), parentRow: false)</code></td></tr>
+<tr id="L317" class="missed"><td class="number"><a href="#L317">317</a></td><td class="count">0</td><td class="code"><code>                }</code></td></tr>
+<tr id="L318" class="missed"><td class="number"><a href="#L318">318</a></td><td class="count">0</td><td class="code"><code>            } else {</code></td></tr>
+<tr id="L319" class="missed"><td class="number"><a href="#L319">319</a></td><td class="count">0</td><td class="code"><code>                isRestoringSelection = true</code></td></tr>
+<tr id="L320" class="missed"><td class="number"><a href="#L320">320</a></td><td class="count">0</td><td class="code"><code>                if let leadRow { tableView.selectRowIndexes([leadRow], byExtendingSelection: true) }</code></td></tr>
+<tr id="L321" class="missed"><td class="number"><a href="#L321">321</a></td><td class="count">0</td><td class="code"><code>                selectionChanged()</code></td></tr>
+<tr id="L322" class="missed"><td class="number"><a href="#L322">322</a></td><td class="count">0</td><td class="code"><code>                isRestoringSelection = false</code></td></tr>
+<tr id="L323" class="missed"><td class="number"><a href="#L323">323</a></td><td class="count">0</td><td class="code"><code>            }</code></td></tr>
+<tr id="L324" class="covered"><td class="number"><a href="#L324">324</a></td><td class="count">61</td><td class="code"><code>        } else {</code></td></tr>
+<tr id="L325" class="covered"><td class="number"><a href="#L325">325</a></td><td class="count">61</td><td class="code"><code>            // NSTableView moved the selected rows with the update; record where they went.</code></td></tr>
+<tr id="L326" class="covered"><td class="number"><a href="#L326">326</a></td><td class="count">61</td><td class="code"><code>            isRestoringSelection = true</code></td></tr>
+<tr id="L327" class="covered"><td class="number"><a href="#L327">327</a></td><td class="count">61</td><td class="code"><code>            selectionChanged()</code></td></tr>
+<tr id="L328" class="covered"><td class="number"><a href="#L328">328</a></td><td class="count">61</td><td class="code"><code>            isRestoringSelection = false</code></td></tr>
+<tr id="L329" class="covered"><td class="number"><a href="#L329">329</a></td><td class="count">61</td><td class="code"><code>        }</code></td></tr>
+<tr id="L330" class="covered"><td class="number"><a href="#L330">330</a></td><td class="count">66</td><td class="code"><code>        // A name waiting to be selected (a new folder, a rename) that this update</code></td></tr>
+<tr id="L331" class="covered"><td class="number"><a href="#L331">331</a></td><td class="count">66</td><td class="code"><code>        // brought; its row was found off the main actor with the others, or here if the</code></td></tr>
+<tr id="L332" class="covered"><td class="number"><a href="#L332">332</a></td><td class="count">66</td><td class="code"><code>        // selection request arrived while the update was already running.</code></td></tr>
+<tr id="L333" class="covered"><td class="number"><a href="#L333">333</a></td><td class="count">66</td><td class="code"><code>        if let wanted = wantedSelection,</code></td></tr>
+<tr id="L334" class="covered"><td class="number"><a href="#L334">334</a></td><td class="count">66</td><td class="code"><code>            let row = asked.contains(wanted) ? found[wanted] : item.listing.row(named: wanted)</code></td></tr>
+<tr id="L335" class="covered"><td class="number"><a href="#L335">335</a></td><td class="count">66</td><td class="code"><code>        {</code></td></tr>
+<tr id="L336" class="covered"><td class="number"><a href="#L336">336</a></td><td class="count">3</td><td class="code"><code>            wantedSelection = nil</code></td></tr>
+<tr id="L337" class="covered"><td class="number"><a href="#L337">337</a></td><td class="count">3</td><td class="code"><code>            restoreSelection(row + offset, parentRow: false)</code></td></tr>
+<tr id="L338" class="covered"><td class="number"><a href="#L338">338</a></td><td class="count">3</td><td class="code"><code>            tableView.scrollRowToVisible(row + offset)</code></td></tr>
+<tr id="L339" class="covered"><td class="number"><a href="#L339">339</a></td><td class="count">3</td><td class="code"><code>        }</code></td></tr>
+<tr id="L340" class="covered"><td class="number"><a href="#L340">340</a></td><td class="count">66</td><td class="code"><code>        return true</code></td></tr>
+<tr id="L341" class="covered"><td class="number"><a href="#L341">341</a></td><td class="count">67</td><td class="code"><code>    }</code></td></tr>
+<tr id="L342" class="plain"><td class="number"><a href="#L342">342</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L343" class="plain"><td class="number"><a href="#L343">343</a></td><td class="count"></td><td class="code"><code>    /// The table row of the entry called `name`.</code></td></tr>
+<tr id="L344" class="covered"><td class="number"><a href="#L344">344</a></td><td class="count">74</td><td class="code"><code>    func row(named name: String) -&gt; Int? {</code></td></tr>
+<tr id="L345" class="partly"><td class="number"><a href="#L345">345</a></td><td class="count">74</td><td class="code"><code>        item?.listing.row(named: name).map { $0 + (showsParentRow ? 1 : <span class="unrun">0</span>) }</code></td></tr>
+<tr id="L346" class="covered"><td class="number"><a href="#L346">346</a></td><td class="count">74</td><td class="code"><code>    }</code></td></tr>
+<tr id="L347" class="plain"><td class="number"><a href="#L347">347</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L348" class="covered"><td class="number"><a href="#L348">348</a></td><td class="count">337</td><td class="code"><code>    func restoreSelection(_ row: Int?, parentRow: Bool) {</code></td></tr>
+<tr id="L349" class="covered"><td class="number"><a href="#L349">349</a></td><td class="count">337</td><td class="code"><code>        restoreSelection([], lead: row, parentRow: parentRow)</code></td></tr>
+<tr id="L350" class="covered"><td class="number"><a href="#L350">350</a></td><td class="count">337</td><td class="code"><code>    }</code></td></tr>
+<tr id="L351" class="plain"><td class="number"><a href="#L351">351</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L352" class="plain"><td class="number"><a href="#L352">352</a></td><td class="count"></td><td class="code"><code>    /// Selects `rows` and then `lead`, or the first row when there's nothing to select</code></td></tr>
+<tr id="L353" class="plain"><td class="number"><a href="#L353">353</a></td><td class="count"></td><td class="code"><code>    /// and the &quot;..&quot; row was selected or nothing is. Always updates `selection` so it</code></td></tr>
+<tr id="L354" class="plain"><td class="number"><a href="#L354">354</a></td><td class="count"></td><td class="code"><code>    /// matches the current listing even when the table's row indexes didn't change.</code></td></tr>
+<tr id="L355" class="covered"><td class="number"><a href="#L355">355</a></td><td class="count">547</td><td class="code"><code>    func restoreSelection(_ rows: IndexSet, lead: Int?, parentRow: Bool) {</code></td></tr>
+<tr id="L356" class="covered"><td class="number"><a href="#L356">356</a></td><td class="count">547</td><td class="code"><code>        isRestoringSelection = true</code></td></tr>
+<tr id="L357" class="covered"><td class="number"><a href="#L357">357</a></td><td class="count">547</td><td class="code"><code>        defer { isRestoringSelection = false }</code></td></tr>
+<tr id="L358" class="covered"><td class="number"><a href="#L358">358</a></td><td class="count">547</td><td class="code"><code>        if !rows.isEmpty || lead != nil {</code></td></tr>
+<tr id="L359" class="covered"><td class="number"><a href="#L359">359</a></td><td class="count">40</td><td class="code"><code>            if rows.isEmpty, let lead {</code></td></tr>
+<tr id="L360" class="covered"><td class="number"><a href="#L360">360</a></td><td class="count">33</td><td class="code"><code>                tableView.selectRowIndexes([lead], byExtendingSelection: false)</code></td></tr>
+<tr id="L361" class="covered"><td class="number"><a href="#L361">361</a></td><td class="count">33</td><td class="code"><code>            } else {</code></td></tr>
+<tr id="L362" class="covered"><td class="number"><a href="#L362">362</a></td><td class="count">7</td><td class="code"><code>                tableView.selectRowIndexes(rows, byExtendingSelection: false)</code></td></tr>
+<tr id="L363" class="covered"><td class="number"><a href="#L363">363</a></td><td class="count">7</td><td class="code"><code>                if let lead { tableView.selectRowIndexes([lead], byExtendingSelection: true) }</code></td></tr>
+<tr id="L364" class="covered"><td class="number"><a href="#L364">364</a></td><td class="count">7</td><td class="code"><code>            }</code></td></tr>
+<tr id="L365" class="covered"><td class="number"><a href="#L365">365</a></td><td class="count">507</td><td class="code"><code>        } else if tableView.numberOfRows &gt; 0 {</code></td></tr>
+<tr id="L366" class="covered"><td class="number"><a href="#L366">366</a></td><td class="count">503</td><td class="code"><code>            if parentRow || tableView.selectedRow &lt; 0 {</code></td></tr>
+<tr id="L367" class="covered"><td class="number"><a href="#L367">367</a></td><td class="count">502</td><td class="code"><code>                tableView.selectRowIndexes([0], byExtendingSelection: false)</code></td></tr>
+<tr id="L368" class="covered"><td class="number"><a href="#L368">368</a></td><td class="count">502</td><td class="code"><code>            } else if tableView.selectedRowIndexes.count &gt; 1</code></td></tr>
+<tr id="L369" class="covered"><td class="number"><a href="#L369">369</a></td><td class="count">1</td><td class="code"><code>                || tableView.selectedRow &gt;= tableView.numberOfRows</code></td></tr>
+<tr id="L370" class="partly"><td class="number"><a href="#L370">370</a></td><td class="count">503</td><td class="code"><code>            <span class="unrun">{</span></code></td></tr>
+<tr id="L371" class="missed"><td class="number"><a href="#L371">371</a></td><td class="count">0</td><td class="code"><code>                let replacement = min(tableView.selectedRow, tableView.numberOfRows - 1)</code></td></tr>
+<tr id="L372" class="missed"><td class="number"><a href="#L372">372</a></td><td class="count">0</td><td class="code"><code>                tableView.selectRowIndexes([replacement], byExtendingSelection: false)</code></td></tr>
+<tr id="L373" class="missed"><td class="number"><a href="#L373">373</a></td><td class="count">0</td><td class="code"><code>            }</code></td></tr>
+<tr id="L374" class="covered"><td class="number"><a href="#L374">374</a></td><td class="count">503</td><td class="code"><code>        }</code></td></tr>
+<tr id="L375" class="covered"><td class="number"><a href="#L375">375</a></td><td class="count">547</td><td class="code"><code>        selectionChanged()</code></td></tr>
+<tr id="L376" class="covered"><td class="number"><a href="#L376">376</a></td><td class="count">547</td><td class="code"><code>    }</code></td></tr>
+<tr id="L377" class="plain"><td class="number"><a href="#L377">377</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L378" class="plain"><td class="number"><a href="#L378">378</a></td><td class="count"></td><td class="code"><code>    /// The selection changed: records it, and if the user moved it, the folder you came</code></td></tr>
+<tr id="L379" class="plain"><td class="number"><a href="#L379">379</a></td><td class="count"></td><td class="code"><code>    /// from no longer wins it back.</code></td></tr>
+<tr id="L380" class="covered"><td class="number"><a href="#L380">380</a></td><td class="count">1020</td><td class="code"><code>    func selectionChanged() {</code></td></tr>
+<tr id="L381" class="covered"><td class="number"><a href="#L381">381</a></td><td class="count">1020</td><td class="code"><code>        selectionSummaryGeneration &amp;+= 1</code></td></tr>
+<tr id="L382" class="covered"><td class="number"><a href="#L382">382</a></td><td class="count">1020</td><td class="code"><code>        selectedName = selectedEntry?.name</code></td></tr>
+<tr id="L383" class="covered"><td class="number"><a href="#L383">383</a></td><td class="count">1020</td><td class="code"><code>        var rows = tableView.selectedRowIndexes</code></td></tr>
+<tr id="L384" class="covered"><td class="number"><a href="#L384">384</a></td><td class="count">1020</td><td class="code"><code>        if showsParentRow {</code></td></tr>
+<tr id="L385" class="covered"><td class="number"><a href="#L385">385</a></td><td class="count">1008</td><td class="code"><code>            rows.remove(0)</code></td></tr>
+<tr id="L386" class="covered"><td class="number"><a href="#L386">386</a></td><td class="count">1008</td><td class="code"><code>            rows.shift(startingAt: 1, by: -1)</code></td></tr>
+<tr id="L387" class="covered"><td class="number"><a href="#L387">387</a></td><td class="count">1008</td><td class="code"><code>        }</code></td></tr>
+<tr id="L388" class="covered"><td class="number"><a href="#L388">388</a></td><td class="count">1020</td><td class="code"><code>        let old = Garbage(selection)</code></td></tr>
+<tr id="L389" class="partly"><td class="number"><a href="#L389">389</a></td><td class="count">1020</td><td class="code"><code>        selection = item.map { ListingSelection(rows: rows, of: $0.listing) } ?? <span class="unrun">.none</span></code></td></tr>
+<tr id="L390" class="covered"><td class="number"><a href="#L390">390</a></td><td class="count">1020</td><td class="code"><code>        // The old selection may hold the last copy of a replaced 100k listing, which</code></td></tr>
+<tr id="L391" class="covered"><td class="number"><a href="#L391">391</a></td><td class="count">1020</td><td class="code"><code>        // takes tens of milliseconds to free: let it go off the main actor.</code></td></tr>
+<tr id="L392" class="covered"><td class="number"><a href="#L392">392</a></td><td class="count">1020</td><td class="code"><code>        DispatchQueue.global(qos: .utility).async { old.empty() }</code></td></tr>
+<tr id="L393" class="covered"><td class="number"><a href="#L393">393</a></td><td class="count">1020</td><td class="code"><code>        selectedParentRow = isParentRowSelected</code></td></tr>
+<tr id="L394" class="covered"><td class="number"><a href="#L394">394</a></td><td class="count">1020</td><td class="code"><code>        if !isRestoringSelection {</code></td></tr>
+<tr id="L395" class="covered"><td class="number"><a href="#L395">395</a></td><td class="count">52</td><td class="code"><code>            wantedSelection = nil</code></td></tr>
+<tr id="L396" class="covered"><td class="number"><a href="#L396">396</a></td><td class="count">52</td><td class="code"><code>            viewIfLoaded?.window?.invalidateRestorableState()</code></td></tr>
+<tr id="L397" class="covered"><td class="number"><a href="#L397">397</a></td><td class="count">52</td><td class="code"><code>        }</code></td></tr>
+<tr id="L398" class="covered"><td class="number"><a href="#L398">398</a></td><td class="count">1020</td><td class="code"><code>        item?.notifySelectionChange()</code></td></tr>
+<tr id="L399" class="covered"><td class="number"><a href="#L399">399</a></td><td class="count">1020</td><td class="code"><code>    }</code></td></tr>
+<tr id="L400" class="plain"><td class="number"><a href="#L400">400</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L401" class="plain"><td class="number"><a href="#L401">401</a></td><td class="count"></td><td class="code"><code>    /// Shows the active selection on the leading side and the folder's item counts on the</code></td></tr>
+<tr id="L402" class="plain"><td class="number"><a href="#L402">402</a></td><td class="count"></td><td class="code"><code>    /// trailing side.</code></td></tr>
+<tr id="L403" class="covered"><td class="number"><a href="#L403">403</a></td><td class="count">687</td><td class="code"><code>    func updateSelectionStatus() {</code></td></tr>
+<tr id="L404" class="covered"><td class="number"><a href="#L404">404</a></td><td class="count">687</td><td class="code"><code>        guard isViewLoaded, let item else { return }</code></td></tr>
+<tr id="L405" class="covered"><td class="number"><a href="#L405">405</a></td><td class="count">679</td><td class="code"><code>        if tableView.numberOfSelectedRows &gt; 1 || selection.count &gt; 1 {</code></td></tr>
+<tr id="L406" class="covered"><td class="number"><a href="#L406">406</a></td><td class="count">35</td><td class="code"><code>            showSelectionSummary(of: item)</code></td></tr>
+<tr id="L407" class="covered"><td class="number"><a href="#L407">407</a></td><td class="count">35</td><td class="code"><code>            return</code></td></tr>
+<tr id="L408" class="covered"><td class="number"><a href="#L408">408</a></td><td class="count">644</td><td class="code"><code>        }</code></td></tr>
+<tr id="L409" class="covered"><td class="number"><a href="#L409">409</a></td><td class="count">644</td><td class="code"><code>        selectionSummaryGeneration &amp;+= 1</code></td></tr>
+<tr id="L410" class="covered"><td class="number"><a href="#L410">410</a></td><td class="count">644</td><td class="code"><code>        let trailing = item.folderSummary</code></td></tr>
+<tr id="L411" class="covered"><td class="number"><a href="#L411">411</a></td><td class="count">644</td><td class="code"><code>        if isParentRowSelected {</code></td></tr>
+<tr id="L412" class="covered"><td class="number"><a href="#L412">412</a></td><td class="count">554</td><td class="code"><code>            item.host?.showStatus(&quot;Parent folder&quot;, trailing: trailing)</code></td></tr>
+<tr id="L413" class="covered"><td class="number"><a href="#L413">413</a></td><td class="count">554</td><td class="code"><code>            return</code></td></tr>
+<tr id="L414" class="covered"><td class="number"><a href="#L414">414</a></td><td class="count">554</td><td class="code"><code>        }</code></td></tr>
+<tr id="L415" class="covered"><td class="number"><a href="#L415">415</a></td><td class="count">90</td><td class="code"><code>        guard let entry = selectedEntry else {</code></td></tr>
+<tr id="L416" class="covered"><td class="number"><a href="#L416">416</a></td><td class="count">4</td><td class="code"><code>            item.host?.showStatus(&quot;&quot;, trailing: trailing)</code></td></tr>
+<tr id="L417" class="covered"><td class="number"><a href="#L417">417</a></td><td class="count">4</td><td class="code"><code>            return</code></td></tr>
+<tr id="L418" class="covered"><td class="number"><a href="#L418">418</a></td><td class="count">86</td><td class="code"><code>        }</code></td></tr>
+<tr id="L419" class="covered"><td class="number"><a href="#L419">419</a></td><td class="count">86</td><td class="code"><code>        if entry.isBrokenSymbolicLink {</code></td></tr>
+<tr id="L420" class="covered"><td class="number"><a href="#L420">420</a></td><td class="count">2</td><td class="code"><code>            item.host?.showStatus(&quot;\(entry.name) · Broken symbolic link&quot;, trailing: trailing)</code></td></tr>
+<tr id="L421" class="covered"><td class="number"><a href="#L421">421</a></td><td class="count">2</td><td class="code"><code>            return</code></td></tr>
+<tr id="L422" class="covered"><td class="number"><a href="#L422">422</a></td><td class="count">84</td><td class="code"><code>        }</code></td></tr>
+<tr id="L423" class="covered"><td class="number"><a href="#L423">423</a></td><td class="count">84</td><td class="code"><code>        let leading = entry.size.map { &quot;\(entry.name) · \(Self.formatStatusBytes($0))&quot; } ?? &quot;&quot;</code></td></tr>
+<tr id="L424" class="covered"><td class="number"><a href="#L424">424</a></td><td class="count">84</td><td class="code"><code>        item.host?.showStatus(leading, trailing: trailing)</code></td></tr>
+<tr id="L425" class="covered"><td class="number"><a href="#L425">425</a></td><td class="count">84</td><td class="code"><code>    }</code></td></tr>
+<tr id="L426" class="plain"><td class="number"><a href="#L426">426</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L427" class="plain"><td class="number"><a href="#L427">427</a></td><td class="count"></td><td class="code"><code>    /// Row 0 is &quot;..&quot;, the parent folder, everywhere but the top folder. It's a view row</code></td></tr>
+<tr id="L428" class="plain"><td class="number"><a href="#L428">428</a></td><td class="count"></td><td class="code"><code>    /// only: `item.entries` never contains it.</code></td></tr>
+<tr id="L429" class="covered"><td class="number"><a href="#L429">429</a></td><td class="count">9089</td><td class="code"><code>    var showsParentRow: Bool { item.map { $0.folder.path != &quot;/&quot; } ?? false }</code></td></tr>
+<tr id="L430" class="plain"><td class="number"><a href="#L430">430</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L431" class="plain"><td class="number"><a href="#L431">431</a></td><td class="count"></td><td class="code"><code>    /// The entry shown in `row`; nil for the &quot;..&quot; row and rows out of range.</code></td></tr>
+<tr id="L432" class="covered"><td class="number"><a href="#L432">432</a></td><td class="count">2498</td><td class="code"><code>    func entry(atRow row: Int) -&gt; DirectoryEntry? {</code></td></tr>
+<tr id="L433" class="covered"><td class="number"><a href="#L433">433</a></td><td class="count">2498</td><td class="code"><code>        let index = row - (showsParentRow ? 1 : 0)</code></td></tr>
+<tr id="L434" class="covered"><td class="number"><a href="#L434">434</a></td><td class="count">2498</td><td class="code"><code>        guard let item, item.entries.indices.contains(index) else { return nil }</code></td></tr>
+<tr id="L435" class="covered"><td class="number"><a href="#L435">435</a></td><td class="count">1609</td><td class="code"><code>        return item.entries[index]</code></td></tr>
+<tr id="L436" class="covered"><td class="number"><a href="#L436">436</a></td><td class="count">2498</td><td class="code"><code>    }</code></td></tr>
+<tr id="L437" class="plain"><td class="number"><a href="#L437">437</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L438" class="plain"><td class="number"><a href="#L438">438</a></td><td class="count"></td><td class="code"><code>    /// True when the cursor is on the &quot;..&quot; row.</code></td></tr>
+<tr id="L439" class="covered"><td class="number"><a href="#L439">439</a></td><td class="count">1673</td><td class="code"><code>    var isParentRowSelected: Bool { showsParentRow &amp;&amp; tableView.selectedRow == 0 }</code></td></tr>
+<tr id="L440" class="plain"><td class="number"><a href="#L440">440</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L441" class="covered"><td class="number"><a href="#L441">441</a></td><td class="count">1183</td><td class="code"><code>    var selectedEntry: DirectoryEntry? { entry(atRow: tableView.selectedRow) }</code></td></tr>
+<tr id="L442" class="plain"><td class="number"><a href="#L442">442</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L443" class="covered"><td class="number"><a href="#L443">443</a></td><td class="count">16</td><td class="code"><code>    var selectedEntries: [DirectoryEntry] { selection.entries }</code></td></tr>
+<tr id="L444" class="plain"><td class="number"><a href="#L444">444</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L445" class="plain"><td class="number"><a href="#L445">445</a></td><td class="count"></td><td class="code"><code>    // MARK: Commands</code></td></tr>
+<tr id="L446" class="plain"><td class="number"><a href="#L446">446</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L447" class="covered"><td class="number"><a href="#L447">447</a></td><td class="count">4</td><td class="code"><code>    @objc func browserOpen(_ sender: Any?) {</code></td></tr>
+<tr id="L448" class="covered"><td class="number"><a href="#L448">448</a></td><td class="count">4</td><td class="code"><code>        if item?.needsAccess == true {</code></td></tr>
+<tr id="L449" class="covered"><td class="number"><a href="#L449">449</a></td><td class="count">1</td><td class="code"><code>            grantButton.performClick(nil)</code></td></tr>
+<tr id="L450" class="covered"><td class="number"><a href="#L450">450</a></td><td class="count">1</td><td class="code"><code>            return</code></td></tr>
+<tr id="L451" class="covered"><td class="number"><a href="#L451">451</a></td><td class="count">3</td><td class="code"><code>        }</code></td></tr>
+<tr id="L452" class="covered"><td class="number"><a href="#L452">452</a></td><td class="count">3</td><td class="code"><code>        if isParentRowSelected {</code></td></tr>
+<tr id="L453" class="covered"><td class="number"><a href="#L453">453</a></td><td class="count">1</td><td class="code"><code>            item?.goToParent()</code></td></tr>
+<tr id="L454" class="covered"><td class="number"><a href="#L454">454</a></td><td class="count">2</td><td class="code"><code>        } else if let entry = selectedEntry {</code></td></tr>
+<tr id="L455" class="covered"><td class="number"><a href="#L455">455</a></td><td class="count">2</td><td class="code"><code>            item?.open(entry)</code></td></tr>
+<tr id="L456" class="partly"><td class="number"><a href="#L456">456</a></td><td class="count">2</td><td class="code"><code>        } else <span class="unrun">{</span></code></td></tr>
+<tr id="L457" class="missed"><td class="number"><a href="#L457">457</a></td><td class="count">0</td><td class="code"><code>            NSSound.beep()</code></td></tr>
+<tr id="L458" class="missed"><td class="number"><a href="#L458">458</a></td><td class="count">0</td><td class="code"><code>        }</code></td></tr>
+<tr id="L459" class="covered"><td class="number"><a href="#L459">459</a></td><td class="count">3</td><td class="code"><code>    }</code></td></tr>
+<tr id="L460" class="plain"><td class="number"><a href="#L460">460</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L461" class="plain"><td class="number"><a href="#L461">461</a></td><td class="count"></td><td class="code"><code>    /// ⌘↩ in the path field: the typed file in the hex editor, from its folder; a path</code></td></tr>
+<tr id="L462" class="plain"><td class="number"><a href="#L462">462</a></td><td class="count"></td><td class="code"><code>    /// that isn't a file beeps.</code></td></tr>
+<tr id="L463" class="covered"><td class="number"><a href="#L463">463</a></td><td class="count">3</td><td class="code"><code>    @objc func browserOpenInEditor(_ sender: Any?) {</code></td></tr>
+<tr id="L464" class="covered"><td class="number"><a href="#L464">464</a></td><td class="count">3</td><td class="code"><code>        guard let item, isEditingPath, let target = typedURL(), item.isFile(target) else {</code></td></tr>
+<tr id="L465" class="covered"><td class="number"><a href="#L465">465</a></td><td class="count">2</td><td class="code"><code>            return NSSound.beep()</code></td></tr>
+<tr id="L466" class="covered"><td class="number"><a href="#L466">466</a></td><td class="count">2</td><td class="code"><code>        }</code></td></tr>
+<tr id="L467" class="covered"><td class="number"><a href="#L467">467</a></td><td class="count">1</td><td class="code"><code>        openTypedFile(target) { item.openFile($0, item.grants.scope(covering: $0)) }</code></td></tr>
+<tr id="L468" class="covered"><td class="number"><a href="#L468">468</a></td><td class="count">1</td><td class="code"><code>    }</code></td></tr>
+<tr id="L469" class="plain"><td class="number"><a href="#L469">469</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L470" class="covered"><td class="number"><a href="#L470">470</a></td><td class="count">25</td><td class="code"><code>    private var canViewSelection: Bool {</code></td></tr>
+<tr id="L471" class="partly"><td class="number"><a href="#L471">471</a></td><td class="count">25</td><td class="code"><code>        guard let item else <span class="unrun">{ return false }</span></code></td></tr>
+<tr id="L472" class="covered"><td class="number"><a href="#L472">472</a></td><td class="count">25</td><td class="code"><code>        return !isEditingPath &amp;&amp; !item.needsAccess &amp;&amp; selectedEntry != nil</code></td></tr>
+<tr id="L473" class="covered"><td class="number"><a href="#L473">473</a></td><td class="count">25</td><td class="code"><code>    }</code></td></tr>
+<tr id="L474" class="plain"><td class="number"><a href="#L474">474</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L475" class="covered"><td class="number"><a href="#L475">475</a></td><td class="count">13</td><td class="code"><code>    private var editableEntry: DirectoryEntry? {</code></td></tr>
+<tr id="L476" class="covered"><td class="number"><a href="#L476">476</a></td><td class="count">13</td><td class="code"><code>        guard let item, !isEditingPath, !item.needsAccess,</code></td></tr>
+<tr id="L477" class="covered"><td class="number"><a href="#L477">477</a></td><td class="count">13</td><td class="code"><code>            let entry = selectedEntry, !entry.isDirectory &amp;&amp; !entry.isPackage,</code></td></tr>
+<tr id="L478" class="covered"><td class="number"><a href="#L478">478</a></td><td class="count">13</td><td class="code"><code>            !entry.isBrokenSymbolicLink</code></td></tr>
+<tr id="L479" class="covered"><td class="number"><a href="#L479">479</a></td><td class="count">13</td><td class="code"><code>        else { return nil }</code></td></tr>
+<tr id="L480" class="covered"><td class="number"><a href="#L480">480</a></td><td class="count">4</td><td class="code"><code>        return entry</code></td></tr>
+<tr id="L481" class="covered"><td class="number"><a href="#L481">481</a></td><td class="count">13</td><td class="code"><code>    }</code></td></tr>
+<tr id="L482" class="plain"><td class="number"><a href="#L482">482</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L483" class="plain"><td class="number"><a href="#L483">483</a></td><td class="count"></td><td class="code"><code>    /// F3 / ⌘Y / ⌃⌘V: view the selected entry in the opposite panel, falling back to</code></td></tr>
+<tr id="L484" class="plain"><td class="number"><a href="#L484">484</a></td><td class="count"></td><td class="code"><code>    /// `browserOpen` until the app wires `viewFile`.</code></td></tr>
+<tr id="L485" class="covered"><td class="number"><a href="#L485">485</a></td><td class="count">4</td><td class="code"><code>    @objc func browserView(_ sender: Any?) {</code></td></tr>
+<tr id="L486" class="covered"><td class="number"><a href="#L486">486</a></td><td class="count">4</td><td class="code"><code>        guard let item, canViewSelection else { return NSSound.beep() }</code></td></tr>
+<tr id="L487" class="covered"><td class="number"><a href="#L487">487</a></td><td class="count">3</td><td class="code"><code>        if let viewFile = item.viewFile {</code></td></tr>
+<tr id="L488" class="covered"><td class="number"><a href="#L488">488</a></td><td class="count">2</td><td class="code"><code>            viewFile(item, .oppositePanel)</code></td></tr>
+<tr id="L489" class="covered"><td class="number"><a href="#L489">489</a></td><td class="count">2</td><td class="code"><code>        } else {</code></td></tr>
+<tr id="L490" class="covered"><td class="number"><a href="#L490">490</a></td><td class="count">1</td><td class="code"><code>            browserOpen(sender)</code></td></tr>
+<tr id="L491" class="covered"><td class="number"><a href="#L491">491</a></td><td class="count">1</td><td class="code"><code>        }</code></td></tr>
+<tr id="L492" class="covered"><td class="number"><a href="#L492">492</a></td><td class="count">3</td><td class="code"><code>    }</code></td></tr>
+<tr id="L493" class="plain"><td class="number"><a href="#L493">493</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L494" class="plain"><td class="number"><a href="#L494">494</a></td><td class="count"></td><td class="code"><code>    /// ⇧F3 / ⇧⌃⌘V: view the selected entry in the active panel.</code></td></tr>
+<tr id="L495" class="covered"><td class="number"><a href="#L495">495</a></td><td class="count">3</td><td class="code"><code>    @objc func browserViewInSamePanel(_ sender: Any?) {</code></td></tr>
+<tr id="L496" class="covered"><td class="number"><a href="#L496">496</a></td><td class="count">3</td><td class="code"><code>        guard let item, canViewSelection, let viewFile = item.viewFile else {</code></td></tr>
+<tr id="L497" class="covered"><td class="number"><a href="#L497">497</a></td><td class="count">1</td><td class="code"><code>            return NSSound.beep()</code></td></tr>
+<tr id="L498" class="covered"><td class="number"><a href="#L498">498</a></td><td class="count">2</td><td class="code"><code>        }</code></td></tr>
+<tr id="L499" class="covered"><td class="number"><a href="#L499">499</a></td><td class="count">2</td><td class="code"><code>        viewFile(item, .samePanel)</code></td></tr>
+<tr id="L500" class="covered"><td class="number"><a href="#L500">500</a></td><td class="count">2</td><td class="code"><code>    }</code></td></tr>
+<tr id="L501" class="plain"><td class="number"><a href="#L501">501</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L502" class="plain"><td class="number"><a href="#L502">502</a></td><td class="count"></td><td class="code"><code>    /// F4 / ⌃⌘E: open the selected regular file in the editor.</code></td></tr>
+<tr id="L503" class="covered"><td class="number"><a href="#L503">503</a></td><td class="count">4</td><td class="code"><code>    @objc func browserEdit(_ sender: Any?) {</code></td></tr>
+<tr id="L504" class="covered"><td class="number"><a href="#L504">504</a></td><td class="count">4</td><td class="code"><code>        guard let item, let entry = editableEntry else { return NSSound.beep() }</code></td></tr>
+<tr id="L505" class="covered"><td class="number"><a href="#L505">505</a></td><td class="count">1</td><td class="code"><code>        item.openFile(entry.url, item.grants.scope(covering: entry.url))</code></td></tr>
+<tr id="L506" class="covered"><td class="number"><a href="#L506">506</a></td><td class="count">1</td><td class="code"><code>    }</code></td></tr>
+<tr id="L507" class="missed"><td class="number"><a href="#L507">507</a></td><td class="count">0</td><td class="code"><code>    @objc func browserParent(_ sender: Any?) { item?.goToParent() }</code></td></tr>
+<tr id="L508" class="plain"><td class="number"><a href="#L508">508</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L509" class="covered"><td class="number"><a href="#L509">509</a></td><td class="count">1</td><td class="code"><code>    @objc func browserSelectFirst(_ sender: Any?) { selectOnly(row: 0) }</code></td></tr>
+<tr id="L510" class="covered"><td class="number"><a href="#L510">510</a></td><td class="count">1</td><td class="code"><code>    @objc func browserSelectLast(_ sender: Any?) { selectOnly(row: tableView.numberOfRows - 1) }</code></td></tr>
+<tr id="L511" class="plain"><td class="number"><a href="#L511">511</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L512" class="covered"><td class="number"><a href="#L512">512</a></td><td class="count">6</td><td class="code"><code>    private var canSelectListEnds: Bool {</code></td></tr>
+<tr id="L513" class="partly"><td class="number"><a href="#L513">513</a></td><td class="count">6</td><td class="code"><code>        guard let item else <span class="unrun">{ return false }</span></code></td></tr>
+<tr id="L514" class="covered"><td class="number"><a href="#L514">514</a></td><td class="count">6</td><td class="code"><code>        return !isEditingPath &amp;&amp; !item.needsAccess &amp;&amp; tableView.numberOfRows &gt; 0</code></td></tr>
+<tr id="L515" class="covered"><td class="number"><a href="#L515">515</a></td><td class="count">6</td><td class="code"><code>    }</code></td></tr>
+<tr id="L516" class="plain"><td class="number"><a href="#L516">516</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L517" class="covered"><td class="number"><a href="#L517">517</a></td><td class="count">2</td><td class="code"><code>    private func selectOnly(row: Int) {</code></td></tr>
+<tr id="L518" class="partly"><td class="number"><a href="#L518">518</a></td><td class="count">2</td><td class="code"><code>        guard canSelectListEnds else <span class="unrun">{ return NSSound.beep() }</span></code></td></tr>
+<tr id="L519" class="covered"><td class="number"><a href="#L519">519</a></td><td class="count">2</td><td class="code"><code>        tableView.selectRowIndexes([row], byExtendingSelection: false)</code></td></tr>
+<tr id="L520" class="covered"><td class="number"><a href="#L520">520</a></td><td class="count">2</td><td class="code"><code>        tableView.scrollRowToVisible(row)</code></td></tr>
+<tr id="L521" class="covered"><td class="number"><a href="#L521">521</a></td><td class="count">2</td><td class="code"><code>    }</code></td></tr>
+<tr id="L522" class="plain"><td class="number"><a href="#L522">522</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L523" class="plain"><td class="number"><a href="#L523">523</a></td><td class="count"></td><td class="code"><code>    /// Packages list as files, as in Finder; this enters one as a folder (D-i).</code></td></tr>
+<tr id="L524" class="covered"><td class="number"><a href="#L524">524</a></td><td class="count">1</td><td class="code"><code>    @objc func browserShowPackageContents(_ sender: Any?) {</code></td></tr>
+<tr id="L525" class="partly"><td class="number"><a href="#L525">525</a></td><td class="count">1</td><td class="code"><code>        guard let entry = selectedEntry, entry.isPackage else <span class="unrun">{ return NSSound.beep() }</span></code></td></tr>
+<tr id="L526" class="covered"><td class="number"><a href="#L526">526</a></td><td class="count">1</td><td class="code"><code>        item?.go(to: entry.url)</code></td></tr>
+<tr id="L527" class="covered"><td class="number"><a href="#L527">527</a></td><td class="count">1</td><td class="code"><code>    }</code></td></tr>
+<tr id="L528" class="plain"><td class="number"><a href="#L528">528</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L529" class="covered"><td class="number"><a href="#L529">529</a></td><td class="count">1</td><td class="code"><code>    @objc func browserBack(_ sender: Any?) { item?.goBack() }</code></td></tr>
+<tr id="L530" class="missed"><td class="number"><a href="#L530">530</a></td><td class="count">0</td><td class="code"><code>    @objc func browserForward(_ sender: Any?) { item?.goForward() }</code></td></tr>
+<tr id="L531" class="plain"><td class="number"><a href="#L531">531</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L532" class="covered"><td class="number"><a href="#L532">532</a></td><td class="count">1</td><td class="code"><code>    @objc func browserToggleHidden(_ sender: Any?) {</code></td></tr>
+<tr id="L533" class="partly"><td class="number"><a href="#L533">533</a></td><td class="count">1</td><td class="code"><code>        guard let item else <span class="unrun">{ return }</span></code></td></tr>
+<tr id="L534" class="covered"><td class="number"><a href="#L534">534</a></td><td class="count">1</td><td class="code"><code>        item.showHidden(!item.showsHidden)</code></td></tr>
+<tr id="L535" class="covered"><td class="number"><a href="#L535">535</a></td><td class="count">1</td><td class="code"><code>    }</code></td></tr>
+<tr id="L536" class="plain"><td class="number"><a href="#L536">536</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L537" class="covered"><td class="number"><a href="#L537">537</a></td><td class="count">5</td><td class="code"><code>    @objc func browserGoToFolder(_ sender: Any?) {</code></td></tr>
+<tr id="L538" class="covered"><td class="number"><a href="#L538">538</a></td><td class="count">5</td><td class="code"><code>        editPath()</code></td></tr>
+<tr id="L539" class="covered"><td class="number"><a href="#L539">539</a></td><td class="count">5</td><td class="code"><code>    }</code></td></tr>
+<tr id="L540" class="plain"><td class="number"><a href="#L540">540</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L541" class="plain"><td class="number"><a href="#L541">541</a></td><td class="count"></td><td class="code"><code>    /// Return in the path field: a folder's path goes there; a file's opens in its</code></td></tr>
+<tr id="L542" class="plain"><td class="number"><a href="#L542">542</a></td><td class="count"></td><td class="code"><code>    /// default app, from its folder (§4.7).</code></td></tr>
+<tr id="L543" class="covered"><td class="number"><a href="#L543">543</a></td><td class="count">8</td><td class="code"><code>    @objc func pathEntered(_ sender: NSTextField) {</code></td></tr>
+<tr id="L544" class="partly"><td class="number"><a href="#L544">544</a></td><td class="count">8</td><td class="code"><code>        guard let item else <span class="unrun">{ return }</span></code></td></tr>
+<tr id="L545" class="covered"><td class="number"><a href="#L545">545</a></td><td class="count">8</td><td class="code"><code>        guard let target = typedURL() else {</code></td></tr>
+<tr id="L546" class="covered"><td class="number"><a href="#L546">546</a></td><td class="count">1</td><td class="code"><code>            sender.stringValue = item.folder.path</code></td></tr>
+<tr id="L547" class="covered"><td class="number"><a href="#L547">547</a></td><td class="count">1</td><td class="code"><code>            return</code></td></tr>
+<tr id="L548" class="covered"><td class="number"><a href="#L548">548</a></td><td class="count">7</td><td class="code"><code>        }</code></td></tr>
+<tr id="L549" class="covered"><td class="number"><a href="#L549">549</a></td><td class="count">7</td><td class="code"><code>        if item.isFile(target) {</code></td></tr>
+<tr id="L550" class="covered"><td class="number"><a href="#L550">550</a></td><td class="count">2</td><td class="code"><code>            openTypedFile(target, with: item.openInDefaultApp)</code></td></tr>
+<tr id="L551" class="covered"><td class="number"><a href="#L551">551</a></td><td class="count">5</td><td class="code"><code>        } else if item.go(to: target) {</code></td></tr>
+<tr id="L552" class="covered"><td class="number"><a href="#L552">552</a></td><td class="count">4</td><td class="code"><code>            view.window?.makeFirstResponder(tableView)</code></td></tr>
+<tr id="L553" class="covered"><td class="number"><a href="#L553">553</a></td><td class="count">4</td><td class="code"><code>        } else {</code></td></tr>
+<tr id="L554" class="covered"><td class="number"><a href="#L554">554</a></td><td class="count">1</td><td class="code"><code>            sender.stringValue = item.folder.path</code></td></tr>
+<tr id="L555" class="covered"><td class="number"><a href="#L555">555</a></td><td class="count">1</td><td class="code"><code>        }</code></td></tr>
+<tr id="L556" class="covered"><td class="number"><a href="#L556">556</a></td><td class="count">7</td><td class="code"><code>    }</code></td></tr>
+<tr id="L557" class="plain"><td class="number"><a href="#L557">557</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L558" class="plain"><td class="number"><a href="#L558">558</a></td><td class="count"></td><td class="code"><code>    /// The path field's text as a URL: `~` is the real home folder, and a relative path</code></td></tr>
+<tr id="L559" class="plain"><td class="number"><a href="#L559">559</a></td><td class="count"></td><td class="code"><code>    /// starts from the current folder. Nil when the field is empty.</code></td></tr>
+<tr id="L560" class="covered"><td class="number"><a href="#L560">560</a></td><td class="count">11</td><td class="code"><code>    private func typedURL() -&gt; URL? {</code></td></tr>
+<tr id="L561" class="partly"><td class="number"><a href="#L561">561</a></td><td class="count">11</td><td class="code"><code>        guard let item else <span class="unrun">{ return nil }</span></code></td></tr>
+<tr id="L562" class="covered"><td class="number"><a href="#L562">562</a></td><td class="count">11</td><td class="code"><code>        var text = pathField.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)</code></td></tr>
+<tr id="L563" class="covered"><td class="number"><a href="#L563">563</a></td><td class="count">11</td><td class="code"><code>        guard !text.isEmpty else { return nil }</code></td></tr>
+<tr id="L564" class="partly"><td class="number"><a href="#L564">564</a></td><td class="count">10</td><td class="code"><code>        if text == &quot;~&quot; || text.hasPrefix(&quot;~/&quot;) <span class="unrun">{</span></code></td></tr>
+<tr id="L565" class="missed"><td class="number"><a href="#L565">565</a></td><td class="count">0</td><td class="code"><code>            text = DirectoryReader.realHomeDirectory.path + text.dropFirst()</code></td></tr>
+<tr id="L566" class="missed"><td class="number"><a href="#L566">566</a></td><td class="count">0</td><td class="code"><code>        }</code></td></tr>
+<tr id="L567" class="covered"><td class="number"><a href="#L567">567</a></td><td class="count">10</td><td class="code"><code>        return text.hasPrefix(&quot;/&quot;)</code></td></tr>
+<tr id="L568" class="covered"><td class="number"><a href="#L568">568</a></td><td class="count">10</td><td class="code"><code>            ? URL(fileURLWithPath: text, isDirectory: true)</code></td></tr>
+<tr id="L569" class="covered"><td class="number"><a href="#L569">569</a></td><td class="count">10</td><td class="code"><code>            : URL(fileURLWithPath: text, isDirectory: true, relativeTo: item.folder)</code></td></tr>
+<tr id="L570" class="covered"><td class="number"><a href="#L570">570</a></td><td class="count">4</td><td class="code"><code>                .standardizedFileURL</code></td></tr>
+<tr id="L571" class="covered"><td class="number"><a href="#L571">571</a></td><td class="count">11</td><td class="code"><code>    }</code></td></tr>
+<tr id="L572" class="plain"><td class="number"><a href="#L572">572</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L573" class="plain"><td class="number"><a href="#L573">573</a></td><td class="count"></td><td class="code"><code>    /// Shows `file` selected in its folder, leaving the path field, then opens it with</code></td></tr>
+<tr id="L574" class="plain"><td class="number"><a href="#L574">574</a></td><td class="count"></td><td class="code"><code>    /// `open` unless the folder first needs access.</code></td></tr>
+<tr id="L575" class="covered"><td class="number"><a href="#L575">575</a></td><td class="count">3</td><td class="code"><code>    private func openTypedFile(_ file: URL, with open: (URL) -&gt; Void) {</code></td></tr>
+<tr id="L576" class="partly"><td class="number"><a href="#L576">576</a></td><td class="count">3</td><td class="code"><code>        guard let item else <span class="unrun">{ return }</span></code></td></tr>
+<tr id="L577" class="covered"><td class="number"><a href="#L577">577</a></td><td class="count">3</td><td class="code"><code>        let file = URL(fileURLWithPath: file.path, isDirectory: false)</code></td></tr>
+<tr id="L578" class="partly"><td class="number"><a href="#L578">578</a></td><td class="count">3</td><td class="code"><code>        guard item.reveal(file) else <span class="unrun">{</span></code></td></tr>
+<tr id="L579" class="missed"><td class="number"><a href="#L579">579</a></td><td class="count">0</td><td class="code"><code>            pathField.stringValue = item.folder.path</code></td></tr>
+<tr id="L580" class="missed"><td class="number"><a href="#L580">580</a></td><td class="count">0</td><td class="code"><code>            return</code></td></tr>
+<tr id="L581" class="partly"><td class="number"><a href="#L581">581</a></td><td class="count">3</td><td class="code"><code><span class="unrun">        }</span></code></td></tr>
+<tr id="L582" class="covered"><td class="number"><a href="#L582">582</a></td><td class="count">3</td><td class="code"><code>        view.window?.makeFirstResponder(tableView)</code></td></tr>
+<tr id="L583" class="covered"><td class="number"><a href="#L583">583</a></td><td class="count">3</td><td class="code"><code>        if !item.needsAccess { open(file) }</code></td></tr>
+<tr id="L584" class="covered"><td class="number"><a href="#L584">584</a></td><td class="count">3</td><td class="code"><code>    }</code></td></tr>
+<tr id="L585" class="plain"><td class="number"><a href="#L585">585</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L586" class="covered"><td class="number"><a href="#L586">586</a></td><td class="count">538</td><td class="code"><code>    private func updateAccessPrompt() {</code></td></tr>
+<tr id="L587" class="partly"><td class="number"><a href="#L587">587</a></td><td class="count">538</td><td class="code"><code>        guard let item else <span class="unrun">{ return }</span></code></td></tr>
+<tr id="L588" class="covered"><td class="number"><a href="#L588">588</a></td><td class="count">538</td><td class="code"><code>        scrollView.isHidden = item.needsAccess</code></td></tr>
+<tr id="L589" class="covered"><td class="number"><a href="#L589">589</a></td><td class="count">538</td><td class="code"><code>        accessPrompt.isHidden = !item.needsAccess</code></td></tr>
+<tr id="L590" class="covered"><td class="number"><a href="#L590">590</a></td><td class="count">538</td><td class="code"><code>        if item.needsAccess {</code></td></tr>
+<tr id="L591" class="covered"><td class="number"><a href="#L591">591</a></td><td class="count">5</td><td class="code"><code>            // Resolving the saved grants isn't free: only when shown.</code></td></tr>
+<tr id="L592" class="covered"><td class="number"><a href="#L592">592</a></td><td class="count">5</td><td class="code"><code>            let request = accessRequest</code></td></tr>
+<tr id="L593" class="covered"><td class="number"><a href="#L593">593</a></td><td class="count">5</td><td class="code"><code>            accessLabel.stringValue = request.message</code></td></tr>
+<tr id="L594" class="covered"><td class="number"><a href="#L594">594</a></td><td class="count">5</td><td class="code"><code>            grantButton.title = request.button</code></td></tr>
+<tr id="L595" class="partly"><td class="number"><a href="#L595">595</a></td><td class="count">5</td><td class="code"><code>            if view.window?.firstResponder === tableView <span class="unrun">{</span></code></td></tr>
+<tr id="L596" class="missed"><td class="number"><a href="#L596">596</a></td><td class="count">0</td><td class="code"><code>                view.window?.makeFirstResponder(grantButton)</code></td></tr>
+<tr id="L597" class="missed"><td class="number"><a href="#L597">597</a></td><td class="count">0</td><td class="code"><code>            }</code></td></tr>
+<tr id="L598" class="partly"><td class="number"><a href="#L598">598</a></td><td class="count">533</td><td class="code"><code>        } else if view.window?.firstResponder === grantButton <span class="unrun">{</span></code></td></tr>
+<tr id="L599" class="missed"><td class="number"><a href="#L599">599</a></td><td class="count">0</td><td class="code"><code>            view.window?.makeFirstResponder(tableView)</code></td></tr>
+<tr id="L600" class="missed"><td class="number"><a href="#L600">600</a></td><td class="count">0</td><td class="code"><code>        }</code></td></tr>
+<tr id="L601" class="covered"><td class="number"><a href="#L601">601</a></td><td class="count">538</td><td class="code"><code>    }</code></td></tr>
+<tr id="L602" class="plain"><td class="number"><a href="#L602">602</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L603" class="plain"><td class="number"><a href="#L603">603</a></td><td class="count"></td><td class="code"><code>    /// What the access prompt asks for in the current folder.</code></td></tr>
+<tr id="L604" class="covered"><td class="number"><a href="#L604">604</a></td><td class="count">5</td><td class="code"><code>    var accessRequest: AccessRequest {</code></td></tr>
+<tr id="L605" class="partly"><td class="number"><a href="#L605">605</a></td><td class="count">5</td><td class="code"><code>        guard let item else <span class="unrun">{</span></code></td></tr>
+<tr id="L606" class="missed"><td class="number"><a href="#L606">606</a></td><td class="count">0</td><td class="code"><code>            return AccessRequest(directory: URL(fileURLWithPath: &quot;/&quot;), button: &quot;&quot;, message: &quot;&quot;)</code></td></tr>
+<tr id="L607" class="partly"><td class="number"><a href="#L607">607</a></td><td class="count">5</td><td class="code"><code><span class="unrun">        }</span></code></td></tr>
+<tr id="L608" class="covered"><td class="number"><a href="#L608">608</a></td><td class="count">5</td><td class="code"><code>        return AccessRequest.for(</code></td></tr>
+<tr id="L609" class="covered"><td class="number"><a href="#L609">609</a></td><td class="count">5</td><td class="code"><code>            folder: item.folder, lost: item.grants.lostGrant(covering: item.folder),</code></td></tr>
+<tr id="L610" class="covered"><td class="number"><a href="#L610">610</a></td><td class="count">5</td><td class="code"><code>            home: DirectoryReader.realHomeDirectory,</code></td></tr>
+<tr id="L611" class="covered"><td class="number"><a href="#L611">611</a></td><td class="count">5</td><td class="code"><code>            volume: Self.volumeURL(for: item.folder),</code></td></tr>
+<tr id="L612" class="covered"><td class="number"><a href="#L612">612</a></td><td class="count">5</td><td class="code"><code>            coveringGrant: item.grants.grant(covering: item.folder))</code></td></tr>
+<tr id="L613" class="covered"><td class="number"><a href="#L613">613</a></td><td class="count">5</td><td class="code"><code>    }</code></td></tr>
+<tr id="L614" class="plain"><td class="number"><a href="#L614">614</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L615" class="covered"><td class="number"><a href="#L615">615</a></td><td class="count">5</td><td class="code"><code>    static func volumeURL(for folder: URL) -&gt; URL? {</code></td></tr>
+<tr id="L616" class="covered"><td class="number"><a href="#L616">616</a></td><td class="count">5</td><td class="code"><code>        let existing = nearestExistingAncestor(of: folder)</code></td></tr>
+<tr id="L617" class="covered"><td class="number"><a href="#L617">617</a></td><td class="count">5</td><td class="code"><code>        return (try? existing.resourceValues(forKeys: [.volumeURLKey]))?.volume</code></td></tr>
+<tr id="L618" class="covered"><td class="number"><a href="#L618">618</a></td><td class="count">5</td><td class="code"><code>    }</code></td></tr>
+<tr id="L619" class="plain"><td class="number"><a href="#L619">619</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L620" class="covered"><td class="number"><a href="#L620">620</a></td><td class="count">6</td><td class="code"><code>    static func nearestExistingAncestor(of url: URL) -&gt; URL {</code></td></tr>
+<tr id="L621" class="covered"><td class="number"><a href="#L621">621</a></td><td class="count">6</td><td class="code"><code>        var candidate = url.standardizedFileURL</code></td></tr>
+<tr id="L622" class="covered"><td class="number"><a href="#L622">622</a></td><td class="count">6</td><td class="code"><code>        var isDirectory: ObjCBool = false</code></td></tr>
+<tr id="L623" class="covered"><td class="number"><a href="#L623">623</a></td><td class="count">8</td><td class="code"><code>        while candidate.path != &quot;/&quot; {</code></td></tr>
+<tr id="L624" class="covered"><td class="number"><a href="#L624">624</a></td><td class="count">8</td><td class="code"><code>            if FileManager.default.fileExists(atPath: candidate.path, isDirectory: &amp;isDirectory),</code></td></tr>
+<tr id="L625" class="covered"><td class="number"><a href="#L625">625</a></td><td class="count">8</td><td class="code"><code>                isDirectory.boolValue</code></td></tr>
+<tr id="L626" class="covered"><td class="number"><a href="#L626">626</a></td><td class="count">8</td><td class="code"><code>            {</code></td></tr>
+<tr id="L627" class="covered"><td class="number"><a href="#L627">627</a></td><td class="count">6</td><td class="code"><code>                return candidate</code></td></tr>
+<tr id="L628" class="covered"><td class="number"><a href="#L628">628</a></td><td class="count">6</td><td class="code"><code>            }</code></td></tr>
+<tr id="L629" class="covered"><td class="number"><a href="#L629">629</a></td><td class="count">2</td><td class="code"><code>            let parent = candidate.deletingLastPathComponent()</code></td></tr>
+<tr id="L630" class="partly"><td class="number"><a href="#L630">630</a></td><td class="count">2</td><td class="code"><code>            if parent.path == candidate.path <span class="unrun">{ break }</span></code></td></tr>
+<tr id="L631" class="covered"><td class="number"><a href="#L631">631</a></td><td class="count">2</td><td class="code"><code>            candidate = parent</code></td></tr>
+<tr id="L632" class="partly"><td class="number"><a href="#L632">632</a></td><td class="count">2</td><td class="code"><code>        }<span class="unrun"></span></code></td></tr>
+<tr id="L633" class="missed"><td class="number"><a href="#L633">633</a></td><td class="count">0</td><td class="code"><code>        return URL(fileURLWithPath: &quot;/&quot;, isDirectory: true)</code></td></tr>
+<tr id="L634" class="covered"><td class="number"><a href="#L634">634</a></td><td class="count">6</td><td class="code"><code>    }</code></td></tr>
+<tr id="L635" class="plain"><td class="number"><a href="#L635">635</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L636" class="covered"><td class="number"><a href="#L636">636</a></td><td class="count">1</td><td class="code"><code>    @objc func browserGrantAccess(_ sender: Any?) {</code></td></tr>
+<tr id="L637" class="partly"><td class="number"><a href="#L637">637</a></td><td class="count">1</td><td class="code"><code>        guard item != nil, let window = view.window else { return }<span class="unrun"></span></code></td></tr>
+<tr id="L638" class="missed"><td class="number"><a href="#L638">638</a></td><td class="count">0</td><td class="code"><code>        let panel = NSOpenPanel()</code></td></tr>
+<tr id="L639" class="missed"><td class="number"><a href="#L639">639</a></td><td class="count">0</td><td class="code"><code>        panel.message = &quot;Choose a folder to let Twin Panes browse it and everything inside it.&quot;</code></td></tr>
+<tr id="L640" class="missed"><td class="number"><a href="#L640">640</a></td><td class="count">0</td><td class="code"><code>        panel.prompt = &quot;Grant Access&quot;</code></td></tr>
+<tr id="L641" class="missed"><td class="number"><a href="#L641">641</a></td><td class="count">0</td><td class="code"><code>        panel.canChooseFiles = false</code></td></tr>
+<tr id="L642" class="missed"><td class="number"><a href="#L642">642</a></td><td class="count">0</td><td class="code"><code>        panel.canChooseDirectories = true</code></td></tr>
+<tr id="L643" class="missed"><td class="number"><a href="#L643">643</a></td><td class="count">0</td><td class="code"><code>        panel.directoryURL = Self.nearestExistingAncestor(of: accessRequest.directory)</code></td></tr>
+<tr id="L644" class="missed"><td class="number"><a href="#L644">644</a></td><td class="count">0</td><td class="code"><code>        panel.beginSheetModal(for: window) { [weak self] response in</code></td></tr>
+<tr id="L645" class="missed"><td class="number"><a href="#L645">645</a></td><td class="count">0</td><td class="code"><code>            guard response == .OK, let url = panel.url else { return }</code></td></tr>
+<tr id="L646" class="missed"><td class="number"><a href="#L646">646</a></td><td class="count">0</td><td class="code"><code>            self?.item?.granted(url)</code></td></tr>
+<tr id="L647" class="missed"><td class="number"><a href="#L647">647</a></td><td class="count">0</td><td class="code"><code>        }</code></td></tr>
+<tr id="L648" class="missed"><td class="number"><a href="#L648">648</a></td><td class="count">0</td><td class="code"><code>    }</code></td></tr>
+<tr id="L649" class="plain"><td class="number"><a href="#L649">649</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L650" class="covered"><td class="number"><a href="#L650">650</a></td><td class="count">61</td><td class="code"><code>    func validateMenuItem(_ menuItem: NSMenuItem) -&gt; Bool {</code></td></tr>
+<tr id="L651" class="covered"><td class="number"><a href="#L651">651</a></td><td class="count">61</td><td class="code"><code>        guard let item else { return false }</code></td></tr>
+<tr id="L652" class="covered"><td class="number"><a href="#L652">652</a></td><td class="count">60</td><td class="code"><code>        if let command = fileCommand(for: menuItem.action) {</code></td></tr>
+<tr id="L653" class="covered"><td class="number"><a href="#L653">653</a></td><td class="count">8</td><td class="code"><code>            return validateFileCommand(command, menuItem: menuItem)</code></td></tr>
+<tr id="L654" class="covered"><td class="number"><a href="#L654">654</a></td><td class="count">52</td><td class="code"><code>        }</code></td></tr>
+<tr id="L655" class="covered"><td class="number"><a href="#L655">655</a></td><td class="count">52</td><td class="code"><code>        switch menuItem.action {</code></td></tr>
+<tr id="L656" class="covered"><td class="number"><a href="#L656">656</a></td><td class="count">52</td><td class="code"><code>        case #selector(browserOpen(_:)):</code></td></tr>
+<tr id="L657" class="covered"><td class="number"><a href="#L657">657</a></td><td class="count">2</td><td class="code"><code>            return !isEditingPath &amp;&amp; !item.needsAccess</code></td></tr>
+<tr id="L658" class="covered"><td class="number"><a href="#L658">658</a></td><td class="count">2</td><td class="code"><code>                &amp;&amp; (selectedEntry != nil || isParentRowSelected)</code></td></tr>
+<tr id="L659" class="covered"><td class="number"><a href="#L659">659</a></td><td class="count">52</td><td class="code"><code>        case #selector(browserView(_:)), #selector(browserViewInSamePanel(_:)):</code></td></tr>
+<tr id="L660" class="covered"><td class="number"><a href="#L660">660</a></td><td class="count">18</td><td class="code"><code>            return canViewSelection</code></td></tr>
+<tr id="L661" class="covered"><td class="number"><a href="#L661">661</a></td><td class="count">52</td><td class="code"><code>        case #selector(browserEdit(_:)):</code></td></tr>
+<tr id="L662" class="covered"><td class="number"><a href="#L662">662</a></td><td class="count">9</td><td class="code"><code>            return editableEntry != nil</code></td></tr>
+<tr id="L663" class="covered"><td class="number"><a href="#L663">663</a></td><td class="count">52</td><td class="code"><code>        case #selector(browserParent(_:)):</code></td></tr>
+<tr id="L664" class="covered"><td class="number"><a href="#L664">664</a></td><td class="count">5</td><td class="code"><code>            return !isEditingPath &amp;&amp; item.folder.path != &quot;/&quot;</code></td></tr>
+<tr id="L665" class="covered"><td class="number"><a href="#L665">665</a></td><td class="count">52</td><td class="code"><code>        case #selector(browserShowPackageContents(_:)):</code></td></tr>
+<tr id="L666" class="covered"><td class="number"><a href="#L666">666</a></td><td class="count">3</td><td class="code"><code>            return !isEditingPath &amp;&amp; selectedEntry?.isPackage == true</code></td></tr>
+<tr id="L667" class="covered"><td class="number"><a href="#L667">667</a></td><td class="count">52</td><td class="code"><code>        case #selector(browserSelectFirst(_:)), #selector(browserSelectLast(_:)):</code></td></tr>
+<tr id="L668" class="covered"><td class="number"><a href="#L668">668</a></td><td class="count">4</td><td class="code"><code>            return canSelectListEnds</code></td></tr>
+<tr id="L669" class="covered"><td class="number"><a href="#L669">669</a></td><td class="count">52</td><td class="code"><code>        case #selector(browserBack(_:)):</code></td></tr>
+<tr id="L670" class="covered"><td class="number"><a href="#L670">670</a></td><td class="count">5</td><td class="code"><code>            return !isEditingPath &amp;&amp; !item.backStack.isEmpty</code></td></tr>
+<tr id="L671" class="covered"><td class="number"><a href="#L671">671</a></td><td class="count">52</td><td class="code"><code>        case #selector(browserForward(_:)):</code></td></tr>
+<tr id="L672" class="covered"><td class="number"><a href="#L672">672</a></td><td class="count">3</td><td class="code"><code>            return !isEditingPath &amp;&amp; !item.forwardStack.isEmpty</code></td></tr>
+<tr id="L673" class="covered"><td class="number"><a href="#L673">673</a></td><td class="count">52</td><td class="code"><code>        case #selector(browserToggleHidden(_:)):</code></td></tr>
+<tr id="L674" class="covered"><td class="number"><a href="#L674">674</a></td><td class="count">2</td><td class="code"><code>            menuItem.state = item.showsHidden ? .on : .off</code></td></tr>
+<tr id="L675" class="covered"><td class="number"><a href="#L675">675</a></td><td class="count">2</td><td class="code"><code>            return true</code></td></tr>
+<tr id="L676" class="covered"><td class="number"><a href="#L676">676</a></td><td class="count">52</td><td class="code"><code>        default:</code></td></tr>
+<tr id="L677" class="covered"><td class="number"><a href="#L677">677</a></td><td class="count">1</td><td class="code"><code>            return true</code></td></tr>
+<tr id="L678" class="covered"><td class="number"><a href="#L678">678</a></td><td class="count">52</td><td class="code"><code>        }</code></td></tr>
+<tr id="L679" class="covered"><td class="number"><a href="#L679">679</a></td><td class="count">52</td><td class="code"><code>    }</code></td></tr>
+<tr id="L680" class="plain"><td class="number"><a href="#L680">680</a></td><td class="count"></td><td class="code"><code>}</code></td></tr>
+</tbody>
+</table>
+</main>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title></title>
+<link rel="stylesheet" href="">
+</head>
+<body class="">
+<header class="page-header">
+
+</header>
+<main>
+<nav class="minimap" aria-label="Missed lines"><a class="mark missed" href="#L25" style="top: 3.53%; height: 0.44%"></a><a class="mark missed" href="#L29" style="top: 4.12%; height: 0.44%"></a><a class="mark partly" href="#L111" style="top: 16.18%; height: 0.15%"></a><a class="mark missed" href="#L114" style="top: 16.62%; height: 0.59%"></a><a class="mark partly" href="#L185" style="top: 27.06%; height: 0.15%"></a><a class="mark partly" href="#L191" style="top: 27.94%; height: 0.15%"></a><a class="mark missed" href="#L225" style="top: 32.94%; height: 0.44%"></a><a class="mark missed" href="#L229" style="top: 33.53%; height: 0.59%"></a><a class="mark missed" href="#L246" style="top: 36.03%; height: 0.44%"></a><a class="mark partly" href="#L266" style="top: 38.97%; height: 0.29%"></a><a class="mark partly" href="#L284" style="top: 41.62%; height: 0.15%"></a><a class="mark missed" href="#L309" style="top: 45.29%; height: 2.21%"></a><a class="mark partly" href="#L345" style="top: 50.59%; height: 0.15%"></a><a class="mark missed" href="#L370" style="top: 54.26%; height: 0.59%"></a><a class="mark partly" href="#L389" style="top: 57.06%; height: 0.15%"></a><a class="mark missed" href="#L456" style="top: 66.91%; height: 0.44%"></a><a class="mark partly" href="#L471" style="top: 69.12%; height: 0.15%"></a><a class="mark missed" href="#L507" style="top: 74.41%; height: 0.15%"></a><a class="mark partly" href="#L513" style="top: 75.29%; height: 0.15%"></a><a class="mark partly" href="#L518" style="top: 76.03%; height: 0.15%"></a><a class="mark partly" href="#L525" style="top: 77.06%; height: 0.15%"></a><a class="mark missed" href="#L530" style="top: 77.79%; height: 0.15%"></a><a class="mark partly" href="#L533" style="top: 78.24%; height: 0.15%"></a><a class="mark partly" href="#L544" style="top: 79.85%; height: 0.15%"></a><a class="mark partly" href="#L561" style="top: 82.35%; height: 0.15%"></a><a class="mark missed" href="#L564" style="top: 82.79%; height: 0.44%"></a><a class="mark partly" href="#L576" style="top: 84.56%; height: 0.15%"></a><a class="mark missed" href="#L578" style="top: 84.85%; height: 0.59%"></a><a class="mark partly" href="#L587" style="top: 86.18%; height: 0.15%"></a><a class="mark missed" href="#L595" style="top: 87.35%; height: 0.88%"></a><a class="mark missed" href="#L605" style="top: 88.82%; height: 0.44%"></a><a class="mark partly" href="#L630" style="top: 92.50%; height: 0.15%"></a><a class="mark missed" href="#L632" style="top: 92.79%; height: 0.29%"></a><a class="mark missed" href="#L637" style="top: 93.53%; height: 1.76%"></a></nav>
+</main>
+</body>
+</html>
+
+<script>(() => {
+  const header = document.querySelector(".page-header");
+  const measureHeader = () =>
+    document.documentElement.style.setProperty("--header-height", header.offsetHeight + "px");
+  measureHeader();
+  addEventListener("resize", measureHeader);
+  if (location.hash) document.querySelector(location.hash)?.scrollIntoView();
+  const isMiss = row => row && (row.classList.contains("missed") || row.classList.contains("partly"));
+  const runs = [...document.querySelectorAll("tr.missed, tr.partly")]
+    .filter(row => !isMiss(row.previousElementSibling));
+  document.addEventListener("keydown", event => {
+    if (event.metaKey || event.ctrlKey || event.altKey || (event.key !== "n" && event.key !== "p")) return;
+    // Rows land a little below the sticky header, and "next" means below that spot,
+    // so pressing n again moves on instead of finding the same row.
+    const spot = header.getBoundingClientRect().bottom + 24;
+    const target = event.key === "n"
+      ? runs.find(row => row.getBoundingClientRect().top > spot + 2)
+      : runs.findLast(row => row.getBoundingClientRect().top < spot - 2);
+    if (!target) return;
+    event.preventDefault();
+    window.scrollBy(0, target.getBoundingClientRect().top - spot);
+    history.replaceState(null, "", "#" + target.id);
+  });
+})();</script>
+</body>
+</html>
