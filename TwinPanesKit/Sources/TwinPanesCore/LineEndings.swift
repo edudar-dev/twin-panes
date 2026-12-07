@@ -128,7 +128,7 @@ public struct LineEndingRewriter: Sendable {
 }
 
 /// How an encoding lays out a code unit in bytes: one byte, or two in its byte order.
-private struct CodeUnitLayout: Sendable {
+struct CodeUnitLayout: Sendable {
     let size: Int
     private let isBigEndian: Bool
 
