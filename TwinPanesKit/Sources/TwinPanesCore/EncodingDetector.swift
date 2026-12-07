@@ -20,8 +20,9 @@ public enum EncodingDetector {
     /// measures it). Detection reads no more than this.
     public static let textModeByteLimit = TextModeLimits.fileByteCount
 
-    /// How much of the file the mostly-valid UTF-8 check and Foundation's guess look at.
-    static let sampleByteCount = 64 * 1024
+    /// How much of the file the mostly-valid UTF-8 check and Foundation's guess look at,
+    /// and all that `detectFromSample(_:)` reads.
+    public static let sampleByteCount = 64 * 1024
 
     /// The share of one byte column that must be zero, past which the sample is taken
     /// for BOM-less UTF-16 with that column as the high byte.
@@ -52,6 +53,14 @@ public enum EncodingDetector {
         let sample = Data(bytes.prefix(sampleByteCount))
         let guess = sampleGuess(sample, isCutShort: source.length > sample.count)
         return EncodingDetection(encoding: guess ?? .windowsLatin1, byteOrderMarkLength: 0)
+    }
+
+    /// `detect` over the first `sampleByteCount` bytes only, so that opening a large file
+    /// costs the same whatever its size (docs/plans/M9b.md, D-g). Bytes past the sample
+    /// don't count: a file that is plain ASCII up to there is UTF-8. Blocks on I/O: call
+    /// it off the main actor. Throws what `source` throws.
+    public static func detectFromSample(_ source: some ByteReading) throws -> EncodingDetection {
+        try detect(source, limit: UInt64(sampleByteCount))
     }
 
     /// The detection for reading `source` as `encoding` (Text › Encoding, D-i): the byte
