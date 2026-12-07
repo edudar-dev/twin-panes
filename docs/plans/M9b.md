@@ -324,7 +324,7 @@ interface → failing tests → implementation, verified with `scripts/verify.sh
       (D-i): encode patterns for all `TextEncoding` cases with `unencodable` error, and
       enforce `(offset - bomLength) % stride == 0` in `Searcher` (forward, backward, all,
       chunk boundaries). Unit tests including misaligned UTF-16 false-positive traps.
-- [ ] 3. **Core: `SparseLineIndex` data model & code-unit scanner** (D-c, D-d):
+- [x] 3. **Core: `SparseLineIndex` data model & code-unit scanner** (D-c, D-d):
       checkpoint table, LF / CR / CRLF scanning in code units (`memchr`, keeping only
       aligned hits for UTF-16), hard-splitting lines past `segmentByteCount`
       without splitting UTF-8 sequences or UTF-16 surrogate pairs, and `LineEndingCounts`.
