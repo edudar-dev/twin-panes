@@ -7,7 +7,7 @@ private let carriageReturn: UInt16 = 0x0D
 public enum LineEnding: String, CaseIterable, Sendable {
     case lf, crlf, cr
 
-    fileprivate func bytes(in layout: CodeUnitLayout) -> Data {
+    func bytes(in layout: CodeUnitLayout) -> Data {
         let units: [UInt16] =
             switch self {
             case .lf: [lineFeed]
@@ -128,7 +128,7 @@ public struct LineEndingRewriter: Sendable {
 }
 
 /// How an encoding lays out a code unit in bytes: one byte, or two in its byte order.
-private struct CodeUnitLayout: Sendable {
+struct CodeUnitLayout: Sendable {
     let size: Int
     private let isBigEndian: Bool
 
