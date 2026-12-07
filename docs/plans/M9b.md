@@ -145,10 +145,10 @@ zero newlines:
   - For a 4 GiB file: ~65,500 checkpoints × 24 bytes ≈ **1.5 MiB**.
 - **Exact lookups:**
   - `visualRow → byteRange` and `logicalLine → visualRow`: binary search checkpoints in
-    O(log C), then scan forward at most one checkpoint span (≤ 64 KiB) from `ByteReading`
-    (through cached reads, off the main actor).
+    O(log C), then scan forward at most one checkpoint span (≤ 64 KiB +
+    `segmentByteCount`) from `ByteReading` (through cached reads, off the main actor).
   - `byteOffset → (logicalLine, visualRow, lineStartByte)`: binary search checkpoints by
-    `byteOffset`, then scan forward ≤ 64 KiB.
+    `byteOffset`, then scan forward at most one checkpoint span.
 - **Line-ending counts:** tallied during the same pass (`LineEndingCounts`) at zero extra
   I/O cost, updating the read-only line-ending indicator progressively and on completion.
 - **Progressive publishing & cancellation:** publishes immutable checkpoint-table snapshots
@@ -199,7 +199,9 @@ following `HexView`'s architecture:
   `CTLine` is not `Sendable`, so a small immutable `@unchecked Sendable` value carries it
   with its runs' x extents and color roles. Shaped lines live in a byte-budgeted LRU cache
   (**32 MiB**) guarded by `Synchronization.Mutex` so `draw(_:)` never awaits or blocks on
-  I/O or shaping. Pending rows draw blank/placeholder until prefetch lands.
+  I/O or shaping. Visible rows are never evicted: a viewport whose rows and prefetch margin
+  exceed the budget (a tall window of long colored rows) grows the cache to hold them.
+  Pending rows draw blank/placeholder until prefetch lands.
 - **Drawing:** never `CTLineDraw` a whole row. `draw(_:)` binary-searches the runs, then
   the glyphs, for the visible x range plus a 64 pt margin (combining marks sit outside
   their run order position) and draws those with `CTRunDraw`.
@@ -323,8 +325,8 @@ interface → failing tests → implementation, verified with `scripts/verify.sh
       enforce `(offset - bomLength) % stride == 0` in `Searcher` (forward, backward, all,
       chunk boundaries). Unit tests including misaligned UTF-16 false-positive traps.
 - [ ] 3. **Core: `SparseLineIndex` data model & code-unit scanner** (D-c, D-d):
-      checkpoint table, LF / CR / CRLF scanning in code units (`memchr` fast path for
-      1-byte, aligned units for UTF-16), hard-splitting lines past `segmentByteCount`
+      checkpoint table, LF / CR / CRLF scanning in code units (`memchr`, keeping only
+      aligned hits for UTF-16), hard-splitting lines past `segmentByteCount`
       without splitting UTF-8 sequences or UTF-16 surrogate pairs, and `LineEndingCounts`.
       Unit tests across chunk boundaries, empty files, trailing CR/LF, pathological
       newline-free runs, and UTF-16 LE/BE.
@@ -349,7 +351,8 @@ interface → failing tests → implementation, verified with `scripts/verify.sh
 - [ ] 8. **TextEditKit: `VirtualTextScrollState` & `VirtualTextView` drawing** (D-c,
       D-e, D-f): dual-anchor virtual scroll state (exact row mode + beyond-frontier byte
       jump + seamless lock-in), horizontal scroll extent, line-number gutter (with
-      continuation `↪` and pending `~`), highlight rects and `CTLineDraw` rendering,
+      continuation `↪` and pending `~`), highlight rects, visible-glyph `CTRunDraw`
+      rendering with draw-time colors,
       file-drop forwarding. Unit tests for scroll math and lock-in stability.
 - [ ] 9. **TextEditKit: selection, hit-testing, keyboard navigation & bounded Copy**
       (D-h): byte-offset selection, `CTLine` hit-testing, drag/shift/double/triple-click,
