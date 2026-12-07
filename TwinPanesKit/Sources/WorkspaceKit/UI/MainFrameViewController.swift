@@ -582,7 +582,7 @@ public final class MainFrameViewController: NSViewController, WorkspaceHost,
 
     // MARK: Operations popover
 
-    private lazy var operationsPopover: NSPopover = {
+    private(set) lazy var operationsPopover: NSPopover = {
         let popover = NSPopover()
         popover.behavior = .transient
         popover.animates = true
@@ -590,10 +590,17 @@ public final class MainFrameViewController: NSViewController, WorkspaceHost,
         return popover
     }()
 
+    private enum PopoverReopen { case byUser, byOperation }
+
+    /// While the popover fades out, `isShown` stays true and AppKit would take another
+    /// close as a no-op, so a request to open it waits in `pendingReopen` for the end.
+    private var isOperationsPopoverClosing = false
+    private var pendingReopen: PopoverReopen?
+
     /// Whether the operations popover fades in and out. AppKit drives the fade from the
     /// display link, so with the display off an animated close never finishes; tests turn
     /// this off.
-    var animatesOperationsPopover: Bool {
+    public var animatesOperationsPopover: Bool {
         get { operationsPopover.animates }
         set { operationsPopover.animates = newValue }
     }
@@ -615,7 +622,7 @@ public final class MainFrameViewController: NSViewController, WorkspaceHost,
         }
     }
 
-    /// Whether the operations popover is currently open.
+    /// Whether the operations popover is on screen, fading out included.
     public var isOperationsPopoverShown: Bool { operationsPopover.isShown }
 
     /// Called right before the user opens the popover via the toolbar button.
@@ -626,6 +633,10 @@ public final class MainFrameViewController: NSViewController, WorkspaceHost,
 
     /// Opens the operations popover anchored to the toolbar button, if attached to a window.
     public func showOperationsPopover() {
+        if isOperationsPopoverClosing {
+            pendingReopen = pendingReopen ?? .byOperation
+            return
+        }
         guard operationsPopoverContent != nil, !operationsPopover.isShown,
             let window = viewIfLoaded?.window
         else { return }
@@ -641,22 +652,41 @@ public final class MainFrameViewController: NSViewController, WorkspaceHost,
 
     /// Closes the operations popover if it is open.
     public func hideOperationsPopover() {
-        guard operationsPopover.isShown else { return }
+        pendingReopen = nil
+        guard operationsPopover.isShown, !isOperationsPopoverClosing else { return }
         operationsPopover.performClose(nil)
     }
 
     /// Toggles the operations popover from the toolbar button.
     @objc public func toggleOperationsPopover(_ sender: Any?) {
-        if operationsPopover.isShown {
+        if isOperationsPopoverClosing {
+            pendingReopen = pendingReopen == .byUser ? nil : .byUser
+        } else if operationsPopover.isShown {
             hideOperationsPopover()
         } else {
-            onOperationsPopoverUserOpen?()
-            showOperationsPopover()
+            openOperationsPopoverForUser()
         }
     }
 
+    private func openOperationsPopoverForUser() {
+        onOperationsPopoverUserOpen?()
+        showOperationsPopover()
+    }
+
+    public func popoverWillClose(_ notification: Notification) {
+        isOperationsPopoverClosing = true
+    }
+
     public func popoverDidClose(_ notification: Notification) {
+        isOperationsPopoverClosing = false
+        let reopen = pendingReopen
+        pendingReopen = nil
         onOperationsPopoverClose?()
+        switch reopen {
+        case .byUser: openOperationsPopoverForUser()
+        case .byOperation: showOperationsPopover()
+        case nil: break
+        }
     }
 
     private func operationsToolbarItem(in window: NSWindow) -> NSToolbarItem? {

@@ -56,15 +56,7 @@ extension SmokeTest {
         let toolbarHasActivity =
             window.toolbar?.items.contains { $0.itemIdentifier == .toggleOperations } ?? false
         check(toolbarHasActivity, "the toolbar has the activity popover button")
-        controller.frameController.hideOperationsPopover()
-        await settle(milliseconds: 50)
-        controller.frameController.toggleOperationsPopover(nil)
-        await settle(milliseconds: 50)
-        check(
-            controller.frameController.isOperationsPopoverShown,
-            "the activity toolbar button reopens the operations popover")
-        controller.frameController.hideOperationsPopover()
-        await settle(milliseconds: 50)
+        await reopenOperationsPopover(check, in: controller.frameController)
         // The checks after these expect the window as it was.
         left.go(to: leftFolder)
         right.go(to: rightFolder)
@@ -72,6 +64,56 @@ extension SmokeTest {
         await right.listed()
         layout.activate(activePanel)
         window.makeFirstResponder(left.preferredFirstResponder)
+    }
+
+    /// The popover's fade takes about half a second and longer on a loaded machine, so
+    /// each step waits for the state it needs. Leaves the popover closed.
+    private func reopenOperationsPopover(
+        _ check: (Bool, String) -> Void, in frame: MainFrameViewController
+    ) async {
+        // AppKit drives the fade from the display link: with the display asleep it
+        // never finishes.
+        let animated = frame.animatesOperationsPopover
+        if CGDisplayIsAsleep(CGMainDisplayID()) != 0 { frame.animatesOperationsPopover = false }
+        defer { frame.animatesOperationsPopover = animated }
+        var closeCount = 0
+        let onClose = frame.onOperationsPopoverClose
+        frame.onOperationsPopoverClose = {
+            closeCount += 1
+            onClose?()
+        }
+        defer { frame.onOperationsPopoverClose = onClose }
+
+        frame.hideOperationsPopover()
+        guard await becomes({ !frame.isOperationsPopoverShown }) else {
+            return check(false, "the operations popover closes")
+        }
+        frame.toggleOperationsPopover(nil)
+        check(
+            await becomes({ frame.isOperationsPopoverShown }),
+            "the activity toolbar button reopens the operations popover")
+
+        let closesBefore = closeCount
+        frame.toggleOperationsPopover(nil)
+        frame.toggleOperationsPopover(nil)
+        // Unanimated, the first click has already closed it and the second reopened it.
+        let reopened = await becomes {
+            closeCount > closesBefore && frame.isOperationsPopoverShown
+        }
+        check(reopened, "a second click while the popover fades out reopens it")
+
+        frame.hideOperationsPopover()
+        check(
+            await becomes({ !frame.isOperationsPopoverShown }),
+            "the operations popover closes again")
+    }
+
+    private func becomes(_ condition: () -> Bool) async -> Bool {
+        for _ in 0..<500 {
+            if condition() { return true }
+            await settle(milliseconds: 20)
+        }
+        return condition()
     }
 
     private func runFileOperations(
