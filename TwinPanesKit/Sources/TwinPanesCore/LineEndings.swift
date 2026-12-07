@@ -7,7 +7,7 @@ private let carriageReturn: UInt16 = 0x0D
 public enum LineEnding: String, CaseIterable, Sendable {
     case lf, crlf, cr
 
-    fileprivate func bytes(in layout: CodeUnitLayout) -> Data {
+    func bytes(in layout: CodeUnitLayout) -> Data {
         let units: [UInt16] =
             switch self {
             case .lf: [lineFeed]

@@ -175,6 +175,7 @@ opening an editor from the browser) goes through a protocol or factory defined i
 | `CloudDownloads` | M6 | whether a file's bytes are only in iCloud, and asking for them (D55) |
 | `TextEncoding`, `EncodingDetector`, `TextDecoder`, `TextEncoder` | M9a | supported encodings, detection, lossless decoding with a placeholder map, and encoding typed text (D70) |
 | `TextByteMap`, `TextTreeDiff`, `TextModeLimits` | M9a | UTF-16 offsets to file bytes, the changed lines between two versions, and the text mode's size limits (D69, D71) |
+| `TextLineScanner` | M9b | the longest line in code units, without decoding (docs/plans/M9b.md, D-b) |
 | `TextSearch`, `LineEndings`, `SpanRewrite`, `UTF8Converter` | M9a | text find and replacement, line-ending counts and rewrite, and big rewrites as one piece (D72) |
 | `SparseLineIndex`, `VisualRows`, `LargeTextLimits` | M9b | line and visual-row checkpoints scanned in code units, and the one rule that cuts long lines into rows (docs/plans/M9b.md, D-c, D-d) |
 | `FileMetadata` | M7 | O(1) POSIX stat, permissions, BSD flags, symlink target and capped xattrs without reading bytes (D58) |

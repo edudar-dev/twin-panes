@@ -2,7 +2,7 @@
 
 _Status: draft (2026-12-07), settled through design review. Step 0 spike done (see "Step 0
 results"), which revised the segment size, checkpoint contents and drawing approach in D-c,
-D-d and D-f. Step 3 done._
+D-d and D-f. Steps 1 and 3 done._
 
 M9 is three milestones (PLAN.md §6): M9a (editable text mode and find/replace, done), M9b
 (this plan: virtualized read-only large-text viewer) and M9c (Markdown mode).
@@ -316,7 +316,7 @@ interface → failing tests → implementation, verified with `scripts/verify.sh
       line-index throughput/memory (UTF-8 and UTF-16 LE) and 120 Hz draw budget. Record
       results in this file and confirm `segmentByteCount` (16 KiB) and checkpoint spacing
       (64 KiB). Done: spacing confirmed, segment size revised to 4 KiB.
-- [ ] 1. **Core: `EncodingDetector` bounded sample & fast longest-line scan** (D-b, D-g):
+- [x] 1. **Core: `EncodingDetector` bounded sample & fast longest-line scan** (D-b, D-g):
       expose O(1) 64 KiB sample detection helper and a fast streaming `TextLineScanner`
       (code-unit max line length over ≤ 16 MiB snapshots without decoding to `String`).
       Unit tests for BOM, UTF-8, UTF-16 LE/BE, single-byte encodings and CRLF boundaries.
