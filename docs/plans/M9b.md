@@ -1,0 +1,445 @@
+# M9b plan: large-text viewer
+
+_Status: draft (2026-12-07), settled through design review. Pending step 0 spike measurements
+before production commits begin._
+
+M9 is three milestones (PLAN.md §6): M9a (editable text mode and find/replace, done), M9b
+(this plan: virtualized read-only large-text viewer) and M9c (Markdown mode).
+
+## Context
+
+M9a (D69–D73) added TextKit 2 text editing for files up to 16 MiB (`TextModeLimits.
+fileByteCount`) whose longest line is at most 64 KiB (`TextModeLimits.lineByteCount`).
+Files over 16 MiB currently refuse Text mode ("Too large for text editing") and stay in
+Hex; files at or under 16 MiB with a line over 64 KiB open in Hex by default and stall
+TextKit 2 if switched to Text (§9). Meanwhile, M7b's deferred follow-up
+([M7b-rendering.md](M7b-rendering.md)) documented 4.4–4.5 s main-thread stalls when
+rendering near-limit or token-rich structured previews in `NSTextView`.
+
+PLAN.md §6 (M9b) asks for: a virtualized read-only text view over `EditSnapshot`s, a
+sparse background line index scanning in code units (UTF-8, single-byte encodings,
+UTF-16 LE/BE), and `Searcher`-based find.
+
+What already holds and needs no redesign:
+- **Immutable `EditSnapshot` (`ByteReading`)** (D28, §4.1): `readSequential` uses an
+  uncached `F_NOCACHE` descriptor so a 4 GiB background line scan will not evict the
+  viewport's LRU page cache, and `cachedBytes`/`prefetch` serve visible reads off the
+  main actor.
+- **Encodings and lossless decoding** (D70): `TextEncoding`, `EncodingDetector`,
+  `TextDecoder` (with `TextPlaceholder` for invalid bytes), and `CodeUnitLayout` /
+  `CodeUnitStream` in `LineEndings.swift` already define the six supported encodings and
+  LF / CRLF / CR code-unit rules.
+- **Streaming search** (§4.5): `Searcher` and `SearchPattern` stream any `ByteReading`
+  off the main actor with progress, cancellation and capped `all` results (`100_000`).
+- **Virtual scroll math and clipboard pattern** (`HexViewKit`): `HexScrollPosition`
+  demonstrates `Double` pixel offsets up to 2^53 without drift, and `ClipboardWork`
+  demonstrates background copy capped at 16 MiB (D66).
+- **Cross-kit preview boundary pattern** (D56): `WorkspaceKit`'s `HexViewerFactory` /
+  `HexPreviewing` shows how `BrowserKit` can host a viewer from a sibling kit without
+  importing it (§4).
+- **Mode persistence** (`EditorState` v3): already stores `mode`, `selectionStart`,
+  `selectionEnd`, `topOffset` and `encodingOverride`.
+
+What is missing or needs extension:
+- `EncodingDetector.detect` reads up to 16 MiB by default; large-text open must be O(1)
+  and sample only the first 64 KiB (`EncodingDetector.sampleByteCount`).
+- `SearchPattern` only encodes UTF-8, UTF-16 LE and UTF-16 BE (no Windows-1252, ISO
+  Latin-1 or Mac Roman) and `Searcher` does not enforce UTF-16 code-unit alignment.
+- `EditorItem` has no fast line-length check before allocating `NSTextStorage` for files
+  at or under 16 MiB, and `EditorMode.mayLoadText` / `restoreMode` reject files above
+  16 MiB.
+- There is no sparse line index, no virtualized CoreText text surface, and no
+  `WorkspaceKit` factory for `BrowserKit`'s Quick View (`M7b-rendering.md`) to adopt the
+  surface in a follow-up.
+
+**Done when** (PLAN.md §6): open and scroll a 4 GiB log file (and a UTF-16 file, plus a
+single-line pathological file) smoothly in the running sandboxed app; line-index memory
+stays within tens of MB; find, Go to Line, encoding switching, selection, copy and
+mode-switching to/from Hex work end to end without stalling the main thread.
+
+## Decisions
+
+### D-a: a measurement spike gates the renderer and indexer (step 0)
+
+Before production commits begin, a throwaway spike (not committed; results recorded here)
+validates the two performance- and threading-critical bets on real hardware:
+- **Off-main-actor CoreText shaping:** creating immutable `CTLine`s from
+  `NSAttributedString`s on a bounded background queue and drawing them on `@MainActor`
+  with `CTLineDraw` (including CJK, emoji, combining marks, RTL/bidi, tabs, tinted
+  `U+FFFD` placeholders and syntax-colored runs). Verify under Thread Sanitizer and check
+  that appearance changes invalidate and re-shape visible rows in < 5 ms with zero file
+  re-reads.
+- **Hit-testing and selection geometry:** `CTLineGetStringIndexForPosition` and
+  `CTLineGetOffsetForStringIndex` over wrapped/split UTF-16 runs, surrogate pairs,
+  combining marks and bidi runs.
+- **4 GiB sparse line index throughput and memory:** scanning a 4 GiB real-data log file
+  and a 4 GiB UTF-16 LE file via `readSequential` (`F_NOCACHE`), measuring scan rate
+  (GB/s), checkpoint table size at 64 KiB spacing (target: < 10 MB for 4 GiB, well within
+  the tens-of-MB budget in §3), and single-line lookup latency from the nearest
+  checkpoint.
+- **Visible-viewport draw time:** main-thread CPU time per frame while scrolling 50–80
+  visible rows (normal 120-char lines and 16 KiB segmented lines) targeting 120 Hz
+  (< 4 ms main-thread CPU per frame).
+
+### D-b: transparent inside Text mode; activation and default mode (`EditorKit`, `TwinPanesCore`)
+
+The mode switcher stays two segments (**Text · Hex**, ⌃⌘T / ⌃⌘H, D69). The large-text
+viewer is an internal presentation under `.text`, chosen automatically whenever the
+current snapshot exceeds editable TextKit limits:
+- `snapshot.length > TextModeLimits.fileByteCount` (16 MiB), **or**
+- any line exceeds `TextModeLimits.lineByteCount` (64 KiB).
+
+Routing rules:
+- **Opening a text-typed file** (`isTextType`, F4 / Return / double-click / File › Open):
+  - Above 16 MiB: opens directly in `.text` using the large-text viewer in O(1) without
+    building `TextModeViewController`.
+  - At or under 16 MiB: runs a fast off-main-actor scan for encoding and longest line
+    length before creating `NSTextStorage`. Within 64 KiB → editable TextKit 2; over
+    64 KiB → large-text viewer directly, never allocating `NSTextStorage`.
+- **Explicit switch to Text** (from Hex on any file, including non-text-typed files):
+  applies the exact same size and line-length routing. Resolves M9a's deferred long-line
+  warning item (§9): long-line files open safely in the large-text viewer instead of
+  stalling TextKit 2.
+- **Size/line transitions after Hex edits:** if a file grows past 16 MiB (or joins a line
+  past 64 KiB) in Hex and the user returns to Text, it switches to the large-text viewer;
+  if a file shrinks back within both limits, returning to Text uses editable TextKit 2.
+- **State restoration (`EditorState` v3):** restoring a tab saved in `.text` no longer
+  checks `mayLoadText`; it restores into `.text` (large-text or TextKit as appropriate)
+  with its saved `topOffset`, byte selection and `encodingOverride`.
+
+### D-c: unwrapped horizontal scrolling with hard-split pathological lines (`TwinPanesCore`, `TextEditKit`)
+
+Dynamic viewport soft-wrap over 50M lines cannot know total visual row count without
+laying out the whole file. Large-text mode is **unwrapped with horizontal scrolling**, and
+`Text › Wrap Lines` is disabled while the large-text viewer is active.
+
+To keep memory, layout and horizontal extent strictly bounded even on a 4 GiB file with
+zero newlines:
+- Every logical line longer than `LargeTextLimits.segmentByteCount` (default **16 KiB**,
+  confirmed in step 0) is split into continuation **visual rows** (segments).
+- Splits align to encoding boundaries (never mid-UTF-8 sequence, never mid-UTF-16 code
+  unit or surrogate pair; prefer splitting before a code-unit boundary within the segment
+  budget).
+- Normal lines (≤ 16 KiB) are 1:1 logical line to visual row. Continuation segments render
+  a subtle continuation marker (e.g. `↪`) in the line-number gutter instead of repeating
+  the line number.
+- Horizontal scroll extent tracks the maximum measured pixel width of currently cached /
+  visible segments (growing monotonically for the current view width or shrinking on
+  retarget), never scanning the whole file.
+
+### D-d: sparse background line index in code units (`TwinPanesCore`)
+
+`SparseLineIndex` indexes a `ByteReading` snapshot off the main actor in chunks via
+`readSequential` (`F_NOCACHE`):
+- **Code-unit scanning:** scans in the active `TextEncoding`'s code units starting at
+  `byteOrderMarkLength`, matching `LineStarts` / `LineEndings` (LF, CR, CRLF = one break;
+  a CRLF split across chunk boundaries counts once; a trailing CR without LF is CR).
+  Single-byte/UTF-8 encodings use `memchr` for `0x0A` / `0x0D` fast scanning; UTF-16
+  scans 2-byte aligned units in the encoding's byte order.
+- **Checkpoints:** stores one `Checkpoint` roughly every **64 KiB** (`byteOffset: UInt64`,
+  `logicalLine: UInt64`, `visualRow: UInt64`, `segmentStartOffset: UInt64` / flags for
+  whether the checkpoint starts mid-logical-line and whether the prior unit was CR).
+  - For a 4 GiB file: ~65,536 checkpoints × 32 bytes ≈ **2 MiB** (well within tens of MB).
+- **Exact lookups:**
+  - `visualRow → byteRange` and `logicalLine → visualRow`: binary search checkpoints in
+    O(log C), then scan forward at most one checkpoint span (≤ 64 KiB) from `ByteReading`
+    (through cached reads, off the main actor).
+  - `byteOffset → (logicalLine, visualRow, lineStartByte)`: binary search checkpoints by
+    `byteOffset`, then scan forward ≤ 64 KiB.
+- **Line-ending counts:** tallied during the same pass (`LineEndingCounts`) at zero extra
+  I/O cost, updating the read-only line-ending indicator progressively and on completion.
+- **Progressive publishing & cancellation:** publishes immutable checkpoint-table snapshots
+  (or progress batches) to `@MainActor` throttled at ~100 ms; cancels immediately on tab
+  close, mode switch, encoding change or newer snapshot.
+- **Incremental prefix reuse on Hex edits:** when the session's snapshot changes within
+  the same `EditBuffer` (and no outside live rewrite occurred), find the first differing
+  byte offset between the previous and new `PieceTree` (reusing the tree-diff prefix walk).
+  Keep all checkpoints strictly before `firstChangedByte` (backing up one checkpoint if
+  the byte immediately before could form CRLF or belong to a split segment) and resume
+  background scanning from that checkpoint. Disk reloads or encoding width changes
+  (1-byte ↔ UTF-16 LE ↔ UTF-16 BE) restart from `bomLength`.
+
+### D-e: O(1) open and immediate full-file scrolling while indexing (`TextEditKit`)
+
+Opening a 4 GiB file never waits for the sparse line index:
+- **Indexed prefix mode:** when scrolling inside the already-indexed prefix (or after
+  indexing completes), the vertical scroller operates in exact visual-row space (same
+  `Double`-offset virtual scrolling as `HexScrollPosition`), displaying exact line numbers
+  in the gutter.
+- **Beyond-frontier jump while indexing:** dragging the scrollbar past the indexed
+  frontier or pressing End / `⌘↓` immediately switches the viewport anchor to a
+  proportional **byte offset** in `bomLength..<snapshot.length`. The prefetch worker
+  scans backward from that offset (bounded to `segmentByteCount`, aligned to code-unit /
+  UTF-8 lead boundaries) to locate the nearest line or segment start, decodes visible
+  rows forward from there, and draws immediately.
+  - While anchored past the frontier, the gutter shows `~` (pending line numbers) and the
+    status line shows `Indexing lines… NN%`.
+- **Seamless lock-in:** once the indexer passes the viewport's anchored byte offset (or
+  finishes), the view resolves the current top visible byte offset to its exact
+  `visualRow` and locks onto exact row scrolling without shifting the visible text on
+  screen.
+
+### D-f: virtualized CoreText surface and `WorkspaceKit` factory for Quick View (`TextEditKit`, `WorkspaceKit`)
+
+`VirtualTextView` (`TextEditKit`) is a custom AppKit virtualized read-only text surface
+following `HexView`'s architecture:
+- **Data source abstraction:** `VirtualTextContent` (or provider protocol) supplies
+  row count / frontier state, line-number labels, raw decoded row text plus styled runs
+  (semantic token attributes or `U+FFFD` placeholder spans) and highlight ranges. Two
+  implementations are planned:
+  1. `LargeTextContent` (M9b): backed by `EditSnapshot` + `SparseLineIndex` +
+     `TextDecoder`, emitting placeholder tint runs and `Searcher` find highlights.
+  2. `StructuredVirtualTextContent` (M9b factory boundary, ready for `M7b-rendering`
+     adoption): backed by `StructuredDocument` + `StructuredSyntaxPalette` colors.
+- **Shaping and caching:** visible rows ± prefetch margin are fetched and shaped into
+  immutable `CTLine`s on a bounded background queue, using appearance-resolved `CGColor`s
+  captured on `@MainActor` before dispatch. Shaped lines live in a byte-budgeted LRU cache
+  (e.g. 512 rows / 8 MiB) guarded by `Synchronization.Mutex` so `draw(_:)` never awaits
+  or blocks on I/O or shaping. Pending rows draw blank/placeholder until prefetch lands.
+- **Appearance changes:** switching Light ↔ Dark increments a theme generation, clears the
+  shaped-line cache and triggers an immediate redraw/prefetch of visible rows with zero
+  file re-reads.
+- **Cross-kit factory (`WorkspaceKit`):** defines `VirtualTextPreviewing` and
+  `VirtualTextViewerFactory` (paralleling `HexPreviewing` / `HexViewerFactory`, D56) so
+  `BrowserKit` can instantiate a `TextEditKit`-backed virtualized viewer for
+  `StructuredDocument` via dependency injection from the `TwinPanes` app target, without
+  `BrowserKit` importing `TextEditKit` (§4). Switching `QuickView`'s
+  `StructuredTextViewController` over to it stays a separate follow-up PR (`M7b-rendering`)
+  so M9b stays focused and within PR size limits.
+
+### D-g: read-only UX, encoding switching, header and Text menu (`EditorKit`, `TextEditKit`)
+
+- **Top info banner:** a slim, non-dismissible banner at the top of the large-text view
+  states why the file is read-only:
+  - Over 16 MiB: *"Read-only viewer (file exceeds 16 MiB text-editing limit)"*
+  - Line over 64 KiB: *"Read-only viewer (line exceeds 64 KiB text-editing limit)"*
+  - Includes a trailing button: **"Edit in Hex"** when `item.canSave` is true, or
+    **"Switch to Hex"** when the file itself is filesystem read-only.
+- **Encoding detection and switching:**
+  - Opening a large-text file detects encoding from a **64 KiB sample**
+    (`EncodingDetector.detect(snapshot, limit: EncodingDetector.sampleByteCount)`),
+    preserving BOM and all six encodings (D70) in O(1).
+  - `Text › Encoding` and the header Encoding pop-up stay **enabled**. Picking another
+    encoding saves `encodingOverride`, invalidates decoded/shaped lines, and restarts
+    `SparseLineIndex` if the code-unit layout or BOM length changed.
+- **Disabled mutating commands:** while the large-text viewer is active:
+  - `Text › Convert to UTF-8…`, `Text › Line Endings` conversion, `Text › Wrap Lines`,
+    `Edit › Replace…` / Replace actions, `Edit › Undo` and `Edit › Redo` are disabled
+    (Undo/Redo remain available in Hex mode).
+  - The header Line Endings pop-up is disabled (displaying the detected/indexed dominant
+    line ending read-only, or `—` until known).
+  - Typing, Paste and Cut beep without mutating the session.
+- **Status line:** shows `Line N, Column C` (or `~` while past the indexed frontier, with
+  `Indexing lines… NN%`), selection length when non-empty (bytes / capped character count),
+  encoding name and line-ending kind (matching `TextStatus` conventions).
+
+### D-h: byte-offset selection, bounded Copy, and Go to Line (`TextEditKit`, `EditorKit`)
+
+- **Selection model:** represented as anchor + head **file byte offsets**
+  (`Range<UInt64>` in `bomLength..<snapshot.length`), mapped to/from UTF-16 offsets inside
+  each visible decoded segment via `TextByteMap` (or per-segment byte-offset array, ≤ 16
+  KiB per segment so mapping is O(1) and negligible).
+  - Switching Text ↔ Hex carries the exact byte selection in O(1).
+  - Supports click, drag (including autoscroll), Shift-click, double-click word selection,
+    triple-click visual/logical line selection, keyboard caret/scroll movement (arrows,
+    Option/Cmd arrows, Home/End, PageUp/PageDown, Shift extensions), `⌘A` Select All
+    (O(1): `bomLength..<snapshot.length`) and `⌘E` Use Selection for Find (capped at
+    `SearchPattern.maxLength`).
+- **Copy (`⌘C`):** decodes the selected byte range on a background queue (reusing the
+  `ClipboardWork` pattern, D66) with a **16 MiB source-byte limit** matching Hex. A
+  selection larger than 16 MiB is refused with a beep and a clear status message (never
+  truncated silently or read on the main actor). Invalid bytes copy as plain `U+FFFD`,
+  matching M9a.
+- **Go to Line (`⌘L`):** reuses `LineColumn.parse` (`line` or `line:column`).
+  - If the target line is within the indexed prefix: resolves immediately via
+    `SparseLineIndex`, places the caret (clamping column with `LineColumn.scanLimit`),
+    scrolls the line into view and focuses the view.
+  - If the target line is past the current indexed frontier: queues a pending jump and
+    shows `Going to line N… (indexing NN%)` in the status line; jumps automatically as
+    soon as the indexer reaches line `N` (or clamps to the final line at EOF). Any manual
+    scroll, click, Escape, encoding change or mode switch cancels the pending jump.
+
+### D-i: `Searcher`-based Find in large-text mode (`TwinPanesCore`, `EditorKit`)
+
+- **Encoding support and UTF-16 alignment (`TwinPanesCore`):**
+  - Extend `SearchPattern.text(_:encoding:ignoringCase:)` to accept `TextEncoding` (all
+    six encodings: UTF-8, UTF-16 LE/BE, Windows-1252, ISO Latin-1, Mac Roman), throwing a
+    clear `ParseError.unencodable` when the query contains a character the file's active
+    encoding cannot represent.
+  - Add optional code-unit alignment (`alignment: Int` + `alignmentOffset: UInt64`, i.e.
+    stride 2 starting at `bomLength` for UTF-16 LE/BE) to `Searcher` so UTF-16 searches
+    never match across misaligned half-units.
+- **Find bar UX (`EditorKit`):**
+  - In large-text mode, `FindBarView` hides `kindPopUp`, `Whole Word`, `Regular
+    Expression` and the Replace row (`⌥⌘F` beeps/is disabled); keeps Find field,
+    `Ignore Case`, Previous/Next, `Find All`, status label, progress bar and Cancel (Esc).
+  - Searches run via `Searcher` on the existing search pool over `snapshot` in the
+    viewer's active `TextEncoding`, with progress, cancel, wrap-around and stale-result
+    handling identical to Hex find.
+  - `Find All` (capped at `Searcher.defaultLimit` = 100,000) stores sorted byte ranges
+    `[Range<UInt64>]`; `VirtualTextView` binary-searches the highlights intersecting each
+    visible segment's byte range in O(log n) and draws highlight rects behind `CTLine`.
+  - Jumping to a match selects its byte range and reveals it immediately (using the
+    indexed row if within the frontier, or byte-offset jump per D-e if past the frontier).
+
+### D-j: file drops and responder routing (`TextEditKit`, `EditorKit`)
+
+- Dropping a file onto `VirtualTextView` forwards to the main window to open the file,
+  matching `ComposingTextView+FileDrops` (§4.11).
+- Standard responder actions (`copy:`, `selectAll:`, `editorFind:`, `editorFindNext:`,
+  `editorFindPrevious:`, `editorFindAll:`, `editorUseSelectionForFind:`, `goToOffset:`,
+  `showHexMode:`, `readTextAsEncoding:`) route through `HexEditorViewController` and the
+  command registry (D21).
+
+## Commit sequence
+
+Each commit is one logical change targeting ≤250 changed lines (hard limit 350), written
+interface → failing tests → implementation, verified with `scripts/verify.sh --affected`
+(and `--tests-tsan` for concurrency steps).
+
+### Part A: spike and Core foundations (`TwinPanesCore`)
+
+- [ ] 0. **Spike (uncommitted measurements):** validate off-main-actor CoreText `CTLine`
+      shaping under TSan, `CTLine` hit-testing on Unicode/CJK/bidi/tabs, 4 GiB sparse
+      line-index throughput/memory (UTF-8 and UTF-16 LE) and 120 Hz draw budget. Record
+      results in this file and confirm `segmentByteCount` (16 KiB) and checkpoint spacing
+      (64 KiB).
+- [ ] 1. **Core: `EncodingDetector` bounded sample & fast longest-line scan** (D-b, D-g):
+      expose O(1) 64 KiB sample detection helper and a fast streaming `TextLineScanner`
+      (code-unit max line length over ≤ 16 MiB snapshots without decoding to `String`).
+      Unit tests for BOM, UTF-8, UTF-16 LE/BE, single-byte encodings and CRLF boundaries.
+- [ ] 2. **Core: `SearchPattern` all six encodings & `Searcher` code-unit alignment**
+      (D-i): encode patterns for all `TextEncoding` cases with `unencodable` error, and
+      enforce `(offset - bomLength) % stride == 0` in `Searcher` (forward, backward, all,
+      chunk boundaries). Unit tests including misaligned UTF-16 false-positive traps.
+- [ ] 3. **Core: `SparseLineIndex` data model & code-unit scanner** (D-c, D-d):
+      checkpoint table, LF / CR / CRLF scanning in code units (`memchr` fast path for
+      1-byte, aligned units for UTF-16), hard-splitting lines past `segmentByteCount`
+      without splitting UTF-8 sequences or UTF-16 surrogate pairs, and `LineEndingCounts`.
+      Unit tests across chunk boundaries, empty files, trailing CR/LF, pathological
+      newline-free runs, and UTF-16 LE/BE.
+- [ ] 4. **Core: `SparseLineIndex` lookups & incremental prefix reuse** (D-d, D-e):
+      `visualRow ↔ byteRange`, `logicalLine → visualRow`, `byteOffset → line/row`,
+      bounded backward alignment for beyond-frontier byte jumps, and `PieceTree`
+      first-changed-byte prefix reuse. Unit + fuzz tests comparing indexed lookups against
+      a reference line model across random chunk sizes and edits.
+- [ ] 5. **Core: `BackgroundLineIndexer`** (D-d): cancellable background indexer on a
+      bounded queue streaming via `readSequential`, publishing throttled immutable index
+      snapshots and progress, with deterministic test doubles (no sleeps) + TSan tests.
+
+### Part B: virtualized text surface & cross-kit boundary (`WorkspaceKit`, `TextEditKit`)
+
+- [ ] 6. **WorkspaceKit: `VirtualTextPreviewing` & `VirtualTextViewerFactory`** (D-f):
+      protocol contract for `StructuredDocument`-backed virtualized text previews
+      (paralleling `HexViewerFactory`, D56), with unit tests for the boundary types.
+- [ ] 7. **TextEditKit: `VirtualTextLineShaper` & bounded `CTLine` cache** (D-f):
+      background shaping of `VirtualTextRow` (decoded text + placeholder/syntax color
+      spans) into immutable `CTLine`s using main-actor-captured `CGColor` theme values,
+      `Mutex`-guarded byte-budgeted LRU cache, appearance generation invalidation, and
+      TSan tests.
+- [ ] 8. **TextEditKit: `VirtualTextScrollState` & `VirtualTextView` drawing** (D-c,
+      D-e, D-f): dual-anchor virtual scroll state (exact row mode + beyond-frontier byte
+      jump + seamless lock-in), horizontal scroll extent, line-number gutter (with
+      continuation `↪` and pending `~`), highlight rects and `CTLineDraw` rendering,
+      file-drop forwarding. Unit tests for scroll math and lock-in stability.
+- [ ] 9. **TextEditKit: selection, hit-testing, keyboard navigation & bounded Copy**
+      (D-h): byte-offset selection, `CTLine` hit-testing, drag/shift/double/triple-click,
+      arrow/Page/Home/End navigation, O(1) `⌘A`, background `⌘C` capped at 16 MiB with
+      refusal callback. Unit tests for selection mapping over Unicode/placeholders and
+      copy cap enforcement.
+- [ ] 10. **TextEditKit: `LargeTextViewController` & `StructuredVirtualTextAdapter`**
+      (D-f, D-g): controller hosting the slim non-dismissible read-only info banner +
+      `VirtualTextView`, wired to `EditSnapshot`, `BackgroundLineIndexer`, encoding
+      re-read, pending `⌘L` Go to Line queue, and the `VirtualTextViewerFactory`
+      implementation for `StructuredDocument` (verified in unit tests; QuickView switch
+      deferred to M7b follow-up).
+
+### Part C: editor integration, Find & verification (`EditorKit`, `TwinPanes`)
+
+- [ ] 11. **EditorKit: route large & long-line files to `LargeTextViewController` in
+      Text mode** (D-b, D-g): wire `EditorItem` / `HexEditorViewController` to choose
+      large-text vs. TextKit 2 transparently under `.text` (default mode, manual mode
+      switch, state restoration, Hex-edit sync with prefix reuse, menu validation
+      disabling mutating Text commands and Undo/Redo, status line updates, and the
+      banner's "Edit in Hex" / "Switch to Hex" button). User-facing controls are live and
+      manually testable on real 4 GiB files from this commit onward.
+- [ ] 12. **EditorKit: `Searcher`-based Find, Find All & `⌘L` Go to Line in large-text
+      mode** (D-h, D-i): `FindBarView` large-text mode state (hiding Whole Word / Regex /
+      Replace), `Searcher` dispatch in active `TextEncoding` with UTF-16 alignment,
+      `Find All` visible-line highlighting, `⌘E` selection-to-find, and `⌘L` queued jump.
+      Integration tests covering UTF-8, UTF-16, CP1252, wrap-around, cancel and stale
+      results after Hex edits.
+- [ ] 13. **Smoke: real-app large-text verification** (PLAN.md §6, §7): sandboxed smoke
+      checks on:
+      - a sparse 4 GiB log file (O(1) open in Text by default, immediate beyond-frontier
+        jump to tail before/during indexing, lock-in, smooth scrolling under the stall
+        gate, memory footprint within tens of MB, `⌘L` Go to Line, `Searcher` Find & Find
+        All, switch to Hex and back preserving selection);
+      - a real-data multi-MB UTF-16 LE/BE file (BOM, code-unit line counting, aligned
+        Find, encoding re-interpretation);
+      - a ≤ 16 MiB single-line file > 64 KiB (routes directly to large-text viewer with
+        continuation gutter markers, no TextKit stall);
+      - Copy cap refusal (> 16 MiB selection) and valid copy across uncached lines;
+      - Hex edit + return to Text verifying incremental re-index and updated text;
+      - state restoration returning a large-text tab in `.text` at its saved position.
+- [ ] 14. **Docs:** update `docs/PLAN.md` (new decisions D74+, §4 architecture tables,
+      §4.10 As built, §6 M9b row, §9 resolved long-line warning and any new deferred
+      items), `README.md`, `docs/DEVELOPMENT.md` if layout changed, and freeze this plan's
+      status.
+
+## Out of scope
+
+- Editing inside the large-text viewer (read-only per PLAN.md §4.10; editing huge files
+  stays in Hex mode for now).
+- Dynamic viewport soft-wrapping (`Wrap Lines`) in large-text mode (D-c).
+- Regular-expression or Whole Word search in large-text mode (D-i; plain-text `Searcher`
+  per PLAN.md §4.10).
+- Switching `BrowserKit`'s `StructuredTextViewController` over to
+  `VirtualTextViewerFactory` (the factory and colored-span surface land in M9b; the
+  QuickView switchover and M7b fixture smoke gates land in the `M7b-rendering` follow-up).
+- Markdown mode (M9c) and user-configurable threshold/font preferences (M10).
+
+## Review decisions
+
+All settled during design review (2026-12-07):
+
+1. **Activation & mode switcher (D-b):** transparent inside Text mode (`Text | Hex`
+   stays 2 segments); files > 16 MiB or with any line > 64 KiB use the large-text viewer
+   under Text, and large text-typed files default to Text on open/F4.
+2. **Line wrapping & pathological lines (D-c):** unwrapped with horizontal scroll +
+   hard-split lines past 16 KiB into continuation segments (`↪` gutter); `Wrap Lines`
+   disabled in large-text mode.
+3. **Scrolling during indexing (D-e):** immediate full-file jump past the indexed frontier
+   by byte offset (pending `~` gutter + indexing % in status), locking cleanly to exact
+   row scrolling at the same visible byte once indexed.
+4. **Relationship to `M7b-rendering` (D-f):** design `VirtualTextView` to accept
+   syntax-colored spans and expose a `WorkspaceKit` factory so QuickView can adopt it in
+   a follow-up, without mixing QuickView's switchover into M9b.
+5. **Find capabilities (D-i):** plain-text `Searcher` in the active encoding (all 6
+   encodings + UTF-16 code-unit alignment), Ignore Case, Next/Prev, Find All (capped,
+   visible-line highlights), progress & cancel; disable/hide Whole Word, Regex and
+   Replace.
+6. **Read-only UX & header/menu (D-g):** slim non-dismissible top banner stating why
+   read-only with an "Edit in Hex" ("Switch to Hex" if filesystem read-only) button;
+   Encoding switching enabled (64 KiB sample on open); mutating Text commands disabled.
+7. **Selection, Copy & Go to Line (D-h):** byte-offset selection (carries across Text ↔
+   Hex, O(1) Select All), background Copy capped at 16 MiB (refuses over-limit with status
+   message), `⌘L` queues a pending jump if the target line isn't indexed yet.
+8. **Hex edits & Undo/Redo (D-d, D-g):** incremental checkpoint prefix reuse on Hex edits;
+   Undo/Redo disabled while in the read-only large-text viewer.
+9. **Execution strategy (D-a):** start with a short step 0 measurement spike before
+   production commits.
+
+## Verification
+
+- **Automated:** run `scripts/verify.sh --affected` before each local commit,
+  `scripts/verify.sh --tests-tsan` on every concurrency step (indexers, shaping cache,
+  searcher), and `scripts/verify.sh --full` before pushing, verified across macOS 15, 26
+  and 27 in CI. Every `swift test` run must pass `scripts/check-test-runs.sh`, and smoke
+  must print `SMOKE OK`.
+- **Large-file hygiene:** use sparse 4 GiB files (`truncate -s 4G` with patterned header,
+  mid-file and tail blocks) in CI smoke tests so runner disk usage stays tiny, and real
+  non-sparse patterned files in step 0 and local performance measurements (PLAN.md §7).
+- **By hand:** real 4 GiB log file scrolling on ProMotion (120 Hz Instruments Time
+  Profiler + Allocations check), slow USB volume beyond-frontier tail jump, Light/Dark
+  switching mid-scroll, and CJK/emoji/bidi selection visual check.
