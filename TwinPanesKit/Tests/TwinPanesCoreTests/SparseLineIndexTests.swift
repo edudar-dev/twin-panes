@@ -35,7 +35,9 @@ import Testing
     @Test func aTrailingLineEndingLeavesAnEmptyLastLine() throws {
         let index = try Self.index(Data("a\r\n".utf8))
         #expect(index.logicalLineCount == 2)
-        #expect(index.lastRowStart == .init(byteOffset: 3, logicalLine: 1, visualRow: 1))
+        #expect(index.lastRowStart.byteOffset == 3)
+        #expect(index.lastRowStart.lineStartByte == 3)
+        #expect(index.lastRowStart.visualRow == 1)
     }
 
     @Test(arguments: [("short lines\n", 1), ("x", 400)])

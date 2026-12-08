@@ -2,7 +2,8 @@
 
 _Status: draft (2026-12-07), settled through design review. Step 0 spike done (see "Step 0
 results"), which revised the segment size, checkpoint contents and drawing approach in D-c,
-D-d and D-f. Steps 1 and 3 done._
+D-d and D-f. Steps 1 and 3 done;
+step 4 has its lookups, not yet prefix reuse._
 
 M9 is three milestones (PLAN.md §6): M9a (editable text mode and find/replace, done), M9b
 (this plan: virtualized read-only large-text viewer) and M9c (Markdown mode).
@@ -141,14 +142,18 @@ zero newlines:
   encoding's byte order (a unit-by-unit loop is six times slower in Debug builds).
 - **Checkpoints:** stores one `Checkpoint` roughly every **64 KiB** (`byteOffset: UInt64`,
   `logicalLine: UInt64`, `visualRow: UInt64`), always at a visual-row start, so it needs no
-  mid-row or pending-CR state; spacing is at most 64 KiB plus one segment.
-  - For a 4 GiB file: ~65,500 checkpoints × 24 bytes ≈ **1.5 MiB**.
+  mid-row or pending-CR state; spacing is at most 64 KiB plus one segment. It also keeps
+  `lineStartByte` (a long line begins any distance back) and the CR LF and CR counts before
+  it (for resuming).
+  - For a 4 GiB file: ~65,500 checkpoints × 48 bytes ≈ **3 MiB**.
 - **Exact lookups:**
   - `visualRow → byteRange` and `logicalLine → visualRow`: binary search checkpoints in
     O(log C), then scan forward at most one checkpoint span (≤ 64 KiB +
     `segmentByteCount`) from `ByteReading` (through cached reads, off the main actor).
   - `byteOffset → (logicalLine, visualRow, lineStartByte)`: binary search checkpoints by
     `byteOffset`, then scan forward at most one checkpoint span.
+  - Until the index is complete, the last row found and all after it have no answer, as its
+    end is unknown (the start of its line is known). A text that got shorter throws.
 - **Line-ending counts:** tallied during the same pass (`LineEndingCounts`) at zero extra
   I/O cost, updating the read-only line-ending indicator progressively and on completion.
 - **Progressive publishing & cancellation:** publishes immutable checkpoint-table snapshots
@@ -180,7 +185,8 @@ Opening a 4 GiB file never waits for the sparse line index:
 - **Seamless lock-in:** once the indexer passes the viewport's anchored byte offset (or
   finishes), the view resolves the current top visible byte offset to its exact
   `visualRow` and locks onto exact row scrolling without shifting the visible text on
-  screen.
+  screen. Past the frontier the real cuts of a line longer than a segment are not known,
+  so the view must keep its anchored offset as the top row's start to hold that promise.
 
 ### D-f: virtualized CoreText surface and `WorkspaceKit` factory for Quick View (`TextEditKit`, `WorkspaceKit`)
 
