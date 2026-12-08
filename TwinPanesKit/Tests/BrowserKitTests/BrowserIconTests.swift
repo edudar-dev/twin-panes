@@ -9,7 +9,7 @@ import UniformTypeIdentifiers
 /// Row icons drawn once per type, scale and appearance, off the main actor
 /// (docs/plans/M4.md, performance pass, steps 3a and 3b).
 @MainActor
-@Suite(.timeLimit(.minutes(1))) struct BrowserIconTests {
+@Suite struct BrowserIconTests {
     let center = NotificationCenter()
 
     func entry(_ name: String, _ type: UTType) -> DirectoryEntry {

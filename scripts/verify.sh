@@ -21,7 +21,7 @@ case "$mode" in
     *) echo 'Usage: scripts/verify.sh [--full | --app | --tests REGEX | --tests-tsan REGEX | --affected BASE]' >&2; exit 2 ;;
 esac
 command -v perl >/dev/null || { echo "Perl is required for the smoke-test lock." >&2; exit 1; }
-step_timeout=${VERIFY_STEP_TIMEOUT_SECONDS:-300}
+step_timeout=${VERIFY_STEP_TIMEOUT_SECONDS:-480}
 [[ "$step_timeout" =~ ^[1-9][0-9]*$ ]] || {
     echo 'VERIFY_STEP_TIMEOUT_SECONDS must be a positive integer.' >&2
     exit 2

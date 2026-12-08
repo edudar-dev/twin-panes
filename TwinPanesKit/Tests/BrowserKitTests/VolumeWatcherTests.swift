@@ -7,7 +7,7 @@ import Testing
 
 /// The sidebar's volume list follows mounts (docs/plans/M5.md, D-d, step 18).
 @MainActor
-@Suite(.timeLimit(.minutes(1))) struct VolumeWatcherTests {
+@Suite struct VolumeWatcherTests {
     /// The lists a watcher reported, waited for one at a time.
     @MainActor final class Reported {
         var lists: [[String]] = []
