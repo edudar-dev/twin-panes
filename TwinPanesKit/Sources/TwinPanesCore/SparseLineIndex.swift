@@ -11,6 +11,12 @@ public struct SparseLineIndex: Equatable, Sendable {
         /// The line the row belongs to.
         public let logicalLine: UInt64
         public let visualRow: UInt64
+        /// Where that line begins, which may be far back: no lookup has to search for it.
+        public let lineStartByte: UInt64
+        /// The CR LF and CR endings before the row, which a resumed scan will count on from
+        /// (the LF ones are the other lines before it).
+        let crlfCount: Int
+        let crCount: Int
     }
 
     let rowRule: VisualRowRule
@@ -20,8 +26,6 @@ public struct SparseLineIndex: Equatable, Sendable {
     public fileprivate(set) var checkpoints: [Checkpoint]
     /// The last row found so far, which the scan continues from.
     public fileprivate(set) var lastRowStart: Checkpoint
-    /// The endings of the lines before `lastRowStart`.
-    public fileprivate(set) var lineEndings = LineEndingCounts()
     /// Whether the scan reached the end of the text.
     public fileprivate(set) var isComplete = false
 
@@ -30,6 +34,25 @@ public struct SparseLineIndex: Equatable, Sendable {
     /// ending in a line ending has a last, empty one (as `LineStarts` counts them).
     public var logicalLineCount: UInt64 { lastRowStart.logicalLine + 1 }
     public var visualRowCount: UInt64 { lastRowStart.visualRow + 1 }
+    /// The endings of the lines before `lastRowStart`.
+    public var lineEndings: LineEndingCounts {
+        let (crlf, cr) = (lastRowStart.crlfCount, lastRowStart.crCount)
+        return LineEndingCounts(lf: Int(lastRowStart.logicalLine) - crlf - cr, crlf: crlf, cr: cr)
+    }
+}
+
+extension SparseLineIndex.Checkpoint {
+    /// The start of the row after this one. `rowBreak` counts from `bytesOffset`.
+    func following(_ rowBreak: VisualRowBreak, bytesOffset: UInt64) -> Self {
+        let byteOffset = bytesOffset + UInt64(rowBreak.nextRowStart)
+        return Self(
+            byteOffset: byteOffset,
+            logicalLine: logicalLine + (rowBreak.ending == nil ? 0 : 1),
+            visualRow: visualRow + 1,
+            lineStartByte: rowBreak.ending == nil ? lineStartByte : byteOffset,
+            crlfCount: crlfCount + (rowBreak.ending == .crlf ? 1 : 0),
+            crCount: crCount + (rowBreak.ending == .cr ? 1 : 0))
+    }
 }
 
 /// Builds a `SparseLineIndex` one chunk at a time. Memory stays at one chunk and the index.
@@ -47,7 +70,8 @@ public struct SparseLineScanner: Sendable {
         checkpointByteSpacing: Int = LargeTextLimits.checkpointByteSpacing
     ) {
         let first = SparseLineIndex.Checkpoint(
-            byteOffset: UInt64(detection.byteOrderMarkLength), logicalLine: 0, visualRow: 0)
+            byteOffset: UInt64(detection.byteOrderMarkLength), logicalLine: 0, visualRow: 0,
+            lineStartByte: UInt64(detection.byteOrderMarkLength), crlfCount: 0, crCount: 0)
         index = SparseLineIndex(
             rowRule: VisualRowRule(detection.encoding, segmentByteCount: segmentByteCount),
             checkpointByteSpacing: UInt64(checkpointByteSpacing), checkpoints: [first],
@@ -81,30 +105,16 @@ public struct SparseLineScanner: Sendable {
     private mutating func addRows(of chunk: UnsafeRawBufferPointer, reachesEnd: Bool) {
         var rows = VisualRowWalker(chunk, rule: index.rowRule, reachesEnd: reachesEnd)
         let chunkOffset = index.lastRowStart.byteOffset
-        var line = index.lastRowStart.logicalLine
-        var row = index.lastRowStart.visualRow
-        var endings = index.lineEndings
+        var rowStart = index.lastRowStart
         var checkpointDue =
             index.checkpoints[index.checkpoints.count - 1].byteOffset + index.checkpointByteSpacing
         while let rowBreak = rows.next() {
-            row += 1
-            if let ending = rowBreak.ending {
-                line += 1
-                switch ending {
-                case .lf: endings.lf += 1
-                case .crlf: endings.crlf += 1
-                case .cr: endings.cr += 1
-                }
-            }
-            let byteOffset = chunkOffset + UInt64(rowBreak.nextRowStart)
-            if byteOffset >= checkpointDue {
-                index.checkpoints.append(
-                    .init(byteOffset: byteOffset, logicalLine: line, visualRow: row))
-                checkpointDue = byteOffset + index.checkpointByteSpacing
+            rowStart = rowStart.following(rowBreak, bytesOffset: chunkOffset)
+            if rowStart.byteOffset >= checkpointDue {
+                index.checkpoints.append(rowStart)
+                checkpointDue = rowStart.byteOffset + index.checkpointByteSpacing
             }
         }
-        index.lastRowStart = .init(
-            byteOffset: chunkOffset + UInt64(rows.rowStart), logicalLine: line, visualRow: row)
-        index.lineEndings = endings
+        index.lastRowStart = rowStart
     }
 }

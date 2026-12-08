@@ -5,12 +5,12 @@ import Testing
 
 /// The scanner against a plain model of the rows, over random bytes and chunk sizes.
 extension SparseLineIndexTests {
-    private static let seeds: [UInt64] = [1, 2, 3, 4]
-    private static let fuzzRuns = 100
+    static let seeds: [UInt64] = [1, 2, 3, 4]
+    static let fuzzRuns = 100
     private static let fuzzPieces = 40
 
     /// Every row, found the plain way: the lines first, then each long one cut up.
-    private static func referenceRows(
+    static func referenceRows(
         _ bytes: [UInt8], _ encoding: TextEncoding, mark: Int
     ) -> (rows: [SparseLineIndex.Checkpoint], endings: LineEndingCounts) {
         let size = encoding == .utf16LittleEndian || encoding == .utf16BigEndian ? 2 : 1
@@ -44,7 +44,8 @@ extension SparseLineIndexTests {
                 rows.append(
                     .init(
                         byteOffset: UInt64(rowStart), logicalLine: UInt64(line),
-                        visualRow: UInt64(rows.count)))
+                        visualRow: UInt64(rows.count), lineStartByte: UInt64(lineStart),
+                        crlfCount: endings.crlf, crCount: endings.cr))
                 guard end - rowStart > segment else { break }
                 var cut = rowStart + segment
                 while isInsideCharacter(cut, from: rowStart) { cut -= size }
@@ -66,7 +67,7 @@ extension SparseLineIndexTests {
     }
 
     /// Random bytes rich in line endings, multi-unit characters and broken ones.
-    private static func randomBytes(
+    static func randomBytes(
         _ encoding: TextEncoding, using rng: inout SplitMix64
     ) -> [UInt8] {
         let units: [UInt16] = [0x0A, 0x0D, 0x61, 0xD83D, 0xDE00, 0x0A0D, 0x0D00, 0x000A]
