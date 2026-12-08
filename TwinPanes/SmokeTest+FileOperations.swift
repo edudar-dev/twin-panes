@@ -90,8 +90,20 @@ extension SmokeTest {
         }
         // Real clicks: the transient popover closes on mouse-down, which calling the
         // toggle directly never goes through.
-        guard let window = frame.view.window, let button = activityButton(in: window) else {
-            return check(false, "the toolbar's activity button is on screen")
+        let window = frame.view.window
+        let item = window?.toolbar?.items.first { $0.itemIdentifier == .toggleOperations }
+        let routedTarget = item?.target
+        // macOS 15 disables a toolbar button with no explicit target while its app is
+        // inactive, as the smoke test's always is; a real click activates the app first.
+        if #unavailable(macOS 26) {
+            item?.target = frame
+            item?.isEnabled = true
+        }
+        defer { item?.target = routedTarget }
+        guard let window, let button = activityButton(in: window),
+            await becomes({ button.isEnabled })
+        else {
+            return check(false, "the toolbar's activity button is on screen and enabled")
         }
         var clicks = 0
         func clickButton() {
