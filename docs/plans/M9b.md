@@ -2,8 +2,7 @@
 
 _Status: draft (2026-12-07), settled through design review. Step 0 spike done (see "Step 0
 results"), which revised the segment size, checkpoint contents and drawing approach in D-c,
-D-d and D-f. Steps 1 and 3 done;
-step 4 has its lookups, not yet prefix reuse._
+D-d and D-f. Steps 1, 3 and 4 done._
 
 M9 is three milestones (PLAN.md §6): M9a (editable text mode and find/replace, done), M9b
 (this plan: virtualized read-only large-text viewer) and M9c (Markdown mode).
@@ -162,10 +161,9 @@ zero newlines:
 - **Incremental prefix reuse on Hex edits:** when the session's snapshot changes within
   the same `EditBuffer` (and no outside live rewrite occurred), find the first differing
   byte offset between the previous and new `PieceTree` (reusing the tree-diff prefix walk).
-  Keep all checkpoints strictly before `firstChangedByte` (backing up one checkpoint if
-  the byte immediately before could form CRLF or belong to a split segment) and resume
-  background scanning from that checkpoint. Disk reloads or encoding width changes
-  (1-byte ↔ UTF-16 LE ↔ UTF-16 BE) restart from `bomLength`.
+  Keep the checkpoints up to the last whose offset plus the row rule's 4-byte lookahead is
+  not past `firstChangedByte` and resume background scanning from it. Disk reloads and
+  any change of encoding or BOM length restart from `bomLength`.
 
 ### D-e: O(1) open and immediate full-file scrolling while indexing (`TextEditKit`)
 
@@ -336,7 +334,7 @@ interface → failing tests → implementation, verified with `scripts/verify.sh
       without splitting UTF-8 sequences or UTF-16 surrogate pairs, and `LineEndingCounts`.
       Unit tests across chunk boundaries, empty files, trailing CR/LF, pathological
       newline-free runs, and UTF-16 LE/BE.
-- [ ] 4. **Core: `SparseLineIndex` lookups & incremental prefix reuse** (D-d, D-e):
+- [x] 4. **Core: `SparseLineIndex` lookups & incremental prefix reuse** (D-d, D-e):
       `visualRow ↔ byteRange`, `logicalLine → visualRow`, `byteOffset → line/row`,
       bounded backward alignment for beyond-frontier byte jumps, and `PieceTree`
       first-changed-byte prefix reuse. Unit + fuzz tests comparing indexed lookups against

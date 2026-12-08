@@ -26,6 +26,14 @@ extension PieceTree {
     /// Whether both trees are the same version (shared root), not just equal bytes.
     public func isSameVersion(as other: PieceTree) -> Bool { root === other.root }
 
+    /// The first byte `self` and `earlier` don't take from the same place, nil if all of
+    /// both do. For two versions of one `EditBuffer`; across a new original, such as after
+    /// a save or an outside rewrite, equal places may hold other bytes.
+    public func firstChangedByte(since earlier: PieceTree) -> UInt64? {
+        let shared = SessionJournal.sharedEnds(earlier, self).prefix
+        return shared == length && shared == earlier.length ? nil : shared
+    }
+
     /// The tree without `range`.
     public func removing(_ range: Range<UInt64>) -> PieceTree { replacing(range, with: nil) }
 
