@@ -363,6 +363,11 @@ interface → failing tests → implementation, verified with `scripts/verify.sh
       continuation `↪` and pending `~`), highlight rects, visible-glyph `CTRunDraw`
       rendering with draw-time colors,
       file-drop forwarding. Unit tests for scroll math and lock-in stability.
+      Part done: `VirtualTextScrollState`; the view, horizontal extent included, is not.
+      As built: past the exact rows the state holds the top by byte and scrolls within the
+      rows the content cut around it. Lock-in waits until the index also fills the view,
+      and an anchor inside an exact row stays the top row's start until that row leaves
+      the top.
 - [ ] 9. **TextEditKit: selection, hit-testing, keyboard navigation & bounded Copy**
       (D-h): byte-offset selection, `CTLine` hit-testing, drag/shift/double/triple-click,
       arrow/Page/Home/End navigation, O(1) `⌘A`, background `⌘C` capped at 16 MiB with
