@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BrowserKit/OperationTexts.swift · Twin Panes</title>
+<link rel="stylesheet" href="../../report.css">
+</head>
+<body class="source-page">
+<header class="page-header">
+<div class="site-heading"><h1 class="site-title">Twin Panes</h1><span class="run">b4c55ee · WorkspaceKit: add the virtualized text viewer boundary (#77)</span></div>
+<nav class="tabs" aria-label="Report"><a href="../../index.html" aria-current="page">Coverage</a><a href="../../tests.html">Tests</a><a href="../../../index.html">History</a></nav>
+<p class="path">BrowserKit/OperationTexts.swift</p>
+<p class="totals"><span class="percent high">95.9%</span> 71 of 74 lines · 3 missed · 12 partly covered · <span class="percent medium">84.4%</span> 65 of 77 regions · 12 missed</p>
+</header>
+<main>
+<table class="source">
+<tbody>
+<tr id="L1" class="plain"><td class="number"><a href="#L1">1</a></td><td class="count"></td><td class="code"><code>import Foundation</code></td></tr>
+<tr id="L2" class="plain"><td class="number"><a href="#L2">2</a></td><td class="count"></td><td class="code"><code>import TwinPanesCore</code></td></tr>
+<tr id="L3" class="plain"><td class="number"><a href="#L3">3</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L4" class="plain"><td class="number"><a href="#L4">4</a></td><td class="count"></td><td class="code"><code>/// Visual status of an operation row in the activity popover.</code></td></tr>
+<tr id="L5" class="plain"><td class="number"><a href="#L5">5</a></td><td class="count"></td><td class="code"><code>enum OperationStatus: Sendable, Equatable {</code></td></tr>
+<tr id="L6" class="plain"><td class="number"><a href="#L6">6</a></td><td class="count"></td><td class="code"><code>    case inProgress</code></td></tr>
+<tr id="L7" class="plain"><td class="number"><a href="#L7">7</a></td><td class="count"></td><td class="code"><code>    case paused</code></td></tr>
+<tr id="L8" class="plain"><td class="number"><a href="#L8">8</a></td><td class="count"></td><td class="code"><code>    case success</code></td></tr>
+<tr id="L9" class="plain"><td class="number"><a href="#L9">9</a></td><td class="count"></td><td class="code"><code>    case error</code></td></tr>
+<tr id="L10" class="plain"><td class="number"><a href="#L10">10</a></td><td class="count"></td><td class="code"><code>    case cancelled</code></td></tr>
+<tr id="L11" class="plain"><td class="number"><a href="#L11">11</a></td><td class="count"></td><td class="code"><code>}</code></td></tr>
+<tr id="L12" class="plain"><td class="number"><a href="#L12">12</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L13" class="plain"><td class="number"><a href="#L13">13</a></td><td class="count"></td><td class="code"><code>/// What an activity row says about an operation.</code></td></tr>
+<tr id="L14" class="plain"><td class="number"><a href="#L14">14</a></td><td class="count"></td><td class="code"><code>@MainActor</code></td></tr>
+<tr id="L15" class="plain"><td class="number"><a href="#L15">15</a></td><td class="count"></td><td class="code"><code>enum OperationTexts {</code></td></tr>
+<tr id="L16" class="covered"><td class="number"><a href="#L16">16</a></td><td class="count">1738</td><td class="code"><code>    static func status(of operation: QueuedOperation) -&gt; OperationStatus {</code></td></tr>
+<tr id="L17" class="covered"><td class="number"><a href="#L17">17</a></td><td class="count">1738</td><td class="code"><code>        if let result = operation.result {</code></td></tr>
+<tr id="L18" class="covered"><td class="number"><a href="#L18">18</a></td><td class="count">1594</td><td class="code"><code>            if !result.failures.isEmpty || result.refusal != nil { return .error }</code></td></tr>
+<tr id="L19" class="covered"><td class="number"><a href="#L19">19</a></td><td class="count">1591</td><td class="code"><code>            if result.wasCancelled { return .cancelled }</code></td></tr>
+<tr id="L20" class="covered"><td class="number"><a href="#L20">20</a></td><td class="count">1586</td><td class="code"><code>            return .success</code></td></tr>
+<tr id="L21" class="covered"><td class="number"><a href="#L21">21</a></td><td class="count">1594</td><td class="code"><code>        }</code></td></tr>
+<tr id="L22" class="covered"><td class="number"><a href="#L22">22</a></td><td class="count">144</td><td class="code"><code>        return operation.isPaused ? .paused : .inProgress</code></td></tr>
+<tr id="L23" class="covered"><td class="number"><a href="#L23">23</a></td><td class="count">1738</td><td class="code"><code>    }</code></td></tr>
+<tr id="L24" class="plain"><td class="number"><a href="#L24">24</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L25" class="plain"><td class="number"><a href="#L25">25</a></td><td class="count"></td><td class="code"><code>    /// &quot;Copying “a.txt” to “Backup”&quot;, &quot;Couldn't copy 2 items&quot;, &quot;Copied 3 items&quot;.</code></td></tr>
+<tr id="L26" class="covered"><td class="number"><a href="#L26">26</a></td><td class="count">1735</td><td class="code"><code>    static func title(of operation: QueuedOperation) -&gt; String {</code></td></tr>
+<tr id="L27" class="covered"><td class="number"><a href="#L27">27</a></td><td class="count">1735</td><td class="code"><code>        let (doing, did, what, destination) = words(for: operation.request)</code></td></tr>
+<tr id="L28" class="covered"><td class="number"><a href="#L28">28</a></td><td class="count">1735</td><td class="code"><code>        let place = destination.map { &quot; to “\($0.lastPathComponent)”&quot; } ?? &quot;&quot;</code></td></tr>
+<tr id="L29" class="covered"><td class="number"><a href="#L29">29</a></td><td class="count">1735</td><td class="code"><code>        guard let result = operation.result else { return &quot;\(doing) \(what)\(place)&quot; }</code></td></tr>
+<tr id="L30" class="covered"><td class="number"><a href="#L30">30</a></td><td class="count">1594</td><td class="code"><code>        let failed = result.failures.count</code></td></tr>
+<tr id="L31" class="covered"><td class="number"><a href="#L31">31</a></td><td class="count">1594</td><td class="code"><code>        if failed &gt; 0 {</code></td></tr>
+<tr id="L32" class="covered"><td class="number"><a href="#L32">32</a></td><td class="count">2</td><td class="code"><code>            return &quot;Couldn't \(lowercasedVerb(did)) \(count(failed))\(trashSuffix(operation))&quot;</code></td></tr>
+<tr id="L33" class="covered"><td class="number"><a href="#L33">33</a></td><td class="count">1592</td><td class="code"><code>        }</code></td></tr>
+<tr id="L34" class="covered"><td class="number"><a href="#L34">34</a></td><td class="count">1592</td><td class="code"><code>        if result.refusal != nil { return &quot;Couldn't \(lowercasedVerb(did)) \(what)&quot; }</code></td></tr>
+<tr id="L35" class="covered"><td class="number"><a href="#L35">35</a></td><td class="count">1591</td><td class="code"><code>        if result.wasCancelled { return &quot;Stopped \(doing.lowercased()) \(what)&quot; }</code></td></tr>
+<tr id="L36" class="covered"><td class="number"><a href="#L36">36</a></td><td class="count">1586</td><td class="code"><code>        return &quot;\(did) \(what)\(place)&quot;</code></td></tr>
+<tr id="L37" class="covered"><td class="number"><a href="#L37">37</a></td><td class="count">1735</td><td class="code"><code>    }</code></td></tr>
+<tr id="L38" class="plain"><td class="number"><a href="#L38">38</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L39" class="plain"><td class="number"><a href="#L39">39</a></td><td class="count"></td><td class="code"><code>    /// Secondary progress or error line; `nil` for succeeded and cancelled operations whose</code></td></tr>
+<tr id="L40" class="plain"><td class="number"><a href="#L40">40</a></td><td class="count"></td><td class="code"><code>    /// status is already shown by their icon and title.</code></td></tr>
+<tr id="L41" class="covered"><td class="number"><a href="#L41">41</a></td><td class="count">1738</td><td class="code"><code>    static func detail(of operation: QueuedOperation) -&gt; String? {</code></td></tr>
+<tr id="L42" class="covered"><td class="number"><a href="#L42">42</a></td><td class="count">1738</td><td class="code"><code>        if let result = operation.result {</code></td></tr>
+<tr id="L43" class="covered"><td class="number"><a href="#L43">43</a></td><td class="count">1594</td><td class="code"><code>            if !result.failures.isEmpty { return &quot;\(count(result.failures.count)) failed&quot; }</code></td></tr>
+<tr id="L44" class="covered"><td class="number"><a href="#L44">44</a></td><td class="count">1592</td><td class="code"><code>            if result.refusal != nil { return &quot;Refused&quot; }</code></td></tr>
+<tr id="L45" class="covered"><td class="number"><a href="#L45">45</a></td><td class="count">1591</td><td class="code"><code>            return nil</code></td></tr>
+<tr id="L46" class="covered"><td class="number"><a href="#L46">46</a></td><td class="count">1594</td><td class="code"><code>        }</code></td></tr>
+<tr id="L47" class="covered"><td class="number"><a href="#L47">47</a></td><td class="count">144</td><td class="code"><code>        if case .waitingForAnswer = operation.state { return &quot;Waiting for your answer&quot; }</code></td></tr>
+<tr id="L48" class="covered"><td class="number"><a href="#L48">48</a></td><td class="count">137</td><td class="code"><code>        if operation.isPaused { return &quot;Paused&quot; }</code></td></tr>
+<tr id="L49" class="covered"><td class="number"><a href="#L49">49</a></td><td class="count">135</td><td class="code"><code>        if case .queued = operation.state { return &quot;Queued&quot; }</code></td></tr>
+<tr id="L50" class="covered"><td class="number"><a href="#L50">50</a></td><td class="count">70</td><td class="code"><code>        let progress = operation.progress</code></td></tr>
+<tr id="L51" class="partly"><td class="number"><a href="#L51">51</a></td><td class="count">70</td><td class="code"><code>        if progress.isDownloading, let item = progress.currentItem <span class="unrun">{</span></code></td></tr>
+<tr id="L52" class="missed"><td class="number"><a href="#L52">52</a></td><td class="count">0</td><td class="code"><code>            return &quot;Downloading “\((item as NSString).lastPathComponent)” from iCloud&quot;</code></td></tr>
+<tr id="L53" class="partly"><td class="number"><a href="#L53">53</a></td><td class="count">70</td><td class="code"><code><span class="unrun">        }</span></code></td></tr>
+<tr id="L54" class="covered"><td class="number"><a href="#L54">54</a></td><td class="count">70</td><td class="code"><code>        let items = &quot;\(progress.itemsDone) of \(progress.itemsTotal) items&quot;</code></td></tr>
+<tr id="L55" class="covered"><td class="number"><a href="#L55">55</a></td><td class="count">70</td><td class="code"><code>        guard progress.bytesTotal &gt; 0 else { return items }</code></td></tr>
+<tr id="L56" class="covered"><td class="number"><a href="#L56">56</a></td><td class="count">4</td><td class="code"><code>        let bytes = ByteCountFormatter.string(</code></td></tr>
+<tr id="L57" class="covered"><td class="number"><a href="#L57">57</a></td><td class="count">4</td><td class="code"><code>            fromByteCount: Int64(progress.bytesDone), countStyle: .file)</code></td></tr>
+<tr id="L58" class="covered"><td class="number"><a href="#L58">58</a></td><td class="count">4</td><td class="code"><code>        let total = ByteCountFormatter.string(</code></td></tr>
+<tr id="L59" class="covered"><td class="number"><a href="#L59">59</a></td><td class="count">4</td><td class="code"><code>            fromByteCount: Int64(progress.bytesTotal), countStyle: .file)</code></td></tr>
+<tr id="L60" class="covered"><td class="number"><a href="#L60">60</a></td><td class="count">4</td><td class="code"><code>        return &quot;\(bytes) of \(total) · \(items)&quot;</code></td></tr>
+<tr id="L61" class="covered"><td class="number"><a href="#L61">61</a></td><td class="count">1738</td><td class="code"><code>    }</code></td></tr>
+<tr id="L62" class="plain"><td class="number"><a href="#L62">62</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L63" class="plain"><td class="number"><a href="#L63">63</a></td><td class="count"></td><td class="code"><code>    private static func words(</code></td></tr>
+<tr id="L64" class="plain"><td class="number"><a href="#L64">64</a></td><td class="count"></td><td class="code"><code>        for request: OperationRequest</code></td></tr>
+<tr id="L65" class="plain"><td class="number"><a href="#L65">65</a></td><td class="count"></td><td class="code"><code>    )</code></td></tr>
+<tr id="L66" class="plain"><td class="number"><a href="#L66">66</a></td><td class="count"></td><td class="code"><code>        -&gt; (doing: String, did: String, what: String, destination: URL?)</code></td></tr>
+<tr id="L67" class="covered"><td class="number"><a href="#L67">67</a></td><td class="count">1735</td><td class="code"><code>    {</code></td></tr>
+<tr id="L68" class="covered"><td class="number"><a href="#L68">68</a></td><td class="count">1735</td><td class="code"><code>        switch request {</code></td></tr>
+<tr id="L69" class="covered"><td class="number"><a href="#L69">69</a></td><td class="count">1735</td><td class="code"><code>        case .copy(let items, let destination):</code></td></tr>
+<tr id="L70" class="covered"><td class="number"><a href="#L70">70</a></td><td class="count">36</td><td class="code"><code>            (&quot;Copying&quot;, &quot;Copied&quot;, describe(items), destination)</code></td></tr>
+<tr id="L71" class="partly"><td class="number"><a href="#L71">71</a></td><td class="count">1735</td><td class="code"><code>        <span class="unrun">case .move(let items, let destination):</span></code></td></tr>
+<tr id="L72" class="missed"><td class="number"><a href="#L72">72</a></td><td class="count">0</td><td class="code"><code>            (&quot;Moving&quot;, &quot;Moved&quot;, describe(items), destination)</code></td></tr>
+<tr id="L73" class="covered"><td class="number"><a href="#L73">73</a></td><td class="count">1735</td><td class="code"><code>        case .trash(let items): (&quot;Moving&quot;, &quot;Moved&quot;, describe(items) + &quot; to the Trash&quot;, nil)</code></td></tr>
+<tr id="L74" class="partly"><td class="number"><a href="#L74">74</a></td><td class="count">1735</td><td class="code"><code>        <span class="unrun">case .delete(let items): (&quot;Deleting&quot;, &quot;Deleted&quot;, describe(items), nil)</span></code></td></tr>
+<tr id="L75" class="partly"><td class="number"><a href="#L75">75</a></td><td class="count">1735</td><td class="code"><code>        <span class="unrun">case .putBack(let items): (&quot;Putting back&quot;, &quot;Put back&quot;, describe(items.map(\.from)), nil)</span></code></td></tr>
+<tr id="L76" class="covered"><td class="number"><a href="#L76">76</a></td><td class="count">1735</td><td class="code"><code>        case .rename(let item, let name):</code></td></tr>
+<tr id="L77" class="covered"><td class="number"><a href="#L77">77</a></td><td class="count">5</td><td class="code"><code>            (&quot;Renaming&quot;, &quot;Renamed&quot;, &quot;“\(item.lastPathComponent)” to “\(name)”&quot;, nil)</code></td></tr>
+<tr id="L78" class="covered"><td class="number"><a href="#L78">78</a></td><td class="count">1735</td><td class="code"><code>        case .makeFolder(let name, _): (&quot;Making&quot;, &quot;Made&quot;, &quot;folder “\(name)”&quot;, nil)</code></td></tr>
+<tr id="L79" class="partly"><td class="number"><a href="#L79">79</a></td><td class="count">1735</td><td class="code"><code>        <span class="unrun">case .makeFile(let name, _): (&quot;Making&quot;, &quot;Made&quot;, &quot;file “\(name)”&quot;, nil)</span></code></td></tr>
+<tr id="L80" class="covered"><td class="number"><a href="#L80">80</a></td><td class="count">1735</td><td class="code"><code>        }</code></td></tr>
+<tr id="L81" class="covered"><td class="number"><a href="#L81">81</a></td><td class="count">1735</td><td class="code"><code>    }</code></td></tr>
+<tr id="L82" class="plain"><td class="number"><a href="#L82">82</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L83" class="covered"><td class="number"><a href="#L83">83</a></td><td class="count">41</td><td class="code"><code>    private static func describe(_ items: [URL]) -&gt; String {</code></td></tr>
+<tr id="L84" class="covered"><td class="number"><a href="#L84">84</a></td><td class="count">41</td><td class="code"><code>        items.count == 1 ? &quot;“\(items[0].lastPathComponent)”&quot; : count(items.count)</code></td></tr>
+<tr id="L85" class="covered"><td class="number"><a href="#L85">85</a></td><td class="count">41</td><td class="code"><code>    }</code></td></tr>
+<tr id="L86" class="plain"><td class="number"><a href="#L86">86</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L87" class="partly"><td class="number"><a href="#L87">87</a></td><td class="count">9</td><td class="code"><code>    private static func count(_ items: Int) -&gt; String { items == 1 ? <span class="unrun">&quot;1 item&quot;</span> : &quot;\(items) items&quot; }</code></td></tr>
+<tr id="L88" class="plain"><td class="number"><a href="#L88">88</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L89" class="covered"><td class="number"><a href="#L89">89</a></td><td class="count">3</td><td class="code"><code>    private static func lowercasedVerb(_ did: String) -&gt; String {</code></td></tr>
+<tr id="L90" class="covered"><td class="number"><a href="#L90">90</a></td><td class="count">3</td><td class="code"><code>        switch did {</code></td></tr>
+<tr id="L91" class="partly"><td class="number"><a href="#L91">91</a></td><td class="count">3</td><td class="code"><code>        <span class="unrun">case &quot;Copied&quot;: &quot;copy&quot;</span></code></td></tr>
+<tr id="L92" class="covered"><td class="number"><a href="#L92">92</a></td><td class="count">3</td><td class="code"><code>        case &quot;Moved&quot;: &quot;move&quot;</code></td></tr>
+<tr id="L93" class="partly"><td class="number"><a href="#L93">93</a></td><td class="count">3</td><td class="code"><code>        <span class="unrun">case &quot;Deleted&quot;: &quot;delete&quot;</span></code></td></tr>
+<tr id="L94" class="partly"><td class="number"><a href="#L94">94</a></td><td class="count">3</td><td class="code"><code>        <span class="unrun">case &quot;Put back&quot;: &quot;put back&quot;</span></code></td></tr>
+<tr id="L95" class="covered"><td class="number"><a href="#L95">95</a></td><td class="count">3</td><td class="code"><code>        case &quot;Renamed&quot;: &quot;rename&quot;</code></td></tr>
+<tr id="L96" class="partly"><td class="number"><a href="#L96">96</a></td><td class="count">3</td><td class="code"><code>        <span class="unrun">default: &quot;make&quot;</span></code></td></tr>
+<tr id="L97" class="covered"><td class="number"><a href="#L97">97</a></td><td class="count">3</td><td class="code"><code>        }</code></td></tr>
+<tr id="L98" class="covered"><td class="number"><a href="#L98">98</a></td><td class="count">3</td><td class="code"><code>    }</code></td></tr>
+<tr id="L99" class="plain"><td class="number"><a href="#L99">99</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L100" class="covered"><td class="number"><a href="#L100">100</a></td><td class="count">2</td><td class="code"><code>    private static func trashSuffix(_ operation: QueuedOperation) -&gt; String {</code></td></tr>
+<tr id="L101" class="partly"><td class="number"><a href="#L101">101</a></td><td class="count">2</td><td class="code"><code>        if case .trash = operation.request { return &quot; to the Trash&quot; }<span class="unrun"></span></code></td></tr>
+<tr id="L102" class="missed"><td class="number"><a href="#L102">102</a></td><td class="count">0</td><td class="code"><code>        return &quot;&quot;</code></td></tr>
+<tr id="L103" class="covered"><td class="number"><a href="#L103">103</a></td><td class="count">2</td><td class="code"><code>    }</code></td></tr>
+<tr id="L104" class="plain"><td class="number"><a href="#L104">104</a></td><td class="count"></td><td class="code"><code>}</code></td></tr>
+</tbody>
+</table>
+</main>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title></title>
+<link rel="stylesheet" href="">
+</head>
+<body class="">
+<header class="page-header">
+
+</header>
+<main>
+<nav class="minimap" aria-label="Missed lines"><a class="mark missed" href="#L51" style="top: 48.08%; height: 2.88%"></a><a class="mark missed" href="#L71" style="top: 67.31%; height: 1.92%"></a><a class="mark partly" href="#L74" style="top: 70.19%; height: 1.92%"></a><a class="mark partly" href="#L79" style="top: 75.00%; height: 0.96%"></a><a class="mark partly" href="#L87" style="top: 82.69%; height: 0.96%"></a><a class="mark partly" href="#L91" style="top: 86.54%; height: 0.96%"></a><a class="mark partly" href="#L93" style="top: 88.46%; height: 1.92%"></a><a class="mark partly" href="#L96" style="top: 91.35%; height: 0.96%"></a><a class="mark missed" href="#L101" style="top: 96.15%; height: 1.92%"></a></nav>
+</main>
+</body>
+</html>
+
+<script>(() => {
+  const header = document.querySelector(".page-header");
+  const measureHeader = () =>
+    document.documentElement.style.setProperty("--header-height", header.offsetHeight + "px");
+  measureHeader();
+  addEventListener("resize", measureHeader);
+  if (location.hash) document.querySelector(location.hash)?.scrollIntoView();
+  const isMiss = row => row && (row.classList.contains("missed") || row.classList.contains("partly"));
+  const runs = [...document.querySelectorAll("tr.missed, tr.partly")]
+    .filter(row => !isMiss(row.previousElementSibling));
+  document.addEventListener("keydown", event => {
+    if (event.metaKey || event.ctrlKey || event.altKey || (event.key !== "n" && event.key !== "p")) return;
+    // Rows land a little below the sticky header, and "next" means below that spot,
+    // so pressing n again moves on instead of finding the same row.
+    const spot = header.getBoundingClientRect().bottom + 24;
+    const target = event.key === "n"
+      ? runs.find(row => row.getBoundingClientRect().top > spot + 2)
+      : runs.findLast(row => row.getBoundingClientRect().top < spot - 2);
+    if (!target) return;
+    event.preventDefault();
+    window.scrollBy(0, target.getBoundingClientRect().top - spot);
+    history.replaceState(null, "", "#" + target.id);
+  });
+})();</script>
+</body>
+</html>
