@@ -5,6 +5,8 @@ import Testing
 
 private let size = NSSize(width: 400, height: 200)
 private let rows: UInt64 = 1000
+private let farRow: UInt64 = 500
+private let longRow = String(repeating: "long ", count: 200)
 private let wheelPixels: Int32 = 48
 private let shapingQueue = DispatchQueue(label: "virtual text view test shaping")
 
@@ -36,10 +38,10 @@ private func move(_ scroller: NSScroller, to value: Double) {
 }
 
 @MainActor
-private func wheel(_ view: NSView, y: Int32) throws {
+private func wheel(_ view: NSView, x: Int32 = 0, y: Int32 = 0) throws {
     let event = try #require(
         CGEvent(
-            scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 1, wheel1: y, wheel2: 0,
+            scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 2, wheel1: y, wheel2: x,
             wheel3: 0))
     view.scrollWheel(with: try #require(NSEvent(cgEvent: event)))
 }
@@ -88,9 +90,74 @@ private func wheel(_ view: NSView, y: Int32) throws {
     #expect(view.scroller.doubleValue > 0)
 }
 
+@Test @MainActor func shortRowsNeedNoHorizontalScroller() async throws {
+    let view = await shown(InMemoryVirtualText(rowCount: rows))
+
+    try wheel(view, x: -wheelPixels)
+
+    #expect(view.horizontalScroller.isHidden)
+    #expect(view.horizontalOffset == 0)
+}
+
+@Test @MainActor func aLongRowGivesTheHorizontalScrollerItsExtentOnceLoaded() async {
+    let content = InMemoryVirtualText(rowCount: rows)
+    content.text = { $0 == farRow ? longRow : "row \($0)" }
+    let view = await shown(content)
+    let fullHeight = view.viewport?.scroll.viewHeight ?? 0
+    #expect(view.horizontalScroller.isHidden)
+
+    view.viewport?.move { $0.scroll(by: Double(farRow) * view.rowHeight) }
+    await settle(content, shaping: shapingQueue)
+
+    #expect(!view.horizontalScroller.isHidden)
+    #expect(view.horizontalScroller.knobProportion < 0.5)
+    #expect(view.viewport?.scroll.viewHeight == fullHeight - view.horizontalScroller.frame.height)
+}
+
+@Test @MainActor func theExtentStaysWhenTheLongRowScrollsAway() async throws {
+    let content = InMemoryVirtualText(rowCount: rows)
+    content.text = { $0 == 0 ? longRow : "row \($0)" }
+    let view = await shown(content)
+    move(view.horizontalScroller, to: 1)
+    let atEnd = view.horizontalOffset
+
+    view.viewport?.move { $0.scroll(by: Double(farRow) * view.rowHeight) }
+    await settle(content, shaping: shapingQueue)
+
+    #expect(atEnd > 0)
+    #expect(view.horizontalOffset == atEnd)
+    #expect(view.horizontalScroller.doubleValue == 1)
+}
+
+@Test @MainActor func theWheelScrollsSidewaysAsFarAsTheWidestRow() async throws {
+    let content = InMemoryVirtualText(rowCount: rows)
+    content.text = { _ in longRow }
+    let view = await shown(content)
+
+    try wheel(view, x: -wheelPixels)
+    #expect(view.horizontalOffset == Double(wheelPixels))
+    try wheel(view, x: wheelPixels * 2)
+
+    #expect(view.horizontalOffset == 0)
+}
+
+@Test @MainActor func widerViewsPullTheOffsetBack() async {
+    let content = InMemoryVirtualText(rowCount: rows)
+    content.text = { _ in longRow }
+    let view = await shown(content)
+    move(view.horizontalScroller, to: 1)
+    let narrow = view.horizontalOffset
+
+    view.setFrameSize(NSSize(width: size.width * 2, height: size.height))
+
+    #expect(view.horizontalOffset == narrow - size.width)
+}
+
 @Test @MainActor func anotherContentStartsAgainAndIgnoresTheOldOnesAnswers() async {
     let old = InMemoryVirtualText(rowCount: rows)
+    old.text = { _ in longRow }
     let view = await shown(old)
+    move(view.horizontalScroller, to: 1)
     move(view.scroller, to: 1)
     let asked = old.requests.count
     let content = InMemoryVirtualText(rowCount: rows)
@@ -100,6 +167,8 @@ private func wheel(_ view: NSView, y: Int32) throws {
     await settle(content, shaping: shapingQueue)
 
     #expect(old.requests.count == asked)
+    #expect(view.horizontalOffset == 0)
+    #expect(view.horizontalScroller.isHidden)
     #expect(view.viewport?.visibleRows.first??.text == "row 0")
 }
 

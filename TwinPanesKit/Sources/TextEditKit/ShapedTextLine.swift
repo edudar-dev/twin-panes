@@ -24,6 +24,9 @@ struct ShapedTextLine: @unchecked Sendable {
     /// Estimated heap use, for the cache's budget.
     let byteCost: Int
 
+    /// How far the row reaches from its origin.
+    var width: CGFloat { runs.last?.xExtent.upperBound ?? 0 }
+
     /// Pure computation that scales with the row: call it off the main actor.
     init(_ row: VirtualTextRow, font: NSFont) {
         let tabs = NSMutableParagraphStyle()
