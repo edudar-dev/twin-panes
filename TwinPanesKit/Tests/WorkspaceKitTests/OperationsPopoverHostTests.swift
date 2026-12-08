@@ -79,7 +79,9 @@ import Testing
     /// A popover mid-fade: AppKit has announced the close but `isShown` is still true.
     /// A real fade needs a lit display, so the tests announce it themselves and then
     /// finish with an unanimated close.
-    private func makeFadingPopover() -> (MainWindowController, MainFrameViewController) {
+    private func makeFadingPopover(
+        closedBy startingEvent: NSEvent? = nil
+    ) -> (MainWindowController, MainFrameViewController) {
         let controller = makeController()
         let frame = controller.frameController
         frame.animatesOperationsPopover = false
@@ -89,12 +91,14 @@ import Testing
         controller.window?.level = .belowOtherApps
         controller.window?.orderBack(nil)
         frame.showOperationsPopover()
-        frame.popoverWillClose(Notification(name: NSPopover.willCloseNotification))
+        frame.beginOperationsPopoverClose(during: startingEvent)
         return (controller, frame)
     }
 
-    private func finishClose(_ frame: MainFrameViewController) {
-        frame.operationsPopover.performClose(nil)
+    private func mouse(_ type: NSEvent.EventType, click: Int) -> NSEvent? {
+        NSEvent.mouseEvent(
+            with: type, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: 0,
+            context: nil, eventNumber: click, clickCount: 1, pressure: 0)
     }
 
     @Test func toggleDuringFadeReopensAsUserOpenedAfterTheClose() {
@@ -105,7 +109,7 @@ import Testing
         frame.onOperationsPopoverUserOpen = { events.append("user opened") }
 
         frame.toggleOperationsPopover(nil)
-        finishClose(frame)
+        frame.finishOperationsPopoverClose()
 
         #expect(events == ["closed", "user opened"])
         #expect(frame.isOperationsPopoverShown)
@@ -117,7 +121,7 @@ import Testing
 
         frame.toggleOperationsPopover(nil)
         frame.toggleOperationsPopover(nil)
-        finishClose(frame)
+        frame.finishOperationsPopoverClose()
 
         #expect(!frame.isOperationsPopoverShown)
     }
@@ -129,7 +133,7 @@ import Testing
         frame.onOperationsPopoverUserOpen = { userOpenCount += 1 }
 
         frame.showOperationsPopover()
-        finishClose(frame)
+        frame.finishOperationsPopoverClose()
 
         #expect(userOpenCount == 0)
         #expect(frame.isOperationsPopoverShown)
@@ -141,7 +145,39 @@ import Testing
 
         frame.showOperationsPopover()
         frame.hideOperationsPopover()
-        finishClose(frame)
+        frame.finishOperationsPopoverClose()
+
+        #expect(!frame.isOperationsPopoverShown)
+    }
+
+    /// A transient popover starts closing on mouse-down, ahead of the button's action.
+    @Test func theClickThatStartedTheFadeDoesNotReopen() {
+        let (controller, frame) = makeFadingPopover(closedBy: mouse(.leftMouseDown, click: 1))
+        defer { controller.closeWithoutAsking() }
+
+        frame.toggleOperationsPopover(during: mouse(.leftMouseUp, click: 1))
+        frame.finishOperationsPopoverClose()
+
+        #expect(!frame.isOperationsPopoverShown)
+    }
+
+    @Test func aLaterClickDuringTheFadeReopens() {
+        let (controller, frame) = makeFadingPopover(closedBy: mouse(.leftMouseDown, click: 1))
+        defer { controller.closeWithoutAsking() }
+
+        frame.toggleOperationsPopover(during: mouse(.leftMouseUp, click: 1))
+        frame.toggleOperationsPopover(during: mouse(.leftMouseUp, click: 2))
+        frame.finishOperationsPopoverClose()
+
+        #expect(frame.isOperationsPopoverShown)
+    }
+
+    @Test func theClosingClickReleasedAfterTheFadeDoesNotReopen() {
+        let (controller, frame) = makeFadingPopover(closedBy: mouse(.leftMouseDown, click: 1))
+        defer { controller.closeWithoutAsking() }
+
+        frame.finishOperationsPopoverClose()
+        frame.toggleOperationsPopover(during: mouse(.leftMouseUp, click: 1))
 
         #expect(!frame.isOperationsPopoverShown)
     }

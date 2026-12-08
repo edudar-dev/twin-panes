@@ -582,7 +582,7 @@ public final class MainFrameViewController: NSViewController, WorkspaceHost,
 
     // MARK: Operations popover
 
-    private(set) lazy var operationsPopover: NSPopover = {
+    private lazy var operationsPopover: NSPopover = {
         let popover = NSPopover()
         popover.behavior = .transient
         popover.animates = true
@@ -596,6 +596,10 @@ public final class MainFrameViewController: NSViewController, WorkspaceHost,
     /// close as a no-op, so a request to open it waits in `pendingReopen` for the end.
     private var isOperationsPopoverClosing = false
     private var pendingReopen: PopoverReopen?
+    /// The `eventNumber` of the mouse-down that started a close. The popover is
+    /// transient, so a click on the toolbar button closes it before the button's action
+    /// runs on mouse-up, and that action must not open it again.
+    private var closingClick: Int?
 
     /// Whether the operations popover fades in and out. AppKit drives the fade from the
     /// display link, so with the display off an animated close never finishes; tests turn
@@ -659,7 +663,15 @@ public final class MainFrameViewController: NSViewController, WorkspaceHost,
 
     /// Toggles the operations popover from the toolbar button.
     @objc public func toggleOperationsPopover(_ sender: Any?) {
-        if isOperationsPopoverClosing {
+        toggleOperationsPopover(during: NSApp.currentEvent)
+    }
+
+    /// The toggle as asked for while `event` is being handled.
+    func toggleOperationsPopover(during event: NSEvent?) {
+        // Checked first: a button held down longer than the fade acts after the close.
+        if let closingClick, event?.type == .leftMouseUp, event?.eventNumber == closingClick {
+            self.closingClick = nil
+        } else if isOperationsPopoverClosing {
             pendingReopen = pendingReopen == .byUser ? nil : .byUser
         } else if operationsPopover.isShown {
             hideOperationsPopover()
@@ -674,7 +686,20 @@ public final class MainFrameViewController: NSViewController, WorkspaceHost,
     }
 
     public func popoverWillClose(_ notification: Notification) {
+        beginOperationsPopoverClose(during: NSApp.currentEvent)
+    }
+
+    /// The close as started while `event` was being handled.
+    func beginOperationsPopoverClose(during event: NSEvent?) {
+        guard !isOperationsPopoverClosing else { return }
         isOperationsPopoverClosing = true
+        closingClick = event?.type == .leftMouseDown ? event?.eventNumber : nil
+    }
+
+    /// Ends a fade announced by `beginOperationsPopoverClose`, for tests: a real fade
+    /// needs a lit display to finish.
+    func finishOperationsPopoverClose() {
+        operationsPopover.close()
     }
 
     public func popoverDidClose(_ notification: Notification) {

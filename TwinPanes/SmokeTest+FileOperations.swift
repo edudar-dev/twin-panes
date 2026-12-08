@@ -88,24 +88,82 @@ extension SmokeTest {
         guard await becomes({ !frame.isOperationsPopoverShown }) else {
             return check(false, "the operations popover closes")
         }
-        frame.toggleOperationsPopover(nil)
+        // Real clicks: the transient popover closes on mouse-down, which calling the
+        // toggle directly never goes through.
+        guard let window = frame.view.window, let button = activityButton(in: window) else {
+            return check(false, "the toolbar's activity button is on screen")
+        }
+        var clicks = 0
+        func clickButton() {
+            clicks += 1
+            click(button, in: window, number: clicks)
+        }
+        clickButton()
         check(
             await becomes({ frame.isOperationsPopoverShown }),
             "the activity toolbar button reopens the operations popover")
 
-        let closesBefore = closeCount
-        frame.toggleOperationsPopover(nil)
-        frame.toggleOperationsPopover(nil)
+        var closesBefore = closeCount
+        clickButton()
+        let closed = await becomes { closeCount > closesBefore }
+        check(
+            closed && !frame.isOperationsPopoverShown,
+            "a click on the activity button closes the popover for good")
+
+        clickButton()
+        guard await becomes({ frame.isOperationsPopoverShown }) else {
+            return check(false, "a click opens the popover again")
+        }
+        closesBefore = closeCount
+        clickButton()
+        clickButton()
         // Unanimated, the first click has already closed it and the second reopened it.
         let reopened = await becomes {
             closeCount > closesBefore && frame.isOperationsPopoverShown
         }
         check(reopened, "a second click while the popover fades out reopens it")
 
+        // What auto-hide and then a newly started operation ask of the frame.
+        closesBefore = closeCount
+        frame.hideOperationsPopover()
+        frame.showOperationsPopover()
+        let shownAgain = await becomes {
+            closeCount > closesBefore && frame.isOperationsPopoverShown
+        }
+        check(shownAgain, "a new operation while the popover auto-hides shows it again")
+
         frame.hideOperationsPopover()
         check(
             await becomes({ !frame.isOperationsPopoverShown }),
             "the operations popover closes again")
+    }
+
+    private func activityButton(in window: NSWindow) -> NSButton? {
+        func find(in view: NSView) -> NSButton? {
+            if let button = view as? NSButton,
+                button.action == #selector(MainFrameViewController.toggleOperationsPopover(_:))
+            {
+                return button
+            }
+            return view.subviews.lazy.compactMap { find(in: $0) }.first
+        }
+        // The toolbar is outside the content view.
+        return window.contentView?.superview.flatMap { find(in: $0) }
+    }
+
+    /// Posts the mouse-down and mouse-up of one click; `number` pairs them.
+    private func click(_ button: NSButton, in window: NSWindow, number: Int) {
+        let bounds = button.convert(button.bounds, to: nil)
+        for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+            guard
+                let event = NSEvent.mouseEvent(
+                    with: type, location: NSPoint(x: bounds.midX, y: bounds.midY),
+                    modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                    windowNumber: window.windowNumber, context: nil, eventNumber: number,
+                    clickCount: 1, pressure: type == .leftMouseDown ? 1 : 0)
+            else { continue }
+            NSApp.postEvent(event, atStart: false)
+        }
     }
 
     private func becomes(_ condition: () -> Bool) async -> Bool {
