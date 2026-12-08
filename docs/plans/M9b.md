@@ -2,7 +2,7 @@
 
 _Status: draft (2026-12-07), settled through design review. Step 0 spike done (see "Step 0
 results"), which revised the segment size, checkpoint contents and drawing approach in D-c,
-D-d and D-f. Steps 1, 3, 4, 5 and 7 done._
+D-d and D-f. Steps 1, 3, 4, 5, 6 and 7 done._
 
 M9 is three milestones (PLAN.md §6): M9a (editable text mode and find/replace, done), M9b
 (this plan: virtualized read-only large-text viewer) and M9c (Markdown mode).
@@ -345,9 +345,11 @@ interface → failing tests → implementation, verified with `scripts/verify.sh
 
 ### Part B: virtualized text surface & cross-kit boundary (`WorkspaceKit`, `TextEditKit`)
 
-- [ ] 6. **WorkspaceKit: `VirtualTextPreviewing` & `VirtualTextViewerFactory`** (D-f):
+- [x] 6. **WorkspaceKit: `VirtualTextPreviewing` & `VirtualTextViewerFactory`** (D-f):
       protocol contract for `StructuredDocument`-backed virtualized text previews
       (paralleling `HexViewerFactory`, D56), with unit tests for the boundary types.
+      As built: two protocols with no behaviour of their own, so no unit tests here (they
+      could not fail); step 10 tests the implementation.
 - [x] 7. **TextEditKit: `VirtualTextLineShaper` & bounded `CTLine` cache** (D-f):
       background shaping of `VirtualTextRow` (decoded text + placeholder/syntax color
       spans) into immutable `CTLine`s with color roles resolved at draw time,

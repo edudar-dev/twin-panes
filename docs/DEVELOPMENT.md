@@ -130,7 +130,7 @@ point one way only, enforced by `Package.swift`:
 | Module | Purpose | Depends on |
 |---|---|---|
 | `TwinPanesCore` | Byte source and page cache, search, the edit model (piece tree, add buffer, undo), editor sessions and saving, crash recovery at launch, directory listing, folder grants, security scopes, favorites and mounted volumes, path completion, file operations (copy, move, trash, delete, rename, conflicts, the queue and undo history), O(1) file metadata and preview classification, stall/gap timing. Foundation only. | none |
-| `WorkspaceKit` | The main window, both panels, tabs and tab dragging, window state for restoration, the hosted sidebar, trailing preview pane host and hex-viewer boundary, bottom strip, function-key bar, command registry and close workflow. | TwinPanesCore |
+| `WorkspaceKit` | The main window, both panels, tabs and tab dragging, window state for restoration, the hosted sidebar, trailing preview pane host, hex-viewer and text-viewer boundaries, bottom strip, function-key bar, command registry and close workflow. | TwinPanesCore |
 | `HexViewKit` | The virtualized hex view, layout, selection, copy, and the read-only hex preview controller and factory. | WorkspaceKit, TwinPanesCore |
 | `TextEditKit` | The text mode: text view, line numbers, byte-edit translation and input methods; line shaping and its cache for the large-text viewer, which comes later, as does Markdown mode. | WorkspaceKit, TwinPanesCore |
 | `BrowserKit` | The folder browser tab and file list, path completion, the sidebar, file operations' commands, sheets and progress strip, the preview pane and Quick View. | WorkspaceKit, TwinPanesCore |
