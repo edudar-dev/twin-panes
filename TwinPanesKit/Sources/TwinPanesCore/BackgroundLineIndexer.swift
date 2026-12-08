@@ -72,11 +72,13 @@ public final class BackgroundLineIndexer {
         let run = SearchCancellation()
         currentRun = run
         self.onUpdate = onUpdate
-        // The callback stays on the main actor; the run only gets a way back to it.
-        let publish: @Sendable (LineIndexUpdate) -> Void = { [weak self] update in
-            DispatchQueue.main.async { [weak self] in
-                MainActor.assumeIsolated { self?.deliver(update, of: run) }
-            }
+        // Only the main actor loads `self`: a load on the run's thread, however short, could
+        // make that thread the one to release the indexer and what `onUpdate` captured.
+        let receive: @MainActor @Sendable (LineIndexUpdate) -> Void = { [weak self] update in
+            self?.deliver(update, of: run)
+        }
+        let publish: @Sendable (LineIndexUpdate) -> Void = { update in
+            DispatchQueue.main.async { MainActor.assumeIsolated { receive(update) } }
         }
         let (chunkByteCount, now) = (self.chunkByteCount, self.now)
         queue.addOperation {
