@@ -1,0 +1,492 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EditorKit/HexEditorViewController.swift · Twin Panes</title>
+<link rel="stylesheet" href="../../report.css">
+</head>
+<body class="source-page">
+<header class="page-header">
+<div class="site-heading"><h1 class="site-title">Twin Panes</h1><span class="run">24639af · WorkspaceKit: reopen the operations popover when asked mid-fade (#71)</span></div>
+<nav class="tabs" aria-label="Report"><a href="../../index.html" aria-current="page">Coverage</a><a href="../../tests.html">Tests</a><a href="../../../index.html">History</a></nav>
+<p class="path">EditorKit/HexEditorViewController.swift</p>
+<p class="totals"><span class="percent low">73.6%</span> 212 of 288 lines · 76 missed · 5 partly covered · <span class="percent low">63.3%</span> 69 of 109 regions · 40 missed</p>
+</header>
+<main>
+<table class="source">
+<tbody>
+<tr id="L1" class="plain"><td class="number"><a href="#L1">1</a></td><td class="count"></td><td class="code"><code>import AppKit</code></td></tr>
+<tr id="L2" class="plain"><td class="number"><a href="#L2">2</a></td><td class="count"></td><td class="code"><code>import HexViewKit</code></td></tr>
+<tr id="L3" class="plain"><td class="number"><a href="#L3">3</a></td><td class="count"></td><td class="code"><code>import TextEditKit</code></td></tr>
+<tr id="L4" class="plain"><td class="number"><a href="#L4">4</a></td><td class="count"></td><td class="code"><code>import TwinPanesCore</code></td></tr>
+<tr id="L5" class="plain"><td class="number"><a href="#L5">5</a></td><td class="count"></td><td class="code"><code>import WorkspaceKit</code></td></tr>
+<tr id="L6" class="plain"><td class="number"><a href="#L6">6</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L7" class="plain"><td class="number"><a href="#L7">7</a></td><td class="count"></td><td class="code"><code>/// Action selectors of the hex editor, so menus and the command catalog can name them.</code></td></tr>
+<tr id="L8" class="plain"><td class="number"><a href="#L8">8</a></td><td class="count"></td><td class="code"><code>@objc public protocol HexEditorActions {</code></td></tr>
+<tr id="L9" class="plain"><td class="number"><a href="#L9">9</a></td><td class="count"></td><td class="code"><code>    @objc optional func undo(_ sender: Any?)</code></td></tr>
+<tr id="L10" class="plain"><td class="number"><a href="#L10">10</a></td><td class="count"></td><td class="code"><code>    @objc optional func redo(_ sender: Any?)</code></td></tr>
+<tr id="L11" class="plain"><td class="number"><a href="#L11">11</a></td><td class="count"></td><td class="code"><code>    @objc optional func editorSave(_ sender: Any?)</code></td></tr>
+<tr id="L12" class="plain"><td class="number"><a href="#L12">12</a></td><td class="count"></td><td class="code"><code>    @objc optional func editorRevertToSaved(_ sender: Any?)</code></td></tr>
+<tr id="L13" class="plain"><td class="number"><a href="#L13">13</a></td><td class="count"></td><td class="code"><code>    @objc optional func editorSaveAs(_ sender: Any?)</code></td></tr>
+<tr id="L14" class="plain"><td class="number"><a href="#L14">14</a></td><td class="count"></td><td class="code"><code>    @objc optional func goToOffset(_ sender: Any?)</code></td></tr>
+<tr id="L15" class="plain"><td class="number"><a href="#L15">15</a></td><td class="count"></td><td class="code"><code>    @objc optional func copyAsHex(_ sender: Any?)</code></td></tr>
+<tr id="L16" class="plain"><td class="number"><a href="#L16">16</a></td><td class="count"></td><td class="code"><code>    @objc optional func copyAsText(_ sender: Any?)</code></td></tr>
+<tr id="L17" class="plain"><td class="number"><a href="#L17">17</a></td><td class="count"></td><td class="code"><code>    @objc optional func saveSelection(_ sender: Any?)</code></td></tr>
+<tr id="L18" class="plain"><td class="number"><a href="#L18">18</a></td><td class="count"></td><td class="code"><code>    @objc optional func editorFind(_ sender: Any?)</code></td></tr>
+<tr id="L19" class="plain"><td class="number"><a href="#L19">19</a></td><td class="count"></td><td class="code"><code>    @objc optional func editorFindNext(_ sender: Any?)</code></td></tr>
+<tr id="L20" class="plain"><td class="number"><a href="#L20">20</a></td><td class="count"></td><td class="code"><code>    @objc optional func editorFindPrevious(_ sender: Any?)</code></td></tr>
+<tr id="L21" class="plain"><td class="number"><a href="#L21">21</a></td><td class="count"></td><td class="code"><code>    @objc optional func editorFindAll(_ sender: Any?)</code></td></tr>
+<tr id="L22" class="plain"><td class="number"><a href="#L22">22</a></td><td class="count"></td><td class="code"><code>    @objc optional func editorUseSelectionForFind(_ sender: Any?)</code></td></tr>
+<tr id="L23" class="plain"><td class="number"><a href="#L23">23</a></td><td class="count"></td><td class="code"><code>    @objc optional func editorCloseFind(_ sender: Any?)</code></td></tr>
+<tr id="L24" class="plain"><td class="number"><a href="#L24">24</a></td><td class="count"></td><td class="code"><code>    @objc optional func editorShowReplace(_ sender: Any?)</code></td></tr>
+<tr id="L25" class="plain"><td class="number"><a href="#L25">25</a></td><td class="count"></td><td class="code"><code>    @objc optional func editorReplace(_ sender: Any?)</code></td></tr>
+<tr id="L26" class="plain"><td class="number"><a href="#L26">26</a></td><td class="count"></td><td class="code"><code>    @objc optional func editorReplaceAndFind(_ sender: Any?)</code></td></tr>
+<tr id="L27" class="plain"><td class="number"><a href="#L27">27</a></td><td class="count"></td><td class="code"><code>    @objc optional func editorReplaceAll(_ sender: Any?)</code></td></tr>
+<tr id="L28" class="plain"><td class="number"><a href="#L28">28</a></td><td class="count"></td><td class="code"><code>    @objc optional func toggleInsertMode(_ sender: Any?)</code></td></tr>
+<tr id="L29" class="plain"><td class="number"><a href="#L29">29</a></td><td class="count"></td><td class="code"><code>    @objc optional func showTextMode(_ sender: Any?)</code></td></tr>
+<tr id="L30" class="plain"><td class="number"><a href="#L30">30</a></td><td class="count"></td><td class="code"><code>    @objc optional func showHexMode(_ sender: Any?)</code></td></tr>
+<tr id="L31" class="plain"><td class="number"><a href="#L31">31</a></td><td class="count"></td><td class="code"><code>    @objc optional func toggleWrapLines(_ sender: Any?)</code></td></tr>
+<tr id="L32" class="plain"><td class="number"><a href="#L32">32</a></td><td class="count"></td><td class="code"><code>    @objc optional func convertToUTF8(_ sender: Any?)</code></td></tr>
+<tr id="L33" class="plain"><td class="number"><a href="#L33">33</a></td><td class="count"></td><td class="code"><code>    /// Text › Encoding; the menu item's `representedObject` carries the encoding.</code></td></tr>
+<tr id="L34" class="plain"><td class="number"><a href="#L34">34</a></td><td class="count"></td><td class="code"><code>    @objc optional func readTextAsEncoding(_ sender: Any?)</code></td></tr>
+<tr id="L35" class="plain"><td class="number"><a href="#L35">35</a></td><td class="count"></td><td class="code"><code>    /// Text › Line Endings; the menu item's `representedObject` carries the ending.</code></td></tr>
+<tr id="L36" class="plain"><td class="number"><a href="#L36">36</a></td><td class="count"></td><td class="code"><code>    @objc optional func convertLineEndings(_ sender: Any?)</code></td></tr>
+<tr id="L37" class="plain"><td class="number"><a href="#L37">37</a></td><td class="count"></td><td class="code"><code>    @objc optional func toggleInspector(_ sender: Any?)</code></td></tr>
+<tr id="L38" class="plain"><td class="number"><a href="#L38">38</a></td><td class="count"></td><td class="code"><code>    /// View options; the menu item's `representedObject` carries the value.</code></td></tr>
+<tr id="L39" class="plain"><td class="number"><a href="#L39">39</a></td><td class="count"></td><td class="code"><code>    @objc optional func setBytesPerRow(_ sender: Any?)</code></td></tr>
+<tr id="L40" class="plain"><td class="number"><a href="#L40">40</a></td><td class="count"></td><td class="code"><code>    @objc optional func setGrouping(_ sender: Any?)</code></td></tr>
+<tr id="L41" class="plain"><td class="number"><a href="#L41">41</a></td><td class="count"></td><td class="code"><code>    @objc optional func setOffsetBase(_ sender: Any?)</code></td></tr>
+<tr id="L42" class="plain"><td class="number"><a href="#L42">42</a></td><td class="count"></td><td class="code"><code>    @objc optional func setTextEncoding(_ sender: Any?)</code></td></tr>
+<tr id="L43" class="plain"><td class="number"><a href="#L43">43</a></td><td class="count"></td><td class="code"><code>}</code></td></tr>
+<tr id="L44" class="plain"><td class="number"><a href="#L44">44</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L45" class="plain"><td class="number"><a href="#L45">45</a></td><td class="count"></td><td class="code"><code>@MainActor</code></td></tr>
+<tr id="L46" class="plain"><td class="number"><a href="#L46">46</a></td><td class="count"></td><td class="code"><code>final class HexEditorViewController: NSViewController, CommandScopeProviding, HexViewDelegate {</code></td></tr>
+<tr id="L47" class="plain"><td class="number"><a href="#L47">47</a></td><td class="count"></td><td class="code"><code>    weak var item: EditorItem?</code></td></tr>
+<tr id="L48" class="plain"><td class="number"><a href="#L48">48</a></td><td class="count"></td><td class="code"><code>    let preferences: HexViewPreferences?</code></td></tr>
+<tr id="L49" class="covered"><td class="number"><a href="#L49">49</a></td><td class="count">399</td><td class="code"><code>    let hexView = HexView(frame: NSRect(x: 0, y: 0, width: 600, height: 400))</code></td></tr>
+<tr id="L50" class="covered"><td class="number"><a href="#L50">50</a></td><td class="count">399</td><td class="code"><code>    let findBar = FindBarView(frame: NSRect(x: 0, y: 0, width: 600, height: 32))</code></td></tr>
+<tr id="L51" class="covered"><td class="number"><a href="#L51">51</a></td><td class="count">399</td><td class="code"><code>    let inspector = InspectorView(frame: NSRect(x: 0, y: 0, width: 280, height: 400))</code></td></tr>
+<tr id="L52" class="covered"><td class="number"><a href="#L52">52</a></td><td class="count">399</td><td class="code"><code>    let insertModeControl = NSSegmentedControl()</code></td></tr>
+<tr id="L53" class="covered"><td class="number"><a href="#L53">53</a></td><td class="count">399</td><td class="code"><code>    let modeControl = NSSegmentedControl(</code></td></tr>
+<tr id="L54" class="covered"><td class="number"><a href="#L54">54</a></td><td class="count">399</td><td class="code"><code>        labels: [&quot;Text&quot;, &quot;Hex&quot;], trackingMode: .selectOne, target: nil, action: nil)</code></td></tr>
+<tr id="L55" class="covered"><td class="number"><a href="#L55">55</a></td><td class="count">399</td><td class="code"><code>    let encodingPopUp = NSPopUpButton(frame: .zero, pullsDown: false)</code></td></tr>
+<tr id="L56" class="covered"><td class="number"><a href="#L56">56</a></td><td class="count">399</td><td class="code"><code>    let lineEndingPopUp = NSPopUpButton(frame: .zero, pullsDown: false)</code></td></tr>
+<tr id="L57" class="plain"><td class="number"><a href="#L57">57</a></td><td class="count"></td><td class="code"><code>    /// Built when Text is first shown, then kept while the tab lives.</code></td></tr>
+<tr id="L58" class="plain"><td class="number"><a href="#L58">58</a></td><td class="count"></td><td class="code"><code>    var textController: TextModeViewController?</code></td></tr>
+<tr id="L59" class="plain"><td class="number"><a href="#L59">59</a></td><td class="count"></td><td class="code"><code>    /// Whether the inspector was open when Text hid it.</code></td></tr>
+<tr id="L60" class="covered"><td class="number"><a href="#L60">60</a></td><td class="count">399</td><td class="code"><code>    var inspectorWasShown = false</code></td></tr>
+<tr id="L61" class="plain"><td class="number"><a href="#L61">61</a></td><td class="count"></td><td class="code"><code>    static let textSegment = 0</code></td></tr>
+<tr id="L62" class="plain"><td class="number"><a href="#L62">62</a></td><td class="count"></td><td class="code"><code>    static let hexSegment = 1</code></td></tr>
+<tr id="L63" class="covered"><td class="number"><a href="#L63">63</a></td><td class="count">399</td><td class="code"><code>    private let divider = NSBox()</code></td></tr>
+<tr id="L64" class="covered"><td class="number"><a href="#L64">64</a></td><td class="count">399</td><td class="code"><code>    private let saveSelectionQueue = DispatchQueue(</code></td></tr>
+<tr id="L65" class="covered"><td class="number"><a href="#L65">65</a></td><td class="count">399</td><td class="code"><code>        label: &quot;TwinPanes.HexEditorViewController.saveSelection&quot;, qos: .userInitiated)</code></td></tr>
+<tr id="L66" class="plain"><td class="number"><a href="#L66">66</a></td><td class="count"></td><td class="code"><code>    /// Switched by `applyVisibility()` as the find bar and inspector come and go.</code></td></tr>
+<tr id="L67" class="plain"><td class="number"><a href="#L67">67</a></td><td class="count"></td><td class="code"><code>    private var hexBelowTop: NSLayoutConstraint?</code></td></tr>
+<tr id="L68" class="plain"><td class="number"><a href="#L68">68</a></td><td class="count"></td><td class="code"><code>    private var hexBelowFindBar: NSLayoutConstraint?</code></td></tr>
+<tr id="L69" class="plain"><td class="number"><a href="#L69">69</a></td><td class="count"></td><td class="code"><code>    private var hexToEdge: NSLayoutConstraint?</code></td></tr>
+<tr id="L70" class="plain"><td class="number"><a href="#L70">70</a></td><td class="count"></td><td class="code"><code>    private var hexToInspector: NSLayoutConstraint?</code></td></tr>
+<tr id="L71" class="plain"><td class="number"><a href="#L71">71</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L72" class="plain"><td class="number"><a href="#L72">72</a></td><td class="count"></td><td class="code"><code>    // Find state (HexEditorViewController+Find.swift).</code></td></tr>
+<tr id="L73" class="plain"><td class="number"><a href="#L73">73</a></td><td class="count"></td><td class="code"><code>    /// Internal test seam so search tests can inject a deterministic `ByteReading`.</code></td></tr>
+<tr id="L74" class="plain"><td class="number"><a href="#L74">74</a></td><td class="count"></td><td class="code"><code>    var searchSourceOverride: (any ByteReading)?</code></td></tr>
+<tr id="L75" class="covered"><td class="number"><a href="#L75">75</a></td><td class="count">24</td><td class="code"><code>    var searchSource: (any ByteReading)? { searchSourceOverride ?? item?.snapshot }</code></td></tr>
+<tr id="L76" class="plain"><td class="number"><a href="#L76">76</a></td><td class="count"></td><td class="code"><code>    var searchTask: Task&lt;Void, Never&gt;?</code></td></tr>
+<tr id="L77" class="covered"><td class="number"><a href="#L77">77</a></td><td class="count">399</td><td class="code"><code>    var searchGeneration = 0</code></td></tr>
+<tr id="L78" class="plain"><td class="number"><a href="#L78">78</a></td><td class="count"></td><td class="code"><code>    /// Internal test seam called on the main actor when the active search finishes or cancels.</code></td></tr>
+<tr id="L79" class="plain"><td class="number"><a href="#L79">79</a></td><td class="count"></td><td class="code"><code>    var onSearchFinished: (@MainActor () -&gt; Void)?</code></td></tr>
+<tr id="L80" class="plain"><td class="number"><a href="#L80">80</a></td><td class="count"></td><td class="code"><code>    /// The match the last find selected; &quot;next&quot; starts after it.</code></td></tr>
+<tr id="L81" class="plain"><td class="number"><a href="#L81">81</a></td><td class="count"></td><td class="code"><code>    var lastMatch: Range&lt;UInt64&gt;?</code></td></tr>
+<tr id="L82" class="plain"><td class="number"><a href="#L82">82</a></td><td class="count"></td><td class="code"><code>    /// The result of the last Find All, while its pattern is still the bar's pattern.</code></td></tr>
+<tr id="L83" class="plain"><td class="number"><a href="#L83">83</a></td><td class="count"></td><td class="code"><code>    var allMatches: (pattern: SearchPattern, result: Searcher.AllMatches)?</code></td></tr>
+<tr id="L84" class="plain"><td class="number"><a href="#L84">84</a></td><td class="count"></td><td class="code"><code>    /// The text mode's find state (HexEditorViewController+TextFind.swift).</code></td></tr>
+<tr id="L85" class="covered"><td class="number"><a href="#L85">85</a></td><td class="count">399</td><td class="code"><code>    var textFind = TextFindState()</code></td></tr>
+<tr id="L86" class="plain"><td class="number"><a href="#L86">86</a></td><td class="count"></td><td class="code"><code>    /// Shown with the next find's result: Replace &amp; Find's length warning.</code></td></tr>
+<tr id="L87" class="plain"><td class="number"><a href="#L87">87</a></td><td class="count"></td><td class="code"><code>    var findNote: String?</code></td></tr>
+<tr id="L88" class="plain"><td class="number"><a href="#L88">88</a></td><td class="count"></td><td class="code"><code>    /// True between `hexView(_:apply:)` and its matching `hexViewSelectionDidChange`.</code></td></tr>
+<tr id="L89" class="covered"><td class="number"><a href="#L89">89</a></td><td class="count">399</td><td class="code"><code>    var applyingTypingEdit = false</code></td></tr>
+<tr id="L90" class="plain"><td class="number"><a href="#L90">90</a></td><td class="count"></td><td class="code"><code>    /// Re-applied in `viewDidLayout()` once the view is in a window with real bounds, so</code></td></tr>
+<tr id="L91" class="plain"><td class="number"><a href="#L91">91</a></td><td class="count"></td><td class="code"><code>    /// `.autoFit` and near-EOF scroll targets survive the initial 600x400 frame.</code></td></tr>
+<tr id="L92" class="plain"><td class="number"><a href="#L92">92</a></td><td class="count"></td><td class="code"><code>    var pendingScroll: PendingScroll?</code></td></tr>
+<tr id="L93" class="plain"><td class="number"><a href="#L93">93</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L94" class="plain"><td class="number"><a href="#L94">94</a></td><td class="count"></td><td class="code"><code>    struct PendingScroll: Equatable {</code></td></tr>
+<tr id="L95" class="plain"><td class="number"><a href="#L95">95</a></td><td class="count"></td><td class="code"><code>        let topOffset: UInt64?</code></td></tr>
+<tr id="L96" class="plain"><td class="number"><a href="#L96">96</a></td><td class="count"></td><td class="code"><code>        let topRow: UInt64</code></td></tr>
+<tr id="L97" class="plain"><td class="number"><a href="#L97">97</a></td><td class="count"></td><td class="code"><code>    }</code></td></tr>
+<tr id="L98" class="plain"><td class="number"><a href="#L98">98</a></td><td class="count"></td><td class="code"><code>    /// Asks whether to revert the file named by the argument; a sheet unless a test</code></td></tr>
+<tr id="L99" class="plain"><td class="number"><a href="#L99">99</a></td><td class="count"></td><td class="code"><code>    /// replaces it.</code></td></tr>
+<tr id="L100" class="plain"><td class="number"><a href="#L100">100</a></td><td class="count"></td><td class="code"><code>    var confirmRevert: @MainActor (HexEditorViewController, String) async -&gt; Bool =</code></td></tr>
+<tr id="L101" class="covered"><td class="number"><a href="#L101">101</a></td><td class="count">399</td><td class="code"><code>        HexEditorViewController.askToRevert</code></td></tr>
+<tr id="L102" class="plain"><td class="number"><a href="#L102">102</a></td><td class="count"></td><td class="code"><code>    /// Asks what to do about the file changing on disk under unsaved edits; a sheet unless</code></td></tr>
+<tr id="L103" class="plain"><td class="number"><a href="#L103">103</a></td><td class="count"></td><td class="code"><code>    /// a test replaces it.</code></td></tr>
+<tr id="L104" class="plain"><td class="number"><a href="#L104">104</a></td><td class="count"></td><td class="code"><code>    var askAboutOutsideChange:</code></td></tr>
+<tr id="L105" class="plain"><td class="number"><a href="#L105">105</a></td><td class="count"></td><td class="code"><code>        @MainActor (HexEditorViewController, String) async -&gt; OutsideChangeChoice =</code></td></tr>
+<tr id="L106" class="covered"><td class="number"><a href="#L106">106</a></td><td class="count">401</td><td class="code"><code>            HexEditorViewController.askAboutOutsideChange</code></td></tr>
+<tr id="L107" class="plain"><td class="number"><a href="#L107">107</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L108" class="plain"><td class="number"><a href="#L108">108</a></td><td class="count"></td><td class="code"><code>    enum OutsideChangeChoice { case keepMine, reload, saveAs }</code></td></tr>
+<tr id="L109" class="plain"><td class="number"><a href="#L109">109</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L110" class="covered"><td class="number"><a href="#L110">110</a></td><td class="count">399</td><td class="code"><code>    init(item: EditorItem, preferences: HexViewPreferences? = nil) {</code></td></tr>
+<tr id="L111" class="covered"><td class="number"><a href="#L111">111</a></td><td class="count">399</td><td class="code"><code>        self.item = item</code></td></tr>
+<tr id="L112" class="covered"><td class="number"><a href="#L112">112</a></td><td class="count">399</td><td class="code"><code>        self.preferences = preferences</code></td></tr>
+<tr id="L113" class="covered"><td class="number"><a href="#L113">113</a></td><td class="count">399</td><td class="code"><code>        super.init(nibName: nil, bundle: nil)</code></td></tr>
+<tr id="L114" class="covered"><td class="number"><a href="#L114">114</a></td><td class="count">399</td><td class="code"><code>        hexView.isInsertMode = true</code></td></tr>
+<tr id="L115" class="covered"><td class="number"><a href="#L115">115</a></td><td class="count">399</td><td class="code"><code>        if let preferences {</code></td></tr>
+<tr id="L116" class="covered"><td class="number"><a href="#L116">116</a></td><td class="count">2</td><td class="code"><code>            hexView.options = preferences.options</code></td></tr>
+<tr id="L117" class="covered"><td class="number"><a href="#L117">117</a></td><td class="count">2</td><td class="code"><code>            preferences.observe(self) { [weak self] options in</code></td></tr>
+<tr id="L118" class="partly"><td class="number"><a href="#L118">118</a></td><td class="count">2</td><td class="code"><code>                guard let self else <span class="unrun">{ return }</span></code></td></tr>
+<tr id="L119" class="covered"><td class="number"><a href="#L119">119</a></td><td class="count">2</td><td class="code"><code>                self.hexView.options = options</code></td></tr>
+<tr id="L120" class="covered"><td class="number"><a href="#L120">120</a></td><td class="count">2</td><td class="code"><code>                self.viewIfLoaded?.window?.invalidateRestorableState()</code></td></tr>
+<tr id="L121" class="covered"><td class="number"><a href="#L121">121</a></td><td class="count">2</td><td class="code"><code>            }</code></td></tr>
+<tr id="L122" class="covered"><td class="number"><a href="#L122">122</a></td><td class="count">2</td><td class="code"><code>        }</code></td></tr>
+<tr id="L123" class="covered"><td class="number"><a href="#L123">123</a></td><td class="count">399</td><td class="code"><code>    }</code></td></tr>
+<tr id="L124" class="plain"><td class="number"><a href="#L124">124</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L125" class="plain"><td class="number"><a href="#L125">125</a></td><td class="count"></td><td class="code"><code>    @available(*, unavailable)</code></td></tr>
+<tr id="L126" class="plain"><td class="number"><a href="#L126">126</a></td><td class="count"></td><td class="code"><code>    required init?(coder: NSCoder) { fatalError(&quot;init(coder:) is not used&quot;) }</code></td></tr>
+<tr id="L127" class="plain"><td class="number"><a href="#L127">127</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L128" class="missed"><td class="number"><a href="#L128">128</a></td><td class="count">0</td><td class="code"><code>    var commandScopes: [BindingScope] { [.item(.editor)] }</code></td></tr>
+<tr id="L129" class="plain"><td class="number"><a href="#L129">129</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L130" class="covered"><td class="number"><a href="#L130">130</a></td><td class="count">387</td><td class="code"><code>    override func loadView() {</code></td></tr>
+<tr id="L131" class="covered"><td class="number"><a href="#L131">131</a></td><td class="count">387</td><td class="code"><code>        let step = StepTiming.start(&quot;editor view&quot;)</code></td></tr>
+<tr id="L132" class="covered"><td class="number"><a href="#L132">132</a></td><td class="count">387</td><td class="code"><code>        defer { step?.end() }</code></td></tr>
+<tr id="L133" class="covered"><td class="number"><a href="#L133">133</a></td><td class="count">387</td><td class="code"><code>        hexView.delegate = self</code></td></tr>
+<tr id="L134" class="covered"><td class="number"><a href="#L134">134</a></td><td class="count">387</td><td class="code"><code>        hexView.dataSource = item</code></td></tr>
+<tr id="L135" class="covered"><td class="number"><a href="#L135">135</a></td><td class="count">387</td><td class="code"><code>        hexView.setAccessibilityIdentifier(&quot;hexView&quot;)</code></td></tr>
+<tr id="L136" class="covered"><td class="number"><a href="#L136">136</a></td><td class="count">387</td><td class="code"><code>        // Both panels appear on demand: ⌘F for the find bar, ⌥⌘I for the inspector.</code></td></tr>
+<tr id="L137" class="covered"><td class="number"><a href="#L137">137</a></td><td class="count">387</td><td class="code"><code>        findBar.isHidden = true</code></td></tr>
+<tr id="L138" class="covered"><td class="number"><a href="#L138">138</a></td><td class="count">387</td><td class="code"><code>        inspector.isHidden = true</code></td></tr>
+<tr id="L139" class="covered"><td class="number"><a href="#L139">139</a></td><td class="count">387</td><td class="code"><code>        configureFindBar()</code></td></tr>
+<tr id="L140" class="covered"><td class="number"><a href="#L140">140</a></td><td class="count">387</td><td class="code"><code>        divider.boxType = .separator</code></td></tr>
+<tr id="L141" class="covered"><td class="number"><a href="#L141">141</a></td><td class="count">387</td><td class="code"><code></code></td></tr>
+<tr id="L142" class="covered"><td class="number"><a href="#L142">142</a></td><td class="count">387</td><td class="code"><code>        let root = NSView()</code></td></tr>
+<tr id="L143" class="covered"><td class="number"><a href="#L143">143</a></td><td class="count">387</td><td class="code"><code>        insertModeControl.segmentCount = 2</code></td></tr>
+<tr id="L144" class="covered"><td class="number"><a href="#L144">144</a></td><td class="count">387</td><td class="code"><code>        insertModeControl.setLabel(&quot;Insert&quot;, forSegment: 0)</code></td></tr>
+<tr id="L145" class="covered"><td class="number"><a href="#L145">145</a></td><td class="count">387</td><td class="code"><code>        insertModeControl.setLabel(&quot;Overwrite&quot;, forSegment: 1)</code></td></tr>
+<tr id="L146" class="covered"><td class="number"><a href="#L146">146</a></td><td class="count">387</td><td class="code"><code>        insertModeControl.trackingMode = .selectOne</code></td></tr>
+<tr id="L147" class="covered"><td class="number"><a href="#L147">147</a></td><td class="count">387</td><td class="code"><code>        insertModeControl.controlSize = .small</code></td></tr>
+<tr id="L148" class="covered"><td class="number"><a href="#L148">148</a></td><td class="count">387</td><td class="code"><code>        insertModeControl.target = self</code></td></tr>
+<tr id="L149" class="covered"><td class="number"><a href="#L149">149</a></td><td class="count">387</td><td class="code"><code>        insertModeControl.action = #selector(selectInsertMode(_:))</code></td></tr>
+<tr id="L150" class="covered"><td class="number"><a href="#L150">150</a></td><td class="count">387</td><td class="code"><code>        insertModeControl.setAccessibilityIdentifier(&quot;editorInsertMode&quot;)</code></td></tr>
+<tr id="L151" class="covered"><td class="number"><a href="#L151">151</a></td><td class="count">387</td><td class="code"><code>        syncInsertMode()</code></td></tr>
+<tr id="L152" class="covered"><td class="number"><a href="#L152">152</a></td><td class="count">387</td><td class="code"><code>        syncMode()</code></td></tr>
+<tr id="L153" class="covered"><td class="number"><a href="#L153">153</a></td><td class="count">387</td><td class="code"><code>        modeControl.controlSize = .small</code></td></tr>
+<tr id="L154" class="covered"><td class="number"><a href="#L154">154</a></td><td class="count">387</td><td class="code"><code>        modeControl.target = self</code></td></tr>
+<tr id="L155" class="covered"><td class="number"><a href="#L155">155</a></td><td class="count">387</td><td class="code"><code>        modeControl.action = #selector(selectMode(_:))</code></td></tr>
+<tr id="L156" class="covered"><td class="number"><a href="#L156">156</a></td><td class="count">387</td><td class="code"><code>        modeControl.setAccessibilityIdentifier(&quot;editorMode&quot;)</code></td></tr>
+<tr id="L157" class="covered"><td class="number"><a href="#L157">157</a></td><td class="count">387</td><td class="code"><code>        configureEncodingPopUp()</code></td></tr>
+<tr id="L158" class="covered"><td class="number"><a href="#L158">158</a></td><td class="count">387</td><td class="code"><code>        configureLineEndingPopUp()</code></td></tr>
+<tr id="L159" class="covered"><td class="number"><a href="#L159">159</a></td><td class="count">387</td><td class="code"><code>        let header = NSStackView(</code></td></tr>
+<tr id="L160" class="covered"><td class="number"><a href="#L160">160</a></td><td class="count">387</td><td class="code"><code>            views: [modeControl, encodingPopUp, lineEndingPopUp, insertModeControl, NSView()])</code></td></tr>
+<tr id="L161" class="covered"><td class="number"><a href="#L161">161</a></td><td class="count">387</td><td class="code"><code>        header.orientation = .horizontal</code></td></tr>
+<tr id="L162" class="covered"><td class="number"><a href="#L162">162</a></td><td class="count">387</td><td class="code"><code>        header.alignment = .centerY</code></td></tr>
+<tr id="L163" class="covered"><td class="number"><a href="#L163">163</a></td><td class="count">387</td><td class="code"><code>        let controlSpacing: CGFloat = 8</code></td></tr>
+<tr id="L164" class="covered"><td class="number"><a href="#L164">164</a></td><td class="count">387</td><td class="code"><code>        let verticalInset: CGFloat = 6</code></td></tr>
+<tr id="L165" class="covered"><td class="number"><a href="#L165">165</a></td><td class="count">387</td><td class="code"><code>        let horizontalInset: CGFloat = 10</code></td></tr>
+<tr id="L166" class="covered"><td class="number"><a href="#L166">166</a></td><td class="count">387</td><td class="code"><code>        header.spacing = controlSpacing</code></td></tr>
+<tr id="L167" class="covered"><td class="number"><a href="#L167">167</a></td><td class="count">387</td><td class="code"><code>        header.edgeInsets = NSEdgeInsets(</code></td></tr>
+<tr id="L168" class="covered"><td class="number"><a href="#L168">168</a></td><td class="count">387</td><td class="code"><code>            top: verticalInset, left: horizontalInset,</code></td></tr>
+<tr id="L169" class="covered"><td class="number"><a href="#L169">169</a></td><td class="count">387</td><td class="code"><code>            bottom: verticalInset, right: horizontalInset)</code></td></tr>
+<tr id="L170" class="covered"><td class="number"><a href="#L170">170</a></td><td class="count">387</td><td class="code"><code>        header.translatesAutoresizingMaskIntoConstraints = false</code></td></tr>
+<tr id="L171" class="covered"><td class="number"><a href="#L171">171</a></td><td class="count">387</td><td class="code"><code>        let headerDivider = NSBox()</code></td></tr>
+<tr id="L172" class="covered"><td class="number"><a href="#L172">172</a></td><td class="count">387</td><td class="code"><code>        headerDivider.boxType = .separator</code></td></tr>
+<tr id="L173" class="covered"><td class="number"><a href="#L173">173</a></td><td class="count">387</td><td class="code"><code>        headerDivider.translatesAutoresizingMaskIntoConstraints = false</code></td></tr>
+<tr id="L174" class="covered"><td class="number"><a href="#L174">174</a></td><td class="count">387</td><td class="code"><code>        root.addSubview(header)</code></td></tr>
+<tr id="L175" class="covered"><td class="number"><a href="#L175">175</a></td><td class="count">387</td><td class="code"><code>        root.addSubview(headerDivider)</code></td></tr>
+<tr id="L176" class="covered"><td class="number"><a href="#L176">176</a></td><td class="count">1548</td><td class="code"><code>        for child in [findBar, hexView, divider, inspector] as [NSView] {</code></td></tr>
+<tr id="L177" class="covered"><td class="number"><a href="#L177">177</a></td><td class="count">1548</td><td class="code"><code>            child.translatesAutoresizingMaskIntoConstraints = false</code></td></tr>
+<tr id="L178" class="covered"><td class="number"><a href="#L178">178</a></td><td class="count">1548</td><td class="code"><code>            root.addSubview(child)</code></td></tr>
+<tr id="L179" class="covered"><td class="number"><a href="#L179">179</a></td><td class="count">1548</td><td class="code"><code>        }</code></td></tr>
+<tr id="L180" class="covered"><td class="number"><a href="#L180">180</a></td><td class="count">387</td><td class="code"><code>        hexBelowTop = hexView.topAnchor.constraint(equalTo: headerDivider.bottomAnchor)</code></td></tr>
+<tr id="L181" class="covered"><td class="number"><a href="#L181">181</a></td><td class="count">387</td><td class="code"><code>        hexBelowFindBar = hexView.topAnchor.constraint(equalTo: findBar.bottomAnchor)</code></td></tr>
+<tr id="L182" class="covered"><td class="number"><a href="#L182">182</a></td><td class="count">387</td><td class="code"><code>        hexToEdge = hexView.trailingAnchor.constraint(equalTo: root.trailingAnchor)</code></td></tr>
+<tr id="L183" class="covered"><td class="number"><a href="#L183">183</a></td><td class="count">387</td><td class="code"><code>        hexToInspector = hexView.trailingAnchor.constraint(equalTo: divider.leadingAnchor)</code></td></tr>
+<tr id="L184" class="covered"><td class="number"><a href="#L184">184</a></td><td class="count">387</td><td class="code"><code>        NSLayoutConstraint.activate([</code></td></tr>
+<tr id="L185" class="covered"><td class="number"><a href="#L185">185</a></td><td class="count">387</td><td class="code"><code>            header.topAnchor.constraint(equalTo: root.topAnchor),</code></td></tr>
+<tr id="L186" class="covered"><td class="number"><a href="#L186">186</a></td><td class="count">387</td><td class="code"><code>            header.leadingAnchor.constraint(equalTo: root.leadingAnchor),</code></td></tr>
+<tr id="L187" class="covered"><td class="number"><a href="#L187">187</a></td><td class="count">387</td><td class="code"><code>            header.trailingAnchor.constraint(equalTo: root.trailingAnchor),</code></td></tr>
+<tr id="L188" class="covered"><td class="number"><a href="#L188">188</a></td><td class="count">387</td><td class="code"><code>            headerDivider.topAnchor.constraint(equalTo: header.bottomAnchor),</code></td></tr>
+<tr id="L189" class="covered"><td class="number"><a href="#L189">189</a></td><td class="count">387</td><td class="code"><code>            headerDivider.leadingAnchor.constraint(equalTo: root.leadingAnchor),</code></td></tr>
+<tr id="L190" class="covered"><td class="number"><a href="#L190">190</a></td><td class="count">387</td><td class="code"><code>            headerDivider.trailingAnchor.constraint(equalTo: root.trailingAnchor),</code></td></tr>
+<tr id="L191" class="covered"><td class="number"><a href="#L191">191</a></td><td class="count">387</td><td class="code"><code>            headerDivider.heightAnchor.constraint(equalToConstant: 1),</code></td></tr>
+<tr id="L192" class="covered"><td class="number"><a href="#L192">192</a></td><td class="count">387</td><td class="code"><code>            findBar.topAnchor.constraint(equalTo: headerDivider.bottomAnchor),</code></td></tr>
+<tr id="L193" class="covered"><td class="number"><a href="#L193">193</a></td><td class="count">387</td><td class="code"><code>            findBar.leadingAnchor.constraint(equalTo: root.leadingAnchor),</code></td></tr>
+<tr id="L194" class="covered"><td class="number"><a href="#L194">194</a></td><td class="count">387</td><td class="code"><code>            findBar.trailingAnchor.constraint(equalTo: root.trailingAnchor),</code></td></tr>
+<tr id="L195" class="covered"><td class="number"><a href="#L195">195</a></td><td class="count">387</td><td class="code"><code>            hexView.leadingAnchor.constraint(equalTo: root.leadingAnchor),</code></td></tr>
+<tr id="L196" class="covered"><td class="number"><a href="#L196">196</a></td><td class="count">387</td><td class="code"><code>            hexView.bottomAnchor.constraint(equalTo: root.bottomAnchor),</code></td></tr>
+<tr id="L197" class="covered"><td class="number"><a href="#L197">197</a></td><td class="count">387</td><td class="code"><code>            divider.topAnchor.constraint(equalTo: hexView.topAnchor),</code></td></tr>
+<tr id="L198" class="covered"><td class="number"><a href="#L198">198</a></td><td class="count">387</td><td class="code"><code>            divider.bottomAnchor.constraint(equalTo: root.bottomAnchor),</code></td></tr>
+<tr id="L199" class="covered"><td class="number"><a href="#L199">199</a></td><td class="count">387</td><td class="code"><code>            divider.widthAnchor.constraint(equalToConstant: 1),</code></td></tr>
+<tr id="L200" class="covered"><td class="number"><a href="#L200">200</a></td><td class="count">387</td><td class="code"><code>            divider.trailingAnchor.constraint(equalTo: inspector.leadingAnchor),</code></td></tr>
+<tr id="L201" class="covered"><td class="number"><a href="#L201">201</a></td><td class="count">387</td><td class="code"><code>            inspector.topAnchor.constraint(equalTo: hexView.topAnchor),</code></td></tr>
+<tr id="L202" class="covered"><td class="number"><a href="#L202">202</a></td><td class="count">387</td><td class="code"><code>            inspector.bottomAnchor.constraint(equalTo: root.bottomAnchor),</code></td></tr>
+<tr id="L203" class="covered"><td class="number"><a href="#L203">203</a></td><td class="count">387</td><td class="code"><code>            inspector.trailingAnchor.constraint(equalTo: root.trailingAnchor),</code></td></tr>
+<tr id="L204" class="covered"><td class="number"><a href="#L204">204</a></td><td class="count">387</td><td class="code"><code>            inspector.widthAnchor.constraint(equalToConstant: 280),</code></td></tr>
+<tr id="L205" class="covered"><td class="number"><a href="#L205">205</a></td><td class="count">387</td><td class="code"><code>        ])</code></td></tr>
+<tr id="L206" class="covered"><td class="number"><a href="#L206">206</a></td><td class="count">387</td><td class="code"><code>        view = root</code></td></tr>
+<tr id="L207" class="covered"><td class="number"><a href="#L207">207</a></td><td class="count">387</td><td class="code"><code>        applyVisibility()</code></td></tr>
+<tr id="L208" class="covered"><td class="number"><a href="#L208">208</a></td><td class="count">387</td><td class="code"><code>    }</code></td></tr>
+<tr id="L209" class="plain"><td class="number"><a href="#L209">209</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L210" class="covered"><td class="number"><a href="#L210">210</a></td><td class="count">20.3k</td><td class="code"><code>    func syncInsertMode() {</code></td></tr>
+<tr id="L211" class="covered"><td class="number"><a href="#L211">211</a></td><td class="count">20.3k</td><td class="code"><code>        insertModeControl.isHidden = item?.mode == .text</code></td></tr>
+<tr id="L212" class="covered"><td class="number"><a href="#L212">212</a></td><td class="count">20.3k</td><td class="code"><code>        insertModeControl.selectedSegment = hexView.isInsertMode ? 0 : 1</code></td></tr>
+<tr id="L213" class="covered"><td class="number"><a href="#L213">213</a></td><td class="count">20.3k</td><td class="code"><code>    }</code></td></tr>
+<tr id="L214" class="plain"><td class="number"><a href="#L214">214</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L215" class="plain"><td class="number"><a href="#L215">215</a></td><td class="count"></td><td class="code"><code>    /// Puts the hex view below the find bar and left of the inspector when they show.</code></td></tr>
+<tr id="L216" class="covered"><td class="number"><a href="#L216">216</a></td><td class="count">1139</td><td class="code"><code>    func applyVisibility() {</code></td></tr>
+<tr id="L217" class="covered"><td class="number"><a href="#L217">217</a></td><td class="count">1139</td><td class="code"><code>        divider.isHidden = inspector.isHidden</code></td></tr>
+<tr id="L218" class="covered"><td class="number"><a href="#L218">218</a></td><td class="count">1139</td><td class="code"><code>        let pairs = [</code></td></tr>
+<tr id="L219" class="covered"><td class="number"><a href="#L219">219</a></td><td class="count">1139</td><td class="code"><code>            (hexBelowTop, hexBelowFindBar, findBar.isHidden),</code></td></tr>
+<tr id="L220" class="covered"><td class="number"><a href="#L220">220</a></td><td class="count">1139</td><td class="code"><code>            (hexToEdge, hexToInspector, inspector.isHidden),</code></td></tr>
+<tr id="L221" class="covered"><td class="number"><a href="#L221">221</a></td><td class="count">1139</td><td class="code"><code>        ]</code></td></tr>
+<tr id="L222" class="covered"><td class="number"><a href="#L222">222</a></td><td class="count">2278</td><td class="code"><code>        for (whenHidden, whenShown, hidden) in pairs {</code></td></tr>
+<tr id="L223" class="covered"><td class="number"><a href="#L223">223</a></td><td class="count">2278</td><td class="code"><code>            (hidden ? whenShown : whenHidden)?.isActive = false</code></td></tr>
+<tr id="L224" class="covered"><td class="number"><a href="#L224">224</a></td><td class="count">2278</td><td class="code"><code>            (hidden ? whenHidden : whenShown)?.isActive = true</code></td></tr>
+<tr id="L225" class="covered"><td class="number"><a href="#L225">225</a></td><td class="count">2278</td><td class="code"><code>        }</code></td></tr>
+<tr id="L226" class="covered"><td class="number"><a href="#L226">226</a></td><td class="count">1139</td><td class="code"><code>    }</code></td></tr>
+<tr id="L227" class="plain"><td class="number"><a href="#L227">227</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L228" class="covered"><td class="number"><a href="#L228">228</a></td><td class="count">360</td><td class="code"><code>    override func viewDidLayout() {</code></td></tr>
+<tr id="L229" class="covered"><td class="number"><a href="#L229">229</a></td><td class="count">360</td><td class="code"><code>        super.viewDidLayout()</code></td></tr>
+<tr id="L230" class="covered"><td class="number"><a href="#L230">230</a></td><td class="count">360</td><td class="code"><code>        guard let pending = pendingScroll,</code></td></tr>
+<tr id="L231" class="covered"><td class="number"><a href="#L231">231</a></td><td class="count">360</td><td class="code"><code>            view.window != nil,</code></td></tr>
+<tr id="L232" class="covered"><td class="number"><a href="#L232">232</a></td><td class="count">360</td><td class="code"><code>            hexView.bounds.width &gt; 0,</code></td></tr>
+<tr id="L233" class="covered"><td class="number"><a href="#L233">233</a></td><td class="count">360</td><td class="code"><code>            hexView.bounds.height &gt; 0</code></td></tr>
+<tr id="L234" class="covered"><td class="number"><a href="#L234">234</a></td><td class="count">360</td><td class="code"><code>        else { return }</code></td></tr>
+<tr id="L235" class="covered"><td class="number"><a href="#L235">235</a></td><td class="count">2</td><td class="code"><code>        pendingScroll = nil</code></td></tr>
+<tr id="L236" class="partly"><td class="number"><a href="#L236">236</a></td><td class="count">2</td><td class="code"><code>        guard let item, item.length &gt; 0 else <span class="unrun">{ return }</span></code></td></tr>
+<tr id="L237" class="covered"><td class="number"><a href="#L237">237</a></td><td class="count">2</td><td class="code"><code>        let targetRow =</code></td></tr>
+<tr id="L238" class="covered"><td class="number"><a href="#L238">238</a></td><td class="count">2</td><td class="code"><code>            pending.topOffset.map { $0 / UInt64(max(hexView.layout.bytesPerRow, 1)) }</code></td></tr>
+<tr id="L239" class="partly"><td class="number"><a href="#L239">239</a></td><td class="count">2</td><td class="code"><code>            ?? <span class="unrun">pending.topRow</span></code></td></tr>
+<tr id="L240" class="covered"><td class="number"><a href="#L240">240</a></td><td class="count">2</td><td class="code"><code>        hexView.scroll(toTopRow: targetRow)</code></td></tr>
+<tr id="L241" class="covered"><td class="number"><a href="#L241">241</a></td><td class="count">2</td><td class="code"><code>    }</code></td></tr>
+<tr id="L242" class="plain"><td class="number"><a href="#L242">242</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L243" class="covered"><td class="number"><a href="#L243">243</a></td><td class="count">1</td><td class="code"><code>    override func viewDidAppear() {</code></td></tr>
+<tr id="L244" class="covered"><td class="number"><a href="#L244">244</a></td><td class="count">1</td><td class="code"><code>        super.viewDidAppear()</code></td></tr>
+<tr id="L245" class="covered"><td class="number"><a href="#L245">245</a></td><td class="count">1</td><td class="code"><code>        item?.updateStatus()</code></td></tr>
+<tr id="L246" class="covered"><td class="number"><a href="#L246">246</a></td><td class="count">1</td><td class="code"><code>        updateInspector()</code></td></tr>
+<tr id="L247" class="covered"><td class="number"><a href="#L247">247</a></td><td class="count">1</td><td class="code"><code>    }</code></td></tr>
+<tr id="L248" class="plain"><td class="number"><a href="#L248">248</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L249" class="plain"><td class="number"><a href="#L249">249</a></td><td class="count"></td><td class="code"><code>    // MARK: HexViewDelegate</code></td></tr>
+<tr id="L250" class="plain"><td class="number"><a href="#L250">250</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L251" class="covered"><td class="number"><a href="#L251">251</a></td><td class="count">6948</td><td class="code"><code>    func hexViewSelectionDidChange(_ view: HexView) {</code></td></tr>
+<tr id="L252" class="covered"><td class="number"><a href="#L252">252</a></td><td class="count">6948</td><td class="code"><code>        if applyingTypingEdit {</code></td></tr>
+<tr id="L253" class="covered"><td class="number"><a href="#L253">253</a></td><td class="count">1884</td><td class="code"><code>            applyingTypingEdit = false</code></td></tr>
+<tr id="L254" class="covered"><td class="number"><a href="#L254">254</a></td><td class="count">5064</td><td class="code"><code>        } else {</code></td></tr>
+<tr id="L255" class="covered"><td class="number"><a href="#L255">255</a></td><td class="count">5064</td><td class="code"><code>            item?.breakTypingBurst()</code></td></tr>
+<tr id="L256" class="covered"><td class="number"><a href="#L256">256</a></td><td class="count">5064</td><td class="code"><code>        }</code></td></tr>
+<tr id="L257" class="covered"><td class="number"><a href="#L257">257</a></td><td class="count">6948</td><td class="code"><code>        item?.updateStatus()</code></td></tr>
+<tr id="L258" class="covered"><td class="number"><a href="#L258">258</a></td><td class="count">6948</td><td class="code"><code>        updateInspector()</code></td></tr>
+<tr id="L259" class="covered"><td class="number"><a href="#L259">259</a></td><td class="count">6948</td><td class="code"><code>        view.window?.invalidateRestorableState()</code></td></tr>
+<tr id="L260" class="covered"><td class="number"><a href="#L260">260</a></td><td class="count">6948</td><td class="code"><code>    }</code></td></tr>
+<tr id="L261" class="plain"><td class="number"><a href="#L261">261</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L262" class="covered"><td class="number"><a href="#L262">262</a></td><td class="count">3779</td><td class="code"><code>    func hexViewDidScroll(_ view: HexView) {</code></td></tr>
+<tr id="L263" class="covered"><td class="number"><a href="#L263">263</a></td><td class="count">3779</td><td class="code"><code>        pendingScroll = nil</code></td></tr>
+<tr id="L264" class="covered"><td class="number"><a href="#L264">264</a></td><td class="count">3779</td><td class="code"><code>    }</code></td></tr>
+<tr id="L265" class="plain"><td class="number"><a href="#L265">265</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L266" class="covered"><td class="number"><a href="#L266">266</a></td><td class="count">4</td><td class="code"><code>    func hexViewDidChangeColumn(_ view: HexView) {</code></td></tr>
+<tr id="L267" class="covered"><td class="number"><a href="#L267">267</a></td><td class="count">4</td><td class="code"><code>        item?.breakTypingBurst()</code></td></tr>
+<tr id="L268" class="covered"><td class="number"><a href="#L268">268</a></td><td class="count">4</td><td class="code"><code>    }</code></td></tr>
+<tr id="L269" class="plain"><td class="number"><a href="#L269">269</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L270" class="covered"><td class="number"><a href="#L270">270</a></td><td class="count">2</td><td class="code"><code>    func hexViewDidLoadBytes(_ view: HexView) {</code></td></tr>
+<tr id="L271" class="covered"><td class="number"><a href="#L271">271</a></td><td class="count">2</td><td class="code"><code>        updateInspector()</code></td></tr>
+<tr id="L272" class="covered"><td class="number"><a href="#L272">272</a></td><td class="count">2</td><td class="code"><code>    }</code></td></tr>
+<tr id="L273" class="plain"><td class="number"><a href="#L273">273</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L274" class="partly"><td class="number"><a href="#L274">274</a></td><td class="count">6</td><td class="code"><code>    func hexViewWillBeginEdit(_ view: HexView) -&gt; Bool { item?.prepareForEdit() ?? <span class="unrun">false</span> }</code></td></tr>
+<tr id="L275" class="plain"><td class="number"><a href="#L275">275</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L276" class="plain"><td class="number"><a href="#L276">276</a></td><td class="count"></td><td class="code"><code>    /// Shows the bytes at the cursor; waits for the page if it isn't cached yet without</code></td></tr>
+<tr id="L277" class="plain"><td class="number"><a href="#L277">277</a></td><td class="count"></td><td class="code"><code>    /// cancelling the hex view's own viewport prefetch.</code></td></tr>
+<tr id="L278" class="covered"><td class="number"><a href="#L278">278</a></td><td class="count">8597</td><td class="code"><code>    func updateInspector() {</code></td></tr>
+<tr id="L279" class="covered"><td class="number"><a href="#L279">279</a></td><td class="count">8597</td><td class="code"><code>        guard !inspector.isHidden, let item else { return }</code></td></tr>
+<tr id="L280" class="covered"><td class="number"><a href="#L280">280</a></td><td class="count">412</td><td class="code"><code>        let cursor = hexView.selection.cursor</code></td></tr>
+<tr id="L281" class="covered"><td class="number"><a href="#L281">281</a></td><td class="count">412</td><td class="code"><code>        let range = cursor..&lt;min(item.length, cursor + UInt64(Inspector.byteCount))</code></td></tr>
+<tr id="L282" class="covered"><td class="number"><a href="#L282">282</a></td><td class="count">412</td><td class="code"><code>        if let bytes = item.cachedBytes(range) { return inspector.show(bytes) }</code></td></tr>
+<tr id="L283" class="covered"><td class="number"><a href="#L283">283</a></td><td class="count">366</td><td class="code"><code>        item.snapshot.prefetch(range, supersede: false) { [weak self] _ in</code></td></tr>
+<tr id="L284" class="covered"><td class="number"><a href="#L284">284</a></td><td class="count">366</td><td class="code"><code>            guard let self, let item = self.item, self.hexView.selection.cursor == cursor else {</code></td></tr>
+<tr id="L285" class="covered"><td class="number"><a href="#L285">285</a></td><td class="count">66</td><td class="code"><code>                return</code></td></tr>
+<tr id="L286" class="covered"><td class="number"><a href="#L286">286</a></td><td class="count">300</td><td class="code"><code>            }</code></td></tr>
+<tr id="L287" class="partly"><td class="number"><a href="#L287">287</a></td><td class="count">300</td><td class="code"><code>            self.inspector.show(item.cachedBytes(range) ?? <span class="unrun">Data()</span>)</code></td></tr>
+<tr id="L288" class="covered"><td class="number"><a href="#L288">288</a></td><td class="count">300</td><td class="code"><code>        }</code></td></tr>
+<tr id="L289" class="covered"><td class="number"><a href="#L289">289</a></td><td class="count">366</td><td class="code"><code>    }</code></td></tr>
+<tr id="L290" class="plain"><td class="number"><a href="#L290">290</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L291" class="covered"><td class="number"><a href="#L291">291</a></td><td class="count">5</td><td class="code"><code>    @objc func toggleInspector(_ sender: Any?) {</code></td></tr>
+<tr id="L292" class="covered"><td class="number"><a href="#L292">292</a></td><td class="count">5</td><td class="code"><code>        inspector.isHidden.toggle()</code></td></tr>
+<tr id="L293" class="covered"><td class="number"><a href="#L293">293</a></td><td class="count">5</td><td class="code"><code>        applyVisibility()</code></td></tr>
+<tr id="L294" class="covered"><td class="number"><a href="#L294">294</a></td><td class="count">5</td><td class="code"><code>        updateInspector()</code></td></tr>
+<tr id="L295" class="covered"><td class="number"><a href="#L295">295</a></td><td class="count">5</td><td class="code"><code>    }</code></td></tr>
+<tr id="L296" class="plain"><td class="number"><a href="#L296">296</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L297" class="missed"><td class="number"><a href="#L297">297</a></td><td class="count">0</td><td class="code"><code>    func hexView(_ view: HexView, didFailToRead error: Error) {</code></td></tr>
+<tr id="L298" class="missed"><td class="number"><a href="#L298">298</a></td><td class="count">0</td><td class="code"><code>        item?.host?.showStatus(&quot;\(error)&quot;)</code></td></tr>
+<tr id="L299" class="missed"><td class="number"><a href="#L299">299</a></td><td class="count">0</td><td class="code"><code>    }</code></td></tr>
+<tr id="L300" class="plain"><td class="number"><a href="#L300">300</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L301" class="missed"><td class="number"><a href="#L301">301</a></td><td class="count">0</td><td class="code"><code>    func hexView(_ view: HexView, selectionTooLargeToCopy range: Range&lt;UInt64&gt;) {</code></td></tr>
+<tr id="L302" class="missed"><td class="number"><a href="#L302">302</a></td><td class="count">0</td><td class="code"><code>        guard let window = view.window else { return }</code></td></tr>
+<tr id="L303" class="missed"><td class="number"><a href="#L303">303</a></td><td class="count">0</td><td class="code"><code>        let alert = NSAlert()</code></td></tr>
+<tr id="L304" class="missed"><td class="number"><a href="#L304">304</a></td><td class="count">0</td><td class="code"><code>        alert.messageText = &quot;The selection is too large to copy&quot;</code></td></tr>
+<tr id="L305" class="missed"><td class="number"><a href="#L305">305</a></td><td class="count">0</td><td class="code"><code>        alert.informativeText =</code></td></tr>
+<tr id="L306" class="missed"><td class="number"><a href="#L306">306</a></td><td class="count">0</td><td class="code"><code>            &quot;\(range.count.formatted()) bytes selected; copying is limited to &quot;</code></td></tr>
+<tr id="L307" class="missed"><td class="number"><a href="#L307">307</a></td><td class="count">0</td><td class="code"><code>            + &quot;\(HexCopy.maxBytes.formatted()) bytes. Save the selection to a file instead?&quot;</code></td></tr>
+<tr id="L308" class="missed"><td class="number"><a href="#L308">308</a></td><td class="count">0</td><td class="code"><code>        alert.addButton(withTitle: &quot;Save Selection…&quot;)</code></td></tr>
+<tr id="L309" class="missed"><td class="number"><a href="#L309">309</a></td><td class="count">0</td><td class="code"><code>        alert.addButton(withTitle: &quot;Cancel&quot;)</code></td></tr>
+<tr id="L310" class="missed"><td class="number"><a href="#L310">310</a></td><td class="count">0</td><td class="code"><code>        alert.beginSheetModal(for: window) { [weak self] response in</code></td></tr>
+<tr id="L311" class="missed"><td class="number"><a href="#L311">311</a></td><td class="count">0</td><td class="code"><code>            if response == .alertFirstButtonReturn { self?.saveSelection(nil) }</code></td></tr>
+<tr id="L312" class="missed"><td class="number"><a href="#L312">312</a></td><td class="count">0</td><td class="code"><code>        }</code></td></tr>
+<tr id="L313" class="missed"><td class="number"><a href="#L313">313</a></td><td class="count">0</td><td class="code"><code>    }</code></td></tr>
+<tr id="L314" class="plain"><td class="number"><a href="#L314">314</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L315" class="plain"><td class="number"><a href="#L315">315</a></td><td class="count"></td><td class="code"><code>    // MARK: Commands</code></td></tr>
+<tr id="L316" class="plain"><td class="number"><a href="#L316">316</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L317" class="plain"><td class="number"><a href="#L317">317</a></td><td class="count"></td><td class="code"><code>    /// Go to Offset in hex, Go to Line in text: one command, one prompt.</code></td></tr>
+<tr id="L318" class="missed"><td class="number"><a href="#L318">318</a></td><td class="count">0</td><td class="code"><code>    @objc func goToOffset(_ sender: Any?) {</code></td></tr>
+<tr id="L319" class="missed"><td class="number"><a href="#L319">319</a></td><td class="count">0</td><td class="code"><code>        if item?.mode == .text {</code></td></tr>
+<tr id="L320" class="missed"><td class="number"><a href="#L320">320</a></td><td class="count">0</td><td class="code"><code>            presentGoToPrompt(</code></td></tr>
+<tr id="L321" class="missed"><td class="number"><a href="#L321">321</a></td><td class="count">0</td><td class="code"><code>                title: &quot;Go to Line&quot;,</code></td></tr>
+<tr id="L322" class="missed"><td class="number"><a href="#L322">322</a></td><td class="count">0</td><td class="code"><code>                help: &quot;A line (42) or a line and column (42:7), counting from 1. &quot;</code></td></tr>
+<tr id="L323" class="missed"><td class="number"><a href="#L323">323</a></td><td class="count">0</td><td class="code"><code>                    + &quot;A line past the end goes to the last line.&quot;,</code></td></tr>
+<tr id="L324" class="missed"><td class="number"><a href="#L324">324</a></td><td class="count">0</td><td class="code"><code>                placeholder: &quot;1&quot;</code></td></tr>
+<tr id="L325" class="missed"><td class="number"><a href="#L325">325</a></td><td class="count">0</td><td class="code"><code>            ) { [weak self] typed in self?.item?.goToLine(typing: typed) }</code></td></tr>
+<tr id="L326" class="missed"><td class="number"><a href="#L326">326</a></td><td class="count">0</td><td class="code"><code>        } else {</code></td></tr>
+<tr id="L327" class="missed"><td class="number"><a href="#L327">327</a></td><td class="count">0</td><td class="code"><code>            presentGoToPrompt(</code></td></tr>
+<tr id="L328" class="missed"><td class="number"><a href="#L328">328</a></td><td class="count">0</td><td class="code"><code>                title: &quot;Go to Offset&quot;,</code></td></tr>
+<tr id="L329" class="missed"><td class="number"><a href="#L329">329</a></td><td class="count">0</td><td class="code"><code>                help:</code></td></tr>
+<tr id="L330" class="missed"><td class="number"><a href="#L330">330</a></td><td class="count">0</td><td class="code"><code>                    &quot;Decimal (4096), hex (0x1000, 1000h, $1000), or relative to the cursor (+0x10, -64).&quot;,</code></td></tr>
+<tr id="L331" class="missed"><td class="number"><a href="#L331">331</a></td><td class="count">0</td><td class="code"><code>                placeholder: &quot;0x0&quot;</code></td></tr>
+<tr id="L332" class="missed"><td class="number"><a href="#L332">332</a></td><td class="count">0</td><td class="code"><code>            ) { [weak self] typed in self?.goToOffset(typing: typed) }</code></td></tr>
+<tr id="L333" class="missed"><td class="number"><a href="#L333">333</a></td><td class="count">0</td><td class="code"><code>        }</code></td></tr>
+<tr id="L334" class="missed"><td class="number"><a href="#L334">334</a></td><td class="count">0</td><td class="code"><code>    }</code></td></tr>
+<tr id="L335" class="plain"><td class="number"><a href="#L335">335</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L336" class="missed"><td class="number"><a href="#L336">336</a></td><td class="count">0</td><td class="code"><code>    private func goToOffset(typing text: String) {</code></td></tr>
+<tr id="L337" class="missed"><td class="number"><a href="#L337">337</a></td><td class="count">0</td><td class="code"><code>        guard let item else { return }</code></td></tr>
+<tr id="L338" class="missed"><td class="number"><a href="#L338">338</a></td><td class="count">0</td><td class="code"><code>        if let offset = item.offset(for: text, cursor: hexView.selection.cursor) {</code></td></tr>
+<tr id="L339" class="missed"><td class="number"><a href="#L339">339</a></td><td class="count">0</td><td class="code"><code>            hexView.go(to: offset)</code></td></tr>
+<tr id="L340" class="missed"><td class="number"><a href="#L340">340</a></td><td class="count">0</td><td class="code"><code>        } else {</code></td></tr>
+<tr id="L341" class="missed"><td class="number"><a href="#L341">341</a></td><td class="count">0</td><td class="code"><code>            NSSound.beep()</code></td></tr>
+<tr id="L342" class="missed"><td class="number"><a href="#L342">342</a></td><td class="count">0</td><td class="code"><code>            item.host?.showStatus(&quot;“\(text)” isn't an offset in this file&quot;)</code></td></tr>
+<tr id="L343" class="missed"><td class="number"><a href="#L343">343</a></td><td class="count">0</td><td class="code"><code>        }</code></td></tr>
+<tr id="L344" class="missed"><td class="number"><a href="#L344">344</a></td><td class="count">0</td><td class="code"><code>    }</code></td></tr>
+<tr id="L345" class="plain"><td class="number"><a href="#L345">345</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L346" class="plain"><td class="number"><a href="#L346">346</a></td><td class="count"></td><td class="code"><code>    /// Asks for one line of text in a sheet and passes it to `go` when the user presses Go.</code></td></tr>
+<tr id="L347" class="plain"><td class="number"><a href="#L347">347</a></td><td class="count"></td><td class="code"><code>    private func presentGoToPrompt(</code></td></tr>
+<tr id="L348" class="plain"><td class="number"><a href="#L348">348</a></td><td class="count"></td><td class="code"><code>        title: String, help: String, placeholder: String,</code></td></tr>
+<tr id="L349" class="plain"><td class="number"><a href="#L349">349</a></td><td class="count"></td><td class="code"><code>        go: @escaping (String) -&gt; Void</code></td></tr>
+<tr id="L350" class="missed"><td class="number"><a href="#L350">350</a></td><td class="count">0</td><td class="code"><code>    ) {</code></td></tr>
+<tr id="L351" class="missed"><td class="number"><a href="#L351">351</a></td><td class="count">0</td><td class="code"><code>        guard let window = view.window else { return }</code></td></tr>
+<tr id="L352" class="missed"><td class="number"><a href="#L352">352</a></td><td class="count">0</td><td class="code"><code>        let alert = NSAlert()</code></td></tr>
+<tr id="L353" class="missed"><td class="number"><a href="#L353">353</a></td><td class="count">0</td><td class="code"><code>        alert.messageText = title</code></td></tr>
+<tr id="L354" class="missed"><td class="number"><a href="#L354">354</a></td><td class="count">0</td><td class="code"><code>        alert.informativeText = help</code></td></tr>
+<tr id="L355" class="missed"><td class="number"><a href="#L355">355</a></td><td class="count">0</td><td class="code"><code>        let field = NSTextField(frame: NSRect(x: 0, y: 0, width: 260, height: 24))</code></td></tr>
+<tr id="L356" class="missed"><td class="number"><a href="#L356">356</a></td><td class="count">0</td><td class="code"><code>        field.placeholderString = placeholder</code></td></tr>
+<tr id="L357" class="missed"><td class="number"><a href="#L357">357</a></td><td class="count">0</td><td class="code"><code>        alert.accessoryView = field</code></td></tr>
+<tr id="L358" class="missed"><td class="number"><a href="#L358">358</a></td><td class="count">0</td><td class="code"><code>        alert.addButton(withTitle: &quot;Go&quot;)</code></td></tr>
+<tr id="L359" class="missed"><td class="number"><a href="#L359">359</a></td><td class="count">0</td><td class="code"><code>        alert.addButton(withTitle: &quot;Cancel&quot;)</code></td></tr>
+<tr id="L360" class="missed"><td class="number"><a href="#L360">360</a></td><td class="count">0</td><td class="code"><code>        alert.window.initialFirstResponder = field</code></td></tr>
+<tr id="L361" class="missed"><td class="number"><a href="#L361">361</a></td><td class="count">0</td><td class="code"><code>        alert.beginSheetModal(for: window) { response in</code></td></tr>
+<tr id="L362" class="missed"><td class="number"><a href="#L362">362</a></td><td class="count">0</td><td class="code"><code>            if response == .alertFirstButtonReturn { go(field.stringValue) }</code></td></tr>
+<tr id="L363" class="missed"><td class="number"><a href="#L363">363</a></td><td class="count">0</td><td class="code"><code>        }</code></td></tr>
+<tr id="L364" class="missed"><td class="number"><a href="#L364">364</a></td><td class="count">0</td><td class="code"><code>    }</code></td></tr>
+<tr id="L365" class="plain"><td class="number"><a href="#L365">365</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L366" class="missed"><td class="number"><a href="#L366">366</a></td><td class="count">0</td><td class="code"><code>    @objc func copyAsHex(_ sender: Any?) { hexView.copySelection(as: .hex) }</code></td></tr>
+<tr id="L367" class="plain"><td class="number"><a href="#L367">367</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L368" class="missed"><td class="number"><a href="#L368">368</a></td><td class="count">0</td><td class="code"><code>    @objc func copyAsText(_ sender: Any?) {</code></td></tr>
+<tr id="L369" class="missed"><td class="number"><a href="#L369">369</a></td><td class="count">0</td><td class="code"><code>        hexView.copySelection(as: .text(hexView.options.textEncoding))</code></td></tr>
+<tr id="L370" class="missed"><td class="number"><a href="#L370">370</a></td><td class="count">0</td><td class="code"><code>    }</code></td></tr>
+<tr id="L371" class="plain"><td class="number"><a href="#L371">371</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L372" class="missed"><td class="number"><a href="#L372">372</a></td><td class="count">0</td><td class="code"><code>    @objc func saveSelection(_ sender: Any?) {</code></td></tr>
+<tr id="L373" class="missed"><td class="number"><a href="#L373">373</a></td><td class="count">0</td><td class="code"><code>        guard let item, let window = view.window else { return }</code></td></tr>
+<tr id="L374" class="missed"><td class="number"><a href="#L374">374</a></td><td class="count">0</td><td class="code"><code>        let range = hexView.selection.range</code></td></tr>
+<tr id="L375" class="missed"><td class="number"><a href="#L375">375</a></td><td class="count">0</td><td class="code"><code>        guard !range.isEmpty else { return }</code></td></tr>
+<tr id="L376" class="missed"><td class="number"><a href="#L376">376</a></td><td class="count">0</td><td class="code"><code>        let panel = NSSavePanel()</code></td></tr>
+<tr id="L377" class="missed"><td class="number"><a href="#L377">377</a></td><td class="count">0</td><td class="code"><code>        panel.nameFieldStringValue =</code></td></tr>
+<tr id="L378" class="missed"><td class="number"><a href="#L378">378</a></td><td class="count">0</td><td class="code"><code>            item.url.deletingPathExtension().lastPathComponent</code></td></tr>
+<tr id="L379" class="missed"><td class="number"><a href="#L379">379</a></td><td class="count">0</td><td class="code"><code>            + &quot;-\(range.lowerBound)-\(range.count).bin&quot;</code></td></tr>
+<tr id="L380" class="missed"><td class="number"><a href="#L380">380</a></td><td class="count">0</td><td class="code"><code>        panel.beginSheetModal(for: window) { [weak self] response in</code></td></tr>
+<tr id="L381" class="missed"><td class="number"><a href="#L381">381</a></td><td class="count">0</td><td class="code"><code>            guard let self, let item = self.item, response == .OK, let destination = panel.url</code></td></tr>
+<tr id="L382" class="missed"><td class="number"><a href="#L382">382</a></td><td class="count">0</td><td class="code"><code>            else { return }</code></td></tr>
+<tr id="L383" class="missed"><td class="number"><a href="#L383">383</a></td><td class="count">0</td><td class="code"><code>            self.writeSelection(range, of: item, to: destination)</code></td></tr>
+<tr id="L384" class="missed"><td class="number"><a href="#L384">384</a></td><td class="count">0</td><td class="code"><code>        }</code></td></tr>
+<tr id="L385" class="missed"><td class="number"><a href="#L385">385</a></td><td class="count">0</td><td class="code"><code>    }</code></td></tr>
+<tr id="L386" class="plain"><td class="number"><a href="#L386">386</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L387" class="plain"><td class="number"><a href="#L387">387</a></td><td class="count"></td><td class="code"><code>    func writeSelection(</code></td></tr>
+<tr id="L388" class="plain"><td class="number"><a href="#L388">388</a></td><td class="count"></td><td class="code"><code>        _ range: Range&lt;UInt64&gt;, of item: EditorItem, to destination: URL,</code></td></tr>
+<tr id="L389" class="plain"><td class="number"><a href="#L389">389</a></td><td class="count"></td><td class="code"><code>        completion: (@MainActor () -&gt; Void)? = nil</code></td></tr>
+<tr id="L390" class="covered"><td class="number"><a href="#L390">390</a></td><td class="count">2</td><td class="code"><code>    ) {</code></td></tr>
+<tr id="L391" class="covered"><td class="number"><a href="#L391">391</a></td><td class="count">2</td><td class="code"><code>        item.host?.showStatus(&quot;Saving \(range.count.formatted()) bytes…&quot;)</code></td></tr>
+<tr id="L392" class="covered"><td class="number"><a href="#L392">392</a></td><td class="count">2</td><td class="code"><code>        let source = item.snapshot</code></td></tr>
+<tr id="L393" class="covered"><td class="number"><a href="#L393">393</a></td><td class="count">2</td><td class="code"><code>        let scope = item.scope</code></td></tr>
+<tr id="L394" class="covered"><td class="number"><a href="#L394">394</a></td><td class="count">2</td><td class="code"><code>        saveSelectionQueue.async {</code></td></tr>
+<tr id="L395" class="covered"><td class="number"><a href="#L395">395</a></td><td class="count">2</td><td class="code"><code>            let error = withExtendedLifetime(scope) {</code></td></tr>
+<tr id="L396" class="covered"><td class="number"><a href="#L396">396</a></td><td class="count">2</td><td class="code"><code>                Self.write(source, range: range, to: destination)</code></td></tr>
+<tr id="L397" class="covered"><td class="number"><a href="#L397">397</a></td><td class="count">2</td><td class="code"><code>            }</code></td></tr>
+<tr id="L398" class="covered"><td class="number"><a href="#L398">398</a></td><td class="count">2</td><td class="code"><code>            DispatchQueue.main.async {</code></td></tr>
+<tr id="L399" class="covered"><td class="number"><a href="#L399">399</a></td><td class="count">2</td><td class="code"><code>                MainActor.assumeIsolated { [weak self] in</code></td></tr>
+<tr id="L400" class="covered"><td class="number"><a href="#L400">400</a></td><td class="count">2</td><td class="code"><code>                    self?.item?.host?.showStatus(</code></td></tr>
+<tr id="L401" class="covered"><td class="number"><a href="#L401">401</a></td><td class="count">2</td><td class="code"><code>                        error.map {</code></td></tr>
+<tr id="L402" class="covered"><td class="number"><a href="#L402">402</a></td><td class="count">1</td><td class="code"><code>                            &quot;Saving failed: \(($0 as? ByteSourceError)?.description ?? $0.localizedDescription)&quot;</code></td></tr>
+<tr id="L403" class="covered"><td class="number"><a href="#L403">403</a></td><td class="count">1</td><td class="code"><code>                        }</code></td></tr>
+<tr id="L404" class="covered"><td class="number"><a href="#L404">404</a></td><td class="count">2</td><td class="code"><code>                            ?? &quot;Saved \(range.count.formatted()) bytes to \(destination.lastPathComponent)&quot;</code></td></tr>
+<tr id="L405" class="covered"><td class="number"><a href="#L405">405</a></td><td class="count">2</td><td class="code"><code>                    )</code></td></tr>
+<tr id="L406" class="covered"><td class="number"><a href="#L406">406</a></td><td class="count">2</td><td class="code"><code>                    completion?()</code></td></tr>
+<tr id="L407" class="covered"><td class="number"><a href="#L407">407</a></td><td class="count">2</td><td class="code"><code>                }</code></td></tr>
+<tr id="L408" class="covered"><td class="number"><a href="#L408">408</a></td><td class="count">2</td><td class="code"><code>            }</code></td></tr>
+<tr id="L409" class="covered"><td class="number"><a href="#L409">409</a></td><td class="count">2</td><td class="code"><code>        }</code></td></tr>
+<tr id="L410" class="covered"><td class="number"><a href="#L410">410</a></td><td class="count">2</td><td class="code"><code>    }</code></td></tr>
+<tr id="L411" class="plain"><td class="number"><a href="#L411">411</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L412" class="plain"><td class="number"><a href="#L412">412</a></td><td class="count"></td><td class="code"><code>    /// Saves `range` of `source` to `destination`; removes any partial output on failure</code></td></tr>
+<tr id="L413" class="plain"><td class="number"><a href="#L413">413</a></td><td class="count"></td><td class="code"><code>    /// and returns the error, if any.</code></td></tr>
+<tr id="L414" class="plain"><td class="number"><a href="#L414">414</a></td><td class="count"></td><td class="code"><code>    nonisolated static func write(</code></td></tr>
+<tr id="L415" class="plain"><td class="number"><a href="#L415">415</a></td><td class="count"></td><td class="code"><code>        _ source: some ByteReading, range: Range&lt;UInt64&gt;, to destination: URL</code></td></tr>
+<tr id="L416" class="plain"><td class="number"><a href="#L416">416</a></td><td class="count"></td><td class="code"><code>    )</code></td></tr>
+<tr id="L417" class="plain"><td class="number"><a href="#L417">417</a></td><td class="count"></td><td class="code"><code>        -&gt; Error?</code></td></tr>
+<tr id="L418" class="covered"><td class="number"><a href="#L418">418</a></td><td class="count">4</td><td class="code"><code>    {</code></td></tr>
+<tr id="L419" class="covered"><td class="number"><a href="#L419">419</a></td><td class="count">4</td><td class="code"><code>        do {</code></td></tr>
+<tr id="L420" class="covered"><td class="number"><a href="#L420">420</a></td><td class="count">4</td><td class="code"><code>            try source.write(range, to: destination)</code></td></tr>
+<tr id="L421" class="covered"><td class="number"><a href="#L421">421</a></td><td class="count">2</td><td class="code"><code>            return nil</code></td></tr>
+<tr id="L422" class="covered"><td class="number"><a href="#L422">422</a></td><td class="count">4</td><td class="code"><code>        } catch {</code></td></tr>
+<tr id="L423" class="covered"><td class="number"><a href="#L423">423</a></td><td class="count">2</td><td class="code"><code>            try? FileManager.default.removeItem(at: destination)</code></td></tr>
+<tr id="L424" class="covered"><td class="number"><a href="#L424">424</a></td><td class="count">2</td><td class="code"><code>            return error</code></td></tr>
+<tr id="L425" class="covered"><td class="number"><a href="#L425">425</a></td><td class="count">2</td><td class="code"><code>        }</code></td></tr>
+<tr id="L426" class="covered"><td class="number"><a href="#L426">426</a></td><td class="count">4</td><td class="code"><code>    }</code></td></tr>
+<tr id="L427" class="plain"><td class="number"><a href="#L427">427</a></td><td class="count"></td><td class="code"><code>}</code></td></tr>
+</tbody>
+</table>
+</main>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title></title>
+<link rel="stylesheet" href="">
+</head>
+<body class="">
+<header class="page-header">
+
+</header>
+<main>
+<nav class="minimap" aria-label="Missed lines"><a class="mark partly" href="#L118" style="top: 27.40%; height: 0.23%"></a><a class="mark missed" href="#L128" style="top: 29.74%; height: 0.23%"></a><a class="mark partly" href="#L236" style="top: 55.04%; height: 0.23%"></a><a class="mark partly" href="#L239" style="top: 55.74%; height: 0.23%"></a><a class="mark partly" href="#L274" style="top: 63.93%; height: 0.23%"></a><a class="mark partly" href="#L287" style="top: 66.98%; height: 0.23%"></a><a class="mark missed" href="#L297" style="top: 69.32%; height: 0.70%"></a><a class="mark missed" href="#L301" style="top: 70.26%; height: 3.04%"></a><a class="mark missed" href="#L318" style="top: 74.24%; height: 3.98%"></a><a class="mark missed" href="#L336" style="top: 78.45%; height: 2.11%"></a><a class="mark missed" href="#L350" style="top: 81.73%; height: 3.51%"></a><a class="mark missed" href="#L366" style="top: 85.48%; height: 0.23%"></a><a class="mark missed" href="#L368" style="top: 85.95%; height: 0.70%"></a><a class="mark missed" href="#L372" style="top: 86.89%; height: 3.28%"></a></nav>
+</main>
+</body>
+</html>
+
+<script>(() => {
+  const header = document.querySelector(".page-header");
+  const measureHeader = () =>
+    document.documentElement.style.setProperty("--header-height", header.offsetHeight + "px");
+  measureHeader();
+  addEventListener("resize", measureHeader);
+  if (location.hash) document.querySelector(location.hash)?.scrollIntoView();
+  const isMiss = row => row && (row.classList.contains("missed") || row.classList.contains("partly"));
+  const runs = [...document.querySelectorAll("tr.missed, tr.partly")]
+    .filter(row => !isMiss(row.previousElementSibling));
+  document.addEventListener("keydown", event => {
+    if (event.metaKey || event.ctrlKey || event.altKey || (event.key !== "n" && event.key !== "p")) return;
+    // Rows land a little below the sticky header, and "next" means below that spot,
+    // so pressing n again moves on instead of finding the same row.
+    const spot = header.getBoundingClientRect().bottom + 24;
+    const target = event.key === "n"
+      ? runs.find(row => row.getBoundingClientRect().top > spot + 2)
+      : runs.findLast(row => row.getBoundingClientRect().top < spot - 2);
+    if (!target) return;
+    event.preventDefault();
+    window.scrollBy(0, target.getBoundingClientRect().top - spot);
+    history.replaceState(null, "", "#" + target.id);
+  });
+})();</script>
+</body>
+</html>

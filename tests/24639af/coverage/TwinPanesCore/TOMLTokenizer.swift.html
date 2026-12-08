@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TwinPanesCore/TOMLTokenizer.swift · Twin Panes</title>
+<link rel="stylesheet" href="../../report.css">
+</head>
+<body class="source-page">
+<header class="page-header">
+<div class="site-heading"><h1 class="site-title">Twin Panes</h1><span class="run">24639af · WorkspaceKit: reopen the operations popover when asked mid-fade (#71)</span></div>
+<nav class="tabs" aria-label="Report"><a href="../../index.html" aria-current="page">Coverage</a><a href="../../tests.html">Tests</a><a href="../../../index.html">History</a></nav>
+<p class="path">TwinPanesCore/TOMLTokenizer.swift</p>
+<p class="totals"><span class="percent high">98.4%</span> 121 of 123 lines · 2 missed · 10 partly covered · <span class="percent high">93.0%</span> 132 of 142 regions · 10 missed</p>
+</header>
+<main>
+<table class="source">
+<tbody>
+<tr id="L1" class="plain"><td class="number"><a href="#L1">1</a></td><td class="count"></td><td class="code"><code>import Foundation</code></td></tr>
+<tr id="L2" class="plain"><td class="number"><a href="#L2">2</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L3" class="plain"><td class="number"><a href="#L3">3</a></td><td class="count"></td><td class="code"><code>/// Lexer for TOML files emitting UTF-16 `SyntaxToken` ranges (`docs/plans/M7b.md`, D-c).</code></td></tr>
+<tr id="L4" class="plain"><td class="number"><a href="#L4">4</a></td><td class="count"></td><td class="code"><code>enum TOMLTokenizer {</code></td></tr>
+<tr id="L5" class="covered"><td class="number"><a href="#L5">5</a></td><td class="count">32</td><td class="code"><code>    static func tokenize(_ text: String) -&gt; [SyntaxToken] {</code></td></tr>
+<tr id="L6" class="covered"><td class="number"><a href="#L6">6</a></td><td class="count">32</td><td class="code"><code>        let u = Array(text.utf16)</code></td></tr>
+<tr id="L7" class="covered"><td class="number"><a href="#L7">7</a></td><td class="count">32</td><td class="code"><code>        var (out, stack): ([SyntaxToken], [UInt16]) = ([], [])</code></td></tr>
+<tr id="L8" class="covered"><td class="number"><a href="#L8">8</a></td><td class="count">32</td><td class="code"><code>        var (i, lineStart, expectKey) = (0, true, false)</code></td></tr>
+<tr id="L9" class="covered"><td class="number"><a href="#L9">9</a></td><td class="count">435</td><td class="code"><code>        while i &lt; u.count {</code></td></tr>
+<tr id="L10" class="covered"><td class="number"><a href="#L10">10</a></td><td class="count">403</td><td class="code"><code>            let c = u[i]</code></td></tr>
+<tr id="L11" class="covered"><td class="number"><a href="#L11">11</a></td><td class="count">403</td><td class="code"><code>            switch c {</code></td></tr>
+<tr id="L12" class="covered"><td class="number"><a href="#L12">12</a></td><td class="count">403</td><td class="code"><code>            case 0x0A, 0x0D: (i, lineStart) = (i + 1, true)</code></td></tr>
+<tr id="L13" class="covered"><td class="number"><a href="#L13">13</a></td><td class="count">403</td><td class="code"><code>            case 0x00...0x20: i += 1</code></td></tr>
+<tr id="L14" class="covered"><td class="number"><a href="#L14">14</a></td><td class="count">403</td><td class="code"><code>            case 0x23:</code></td></tr>
+<tr id="L15" class="covered"><td class="number"><a href="#L15">15</a></td><td class="count">72</td><td class="code"><code>                let e = u[i...].firstIndex { $0 == 0x0A || $0 == 0x0D } ?? u.count</code></td></tr>
+<tr id="L16" class="covered"><td class="number"><a href="#L16">16</a></td><td class="count">5</td><td class="code"><code>                emit(i, e, .comment, &amp;out)</code></td></tr>
+<tr id="L17" class="covered"><td class="number"><a href="#L17">17</a></td><td class="count">5</td><td class="code"><code>                i = e</code></td></tr>
+<tr id="L18" class="covered"><td class="number"><a href="#L18">18</a></td><td class="count">403</td><td class="code"><code>            case 0x5B where lineStart &amp;&amp; stack.isEmpty:</code></td></tr>
+<tr id="L19" class="covered"><td class="number"><a href="#L19">19</a></td><td class="count">5</td><td class="code"><code>                let (s, dbl) = (i, i + 1 &lt; u.count &amp;&amp; u[i + 1] == 0x5B)</code></td></tr>
+<tr id="L20" class="covered"><td class="number"><a href="#L20">20</a></td><td class="count">5</td><td class="code"><code>                i += dbl ? 2 : 1</code></td></tr>
+<tr id="L21" class="covered"><td class="number"><a href="#L21">21</a></td><td class="count">39</td><td class="code"><code>                header: while i &lt; u.count &amp;&amp; u[i] != 0x0A &amp;&amp; u[i] != 0x0D {</code></td></tr>
+<tr id="L22" class="covered"><td class="number"><a href="#L22">22</a></td><td class="count">39</td><td class="code"><code>                    switch u[i] {</code></td></tr>
+<tr id="L23" class="partly"><td class="number"><a href="#L23">23</a></td><td class="count">39</td><td class="code"><code>                    <span class="unrun">case 0x22, 0x27: i = scanLineString(u, i)</span></code></td></tr>
+<tr id="L24" class="covered"><td class="number"><a href="#L24">24</a></td><td class="count">39</td><td class="code"><code>                    case 0x5D:</code></td></tr>
+<tr id="L25" class="covered"><td class="number"><a href="#L25">25</a></td><td class="count">5</td><td class="code"><code>                        i += (dbl &amp;&amp; i + 1 &lt; u.count &amp;&amp; u[i + 1] == 0x5D) ? 2 : 1</code></td></tr>
+<tr id="L26" class="covered"><td class="number"><a href="#L26">26</a></td><td class="count">5</td><td class="code"><code>                        break header</code></td></tr>
+<tr id="L27" class="covered"><td class="number"><a href="#L27">27</a></td><td class="count">39</td><td class="code"><code>                    default: i += 1</code></td></tr>
+<tr id="L28" class="covered"><td class="number"><a href="#L28">28</a></td><td class="count">39</td><td class="code"><code>                    }</code></td></tr>
+<tr id="L29" class="covered"><td class="number"><a href="#L29">29</a></td><td class="count">34</td><td class="code"><code>                }</code></td></tr>
+<tr id="L30" class="covered"><td class="number"><a href="#L30">30</a></td><td class="count">5</td><td class="code"><code>                emit(s, i, .header, &amp;out)</code></td></tr>
+<tr id="L31" class="covered"><td class="number"><a href="#L31">31</a></td><td class="count">5</td><td class="code"><code>                lineStart = false</code></td></tr>
+<tr id="L32" class="covered"><td class="number"><a href="#L32">32</a></td><td class="count">403</td><td class="code"><code>            default:</code></td></tr>
+<tr id="L33" class="covered"><td class="number"><a href="#L33">33</a></td><td class="count">200</td><td class="code"><code>                let tryKey = (lineStart &amp;&amp; stack.isEmpty) || (expectKey &amp;&amp; c != 0x7D)</code></td></tr>
+<tr id="L34" class="covered"><td class="number"><a href="#L34">34</a></td><td class="count">200</td><td class="code"><code>                (lineStart, expectKey) = (false, false)</code></td></tr>
+<tr id="L35" class="covered"><td class="number"><a href="#L35">35</a></td><td class="count">200</td><td class="code"><code>                if tryKey &amp;&amp; scanKeyAndEquals(u, &amp;i, &amp;out) { continue }</code></td></tr>
+<tr id="L36" class="covered"><td class="number"><a href="#L36">36</a></td><td class="count">109</td><td class="code"><code>                switch c {</code></td></tr>
+<tr id="L37" class="covered"><td class="number"><a href="#L37">37</a></td><td class="count">109</td><td class="code"><code>                case 0x22, 0x27:</code></td></tr>
+<tr id="L38" class="covered"><td class="number"><a href="#L38">38</a></td><td class="count">10</td><td class="code"><code>                    let s = i</code></td></tr>
+<tr id="L39" class="covered"><td class="number"><a href="#L39">39</a></td><td class="count">10</td><td class="code"><code>                    if i + 2 &lt; u.count &amp;&amp; u[i + 1] == c &amp;&amp; u[i + 2] == c {</code></td></tr>
+<tr id="L40" class="covered"><td class="number"><a href="#L40">40</a></td><td class="count">4</td><td class="code"><code>                        i += 3</code></td></tr>
+<tr id="L41" class="covered"><td class="number"><a href="#L41">41</a></td><td class="count">98</td><td class="code"><code>                        multi: while i &lt; u.count {</code></td></tr>
+<tr id="L42" class="covered"><td class="number"><a href="#L42">42</a></td><td class="count">98</td><td class="code"><code>                            switch u[i] {</code></td></tr>
+<tr id="L43" class="partly"><td class="number"><a href="#L43">43</a></td><td class="count">98</td><td class="code"><code>                            <span class="unrun">case 0x5C where c == 0x22: i = min(i + 2, u.count)</span></code></td></tr>
+<tr id="L44" class="covered"><td class="number"><a href="#L44">44</a></td><td class="count">98</td><td class="code"><code>                            case c where i + 2 &lt; u.count &amp;&amp; u[i + 1] == c &amp;&amp; u[i + 2] == c:</code></td></tr>
+<tr id="L45" class="covered"><td class="number"><a href="#L45">45</a></td><td class="count">4</td><td class="code"><code>                                i += 3</code></td></tr>
+<tr id="L46" class="partly"><td class="number"><a href="#L46">46</a></td><td class="count">8</td><td class="code"><code>                                for _ in 0..&lt;2 where i &lt; u.count &amp;&amp; u[i] == c <span class="unrun">{ i += 1 }</span></code></td></tr>
+<tr id="L47" class="covered"><td class="number"><a href="#L47">47</a></td><td class="count">4</td><td class="code"><code>                                break multi</code></td></tr>
+<tr id="L48" class="covered"><td class="number"><a href="#L48">48</a></td><td class="count">98</td><td class="code"><code>                            default: i += 1</code></td></tr>
+<tr id="L49" class="covered"><td class="number"><a href="#L49">49</a></td><td class="count">98</td><td class="code"><code>                            }</code></td></tr>
+<tr id="L50" class="covered"><td class="number"><a href="#L50">50</a></td><td class="count">94</td><td class="code"><code>                        }</code></td></tr>
+<tr id="L51" class="covered"><td class="number"><a href="#L51">51</a></td><td class="count">6</td><td class="code"><code>                    } else {</code></td></tr>
+<tr id="L52" class="covered"><td class="number"><a href="#L52">52</a></td><td class="count">6</td><td class="code"><code>                        i = scanLineString(u, i)</code></td></tr>
+<tr id="L53" class="covered"><td class="number"><a href="#L53">53</a></td><td class="count">10</td><td class="code"><code>                    }</code></td></tr>
+<tr id="L54" class="covered"><td class="number"><a href="#L54">54</a></td><td class="count">10</td><td class="code"><code>                    emit(s, i, .string, &amp;out)</code></td></tr>
+<tr id="L55" class="covered"><td class="number"><a href="#L55">55</a></td><td class="count">109</td><td class="code"><code>                case 0x5B, 0x5D, 0x7B, 0x7D, 0x2C:</code></td></tr>
+<tr id="L56" class="covered"><td class="number"><a href="#L56">56</a></td><td class="count">18</td><td class="code"><code>                    emit(i, i + 1, .punctuation, &amp;out)</code></td></tr>
+<tr id="L57" class="covered"><td class="number"><a href="#L57">57</a></td><td class="count">18</td><td class="code"><code>                    if c == 0x5B || c == 0x7B { stack.append(c) }</code></td></tr>
+<tr id="L58" class="covered"><td class="number"><a href="#L58">58</a></td><td class="count">18</td><td class="code"><code>                    if (c == 0x5D || c == 0x7D) &amp;&amp; !stack.isEmpty { stack.removeLast() }</code></td></tr>
+<tr id="L59" class="covered"><td class="number"><a href="#L59">59</a></td><td class="count">18</td><td class="code"><code>                    expectKey = c == 0x7B || (c == 0x2C &amp;&amp; stack.last == 0x7B)</code></td></tr>
+<tr id="L60" class="covered"><td class="number"><a href="#L60">60</a></td><td class="count">18</td><td class="code"><code>                    i += 1</code></td></tr>
+<tr id="L61" class="covered"><td class="number"><a href="#L61">61</a></td><td class="count">109</td><td class="code"><code>                default:</code></td></tr>
+<tr id="L62" class="covered"><td class="number"><a href="#L62">62</a></td><td class="count">81</td><td class="code"><code>                    let s = i</code></td></tr>
+<tr id="L63" class="covered"><td class="number"><a href="#L63">63</a></td><td class="count">349</td><td class="code"><code>                    i = u[i...].firstIndex(where: isDelim) ?? u.count</code></td></tr>
+<tr id="L64" class="covered"><td class="number"><a href="#L64">64</a></td><td class="count">81</td><td class="code"><code>                    if isISODate(u[s..&lt;i]) &amp;&amp; i + 5 &lt; u.count &amp;&amp; u[i] == 0x20 &amp;&amp; isTime(u, i + 1) {</code></td></tr>
+<tr id="L65" class="partly"><td class="number"><a href="#L65">65</a></td><td class="count">18</td><td class="code"><code>                        i = u[(i + 1)...].firstIndex(where: isDelim) ?? <span class="unrun">u.count</span></code></td></tr>
+<tr id="L66" class="covered"><td class="number"><a href="#L66">66</a></td><td class="count">2</td><td class="code"><code>                    }</code></td></tr>
+<tr id="L67" class="covered"><td class="number"><a href="#L67">67</a></td><td class="count">81</td><td class="code"><code>                    emit(s, i, classify(u[s..&lt;i]), &amp;out)</code></td></tr>
+<tr id="L68" class="covered"><td class="number"><a href="#L68">68</a></td><td class="count">109</td><td class="code"><code>                }</code></td></tr>
+<tr id="L69" class="covered"><td class="number"><a href="#L69">69</a></td><td class="count">403</td><td class="code"><code>            }</code></td></tr>
+<tr id="L70" class="covered"><td class="number"><a href="#L70">70</a></td><td class="count">312</td><td class="code"><code>        }</code></td></tr>
+<tr id="L71" class="covered"><td class="number"><a href="#L71">71</a></td><td class="count">32</td><td class="code"><code>        return out</code></td></tr>
+<tr id="L72" class="covered"><td class="number"><a href="#L72">72</a></td><td class="count">32</td><td class="code"><code>    }</code></td></tr>
+<tr id="L73" class="plain"><td class="number"><a href="#L73">73</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L74" class="plain"><td class="number"><a href="#L74">74</a></td><td class="count"></td><td class="code"><code>    private static func scanKeyAndEquals(</code></td></tr>
+<tr id="L75" class="plain"><td class="number"><a href="#L75">75</a></td><td class="count"></td><td class="code"><code>        _ u: [UInt16], _ idx: inout Int, _ out: inout [SyntaxToken]</code></td></tr>
+<tr id="L76" class="covered"><td class="number"><a href="#L76">76</a></td><td class="count">91</td><td class="code"><code>    ) -&gt; Bool {</code></td></tr>
+<tr id="L77" class="covered"><td class="number"><a href="#L77">77</a></td><td class="count">91</td><td class="code"><code>        var i = idx</code></td></tr>
+<tr id="L78" class="covered"><td class="number"><a href="#L78">78</a></td><td class="count">546</td><td class="code"><code>        while i &lt; u.count &amp;&amp; u[i] != 0x0A &amp;&amp; u[i] != 0x0D &amp;&amp; u[i] != 0x23 {</code></td></tr>
+<tr id="L79" class="covered"><td class="number"><a href="#L79">79</a></td><td class="count">546</td><td class="code"><code>            switch u[i] {</code></td></tr>
+<tr id="L80" class="covered"><td class="number"><a href="#L80">80</a></td><td class="count">546</td><td class="code"><code>            case 0x22, 0x27: i = scanLineString(u, i)</code></td></tr>
+<tr id="L81" class="covered"><td class="number"><a href="#L81">81</a></td><td class="count">546</td><td class="code"><code>            case 0x3D:</code></td></tr>
+<tr id="L82" class="partly"><td class="number"><a href="#L82">82</a></td><td class="count">182</td><td class="code"><code>                let kEnd = u[idx..&lt;i].lastIndex { $0 != 0x20 &amp;&amp; $0 != 0x09 }.map { $0 + 1 } ?? <span class="unrun">idx</span></code></td></tr>
+<tr id="L83" class="covered"><td class="number"><a href="#L83">83</a></td><td class="count">91</td><td class="code"><code>                if kEnd &gt; idx { emit(idx, kEnd, .key, &amp;out) }</code></td></tr>
+<tr id="L84" class="covered"><td class="number"><a href="#L84">84</a></td><td class="count">91</td><td class="code"><code>                emit(i, i + 1, .punctuation, &amp;out)</code></td></tr>
+<tr id="L85" class="covered"><td class="number"><a href="#L85">85</a></td><td class="count">91</td><td class="code"><code>                idx = i + 1</code></td></tr>
+<tr id="L86" class="covered"><td class="number"><a href="#L86">86</a></td><td class="count">91</td><td class="code"><code>                return true</code></td></tr>
+<tr id="L87" class="covered"><td class="number"><a href="#L87">87</a></td><td class="count">546</td><td class="code"><code>            default: i += 1</code></td></tr>
+<tr id="L88" class="covered"><td class="number"><a href="#L88">88</a></td><td class="count">546</td><td class="code"><code>            }</code></td></tr>
+<tr id="L89" class="partly"><td class="number"><a href="#L89">89</a></td><td class="count">455</td><td class="code"><code>        }<span class="unrun"></span></code></td></tr>
+<tr id="L90" class="missed"><td class="number"><a href="#L90">90</a></td><td class="count">0</td><td class="code"><code>        return false</code></td></tr>
+<tr id="L91" class="covered"><td class="number"><a href="#L91">91</a></td><td class="count">91</td><td class="code"><code>    }</code></td></tr>
+<tr id="L92" class="covered"><td class="number"><a href="#L92">92</a></td><td class="count">9</td><td class="code"><code>    private static func scanLineString(_ u: [UInt16], _ start: Int) -&gt; Int {</code></td></tr>
+<tr id="L93" class="covered"><td class="number"><a href="#L93">93</a></td><td class="count">9</td><td class="code"><code>        let q = u[start]</code></td></tr>
+<tr id="L94" class="covered"><td class="number"><a href="#L94">94</a></td><td class="count">9</td><td class="code"><code>        var i = start + 1</code></td></tr>
+<tr id="L95" class="covered"><td class="number"><a href="#L95">95</a></td><td class="count">104</td><td class="code"><code>        while i &lt; u.count &amp;&amp; u[i] != 0x0A &amp;&amp; u[i] != 0x0D {</code></td></tr>
+<tr id="L96" class="covered"><td class="number"><a href="#L96">96</a></td><td class="count">104</td><td class="code"><code>            switch u[i] {</code></td></tr>
+<tr id="L97" class="partly"><td class="number"><a href="#L97">97</a></td><td class="count">104</td><td class="code"><code>            <span class="unrun">case 0x5C where q == 0x22: i = min(i + 2, u.count)</span></code></td></tr>
+<tr id="L98" class="covered"><td class="number"><a href="#L98">98</a></td><td class="count">104</td><td class="code"><code>            case q: return i + 1</code></td></tr>
+<tr id="L99" class="covered"><td class="number"><a href="#L99">99</a></td><td class="count">104</td><td class="code"><code>            default: i += 1</code></td></tr>
+<tr id="L100" class="covered"><td class="number"><a href="#L100">100</a></td><td class="count">104</td><td class="code"><code>            }</code></td></tr>
+<tr id="L101" class="partly"><td class="number"><a href="#L101">101</a></td><td class="count">95</td><td class="code"><code>        }<span class="unrun"></span></code></td></tr>
+<tr id="L102" class="missed"><td class="number"><a href="#L102">102</a></td><td class="count">0</td><td class="code"><code>        return i</code></td></tr>
+<tr id="L103" class="covered"><td class="number"><a href="#L103">103</a></td><td class="count">9</td><td class="code"><code>    }</code></td></tr>
+<tr id="L104" class="covered"><td class="number"><a href="#L104">104</a></td><td class="count">81</td><td class="code"><code>    private static func classify(_ slice: ArraySlice&lt;UInt16&gt;) -&gt; SyntaxTokenKind {</code></td></tr>
+<tr id="L105" class="covered"><td class="number"><a href="#L105">105</a></td><td class="count">81</td><td class="code"><code>        let s = String(decoding: slice, as: UTF16.self)</code></td></tr>
+<tr id="L106" class="covered"><td class="number"><a href="#L106">106</a></td><td class="count">81</td><td class="code"><code>        if s == &quot;true&quot; || s == &quot;false&quot; { return .keyword }</code></td></tr>
+<tr id="L107" class="covered"><td class="number"><a href="#L107">107</a></td><td class="count">179</td><td class="code"><code>        let (u, c) = (Array(slice), s.filter { $0 != &quot;_&quot; })</code></td></tr>
+<tr id="L108" class="covered"><td class="number"><a href="#L108">108</a></td><td class="count">47</td><td class="code"><code>        let ok =</code></td></tr>
+<tr id="L109" class="covered"><td class="number"><a href="#L109">109</a></td><td class="count">47</td><td class="code"><code>            [&quot;inf&quot;, &quot;+inf&quot;, &quot;-inf&quot;, &quot;nan&quot;, &quot;+nan&quot;, &quot;-nan&quot;].contains(s)</code></td></tr>
+<tr id="L110" class="partly"><td class="number"><a href="#L110">110</a></td><td class="count">47</td><td class="code"><code>            || isISODate(u[<span class="unrun">...</span>]) || isTime(u, 0)</code></td></tr>
+<tr id="L111" class="covered"><td class="number"><a href="#L111">111</a></td><td class="count">47</td><td class="code"><code>            || (c.hasPrefix(&quot;0x&quot;) &amp;&amp; Int(c.dropFirst(2), radix: 16) != nil)</code></td></tr>
+<tr id="L112" class="covered"><td class="number"><a href="#L112">112</a></td><td class="count">47</td><td class="code"><code>            || (c.hasPrefix(&quot;0o&quot;) &amp;&amp; Int(c.dropFirst(2), radix: 8) != nil)</code></td></tr>
+<tr id="L113" class="covered"><td class="number"><a href="#L113">113</a></td><td class="count">47</td><td class="code"><code>            || (c.hasPrefix(&quot;0b&quot;) &amp;&amp; Int(c.dropFirst(2), radix: 2) != nil)</code></td></tr>
+<tr id="L114" class="covered"><td class="number"><a href="#L114">114</a></td><td class="count">47</td><td class="code"><code>            || (Double(c) != nil &amp;&amp; c.first.map { $0.isNumber || &quot;+-&quot;.contains($0) } == true)</code></td></tr>
+<tr id="L115" class="partly"><td class="number"><a href="#L115">115</a></td><td class="count">47</td><td class="code"><code>        return ok ? .number : <span class="unrun">.string</span></code></td></tr>
+<tr id="L116" class="covered"><td class="number"><a href="#L116">116</a></td><td class="count">81</td><td class="code"><code>    }</code></td></tr>
+<tr id="L117" class="covered"><td class="number"><a href="#L117">117</a></td><td class="count">126</td><td class="code"><code>    private static func isISODate(_ s: ArraySlice&lt;UInt16&gt;) -&gt; Bool {</code></td></tr>
+<tr id="L118" class="covered"><td class="number"><a href="#L118">118</a></td><td class="count">126</td><td class="code"><code>        s.count &gt;= 10 &amp;&amp; s[s.startIndex + 4] == 0x2D &amp;&amp; s[s.startIndex + 7] == 0x2D</code></td></tr>
+<tr id="L119" class="covered"><td class="number"><a href="#L119">119</a></td><td class="count">126</td><td class="code"><code>            &amp;&amp; [0, 1, 2, 3, 5, 6, 8, 9].allSatisfy { (0x30...0x39).contains(s[s.startIndex + $0]) }</code></td></tr>
+<tr id="L120" class="covered"><td class="number"><a href="#L120">120</a></td><td class="count">126</td><td class="code"><code>    }</code></td></tr>
+<tr id="L121" class="covered"><td class="number"><a href="#L121">121</a></td><td class="count">45</td><td class="code"><code>    private static func isTime(_ u: [UInt16], _ i: Int) -&gt; Bool {</code></td></tr>
+<tr id="L122" class="covered"><td class="number"><a href="#L122">122</a></td><td class="count">45</td><td class="code"><code>        i + 4 &lt; u.count &amp;&amp; u[i + 2] == 0x3A</code></td></tr>
+<tr id="L123" class="covered"><td class="number"><a href="#L123">123</a></td><td class="count">45</td><td class="code"><code>            &amp;&amp; [0, 1, 3, 4].allSatisfy { (0x30...0x39).contains(u[i + $0]) }</code></td></tr>
+<tr id="L124" class="covered"><td class="number"><a href="#L124">124</a></td><td class="count">45</td><td class="code"><code>    }</code></td></tr>
+<tr id="L125" class="covered"><td class="number"><a href="#L125">125</a></td><td class="count">301</td><td class="code"><code>    private static func emit(_ s: Int, _ e: Int, _ k: SyntaxTokenKind, _ out: inout [SyntaxToken]) {</code></td></tr>
+<tr id="L126" class="covered"><td class="number"><a href="#L126">126</a></td><td class="count">301</td><td class="code"><code>        out.append(SyntaxToken(range: NSRange(location: s, length: e - s), kind: k))</code></td></tr>
+<tr id="L127" class="covered"><td class="number"><a href="#L127">127</a></td><td class="count">301</td><td class="code"><code>    }</code></td></tr>
+<tr id="L128" class="covered"><td class="number"><a href="#L128">128</a></td><td class="count">367</td><td class="code"><code>    private static func isDelim(_ c: UInt16) -&gt; Bool {</code></td></tr>
+<tr id="L129" class="covered"><td class="number"><a href="#L129">129</a></td><td class="count">367</td><td class="code"><code>        c &lt;= 0x20 || [0x23, 0x2C, 0x5D, 0x7D].contains(c)</code></td></tr>
+<tr id="L130" class="covered"><td class="number"><a href="#L130">130</a></td><td class="count">367</td><td class="code"><code>    }</code></td></tr>
+<tr id="L131" class="plain"><td class="number"><a href="#L131">131</a></td><td class="count"></td><td class="code"><code>}</code></td></tr>
+</tbody>
+</table>
+</main>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title></title>
+<link rel="stylesheet" href="">
+</head>
+<body class="">
+<header class="page-header">
+
+</header>
+<main>
+<nav class="minimap" aria-label="Missed lines"><a class="mark partly" href="#L23" style="top: 16.79%; height: 0.76%"></a><a class="mark partly" href="#L43" style="top: 32.06%; height: 0.76%"></a><a class="mark partly" href="#L46" style="top: 34.35%; height: 0.76%"></a><a class="mark partly" href="#L65" style="top: 48.85%; height: 0.76%"></a><a class="mark partly" href="#L82" style="top: 61.83%; height: 0.76%"></a><a class="mark missed" href="#L89" style="top: 67.18%; height: 1.53%"></a><a class="mark partly" href="#L97" style="top: 73.28%; height: 0.76%"></a><a class="mark missed" href="#L101" style="top: 76.34%; height: 1.53%"></a><a class="mark partly" href="#L110" style="top: 83.21%; height: 0.76%"></a><a class="mark partly" href="#L115" style="top: 87.02%; height: 0.76%"></a></nav>
+</main>
+</body>
+</html>
+
+<script>(() => {
+  const header = document.querySelector(".page-header");
+  const measureHeader = () =>
+    document.documentElement.style.setProperty("--header-height", header.offsetHeight + "px");
+  measureHeader();
+  addEventListener("resize", measureHeader);
+  if (location.hash) document.querySelector(location.hash)?.scrollIntoView();
+  const isMiss = row => row && (row.classList.contains("missed") || row.classList.contains("partly"));
+  const runs = [...document.querySelectorAll("tr.missed, tr.partly")]
+    .filter(row => !isMiss(row.previousElementSibling));
+  document.addEventListener("keydown", event => {
+    if (event.metaKey || event.ctrlKey || event.altKey || (event.key !== "n" && event.key !== "p")) return;
+    // Rows land a little below the sticky header, and "next" means below that spot,
+    // so pressing n again moves on instead of finding the same row.
+    const spot = header.getBoundingClientRect().bottom + 24;
+    const target = event.key === "n"
+      ? runs.find(row => row.getBoundingClientRect().top > spot + 2)
+      : runs.findLast(row => row.getBoundingClientRect().top < spot - 2);
+    if (!target) return;
+    event.preventDefault();
+    window.scrollBy(0, target.getBoundingClientRect().top - spot);
+    history.replaceState(null, "", "#" + target.id);
+  });
+})();</script>
+</body>
+</html>

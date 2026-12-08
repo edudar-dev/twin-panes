@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TwinPanesCore/Trasher.swift · Twin Panes</title>
+<link rel="stylesheet" href="../../report.css">
+</head>
+<body class="source-page">
+<header class="page-header">
+<div class="site-heading"><h1 class="site-title">Twin Panes</h1><span class="run">24639af · WorkspaceKit: reopen the operations popover when asked mid-fade (#71)</span></div>
+<nav class="tabs" aria-label="Report"><a href="../../index.html" aria-current="page">Coverage</a><a href="../../tests.html">Tests</a><a href="../../../index.html">History</a></nav>
+<p class="path">TwinPanesCore/Trasher.swift</p>
+<p class="totals"><span class="percent high">94.0%</span> 63 of 67 lines · 4 missed · 4 partly covered · <span class="percent high">95.2%</span> 40 of 42 regions · 2 missed</p>
+</header>
+<main>
+<table class="source">
+<tbody>
+<tr id="L1" class="plain"><td class="number"><a href="#L1">1</a></td><td class="count"></td><td class="code"><code>import Foundation</code></td></tr>
+<tr id="L2" class="plain"><td class="number"><a href="#L2">2</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L3" class="plain"><td class="number"><a href="#L3">3</a></td><td class="count"></td><td class="code"><code>/// What moving items to the Trash did.</code></td></tr>
+<tr id="L4" class="plain"><td class="number"><a href="#L4">4</a></td><td class="count"></td><td class="code"><code>public struct TrashOutcome: Sendable {</code></td></tr>
+<tr id="L5" class="covered"><td class="number"><a href="#L5">5</a></td><td class="count">253</td><td class="code"><code>    public var trashed: [TrashedItem] = []</code></td></tr>
+<tr id="L6" class="covered"><td class="number"><a href="#L6">6</a></td><td class="count">253</td><td class="code"><code>    public var failures: [FileSystemError] = []</code></td></tr>
+<tr id="L7" class="covered"><td class="number"><a href="#L7">7</a></td><td class="count">253</td><td class="code"><code>    public var wasCancelled = false</code></td></tr>
+<tr id="L8" class="plain"><td class="number"><a href="#L8">8</a></td><td class="count"></td><td class="code"><code>}</code></td></tr>
+<tr id="L9" class="plain"><td class="number"><a href="#L9">9</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L10" class="plain"><td class="number"><a href="#L10">10</a></td><td class="count"></td><td class="code"><code>/// F8: moves items to their volume's Trash (docs/plans/M6.md, D-c). An item on a</code></td></tr>
+<tr id="L11" class="plain"><td class="number"><a href="#L11">11</a></td><td class="count"></td><td class="code"><code>/// volume without one fails (`ENOTSUP`); the rest go on.</code></td></tr>
+<tr id="L12" class="plain"><td class="number"><a href="#L12">12</a></td><td class="count"></td><td class="code"><code>public struct Trasher: Sendable {</code></td></tr>
+<tr id="L13" class="plain"><td class="number"><a href="#L13">13</a></td><td class="count"></td><td class="code"><code>    let fileSystem: any FileOperationSystem</code></td></tr>
+<tr id="L14" class="plain"><td class="number"><a href="#L14">14</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L15" class="covered"><td class="number"><a href="#L15">15</a></td><td class="count">252</td><td class="code"><code>    public init(fileSystem: any FileOperationSystem) { self.fileSystem = fileSystem }</code></td></tr>
+<tr id="L16" class="plain"><td class="number"><a href="#L16">16</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L17" class="plain"><td class="number"><a href="#L17">17</a></td><td class="count"></td><td class="code"><code>    public func trash(</code></td></tr>
+<tr id="L18" class="plain"><td class="number"><a href="#L18">18</a></td><td class="count"></td><td class="code"><code>        _ items: [URL], control: OperationControl, progress: (OperationProgress) -&gt; Void</code></td></tr>
+<tr id="L19" class="covered"><td class="number"><a href="#L19">19</a></td><td class="count">252</td><td class="code"><code>    ) -&gt; TrashOutcome {</code></td></tr>
+<tr id="L20" class="covered"><td class="number"><a href="#L20">20</a></td><td class="count">252</td><td class="code"><code>        var outcome = TrashOutcome()</code></td></tr>
+<tr id="L21" class="covered"><td class="number"><a href="#L21">21</a></td><td class="count">252</td><td class="code"><code>        var state = OperationProgress(itemsTotal: items.count)</code></td></tr>
+<tr id="L22" class="covered"><td class="number"><a href="#L22">22</a></td><td class="count">282</td><td class="code"><code>        for item in items {</code></td></tr>
+<tr id="L23" class="partly"><td class="number"><a href="#L23">23</a></td><td class="count">282</td><td class="code"><code>            guard control.checkpoint() else <span class="unrun">{</span></code></td></tr>
+<tr id="L24" class="missed"><td class="number"><a href="#L24">24</a></td><td class="count">0</td><td class="code"><code>                outcome.wasCancelled = true</code></td></tr>
+<tr id="L25" class="missed"><td class="number"><a href="#L25">25</a></td><td class="count">0</td><td class="code"><code>                break</code></td></tr>
+<tr id="L26" class="partly"><td class="number"><a href="#L26">26</a></td><td class="count">282</td><td class="code"><code><span class="unrun">            }</span></code></td></tr>
+<tr id="L27" class="covered"><td class="number"><a href="#L27">27</a></td><td class="count">282</td><td class="code"><code>            state.currentItem = item.lastPathComponent</code></td></tr>
+<tr id="L28" class="covered"><td class="number"><a href="#L28">28</a></td><td class="count">282</td><td class="code"><code>            do {</code></td></tr>
+<tr id="L29" class="covered"><td class="number"><a href="#L29">29</a></td><td class="count">282</td><td class="code"><code>                let trashed = try fileSystem.trash(item)</code></td></tr>
+<tr id="L30" class="covered"><td class="number"><a href="#L30">30</a></td><td class="count">254</td><td class="code"><code>                outcome.trashed.append(TrashedItem(original: item, trashed: trashed))</code></td></tr>
+<tr id="L31" class="covered"><td class="number"><a href="#L31">31</a></td><td class="count">254</td><td class="code"><code>            } catch {</code></td></tr>
+<tr id="L32" class="covered"><td class="number"><a href="#L32">32</a></td><td class="count">28</td><td class="code"><code>                outcome.failures.append(error)</code></td></tr>
+<tr id="L33" class="covered"><td class="number"><a href="#L33">33</a></td><td class="count">282</td><td class="code"><code>            }</code></td></tr>
+<tr id="L34" class="covered"><td class="number"><a href="#L34">34</a></td><td class="count">282</td><td class="code"><code>            state.itemsDone += 1</code></td></tr>
+<tr id="L35" class="covered"><td class="number"><a href="#L35">35</a></td><td class="count">282</td><td class="code"><code>            progress(state)</code></td></tr>
+<tr id="L36" class="covered"><td class="number"><a href="#L36">36</a></td><td class="count">282</td><td class="code"><code>        }</code></td></tr>
+<tr id="L37" class="covered"><td class="number"><a href="#L37">37</a></td><td class="count">252</td><td class="code"><code>        return outcome</code></td></tr>
+<tr id="L38" class="covered"><td class="number"><a href="#L38">38</a></td><td class="count">252</td><td class="code"><code>    }</code></td></tr>
+<tr id="L39" class="plain"><td class="number"><a href="#L39">39</a></td><td class="count"></td><td class="code"><code>}</code></td></tr>
+<tr id="L40" class="plain"><td class="number"><a href="#L40">40</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L41" class="plain"><td class="number"><a href="#L41">41</a></td><td class="count"></td><td class="code"><code>/// What a permanent delete did.</code></td></tr>
+<tr id="L42" class="plain"><td class="number"><a href="#L42">42</a></td><td class="count"></td><td class="code"><code>public struct RemoveOutcome: Sendable {</code></td></tr>
+<tr id="L43" class="covered"><td class="number"><a href="#L43">43</a></td><td class="count">10</td><td class="code"><code>    public var removed: [URL] = []</code></td></tr>
+<tr id="L44" class="plain"><td class="number"><a href="#L44">44</a></td><td class="count"></td><td class="code"><code>    /// True when at least one item (file or subfolder) was deleted, even if a parent</code></td></tr>
+<tr id="L45" class="plain"><td class="number"><a href="#L45">45</a></td><td class="count"></td><td class="code"><code>    /// folder stayed behind because another child failed.</code></td></tr>
+<tr id="L46" class="covered"><td class="number"><a href="#L46">46</a></td><td class="count">10</td><td class="code"><code>    public var removedAny = false</code></td></tr>
+<tr id="L47" class="covered"><td class="number"><a href="#L47">47</a></td><td class="count">10</td><td class="code"><code>    public var failures: [FileSystemError] = []</code></td></tr>
+<tr id="L48" class="covered"><td class="number"><a href="#L48">48</a></td><td class="count">10</td><td class="code"><code>    public var wasCancelled = false</code></td></tr>
+<tr id="L49" class="plain"><td class="number"><a href="#L49">49</a></td><td class="count"></td><td class="code"><code>}</code></td></tr>
+<tr id="L50" class="plain"><td class="number"><a href="#L50">50</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L51" class="plain"><td class="number"><a href="#L51">51</a></td><td class="count"></td><td class="code"><code>/// ⇧F8: deletes items for good, each tree deepest first (docs/plans/M6.md, D-c). An</code></td></tr>
+<tr id="L52" class="plain"><td class="number"><a href="#L52">52</a></td><td class="count"></td><td class="code"><code>/// item that can't be removed keeps the folders above it; the rest go on.</code></td></tr>
+<tr id="L53" class="plain"><td class="number"><a href="#L53">53</a></td><td class="count"></td><td class="code"><code>public struct TreeRemover: Sendable {</code></td></tr>
+<tr id="L54" class="plain"><td class="number"><a href="#L54">54</a></td><td class="count"></td><td class="code"><code>    let fileSystem: any FileOperationSystem</code></td></tr>
+<tr id="L55" class="plain"><td class="number"><a href="#L55">55</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L56" class="covered"><td class="number"><a href="#L56">56</a></td><td class="count">9</td><td class="code"><code>    public init(fileSystem: any FileOperationSystem) { self.fileSystem = fileSystem }</code></td></tr>
+<tr id="L57" class="plain"><td class="number"><a href="#L57">57</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L58" class="plain"><td class="number"><a href="#L58">58</a></td><td class="count"></td><td class="code"><code>    public func remove(</code></td></tr>
+<tr id="L59" class="plain"><td class="number"><a href="#L59">59</a></td><td class="count"></td><td class="code"><code>        _ items: [URL], control: OperationControl, progress: (OperationProgress) -&gt; Void</code></td></tr>
+<tr id="L60" class="covered"><td class="number"><a href="#L60">60</a></td><td class="count">9</td><td class="code"><code>    ) -&gt; RemoveOutcome {</code></td></tr>
+<tr id="L61" class="covered"><td class="number"><a href="#L61">61</a></td><td class="count">9</td><td class="code"><code>        var outcome = RemoveOutcome()</code></td></tr>
+<tr id="L62" class="covered"><td class="number"><a href="#L62">62</a></td><td class="count">9</td><td class="code"><code>        let planner = OperationPlanner(fileSystem: fileSystem)</code></td></tr>
+<tr id="L63" class="covered"><td class="number"><a href="#L63">63</a></td><td class="count">18</td><td class="code"><code>        let walks = items.map { planner.walk($0, isCancelled: { control.isCancelled }) }</code></td></tr>
+<tr id="L64" class="covered"><td class="number"><a href="#L64">64</a></td><td class="count">9</td><td class="code"><code>        // A walk cut short by a cancel would delete from a partial list: stop first.</code></td></tr>
+<tr id="L65" class="covered"><td class="number"><a href="#L65">65</a></td><td class="count">9</td><td class="code"><code>        guard control.checkpoint() else {</code></td></tr>
+<tr id="L66" class="covered"><td class="number"><a href="#L66">66</a></td><td class="count">2</td><td class="code"><code>            outcome.wasCancelled = true</code></td></tr>
+<tr id="L67" class="covered"><td class="number"><a href="#L67">67</a></td><td class="count">2</td><td class="code"><code>            return outcome</code></td></tr>
+<tr id="L68" class="covered"><td class="number"><a href="#L68">68</a></td><td class="count">7</td><td class="code"><code>        }</code></td></tr>
+<tr id="L69" class="covered"><td class="number"><a href="#L69">69</a></td><td class="count">8</td><td class="code"><code>        var state = OperationProgress(itemsTotal: walks.reduce(0) { $0 + $1.items.count })</code></td></tr>
+<tr id="L70" class="covered"><td class="number"><a href="#L70">70</a></td><td class="count">8</td><td class="code"><code>        removing: for (item, walk) in zip(items, walks) {</code></td></tr>
+<tr id="L71" class="covered"><td class="number"><a href="#L71">71</a></td><td class="count">8</td><td class="code"><code>            outcome.failures += walk.unreadable</code></td></tr>
+<tr id="L72" class="covered"><td class="number"><a href="#L72">72</a></td><td class="count">8</td><td class="code"><code>            // Paths below a failed item, as &quot;path/&quot;: the folders above it stay.</code></td></tr>
+<tr id="L73" class="covered"><td class="number"><a href="#L73">73</a></td><td class="count">8</td><td class="code"><code>            var kept: [String] = []</code></td></tr>
+<tr id="L74" class="covered"><td class="number"><a href="#L74">74</a></td><td class="count">16</td><td class="code"><code>            for entry in walk.items.reversed() {</code></td></tr>
+<tr id="L75" class="partly"><td class="number"><a href="#L75">75</a></td><td class="count">16</td><td class="code"><code>                guard control.checkpoint() else <span class="unrun">{</span></code></td></tr>
+<tr id="L76" class="missed"><td class="number"><a href="#L76">76</a></td><td class="count">0</td><td class="code"><code>                    outcome.wasCancelled = true</code></td></tr>
+<tr id="L77" class="missed"><td class="number"><a href="#L77">77</a></td><td class="count">0</td><td class="code"><code>                    break removing</code></td></tr>
+<tr id="L78" class="partly"><td class="number"><a href="#L78">78</a></td><td class="count">16</td><td class="code"><code><span class="unrun">                }</span></code></td></tr>
+<tr id="L79" class="covered"><td class="number"><a href="#L79">79</a></td><td class="count">16</td><td class="code"><code>                state.currentItem = entry.relativePath</code></td></tr>
+<tr id="L80" class="covered"><td class="number"><a href="#L80">80</a></td><td class="count">16</td><td class="code"><code>                if kept.contains(where: { $0.hasPrefix(entry.relativePath + &quot;/&quot;) }) {</code></td></tr>
+<tr id="L81" class="covered"><td class="number"><a href="#L81">81</a></td><td class="count">3</td><td class="code"><code>                    kept.append(entry.relativePath + &quot;/&quot;)</code></td></tr>
+<tr id="L82" class="covered"><td class="number"><a href="#L82">82</a></td><td class="count">13</td><td class="code"><code>                } else {</code></td></tr>
+<tr id="L83" class="covered"><td class="number"><a href="#L83">83</a></td><td class="count">13</td><td class="code"><code>                    do {</code></td></tr>
+<tr id="L84" class="covered"><td class="number"><a href="#L84">84</a></td><td class="count">13</td><td class="code"><code>                        try fileSystem.remove(entry.source)</code></td></tr>
+<tr id="L85" class="covered"><td class="number"><a href="#L85">85</a></td><td class="count">10</td><td class="code"><code>                        outcome.removedAny = true</code></td></tr>
+<tr id="L86" class="covered"><td class="number"><a href="#L86">86</a></td><td class="count">10</td><td class="code"><code>                    } catch {</code></td></tr>
+<tr id="L87" class="covered"><td class="number"><a href="#L87">87</a></td><td class="count">3</td><td class="code"><code>                        outcome.failures.append(error)</code></td></tr>
+<tr id="L88" class="covered"><td class="number"><a href="#L88">88</a></td><td class="count">3</td><td class="code"><code>                        kept.append(entry.relativePath + &quot;/&quot;)</code></td></tr>
+<tr id="L89" class="covered"><td class="number"><a href="#L89">89</a></td><td class="count">13</td><td class="code"><code>                    }</code></td></tr>
+<tr id="L90" class="covered"><td class="number"><a href="#L90">90</a></td><td class="count">16</td><td class="code"><code>                }</code></td></tr>
+<tr id="L91" class="covered"><td class="number"><a href="#L91">91</a></td><td class="count">16</td><td class="code"><code>                state.itemsDone += 1</code></td></tr>
+<tr id="L92" class="covered"><td class="number"><a href="#L92">92</a></td><td class="count">16</td><td class="code"><code>                progress(state)</code></td></tr>
+<tr id="L93" class="covered"><td class="number"><a href="#L93">93</a></td><td class="count">16</td><td class="code"><code>            }</code></td></tr>
+<tr id="L94" class="covered"><td class="number"><a href="#L94">94</a></td><td class="count">8</td><td class="code"><code>            if kept.isEmpty &amp;&amp; walk.unreadable.isEmpty { outcome.removed.append(item) }</code></td></tr>
+<tr id="L95" class="covered"><td class="number"><a href="#L95">95</a></td><td class="count">8</td><td class="code"><code>        }</code></td></tr>
+<tr id="L96" class="covered"><td class="number"><a href="#L96">96</a></td><td class="count">7</td><td class="code"><code>        return outcome</code></td></tr>
+<tr id="L97" class="covered"><td class="number"><a href="#L97">97</a></td><td class="count">9</td><td class="code"><code>    }</code></td></tr>
+<tr id="L98" class="plain"><td class="number"><a href="#L98">98</a></td><td class="count"></td><td class="code"><code>}</code></td></tr>
+</tbody>
+</table>
+</main>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title></title>
+<link rel="stylesheet" href="">
+</head>
+<body class="">
+<header class="page-header">
+
+</header>
+<main>
+<nav class="minimap" aria-label="Missed lines"><a class="mark missed" href="#L23" style="top: 22.45%; height: 4.08%"></a><a class="mark missed" href="#L75" style="top: 75.51%; height: 4.08%"></a></nav>
+</main>
+</body>
+</html>
+
+<script>(() => {
+  const header = document.querySelector(".page-header");
+  const measureHeader = () =>
+    document.documentElement.style.setProperty("--header-height", header.offsetHeight + "px");
+  measureHeader();
+  addEventListener("resize", measureHeader);
+  if (location.hash) document.querySelector(location.hash)?.scrollIntoView();
+  const isMiss = row => row && (row.classList.contains("missed") || row.classList.contains("partly"));
+  const runs = [...document.querySelectorAll("tr.missed, tr.partly")]
+    .filter(row => !isMiss(row.previousElementSibling));
+  document.addEventListener("keydown", event => {
+    if (event.metaKey || event.ctrlKey || event.altKey || (event.key !== "n" && event.key !== "p")) return;
+    // Rows land a little below the sticky header, and "next" means below that spot,
+    // so pressing n again moves on instead of finding the same row.
+    const spot = header.getBoundingClientRect().bottom + 24;
+    const target = event.key === "n"
+      ? runs.find(row => row.getBoundingClientRect().top > spot + 2)
+      : runs.findLast(row => row.getBoundingClientRect().top < spot - 2);
+    if (!target) return;
+    event.preventDefault();
+    window.scrollBy(0, target.getBoundingClientRect().top - spot);
+    history.replaceState(null, "", "#" + target.id);
+  });
+})();</script>
+</body>
+</html>

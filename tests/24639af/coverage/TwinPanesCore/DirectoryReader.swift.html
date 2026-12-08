@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TwinPanesCore/DirectoryReader.swift · Twin Panes</title>
+<link rel="stylesheet" href="../../report.css">
+</head>
+<body class="source-page">
+<header class="page-header">
+<div class="site-heading"><h1 class="site-title">Twin Panes</h1><span class="run">24639af · WorkspaceKit: reopen the operations popover when asked mid-fade (#71)</span></div>
+<nav class="tabs" aria-label="Report"><a href="../../index.html" aria-current="page">Coverage</a><a href="../../tests.html">Tests</a><a href="../../../index.html">History</a></nav>
+<p class="path">TwinPanesCore/DirectoryReader.swift</p>
+<p class="totals"><span class="percent high">97.7%</span> 128 of 131 lines · 3 missed · 14 partly covered · <span class="percent medium">87.1%</span> 81 of 93 regions · 12 missed</p>
+</header>
+<main>
+<table class="source">
+<tbody>
+<tr id="L1" class="plain"><td class="number"><a href="#L1">1</a></td><td class="count"></td><td class="code"><code>import Darwin</code></td></tr>
+<tr id="L2" class="plain"><td class="number"><a href="#L2">2</a></td><td class="count"></td><td class="code"><code>import Foundation</code></td></tr>
+<tr id="L3" class="plain"><td class="number"><a href="#L3">3</a></td><td class="count"></td><td class="code"><code>import Synchronization</code></td></tr>
+<tr id="L4" class="plain"><td class="number"><a href="#L4">4</a></td><td class="count"></td><td class="code"><code>import UniformTypeIdentifiers</code></td></tr>
+<tr id="L5" class="plain"><td class="number"><a href="#L5">5</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L6" class="plain"><td class="number"><a href="#L6">6</a></td><td class="count"></td><td class="code"><code>/// One item in a folder listing.</code></td></tr>
+<tr id="L7" class="plain"><td class="number"><a href="#L7">7</a></td><td class="count"></td><td class="code"><code>public struct DirectoryEntry: Hashable, Sendable {</code></td></tr>
+<tr id="L8" class="plain"><td class="number"><a href="#L8">8</a></td><td class="count"></td><td class="code"><code>    public let url: URL</code></td></tr>
+<tr id="L9" class="plain"><td class="number"><a href="#L9">9</a></td><td class="count"></td><td class="code"><code>    public let name: String</code></td></tr>
+<tr id="L10" class="plain"><td class="number"><a href="#L10">10</a></td><td class="count"></td><td class="code"><code>    /// A folder, or a symbolic link to one. Packages (`.app`, `.bundle`) are not: they</code></td></tr>
+<tr id="L11" class="plain"><td class="number"><a href="#L11">11</a></td><td class="count"></td><td class="code"><code>    /// list as files, as in Finder (PLAN.md §9, open question 2).</code></td></tr>
+<tr id="L12" class="plain"><td class="number"><a href="#L12">12</a></td><td class="count"></td><td class="code"><code>    public let isDirectory: Bool</code></td></tr>
+<tr id="L13" class="plain"><td class="number"><a href="#L13">13</a></td><td class="count"></td><td class="code"><code>    public let isPackage: Bool</code></td></tr>
+<tr id="L14" class="plain"><td class="number"><a href="#L14">14</a></td><td class="count"></td><td class="code"><code>    public let isSymbolicLink: Bool</code></td></tr>
+<tr id="L15" class="plain"><td class="number"><a href="#L15">15</a></td><td class="count"></td><td class="code"><code>    public let isHidden: Bool</code></td></tr>
+<tr id="L16" class="plain"><td class="number"><a href="#L16">16</a></td><td class="count"></td><td class="code"><code>    /// Bytes for files; nil for folders.</code></td></tr>
+<tr id="L17" class="plain"><td class="number"><a href="#L17">17</a></td><td class="count"></td><td class="code"><code>    public let size: UInt64?</code></td></tr>
+<tr id="L18" class="plain"><td class="number"><a href="#L18">18</a></td><td class="count"></td><td class="code"><code>    public let modified: Date?</code></td></tr>
+<tr id="L19" class="plain"><td class="number"><a href="#L19">19</a></td><td class="count"></td><td class="code"><code>    /// The entry's type, from its name (docs/plans/M4.md, D-b): reading each file's own</code></td></tr>
+<tr id="L20" class="plain"><td class="number"><a href="#L20">20</a></td><td class="count"></td><td class="code"><code>    /// type description is what made listing a big folder slow. Also picks the icon.</code></td></tr>
+<tr id="L21" class="plain"><td class="number"><a href="#L21">21</a></td><td class="count"></td><td class="code"><code>    public let type: UTType</code></td></tr>
+<tr id="L22" class="plain"><td class="number"><a href="#L22">22</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L23" class="plain"><td class="number"><a href="#L23">23</a></td><td class="count"></td><td class="code"><code>    /// The Kind column, e.g. &quot;Folder&quot;, &quot;Plain text&quot;. Stored, not looked up on each use</code></td></tr>
+<tr id="L24" class="plain"><td class="number"><a href="#L24">24</a></td><td class="count"></td><td class="code"><code>    /// (docs/plans/M4.md, performance pass, step 2): a Kind sort of 100k entries looked</code></td></tr>
+<tr id="L25" class="plain"><td class="number"><a href="#L25">25</a></td><td class="count"></td><td class="code"><code>    /// it up millions of times under a lock the main actor's cells also take.</code></td></tr>
+<tr id="L26" class="plain"><td class="number"><a href="#L26">26</a></td><td class="count"></td><td class="code"><code>    public let kind: String</code></td></tr>
+<tr id="L27" class="plain"><td class="number"><a href="#L27">27</a></td><td class="count"></td><td class="code"><code>    /// An app, whose icon is its own rather than its type's.</code></td></tr>
+<tr id="L28" class="plain"><td class="number"><a href="#L28">28</a></td><td class="count"></td><td class="code"><code>    public let isApplication: Bool</code></td></tr>
+<tr id="L29" class="plain"><td class="number"><a href="#L29">29</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L30" class="plain"><td class="number"><a href="#L30">30</a></td><td class="count"></td><td class="code"><code>    /// True when the entry is a symbolic link whose target could not be resolved.</code></td></tr>
+<tr id="L31" class="covered"><td class="number"><a href="#L31">31</a></td><td class="count">1200</td><td class="code"><code>    public var isBrokenSymbolicLink: Bool { isSymbolicLink &amp;&amp; type == .symbolicLink }</code></td></tr>
+<tr id="L32" class="plain"><td class="number"><a href="#L32">32</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L33" class="plain"><td class="number"><a href="#L33">33</a></td><td class="count"></td><td class="code"><code>    /// `kind` is the type's description unless given.</code></td></tr>
+<tr id="L34" class="plain"><td class="number"><a href="#L34">34</a></td><td class="count"></td><td class="code"><code>    public init(</code></td></tr>
+<tr id="L35" class="plain"><td class="number"><a href="#L35">35</a></td><td class="count"></td><td class="code"><code>        url: URL, name: String, isDirectory: Bool, isPackage: Bool, isSymbolicLink: Bool,</code></td></tr>
+<tr id="L36" class="plain"><td class="number"><a href="#L36">36</a></td><td class="count"></td><td class="code"><code>        isHidden: Bool, size: UInt64?, modified: Date?, type: UTType, kind: String? = nil</code></td></tr>
+<tr id="L37" class="covered"><td class="number"><a href="#L37">37</a></td><td class="count">62.4k</td><td class="code"><code>    ) {</code></td></tr>
+<tr id="L38" class="covered"><td class="number"><a href="#L38">38</a></td><td class="count">62.4k</td><td class="code"><code>        self.url = url</code></td></tr>
+<tr id="L39" class="covered"><td class="number"><a href="#L39">39</a></td><td class="count">62.4k</td><td class="code"><code>        self.name = name</code></td></tr>
+<tr id="L40" class="covered"><td class="number"><a href="#L40">40</a></td><td class="count">62.4k</td><td class="code"><code>        self.isDirectory = isDirectory</code></td></tr>
+<tr id="L41" class="covered"><td class="number"><a href="#L41">41</a></td><td class="count">62.4k</td><td class="code"><code>        self.isPackage = isPackage</code></td></tr>
+<tr id="L42" class="covered"><td class="number"><a href="#L42">42</a></td><td class="count">62.4k</td><td class="code"><code>        self.isSymbolicLink = isSymbolicLink</code></td></tr>
+<tr id="L43" class="covered"><td class="number"><a href="#L43">43</a></td><td class="count">62.4k</td><td class="code"><code>        self.isHidden = isHidden</code></td></tr>
+<tr id="L44" class="covered"><td class="number"><a href="#L44">44</a></td><td class="count">62.4k</td><td class="code"><code>        self.size = size</code></td></tr>
+<tr id="L45" class="covered"><td class="number"><a href="#L45">45</a></td><td class="count">62.4k</td><td class="code"><code>        self.modified = modified</code></td></tr>
+<tr id="L46" class="covered"><td class="number"><a href="#L46">46</a></td><td class="count">62.4k</td><td class="code"><code>        self.type = type</code></td></tr>
+<tr id="L47" class="covered"><td class="number"><a href="#L47">47</a></td><td class="count">62.4k</td><td class="code"><code>        self.kind = kind ?? TypeNames.description(of: type)</code></td></tr>
+<tr id="L48" class="covered"><td class="number"><a href="#L48">48</a></td><td class="count">62.4k</td><td class="code"><code>        isApplication = type.conforms(to: .application)</code></td></tr>
+<tr id="L49" class="covered"><td class="number"><a href="#L49">49</a></td><td class="count">62.4k</td><td class="code"><code>    }</code></td></tr>
+<tr id="L50" class="plain"><td class="number"><a href="#L50">50</a></td><td class="count"></td><td class="code"><code>}</code></td></tr>
+<tr id="L51" class="plain"><td class="number"><a href="#L51">51</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L52" class="plain"><td class="number"><a href="#L52">52</a></td><td class="count"></td><td class="code"><code>/// Type descriptions for the Kind column, looked up once per type.</code></td></tr>
+<tr id="L53" class="plain"><td class="number"><a href="#L53">53</a></td><td class="count"></td><td class="code"><code>public enum TypeNames {</code></td></tr>
+<tr id="L54" class="plain"><td class="number"><a href="#L54">54</a></td><td class="count"></td><td class="code"><code>    private static let cache = Mutex&lt;[UTType: String]&gt;([:])</code></td></tr>
+<tr id="L55" class="plain"><td class="number"><a href="#L55">55</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L56" class="covered"><td class="number"><a href="#L56">56</a></td><td class="count">2</td><td class="code"><code>    static var cachedCount: Int { cache.withLock { $0.count } }</code></td></tr>
+<tr id="L57" class="plain"><td class="number"><a href="#L57">57</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L58" class="covered"><td class="number"><a href="#L58">58</a></td><td class="count">62.4k</td><td class="code"><code>    public static func description(of type: UTType) -&gt; String {</code></td></tr>
+<tr id="L59" class="covered"><td class="number"><a href="#L59">59</a></td><td class="count">62.4k</td><td class="code"><code>        if type.isDynamic { return &quot;Document&quot; }</code></td></tr>
+<tr id="L60" class="covered"><td class="number"><a href="#L60">60</a></td><td class="count" title="The counter overflowed"></td><td class="code"><code>        if let known = cache.withLock({ $0[type] }) { return known }</code></td></tr>
+<tr id="L61" class="partly"><td class="number"><a href="#L61">61</a></td><td class="count" title="The counter overflowed"></td><td class="code"><code>        var text = type.localizedDescription ?? <span class="unrun">&quot;Document&quot;</span></code></td></tr>
+<tr id="L62" class="covered"><td class="number"><a href="#L62">62</a></td><td class="count" title="The counter overflowed"></td><td class="code"><code>        text = text.prefix(1).uppercased() + text.dropFirst()</code></td></tr>
+<tr id="L63" class="covered"><td class="number"><a href="#L63">63</a></td><td class="count" title="The counter overflowed"></td><td class="code"><code>        cache.withLock { $0[type] = text }</code></td></tr>
+<tr id="L64" class="covered"><td class="number"><a href="#L64">64</a></td><td class="count" title="The counter overflowed"></td><td class="code"><code>        return text</code></td></tr>
+<tr id="L65" class="covered"><td class="number"><a href="#L65">65</a></td><td class="count">62.4k</td><td class="code"><code>    }</code></td></tr>
+<tr id="L66" class="plain"><td class="number"><a href="#L66">66</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L67" class="plain"><td class="number"><a href="#L67">67</a></td><td class="count"></td><td class="code"><code>    /// The type of a file called `name`: by its extension, or plain data without one.</code></td></tr>
+<tr id="L68" class="covered"><td class="number"><a href="#L68">68</a></td><td class="count">22.6k</td><td class="code"><code>    static func type(named name: String, folder: Bool, package: Bool) -&gt; UTType {</code></td></tr>
+<tr id="L69" class="covered"><td class="number"><a href="#L69">69</a></td><td class="count">22.6k</td><td class="code"><code>        if folder { return .folder }</code></td></tr>
+<tr id="L70" class="covered"><td class="number"><a href="#L70">70</a></td><td class="count">22.1k</td><td class="code"><code>        let ext = (name as NSString).pathExtension</code></td></tr>
+<tr id="L71" class="partly"><td class="number"><a href="#L71">71</a></td><td class="count">22.1k</td><td class="code"><code>        guard !ext.isEmpty else { return package ? <span class="unrun">.package</span> : .data }</code></td></tr>
+<tr id="L72" class="covered"><td class="number"><a href="#L72">72</a></td><td class="count">8798</td><td class="code"><code>        // The lookup matches only types under its base, data unless asked otherwise.</code></td></tr>
+<tr id="L73" class="covered"><td class="number"><a href="#L73">73</a></td><td class="count">8798</td><td class="code"><code>        let byName = UTType(filenameExtension: ext, conformingTo: package ? .package : .data)</code></td></tr>
+<tr id="L74" class="partly"><td class="number"><a href="#L74">74</a></td><td class="count">8798</td><td class="code"><code>        if let byName, !(package &amp;&amp; byName.isDynamic) { return byName }<span class="unrun"></span></code></td></tr>
+<tr id="L75" class="partly"><td class="number"><a href="#L75">75</a></td><td class="count" title="The counter overflowed"></td><td class="code"><code><span class="unrun">        return package ? </span>.package<span class="unrun"> : </span>.data</code></td></tr>
+<tr id="L76" class="covered"><td class="number"><a href="#L76">76</a></td><td class="count">22.6k</td><td class="code"><code>    }</code></td></tr>
+<tr id="L77" class="plain"><td class="number"><a href="#L77">77</a></td><td class="count"></td><td class="code"><code>}</code></td></tr>
+<tr id="L78" class="plain"><td class="number"><a href="#L78">78</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L79" class="plain"><td class="number"><a href="#L79">79</a></td><td class="count"></td><td class="code"><code>public enum DirectoryReaderError: Error, Equatable, Sendable, CustomStringConvertible {</code></td></tr>
+<tr id="L80" class="plain"><td class="number"><a href="#L80">80</a></td><td class="count"></td><td class="code"><code>    /// The sandbox (or file permissions) refuses this folder; ask the user for access.</code></td></tr>
+<tr id="L81" class="plain"><td class="number"><a href="#L81">81</a></td><td class="count"></td><td class="code"><code>    case needsAccess(URL)</code></td></tr>
+<tr id="L82" class="plain"><td class="number"><a href="#L82">82</a></td><td class="count"></td><td class="code"><code>    case notFound(URL)</code></td></tr>
+<tr id="L83" class="plain"><td class="number"><a href="#L83">83</a></td><td class="count"></td><td class="code"><code>    case notAFolder(URL)</code></td></tr>
+<tr id="L84" class="plain"><td class="number"><a href="#L84">84</a></td><td class="count"></td><td class="code"><code>    case failed(URL, String)</code></td></tr>
+<tr id="L85" class="plain"><td class="number"><a href="#L85">85</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L86" class="plain"><td class="number"><a href="#L86">86</a></td><td class="count"></td><td class="code"><code>    /// True for `.needsAccess`: the tab shows the access prompt rather than refusing.</code></td></tr>
+<tr id="L87" class="covered"><td class="number"><a href="#L87">87</a></td><td class="count">17</td><td class="code"><code>    public var needsAccess: Bool {</code></td></tr>
+<tr id="L88" class="covered"><td class="number"><a href="#L88">88</a></td><td class="count">17</td><td class="code"><code>        if case .needsAccess = self { true } else { false }</code></td></tr>
+<tr id="L89" class="covered"><td class="number"><a href="#L89">89</a></td><td class="count">17</td><td class="code"><code>    }</code></td></tr>
+<tr id="L90" class="plain"><td class="number"><a href="#L90">90</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L91" class="covered"><td class="number"><a href="#L91">91</a></td><td class="count">16</td><td class="code"><code>    public var description: String {</code></td></tr>
+<tr id="L92" class="covered"><td class="number"><a href="#L92">92</a></td><td class="count">16</td><td class="code"><code>        switch self {</code></td></tr>
+<tr id="L93" class="covered"><td class="number"><a href="#L93">93</a></td><td class="count">16</td><td class="code"><code>        case .needsAccess(let url): &quot;No permission to open \(url.lastPathComponent)&quot;</code></td></tr>
+<tr id="L94" class="covered"><td class="number"><a href="#L94">94</a></td><td class="count">16</td><td class="code"><code>        case .notFound(let url): &quot;\(url.lastPathComponent) was not found&quot;</code></td></tr>
+<tr id="L95" class="covered"><td class="number"><a href="#L95">95</a></td><td class="count">16</td><td class="code"><code>        case .notAFolder(let url): &quot;\(url.lastPathComponent) is not a folder&quot;</code></td></tr>
+<tr id="L96" class="covered"><td class="number"><a href="#L96">96</a></td><td class="count">16</td><td class="code"><code>        case .failed(_, let message): message</code></td></tr>
+<tr id="L97" class="covered"><td class="number"><a href="#L97">97</a></td><td class="count">16</td><td class="code"><code>        }</code></td></tr>
+<tr id="L98" class="covered"><td class="number"><a href="#L98">98</a></td><td class="count">16</td><td class="code"><code>    }</code></td></tr>
+<tr id="L99" class="plain"><td class="number"><a href="#L99">99</a></td><td class="count"></td><td class="code"><code>}</code></td></tr>
+<tr id="L100" class="plain"><td class="number"><a href="#L100">100</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L101" class="plain"><td class="number"><a href="#L101">101</a></td><td class="count"></td><td class="code"><code>/// Reads folder listings (M1b). Synchronous: the caller decides where it runs.</code></td></tr>
+<tr id="L102" class="plain"><td class="number"><a href="#L102">102</a></td><td class="count"></td><td class="code"><code>/// Only cheap keys are read; names are the real file names, not Finder's display names.</code></td></tr>
+<tr id="L103" class="plain"><td class="number"><a href="#L103">103</a></td><td class="count"></td><td class="code"><code>public enum DirectoryReader {</code></td></tr>
+<tr id="L104" class="plain"><td class="number"><a href="#L104">104</a></td><td class="count"></td><td class="code"><code>    static let keys: [URLResourceKey] = [</code></td></tr>
+<tr id="L105" class="plain"><td class="number"><a href="#L105">105</a></td><td class="count"></td><td class="code"><code>        .isDirectoryKey, .isPackageKey, .isSymbolicLinkKey, .isHiddenKey, .fileSizeKey,</code></td></tr>
+<tr id="L106" class="plain"><td class="number"><a href="#L106">106</a></td><td class="count"></td><td class="code"><code>        .contentModificationDateKey,</code></td></tr>
+<tr id="L107" class="plain"><td class="number"><a href="#L107">107</a></td><td class="count"></td><td class="code"><code>    ]</code></td></tr>
+<tr id="L108" class="plain"><td class="number"><a href="#L108">108</a></td><td class="count"></td><td class="code"><code>    private static let keySet = Set(keys)</code></td></tr>
+<tr id="L109" class="plain"><td class="number"><a href="#L109">109</a></td><td class="count"></td><td class="code"><code>    private static let targetKeySet: Set&lt;URLResourceKey&gt; = [</code></td></tr>
+<tr id="L110" class="plain"><td class="number"><a href="#L110">110</a></td><td class="count"></td><td class="code"><code>        .isDirectoryKey, .isPackageKey, .fileSizeKey,</code></td></tr>
+<tr id="L111" class="plain"><td class="number"><a href="#L111">111</a></td><td class="count"></td><td class="code"><code>    ]</code></td></tr>
+<tr id="L112" class="plain"><td class="number"><a href="#L112">112</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L113" class="plain"><td class="number"><a href="#L113">113</a></td><td class="count"></td><td class="code"><code>    /// The entries of `folder`, folders first, then by name as Finder sorts it.</code></td></tr>
+<tr id="L114" class="plain"><td class="number"><a href="#L114">114</a></td><td class="count"></td><td class="code"><code>    public static func entries(</code></td></tr>
+<tr id="L115" class="plain"><td class="number"><a href="#L115">115</a></td><td class="count"></td><td class="code"><code>        of folder: URL, includeHidden: Bool = false</code></td></tr>
+<tr id="L116" class="plain"><td class="number"><a href="#L116">116</a></td><td class="count"></td><td class="code"><code>    ) throws</code></td></tr>
+<tr id="L117" class="plain"><td class="number"><a href="#L117">117</a></td><td class="count"></td><td class="code"><code>        -&gt; [DirectoryEntry]</code></td></tr>
+<tr id="L118" class="covered"><td class="number"><a href="#L118">118</a></td><td class="count">11</td><td class="code"><code>    {</code></td></tr>
+<tr id="L119" class="covered"><td class="number"><a href="#L119">119</a></td><td class="count">11</td><td class="code"><code>        let urls: [URL]</code></td></tr>
+<tr id="L120" class="covered"><td class="number"><a href="#L120">120</a></td><td class="count">11</td><td class="code"><code>        do {</code></td></tr>
+<tr id="L121" class="covered"><td class="number"><a href="#L121">121</a></td><td class="count">11</td><td class="code"><code>            urls = try FileManager.default.contentsOfDirectory(</code></td></tr>
+<tr id="L122" class="covered"><td class="number"><a href="#L122">122</a></td><td class="count">11</td><td class="code"><code>                at: folder, includingPropertiesForKeys: keys,</code></td></tr>
+<tr id="L123" class="covered"><td class="number"><a href="#L123">123</a></td><td class="count">11</td><td class="code"><code>                options: includeHidden ? [] : [.skipsHiddenFiles])</code></td></tr>
+<tr id="L124" class="covered"><td class="number"><a href="#L124">124</a></td><td class="count">8</td><td class="code"><code>        } catch let error as CocoaError {</code></td></tr>
+<tr id="L125" class="covered"><td class="number"><a href="#L125">125</a></td><td class="count">3</td><td class="code"><code>            switch error.code {</code></td></tr>
+<tr id="L126" class="covered"><td class="number"><a href="#L126">126</a></td><td class="count">3</td><td class="code"><code>            case .fileReadNoPermission: throw DirectoryReaderError.needsAccess(folder)</code></td></tr>
+<tr id="L127" class="covered"><td class="number"><a href="#L127">127</a></td><td class="count">3</td><td class="code"><code>            case .fileReadNoSuchFile, .fileNoSuchFile: throw DirectoryReaderError.notFound(folder)</code></td></tr>
+<tr id="L128" class="covered"><td class="number"><a href="#L128">128</a></td><td class="count">3</td><td class="code"><code>            default:</code></td></tr>
+<tr id="L129" class="covered"><td class="number"><a href="#L129">129</a></td><td class="count">1</td><td class="code"><code>                if (error.underlying as? POSIXError)?.code == .ENOTDIR {</code></td></tr>
+<tr id="L130" class="covered"><td class="number"><a href="#L130">130</a></td><td class="count">1</td><td class="code"><code>                    throw DirectoryReaderError.notAFolder(folder)</code></td></tr>
+<tr id="L131" class="partly"><td class="number"><a href="#L131">131</a></td><td class="count">1</td><td class="code"><code>                }<span class="unrun"></span></code></td></tr>
+<tr id="L132" class="missed"><td class="number"><a href="#L132">132</a></td><td class="count">0</td><td class="code"><code>                throw DirectoryReaderError.failed(folder, error.localizedDescription)</code></td></tr>
+<tr id="L133" class="covered"><td class="number"><a href="#L133">133</a></td><td class="count">3</td><td class="code"><code>            }</code></td></tr>
+<tr id="L134" class="partly"><td class="number"><a href="#L134">134</a></td><td class="count">3</td><td class="code"><code>        } catch <span class="unrun">{</span></code></td></tr>
+<tr id="L135" class="missed"><td class="number"><a href="#L135">135</a></td><td class="count">0</td><td class="code"><code>            throw DirectoryReaderError.failed(folder, error.localizedDescription)</code></td></tr>
+<tr id="L136" class="partly"><td class="number"><a href="#L136">136</a></td><td class="count">8</td><td class="code"><code><span class="unrun">        }</span></code></td></tr>
+<tr id="L137" class="covered"><td class="number"><a href="#L137">137</a></td><td class="count">20.9k</td><td class="code"><code>        return urls.map(entry).sorted(by: Self.finderOrder)</code></td></tr>
+<tr id="L138" class="covered"><td class="number"><a href="#L138">138</a></td><td class="count">11</td><td class="code"><code>    }</code></td></tr>
+<tr id="L139" class="plain"><td class="number"><a href="#L139">139</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L140" class="plain"><td class="number"><a href="#L140">140</a></td><td class="count"></td><td class="code"><code>    /// The entry at `url` read again, or nil if nothing is there now (D-f).</code></td></tr>
+<tr id="L141" class="covered"><td class="number"><a href="#L141">141</a></td><td class="count">249</td><td class="code"><code>    public static func entryIfPresent(_ url: URL) -&gt; DirectoryEntry? {</code></td></tr>
+<tr id="L142" class="covered"><td class="number"><a href="#L142">142</a></td><td class="count">249</td><td class="code"><code>        var url = url</code></td></tr>
+<tr id="L143" class="covered"><td class="number"><a href="#L143">143</a></td><td class="count">249</td><td class="code"><code>        url.removeAllCachedResourceValues()</code></td></tr>
+<tr id="L144" class="covered"><td class="number"><a href="#L144">144</a></td><td class="count">249</td><td class="code"><code>        guard let values = try? url.resourceValues(forKeys: keySet) else { return nil }</code></td></tr>
+<tr id="L145" class="covered"><td class="number"><a href="#L145">145</a></td><td class="count">197</td><td class="code"><code>        return entry(url, values: values)</code></td></tr>
+<tr id="L146" class="covered"><td class="number"><a href="#L146">146</a></td><td class="count">249</td><td class="code"><code>    }</code></td></tr>
+<tr id="L147" class="plain"><td class="number"><a href="#L147">147</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L148" class="covered"><td class="number"><a href="#L148">148</a></td><td class="count">22.4k</td><td class="code"><code>    static func entry(_ url: URL) -&gt; DirectoryEntry {</code></td></tr>
+<tr id="L149" class="covered"><td class="number"><a href="#L149">149</a></td><td class="count">22.4k</td><td class="code"><code>        entry(url, values: try? url.resourceValues(forKeys: keySet))</code></td></tr>
+<tr id="L150" class="covered"><td class="number"><a href="#L150">150</a></td><td class="count">22.4k</td><td class="code"><code>    }</code></td></tr>
+<tr id="L151" class="plain"><td class="number"><a href="#L151">151</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L152" class="plain"><td class="number"><a href="#L152">152</a></td><td class="count"></td><td class="code"><code>    /// The entry at `url`, named as a child of `folder`: another path to its parent.</code></td></tr>
+<tr id="L153" class="covered"><td class="number"><a href="#L153">153</a></td><td class="count">2</td><td class="code"><code>    static func entry(_ url: URL, in folder: URL) -&gt; DirectoryEntry {</code></td></tr>
+<tr id="L154" class="covered"><td class="number"><a href="#L154">154</a></td><td class="count">2</td><td class="code"><code>        entry(</code></td></tr>
+<tr id="L155" class="covered"><td class="number"><a href="#L155">155</a></td><td class="count">2</td><td class="code"><code>            folder.appendingPathComponent(url.lastPathComponent, isDirectory: url.hasDirectoryPath),</code></td></tr>
+<tr id="L156" class="covered"><td class="number"><a href="#L156">156</a></td><td class="count">2</td><td class="code"><code>            values: try? url.resourceValues(forKeys: keySet))</code></td></tr>
+<tr id="L157" class="covered"><td class="number"><a href="#L157">157</a></td><td class="count">2</td><td class="code"><code>    }</code></td></tr>
+<tr id="L158" class="plain"><td class="number"><a href="#L158">158</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L159" class="covered"><td class="number"><a href="#L159">159</a></td><td class="count">22.6k</td><td class="code"><code>    static func entry(_ url: URL, values: URLResourceValues?) -&gt; DirectoryEntry {</code></td></tr>
+<tr id="L160" class="partly"><td class="number"><a href="#L160">160</a></td><td class="count">22.6k</td><td class="code"><code>        let isLink = values?.isSymbolicLink ?? <span class="unrun">false</span></code></td></tr>
+<tr id="L161" class="partly"><td class="number"><a href="#L161">161</a></td><td class="count">22.6k</td><td class="code"><code>        var isDirectory = values?.isDirectory ?? <span class="unrun">false</span></code></td></tr>
+<tr id="L162" class="partly"><td class="number"><a href="#L162">162</a></td><td class="count">22.6k</td><td class="code"><code>        var isPackage = values?.isPackage ?? <span class="unrun">false</span></code></td></tr>
+<tr id="L163" class="covered"><td class="number"><a href="#L163">163</a></td><td class="count">22.6k</td><td class="code"><code>        var fileSize = values?.fileSize</code></td></tr>
+<tr id="L164" class="covered"><td class="number"><a href="#L164">164</a></td><td class="count">22.6k</td><td class="code"><code>        var typeName = url.lastPathComponent</code></td></tr>
+<tr id="L165" class="covered"><td class="number"><a href="#L165">165</a></td><td class="count">22.6k</td><td class="code"><code>        var brokenLink = false</code></td></tr>
+<tr id="L166" class="covered"><td class="number"><a href="#L166">166</a></td><td class="count">22.6k</td><td class="code"><code>        if isLink {</code></td></tr>
+<tr id="L167" class="covered"><td class="number"><a href="#L167">167</a></td><td class="count">38</td><td class="code"><code>            let resolved = url.resolvingSymlinksInPath()</code></td></tr>
+<tr id="L168" class="covered"><td class="number"><a href="#L168">168</a></td><td class="count">38</td><td class="code"><code>            var st = stat()</code></td></tr>
+<tr id="L169" class="covered"><td class="number"><a href="#L169">169</a></td><td class="count">38</td><td class="code"><code>            if stat(url.path, &amp;st) == 0 {</code></td></tr>
+<tr id="L170" class="covered"><td class="number"><a href="#L170">170</a></td><td class="count">29</td><td class="code"><code>                let target = try? resolved.resourceValues(forKeys: targetKeySet)</code></td></tr>
+<tr id="L171" class="partly"><td class="number"><a href="#L171">171</a></td><td class="count">29</td><td class="code"><code>                isDirectory = target?.isDirectory ?? <span class="unrun">false</span></code></td></tr>
+<tr id="L172" class="partly"><td class="number"><a href="#L172">172</a></td><td class="count">29</td><td class="code"><code>                isPackage = target?.isPackage ?? <span class="unrun">false</span></code></td></tr>
+<tr id="L173" class="covered"><td class="number"><a href="#L173">173</a></td><td class="count">29</td><td class="code"><code>                let targetIsFolder = isDirectory &amp;&amp; !isPackage</code></td></tr>
+<tr id="L174" class="covered"><td class="number"><a href="#L174">174</a></td><td class="count">29</td><td class="code"><code>                fileSize = (targetIsFolder || isPackage) ? nil : target?.fileSize</code></td></tr>
+<tr id="L175" class="covered"><td class="number"><a href="#L175">175</a></td><td class="count">29</td><td class="code"><code>                typeName = resolved.lastPathComponent</code></td></tr>
+<tr id="L176" class="covered"><td class="number"><a href="#L176">176</a></td><td class="count">29</td><td class="code"><code>            } else {</code></td></tr>
+<tr id="L177" class="covered"><td class="number"><a href="#L177">177</a></td><td class="count">9</td><td class="code"><code>                isDirectory = false</code></td></tr>
+<tr id="L178" class="covered"><td class="number"><a href="#L178">178</a></td><td class="count">9</td><td class="code"><code>                isPackage = false</code></td></tr>
+<tr id="L179" class="covered"><td class="number"><a href="#L179">179</a></td><td class="count">9</td><td class="code"><code>                fileSize = nil</code></td></tr>
+<tr id="L180" class="covered"><td class="number"><a href="#L180">180</a></td><td class="count">9</td><td class="code"><code>                brokenLink = true</code></td></tr>
+<tr id="L181" class="covered"><td class="number"><a href="#L181">181</a></td><td class="count">9</td><td class="code"><code>            }</code></td></tr>
+<tr id="L182" class="covered"><td class="number"><a href="#L182">182</a></td><td class="count">38</td><td class="code"><code>        }</code></td></tr>
+<tr id="L183" class="covered"><td class="number"><a href="#L183">183</a></td><td class="count">22.6k</td><td class="code"><code>        let isFolder = isDirectory &amp;&amp; !isPackage</code></td></tr>
+<tr id="L184" class="covered"><td class="number"><a href="#L184">184</a></td><td class="count">22.6k</td><td class="code"><code>        let type: UTType =</code></td></tr>
+<tr id="L185" class="covered"><td class="number"><a href="#L185">185</a></td><td class="count">22.6k</td><td class="code"><code>            brokenLink</code></td></tr>
+<tr id="L186" class="covered"><td class="number"><a href="#L186">186</a></td><td class="count">22.6k</td><td class="code"><code>            ? .symbolicLink</code></td></tr>
+<tr id="L187" class="covered"><td class="number"><a href="#L187">187</a></td><td class="count">22.6k</td><td class="code"><code>            : TypeNames.type(named: typeName, folder: isFolder, package: isPackage)</code></td></tr>
+<tr id="L188" class="covered"><td class="number"><a href="#L188">188</a></td><td class="count">22.6k</td><td class="code"><code>        return DirectoryEntry(</code></td></tr>
+<tr id="L189" class="covered"><td class="number"><a href="#L189">189</a></td><td class="count">22.6k</td><td class="code"><code>            url: url, name: url.lastPathComponent,</code></td></tr>
+<tr id="L190" class="covered"><td class="number"><a href="#L190">190</a></td><td class="count">22.6k</td><td class="code"><code>            isDirectory: isFolder, isPackage: isPackage, isSymbolicLink: isLink,</code></td></tr>
+<tr id="L191" class="partly"><td class="number"><a href="#L191">191</a></td><td class="count">22.6k</td><td class="code"><code>            isHidden: values?.isHidden ?? <span class="unrun">false</span>,</code></td></tr>
+<tr id="L192" class="covered"><td class="number"><a href="#L192">192</a></td><td class="count">22.6k</td><td class="code"><code>            size: (isFolder || isPackage) ? nil : fileSize.flatMap { UInt64(exactly: $0) },</code></td></tr>
+<tr id="L193" class="covered"><td class="number"><a href="#L193">193</a></td><td class="count">22.6k</td><td class="code"><code>            modified: values?.contentModificationDate,</code></td></tr>
+<tr id="L194" class="covered"><td class="number"><a href="#L194">194</a></td><td class="count">22.6k</td><td class="code"><code>            type: type)</code></td></tr>
+<tr id="L195" class="covered"><td class="number"><a href="#L195">195</a></td><td class="count">22.6k</td><td class="code"><code>    }</code></td></tr>
+<tr id="L196" class="plain"><td class="number"><a href="#L196">196</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L197" class="covered"><td class="number"><a href="#L197">197</a></td><td class="count">20.9k</td><td class="code"><code>    static func finderOrder(_ a: DirectoryEntry, _ b: DirectoryEntry) -&gt; Bool {</code></td></tr>
+<tr id="L198" class="covered"><td class="number"><a href="#L198">198</a></td><td class="count">20.9k</td><td class="code"><code>        if a.isDirectory != b.isDirectory { return a.isDirectory }</code></td></tr>
+<tr id="L199" class="covered"><td class="number"><a href="#L199">199</a></td><td class="count">20.8k</td><td class="code"><code>        return a.name.localizedStandardCompare(b.name) == .orderedAscending</code></td></tr>
+<tr id="L200" class="covered"><td class="number"><a href="#L200">200</a></td><td class="count">20.9k</td><td class="code"><code>    }</code></td></tr>
+<tr id="L201" class="plain"><td class="number"><a href="#L201">201</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L202" class="plain"><td class="number"><a href="#L202">202</a></td><td class="count"></td><td class="code"><code>    /// The user's real home folder. Inside the sandbox `FileManager`'s home is the</code></td></tr>
+<tr id="L203" class="plain"><td class="number"><a href="#L203">203</a></td><td class="count"></td><td class="code"><code>    /// app's container, which is not what a file manager should start in.</code></td></tr>
+<tr id="L204" class="covered"><td class="number"><a href="#L204">204</a></td><td class="count">27</td><td class="code"><code>    public static var realHomeDirectory: URL {</code></td></tr>
+<tr id="L205" class="covered"><td class="number"><a href="#L205">205</a></td><td class="count">27</td><td class="code"><code>        let bufSize = max(sysconf(_SC_GETPW_R_SIZE_MAX), 4096)</code></td></tr>
+<tr id="L206" class="covered"><td class="number"><a href="#L206">206</a></td><td class="count">27</td><td class="code"><code>        var pwd = passwd()</code></td></tr>
+<tr id="L207" class="covered"><td class="number"><a href="#L207">207</a></td><td class="count">27</td><td class="code"><code>        var buffer = [CChar](repeating: 0, count: bufSize)</code></td></tr>
+<tr id="L208" class="covered"><td class="number"><a href="#L208">208</a></td><td class="count">27</td><td class="code"><code>        var result: UnsafeMutablePointer&lt;passwd&gt;?</code></td></tr>
+<tr id="L209" class="covered"><td class="number"><a href="#L209">209</a></td><td class="count">27</td><td class="code"><code>        if getpwuid_r(getuid(), &amp;pwd, &amp;buffer, bufSize, &amp;result) == 0,</code></td></tr>
+<tr id="L210" class="covered"><td class="number"><a href="#L210">210</a></td><td class="count">27</td><td class="code"><code>            let dir = result?.pointee.pw_dir</code></td></tr>
+<tr id="L211" class="covered"><td class="number"><a href="#L211">211</a></td><td class="count">27</td><td class="code"><code>        {</code></td></tr>
+<tr id="L212" class="covered"><td class="number"><a href="#L212">212</a></td><td class="count">27</td><td class="code"><code>            return URL(fileURLWithPath: String(cString: dir), isDirectory: true)</code></td></tr>
+<tr id="L213" class="partly"><td class="number"><a href="#L213">213</a></td><td class="count">27</td><td class="code"><code>        }<span class="unrun"></span></code></td></tr>
+<tr id="L214" class="missed"><td class="number"><a href="#L214">214</a></td><td class="count">0</td><td class="code"><code>        return FileManager.default.homeDirectoryForCurrentUser</code></td></tr>
+<tr id="L215" class="covered"><td class="number"><a href="#L215">215</a></td><td class="count">27</td><td class="code"><code>    }</code></td></tr>
+<tr id="L216" class="plain"><td class="number"><a href="#L216">216</a></td><td class="count"></td><td class="code"><code>}</code></td></tr>
+</tbody>
+</table>
+</main>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title></title>
+<link rel="stylesheet" href="">
+</head>
+<body class="">
+<header class="page-header">
+
+</header>
+<main>
+<nav class="minimap" aria-label="Missed lines"><a class="mark partly" href="#L61" style="top: 27.78%; height: 0.46%"></a><a class="mark partly" href="#L71" style="top: 32.41%; height: 0.46%"></a><a class="mark partly" href="#L74" style="top: 33.80%; height: 0.93%"></a><a class="mark missed" href="#L131" style="top: 60.19%; height: 0.93%"></a><a class="mark missed" href="#L134" style="top: 61.57%; height: 1.39%"></a><a class="mark partly" href="#L160" style="top: 73.61%; height: 1.39%"></a><a class="mark partly" href="#L171" style="top: 78.70%; height: 0.93%"></a><a class="mark partly" href="#L191" style="top: 87.96%; height: 0.46%"></a><a class="mark missed" href="#L213" style="top: 98.15%; height: 0.93%"></a></nav>
+</main>
+</body>
+</html>
+
+<script>(() => {
+  const header = document.querySelector(".page-header");
+  const measureHeader = () =>
+    document.documentElement.style.setProperty("--header-height", header.offsetHeight + "px");
+  measureHeader();
+  addEventListener("resize", measureHeader);
+  if (location.hash) document.querySelector(location.hash)?.scrollIntoView();
+  const isMiss = row => row && (row.classList.contains("missed") || row.classList.contains("partly"));
+  const runs = [...document.querySelectorAll("tr.missed, tr.partly")]
+    .filter(row => !isMiss(row.previousElementSibling));
+  document.addEventListener("keydown", event => {
+    if (event.metaKey || event.ctrlKey || event.altKey || (event.key !== "n" && event.key !== "p")) return;
+    // Rows land a little below the sticky header, and "next" means below that spot,
+    // so pressing n again moves on instead of finding the same row.
+    const spot = header.getBoundingClientRect().bottom + 24;
+    const target = event.key === "n"
+      ? runs.find(row => row.getBoundingClientRect().top > spot + 2)
+      : runs.findLast(row => row.getBoundingClientRect().top < spot - 2);
+    if (!target) return;
+    event.preventDefault();
+    window.scrollBy(0, target.getBoundingClientRect().top - spot);
+    history.replaceState(null, "", "#" + target.id);
+  });
+})();</script>
+</body>
+</html>
