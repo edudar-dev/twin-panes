@@ -2,7 +2,7 @@
 
 _Status: draft (2026-12-07), settled through design review. Step 0 spike done (see "Step 0
 results"), which revised the segment size, checkpoint contents and drawing approach in D-c,
-D-d and D-f. Steps 1, 3, 4 and 5 done._
+D-d and D-f. Steps 1, 3, 4, 5 and 7 done._
 
 M9 is three milestones (PLAN.md §6): M9a (editable text mode and find/replace, done), M9b
 (this plan: virtualized read-only large-text viewer) and M9c (Markdown mode).
@@ -348,10 +348,13 @@ interface → failing tests → implementation, verified with `scripts/verify.sh
 - [ ] 6. **WorkspaceKit: `VirtualTextPreviewing` & `VirtualTextViewerFactory`** (D-f):
       protocol contract for `StructuredDocument`-backed virtualized text previews
       (paralleling `HexViewerFactory`, D56), with unit tests for the boundary types.
-- [ ] 7. **TextEditKit: `VirtualTextLineShaper` & bounded `CTLine` cache** (D-f):
+- [x] 7. **TextEditKit: `VirtualTextLineShaper` & bounded `CTLine` cache** (D-f):
       background shaping of `VirtualTextRow` (decoded text + placeholder/syntax color
       spans) into immutable `CTLine`s with color roles resolved at draw time,
       `Mutex`-guarded byte-budgeted LRU cache and TSan tests.
+      As built: tabs stop every 28 pt along the whole row (the default stops end after
+      twelve); a line's cost is estimated from step 0's heap figures; the cache has no
+      invalidation, so changed content takes a new one.
 - [ ] 8. **TextEditKit: `VirtualTextScrollState` & `VirtualTextView` drawing** (D-c,
       D-e, D-f): dual-anchor virtual scroll state (exact row mode + beyond-frontier byte
       jump + seamless lock-in), horizontal scroll extent, line-number gutter (with
