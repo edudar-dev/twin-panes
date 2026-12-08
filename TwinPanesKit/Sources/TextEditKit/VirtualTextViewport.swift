@@ -1,0 +1,163 @@
+import AppKit
+
+/// Keeps the rows around a scroll position loaded from a `VirtualTextContent` and shaped.
+/// One viewport shows one content: another takes a new viewport, with its own cache, shaper
+/// and scroll state, so that late results of the old one go nowhere.
+@MainActor
+final class VirtualTextViewport {
+    private enum LoadedRows {
+        case window(VirtualTextWindowRows)
+
+        var rows: [VirtualTextRow] {
+            switch self {
+            case .window(let fetched): fetched.rows
+            }
+        }
+    }
+
+    private enum RowRequest: Equatable {
+        case window(around: UInt64, before: Int, after: Int)
+    }
+
+    let lines = ShapedLineCache()
+    private(set) var scroll: VirtualTextScrollState
+    /// Called when what there is to draw may have changed.
+    var onChange: (@MainActor () -> Void)?
+    var onReadFailure: (@MainActor (any Error) -> Void)?
+    private let content: any VirtualTextContent
+    private let shaper: VirtualTextLineShaper
+    private var loaded: LoadedRows?
+    /// One request at a time, so a slow volume never has more than one to catch up on.
+    private var isLoading = false
+    /// Not to be asked again until the extent or view changes: it failed or fell short.
+    private var unmetRequest: RowRequest?
+
+    /// Opens at the start of the text. Nothing is requested before the first `move`.
+    init(
+        content: any VirtualTextContent, font: NSFont, rowHeight: Double,
+        shapingQueue: DispatchQueue? = nil
+    ) {
+        self.content = content
+        if let shapingQueue {
+            shaper = VirtualTextLineShaper(font: font, cache: lines, queue: shapingQueue)
+        } else {
+            shaper = VirtualTextLineShaper(font: font, cache: lines)
+        }
+        scroll = VirtualTextScrollState(
+            extent: content.extent, rowHeight: rowHeight, viewHeight: 0)
+        scroll.jump(toByte: scroll.extent.textBytes.lowerBound)
+        content.onExtentChange = { [weak self] in
+            guard let self else { return }
+            let extent = self.content.extent
+            move { $0.update(extent) }
+        }
+    }
+
+    /// The rows in view from the top one down; nil for one still to be loaded.
+    var visibleRows: [VirtualTextRow?] {
+        guard case .byte(let byte, _) = scroll.anchor, case .window(let fetched) = loaded,
+            let top = fetched.window.rowStarts.firstIndex(of: byte)
+        else { return [] }
+        return Array(fetched.rows.dropFirst(top).prefix(scroll.visibleRowCapacity))
+    }
+
+    /// The rows kept shaped: those in view and the margin around them.
+    var loadedRows: [VirtualTextRow] { loaded?.rows ?? [] }
+
+    /// Scrolls or resizes, then loads whatever the new position is missing.
+    func move(_ change: (inout VirtualTextScrollState) -> Void) {
+        var next = scroll
+        change(&next)
+        if next.extent != scroll.extent || next.viewHeight != scroll.viewHeight {
+            unmetRequest = nil
+        }
+        scroll = next
+        // A jump forgets the scroll state's rows; those loaded may still hold its target.
+        if case .window(let fetched) = loaded { scroll.load(fetched.window) }
+        loadMissingRows()
+        onChange?()
+    }
+
+    private func loadMissingRows() {
+        guard !isLoading, let request = missingRows(in: scroll), request != unmetRequest else {
+            return
+        }
+        fetch(request) { viewport, fetched in
+            if let fetched { viewport.showIfStillWanted(fetched) }
+            if viewport.missingRows(in: viewport.scroll) == request {
+                viewport.unmetRequest = request
+            }
+        }
+    }
+
+    /// What `state` needs that isn't loaded: a view's margin each way is asked for, and
+    /// asked again once less than half of it is left.
+    private func missingRows(in state: VirtualTextScrollState) -> RowRequest? {
+        let view = state.visibleRowCapacity
+        let spare = view / 2
+        switch state.anchor {
+        case .exact:
+            return nil
+        case .byte(let byte, _):
+            if case .window(let fetched) = loaded,
+                let top = fetched.window.rowStarts.firstIndex(of: byte),
+                top >= spare || fetched.window.rowStarts.first == state.extent.textBytes.lowerBound,
+                fetched.window.rowStarts.count - top >= view + spare
+                    || fetched.window.end == state.extent.textBytes.upperBound
+            {
+                return nil
+            }
+            return .window(around: byte, before: view, after: 2 * view)
+        }
+    }
+
+    private func fetch(
+        _ request: RowRequest,
+        then finish: @escaping @MainActor @Sendable (VirtualTextViewport, LoadedRows?) -> Void
+    ) {
+        isLoading = true
+        let deliver: @MainActor @Sendable (Result<LoadedRows, any Error>) -> Void = {
+            [weak self] result in
+            guard let self else { return }
+            isLoading = false
+            switch result {
+            case .success(let fetched):
+                finish(self, fetched)
+            case .failure(let error):
+                onReadFailure?(error)
+                finish(self, nil)
+            }
+            loadMissingRows()
+            onChange?()
+        }
+        switch request {
+        case .window(let byte, let before, let after):
+            content.rows(around: byte, before: before, after: after) { result in
+                deliver(result.map { .window($0) })
+            }
+        }
+    }
+
+    /// Drops an answer for a position the view has since left.
+    private func showIfStillWanted(_ fetched: LoadedRows) {
+        switch fetched {
+        case .window(let answer):
+            var next = scroll
+            next.load(answer.window)
+            guard next != scroll else { return }
+            scroll = next
+        }
+        show(fetched)
+    }
+
+    private func show(_ fetched: LoadedRows) {
+        loaded = fetched
+        lines.protect(Set(fetched.rows.map(\.id)))
+        // Only the main actor loads `self`, so it is never released on the shaping queue.
+        let redraw: @MainActor @Sendable () -> Void = { [weak self] in self?.onChange?() }
+        // Every row still wanted, those in view first: this supersedes the last request.
+        shaper.shape(visibleRows.compactMap(\.self) + fetched.rows) {
+            DispatchQueue.main.async { MainActor.assumeIsolated { redraw() } }
+        }
+    }
+}
