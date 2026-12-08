@@ -1,0 +1,329 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TwinPanesCore/FileOperationSystem.swift · Twin Panes</title>
+<link rel="stylesheet" href="../../report.css">
+</head>
+<body class="source-page">
+<header class="page-header">
+<div class="site-heading"><h1 class="site-title">Twin Panes</h1><span class="run">eb60f9c · Core: sparse line index and code-unit scanner (#70)</span></div>
+<nav class="tabs" aria-label="Report"><a href="../../index.html" aria-current="page">Coverage</a><a href="../../tests.html">Tests</a><a href="../../../index.html">History</a></nav>
+<p class="path">TwinPanesCore/FileOperationSystem.swift</p>
+<p class="totals"><span class="percent medium">78.7%</span> 133 of 169 lines · 36 missed · 19 partly covered · <span class="percent low">65.7%</span> 69 of 105 regions · 36 missed</p>
+</header>
+<main>
+<table class="source">
+<tbody>
+<tr id="L1" class="plain"><td class="number"><a href="#L1">1</a></td><td class="count"></td><td class="code"><code>import Darwin</code></td></tr>
+<tr id="L2" class="plain"><td class="number"><a href="#L2">2</a></td><td class="count"></td><td class="code"><code>import Foundation</code></td></tr>
+<tr id="L3" class="plain"><td class="number"><a href="#L3">3</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L4" class="plain"><td class="number"><a href="#L4">4</a></td><td class="count"></td><td class="code"><code>/// What a file operation needs to know about one item, read without following symlinks.</code></td></tr>
+<tr id="L5" class="plain"><td class="number"><a href="#L5">5</a></td><td class="count"></td><td class="code"><code>public struct FileItemMetadata: Sendable, Equatable {</code></td></tr>
+<tr id="L6" class="plain"><td class="number"><a href="#L6">6</a></td><td class="count"></td><td class="code"><code>    public enum Kind: Sendable, Equatable {</code></td></tr>
+<tr id="L7" class="plain"><td class="number"><a href="#L7">7</a></td><td class="count"></td><td class="code"><code>        case file, folder, symbolicLink</code></td></tr>
+<tr id="L8" class="plain"><td class="number"><a href="#L8">8</a></td><td class="count"></td><td class="code"><code>        /// Sockets, FIFOs and devices: listed, never copied.</code></td></tr>
+<tr id="L9" class="plain"><td class="number"><a href="#L9">9</a></td><td class="count"></td><td class="code"><code>        case other</code></td></tr>
+<tr id="L10" class="plain"><td class="number"><a href="#L10">10</a></td><td class="count"></td><td class="code"><code>    }</code></td></tr>
+<tr id="L11" class="plain"><td class="number"><a href="#L11">11</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L12" class="plain"><td class="number"><a href="#L12">12</a></td><td class="count"></td><td class="code"><code>    public let kind: Kind</code></td></tr>
+<tr id="L13" class="plain"><td class="number"><a href="#L13">13</a></td><td class="count"></td><td class="code"><code>    /// Bytes for a file; 0 for anything else.</code></td></tr>
+<tr id="L14" class="plain"><td class="number"><a href="#L14">14</a></td><td class="count"></td><td class="code"><code>    public let size: UInt64</code></td></tr>
+<tr id="L15" class="plain"><td class="number"><a href="#L15">15</a></td><td class="count"></td><td class="code"><code>    /// The volume it lives on (`st_dev`): a move between two of them is a copy.</code></td></tr>
+<tr id="L16" class="plain"><td class="number"><a href="#L16">16</a></td><td class="count"></td><td class="code"><code>    public let device: Int32</code></td></tr>
+<tr id="L17" class="plain"><td class="number"><a href="#L17">17</a></td><td class="count"></td><td class="code"><code>    /// Its bytes are only in iCloud (`SF_DATALESS`); reading them downloads it first.</code></td></tr>
+<tr id="L18" class="plain"><td class="number"><a href="#L18">18</a></td><td class="count"></td><td class="code"><code>    public let isDataless: Bool</code></td></tr>
+<tr id="L19" class="plain"><td class="number"><a href="#L19">19</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L20" class="covered"><td class="number"><a href="#L20">20</a></td><td class="count">2841</td><td class="code"><code>    public init(kind: Kind, size: UInt64, device: Int32, isDataless: Bool) {</code></td></tr>
+<tr id="L21" class="covered"><td class="number"><a href="#L21">21</a></td><td class="count">2841</td><td class="code"><code>        self.kind = kind</code></td></tr>
+<tr id="L22" class="covered"><td class="number"><a href="#L22">22</a></td><td class="count">2841</td><td class="code"><code>        self.size = size</code></td></tr>
+<tr id="L23" class="covered"><td class="number"><a href="#L23">23</a></td><td class="count">2841</td><td class="code"><code>        self.device = device</code></td></tr>
+<tr id="L24" class="covered"><td class="number"><a href="#L24">24</a></td><td class="count">2841</td><td class="code"><code>        self.isDataless = isDataless</code></td></tr>
+<tr id="L25" class="covered"><td class="number"><a href="#L25">25</a></td><td class="count">2841</td><td class="code"><code>    }</code></td></tr>
+<tr id="L26" class="plain"><td class="number"><a href="#L26">26</a></td><td class="count"></td><td class="code"><code>}</code></td></tr>
+<tr id="L27" class="plain"><td class="number"><a href="#L27">27</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L28" class="plain"><td class="number"><a href="#L28">28</a></td><td class="count"></td><td class="code"><code>/// Every change a file operation makes to the disk goes through this seam</code></td></tr>
+<tr id="L29" class="plain"><td class="number"><a href="#L29">29</a></td><td class="count"></td><td class="code"><code>/// (docs/plans/M6.md, D-c), and so does what it reads to plan, so tests can fail any</code></td></tr>
+<tr id="L30" class="plain"><td class="number"><a href="#L30">30</a></td><td class="count"></td><td class="code"><code>/// step on any item (`EXDEV`, `ENOSPC`, `EACCES`, a volume going away). Calls block;</code></td></tr>
+<tr id="L31" class="plain"><td class="number"><a href="#L31">31</a></td><td class="count"></td><td class="code"><code>/// operations run them off the main actor. `RealFileOperationSystem` is the app's.</code></td></tr>
+<tr id="L32" class="plain"><td class="number"><a href="#L32">32</a></td><td class="count"></td><td class="code"><code>public protocol FileOperationSystem: Sendable {</code></td></tr>
+<tr id="L33" class="plain"><td class="number"><a href="#L33">33</a></td><td class="count"></td><td class="code"><code>    /// `url` itself, not what a symlink points to.</code></td></tr>
+<tr id="L34" class="plain"><td class="number"><a href="#L34">34</a></td><td class="count"></td><td class="code"><code>    func metadata(of url: URL) throws(FileSystemError) -&gt; FileItemMetadata</code></td></tr>
+<tr id="L35" class="plain"><td class="number"><a href="#L35">35</a></td><td class="count"></td><td class="code"><code>    /// The names in `folder`, hidden ones included, in no particular order.</code></td></tr>
+<tr id="L36" class="plain"><td class="number"><a href="#L36">36</a></td><td class="count"></td><td class="code"><code>    func contents(of folder: URL) throws(FileSystemError) -&gt; [String]</code></td></tr>
+<tr id="L37" class="plain"><td class="number"><a href="#L37">37</a></td><td class="count"></td><td class="code"><code>    /// Whether this process may create items in `folder`.</code></td></tr>
+<tr id="L38" class="plain"><td class="number"><a href="#L38">38</a></td><td class="count"></td><td class="code"><code>    func canWrite(into folder: URL) -&gt; Bool</code></td></tr>
+<tr id="L39" class="plain"><td class="number"><a href="#L39">39</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L40" class="plain"><td class="number"><a href="#L40">40</a></td><td class="count"></td><td class="code"><code>    /// Copies one file or symlink (not followed) with its metadata, as a clone where the</code></td></tr>
+<tr id="L41" class="plain"><td class="number"><a href="#L41">41</a></td><td class="count"></td><td class="code"><code>    /// volume can. Never replaces: `EEXIST` if `destination` is taken. `progress` is</code></td></tr>
+<tr id="L42" class="plain"><td class="number"><a href="#L42">42</a></td><td class="count"></td><td class="code"><code>    /// called with the bytes copied so far while data is copied (a clone has none);</code></td></tr>
+<tr id="L43" class="plain"><td class="number"><a href="#L43">43</a></td><td class="count"></td><td class="code"><code>    /// returning false stops the copy, which then throws `ECANCELED` and leaves the</code></td></tr>
+<tr id="L44" class="plain"><td class="number"><a href="#L44">44</a></td><td class="count"></td><td class="code"><code>    /// partial copy for the caller to remove.</code></td></tr>
+<tr id="L45" class="plain"><td class="number"><a href="#L45">45</a></td><td class="count"></td><td class="code"><code>    func copyFile(</code></td></tr>
+<tr id="L46" class="plain"><td class="number"><a href="#L46">46</a></td><td class="count"></td><td class="code"><code>        _ source: URL, to destination: URL, progress: (UInt64) -&gt; Bool</code></td></tr>
+<tr id="L47" class="plain"><td class="number"><a href="#L47">47</a></td><td class="count"></td><td class="code"><code>    ) throws(FileSystemError)</code></td></tr>
+<tr id="L48" class="plain"><td class="number"><a href="#L48">48</a></td><td class="count"></td><td class="code"><code>    /// A new, empty folder; `EEXIST` if the name is taken.</code></td></tr>
+<tr id="L49" class="plain"><td class="number"><a href="#L49">49</a></td><td class="count"></td><td class="code"><code>    func makeFolder(at url: URL) throws(FileSystemError)</code></td></tr>
+<tr id="L50" class="plain"><td class="number"><a href="#L50">50</a></td><td class="count"></td><td class="code"><code>    /// A new, empty file, created exclusively: `EEXIST` if the name is taken, even by a</code></td></tr>
+<tr id="L51" class="plain"><td class="number"><a href="#L51">51</a></td><td class="count"></td><td class="code"><code>    /// symlink (which is not followed).</code></td></tr>
+<tr id="L52" class="plain"><td class="number"><a href="#L52">52</a></td><td class="count"></td><td class="code"><code>    func makeFile(at url: URL) throws(FileSystemError)</code></td></tr>
+<tr id="L53" class="plain"><td class="number"><a href="#L53">53</a></td><td class="count"></td><td class="code"><code>    /// Gives `destination` the dates, permissions and extended attributes of `source`,</code></td></tr>
+<tr id="L54" class="plain"><td class="number"><a href="#L54">54</a></td><td class="count"></td><td class="code"><code>    /// for a folder once its contents are in.</code></td></tr>
+<tr id="L55" class="plain"><td class="number"><a href="#L55">55</a></td><td class="count"></td><td class="code"><code>    func copyMetadata(from source: URL, to destination: URL) throws(FileSystemError)</code></td></tr>
+<tr id="L56" class="plain"><td class="number"><a href="#L56">56</a></td><td class="count"></td><td class="code"><code>    /// Removes one file, symlink or empty folder.</code></td></tr>
+<tr id="L57" class="plain"><td class="number"><a href="#L57">57</a></td><td class="count"></td><td class="code"><code>    func remove(_ url: URL) throws(FileSystemError)</code></td></tr>
+<tr id="L58" class="plain"><td class="number"><a href="#L58">58</a></td><td class="count"></td><td class="code"><code>    /// Moves or renames an item on one volume (`rename(2)`, atomic); never replaces:</code></td></tr>
+<tr id="L59" class="plain"><td class="number"><a href="#L59">59</a></td><td class="count"></td><td class="code"><code>    /// `EEXIST` if `destination` is taken, `EXDEV` if it's on another volume.</code></td></tr>
+<tr id="L60" class="plain"><td class="number"><a href="#L60">60</a></td><td class="count"></td><td class="code"><code>    func rename(_ source: URL, to destination: URL) throws(FileSystemError)</code></td></tr>
+<tr id="L61" class="plain"><td class="number"><a href="#L61">61</a></td><td class="count"></td><td class="code"><code>    /// Brings an iCloud file's bytes down (`SF_DATALESS`), blocking until they're here</code></td></tr>
+<tr id="L62" class="plain"><td class="number"><a href="#L62">62</a></td><td class="count"></td><td class="code"><code>    /// or `isCancelled` says to stop (`ECANCELED`).</code></td></tr>
+<tr id="L63" class="plain"><td class="number"><a href="#L63">63</a></td><td class="count"></td><td class="code"><code>    func download(_ url: URL, isCancelled: () -&gt; Bool) throws(FileSystemError)</code></td></tr>
+<tr id="L64" class="plain"><td class="number"><a href="#L64">64</a></td><td class="count"></td><td class="code"><code>    /// Moves `url` to its volume's Trash and returns where it went.</code></td></tr>
+<tr id="L65" class="plain"><td class="number"><a href="#L65">65</a></td><td class="count"></td><td class="code"><code>    func trash(_ url: URL) throws(FileSystemError) -&gt; URL</code></td></tr>
+<tr id="L66" class="plain"><td class="number"><a href="#L66">66</a></td><td class="count"></td><td class="code"><code>}</code></td></tr>
+<tr id="L67" class="plain"><td class="number"><a href="#L67">67</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L68" class="plain"><td class="number"><a href="#L68">68</a></td><td class="count"></td><td class="code"><code>public struct RealFileOperationSystem: FileOperationSystem {</code></td></tr>
+<tr id="L69" class="covered"><td class="number"><a href="#L69">69</a></td><td class="count">148</td><td class="code"><code>    public init() {}</code></td></tr>
+<tr id="L70" class="plain"><td class="number"><a href="#L70">70</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L71" class="covered"><td class="number"><a href="#L71">71</a></td><td class="count">5543</td><td class="code"><code>    public func metadata(of url: URL) throws(FileSystemError) -&gt; FileItemMetadata {</code></td></tr>
+<tr id="L72" class="covered"><td class="number"><a href="#L72">72</a></td><td class="count">5543</td><td class="code"><code>        var info = stat()</code></td></tr>
+<tr id="L73" class="covered"><td class="number"><a href="#L73">73</a></td><td class="count">5543</td><td class="code"><code>        guard lstat(url.path, &amp;info) == 0 else {</code></td></tr>
+<tr id="L74" class="covered"><td class="number"><a href="#L74">74</a></td><td class="count">2706</td><td class="code"><code>            throw FileSystemError(&quot;read&quot;, url.path, errno: errno)</code></td></tr>
+<tr id="L75" class="covered"><td class="number"><a href="#L75">75</a></td><td class="count">2837</td><td class="code"><code>        }</code></td></tr>
+<tr id="L76" class="covered"><td class="number"><a href="#L76">76</a></td><td class="count">2837</td><td class="code"><code>        let kind: FileItemMetadata.Kind</code></td></tr>
+<tr id="L77" class="covered"><td class="number"><a href="#L77">77</a></td><td class="count">2837</td><td class="code"><code>        switch info.st_mode &amp; S_IFMT {</code></td></tr>
+<tr id="L78" class="covered"><td class="number"><a href="#L78">78</a></td><td class="count">2837</td><td class="code"><code>        case S_IFREG: kind = .file</code></td></tr>
+<tr id="L79" class="covered"><td class="number"><a href="#L79">79</a></td><td class="count">2837</td><td class="code"><code>        case S_IFDIR: kind = .folder</code></td></tr>
+<tr id="L80" class="covered"><td class="number"><a href="#L80">80</a></td><td class="count">2837</td><td class="code"><code>        case S_IFLNK: kind = .symbolicLink</code></td></tr>
+<tr id="L81" class="partly"><td class="number"><a href="#L81">81</a></td><td class="count">2837</td><td class="code"><code>        <span class="unrun">default: kind = .other</span></code></td></tr>
+<tr id="L82" class="covered"><td class="number"><a href="#L82">82</a></td><td class="count">2837</td><td class="code"><code>        }</code></td></tr>
+<tr id="L83" class="covered"><td class="number"><a href="#L83">83</a></td><td class="count">2837</td><td class="code"><code>        return FileItemMetadata(</code></td></tr>
+<tr id="L84" class="covered"><td class="number"><a href="#L84">84</a></td><td class="count">2837</td><td class="code"><code>            kind: kind, size: kind == .file ? UInt64(info.st_size) : 0, device: info.st_dev,</code></td></tr>
+<tr id="L85" class="covered"><td class="number"><a href="#L85">85</a></td><td class="count">2837</td><td class="code"><code>            isDataless: info.st_flags &amp; UInt32(SF_DATALESS) != 0)</code></td></tr>
+<tr id="L86" class="covered"><td class="number"><a href="#L86">86</a></td><td class="count">5543</td><td class="code"><code>    }</code></td></tr>
+<tr id="L87" class="plain"><td class="number"><a href="#L87">87</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L88" class="covered"><td class="number"><a href="#L88">88</a></td><td class="count">113</td><td class="code"><code>    public func contents(of folder: URL) throws(FileSystemError) -&gt; [String] {</code></td></tr>
+<tr id="L89" class="covered"><td class="number"><a href="#L89">89</a></td><td class="count">113</td><td class="code"><code>        guard let directory = opendir(folder.path) else {</code></td></tr>
+<tr id="L90" class="covered"><td class="number"><a href="#L90">90</a></td><td class="count">1</td><td class="code"><code>            throw FileSystemError(&quot;list&quot;, folder.path, errno: errno)</code></td></tr>
+<tr id="L91" class="covered"><td class="number"><a href="#L91">91</a></td><td class="count">112</td><td class="code"><code>        }</code></td></tr>
+<tr id="L92" class="covered"><td class="number"><a href="#L92">92</a></td><td class="count">112</td><td class="code"><code>        defer { closedir(directory) }</code></td></tr>
+<tr id="L93" class="covered"><td class="number"><a href="#L93">93</a></td><td class="count">112</td><td class="code"><code>        var names: [String] = []</code></td></tr>
+<tr id="L94" class="covered"><td class="number"><a href="#L94">94</a></td><td class="count">2483</td><td class="code"><code>        while true {</code></td></tr>
+<tr id="L95" class="covered"><td class="number"><a href="#L95">95</a></td><td class="count">2483</td><td class="code"><code>            errno = 0</code></td></tr>
+<tr id="L96" class="covered"><td class="number"><a href="#L96">96</a></td><td class="count">2483</td><td class="code"><code>            guard let entry = readdir(directory) else {</code></td></tr>
+<tr id="L97" class="partly"><td class="number"><a href="#L97">97</a></td><td class="count">112</td><td class="code"><code>                if errno != 0 <span class="unrun">{ throw FileSystemError(&quot;list&quot;, folder.path, errno: errno) }</span></code></td></tr>
+<tr id="L98" class="covered"><td class="number"><a href="#L98">98</a></td><td class="count">112</td><td class="code"><code>                break</code></td></tr>
+<tr id="L99" class="covered"><td class="number"><a href="#L99">99</a></td><td class="count">2371</td><td class="code"><code>            }</code></td></tr>
+<tr id="L100" class="covered"><td class="number"><a href="#L100">100</a></td><td class="count">2371</td><td class="code"><code>            let name = withUnsafeBytes(of: entry.pointee.d_name) { raw in</code></td></tr>
+<tr id="L101" class="covered"><td class="number"><a href="#L101">101</a></td><td class="count">2371</td><td class="code"><code>                String(decoding: raw.prefix(Int(entry.pointee.d_namlen)), as: UTF8.self)</code></td></tr>
+<tr id="L102" class="covered"><td class="number"><a href="#L102">102</a></td><td class="count">2371</td><td class="code"><code>            }</code></td></tr>
+<tr id="L103" class="covered"><td class="number"><a href="#L103">103</a></td><td class="count">2371</td><td class="code"><code>            if name != &quot;.&quot; &amp;&amp; name != &quot;..&quot; { names.append(name) }</code></td></tr>
+<tr id="L104" class="covered"><td class="number"><a href="#L104">104</a></td><td class="count">2371</td><td class="code"><code>        }</code></td></tr>
+<tr id="L105" class="covered"><td class="number"><a href="#L105">105</a></td><td class="count">112</td><td class="code"><code>        return names</code></td></tr>
+<tr id="L106" class="covered"><td class="number"><a href="#L106">106</a></td><td class="count">113</td><td class="code"><code>    }</code></td></tr>
+<tr id="L107" class="plain"><td class="number"><a href="#L107">107</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L108" class="covered"><td class="number"><a href="#L108">108</a></td><td class="count">6</td><td class="code"><code>    public func canWrite(into folder: URL) -&gt; Bool { access(folder.path, W_OK) == 0 }</code></td></tr>
+<tr id="L109" class="plain"><td class="number"><a href="#L109">109</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L110" class="plain"><td class="number"><a href="#L110">110</a></td><td class="count"></td><td class="code"><code>    public func copyFile(</code></td></tr>
+<tr id="L111" class="plain"><td class="number"><a href="#L111">111</a></td><td class="count"></td><td class="code"><code>        _ source: URL, to destination: URL, progress: (UInt64) -&gt; Bool</code></td></tr>
+<tr id="L112" class="covered"><td class="number"><a href="#L112">112</a></td><td class="count">2187</td><td class="code"><code>    ) throws(FileSystemError) {</code></td></tr>
+<tr id="L113" class="covered"><td class="number"><a href="#L113">113</a></td><td class="count">2187</td><td class="code"><code>        try copy(source, to: destination, flags: COPYFILE_CLONE, progress: progress)</code></td></tr>
+<tr id="L114" class="covered"><td class="number"><a href="#L114">114</a></td><td class="count">2186</td><td class="code"><code>    }</code></td></tr>
+<tr id="L115" class="plain"><td class="number"><a href="#L115">115</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L116" class="plain"><td class="number"><a href="#L116">116</a></td><td class="count"></td><td class="code"><code>    /// `copyFile` as it runs across volumes, where there's no clone; for tests.</code></td></tr>
+<tr id="L117" class="plain"><td class="number"><a href="#L117">117</a></td><td class="count"></td><td class="code"><code>    func copyFileWithoutCloning(</code></td></tr>
+<tr id="L118" class="plain"><td class="number"><a href="#L118">118</a></td><td class="count"></td><td class="code"><code>        _ source: URL, to destination: URL, progress: (UInt64) -&gt; Bool</code></td></tr>
+<tr id="L119" class="covered"><td class="number"><a href="#L119">119</a></td><td class="count">1</td><td class="code"><code>    ) throws(FileSystemError) {</code></td></tr>
+<tr id="L120" class="partly"><td class="number"><a href="#L120">120</a></td><td class="count">1</td><td class="code"><code>        try copy(source, to: destination, flags: 0, progress: progress)<span class="unrun"></span></code></td></tr>
+<tr id="L121" class="missed"><td class="number"><a href="#L121">121</a></td><td class="count">0</td><td class="code"><code>    }</code></td></tr>
+<tr id="L122" class="plain"><td class="number"><a href="#L122">122</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L123" class="plain"><td class="number"><a href="#L123">123</a></td><td class="count"></td><td class="code"><code>    /// `copyfile(3)` with everything (`COPYFILE_ALL`), never following a symlink or</code></td></tr>
+<tr id="L124" class="plain"><td class="number"><a href="#L124">124</a></td><td class="count"></td><td class="code"><code>    /// replacing what's there, plus `extraFlags`.</code></td></tr>
+<tr id="L125" class="plain"><td class="number"><a href="#L125">125</a></td><td class="count"></td><td class="code"><code>    private func copy(</code></td></tr>
+<tr id="L126" class="plain"><td class="number"><a href="#L126">126</a></td><td class="count"></td><td class="code"><code>        _ source: URL, to destination: URL, flags extraFlags: Int32,</code></td></tr>
+<tr id="L127" class="plain"><td class="number"><a href="#L127">127</a></td><td class="count"></td><td class="code"><code>        progress: (UInt64) -&gt; Bool</code></td></tr>
+<tr id="L128" class="covered"><td class="number"><a href="#L128">128</a></td><td class="count">2188</td><td class="code"><code>    ) throws(FileSystemError) {</code></td></tr>
+<tr id="L129" class="covered"><td class="number"><a href="#L129">129</a></td><td class="count">2188</td><td class="code"><code>        let failure: Int32? = withoutActuallyEscaping(progress) { progress in</code></td></tr>
+<tr id="L130" class="covered"><td class="number"><a href="#L130">130</a></td><td class="count">2188</td><td class="code"><code>            let box = ProgressBox(report: progress)</code></td></tr>
+<tr id="L131" class="partly"><td class="number"><a href="#L131">131</a></td><td class="count">2188</td><td class="code"><code>            guard let state = copyfile_state_alloc() else <span class="unrun">{ return errno }</span></code></td></tr>
+<tr id="L132" class="covered"><td class="number"><a href="#L132">132</a></td><td class="count">2188</td><td class="code"><code>            defer { copyfile_state_free(state) }</code></td></tr>
+<tr id="L133" class="covered"><td class="number"><a href="#L133">133</a></td><td class="count">2188</td><td class="code"><code>            let context = Unmanaged.passUnretained(box).toOpaque()</code></td></tr>
+<tr id="L134" class="covered"><td class="number"><a href="#L134">134</a></td><td class="count">2188</td><td class="code"><code>            copyfile_state_set(state, UInt32(COPYFILE_STATE_STATUS_CTX), context)</code></td></tr>
+<tr id="L135" class="covered"><td class="number"><a href="#L135">135</a></td><td class="count">2188</td><td class="code"><code>            let callback: copyfile_callback_t = { what, stage, state, _, _, context in</code></td></tr>
+<tr id="L136" class="covered"><td class="number"><a href="#L136">136</a></td><td class="count">1</td><td class="code"><code>                guard what == COPYFILE_COPY_DATA, stage == COPYFILE_PROGRESS, let context</code></td></tr>
+<tr id="L137" class="partly"><td class="number"><a href="#L137">137</a></td><td class="count">1</td><td class="code"><code>                else <span class="unrun">{ return COPYFILE_CONTINUE }</span></code></td></tr>
+<tr id="L138" class="covered"><td class="number"><a href="#L138">138</a></td><td class="count">1</td><td class="code"><code>                var copied: off_t = 0</code></td></tr>
+<tr id="L139" class="covered"><td class="number"><a href="#L139">139</a></td><td class="count">1</td><td class="code"><code>                copyfile_state_get(state, UInt32(COPYFILE_STATE_COPIED), &amp;copied)</code></td></tr>
+<tr id="L140" class="covered"><td class="number"><a href="#L140">140</a></td><td class="count">1</td><td class="code"><code>                let box = Unmanaged&lt;ProgressBox&gt;.fromOpaque(context).takeUnretainedValue()</code></td></tr>
+<tr id="L141" class="partly"><td class="number"><a href="#L141">141</a></td><td class="count">1</td><td class="code"><code>                return box.report(UInt64(max(copied, 0))) ? <span class="unrun">COPYFILE_CONTINUE</span> : COPYFILE_QUIT</code></td></tr>
+<tr id="L142" class="covered"><td class="number"><a href="#L142">142</a></td><td class="count">1</td><td class="code"><code>            }</code></td></tr>
+<tr id="L143" class="covered"><td class="number"><a href="#L143">143</a></td><td class="count">2188</td><td class="code"><code>            copyfile_state_set(</code></td></tr>
+<tr id="L144" class="covered"><td class="number"><a href="#L144">144</a></td><td class="count">2188</td><td class="code"><code>                state, UInt32(COPYFILE_STATE_STATUS_CB),</code></td></tr>
+<tr id="L145" class="covered"><td class="number"><a href="#L145">145</a></td><td class="count">2188</td><td class="code"><code>                unsafeBitCast(callback, to: UnsafeRawPointer.self))</code></td></tr>
+<tr id="L146" class="covered"><td class="number"><a href="#L146">146</a></td><td class="count">2188</td><td class="code"><code>            let flags = copyfile_flags_t(</code></td></tr>
+<tr id="L147" class="covered"><td class="number"><a href="#L147">147</a></td><td class="count">2188</td><td class="code"><code>                COPYFILE_ALL | COPYFILE_NOFOLLOW | COPYFILE_EXCL | extraFlags)</code></td></tr>
+<tr id="L148" class="covered"><td class="number"><a href="#L148">148</a></td><td class="count">2188</td><td class="code"><code>            return copyfile(source.path, destination.path, state, flags) == 0 ? nil : errno</code></td></tr>
+<tr id="L149" class="covered"><td class="number"><a href="#L149">149</a></td><td class="count">2188</td><td class="code"><code>        }</code></td></tr>
+<tr id="L150" class="covered"><td class="number"><a href="#L150">150</a></td><td class="count">2188</td><td class="code"><code>        if let failure { throw FileSystemError(&quot;copy&quot;, source.path, errno: failure) }</code></td></tr>
+<tr id="L151" class="covered"><td class="number"><a href="#L151">151</a></td><td class="count">2186</td><td class="code"><code>    }</code></td></tr>
+<tr id="L152" class="plain"><td class="number"><a href="#L152">152</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L153" class="covered"><td class="number"><a href="#L153">153</a></td><td class="count">245</td><td class="code"><code>    public func makeFolder(at url: URL) throws(FileSystemError) {</code></td></tr>
+<tr id="L154" class="covered"><td class="number"><a href="#L154">154</a></td><td class="count">245</td><td class="code"><code>        guard mkdir(url.path, 0o777) == 0 else {</code></td></tr>
+<tr id="L155" class="covered"><td class="number"><a href="#L155">155</a></td><td class="count">1</td><td class="code"><code>            throw FileSystemError(&quot;make folder&quot;, url.path, errno: errno)</code></td></tr>
+<tr id="L156" class="covered"><td class="number"><a href="#L156">156</a></td><td class="count">244</td><td class="code"><code>        }</code></td></tr>
+<tr id="L157" class="covered"><td class="number"><a href="#L157">157</a></td><td class="count">244</td><td class="code"><code>    }</code></td></tr>
+<tr id="L158" class="plain"><td class="number"><a href="#L158">158</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L159" class="covered"><td class="number"><a href="#L159">159</a></td><td class="count">7</td><td class="code"><code>    public func makeFile(at url: URL) throws(FileSystemError) {</code></td></tr>
+<tr id="L160" class="covered"><td class="number"><a href="#L160">160</a></td><td class="count">7</td><td class="code"><code>        let descriptor = open(url.path, O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC, 0o666)</code></td></tr>
+<tr id="L161" class="covered"><td class="number"><a href="#L161">161</a></td><td class="count">7</td><td class="code"><code>        guard descriptor &gt;= 0 else {</code></td></tr>
+<tr id="L162" class="covered"><td class="number"><a href="#L162">162</a></td><td class="count">3</td><td class="code"><code>            throw FileSystemError(&quot;make file&quot;, url.path, errno: errno)</code></td></tr>
+<tr id="L163" class="covered"><td class="number"><a href="#L163">163</a></td><td class="count">4</td><td class="code"><code>        }</code></td></tr>
+<tr id="L164" class="covered"><td class="number"><a href="#L164">164</a></td><td class="count">4</td><td class="code"><code>        close(descriptor)</code></td></tr>
+<tr id="L165" class="covered"><td class="number"><a href="#L165">165</a></td><td class="count">4</td><td class="code"><code>    }</code></td></tr>
+<tr id="L166" class="plain"><td class="number"><a href="#L166">166</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L167" class="covered"><td class="number"><a href="#L167">167</a></td><td class="count">84</td><td class="code"><code>    public func copyMetadata(from source: URL, to destination: URL) throws(FileSystemError) {</code></td></tr>
+<tr id="L168" class="covered"><td class="number"><a href="#L168">168</a></td><td class="count">84</td><td class="code"><code>        let flags = copyfile_flags_t(COPYFILE_METADATA | COPYFILE_NOFOLLOW)</code></td></tr>
+<tr id="L169" class="partly"><td class="number"><a href="#L169">169</a></td><td class="count">84</td><td class="code"><code>        guard copyfile(source.path, destination.path, nil, flags) == 0 else <span class="unrun">{</span></code></td></tr>
+<tr id="L170" class="missed"><td class="number"><a href="#L170">170</a></td><td class="count">0</td><td class="code"><code>            throw FileSystemError(&quot;copy metadata to&quot;, destination.path, errno: errno)</code></td></tr>
+<tr id="L171" class="partly"><td class="number"><a href="#L171">171</a></td><td class="count">84</td><td class="code"><code><span class="unrun">        }</span></code></td></tr>
+<tr id="L172" class="covered"><td class="number"><a href="#L172">172</a></td><td class="count">84</td><td class="code"><code>    }</code></td></tr>
+<tr id="L173" class="plain"><td class="number"><a href="#L173">173</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L174" class="plain"><td class="number"><a href="#L174">174</a></td><td class="count"></td><td class="code"><code>    /// Asks iCloud for the file and checks every 100 ms until its bytes are here: a</code></td></tr>
+<tr id="L175" class="plain"><td class="number"><a href="#L175">175</a></td><td class="count"></td><td class="code"><code>    /// coordinated read would download it too, but couldn't be cancelled.</code></td></tr>
+<tr id="L176" class="missed"><td class="number"><a href="#L176">176</a></td><td class="count">0</td><td class="code"><code>    public func download(_ url: URL, isCancelled: () -&gt; Bool) throws(FileSystemError) {</code></td></tr>
+<tr id="L177" class="missed"><td class="number"><a href="#L177">177</a></td><td class="count">0</td><td class="code"><code>        do {</code></td></tr>
+<tr id="L178" class="missed"><td class="number"><a href="#L178">178</a></td><td class="count">0</td><td class="code"><code>            try FileManager.default.startDownloadingUbiquitousItem(at: url)</code></td></tr>
+<tr id="L179" class="missed"><td class="number"><a href="#L179">179</a></td><td class="count">0</td><td class="code"><code>        } catch {</code></td></tr>
+<tr id="L180" class="missed"><td class="number"><a href="#L180">180</a></td><td class="count">0</td><td class="code"><code>            throw FileSystemError(</code></td></tr>
+<tr id="L181" class="missed"><td class="number"><a href="#L181">181</a></td><td class="count">0</td><td class="code"><code>                &quot;download&quot;, url.path, errno: Self.posixCode(of: error, otherwise: EIO))</code></td></tr>
+<tr id="L182" class="missed"><td class="number"><a href="#L182">182</a></td><td class="count">0</td><td class="code"><code>        }</code></td></tr>
+<tr id="L183" class="missed"><td class="number"><a href="#L183">183</a></td><td class="count">0</td><td class="code"><code>        while try metadata(of: url).isDataless {</code></td></tr>
+<tr id="L184" class="missed"><td class="number"><a href="#L184">184</a></td><td class="count">0</td><td class="code"><code>            if isCancelled() { throw FileSystemError(&quot;download&quot;, url.path, errno: ECANCELED) }</code></td></tr>
+<tr id="L185" class="missed"><td class="number"><a href="#L185">185</a></td><td class="count">0</td><td class="code"><code>            var probe = URL(fileURLWithPath: url.path)</code></td></tr>
+<tr id="L186" class="missed"><td class="number"><a href="#L186">186</a></td><td class="count">0</td><td class="code"><code>            probe.removeCachedResourceValue(forKey: .ubiquitousItemDownloadingErrorKey)</code></td></tr>
+<tr id="L187" class="missed"><td class="number"><a href="#L187">187</a></td><td class="count">0</td><td class="code"><code>            probe.removeCachedResourceValue(forKey: .ubiquitousItemDownloadingStatusKey)</code></td></tr>
+<tr id="L188" class="missed"><td class="number"><a href="#L188">188</a></td><td class="count">0</td><td class="code"><code>            if let values = try? probe.resourceValues(forKeys: [</code></td></tr>
+<tr id="L189" class="missed"><td class="number"><a href="#L189">189</a></td><td class="count">0</td><td class="code"><code>                .ubiquitousItemDownloadingErrorKey,</code></td></tr>
+<tr id="L190" class="missed"><td class="number"><a href="#L190">190</a></td><td class="count">0</td><td class="code"><code>                .ubiquitousItemDownloadingStatusKey,</code></td></tr>
+<tr id="L191" class="missed"><td class="number"><a href="#L191">191</a></td><td class="count">0</td><td class="code"><code>            ]),</code></td></tr>
+<tr id="L192" class="missed"><td class="number"><a href="#L192">192</a></td><td class="count">0</td><td class="code"><code>                let downloadError = values.ubiquitousItemDownloadingError</code></td></tr>
+<tr id="L193" class="missed"><td class="number"><a href="#L193">193</a></td><td class="count">0</td><td class="code"><code>            {</code></td></tr>
+<tr id="L194" class="missed"><td class="number"><a href="#L194">194</a></td><td class="count">0</td><td class="code"><code>                throw FileSystemError(</code></td></tr>
+<tr id="L195" class="missed"><td class="number"><a href="#L195">195</a></td><td class="count">0</td><td class="code"><code>                    &quot;download&quot;, url.path,</code></td></tr>
+<tr id="L196" class="missed"><td class="number"><a href="#L196">196</a></td><td class="count">0</td><td class="code"><code>                    errno: Self.posixCode(of: downloadError, otherwise: EIO))</code></td></tr>
+<tr id="L197" class="missed"><td class="number"><a href="#L197">197</a></td><td class="count">0</td><td class="code"><code>            }</code></td></tr>
+<tr id="L198" class="missed"><td class="number"><a href="#L198">198</a></td><td class="count">0</td><td class="code"><code>            usleep(100_000)</code></td></tr>
+<tr id="L199" class="missed"><td class="number"><a href="#L199">199</a></td><td class="count">0</td><td class="code"><code>        }</code></td></tr>
+<tr id="L200" class="missed"><td class="number"><a href="#L200">200</a></td><td class="count">0</td><td class="code"><code>    }</code></td></tr>
+<tr id="L201" class="plain"><td class="number"><a href="#L201">201</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L202" class="plain"><td class="number"><a href="#L202">202</a></td><td class="count"></td><td class="code"><code>    /// The POSIX error Foundation wraps in `error`, or `otherwise` when it has none.</code></td></tr>
+<tr id="L203" class="covered"><td class="number"><a href="#L203">203</a></td><td class="count">28</td><td class="code"><code>    private static func posixCode(of error: any Error, otherwise: Int32) -&gt; Int32 {</code></td></tr>
+<tr id="L204" class="covered"><td class="number"><a href="#L204">204</a></td><td class="count">28</td><td class="code"><code>        let nsError = error as NSError</code></td></tr>
+<tr id="L205" class="partly"><td class="number"><a href="#L205">205</a></td><td class="count">28</td><td class="code"><code>        if nsError.domain == NSPOSIXErrorDomain <span class="unrun">{ return Int32(nsError.code) }</span></code></td></tr>
+<tr id="L206" class="covered"><td class="number"><a href="#L206">206</a></td><td class="count">28</td><td class="code"><code>        if let underlying = nsError.userInfo[NSUnderlyingErrorKey] as? NSError,</code></td></tr>
+<tr id="L207" class="covered"><td class="number"><a href="#L207">207</a></td><td class="count">28</td><td class="code"><code>            underlying.domain == NSPOSIXErrorDomain</code></td></tr>
+<tr id="L208" class="partly"><td class="number"><a href="#L208">208</a></td><td class="count">28</td><td class="code"><code>        <span class="unrun">{</span></code></td></tr>
+<tr id="L209" class="missed"><td class="number"><a href="#L209">209</a></td><td class="count">0</td><td class="code"><code>            return Int32(underlying.code)</code></td></tr>
+<tr id="L210" class="partly"><td class="number"><a href="#L210">210</a></td><td class="count">28</td><td class="code"><code><span class="unrun">        }</span></code></td></tr>
+<tr id="L211" class="covered"><td class="number"><a href="#L211">211</a></td><td class="count">28</td><td class="code"><code>        if nsError.domain == NSCocoaErrorDomain {</code></td></tr>
+<tr id="L212" class="covered"><td class="number"><a href="#L212">212</a></td><td class="count">28</td><td class="code"><code>            switch nsError.code {</code></td></tr>
+<tr id="L213" class="covered"><td class="number"><a href="#L213">213</a></td><td class="count">28</td><td class="code"><code>            case NSFileNoSuchFileError, NSFileReadNoSuchFileError: return ENOENT</code></td></tr>
+<tr id="L214" class="partly"><td class="number"><a href="#L214">214</a></td><td class="count">28</td><td class="code"><code>            <span class="unrun">case NSFileWriteNoPermissionError, NSFileReadNoPermissionError: return EACCES</span></code></td></tr>
+<tr id="L215" class="partly"><td class="number"><a href="#L215">215</a></td><td class="count">28</td><td class="code"><code>            <span class="unrun">default: break</span></code></td></tr>
+<tr id="L216" class="partly"><td class="number"><a href="#L216">216</a></td><td class="count">28</td><td class="code"><code>            }<span class="unrun"></span></code></td></tr>
+<tr id="L217" class="missed"><td class="number"><a href="#L217">217</a></td><td class="count">0</td><td class="code"><code>        }</code></td></tr>
+<tr id="L218" class="missed"><td class="number"><a href="#L218">218</a></td><td class="count">0</td><td class="code"><code>        return otherwise</code></td></tr>
+<tr id="L219" class="covered"><td class="number"><a href="#L219">219</a></td><td class="count">28</td><td class="code"><code>    }</code></td></tr>
+<tr id="L220" class="plain"><td class="number"><a href="#L220">220</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L221" class="covered"><td class="number"><a href="#L221">221</a></td><td class="count">341</td><td class="code"><code>    public func rename(_ source: URL, to destination: URL) throws(FileSystemError) {</code></td></tr>
+<tr id="L222" class="covered"><td class="number"><a href="#L222">222</a></td><td class="count">341</td><td class="code"><code>        if renamex_np(source.path, destination.path, UInt32(RENAME_EXCL)) == 0 {</code></td></tr>
+<tr id="L223" class="covered"><td class="number"><a href="#L223">223</a></td><td class="count">322</td><td class="code"><code>            return</code></td></tr>
+<tr id="L224" class="covered"><td class="number"><a href="#L224">224</a></td><td class="count">322</td><td class="code"><code>        }</code></td></tr>
+<tr id="L225" class="covered"><td class="number"><a href="#L225">225</a></td><td class="count">19</td><td class="code"><code>        let code = errno</code></td></tr>
+<tr id="L226" class="covered"><td class="number"><a href="#L226">226</a></td><td class="count">19</td><td class="code"><code>        // Case-only renames on case-insensitive volumes hit EEXIST under RENAME_EXCL</code></td></tr>
+<tr id="L227" class="covered"><td class="number"><a href="#L227">227</a></td><td class="count">19</td><td class="code"><code>        // even though source and destination are the same directory entry.</code></td></tr>
+<tr id="L228" class="covered"><td class="number"><a href="#L228">228</a></td><td class="count">19</td><td class="code"><code>        if code == EEXIST,</code></td></tr>
+<tr id="L229" class="covered"><td class="number"><a href="#L229">229</a></td><td class="count">19</td><td class="code"><code>            BookmarkStore.sameEntry(source, destination),</code></td></tr>
+<tr id="L230" class="covered"><td class="number"><a href="#L230">230</a></td><td class="count">19</td><td class="code"><code>            source.lastPathComponent != destination.lastPathComponent</code></td></tr>
+<tr id="L231" class="partly"><td class="number"><a href="#L231">231</a></td><td class="count">19</td><td class="code"><code>        <span class="unrun">{</span></code></td></tr>
+<tr id="L232" class="missed"><td class="number"><a href="#L232">232</a></td><td class="count">0</td><td class="code"><code>            if Darwin.rename(source.path, destination.path) == 0 { return }</code></td></tr>
+<tr id="L233" class="missed"><td class="number"><a href="#L233">233</a></td><td class="count">0</td><td class="code"><code>            throw FileSystemError(&quot;move&quot;, source.path, errno: errno)</code></td></tr>
+<tr id="L234" class="partly"><td class="number"><a href="#L234">234</a></td><td class="count">19</td><td class="code"><code><span class="unrun">        }</span></code></td></tr>
+<tr id="L235" class="covered"><td class="number"><a href="#L235">235</a></td><td class="count">19</td><td class="code"><code>        throw FileSystemError(&quot;move&quot;, source.path, errno: code)</code></td></tr>
+<tr id="L236" class="covered"><td class="number"><a href="#L236">236</a></td><td class="count">341</td><td class="code"><code>    }</code></td></tr>
+<tr id="L237" class="plain"><td class="number"><a href="#L237">237</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L238" class="covered"><td class="number"><a href="#L238">238</a></td><td class="count">28</td><td class="code"><code>    public func trash(_ url: URL) throws(FileSystemError) -&gt; URL {</code></td></tr>
+<tr id="L239" class="covered"><td class="number"><a href="#L239">239</a></td><td class="count">28</td><td class="code"><code>        var trashed: NSURL?</code></td></tr>
+<tr id="L240" class="covered"><td class="number"><a href="#L240">240</a></td><td class="count">28</td><td class="code"><code>        do {</code></td></tr>
+<tr id="L241" class="partly"><td class="number"><a href="#L241">241</a></td><td class="count">28</td><td class="code"><code>            try FileManager.default.trashItem(at: url, resultingItemURL: &amp;trashed)<span class="unrun"></span></code></td></tr>
+<tr id="L242" class="partly"><td class="number"><a href="#L242">242</a></td><td class="count">28</td><td class="code"><code><span class="unrun">        }</span> catch {</code></td></tr>
+<tr id="L243" class="covered"><td class="number"><a href="#L243">243</a></td><td class="count">28</td><td class="code"><code>            // A volume without a Trash gives a Cocoa error alone.</code></td></tr>
+<tr id="L244" class="covered"><td class="number"><a href="#L244">244</a></td><td class="count">28</td><td class="code"><code>            throw FileSystemError(</code></td></tr>
+<tr id="L245" class="covered"><td class="number"><a href="#L245">245</a></td><td class="count">28</td><td class="code"><code>                &quot;move to the Trash&quot;, url.path, errno: Self.posixCode(of: error, otherwise: ENOTSUP))</code></td></tr>
+<tr id="L246" class="partly"><td class="number"><a href="#L246">246</a></td><td class="count">28</td><td class="code"><code>        }<span class="unrun"></span></code></td></tr>
+<tr id="L247" class="missed"><td class="number"><a href="#L247">247</a></td><td class="count">0</td><td class="code"><code>        guard let trashed = trashed as URL? else {</code></td></tr>
+<tr id="L248" class="missed"><td class="number"><a href="#L248">248</a></td><td class="count">0</td><td class="code"><code>            throw FileSystemError(&quot;move to the Trash&quot;, url.path, errno: ENOENT)</code></td></tr>
+<tr id="L249" class="missed"><td class="number"><a href="#L249">249</a></td><td class="count">0</td><td class="code"><code>        }</code></td></tr>
+<tr id="L250" class="missed"><td class="number"><a href="#L250">250</a></td><td class="count">0</td><td class="code"><code>        return trashed</code></td></tr>
+<tr id="L251" class="covered"><td class="number"><a href="#L251">251</a></td><td class="count">28</td><td class="code"><code>    }</code></td></tr>
+<tr id="L252" class="plain"><td class="number"><a href="#L252">252</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L253" class="covered"><td class="number"><a href="#L253">253</a></td><td class="count">62</td><td class="code"><code>    public func remove(_ url: URL) throws(FileSystemError) {</code></td></tr>
+<tr id="L254" class="covered"><td class="number"><a href="#L254">254</a></td><td class="count">62</td><td class="code"><code>        guard Darwin.remove(url.path) == 0 else {</code></td></tr>
+<tr id="L255" class="covered"><td class="number"><a href="#L255">255</a></td><td class="count">9</td><td class="code"><code>            throw FileSystemError(&quot;remove&quot;, url.path, errno: errno)</code></td></tr>
+<tr id="L256" class="covered"><td class="number"><a href="#L256">256</a></td><td class="count">53</td><td class="code"><code>        }</code></td></tr>
+<tr id="L257" class="covered"><td class="number"><a href="#L257">257</a></td><td class="count">53</td><td class="code"><code>    }</code></td></tr>
+<tr id="L258" class="plain"><td class="number"><a href="#L258">258</a></td><td class="count"></td><td class="code"><code>}</code></td></tr>
+<tr id="L259" class="plain"><td class="number"><a href="#L259">259</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L260" class="plain"><td class="number"><a href="#L260">260</a></td><td class="count"></td><td class="code"><code>/// Carries a copy's progress closure through `copyfile`'s C callback context.</code></td></tr>
+<tr id="L261" class="plain"><td class="number"><a href="#L261">261</a></td><td class="count"></td><td class="code"><code>private final class ProgressBox {</code></td></tr>
+<tr id="L262" class="plain"><td class="number"><a href="#L262">262</a></td><td class="count"></td><td class="code"><code>    let report: (UInt64) -&gt; Bool</code></td></tr>
+<tr id="L263" class="covered"><td class="number"><a href="#L263">263</a></td><td class="count">2188</td><td class="code"><code>    init(report: @escaping (UInt64) -&gt; Bool) { self.report = report }</code></td></tr>
+<tr id="L264" class="plain"><td class="number"><a href="#L264">264</a></td><td class="count"></td><td class="code"><code>}</code></td></tr>
+</tbody>
+</table>
+</main>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title></title>
+<link rel="stylesheet" href="">
+</head>
+<body class="">
+<header class="page-header">
+
+</header>
+<main>
+<nav class="minimap" aria-label="Missed lines"><a class="mark partly" href="#L81" style="top: 30.30%; height: 0.38%"></a><a class="mark partly" href="#L97" style="top: 36.36%; height: 0.38%"></a><a class="mark missed" href="#L120" style="top: 45.08%; height: 0.76%"></a><a class="mark partly" href="#L131" style="top: 49.24%; height: 0.38%"></a><a class="mark partly" href="#L137" style="top: 51.52%; height: 0.38%"></a><a class="mark partly" href="#L141" style="top: 53.03%; height: 0.38%"></a><a class="mark missed" href="#L169" style="top: 63.64%; height: 1.14%"></a><a class="mark missed" href="#L176" style="top: 66.29%; height: 9.47%"></a><a class="mark partly" href="#L205" style="top: 77.27%; height: 0.38%"></a><a class="mark missed" href="#L208" style="top: 78.41%; height: 1.14%"></a><a class="mark missed" href="#L214" style="top: 80.68%; height: 1.89%"></a><a class="mark missed" href="#L231" style="top: 87.12%; height: 1.52%"></a><a class="mark partly" href="#L241" style="top: 90.91%; height: 0.76%"></a><a class="mark missed" href="#L246" style="top: 92.80%; height: 1.89%"></a></nav>
+</main>
+</body>
+</html>
+
+<script>(() => {
+  const header = document.querySelector(".page-header");
+  const measureHeader = () =>
+    document.documentElement.style.setProperty("--header-height", header.offsetHeight + "px");
+  measureHeader();
+  addEventListener("resize", measureHeader);
+  if (location.hash) document.querySelector(location.hash)?.scrollIntoView();
+  const isMiss = row => row && (row.classList.contains("missed") || row.classList.contains("partly"));
+  const runs = [...document.querySelectorAll("tr.missed, tr.partly")]
+    .filter(row => !isMiss(row.previousElementSibling));
+  document.addEventListener("keydown", event => {
+    if (event.metaKey || event.ctrlKey || event.altKey || (event.key !== "n" && event.key !== "p")) return;
+    // Rows land a little below the sticky header, and "next" means below that spot,
+    // so pressing n again moves on instead of finding the same row.
+    const spot = header.getBoundingClientRect().bottom + 24;
+    const target = event.key === "n"
+      ? runs.find(row => row.getBoundingClientRect().top > spot + 2)
+      : runs.findLast(row => row.getBoundingClientRect().top < spot - 2);
+    if (!target) return;
+    event.preventDefault();
+    window.scrollBy(0, target.getBoundingClientRect().top - spot);
+    history.replaceState(null, "", "#" + target.id);
+  });
+})();</script>
+</body>
+</html>
