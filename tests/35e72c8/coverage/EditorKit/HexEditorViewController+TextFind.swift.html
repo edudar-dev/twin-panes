@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EditorKit/HexEditorViewController+TextFind.swift · Twin Panes</title>
+<link rel="stylesheet" href="../../report.css">
+</head>
+<body class="source-page">
+<header class="page-header">
+<div class="site-heading"><h1 class="site-title">Twin Panes</h1><span class="run">35e72c8 · Core: sparse line index lookups and beyond-frontier entry point (#72)</span></div>
+<nav class="tabs" aria-label="Report"><a href="../../index.html" aria-current="page">Coverage</a><a href="../../tests.html">Tests</a><a href="../../../index.html">History</a></nav>
+<p class="path">EditorKit/HexEditorViewController+TextFind.swift</p>
+<p class="totals"><span class="percent high">91.9%</span> 102 of 111 lines · 9 missed · 21 partly covered · <span class="percent medium">77.3%</span> 51 of 66 regions · 15 missed</p>
+</header>
+<main>
+<table class="source">
+<tbody>
+<tr id="L1" class="plain"><td class="number"><a href="#L1">1</a></td><td class="count"></td><td class="code"><code>import AppKit</code></td></tr>
+<tr id="L2" class="plain"><td class="number"><a href="#L2">2</a></td><td class="count"></td><td class="code"><code>import TwinPanesCore</code></td></tr>
+<tr id="L3" class="plain"><td class="number"><a href="#L3">3</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L4" class="plain"><td class="number"><a href="#L4">4</a></td><td class="count"></td><td class="code"><code>/// What Find remembers in the text mode: the match it selected last and the last Find All.</code></td></tr>
+<tr id="L5" class="plain"><td class="number"><a href="#L5">5</a></td><td class="count"></td><td class="code"><code>/// Ranges are UTF-16 offsets into the shown text.</code></td></tr>
+<tr id="L6" class="plain"><td class="number"><a href="#L6">6</a></td><td class="count"></td><td class="code"><code>struct TextFindState {</code></td></tr>
+<tr id="L7" class="plain"><td class="number"><a href="#L7">7</a></td><td class="count"></td><td class="code"><code>    var lastMatch: Range&lt;Int&gt;?</code></td></tr>
+<tr id="L8" class="plain"><td class="number"><a href="#L8">8</a></td><td class="count"></td><td class="code"><code>    var all: (query: FindBarView.TextQuery, result: TextSearch.AllMatches)?</code></td></tr>
+<tr id="L9" class="plain"><td class="number"><a href="#L9">9</a></td><td class="count"></td><td class="code"><code>}</code></td></tr>
+<tr id="L10" class="plain"><td class="number"><a href="#L10">10</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L11" class="plain"><td class="number"><a href="#L11">11</a></td><td class="count"></td><td class="code"><code>/// Find in the text mode (docs/plans/M9a.md, D-k): `TextSearch` over a copy of the shown</code></td></tr>
+<tr id="L12" class="plain"><td class="number"><a href="#L12">12</a></td><td class="count"></td><td class="code"><code>/// text on `Searcher`'s pool, with the same bar, cancellation and stale-result rules as</code></td></tr>
+<tr id="L13" class="plain"><td class="number"><a href="#L13">13</a></td><td class="count"></td><td class="code"><code>/// the hex search.</code></td></tr>
+<tr id="L14" class="plain"><td class="number"><a href="#L14">14</a></td><td class="count"></td><td class="code"><code>extension HexEditorViewController {</code></td></tr>
+<tr id="L15" class="plain"><td class="number"><a href="#L15">15</a></td><td class="count"></td><td class="code"><code>    /// The longest selection ⌘E puts in the field.</code></td></tr>
+<tr id="L16" class="plain"><td class="number"><a href="#L16">16</a></td><td class="count"></td><td class="code"><code>    private static let maxSelectionForFindCharacters = 1_000</code></td></tr>
+<tr id="L17" class="plain"><td class="number"><a href="#L17">17</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L18" class="plain"><td class="number"><a href="#L18">18</a></td><td class="count"></td><td class="code"><code>    /// The bar follows the mode: its options change and the other mode's results go.</code></td></tr>
+<tr id="L19" class="covered"><td class="number"><a href="#L19">19</a></td><td class="count">728</td><td class="code"><code>    func syncFindBarMode() {</code></td></tr>
+<tr id="L20" class="partly"><td class="number"><a href="#L20">20</a></td><td class="count">728</td><td class="code"><code>        if isSearching <span class="unrun">{ cancelSearch() }</span></code></td></tr>
+<tr id="L21" class="covered"><td class="number"><a href="#L21">21</a></td><td class="count">728</td><td class="code"><code>        clearFindResults()</code></td></tr>
+<tr id="L22" class="covered"><td class="number"><a href="#L22">22</a></td><td class="count">728</td><td class="code"><code>        findBar.show(&quot;&quot;)</code></td></tr>
+<tr id="L23" class="covered"><td class="number"><a href="#L23">23</a></td><td class="count">728</td><td class="code"><code>        findBar.isTextMode = item?.mode == .text</code></td></tr>
+<tr id="L24" class="covered"><td class="number"><a href="#L24">24</a></td><td class="count">728</td><td class="code"><code>    }</code></td></tr>
+<tr id="L25" class="plain"><td class="number"><a href="#L25">25</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L26" class="covered"><td class="number"><a href="#L26">26</a></td><td class="count">2</td><td class="code"><code>    func useTextSelectionForFind() {</code></td></tr>
+<tr id="L27" class="partly"><td class="number"><a href="#L27">27</a></td><td class="count">2</td><td class="code"><code>        guard let text = textController else <span class="unrun">{ return }</span></code></td></tr>
+<tr id="L28" class="covered"><td class="number"><a href="#L28">28</a></td><td class="count">2</td><td class="code"><code>        let selected = text.selectedUnits</code></td></tr>
+<tr id="L29" class="covered"><td class="number"><a href="#L29">29</a></td><td class="count">2</td><td class="code"><code>        let characters = text.shownText as NSString</code></td></tr>
+<tr id="L30" class="partly"><td class="number"><a href="#L30">30</a></td><td class="count">2</td><td class="code"><code>        guard !selected.isEmpty, selected.upperBound &lt;= characters.length else <span class="unrun">{</span></code></td></tr>
+<tr id="L31" class="missed"><td class="number"><a href="#L31">31</a></td><td class="count">0</td><td class="code"><code>            return NSSound.beep()</code></td></tr>
+<tr id="L32" class="partly"><td class="number"><a href="#L32">32</a></td><td class="count">2</td><td class="code"><code><span class="unrun">        }</span></code></td></tr>
+<tr id="L33" class="covered"><td class="number"><a href="#L33">33</a></td><td class="count">2</td><td class="code"><code>        let capped =</code></td></tr>
+<tr id="L34" class="covered"><td class="number"><a href="#L34">34</a></td><td class="count">2</td><td class="code"><code>            selected</code></td></tr>
+<tr id="L35" class="covered"><td class="number"><a href="#L35">35</a></td><td class="count">2</td><td class="code"><code>            .lowerBound..&lt;min(</code></td></tr>
+<tr id="L36" class="covered"><td class="number"><a href="#L36">36</a></td><td class="count">2</td><td class="code"><code>                selected.upperBound, selected.lowerBound + Self.maxSelectionForFindCharacters)</code></td></tr>
+<tr id="L37" class="covered"><td class="number"><a href="#L37">37</a></td><td class="count">2</td><td class="code"><code>        let selection = characters.substring(</code></td></tr>
+<tr id="L38" class="covered"><td class="number"><a href="#L38">38</a></td><td class="count">2</td><td class="code"><code>            with: NSRange(location: capped.lowerBound, length: capped.count))</code></td></tr>
+<tr id="L39" class="covered"><td class="number"><a href="#L39">39</a></td><td class="count">2</td><td class="code"><code>        findBar.field.stringValue =</code></td></tr>
+<tr id="L40" class="covered"><td class="number"><a href="#L40">40</a></td><td class="count">2</td><td class="code"><code>            findBar.textOptions.isRegularExpression</code></td></tr>
+<tr id="L41" class="covered"><td class="number"><a href="#L41">41</a></td><td class="count">2</td><td class="code"><code>            ? NSRegularExpression.escapedPattern(for: selection) : selection</code></td></tr>
+<tr id="L42" class="covered"><td class="number"><a href="#L42">42</a></td><td class="count">2</td><td class="code"><code>        patternChanged()</code></td></tr>
+<tr id="L43" class="covered"><td class="number"><a href="#L43">43</a></td><td class="count">2</td><td class="code"><code>        findBar.isHidden = false</code></td></tr>
+<tr id="L44" class="covered"><td class="number"><a href="#L44">44</a></td><td class="count">2</td><td class="code"><code>        applyVisibility()</code></td></tr>
+<tr id="L45" class="covered"><td class="number"><a href="#L45">45</a></td><td class="count">2</td><td class="code"><code>    }</code></td></tr>
+<tr id="L46" class="plain"><td class="number"><a href="#L46">46</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L47" class="plain"><td class="number"><a href="#L47">47</a></td><td class="count"></td><td class="code"><code>    /// The search the bar describes, or nil after reporting why it can't run.</code></td></tr>
+<tr id="L48" class="covered"><td class="number"><a href="#L48">48</a></td><td class="count">118</td><td class="code"><code>    func currentTextSearch() -&gt; (query: FindBarView.TextQuery, search: TextSearch)? {</code></td></tr>
+<tr id="L49" class="covered"><td class="number"><a href="#L49">49</a></td><td class="count">118</td><td class="code"><code>        let query = findBar.textQuery()</code></td></tr>
+<tr id="L50" class="covered"><td class="number"><a href="#L50">50</a></td><td class="count">118</td><td class="code"><code>        do {</code></td></tr>
+<tr id="L51" class="covered"><td class="number"><a href="#L51">51</a></td><td class="count">118</td><td class="code"><code>            return (query, try TextSearch(query.pattern, options: query.options))</code></td></tr>
+<tr id="L52" class="covered"><td class="number"><a href="#L52">52</a></td><td class="count">118</td><td class="code"><code>        } catch {</code></td></tr>
+<tr id="L53" class="covered"><td class="number"><a href="#L53">53</a></td><td class="count">1</td><td class="code"><code>            switch error {</code></td></tr>
+<tr id="L54" class="partly"><td class="number"><a href="#L54">54</a></td><td class="count">1</td><td class="code"><code>            <span class="unrun">case .empty: break</span></code></td></tr>
+<tr id="L55" class="covered"><td class="number"><a href="#L55">55</a></td><td class="count">1</td><td class="code"><code>            case .invalid(let reason):</code></td></tr>
+<tr id="L56" class="covered"><td class="number"><a href="#L56">56</a></td><td class="count">1</td><td class="code"><code>                findBar.show(&quot;Invalid regular expression: \(reason)&quot;, isError: true)</code></td></tr>
+<tr id="L57" class="covered"><td class="number"><a href="#L57">57</a></td><td class="count">1</td><td class="code"><code>            }</code></td></tr>
+<tr id="L58" class="covered"><td class="number"><a href="#L58">58</a></td><td class="count">1</td><td class="code"><code>            NSSound.beep()</code></td></tr>
+<tr id="L59" class="covered"><td class="number"><a href="#L59">59</a></td><td class="count">1</td><td class="code"><code>            return nil</code></td></tr>
+<tr id="L60" class="covered"><td class="number"><a href="#L60">60</a></td><td class="count">1</td><td class="code"><code>        }</code></td></tr>
+<tr id="L61" class="covered"><td class="number"><a href="#L61">61</a></td><td class="count">118</td><td class="code"><code>    }</code></td></tr>
+<tr id="L62" class="plain"><td class="number"><a href="#L62">62</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L63" class="covered"><td class="number"><a href="#L63">63</a></td><td class="count">15</td><td class="code"><code>    func findInText(_ direction: Searcher.Direction) {</code></td></tr>
+<tr id="L64" class="covered"><td class="number"><a href="#L64">64</a></td><td class="count">15</td><td class="code"><code>        findNote = nil</code></td></tr>
+<tr id="L65" class="partly"><td class="number"><a href="#L65">65</a></td><td class="count">15</td><td class="code"><code>        guard let text = textController, !findBar.field.stringValue.isEmpty else <span class="unrun">{</span></code></td></tr>
+<tr id="L66" class="missed"><td class="number"><a href="#L66">66</a></td><td class="count">0</td><td class="code"><code>            return editorFind(nil)</code></td></tr>
+<tr id="L67" class="partly"><td class="number"><a href="#L67">67</a></td><td class="count">15</td><td class="code"><code><span class="unrun">        }</span></code></td></tr>
+<tr id="L68" class="covered"><td class="number"><a href="#L68">68</a></td><td class="count">15</td><td class="code"><code>        guard let (query, search) = currentTextSearch() else { return }</code></td></tr>
+<tr id="L69" class="covered"><td class="number"><a href="#L69">69</a></td><td class="count">14</td><td class="code"><code>        let selected = text.selectedUnits</code></td></tr>
+<tr id="L70" class="covered"><td class="number"><a href="#L70">70</a></td><td class="count">14</td><td class="code"><code>        if let all = textFind.all, all.query == query, !all.result.isTruncated {</code></td></tr>
+<tr id="L71" class="covered"><td class="number"><a href="#L71">71</a></td><td class="count">1</td><td class="code"><code>            return stepText(through: all.result.ranges, direction, from: selected)</code></td></tr>
+<tr id="L72" class="covered"><td class="number"><a href="#L72">72</a></td><td class="count">13</td><td class="code"><code>        }</code></td></tr>
+<tr id="L73" class="covered"><td class="number"><a href="#L73">73</a></td><td class="count">13</td><td class="code"><code>        let shown = text.shownText</code></td></tr>
+<tr id="L74" class="covered"><td class="number"><a href="#L74">74</a></td><td class="count">13</td><td class="code"><code>        run { token, _ in</code></td></tr>
+<tr id="L75" class="covered"><td class="number"><a href="#L75">75</a></td><td class="count">13</td><td class="code"><code>            try search.next(after: selected, in: shown, direction: direction, cancellation: token)</code></td></tr>
+<tr id="L76" class="covered"><td class="number"><a href="#L76">76</a></td><td class="count">13</td><td class="code"><code>        } done: { [weak self] match, stale in</code></td></tr>
+<tr id="L77" class="partly"><td class="number"><a href="#L77">77</a></td><td class="count">13</td><td class="code"><code>            guard let self else <span class="unrun">{ return }</span></code></td></tr>
+<tr id="L78" class="covered"><td class="number"><a href="#L78">78</a></td><td class="count">13</td><td class="code"><code>            guard let match else {</code></td></tr>
+<tr id="L79" class="partly"><td class="number"><a href="#L79">79</a></td><td class="count">1</td><td class="code"><code>                self.reportFind(stale ? <span class="unrun">&quot;Not found (before edit)&quot;</span> : &quot;Not found&quot;)</code></td></tr>
+<tr id="L80" class="covered"><td class="number"><a href="#L80">80</a></td><td class="count">1</td><td class="code"><code>                return NSSound.beep()</code></td></tr>
+<tr id="L81" class="covered"><td class="number"><a href="#L81">81</a></td><td class="count">12</td><td class="code"><code>            }</code></td></tr>
+<tr id="L82" class="partly"><td class="number"><a href="#L82">82</a></td><td class="count">12</td><td class="code"><code>            if stale <span class="unrun">{ return self.reportFind(&quot;Found before edit; search again&quot;) }</span></code></td></tr>
+<tr id="L83" class="covered"><td class="number"><a href="#L83">83</a></td><td class="count">12</td><td class="code"><code>            self.selectText(match.range)</code></td></tr>
+<tr id="L84" class="covered"><td class="number"><a href="#L84">84</a></td><td class="count">12</td><td class="code"><code>            let wrap = direction == .forward ? &quot; (wrapped to the start)&quot; : &quot; (wrapped to the end)&quot;</code></td></tr>
+<tr id="L85" class="covered"><td class="number"><a href="#L85">85</a></td><td class="count">12</td><td class="code"><code>            self.reportFind(&quot;Found\(match.wrapped ? wrap : &quot;&quot;)&quot;)</code></td></tr>
+<tr id="L86" class="covered"><td class="number"><a href="#L86">86</a></td><td class="count">12</td><td class="code"><code>        }</code></td></tr>
+<tr id="L87" class="covered"><td class="number"><a href="#L87">87</a></td><td class="count">13</td><td class="code"><code>    }</code></td></tr>
+<tr id="L88" class="plain"><td class="number"><a href="#L88">88</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L89" class="covered"><td class="number"><a href="#L89">89</a></td><td class="count">5</td><td class="code"><code>    func findAllInText() {</code></td></tr>
+<tr id="L90" class="partly"><td class="number"><a href="#L90">90</a></td><td class="count">5</td><td class="code"><code>        guard let text = textController, !findBar.field.stringValue.isEmpty else <span class="unrun">{</span></code></td></tr>
+<tr id="L91" class="missed"><td class="number"><a href="#L91">91</a></td><td class="count">0</td><td class="code"><code>            return editorFind(nil)</code></td></tr>
+<tr id="L92" class="partly"><td class="number"><a href="#L92">92</a></td><td class="count">5</td><td class="code"><code><span class="unrun">        }</span></code></td></tr>
+<tr id="L93" class="covered"><td class="number"><a href="#L93">93</a></td><td class="count">5</td><td class="code"><code>        if findBar.isHidden {</code></td></tr>
+<tr id="L94" class="covered"><td class="number"><a href="#L94">94</a></td><td class="count">5</td><td class="code"><code>            findBar.isHidden = false</code></td></tr>
+<tr id="L95" class="covered"><td class="number"><a href="#L95">95</a></td><td class="count">5</td><td class="code"><code>            applyVisibility()</code></td></tr>
+<tr id="L96" class="covered"><td class="number"><a href="#L96">96</a></td><td class="count">5</td><td class="code"><code>        }</code></td></tr>
+<tr id="L97" class="partly"><td class="number"><a href="#L97">97</a></td><td class="count">5</td><td class="code"><code>        guard let (query, search) = currentTextSearch() else <span class="unrun">{ return }</span></code></td></tr>
+<tr id="L98" class="covered"><td class="number"><a href="#L98">98</a></td><td class="count">5</td><td class="code"><code>        let shown = text.shownText</code></td></tr>
+<tr id="L99" class="covered"><td class="number"><a href="#L99">99</a></td><td class="count">5</td><td class="code"><code>        run { token, _ in</code></td></tr>
+<tr id="L100" class="covered"><td class="number"><a href="#L100">100</a></td><td class="count">5</td><td class="code"><code>            try search.all(in: shown, cancellation: token)</code></td></tr>
+<tr id="L101" class="covered"><td class="number"><a href="#L101">101</a></td><td class="count">5</td><td class="code"><code>        } done: { [weak self] result, stale in</code></td></tr>
+<tr id="L102" class="partly"><td class="number"><a href="#L102">102</a></td><td class="count">5</td><td class="code"><code>            guard let self else <span class="unrun">{ return }</span></code></td></tr>
+<tr id="L103" class="partly"><td class="number"><a href="#L103">103</a></td><td class="count">5</td><td class="code"><code>            if stale <span class="unrun">{</span></code></td></tr>
+<tr id="L104" class="missed"><td class="number"><a href="#L104">104</a></td><td class="count">0</td><td class="code"><code>                return self.showStaleFindAll(</code></td></tr>
+<tr id="L105" class="missed"><td class="number"><a href="#L105">105</a></td><td class="count">0</td><td class="code"><code>                    count: result.ranges.count, isTruncated: result.isTruncated)</code></td></tr>
+<tr id="L106" class="partly"><td class="number"><a href="#L106">106</a></td><td class="count">5</td><td class="code"><code><span class="unrun">            }</span></code></td></tr>
+<tr id="L107" class="covered"><td class="number"><a href="#L107">107</a></td><td class="count">5</td><td class="code"><code>            self.textFind.all = (query, result)</code></td></tr>
+<tr id="L108" class="covered"><td class="number"><a href="#L108">108</a></td><td class="count">5</td><td class="code"><code>            text.highlight(result.ranges)</code></td></tr>
+<tr id="L109" class="partly"><td class="number"><a href="#L109">109</a></td><td class="count">5</td><td class="code"><code>            guard !result.ranges.isEmpty else <span class="unrun">{</span></code></td></tr>
+<tr id="L110" class="missed"><td class="number"><a href="#L110">110</a></td><td class="count">0</td><td class="code"><code>                self.findBar.show(&quot;Not found&quot;)</code></td></tr>
+<tr id="L111" class="missed"><td class="number"><a href="#L111">111</a></td><td class="count">0</td><td class="code"><code>                return NSSound.beep()</code></td></tr>
+<tr id="L112" class="partly"><td class="number"><a href="#L112">112</a></td><td class="count">5</td><td class="code"><code><span class="unrun">            }</span></code></td></tr>
+<tr id="L113" class="partly"><td class="number"><a href="#L113">113</a></td><td class="count">5</td><td class="code"><code>            if result.isTruncated <span class="unrun">{ self.showTruncatedFindAll(count: result.ranges.count) }</span></code></td></tr>
+<tr id="L114" class="covered"><td class="number"><a href="#L114">114</a></td><td class="count">5</td><td class="code"><code>            let cursor = text.selectedUnits.lowerBound</code></td></tr>
+<tr id="L115" class="covered"><td class="number"><a href="#L115">115</a></td><td class="count">5</td><td class="code"><code>            self.stepText(</code></td></tr>
+<tr id="L116" class="covered"><td class="number"><a href="#L116">116</a></td><td class="count">5</td><td class="code"><code>                through: result.ranges, .forward, from: cursor..&lt;cursor,</code></td></tr>
+<tr id="L117" class="covered"><td class="number"><a href="#L117">117</a></td><td class="count">5</td><td class="code"><code>                quiet: result.isTruncated)</code></td></tr>
+<tr id="L118" class="covered"><td class="number"><a href="#L118">118</a></td><td class="count">5</td><td class="code"><code>        }</code></td></tr>
+<tr id="L119" class="covered"><td class="number"><a href="#L119">119</a></td><td class="count">5</td><td class="code"><code>    }</code></td></tr>
+<tr id="L120" class="plain"><td class="number"><a href="#L120">120</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L121" class="plain"><td class="number"><a href="#L121">121</a></td><td class="count"></td><td class="code"><code>    /// Moves to the next or previous range in `ranges` (sorted) relative to `selected`.</code></td></tr>
+<tr id="L122" class="plain"><td class="number"><a href="#L122">122</a></td><td class="count"></td><td class="code"><code>    private func stepText(</code></td></tr>
+<tr id="L123" class="plain"><td class="number"><a href="#L123">123</a></td><td class="count"></td><td class="code"><code>        through ranges: [Range&lt;Int&gt;], _ direction: Searcher.Direction,</code></td></tr>
+<tr id="L124" class="plain"><td class="number"><a href="#L124">124</a></td><td class="count"></td><td class="code"><code>        from selected: Range&lt;Int&gt;, quiet: Bool = false</code></td></tr>
+<tr id="L125" class="covered"><td class="number"><a href="#L125">125</a></td><td class="count">6</td><td class="code"><code>    ) {</code></td></tr>
+<tr id="L126" class="covered"><td class="number"><a href="#L126">126</a></td><td class="count">6</td><td class="code"><code>        guard</code></td></tr>
+<tr id="L127" class="covered"><td class="number"><a href="#L127">127</a></td><td class="count">6</td><td class="code"><code>            let index = FindStepper.index(</code></td></tr>
+<tr id="L128" class="covered"><td class="number"><a href="#L128">128</a></td><td class="count">6</td><td class="code"><code>                in: ranges, direction, selected: selected, lastMatch: textFind.lastMatch)</code></td></tr>
+<tr id="L129" class="partly"><td class="number"><a href="#L129">129</a></td><td class="count">6</td><td class="code"><code>        else <span class="unrun">{</span></code></td></tr>
+<tr id="L130" class="missed"><td class="number"><a href="#L130">130</a></td><td class="count">0</td><td class="code"><code>            findBar.show(&quot;Not found&quot;)</code></td></tr>
+<tr id="L131" class="missed"><td class="number"><a href="#L131">131</a></td><td class="count">0</td><td class="code"><code>            return NSSound.beep()</code></td></tr>
+<tr id="L132" class="partly"><td class="number"><a href="#L132">132</a></td><td class="count">6</td><td class="code"><code><span class="unrun">        }</span></code></td></tr>
+<tr id="L133" class="covered"><td class="number"><a href="#L133">133</a></td><td class="count">6</td><td class="code"><code>        selectText(ranges[index])</code></td></tr>
+<tr id="L134" class="covered"><td class="number"><a href="#L134">134</a></td><td class="count">6</td><td class="code"><code>        if !quiet { findBar.show(&quot;\((index + 1).formatted()) of \(ranges.count.formatted())&quot;) }</code></td></tr>
+<tr id="L135" class="covered"><td class="number"><a href="#L135">135</a></td><td class="count">6</td><td class="code"><code>    }</code></td></tr>
+<tr id="L136" class="plain"><td class="number"><a href="#L136">136</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L137" class="covered"><td class="number"><a href="#L137">137</a></td><td class="count">18</td><td class="code"><code>    private func selectText(_ units: Range&lt;Int&gt;) {</code></td></tr>
+<tr id="L138" class="covered"><td class="number"><a href="#L138">138</a></td><td class="count">18</td><td class="code"><code>        textFind.lastMatch = units</code></td></tr>
+<tr id="L139" class="covered"><td class="number"><a href="#L139">139</a></td><td class="count">18</td><td class="code"><code>        textController?.select(units: units)</code></td></tr>
+<tr id="L140" class="covered"><td class="number"><a href="#L140">140</a></td><td class="count">18</td><td class="code"><code>    }</code></td></tr>
+<tr id="L141" class="plain"><td class="number"><a href="#L141">141</a></td><td class="count"></td><td class="code"><code>}</code></td></tr>
+</tbody>
+</table>
+</main>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title></title>
+<link rel="stylesheet" href="">
+</head>
+<body class="">
+<header class="page-header">
+
+</header>
+<main>
+<nav class="minimap" aria-label="Missed lines"><a class="mark partly" href="#L20" style="top: 13.48%; height: 0.71%"></a><a class="mark partly" href="#L27" style="top: 18.44%; height: 0.71%"></a><a class="mark missed" href="#L30" style="top: 20.57%; height: 2.13%"></a><a class="mark partly" href="#L54" style="top: 37.59%; height: 0.71%"></a><a class="mark missed" href="#L65" style="top: 45.39%; height: 2.13%"></a><a class="mark partly" href="#L77" style="top: 53.90%; height: 0.71%"></a><a class="mark partly" href="#L79" style="top: 55.32%; height: 0.71%"></a><a class="mark partly" href="#L82" style="top: 57.45%; height: 0.71%"></a><a class="mark missed" href="#L90" style="top: 63.12%; height: 2.13%"></a><a class="mark partly" href="#L97" style="top: 68.09%; height: 0.71%"></a><a class="mark missed" href="#L102" style="top: 71.63%; height: 3.55%"></a><a class="mark missed" href="#L109" style="top: 76.60%; height: 3.55%"></a><a class="mark missed" href="#L129" style="top: 90.78%; height: 2.84%"></a></nav>
+</main>
+</body>
+</html>
+
+<script>(() => {
+  const header = document.querySelector(".page-header");
+  const measureHeader = () =>
+    document.documentElement.style.setProperty("--header-height", header.offsetHeight + "px");
+  measureHeader();
+  addEventListener("resize", measureHeader);
+  if (location.hash) document.querySelector(location.hash)?.scrollIntoView();
+  const isMiss = row => row && (row.classList.contains("missed") || row.classList.contains("partly"));
+  const runs = [...document.querySelectorAll("tr.missed, tr.partly")]
+    .filter(row => !isMiss(row.previousElementSibling));
+  document.addEventListener("keydown", event => {
+    if (event.metaKey || event.ctrlKey || event.altKey || (event.key !== "n" && event.key !== "p")) return;
+    // Rows land a little below the sticky header, and "next" means below that spot,
+    // so pressing n again moves on instead of finding the same row.
+    const spot = header.getBoundingClientRect().bottom + 24;
+    const target = event.key === "n"
+      ? runs.find(row => row.getBoundingClientRect().top > spot + 2)
+      : runs.findLast(row => row.getBoundingClientRect().top < spot - 2);
+    if (!target) return;
+    event.preventDefault();
+    window.scrollBy(0, target.getBoundingClientRect().top - spot);
+    history.replaceState(null, "", "#" + target.id);
+  });
+})();</script>
+</body>
+</html>
