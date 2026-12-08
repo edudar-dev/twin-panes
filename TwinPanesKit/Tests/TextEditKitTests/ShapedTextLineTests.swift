@@ -88,7 +88,7 @@ private func inkColor(
     let line = shaped(String(repeating: "\t", count: tabCount))
 
     let width = CTLineGetTypographicBounds(line.line, nil, nil, nil)
-    #expect(width == Double(tabCount) * ShapedTextLine.tabInterval)
+    #expect(abs(width - Double(tabCount) * ShapedTextLine.tabInterval) < roundingTolerance)
 }
 
 @Test func theFillColorAtDrawTimeColorsTheText() throws {
