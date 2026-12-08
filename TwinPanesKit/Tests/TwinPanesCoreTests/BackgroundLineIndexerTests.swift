@@ -67,13 +67,16 @@ final class ScannedBytes: ByteReading {
     /// Blocks until every run is over; the main actor gets none of their updates meanwhile.
     func waitForRuns() { queue.waitUntilAllOperationsAreFinished() }
 
-    /// Lets every run finish and its updates reach the main actor.
+    /// Waits, leaving the main actor free, for every run to finish and its updates to arrive.
     func settle() async {
-        waitForRuns()
         await withCheckedContinuation { continuation in
-            DispatchQueue.main.async { continuation.resume() }
+            queue.addBarrierBlock { DispatchQueue.main.async { continuation.resume() } }
         }
     }
+
+    /// For a source's `onRead`: holds the read until the main actor has what the run published
+    /// before it, so that every publication arrives by itself. Needs the main actor free.
+    private nonisolated static func awaitDelivery() { DispatchQueue.main.sync {} }
 
     private static func fullIndex(of data: Data) throws -> SparseLineIndex {
         var scanner = scanner()
@@ -94,7 +97,7 @@ final class ScannedBytes: ByteReading {
 
     @Test func whileTheClockStandsOnlyTheFirstAndLastChunksArePublished() async {
         let indexer = makeIndexer()
-        start(indexer, over: ScannedBytes(Self.text))
+        start(indexer, over: ScannedBytes(Self.text) { _ in Self.awaitDelivery() })
         await settle()
         #expect(received.updates.map(\.index.isComplete) == [false, true])
     }
@@ -102,7 +105,10 @@ final class ScannedBytes: ByteReading {
     @Test func anUpdateIsPublishedOncePerInterval() async {
         let readsPerInterval = 4
         let step = BackgroundLineIndexer.publishInterval / readsPerInterval
-        let source = ScannedBytes(Self.text) { [clock] _ in clock.advance(by: step) }
+        let source = ScannedBytes(Self.text) { [clock] _ in
+            Self.awaitDelivery()
+            clock.advance(by: step)
+        }
         let indexer = makeIndexer()
         start(indexer, over: source)
         await settle()
@@ -115,6 +121,7 @@ final class ScannedBytes: ByteReading {
 
     @Test func progressGrowsWithTheScannedBytes() async {
         let source = ScannedBytes(Self.text) { [clock] _ in
+            Self.awaitDelivery()
             clock.advance(by: BackgroundLineIndexer.publishInterval)
         }
         let indexer = makeIndexer()
@@ -128,6 +135,19 @@ final class ScannedBytes: ByteReading {
                 $0.scannedFraction
                     == Double($0.index.lastRowStart.byteOffset) / Double(Self.text.count)
             })
+    }
+
+    @Test func aBusyMainActorIsLeftOnlyTheLatestUpdate() async {
+        let source = ScannedBytes(Self.text) { [clock] _ in
+            clock.advance(by: BackgroundLineIndexer.publishInterval)
+        }
+        let indexer = makeIndexer()
+        start(indexer, over: source)
+        // Every chunk is published while the main actor can take none.
+        waitForRuns()
+        await settle()
+        #expect(source.reads.load(ordering: .relaxed) > 1)
+        #expect(received.updates.map(\.index.isComplete) == [true])
     }
 
     @Test func anEmptyTextCompletes() async {

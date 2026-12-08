@@ -1,4 +1,5 @@
 import Foundation
+import Synchronization
 
 /// How far a `BackgroundLineIndexer` run has got.
 public struct LineIndexUpdate: Sendable {
@@ -11,6 +12,27 @@ public struct LineIndexUpdate: Sendable {
     public let failure: (any Error)?
 
     fileprivate var isLast: Bool { index.isComplete || failure != nil }
+}
+
+/// The newest update the main actor has yet to take. One at most is kept: each snapshot
+/// can hold its own copy of the checkpoint table, and the main actor may be busy.
+private final class PendingUpdate: Sendable {
+    private let latest = Mutex<LineIndexUpdate?>(nil)
+
+    /// Whether nothing was waiting, so that the caller must arrange for a `take()`.
+    func replace(with update: LineIndexUpdate) -> Bool {
+        latest.withLock { latest in
+            defer { latest = update }
+            return latest == nil
+        }
+    }
+
+    func take() -> LineIndexUpdate? {
+        latest.withLock { latest in
+            defer { latest = nil }
+            return latest
+        }
+    }
 }
 
 /// Runs a `SparseLineScanner` off the main actor, one run at a time (docs/plans/M9b.md,
@@ -60,9 +82,10 @@ public final class BackgroundLineIndexer {
         currentRun?.cancel()
     }
 
-    /// Cancels any earlier run and scans `source` on from where `scanner` is. `onUpdate`
-    /// gets the first chunk's result, then at most one per `publishInterval`, and always
-    /// the last: complete or failed. Nothing of a cancelled run arrives, even if it was
+    /// Cancels any earlier run and scans `source` on from where `scanner` is. The run
+    /// publishes the first chunk's result, then at most one per `publishInterval`, and
+    /// always the last: complete or failed. `onUpdate` gets each unless a newer one replaced
+    /// it while the main actor was busy. Nothing of a cancelled run arrives, even if it was
     /// already on its way.
     public func start(
         _ scanner: SparseLineScanner, over source: some ByteReading,
@@ -77,8 +100,14 @@ public final class BackgroundLineIndexer {
         let receive: @MainActor @Sendable (LineIndexUpdate) -> Void = { [weak self] update in
             self?.deliver(update, of: run)
         }
+        let pending = PendingUpdate()
         let publish: @Sendable (LineIndexUpdate) -> Void = { update in
-            DispatchQueue.main.async { MainActor.assumeIsolated { receive(update) } }
+            guard pending.replace(with: update) else { return }
+            DispatchQueue.main.async {
+                MainActor.assumeIsolated {
+                    if let newest = pending.take() { receive(newest) }
+                }
+            }
         }
         let (chunkByteCount, now) = (self.chunkByteCount, self.now)
         queue.addOperation {
