@@ -162,6 +162,8 @@ processes or the app, return status 124 and print the last 40 log lines. CI runs
 package test steps through the same script with a 900-second limit and unbuffered
 output (`NSUnbufferedIO`), so a hung test run names itself in the job log. Full
 verification first runs `python3 scripts/test-run-with-timeout.py`.
+Tests don't set `.timeLimit`: it counts the time a test waits behind the rest of the
+parallel run, over a minute on a slow runner, so these script limits guard against hangs.
 Logs remain under unique `build/verification/run.*` folders. Build products and module
 caches persist under `build/verification/cache`, guarded by a per-worktree lock.
 Verification in the same worktree queues; separate worktrees can build concurrently.

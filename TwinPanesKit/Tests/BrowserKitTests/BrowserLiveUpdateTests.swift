@@ -16,7 +16,7 @@ private final class RecordingHost: WorkspaceHost {
 
 /// Live updates in the tab (docs/plans/M4.md, D-f, step 9).
 @MainActor
-@Suite(.timeLimit(.minutes(1)))
+@Suite
 struct BrowserLiveUpdateTests {
     let root = FileManager.default.temporaryDirectory
         .appendingPathComponent("BrowserLiveUpdateTests-\(UUID().uuidString)", isDirectory: true)

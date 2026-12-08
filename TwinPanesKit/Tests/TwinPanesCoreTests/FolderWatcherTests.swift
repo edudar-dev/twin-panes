@@ -6,7 +6,7 @@ import Testing
 
 /// FSEvents on one folder (docs/plans/M4.md, D-f, step 8).
 @MainActor
-@Suite(.timeLimit(.minutes(1))) struct FolderWatcherTests {
+@Suite struct FolderWatcherTests {
     let dir = FileManager.default.temporaryDirectory
         .appendingPathComponent("FolderWatcherTests-\(UUID().uuidString)", isDirectory: true)
 
