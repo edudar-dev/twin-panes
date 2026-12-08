@@ -1,0 +1,434 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BrowserKit/QuickViewItem.swift · Twin Panes</title>
+<link rel="stylesheet" href="../../report.css">
+</head>
+<body class="source-page">
+<header class="page-header">
+<div class="site-heading"><h1 class="site-title">Twin Panes</h1><span class="run">d06fa92 · Smoke: raise the hang limit to 420 seconds (#73)</span></div>
+<nav class="tabs" aria-label="Report"><a href="../../index.html" aria-current="page">Coverage</a><a href="../../tests.html">Tests</a><a href="../../../index.html">History</a></nav>
+<p class="path">BrowserKit/QuickViewItem.swift</p>
+<p class="totals"><span class="percent high">92.9%</span> 263 of 283 lines · 20 missed · 19 partly covered · <span class="percent medium">82.1%</span> 119 of 145 regions · 26 missed</p>
+</header>
+<main>
+<table class="source">
+<tbody>
+<tr id="L1" class="plain"><td class="number"><a href="#L1">1</a></td><td class="count"></td><td class="code"><code>import AppKit</code></td></tr>
+<tr id="L2" class="plain"><td class="number"><a href="#L2">2</a></td><td class="count"></td><td class="code"><code>import Synchronization</code></td></tr>
+<tr id="L3" class="plain"><td class="number"><a href="#L3">3</a></td><td class="count"></td><td class="code"><code>import TwinPanesCore</code></td></tr>
+<tr id="L4" class="plain"><td class="number"><a href="#L4">4</a></td><td class="count"></td><td class="code"><code>import WorkspaceKit</code></td></tr>
+<tr id="L5" class="plain"><td class="number"><a href="#L5">5</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L6" class="plain"><td class="number"><a href="#L6">6</a></td><td class="count"></td><td class="code"><code>extension ItemKind {</code></td></tr>
+<tr id="L7" class="plain"><td class="number"><a href="#L7">7</a></td><td class="count"></td><td class="code"><code>    public static let quickView: ItemKind = &quot;quickView&quot;</code></td></tr>
+<tr id="L8" class="plain"><td class="number"><a href="#L8">8</a></td><td class="count"></td><td class="code"><code>}</code></td></tr>
+<tr id="L9" class="plain"><td class="number"><a href="#L9">9</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L10" class="plain"><td class="number"><a href="#L10">10</a></td><td class="count"></td><td class="code"><code>/// Read-only Quick View tab (`docs/plans/M7.md`, D-e): displays a file via Quick Look or</code></td></tr>
+<tr id="L11" class="plain"><td class="number"><a href="#L11">11</a></td><td class="count"></td><td class="code"><code>/// a lazy read-only hex viewer without ever creating an `EditorSession`.</code></td></tr>
+<tr id="L12" class="plain"><td class="number"><a href="#L12">12</a></td><td class="count"></td><td class="code"><code>@MainActor</code></td></tr>
+<tr id="L13" class="plain"><td class="number"><a href="#L13">13</a></td><td class="count"></td><td class="code"><code>public final class QuickViewItem: WorkspaceItem {</code></td></tr>
+<tr id="L14" class="plain"><td class="number"><a href="#L14">14</a></td><td class="count"></td><td class="code"><code>    private final class ObservationToken {}</code></td></tr>
+<tr id="L15" class="plain"><td class="number"><a href="#L15">15</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L16" class="covered"><td class="number"><a href="#L16">16</a></td><td class="count">28</td><td class="code"><code>    public let id = ItemID()</code></td></tr>
+<tr id="L17" class="covered"><td class="number"><a href="#L17">17</a></td><td class="count">28</td><td class="code"><code>    public let kind: ItemKind = .quickView</code></td></tr>
+<tr id="L18" class="covered"><td class="number"><a href="#L18">18</a></td><td class="count">28</td><td class="code"><code>    public let preferredSlot: SlotID = .rightPanel</code></td></tr>
+<tr id="L19" class="plain"><td class="number"><a href="#L19">19</a></td><td class="count"></td><td class="code"><code>    public weak var host: WorkspaceHost?</code></td></tr>
+<tr id="L20" class="plain"><td class="number"><a href="#L20">20</a></td><td class="count"></td><td class="code"><code>    public var onChange: (() -&gt; Void)?</code></td></tr>
+<tr id="L21" class="plain"><td class="number"><a href="#L21">21</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L22" class="covered"><td class="number"><a href="#L22">22</a></td><td class="count">9</td><td class="code"><code>    public var isDirty: Bool { false }</code></td></tr>
+<tr id="L23" class="covered"><td class="number"><a href="#L23">23</a></td><td class="count">1</td><td class="code"><code>    public var restorableState: ItemState? { nil }</code></td></tr>
+<tr id="L24" class="covered"><td class="number"><a href="#L24">24</a></td><td class="count">162</td><td class="code"><code>    public var title: String { currentURL?.lastPathComponent ?? &quot;Quick View&quot; }</code></td></tr>
+<tr id="L25" class="covered"><td class="number"><a href="#L25">25</a></td><td class="count">9</td><td class="code"><code>    public var icon: NSImage? {</code></td></tr>
+<tr id="L26" class="covered"><td class="number"><a href="#L26">26</a></td><td class="count">9</td><td class="code"><code>        NSImage(systemSymbolName: &quot;eye&quot;, accessibilityDescription: &quot;Quick View&quot;)</code></td></tr>
+<tr id="L27" class="covered"><td class="number"><a href="#L27">27</a></td><td class="count">9</td><td class="code"><code>    }</code></td></tr>
+<tr id="L28" class="covered"><td class="number"><a href="#L28">28</a></td><td class="count">32</td><td class="code"><code>    public var viewController: NSViewController { controller }</code></td></tr>
+<tr id="L29" class="covered"><td class="number"><a href="#L29">29</a></td><td class="count">7</td><td class="code"><code>    public var preferredFirstResponder: NSView? { controller.preferredResponder }</code></td></tr>
+<tr id="L30" class="plain"><td class="number"><a href="#L30">30</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L31" class="plain"><td class="number"><a href="#L31">31</a></td><td class="count"></td><td class="code"><code>    public private(set) var isPinned: Bool</code></td></tr>
+<tr id="L32" class="plain"><td class="number"><a href="#L32">32</a></td><td class="count"></td><td class="code"><code>    public private(set) var isFollowing: Bool</code></td></tr>
+<tr id="L33" class="plain"><td class="number"><a href="#L33">33</a></td><td class="count"></td><td class="code"><code>    public private(set) var currentURL: URL?</code></td></tr>
+<tr id="L34" class="covered"><td class="number"><a href="#L34">34</a></td><td class="count">28</td><td class="code"><code>    public private(set) var activeMode: PreviewMode = .preview</code></td></tr>
+<tr id="L35" class="covered"><td class="number"><a href="#L35">35</a></td><td class="count">28</td><td class="code"><code>    public private(set) var classification = PreviewClassification(</code></td></tr>
+<tr id="L36" class="covered"><td class="number"><a href="#L36">36</a></td><td class="count">28</td><td class="code"><code>        availableModes: [.preview], defaultMode: .preview)</code></td></tr>
+<tr id="L37" class="covered"><td class="number"><a href="#L37">37</a></td><td class="count">28</td><td class="code"><code>    public private(set) var isDataless = false</code></td></tr>
+<tr id="L38" class="plain"><td class="number"><a href="#L38">38</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L39" class="plain"><td class="number"><a href="#L39">39</a></td><td class="count"></td><td class="code"><code>    private(set) var currentEntry: DirectoryEntry?</code></td></tr>
+<tr id="L40" class="plain"><td class="number"><a href="#L40">40</a></td><td class="count"></td><td class="code"><code>    private(set) var currentScope: SecurityScope?</code></td></tr>
+<tr id="L41" class="plain"><td class="number"><a href="#L41">41</a></td><td class="count"></td><td class="code"><code>    private(set) var fileFormatOverride: PreviewFormatOverride?</code></td></tr>
+<tr id="L42" class="covered"><td class="number"><a href="#L42">42</a></td><td class="count">93</td><td class="code"><code>    var effectiveOverride: PreviewFormatOverride? {</code></td></tr>
+<tr id="L43" class="covered"><td class="number"><a href="#L43">43</a></td><td class="count">93</td><td class="code"><code>        fileFormatOverride</code></td></tr>
+<tr id="L44" class="partly"><td class="number"><a href="#L44">44</a></td><td class="count">93</td><td class="code"><code>            ?? formatOverrides.override(forExtension: currentURL?.pathExtension ?? <span class="unrun">&quot;&quot;</span>)</code></td></tr>
+<tr id="L45" class="covered"><td class="number"><a href="#L45">45</a></td><td class="count">93</td><td class="code"><code>    }</code></td></tr>
+<tr id="L46" class="covered"><td class="number"><a href="#L46">46</a></td><td class="count">98</td><td class="code"><code>    var showsUnsavedEdits: Bool {</code></td></tr>
+<tr id="L47" class="covered"><td class="number"><a href="#L47">47</a></td><td class="count">98</td><td class="code"><code>        (observedSession?.isDirty ?? false)</code></td></tr>
+<tr id="L48" class="covered"><td class="number"><a href="#L48">48</a></td><td class="count">98</td><td class="code"><code>            || (activeMode == .hex &amp;&amp; (loadedController?.hexShowsUnsavedEdits ?? false))</code></td></tr>
+<tr id="L49" class="covered"><td class="number"><a href="#L49">49</a></td><td class="count">98</td><td class="code"><code>    }</code></td></tr>
+<tr id="L50" class="plain"><td class="number"><a href="#L50">50</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L51" class="plain"><td class="number"><a href="#L51">51</a></td><td class="count"></td><td class="code"><code>    let viewerFactory: any HexViewerFactory</code></td></tr>
+<tr id="L52" class="plain"><td class="number"><a href="#L52">52</a></td><td class="count"></td><td class="code"><code>    let makeQuickLook: () -&gt; QuickLookHostView</code></td></tr>
+<tr id="L53" class="plain"><td class="number"><a href="#L53">53</a></td><td class="count"></td><td class="code"><code>    let onEdit: (URL, SecurityScope?) -&gt; Void</code></td></tr>
+<tr id="L54" class="plain"><td class="number"><a href="#L54">54</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L55" class="plain"><td class="number"><a href="#L55">55</a></td><td class="count"></td><td class="code"><code>    private weak var sessions: SessionRegistry?</code></td></tr>
+<tr id="L56" class="plain"><td class="number"><a href="#L56">56</a></td><td class="count"></td><td class="code"><code>    private weak var observedSession: EditorSession?</code></td></tr>
+<tr id="L57" class="plain"><td class="number"><a href="#L57">57</a></td><td class="count"></td><td class="code"><code>    private var sessionToken: ObservationToken?</code></td></tr>
+<tr id="L58" class="plain"><td class="number"><a href="#L58">58</a></td><td class="count"></td><td class="code"><code>    private let debounce: Duration</code></td></tr>
+<tr id="L59" class="plain"><td class="number"><a href="#L59">59</a></td><td class="count"></td><td class="code"><code>    private let cloudDownloads: any CloudDownloads</code></td></tr>
+<tr id="L60" class="plain"><td class="number"><a href="#L60">60</a></td><td class="count"></td><td class="code"><code>    private let formatOverrides: PreviewFormatOverrides</code></td></tr>
+<tr id="L61" class="covered"><td class="number"><a href="#L61">61</a></td><td class="count">28</td><td class="code"><code>    private let pendingTask = Mutex&lt;Task&lt;Void, Never&gt;?&gt;(nil)</code></td></tr>
+<tr id="L62" class="covered"><td class="number"><a href="#L62">62</a></td><td class="count">28</td><td class="code"><code>    private var retargetGeneration: UInt64 = 0</code></td></tr>
+<tr id="L63" class="plain"><td class="number"><a href="#L63">63</a></td><td class="count"></td><td class="code"><code>    private var userOverrideMode: PreviewMode?</code></td></tr>
+<tr id="L64" class="covered"><td class="number"><a href="#L64">64</a></td><td class="count">28</td><td class="code"><code>    private var isClosed = false</code></td></tr>
+<tr id="L65" class="plain"><td class="number"><a href="#L65">65</a></td><td class="count"></td><td class="code"><code>    private var loadedController: QuickViewViewController?</code></td></tr>
+<tr id="L66" class="plain"><td class="number"><a href="#L66">66</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L67" class="covered"><td class="number"><a href="#L67">67</a></td><td class="count">58</td><td class="code"><code>    var controller: QuickViewViewController {</code></td></tr>
+<tr id="L68" class="covered"><td class="number"><a href="#L68">68</a></td><td class="count">58</td><td class="code"><code>        if let loadedController { return loadedController }</code></td></tr>
+<tr id="L69" class="covered"><td class="number"><a href="#L69">69</a></td><td class="count">26</td><td class="code"><code>        let controller = QuickViewViewController(item: self)</code></td></tr>
+<tr id="L70" class="covered"><td class="number"><a href="#L70">70</a></td><td class="count">26</td><td class="code"><code>        loadedController = controller</code></td></tr>
+<tr id="L71" class="covered"><td class="number"><a href="#L71">71</a></td><td class="count">26</td><td class="code"><code>        return controller</code></td></tr>
+<tr id="L72" class="covered"><td class="number"><a href="#L72">72</a></td><td class="count">58</td><td class="code"><code>    }</code></td></tr>
+<tr id="L73" class="plain"><td class="number"><a href="#L73">73</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L74" class="plain"><td class="number"><a href="#L74">74</a></td><td class="count"></td><td class="code"><code>    public convenience init(</code></td></tr>
+<tr id="L75" class="plain"><td class="number"><a href="#L75">75</a></td><td class="count"></td><td class="code"><code>        viewerFactory: any HexViewerFactory, sessions: SessionRegistry? = nil,</code></td></tr>
+<tr id="L76" class="plain"><td class="number"><a href="#L76">76</a></td><td class="count"></td><td class="code"><code>        isFollowing: Bool = true, debounce: Duration = .milliseconds(40),</code></td></tr>
+<tr id="L77" class="plain"><td class="number"><a href="#L77">77</a></td><td class="count"></td><td class="code"><code>        formatOverrides: PreviewFormatOverrides = PreviewFormatOverrides(),</code></td></tr>
+<tr id="L78" class="plain"><td class="number"><a href="#L78">78</a></td><td class="count"></td><td class="code"><code>        onEdit: @escaping (URL, SecurityScope?) -&gt; Void</code></td></tr>
+<tr id="L79" class="missed"><td class="number"><a href="#L79">79</a></td><td class="count">0</td><td class="code"><code>    ) {</code></td></tr>
+<tr id="L80" class="missed"><td class="number"><a href="#L80">80</a></td><td class="count">0</td><td class="code"><code>        self.init(</code></td></tr>
+<tr id="L81" class="missed"><td class="number"><a href="#L81">81</a></td><td class="count">0</td><td class="code"><code>            viewerFactory: viewerFactory, sessions: sessions, isFollowing: isFollowing,</code></td></tr>
+<tr id="L82" class="missed"><td class="number"><a href="#L82">82</a></td><td class="count">0</td><td class="code"><code>            debounce: debounce, formatOverrides: formatOverrides, onEdit: onEdit,</code></td></tr>
+<tr id="L83" class="missed"><td class="number"><a href="#L83">83</a></td><td class="count">0</td><td class="code"><code>            makeQuickLook: { QuickLookHostView(style: .normal) })</code></td></tr>
+<tr id="L84" class="missed"><td class="number"><a href="#L84">84</a></td><td class="count">0</td><td class="code"><code>    }</code></td></tr>
+<tr id="L85" class="plain"><td class="number"><a href="#L85">85</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L86" class="plain"><td class="number"><a href="#L86">86</a></td><td class="count"></td><td class="code"><code>    init(</code></td></tr>
+<tr id="L87" class="plain"><td class="number"><a href="#L87">87</a></td><td class="count"></td><td class="code"><code>        viewerFactory: any HexViewerFactory, sessions: SessionRegistry? = nil,</code></td></tr>
+<tr id="L88" class="plain"><td class="number"><a href="#L88">88</a></td><td class="count"></td><td class="code"><code>        isFollowing: Bool = true, debounce: Duration = .milliseconds(40),</code></td></tr>
+<tr id="L89" class="plain"><td class="number"><a href="#L89">89</a></td><td class="count"></td><td class="code"><code>        cloudDownloads: any CloudDownloads = RealCloudDownloads(),</code></td></tr>
+<tr id="L90" class="plain"><td class="number"><a href="#L90">90</a></td><td class="count"></td><td class="code"><code>        formatOverrides: PreviewFormatOverrides = PreviewFormatOverrides(),</code></td></tr>
+<tr id="L91" class="plain"><td class="number"><a href="#L91">91</a></td><td class="count"></td><td class="code"><code>        onEdit: @escaping (URL, SecurityScope?) -&gt; Void,</code></td></tr>
+<tr id="L92" class="plain"><td class="number"><a href="#L92">92</a></td><td class="count"></td><td class="code"><code>        makeQuickLook: @escaping () -&gt; QuickLookHostView</code></td></tr>
+<tr id="L93" class="covered"><td class="number"><a href="#L93">93</a></td><td class="count">28</td><td class="code"><code>    ) {</code></td></tr>
+<tr id="L94" class="covered"><td class="number"><a href="#L94">94</a></td><td class="count">28</td><td class="code"><code>        self.viewerFactory = viewerFactory</code></td></tr>
+<tr id="L95" class="covered"><td class="number"><a href="#L95">95</a></td><td class="count">28</td><td class="code"><code>        self.sessions = sessions</code></td></tr>
+<tr id="L96" class="covered"><td class="number"><a href="#L96">96</a></td><td class="count">28</td><td class="code"><code>        self.isFollowing = isFollowing</code></td></tr>
+<tr id="L97" class="covered"><td class="number"><a href="#L97">97</a></td><td class="count">28</td><td class="code"><code>        self.isPinned = !isFollowing</code></td></tr>
+<tr id="L98" class="covered"><td class="number"><a href="#L98">98</a></td><td class="count">28</td><td class="code"><code>        self.debounce = debounce</code></td></tr>
+<tr id="L99" class="covered"><td class="number"><a href="#L99">99</a></td><td class="count">28</td><td class="code"><code>        self.cloudDownloads = cloudDownloads</code></td></tr>
+<tr id="L100" class="covered"><td class="number"><a href="#L100">100</a></td><td class="count">28</td><td class="code"><code>        self.formatOverrides = formatOverrides</code></td></tr>
+<tr id="L101" class="covered"><td class="number"><a href="#L101">101</a></td><td class="count">28</td><td class="code"><code>        self.onEdit = onEdit</code></td></tr>
+<tr id="L102" class="covered"><td class="number"><a href="#L102">102</a></td><td class="count">28</td><td class="code"><code>        self.makeQuickLook = makeQuickLook</code></td></tr>
+<tr id="L103" class="covered"><td class="number"><a href="#L103">103</a></td><td class="count">28</td><td class="code"><code>        sessions?.observe(self) { [weak self] session in self?.sessionRegistered(session) }</code></td></tr>
+<tr id="L104" class="covered"><td class="number"><a href="#L104">104</a></td><td class="count">28</td><td class="code"><code>    }</code></td></tr>
+<tr id="L105" class="plain"><td class="number"><a href="#L105">105</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L106" class="covered"><td class="number"><a href="#L106">106</a></td><td class="count">28</td><td class="code"><code>    deinit {</code></td></tr>
+<tr id="L107" class="covered"><td class="number"><a href="#L107">107</a></td><td class="count">28</td><td class="code"><code>        pendingTask.withLock { task in</code></td></tr>
+<tr id="L108" class="covered"><td class="number"><a href="#L108">108</a></td><td class="count">28</td><td class="code"><code>            task?.cancel()</code></td></tr>
+<tr id="L109" class="covered"><td class="number"><a href="#L109">109</a></td><td class="count">28</td><td class="code"><code>            task = nil</code></td></tr>
+<tr id="L110" class="covered"><td class="number"><a href="#L110">110</a></td><td class="count">28</td><td class="code"><code>        }</code></td></tr>
+<tr id="L111" class="covered"><td class="number"><a href="#L111">111</a></td><td class="count">28</td><td class="code"><code>    }</code></td></tr>
+<tr id="L112" class="plain"><td class="number"><a href="#L112">112</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L113" class="plain"><td class="number"><a href="#L113">113</a></td><td class="count"></td><td class="code"><code>    /// Updates the displayed entry when following (`!isPinned`); ignored once pinned.</code></td></tr>
+<tr id="L114" class="covered"><td class="number"><a href="#L114">114</a></td><td class="count">9</td><td class="code"><code>    public func retarget(to entry: DirectoryEntry?, scope: SecurityScope?) {</code></td></tr>
+<tr id="L115" class="covered"><td class="number"><a href="#L115">115</a></td><td class="count">9</td><td class="code"><code>        guard !isClosed, !isPinned else { return }</code></td></tr>
+<tr id="L116" class="covered"><td class="number"><a href="#L116">116</a></td><td class="count">7</td><td class="code"><code>        cancelPendingRetarget()</code></td></tr>
+<tr id="L117" class="covered"><td class="number"><a href="#L117">117</a></td><td class="count">7</td><td class="code"><code>        retargetGeneration &amp;+= 1</code></td></tr>
+<tr id="L118" class="covered"><td class="number"><a href="#L118">118</a></td><td class="count">7</td><td class="code"><code>        if debounce &lt;= .zero {</code></td></tr>
+<tr id="L119" class="covered"><td class="number"><a href="#L119">119</a></td><td class="count">3</td><td class="code"><code>            applyTarget(entry, scope: scope)</code></td></tr>
+<tr id="L120" class="covered"><td class="number"><a href="#L120">120</a></td><td class="count">3</td><td class="code"><code>            return</code></td></tr>
+<tr id="L121" class="covered"><td class="number"><a href="#L121">121</a></td><td class="count">4</td><td class="code"><code>        }</code></td></tr>
+<tr id="L122" class="covered"><td class="number"><a href="#L122">122</a></td><td class="count">4</td><td class="code"><code>        let expected = retargetGeneration</code></td></tr>
+<tr id="L123" class="covered"><td class="number"><a href="#L123">123</a></td><td class="count">4</td><td class="code"><code>        let delay = debounce</code></td></tr>
+<tr id="L124" class="covered"><td class="number"><a href="#L124">124</a></td><td class="count">4</td><td class="code"><code>        let task = Task { @MainActor [weak self] in</code></td></tr>
+<tr id="L125" class="covered"><td class="number"><a href="#L125">125</a></td><td class="count">4</td><td class="code"><code>            try? await Task.sleep(for: delay)</code></td></tr>
+<tr id="L126" class="covered"><td class="number"><a href="#L126">126</a></td><td class="count">4</td><td class="code"><code>            guard !Task.isCancelled, let self, !self.isClosed, !self.isPinned,</code></td></tr>
+<tr id="L127" class="covered"><td class="number"><a href="#L127">127</a></td><td class="count">4</td><td class="code"><code>                self.retargetGeneration == expected</code></td></tr>
+<tr id="L128" class="covered"><td class="number"><a href="#L128">128</a></td><td class="count">4</td><td class="code"><code>            else { return }</code></td></tr>
+<tr id="L129" class="covered"><td class="number"><a href="#L129">129</a></td><td class="count">1</td><td class="code"><code>            self.applyTarget(entry, scope: scope)</code></td></tr>
+<tr id="L130" class="covered"><td class="number"><a href="#L130">130</a></td><td class="count">1</td><td class="code"><code>        }</code></td></tr>
+<tr id="L131" class="covered"><td class="number"><a href="#L131">131</a></td><td class="count">4</td><td class="code"><code>        pendingTask.withLock { $0 = task }</code></td></tr>
+<tr id="L132" class="covered"><td class="number"><a href="#L132">132</a></td><td class="count">4</td><td class="code"><code>    }</code></td></tr>
+<tr id="L133" class="plain"><td class="number"><a href="#L133">133</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L134" class="plain"><td class="number"><a href="#L134">134</a></td><td class="count"></td><td class="code"><code>    /// Immediately displays `entry` regardless of `isPinned` (initial display or explicit F3).</code></td></tr>
+<tr id="L135" class="covered"><td class="number"><a href="#L135">135</a></td><td class="count">37</td><td class="code"><code>    public func show(_ entry: DirectoryEntry?, scope: SecurityScope?) {</code></td></tr>
+<tr id="L136" class="partly"><td class="number"><a href="#L136">136</a></td><td class="count">37</td><td class="code"><code>        guard !isClosed else <span class="unrun">{ return }</span></code></td></tr>
+<tr id="L137" class="covered"><td class="number"><a href="#L137">137</a></td><td class="count">37</td><td class="code"><code>        cancelPendingRetarget()</code></td></tr>
+<tr id="L138" class="covered"><td class="number"><a href="#L138">138</a></td><td class="count">37</td><td class="code"><code>        retargetGeneration &amp;+= 1</code></td></tr>
+<tr id="L139" class="covered"><td class="number"><a href="#L139">139</a></td><td class="count">37</td><td class="code"><code>        applyTarget(entry, scope: scope)</code></td></tr>
+<tr id="L140" class="covered"><td class="number"><a href="#L140">140</a></td><td class="count">37</td><td class="code"><code>    }</code></td></tr>
+<tr id="L141" class="plain"><td class="number"><a href="#L141">141</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L142" class="plain"><td class="number"><a href="#L142">142</a></td><td class="count"></td><td class="code"><code>    /// Pins this tab so subsequent `retarget(to:scope:)` calls are ignored.</code></td></tr>
+<tr id="L143" class="covered"><td class="number"><a href="#L143">143</a></td><td class="count">1</td><td class="code"><code>    public func pin() {</code></td></tr>
+<tr id="L144" class="partly"><td class="number"><a href="#L144">144</a></td><td class="count">1</td><td class="code"><code>        guard !isPinned else <span class="unrun">{ return }</span></code></td></tr>
+<tr id="L145" class="covered"><td class="number"><a href="#L145">145</a></td><td class="count">1</td><td class="code"><code>        isPinned = true</code></td></tr>
+<tr id="L146" class="covered"><td class="number"><a href="#L146">146</a></td><td class="count">1</td><td class="code"><code>        cancelPendingRetarget()</code></td></tr>
+<tr id="L147" class="covered"><td class="number"><a href="#L147">147</a></td><td class="count">1</td><td class="code"><code>        loadedController?.syncPinButton()</code></td></tr>
+<tr id="L148" class="covered"><td class="number"><a href="#L148">148</a></td><td class="count">1</td><td class="code"><code>    }</code></td></tr>
+<tr id="L149" class="plain"><td class="number"><a href="#L149">149</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L150" class="plain"><td class="number"><a href="#L150">150</a></td><td class="count"></td><td class="code"><code>    /// Permanently detaches a following tab from its source browser, hiding the Keep button</code></td></tr>
+<tr id="L151" class="plain"><td class="number"><a href="#L151">151</a></td><td class="count"></td><td class="code"><code>    /// so it behaves like a standalone tab.</code></td></tr>
+<tr id="L152" class="covered"><td class="number"><a href="#L152">152</a></td><td class="count">1</td><td class="code"><code>    public func detachFromSource() {</code></td></tr>
+<tr id="L153" class="partly"><td class="number"><a href="#L153">153</a></td><td class="count">1</td><td class="code"><code>        guard isFollowing else <span class="unrun">{ return }</span></code></td></tr>
+<tr id="L154" class="covered"><td class="number"><a href="#L154">154</a></td><td class="count">1</td><td class="code"><code>        isFollowing = false</code></td></tr>
+<tr id="L155" class="covered"><td class="number"><a href="#L155">155</a></td><td class="count">1</td><td class="code"><code>        isPinned = true</code></td></tr>
+<tr id="L156" class="covered"><td class="number"><a href="#L156">156</a></td><td class="count">1</td><td class="code"><code>        cancelPendingRetarget()</code></td></tr>
+<tr id="L157" class="covered"><td class="number"><a href="#L157">157</a></td><td class="count">1</td><td class="code"><code>        retargetGeneration &amp;+= 1</code></td></tr>
+<tr id="L158" class="covered"><td class="number"><a href="#L158">158</a></td><td class="count">1</td><td class="code"><code>        loadedController?.syncPinButton()</code></td></tr>
+<tr id="L159" class="covered"><td class="number"><a href="#L159">159</a></td><td class="count">1</td><td class="code"><code>    }</code></td></tr>
+<tr id="L160" class="plain"><td class="number"><a href="#L160">160</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L161" class="covered"><td class="number"><a href="#L161">161</a></td><td class="count">1</td><td class="code"><code>    func togglePin() {</code></td></tr>
+<tr id="L162" class="partly"><td class="number"><a href="#L162">162</a></td><td class="count">1</td><td class="code"><code>        guard isFollowing else <span class="unrun">{ return }</span></code></td></tr>
+<tr id="L163" class="covered"><td class="number"><a href="#L163">163</a></td><td class="count">1</td><td class="code"><code>        if isPinned {</code></td></tr>
+<tr id="L164" class="covered"><td class="number"><a href="#L164">164</a></td><td class="count">1</td><td class="code"><code>            isPinned = false</code></td></tr>
+<tr id="L165" class="covered"><td class="number"><a href="#L165">165</a></td><td class="count">1</td><td class="code"><code>            loadedController?.syncPinButton()</code></td></tr>
+<tr id="L166" class="partly"><td class="number"><a href="#L166">166</a></td><td class="count">1</td><td class="code"><code>        } else <span class="unrun">{</span></code></td></tr>
+<tr id="L167" class="missed"><td class="number"><a href="#L167">167</a></td><td class="count">0</td><td class="code"><code>            pin()</code></td></tr>
+<tr id="L168" class="missed"><td class="number"><a href="#L168">168</a></td><td class="count">0</td><td class="code"><code>        }</code></td></tr>
+<tr id="L169" class="covered"><td class="number"><a href="#L169">169</a></td><td class="count">1</td><td class="code"><code>    }</code></td></tr>
+<tr id="L170" class="plain"><td class="number"><a href="#L170">170</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L171" class="covered"><td class="number"><a href="#L171">171</a></td><td class="count">8</td><td class="code"><code>    func selectMode(_ mode: PreviewMode) {</code></td></tr>
+<tr id="L172" class="covered"><td class="number"><a href="#L172">172</a></td><td class="count">8</td><td class="code"><code>        guard !isClosed, let entry = currentEntry,</code></td></tr>
+<tr id="L173" class="covered"><td class="number"><a href="#L173">173</a></td><td class="count">8</td><td class="code"><code>            !entry.isDirectory, !entry.isPackage, !entry.isBrokenSymbolicLink,</code></td></tr>
+<tr id="L174" class="covered"><td class="number"><a href="#L174">174</a></td><td class="count">8</td><td class="code"><code>            classification.availableModes.contains(mode)</code></td></tr>
+<tr id="L175" class="covered"><td class="number"><a href="#L175">175</a></td><td class="count">8</td><td class="code"><code>        else { return }</code></td></tr>
+<tr id="L176" class="covered"><td class="number"><a href="#L176">176</a></td><td class="count">7</td><td class="code"><code>        userOverrideMode = mode</code></td></tr>
+<tr id="L177" class="partly"><td class="number"><a href="#L177">177</a></td><td class="count">7</td><td class="code"><code>        guard activeMode != mode else <span class="unrun">{ return }</span></code></td></tr>
+<tr id="L178" class="covered"><td class="number"><a href="#L178">178</a></td><td class="count">7</td><td class="code"><code>        activeMode = mode</code></td></tr>
+<tr id="L179" class="covered"><td class="number"><a href="#L179">179</a></td><td class="count">7</td><td class="code"><code>        loadedController?.syncView()</code></td></tr>
+<tr id="L180" class="covered"><td class="number"><a href="#L180">180</a></td><td class="count">7</td><td class="code"><code>        updateStatus()</code></td></tr>
+<tr id="L181" class="covered"><td class="number"><a href="#L181">181</a></td><td class="count">7</td><td class="code"><code>    }</code></td></tr>
+<tr id="L182" class="plain"><td class="number"><a href="#L182">182</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L183" class="plain"><td class="number"><a href="#L183">183</a></td><td class="count"></td><td class="code"><code>    /// Reclassifies the displayed file with `override` until another file is shown.</code></td></tr>
+<tr id="L184" class="covered"><td class="number"><a href="#L184">184</a></td><td class="count">2</td><td class="code"><code>    func setTransientOverride(_ override: PreviewFormatOverride?) {</code></td></tr>
+<tr id="L185" class="covered"><td class="number"><a href="#L185">185</a></td><td class="count">2</td><td class="code"><code>        fileFormatOverride = override</code></td></tr>
+<tr id="L186" class="covered"><td class="number"><a href="#L186">186</a></td><td class="count">2</td><td class="code"><code>        reclassifyCurrentFile()</code></td></tr>
+<tr id="L187" class="covered"><td class="number"><a href="#L187">187</a></td><td class="count">2</td><td class="code"><code>    }</code></td></tr>
+<tr id="L188" class="plain"><td class="number"><a href="#L188">188</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L189" class="plain"><td class="number"><a href="#L189">189</a></td><td class="count"></td><td class="code"><code>    /// Stores (or, for `nil`, removes) the persisted override for the displayed file's</code></td></tr>
+<tr id="L190" class="plain"><td class="number"><a href="#L190">190</a></td><td class="count"></td><td class="code"><code>    /// extension and drops the transient override.</code></td></tr>
+<tr id="L191" class="covered"><td class="number"><a href="#L191">191</a></td><td class="count">4</td><td class="code"><code>    func rememberOverrideForCurrentExtension(_ override: PreviewFormatOverride?) {</code></td></tr>
+<tr id="L192" class="partly"><td class="number"><a href="#L192">192</a></td><td class="count">4</td><td class="code"><code>        guard let ext = currentURL?.pathExtension, !ext.isEmpty else <span class="unrun">{ return }</span></code></td></tr>
+<tr id="L193" class="covered"><td class="number"><a href="#L193">193</a></td><td class="count">4</td><td class="code"><code>        if let override {</code></td></tr>
+<tr id="L194" class="covered"><td class="number"><a href="#L194">194</a></td><td class="count">2</td><td class="code"><code>            formatOverrides.set(override, forExtension: ext)</code></td></tr>
+<tr id="L195" class="covered"><td class="number"><a href="#L195">195</a></td><td class="count">2</td><td class="code"><code>        } else {</code></td></tr>
+<tr id="L196" class="covered"><td class="number"><a href="#L196">196</a></td><td class="count">2</td><td class="code"><code>            formatOverrides.remove(forExtension: ext)</code></td></tr>
+<tr id="L197" class="covered"><td class="number"><a href="#L197">197</a></td><td class="count">2</td><td class="code"><code>        }</code></td></tr>
+<tr id="L198" class="covered"><td class="number"><a href="#L198">198</a></td><td class="count">4</td><td class="code"><code>        fileFormatOverride = nil</code></td></tr>
+<tr id="L199" class="covered"><td class="number"><a href="#L199">199</a></td><td class="count">4</td><td class="code"><code>        reclassifyCurrentFile()</code></td></tr>
+<tr id="L200" class="covered"><td class="number"><a href="#L200">200</a></td><td class="count">4</td><td class="code"><code>    }</code></td></tr>
+<tr id="L201" class="plain"><td class="number"><a href="#L201">201</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L202" class="covered"><td class="number"><a href="#L202">202</a></td><td class="count">6</td><td class="code"><code>    private func reclassifyCurrentFile() {</code></td></tr>
+<tr id="L203" class="covered"><td class="number"><a href="#L203">203</a></td><td class="count">6</td><td class="code"><code>        guard !isClosed, let entry = currentEntry, let url = currentURL,</code></td></tr>
+<tr id="L204" class="covered"><td class="number"><a href="#L204">204</a></td><td class="count">6</td><td class="code"><code>            !entry.isDirectory, !entry.isPackage, !entry.isBrokenSymbolicLink</code></td></tr>
+<tr id="L205" class="partly"><td class="number"><a href="#L205">205</a></td><td class="count">6</td><td class="code"><code>        else <span class="unrun">{ return }</span></code></td></tr>
+<tr id="L206" class="covered"><td class="number"><a href="#L206">206</a></td><td class="count">6</td><td class="code"><code>        userOverrideMode = nil</code></td></tr>
+<tr id="L207" class="covered"><td class="number"><a href="#L207">207</a></td><td class="count">6</td><td class="code"><code>        refreshModeFromClassifier(for: entry, url: url)</code></td></tr>
+<tr id="L208" class="covered"><td class="number"><a href="#L208">208</a></td><td class="count">6</td><td class="code"><code>        loadedController?.syncView()</code></td></tr>
+<tr id="L209" class="covered"><td class="number"><a href="#L209">209</a></td><td class="count">6</td><td class="code"><code>        updateStatus()</code></td></tr>
+<tr id="L210" class="covered"><td class="number"><a href="#L210">210</a></td><td class="count">6</td><td class="code"><code>    }</code></td></tr>
+<tr id="L211" class="plain"><td class="number"><a href="#L211">211</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L212" class="missed"><td class="number"><a href="#L212">212</a></td><td class="count">0</td><td class="code"><code>    func hexStateChanged() {</code></td></tr>
+<tr id="L213" class="missed"><td class="number"><a href="#L213">213</a></td><td class="count">0</td><td class="code"><code>        guard !isClosed else { return }</code></td></tr>
+<tr id="L214" class="missed"><td class="number"><a href="#L214">214</a></td><td class="count">0</td><td class="code"><code>        loadedController?.syncHeader()</code></td></tr>
+<tr id="L215" class="missed"><td class="number"><a href="#L215">215</a></td><td class="count">0</td><td class="code"><code>        updateStatus()</code></td></tr>
+<tr id="L216" class="missed"><td class="number"><a href="#L216">216</a></td><td class="count">0</td><td class="code"><code>    }</code></td></tr>
+<tr id="L217" class="plain"><td class="number"><a href="#L217">217</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L218" class="plain"><td class="number"><a href="#L218">218</a></td><td class="count"></td><td class="code"><code>    /// Cancels pending debounced updates, closes Quick Look, clears hex, and drops scopes.</code></td></tr>
+<tr id="L219" class="covered"><td class="number"><a href="#L219">219</a></td><td class="count">28</td><td class="code"><code>    public func willClose() {</code></td></tr>
+<tr id="L220" class="partly"><td class="number"><a href="#L220">220</a></td><td class="count">28</td><td class="code"><code>        guard !isClosed else <span class="unrun">{ return }</span></code></td></tr>
+<tr id="L221" class="covered"><td class="number"><a href="#L221">221</a></td><td class="count">28</td><td class="code"><code>        isClosed = true</code></td></tr>
+<tr id="L222" class="covered"><td class="number"><a href="#L222">222</a></td><td class="count">28</td><td class="code"><code>        cancelPendingRetarget()</code></td></tr>
+<tr id="L223" class="covered"><td class="number"><a href="#L223">223</a></td><td class="count">28</td><td class="code"><code>        detachSession()</code></td></tr>
+<tr id="L224" class="covered"><td class="number"><a href="#L224">224</a></td><td class="count">28</td><td class="code"><code>        currentEntry = nil</code></td></tr>
+<tr id="L225" class="covered"><td class="number"><a href="#L225">225</a></td><td class="count">28</td><td class="code"><code>        currentURL = nil</code></td></tr>
+<tr id="L226" class="covered"><td class="number"><a href="#L226">226</a></td><td class="count">28</td><td class="code"><code>        currentScope = nil</code></td></tr>
+<tr id="L227" class="covered"><td class="number"><a href="#L227">227</a></td><td class="count">28</td><td class="code"><code>        isDataless = false</code></td></tr>
+<tr id="L228" class="covered"><td class="number"><a href="#L228">228</a></td><td class="count">28</td><td class="code"><code>        loadedController?.tearDown()</code></td></tr>
+<tr id="L229" class="covered"><td class="number"><a href="#L229">229</a></td><td class="count">28</td><td class="code"><code>    }</code></td></tr>
+<tr id="L230" class="plain"><td class="number"><a href="#L230">230</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L231" class="covered"><td class="number"><a href="#L231">231</a></td><td class="count">41</td><td class="code"><code>    private func applyTarget(_ entry: DirectoryEntry?, scope: SecurityScope?) {</code></td></tr>
+<tr id="L232" class="covered"><td class="number"><a href="#L232">232</a></td><td class="count">41</td><td class="code"><code>        let oldTitle = title</code></td></tr>
+<tr id="L233" class="covered"><td class="number"><a href="#L233">233</a></td><td class="count">41</td><td class="code"><code>        let url = entry?.url.standardizedFileURL</code></td></tr>
+<tr id="L234" class="covered"><td class="number"><a href="#L234">234</a></td><td class="count">41</td><td class="code"><code>        if url != currentURL {</code></td></tr>
+<tr id="L235" class="covered"><td class="number"><a href="#L235">235</a></td><td class="count">39</td><td class="code"><code>            userOverrideMode = nil</code></td></tr>
+<tr id="L236" class="covered"><td class="number"><a href="#L236">236</a></td><td class="count">39</td><td class="code"><code>            fileFormatOverride = nil</code></td></tr>
+<tr id="L237" class="covered"><td class="number"><a href="#L237">237</a></td><td class="count">39</td><td class="code"><code>        }</code></td></tr>
+<tr id="L238" class="covered"><td class="number"><a href="#L238">238</a></td><td class="count">41</td><td class="code"><code>        currentEntry = entry</code></td></tr>
+<tr id="L239" class="covered"><td class="number"><a href="#L239">239</a></td><td class="count">41</td><td class="code"><code>        currentURL = url</code></td></tr>
+<tr id="L240" class="covered"><td class="number"><a href="#L240">240</a></td><td class="count">41</td><td class="code"><code></code></td></tr>
+<tr id="L241" class="covered"><td class="number"><a href="#L241">241</a></td><td class="count">41</td><td class="code"><code>        guard let entry, let url, !entry.isDirectory, !entry.isPackage, !entry.isBrokenSymbolicLink</code></td></tr>
+<tr id="L242" class="covered"><td class="number"><a href="#L242">242</a></td><td class="count">41</td><td class="code"><code>        else {</code></td></tr>
+<tr id="L243" class="covered"><td class="number"><a href="#L243">243</a></td><td class="count">4</td><td class="code"><code>            detachSession()</code></td></tr>
+<tr id="L244" class="covered"><td class="number"><a href="#L244">244</a></td><td class="count">4</td><td class="code"><code>            currentScope = nil</code></td></tr>
+<tr id="L245" class="covered"><td class="number"><a href="#L245">245</a></td><td class="count">4</td><td class="code"><code>            isDataless = false</code></td></tr>
+<tr id="L246" class="covered"><td class="number"><a href="#L246">246</a></td><td class="count">4</td><td class="code"><code>            activeMode = .preview</code></td></tr>
+<tr id="L247" class="covered"><td class="number"><a href="#L247">247</a></td><td class="count">4</td><td class="code"><code>            classification = PreviewClassification(</code></td></tr>
+<tr id="L248" class="covered"><td class="number"><a href="#L248">248</a></td><td class="count">4</td><td class="code"><code>                availableModes: [.preview], defaultMode: .preview)</code></td></tr>
+<tr id="L249" class="covered"><td class="number"><a href="#L249">249</a></td><td class="count">4</td><td class="code"><code>            finishTargetUpdate(oldTitle: oldTitle)</code></td></tr>
+<tr id="L250" class="covered"><td class="number"><a href="#L250">250</a></td><td class="count">4</td><td class="code"><code>            return</code></td></tr>
+<tr id="L251" class="covered"><td class="number"><a href="#L251">251</a></td><td class="count">37</td><td class="code"><code>        }</code></td></tr>
+<tr id="L252" class="covered"><td class="number"><a href="#L252">252</a></td><td class="count">37</td><td class="code"><code></code></td></tr>
+<tr id="L253" class="covered"><td class="number"><a href="#L253">253</a></td><td class="count">37</td><td class="code"><code>        currentScope = scope</code></td></tr>
+<tr id="L254" class="covered"><td class="number"><a href="#L254">254</a></td><td class="count">37</td><td class="code"><code>        attachSession(sessions?.session(for: url))</code></td></tr>
+<tr id="L255" class="covered"><td class="number"><a href="#L255">255</a></td><td class="count">37</td><td class="code"><code>        refreshModeFromClassifier(for: entry, url: url)</code></td></tr>
+<tr id="L256" class="covered"><td class="number"><a href="#L256">256</a></td><td class="count">37</td><td class="code"><code>        finishTargetUpdate(oldTitle: oldTitle)</code></td></tr>
+<tr id="L257" class="covered"><td class="number"><a href="#L257">257</a></td><td class="count">37</td><td class="code"><code>    }</code></td></tr>
+<tr id="L258" class="plain"><td class="number"><a href="#L258">258</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L259" class="covered"><td class="number"><a href="#L259">259</a></td><td class="count">41</td><td class="code"><code>    private func finishTargetUpdate(oldTitle: String) {</code></td></tr>
+<tr id="L260" class="covered"><td class="number"><a href="#L260">260</a></td><td class="count">41</td><td class="code"><code>        loadedController?.syncView()</code></td></tr>
+<tr id="L261" class="covered"><td class="number"><a href="#L261">261</a></td><td class="count">41</td><td class="code"><code>        updateStatus()</code></td></tr>
+<tr id="L262" class="covered"><td class="number"><a href="#L262">262</a></td><td class="count">41</td><td class="code"><code>        if title != oldTitle { onChange?() }</code></td></tr>
+<tr id="L263" class="covered"><td class="number"><a href="#L263">263</a></td><td class="count">41</td><td class="code"><code>    }</code></td></tr>
+<tr id="L264" class="plain"><td class="number"><a href="#L264">264</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L265" class="covered"><td class="number"><a href="#L265">265</a></td><td class="count">47</td><td class="code"><code>    private func refreshModeFromClassifier(for entry: DirectoryEntry, url: URL) {</code></td></tr>
+<tr id="L266" class="covered"><td class="number"><a href="#L266">266</a></td><td class="count">47</td><td class="code"><code>        isDataless = cloudDownloads.isDataless(url)</code></td></tr>
+<tr id="L267" class="covered"><td class="number"><a href="#L267">267</a></td><td class="count">47</td><td class="code"><code>        classification = PreviewClassifier.classify(</code></td></tr>
+<tr id="L268" class="covered"><td class="number"><a href="#L268">268</a></td><td class="count">47</td><td class="code"><code>            type: entry.type,</code></td></tr>
+<tr id="L269" class="covered"><td class="number"><a href="#L269">269</a></td><td class="count">47</td><td class="code"><code>            fileExtension: url.pathExtension,</code></td></tr>
+<tr id="L270" class="covered"><td class="number"><a href="#L270">270</a></td><td class="count">47</td><td class="code"><code>            isDirectory: false,</code></td></tr>
+<tr id="L271" class="covered"><td class="number"><a href="#L271">271</a></td><td class="count">47</td><td class="code"><code>            isPackage: false,</code></td></tr>
+<tr id="L272" class="covered"><td class="number"><a href="#L272">272</a></td><td class="count">47</td><td class="code"><code>            isDataless: isDataless,</code></td></tr>
+<tr id="L273" class="covered"><td class="number"><a href="#L273">273</a></td><td class="count">47</td><td class="code"><code>            hasDirtySession: observedSession?.isDirty ?? false,</code></td></tr>
+<tr id="L274" class="covered"><td class="number"><a href="#L274">274</a></td><td class="count">47</td><td class="code"><code>            override: effectiveOverride)</code></td></tr>
+<tr id="L275" class="partly"><td class="number"><a href="#L275">275</a></td><td class="count">47</td><td class="code"><code>        if let override = userOverrideMode, classification.availableModes.contains(override) <span class="unrun">{</span></code></td></tr>
+<tr id="L276" class="missed"><td class="number"><a href="#L276">276</a></td><td class="count">0</td><td class="code"><code>            activeMode = override</code></td></tr>
+<tr id="L277" class="partly"><td class="number"><a href="#L277">277</a></td><td class="count">47</td><td class="code"><code><span class="unrun">        }</span> else {</code></td></tr>
+<tr id="L278" class="covered"><td class="number"><a href="#L278">278</a></td><td class="count">47</td><td class="code"><code>            activeMode = classification.defaultMode</code></td></tr>
+<tr id="L279" class="covered"><td class="number"><a href="#L279">279</a></td><td class="count">47</td><td class="code"><code>        }</code></td></tr>
+<tr id="L280" class="covered"><td class="number"><a href="#L280">280</a></td><td class="count">47</td><td class="code"><code>    }</code></td></tr>
+<tr id="L281" class="plain"><td class="number"><a href="#L281">281</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L282" class="covered"><td class="number"><a href="#L282">282</a></td><td class="count">38</td><td class="code"><code>    private func attachSession(_ session: EditorSession?) {</code></td></tr>
+<tr id="L283" class="covered"><td class="number"><a href="#L283">283</a></td><td class="count">38</td><td class="code"><code>        if observedSession === session { return }</code></td></tr>
+<tr id="L284" class="covered"><td class="number"><a href="#L284">284</a></td><td class="count">3</td><td class="code"><code>        detachSession()</code></td></tr>
+<tr id="L285" class="covered"><td class="number"><a href="#L285">285</a></td><td class="count">3</td><td class="code"><code>        guard let session else { return }</code></td></tr>
+<tr id="L286" class="covered"><td class="number"><a href="#L286">286</a></td><td class="count">2</td><td class="code"><code>        let token = ObservationToken()</code></td></tr>
+<tr id="L287" class="covered"><td class="number"><a href="#L287">287</a></td><td class="count">2</td><td class="code"><code>        observedSession = session</code></td></tr>
+<tr id="L288" class="covered"><td class="number"><a href="#L288">288</a></td><td class="count">2</td><td class="code"><code>        sessionToken = token</code></td></tr>
+<tr id="L289" class="covered"><td class="number"><a href="#L289">289</a></td><td class="count">4</td><td class="code"><code>        session.observe(token) { [weak self, weak token] change in</code></td></tr>
+<tr id="L290" class="partly"><td class="number"><a href="#L290">290</a></td><td class="count">4</td><td class="code"><code>            guard let self, token != nil, !self.isClosed else <span class="unrun">{ return }</span></code></td></tr>
+<tr id="L291" class="covered"><td class="number"><a href="#L291">291</a></td><td class="count">4</td><td class="code"><code>            self.sessionChanged(change)</code></td></tr>
+<tr id="L292" class="covered"><td class="number"><a href="#L292">292</a></td><td class="count">4</td><td class="code"><code>        }</code></td></tr>
+<tr id="L293" class="covered"><td class="number"><a href="#L293">293</a></td><td class="count">2</td><td class="code"><code>    }</code></td></tr>
+<tr id="L294" class="plain"><td class="number"><a href="#L294">294</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L295" class="covered"><td class="number"><a href="#L295">295</a></td><td class="count">36</td><td class="code"><code>    private func detachSession() {</code></td></tr>
+<tr id="L296" class="covered"><td class="number"><a href="#L296">296</a></td><td class="count">36</td><td class="code"><code>        observedSession = nil</code></td></tr>
+<tr id="L297" class="covered"><td class="number"><a href="#L297">297</a></td><td class="count">36</td><td class="code"><code>        sessionToken = nil</code></td></tr>
+<tr id="L298" class="covered"><td class="number"><a href="#L298">298</a></td><td class="count">36</td><td class="code"><code>    }</code></td></tr>
+<tr id="L299" class="plain"><td class="number"><a href="#L299">299</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L300" class="covered"><td class="number"><a href="#L300">300</a></td><td class="count">2</td><td class="code"><code>    private func sessionRegistered(_ session: EditorSession) {</code></td></tr>
+<tr id="L301" class="covered"><td class="number"><a href="#L301">301</a></td><td class="count">2</td><td class="code"><code>        guard !isClosed, let currentURL, Self.sameFile(session.url, currentURL) else { return }</code></td></tr>
+<tr id="L302" class="covered"><td class="number"><a href="#L302">302</a></td><td class="count">1</td><td class="code"><code>        attachSession(session)</code></td></tr>
+<tr id="L303" class="partly"><td class="number"><a href="#L303">303</a></td><td class="count">1</td><td class="code"><code>        if session.isDirty <span class="unrun">{</span></code></td></tr>
+<tr id="L304" class="missed"><td class="number"><a href="#L304">304</a></td><td class="count">0</td><td class="code"><code>            sessionChanged(.edited)</code></td></tr>
+<tr id="L305" class="partly"><td class="number"><a href="#L305">305</a></td><td class="count">1</td><td class="code"><code><span class="unrun">        }</span> else {</code></td></tr>
+<tr id="L306" class="covered"><td class="number"><a href="#L306">306</a></td><td class="count">1</td><td class="code"><code>            loadedController?.syncHeader()</code></td></tr>
+<tr id="L307" class="covered"><td class="number"><a href="#L307">307</a></td><td class="count">1</td><td class="code"><code>            updateStatus()</code></td></tr>
+<tr id="L308" class="covered"><td class="number"><a href="#L308">308</a></td><td class="count">1</td><td class="code"><code>        }</code></td></tr>
+<tr id="L309" class="covered"><td class="number"><a href="#L309">309</a></td><td class="count">1</td><td class="code"><code>    }</code></td></tr>
+<tr id="L310" class="plain"><td class="number"><a href="#L310">310</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L311" class="covered"><td class="number"><a href="#L311">311</a></td><td class="count">4</td><td class="code"><code>    private func sessionChanged(_ change: EditorSession.Change) {</code></td></tr>
+<tr id="L312" class="covered"><td class="number"><a href="#L312">312</a></td><td class="count">4</td><td class="code"><code>        guard let entry = currentEntry, let url = currentURL,</code></td></tr>
+<tr id="L313" class="covered"><td class="number"><a href="#L313">313</a></td><td class="count">4</td><td class="code"><code>            !entry.isDirectory, !entry.isPackage, !entry.isBrokenSymbolicLink</code></td></tr>
+<tr id="L314" class="partly"><td class="number"><a href="#L314">314</a></td><td class="count">4</td><td class="code"><code>        else <span class="unrun">{ return }</span></code></td></tr>
+<tr id="L315" class="covered"><td class="number"><a href="#L315">315</a></td><td class="count">4</td><td class="code"><code>        if change == .closed { detachSession() }</code></td></tr>
+<tr id="L316" class="covered"><td class="number"><a href="#L316">316</a></td><td class="count">4</td><td class="code"><code>        let previousMode = activeMode</code></td></tr>
+<tr id="L317" class="covered"><td class="number"><a href="#L317">317</a></td><td class="count">4</td><td class="code"><code>        refreshModeFromClassifier(for: entry, url: url)</code></td></tr>
+<tr id="L318" class="partly"><td class="number"><a href="#L318">318</a></td><td class="count">4</td><td class="code"><code>        if activeMode != previousMode || <span class="unrun">change == .closed</span> {</code></td></tr>
+<tr id="L319" class="covered"><td class="number"><a href="#L319">319</a></td><td class="count">4</td><td class="code"><code>            loadedController?.syncView()</code></td></tr>
+<tr id="L320" class="partly"><td class="number"><a href="#L320">320</a></td><td class="count">4</td><td class="code"><code>        } else <span class="unrun">{</span></code></td></tr>
+<tr id="L321" class="missed"><td class="number"><a href="#L321">321</a></td><td class="count">0</td><td class="code"><code>            loadedController?.syncHeader()</code></td></tr>
+<tr id="L322" class="missed"><td class="number"><a href="#L322">322</a></td><td class="count">0</td><td class="code"><code>        }</code></td></tr>
+<tr id="L323" class="covered"><td class="number"><a href="#L323">323</a></td><td class="count">4</td><td class="code"><code>        updateStatus()</code></td></tr>
+<tr id="L324" class="covered"><td class="number"><a href="#L324">324</a></td><td class="count">4</td><td class="code"><code>    }</code></td></tr>
+<tr id="L325" class="plain"><td class="number"><a href="#L325">325</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L326" class="covered"><td class="number"><a href="#L326">326</a></td><td class="count">59</td><td class="code"><code>    private func updateStatus() {</code></td></tr>
+<tr id="L327" class="covered"><td class="number"><a href="#L327">327</a></td><td class="count">59</td><td class="code"><code>        guard let entry = currentEntry else {</code></td></tr>
+<tr id="L328" class="covered"><td class="number"><a href="#L328">328</a></td><td class="count">1</td><td class="code"><code>            host?.showStatus(&quot;Quick View · No selection&quot;)</code></td></tr>
+<tr id="L329" class="covered"><td class="number"><a href="#L329">329</a></td><td class="count">1</td><td class="code"><code>            return</code></td></tr>
+<tr id="L330" class="covered"><td class="number"><a href="#L330">330</a></td><td class="count">58</td><td class="code"><code>        }</code></td></tr>
+<tr id="L331" class="covered"><td class="number"><a href="#L331">331</a></td><td class="count">58</td><td class="code"><code>        var parts = [entry.name]</code></td></tr>
+<tr id="L332" class="covered"><td class="number"><a href="#L332">332</a></td><td class="count">58</td><td class="code"><code>        if let size = entry.size {</code></td></tr>
+<tr id="L333" class="covered"><td class="number"><a href="#L333">333</a></td><td class="count">55</td><td class="code"><code>            parts.append(ByteCountFormatter.string(fromByteCount: Int64(size), countStyle: .file))</code></td></tr>
+<tr id="L334" class="covered"><td class="number"><a href="#L334">334</a></td><td class="count">55</td><td class="code"><code>        }</code></td></tr>
+<tr id="L335" class="covered"><td class="number"><a href="#L335">335</a></td><td class="count">58</td><td class="code"><code>        if entry.isDirectory {</code></td></tr>
+<tr id="L336" class="covered"><td class="number"><a href="#L336">336</a></td><td class="count">1</td><td class="code"><code>            parts.append(&quot;Folder&quot;)</code></td></tr>
+<tr id="L337" class="covered"><td class="number"><a href="#L337">337</a></td><td class="count">57</td><td class="code"><code>        } else if entry.isPackage {</code></td></tr>
+<tr id="L338" class="covered"><td class="number"><a href="#L338">338</a></td><td class="count">1</td><td class="code"><code>            parts.append(&quot;Package&quot;)</code></td></tr>
+<tr id="L339" class="covered"><td class="number"><a href="#L339">339</a></td><td class="count">56</td><td class="code"><code>        } else if entry.isBrokenSymbolicLink {</code></td></tr>
+<tr id="L340" class="covered"><td class="number"><a href="#L340">340</a></td><td class="count">1</td><td class="code"><code>            parts.append(&quot;Broken symbolic link&quot;)</code></td></tr>
+<tr id="L341" class="covered"><td class="number"><a href="#L341">341</a></td><td class="count">55</td><td class="code"><code>        } else {</code></td></tr>
+<tr id="L342" class="covered"><td class="number"><a href="#L342">342</a></td><td class="count">55</td><td class="code"><code>            let modeLabel =</code></td></tr>
+<tr id="L343" class="covered"><td class="number"><a href="#L343">343</a></td><td class="count">55</td><td class="code"><code>                switch activeMode {</code></td></tr>
+<tr id="L344" class="covered"><td class="number"><a href="#L344">344</a></td><td class="count">55</td><td class="code"><code>                case .pretty: &quot;Pretty&quot;</code></td></tr>
+<tr id="L345" class="covered"><td class="number"><a href="#L345">345</a></td><td class="count">55</td><td class="code"><code>                case .text: &quot;Text&quot;</code></td></tr>
+<tr id="L346" class="covered"><td class="number"><a href="#L346">346</a></td><td class="count">55</td><td class="code"><code>                case .preview: &quot;Preview&quot;</code></td></tr>
+<tr id="L347" class="covered"><td class="number"><a href="#L347">347</a></td><td class="count">55</td><td class="code"><code>                case .hex: &quot;Hex&quot;</code></td></tr>
+<tr id="L348" class="covered"><td class="number"><a href="#L348">348</a></td><td class="count">55</td><td class="code"><code>                }</code></td></tr>
+<tr id="L349" class="covered"><td class="number"><a href="#L349">349</a></td><td class="count">55</td><td class="code"><code>            parts.append(modeLabel)</code></td></tr>
+<tr id="L350" class="covered"><td class="number"><a href="#L350">350</a></td><td class="count">55</td><td class="code"><code>            if showsUnsavedEdits { parts.append(&quot;Includes unsaved edits&quot;) }</code></td></tr>
+<tr id="L351" class="covered"><td class="number"><a href="#L351">351</a></td><td class="count">58</td><td class="code"><code>        }</code></td></tr>
+<tr id="L352" class="covered"><td class="number"><a href="#L352">352</a></td><td class="count">58</td><td class="code"><code>        parts.append(&quot;Read-only&quot;)</code></td></tr>
+<tr id="L353" class="covered"><td class="number"><a href="#L353">353</a></td><td class="count">58</td><td class="code"><code>        host?.showStatus(parts.joined(separator: &quot; · &quot;))</code></td></tr>
+<tr id="L354" class="covered"><td class="number"><a href="#L354">354</a></td><td class="count">58</td><td class="code"><code>    }</code></td></tr>
+<tr id="L355" class="plain"><td class="number"><a href="#L355">355</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L356" class="covered"><td class="number"><a href="#L356">356</a></td><td class="count">74</td><td class="code"><code>    private func cancelPendingRetarget() {</code></td></tr>
+<tr id="L357" class="covered"><td class="number"><a href="#L357">357</a></td><td class="count">74</td><td class="code"><code>        pendingTask.withLock { task in</code></td></tr>
+<tr id="L358" class="covered"><td class="number"><a href="#L358">358</a></td><td class="count">74</td><td class="code"><code>            task?.cancel()</code></td></tr>
+<tr id="L359" class="covered"><td class="number"><a href="#L359">359</a></td><td class="count">74</td><td class="code"><code>            task = nil</code></td></tr>
+<tr id="L360" class="covered"><td class="number"><a href="#L360">360</a></td><td class="count">74</td><td class="code"><code>        }</code></td></tr>
+<tr id="L361" class="covered"><td class="number"><a href="#L361">361</a></td><td class="count">74</td><td class="code"><code>    }</code></td></tr>
+<tr id="L362" class="plain"><td class="number"><a href="#L362">362</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L363" class="covered"><td class="number"><a href="#L363">363</a></td><td class="count">1</td><td class="code"><code>    private static func sameFile(_ lhs: URL, _ rhs: URL) -&gt; Bool {</code></td></tr>
+<tr id="L364" class="partly"><td class="number"><a href="#L364">364</a></td><td class="count">1</td><td class="code"><code>        if lhs.standardizedFileURL == rhs.standardizedFileURL { return true }<span class="unrun"></span></code></td></tr>
+<tr id="L365" class="missed"><td class="number"><a href="#L365">365</a></td><td class="count">0</td><td class="code"><code>        guard let a = try? FileIdentity(url: lhs).key, let b = try? FileIdentity(url: rhs).key</code></td></tr>
+<tr id="L366" class="missed"><td class="number"><a href="#L366">366</a></td><td class="count">0</td><td class="code"><code>        else { return false }</code></td></tr>
+<tr id="L367" class="missed"><td class="number"><a href="#L367">367</a></td><td class="count">0</td><td class="code"><code>        return a == b</code></td></tr>
+<tr id="L368" class="covered"><td class="number"><a href="#L368">368</a></td><td class="count">1</td><td class="code"><code>    }</code></td></tr>
+<tr id="L369" class="plain"><td class="number"><a href="#L369">369</a></td><td class="count"></td><td class="code"><code>}</code></td></tr>
+</tbody>
+</table>
+</main>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title></title>
+<link rel="stylesheet" href="">
+</head>
+<body class="">
+<header class="page-header">
+
+</header>
+<main>
+<nav class="minimap" aria-label="Missed lines"><a class="mark partly" href="#L44" style="top: 11.65%; height: 0.27%"></a><a class="mark missed" href="#L79" style="top: 21.14%; height: 1.63%"></a><a class="mark partly" href="#L136" style="top: 36.59%; height: 0.27%"></a><a class="mark partly" href="#L144" style="top: 38.75%; height: 0.27%"></a><a class="mark partly" href="#L153" style="top: 41.19%; height: 0.27%"></a><a class="mark partly" href="#L162" style="top: 43.63%; height: 0.27%"></a><a class="mark missed" href="#L166" style="top: 44.72%; height: 0.81%"></a><a class="mark partly" href="#L177" style="top: 47.70%; height: 0.27%"></a><a class="mark partly" href="#L192" style="top: 51.76%; height: 0.27%"></a><a class="mark partly" href="#L205" style="top: 55.28%; height: 0.27%"></a><a class="mark missed" href="#L212" style="top: 57.18%; height: 1.36%"></a><a class="mark partly" href="#L220" style="top: 59.35%; height: 0.27%"></a><a class="mark missed" href="#L275" style="top: 74.25%; height: 0.81%"></a><a class="mark partly" href="#L290" style="top: 78.32%; height: 0.27%"></a><a class="mark missed" href="#L303" style="top: 81.84%; height: 0.81%"></a><a class="mark partly" href="#L314" style="top: 84.82%; height: 0.27%"></a><a class="mark partly" href="#L318" style="top: 85.91%; height: 0.27%"></a><a class="mark missed" href="#L320" style="top: 86.45%; height: 0.81%"></a><a class="mark missed" href="#L364" style="top: 98.37%; height: 1.08%"></a></nav>
+</main>
+</body>
+</html>
+
+<script>(() => {
+  const header = document.querySelector(".page-header");
+  const measureHeader = () =>
+    document.documentElement.style.setProperty("--header-height", header.offsetHeight + "px");
+  measureHeader();
+  addEventListener("resize", measureHeader);
+  if (location.hash) document.querySelector(location.hash)?.scrollIntoView();
+  const isMiss = row => row && (row.classList.contains("missed") || row.classList.contains("partly"));
+  const runs = [...document.querySelectorAll("tr.missed, tr.partly")]
+    .filter(row => !isMiss(row.previousElementSibling));
+  document.addEventListener("keydown", event => {
+    if (event.metaKey || event.ctrlKey || event.altKey || (event.key !== "n" && event.key !== "p")) return;
+    // Rows land a little below the sticky header, and "next" means below that spot,
+    // so pressing n again moves on instead of finding the same row.
+    const spot = header.getBoundingClientRect().bottom + 24;
+    const target = event.key === "n"
+      ? runs.find(row => row.getBoundingClientRect().top > spot + 2)
+      : runs.findLast(row => row.getBoundingClientRect().top < spot - 2);
+    if (!target) return;
+    event.preventDefault();
+    window.scrollBy(0, target.getBoundingClientRect().top - spot);
+    history.replaceState(null, "", "#" + target.id);
+  });
+})();</script>
+</body>
+</html>

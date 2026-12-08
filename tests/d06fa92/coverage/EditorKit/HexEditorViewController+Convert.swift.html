@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EditorKit/HexEditorViewController+Convert.swift · Twin Panes</title>
+<link rel="stylesheet" href="../../report.css">
+</head>
+<body class="source-page">
+<header class="page-header">
+<div class="site-heading"><h1 class="site-title">Twin Panes</h1><span class="run">d06fa92 · Smoke: raise the hang limit to 420 seconds (#73)</span></div>
+<nav class="tabs" aria-label="Report"><a href="../../index.html" aria-current="page">Coverage</a><a href="../../tests.html">Tests</a><a href="../../../index.html">History</a></nav>
+<p class="path">EditorKit/HexEditorViewController+Convert.swift</p>
+<p class="totals"><span class="percent low">0.0%</span> 0 of 24 lines · 24 missed · 0 partly covered · <span class="percent low">0.0%</span> 0 of 11 regions · 11 missed</p>
+</header>
+<main>
+<table class="source">
+<tbody>
+<tr id="L1" class="plain"><td class="number"><a href="#L1">1</a></td><td class="count"></td><td class="code"><code>import AppKit</code></td></tr>
+<tr id="L2" class="plain"><td class="number"><a href="#L2">2</a></td><td class="count"></td><td class="code"><code>import TextEditKit</code></td></tr>
+<tr id="L3" class="plain"><td class="number"><a href="#L3">3</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L4" class="plain"><td class="number"><a href="#L4">4</a></td><td class="count"></td><td class="code"><code>/// Text › Convert to UTF-8… (docs/plans/M9a.md, D-h): asks first, or says why it can't.</code></td></tr>
+<tr id="L5" class="plain"><td class="number"><a href="#L5">5</a></td><td class="count"></td><td class="code"><code>extension HexEditorViewController {</code></td></tr>
+<tr id="L6" class="missed"><td class="number"><a href="#L6">6</a></td><td class="count">0</td><td class="code"><code>    @objc func convertToUTF8(_ sender: Any?) {</code></td></tr>
+<tr id="L7" class="missed"><td class="number"><a href="#L7">7</a></td><td class="count">0</td><td class="code"><code>        guard let item, let window = view.window else { return }</code></td></tr>
+<tr id="L8" class="missed"><td class="number"><a href="#L8">8</a></td><td class="count">0</td><td class="code"><code>        switch item.utf8ConversionOffer {</code></td></tr>
+<tr id="L9" class="missed"><td class="number"><a href="#L9">9</a></td><td class="count">0</td><td class="code"><code>        case .unavailable:</code></td></tr>
+<tr id="L10" class="missed"><td class="number"><a href="#L10">10</a></td><td class="count">0</td><td class="code"><code>            return</code></td></tr>
+<tr id="L11" class="missed"><td class="number"><a href="#L11">11</a></td><td class="count">0</td><td class="code"><code>        case .refused(let message):</code></td></tr>
+<tr id="L12" class="missed"><td class="number"><a href="#L12">12</a></td><td class="count">0</td><td class="code"><code>            let alert = NSAlert()</code></td></tr>
+<tr id="L13" class="missed"><td class="number"><a href="#L13">13</a></td><td class="count">0</td><td class="code"><code>            alert.messageText = &quot;This file can't be converted to UTF-8&quot;</code></td></tr>
+<tr id="L14" class="missed"><td class="number"><a href="#L14">14</a></td><td class="count">0</td><td class="code"><code>            alert.informativeText = message</code></td></tr>
+<tr id="L15" class="missed"><td class="number"><a href="#L15">15</a></td><td class="count">0</td><td class="code"><code>            alert.addButton(withTitle: &quot;OK&quot;)</code></td></tr>
+<tr id="L16" class="missed"><td class="number"><a href="#L16">16</a></td><td class="count">0</td><td class="code"><code>            alert.beginSheetModal(for: window)</code></td></tr>
+<tr id="L17" class="missed"><td class="number"><a href="#L17">17</a></td><td class="count">0</td><td class="code"><code>        case .offered(let encoding):</code></td></tr>
+<tr id="L18" class="missed"><td class="number"><a href="#L18">18</a></td><td class="count">0</td><td class="code"><code>            let alert = NSAlert()</code></td></tr>
+<tr id="L19" class="missed"><td class="number"><a href="#L19">19</a></td><td class="count">0</td><td class="code"><code>            alert.messageText = &quot;Convert this file to UTF-8?&quot;</code></td></tr>
+<tr id="L20" class="missed"><td class="number"><a href="#L20">20</a></td><td class="count">0</td><td class="code"><code>            alert.informativeText =</code></td></tr>
+<tr id="L21" class="missed"><td class="number"><a href="#L21">21</a></td><td class="count">0</td><td class="code"><code>                &quot;The file is read as \(TextStatus.name(of: encoding)). Converting rewrites it as &quot;</code></td></tr>
+<tr id="L22" class="missed"><td class="number"><a href="#L22">22</a></td><td class="count">0</td><td class="code"><code>                + &quot;UTF-8, which can hold any character. Edit › Undo takes the conversion back.&quot;</code></td></tr>
+<tr id="L23" class="missed"><td class="number"><a href="#L23">23</a></td><td class="count">0</td><td class="code"><code>            alert.addButton(withTitle: &quot;Convert&quot;)</code></td></tr>
+<tr id="L24" class="missed"><td class="number"><a href="#L24">24</a></td><td class="count">0</td><td class="code"><code>            alert.addButton(withTitle: &quot;Cancel&quot;)</code></td></tr>
+<tr id="L25" class="missed"><td class="number"><a href="#L25">25</a></td><td class="count">0</td><td class="code"><code>            alert.beginSheetModal(for: window) { [weak self] response in</code></td></tr>
+<tr id="L26" class="missed"><td class="number"><a href="#L26">26</a></td><td class="count">0</td><td class="code"><code>                if response == .alertFirstButtonReturn { self?.item?.convertToUTF8() }</code></td></tr>
+<tr id="L27" class="missed"><td class="number"><a href="#L27">27</a></td><td class="count">0</td><td class="code"><code>            }</code></td></tr>
+<tr id="L28" class="missed"><td class="number"><a href="#L28">28</a></td><td class="count">0</td><td class="code"><code>        }</code></td></tr>
+<tr id="L29" class="missed"><td class="number"><a href="#L29">29</a></td><td class="count">0</td><td class="code"><code>    }</code></td></tr>
+<tr id="L30" class="plain"><td class="number"><a href="#L30">30</a></td><td class="count"></td><td class="code"><code>}</code></td></tr>
+</tbody>
+</table>
+</main>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title></title>
+<link rel="stylesheet" href="">
+</head>
+<body class="">
+<header class="page-header">
+
+</header>
+<main>
+<nav class="minimap" aria-label="Missed lines"><a class="mark missed" href="#L6" style="top: 16.67%; height: 80.00%"></a></nav>
+</main>
+</body>
+</html>
+
+<script>(() => {
+  const header = document.querySelector(".page-header");
+  const measureHeader = () =>
+    document.documentElement.style.setProperty("--header-height", header.offsetHeight + "px");
+  measureHeader();
+  addEventListener("resize", measureHeader);
+  if (location.hash) document.querySelector(location.hash)?.scrollIntoView();
+  const isMiss = row => row && (row.classList.contains("missed") || row.classList.contains("partly"));
+  const runs = [...document.querySelectorAll("tr.missed, tr.partly")]
+    .filter(row => !isMiss(row.previousElementSibling));
+  document.addEventListener("keydown", event => {
+    if (event.metaKey || event.ctrlKey || event.altKey || (event.key !== "n" && event.key !== "p")) return;
+    // Rows land a little below the sticky header, and "next" means below that spot,
+    // so pressing n again moves on instead of finding the same row.
+    const spot = header.getBoundingClientRect().bottom + 24;
+    const target = event.key === "n"
+      ? runs.find(row => row.getBoundingClientRect().top > spot + 2)
+      : runs.findLast(row => row.getBoundingClientRect().top < spot - 2);
+    if (!target) return;
+    event.preventDefault();
+    window.scrollBy(0, target.getBoundingClientRect().top - spot);
+    history.replaceState(null, "", "#" + target.id);
+  });
+})();</script>
+</body>
+</html>
