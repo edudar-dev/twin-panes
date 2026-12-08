@@ -1,3 +1,9 @@
+/// A row of the exact rows and the byte it is shown from.
+struct VirtualTextRowPosition: Equatable, Sendable {
+    let number: UInt64
+    let start: UInt64
+}
+
 /// The rows a content cut around a byte; `rows[i]` starts at `window.rowStarts[i]`.
 struct VirtualTextWindowRows: Sendable {
     let window: VirtualTextRowWindow
@@ -16,10 +22,21 @@ protocol VirtualTextContent: AnyObject {
     /// Set by whoever shows the content, to be called after `extent` has changed.
     var onExtentChange: (@MainActor () -> Void)? { get set }
 
+    /// The exact rows `numbers`, all below `extent.rowCount`. The row `pinned.number`
+    /// begins at `pinned.start`, a byte inside it, and ends where it always does.
+    func rows(
+        _ numbers: Range<UInt64>, pinned: VirtualTextRowPosition?,
+        completion: @escaping @MainActor (Result<[VirtualTextRow], any Error>) -> Void)
+
     /// Rows cut around `byte` without the index: `after` forwards from the row holding it
     /// and `before` ahead of that, as far as the text goes. A byte that started a row of an
     /// earlier answer starts a row again.
     func rows(
         around byte: UInt64, before: Int, after: Int,
         completion: @escaping @MainActor (Result<VirtualTextWindowRows, any Error>) -> Void)
+
+    /// The exact row holding `byte` and where it starts; nil if the index isn't there.
+    func locate(
+        _ byte: UInt64,
+        completion: @escaping @MainActor (Result<VirtualTextRowPosition?, any Error>) -> Void)
 }

@@ -6,7 +6,9 @@ import Foundation
 @MainActor
 final class InMemoryVirtualText: VirtualTextContent {
     enum Request: Equatable {
+        case rows(Range<UInt64>, pinned: VirtualTextRowPosition?)
         case around(UInt64)
+        case locate(UInt64)
     }
 
     static let bytesPerRow: UInt64 = 10
@@ -15,6 +17,8 @@ final class InMemoryVirtualText: VirtualTextContent {
     var onExtentChange: (@MainActor () -> Void)?
     private(set) var requests: [Request] = []
     var failure: (any Error)?
+    /// How far before its window row an exact row is said to start.
+    var bytesIntoExactRow: UInt64 = 0
     private let rowCount: UInt64
     private let text: (UInt64) -> String
     private var unanswered: [@MainActor () -> Void] = []
@@ -43,6 +47,14 @@ final class InMemoryVirtualText: VirtualTextContent {
     }
 
     func rows(
+        _ numbers: Range<UInt64>, pinned: VirtualTextRowPosition?,
+        completion: @escaping @MainActor (Result<[VirtualTextRow], any Error>) -> Void
+    ) {
+        requests.append(.rows(numbers, pinned: pinned))
+        answerLater(completion) { numbers.map(self.row) }
+    }
+
+    func rows(
         around byte: UInt64, before: Int, after: Int,
         completion: @escaping @MainActor (Result<VirtualTextWindowRows, any Error>) -> Void
     ) {
@@ -55,6 +67,18 @@ final class InMemoryVirtualText: VirtualTextContent {
                 rowStarts: numbers.map { $0 * Self.bytesPerRow },
                 end: numbers.upperBound * Self.bytesPerRow)
             return VirtualTextWindowRows(window: window, rows: numbers.map(self.row))
+        }
+    }
+
+    func locate(
+        _ byte: UInt64,
+        completion: @escaping @MainActor (Result<VirtualTextRowPosition?, any Error>) -> Void
+    ) {
+        requests.append(.locate(byte))
+        answerLater(completion) {
+            let number = byte / Self.bytesPerRow
+            let start = number * Self.bytesPerRow - self.bytesIntoExactRow
+            return VirtualTextRowPosition(number: number, start: start)
         }
     }
 

@@ -6,16 +6,19 @@ import AppKit
 @MainActor
 final class VirtualTextViewport {
     private enum LoadedRows {
+        case numbered(from: UInt64, pinned: VirtualTextRowPosition?, rows: [VirtualTextRow])
         case window(VirtualTextWindowRows)
 
         var rows: [VirtualTextRow] {
             switch self {
+            case .numbered(_, _, let rows): rows
             case .window(let fetched): fetched.rows
             }
         }
     }
 
     private enum RowRequest: Equatable {
+        case numbered(Range<UInt64>, pinned: VirtualTextRowPosition?)
         case window(around: UInt64, before: Int, after: Int)
     }
 
@@ -31,6 +34,7 @@ final class VirtualTextViewport {
     private var isLoading = false
     /// Not to be asked again until the extent or view changes: it failed or fell short.
     private var unmetRequest: RowRequest?
+    private var declinedLock: UInt64?
 
     /// Opens at the start of the text. Nothing is requested before the first `move`.
     init(
@@ -55,10 +59,17 @@ final class VirtualTextViewport {
 
     /// The rows in view from the top one down; nil for one still to be loaded.
     var visibleRows: [VirtualTextRow?] {
-        guard case .byte(let byte, _) = scroll.anchor, case .window(let fetched) = loaded,
-            let top = fetched.window.rowStarts.firstIndex(of: byte)
-        else { return [] }
-        return Array(fetched.rows.dropFirst(top).prefix(scroll.visibleRowCapacity))
+        switch (scroll.anchor, loaded) {
+        case (.exact, .numbered(let first, _, let rows)):
+            return (scroll.visibleRows ?? 0..<0).map { number in
+                number >= first && number - first < rows.count ? rows[Int(number - first)] : nil
+            }
+        case (.byte(let byte, _), .window(let fetched)):
+            guard let top = fetched.window.rowStarts.firstIndex(of: byte) else { return [] }
+            return Array(fetched.rows.dropFirst(top).prefix(scroll.visibleRowCapacity))
+        default:
+            return []
+        }
     }
 
     /// The rows kept shaped: those in view and the margin around them.
@@ -70,6 +81,7 @@ final class VirtualTextViewport {
         change(&next)
         if next.extent != scroll.extent || next.viewHeight != scroll.viewHeight {
             unmetRequest = nil
+            declinedLock = nil
         }
         scroll = next
         // A jump forgets the scroll state's rows; those loaded may still hold its target.
@@ -79,13 +91,15 @@ final class VirtualTextViewport {
     }
 
     private func loadMissingRows() {
-        guard !isLoading, let request = missingRows(in: scroll), request != unmetRequest else {
-            return
-        }
-        fetch(request) { viewport, fetched in
-            if let fetched { viewport.showIfStillWanted(fetched) }
-            if viewport.missingRows(in: viewport.scroll) == request {
-                viewport.unmetRequest = request
+        guard !isLoading else { return }
+        if let byte = scroll.byteToLock, byte != declinedLock {
+            lockIn(byte)
+        } else if let request = missingRows(in: scroll), request != unmetRequest {
+            fetch(request) { viewport, fetched in
+                if let fetched { viewport.showIfStillWanted(fetched) }
+                if viewport.missingRows(in: viewport.scroll) == request {
+                    viewport.unmetRequest = request
+                }
             }
         }
     }
@@ -96,8 +110,23 @@ final class VirtualTextViewport {
         let view = state.visibleRowCapacity
         let spare = view / 2
         switch state.anchor {
-        case .exact:
-            return nil
+        case .exact(_, let pinnedStart):
+            guard let visible = state.visibleRows, !visible.isEmpty else { return nil }
+            func widened(by count: Int) -> Range<UInt64> {
+                let below = visible.lowerBound - min(visible.lowerBound, UInt64(count))
+                return below..<min(state.extent.rowCount, visible.upperBound + UInt64(count))
+            }
+            let pinned = pinnedStart.map {
+                VirtualTextRowPosition(number: visible.lowerBound, start: $0)
+            }
+            let needed = widened(by: spare)
+            if case .numbered(let first, let shownPinned, let rows) = loaded,
+                shownPinned == pinned, first <= needed.lowerBound,
+                needed.upperBound <= first + UInt64(rows.count)
+            {
+                return nil
+            }
+            return .numbered(widened(by: view), pinned: pinned)
         case .byte(let byte, _):
             if case .window(let fetched) = loaded,
                 let top = fetched.window.rowStarts.firstIndex(of: byte),
@@ -131,6 +160,11 @@ final class VirtualTextViewport {
             onChange?()
         }
         switch request {
+        case .numbered(let numbers, let pinned):
+            content.rows(numbers, pinned: pinned) { result in
+                deliver(
+                    result.map { .numbered(from: numbers.lowerBound, pinned: pinned, rows: $0) })
+            }
         case .window(let byte, let before, let after):
             content.rows(around: byte, before: before, after: after) { result in
                 deliver(result.map { .window($0) })
@@ -146,8 +180,48 @@ final class VirtualTextViewport {
             next.load(answer.window)
             guard next != scroll else { return }
             scroll = next
+        case .numbered(let first, _, let rows):
+            guard let visible = scroll.visibleRows,
+                visible.overlaps(first..<first + UInt64(rows.count))
+            else { return }
         }
         show(fetched)
+    }
+
+    /// Moves to exact rows, fetching them first so the text on screen never blanks.
+    private func lockIn(_ byte: UInt64) {
+        isLoading = true
+        content.locate(byte) { [weak self] result in
+            guard let self else { return }
+            isLoading = false
+            var locked = scroll
+            let position: VirtualTextRowPosition?
+            switch result {
+            case .success(let found):
+                position = found
+            case .failure(let error):
+                onReadFailure?(error)
+                position = nil
+            }
+            if let position {
+                locked.lockIn(byte, row: position.number, rowStart: position.start)
+            }
+            guard let position, locked != scroll, let request = missingRows(in: locked) else {
+                // Waits for the index; a byte the view has left is not declined.
+                if scroll.byteToLock == byte { declinedLock = byte }
+                loadMissingRows()
+                return
+            }
+            fetch(request) { viewport, fetched in
+                var current = viewport.scroll
+                current.lockIn(byte, row: position.number, rowStart: position.start)
+                if let fetched, current != viewport.scroll {
+                    viewport.scroll = current
+                    viewport.show(fetched)
+                }
+                if viewport.scroll.byteToLock == byte { viewport.declinedLock = byte }
+            }
+        }
     }
 
     private func show(_ fetched: LoadedRows) {
