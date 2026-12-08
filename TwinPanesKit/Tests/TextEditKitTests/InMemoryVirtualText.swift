@@ -17,6 +17,7 @@ final class InMemoryVirtualText: VirtualTextContent {
     var failure: (any Error)?
     /// Rows around a byte come back empty, as of a text that got shorter.
     var answersShort = false
+    var text: @MainActor (UInt64) -> String = { "row \($0)" }
     /// How far before its window row an exact row is said to start.
     var bytesIntoExactRow: UInt64 = 0
     private let rowCount: UInt64
@@ -79,7 +80,7 @@ final class InMemoryVirtualText: VirtualTextContent {
     }
 
     private func row(_ number: UInt64) -> VirtualTextRow {
-        VirtualTextRow(id: number * Self.bytesPerRow, text: "row \(number)", spans: [])
+        VirtualTextRow(id: number * Self.bytesPerRow, text: text(number), spans: [])
     }
 
     private func answerLater<Value>(

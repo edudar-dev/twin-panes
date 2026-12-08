@@ -107,3 +107,10 @@ private func inkColor(
     #expect(shaped("abcdabcd").byteCost > plain)
     #expect(shaped("abcd", [VirtualTextSpan(units: 1..<2, role: .placeholder)]).byteCost > plain)
 }
+
+@Test func theWidthIsWhereTheLastRunEnds() {
+    let advance = shaped("a").runs[0].xExtent.upperBound
+
+    #expect(shaped("ab\tc").width == ShapedTextLine.tabInterval + advance)
+    #expect(shaped("").width == 0)
+}
