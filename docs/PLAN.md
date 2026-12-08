@@ -826,6 +826,12 @@ Window layout — one `NSSplitViewController` with three collapsible regions:
   The popover integration test injects its linger wait (D53) to verify scheduling and
   completion without racing a real timer. The public initializer keeps its real
   three-second default; see [the macOS 15 CI fix](reviews/CI-macOS15.md).
+  The popover's fade takes about half a second, during which `NSPopover.isShown` stays
+  true, so a click or a new operation then reopens it once the close ends. The popover is
+  transient, so the click that closes it starts the close on mouse-down; that click's own
+  button action is ignored. The smoke test clicks the real toolbar button, waits for
+  each state, and turns the fade off if the display is asleep (AppKit then never
+  finishes it).
 - **As built (M7, docs/plans/M7.md, docs/reviews/M7.md):** D56–D60.
   `PreviewPaneViewController` stacks a frame-sized `QuickLookHostView`
   (`shouldCloseWithWindow = false`, explicit `close()`, 60 ms coalesced resize refresh)

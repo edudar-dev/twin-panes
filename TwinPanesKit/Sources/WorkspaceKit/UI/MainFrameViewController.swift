@@ -590,10 +590,21 @@ public final class MainFrameViewController: NSViewController, WorkspaceHost,
         return popover
     }()
 
+    private enum PopoverReopen { case byUser, byOperation }
+
+    /// While the popover fades out, `isShown` stays true and AppKit would take another
+    /// close as a no-op, so a request to open it waits in `pendingReopen` for the end.
+    private var isOperationsPopoverClosing = false
+    private var pendingReopen: PopoverReopen?
+    /// The `eventNumber` of the mouse-down that started a close. The popover is
+    /// transient, so a click on the toolbar button closes it before the button's action
+    /// runs on mouse-up, and that action must not open it again.
+    private var closingClick: Int?
+
     /// Whether the operations popover fades in and out. AppKit drives the fade from the
     /// display link, so with the display off an animated close never finishes; tests turn
     /// this off.
-    var animatesOperationsPopover: Bool {
+    public var animatesOperationsPopover: Bool {
         get { operationsPopover.animates }
         set { operationsPopover.animates = newValue }
     }
@@ -615,7 +626,7 @@ public final class MainFrameViewController: NSViewController, WorkspaceHost,
         }
     }
 
-    /// Whether the operations popover is currently open.
+    /// Whether the operations popover is on screen, fading out included.
     public var isOperationsPopoverShown: Bool { operationsPopover.isShown }
 
     /// Called right before the user opens the popover via the toolbar button.
@@ -626,6 +637,10 @@ public final class MainFrameViewController: NSViewController, WorkspaceHost,
 
     /// Opens the operations popover anchored to the toolbar button, if attached to a window.
     public func showOperationsPopover() {
+        if isOperationsPopoverClosing {
+            pendingReopen = pendingReopen ?? .byOperation
+            return
+        }
         guard operationsPopoverContent != nil, !operationsPopover.isShown,
             let window = viewIfLoaded?.window
         else { return }
@@ -641,22 +656,62 @@ public final class MainFrameViewController: NSViewController, WorkspaceHost,
 
     /// Closes the operations popover if it is open.
     public func hideOperationsPopover() {
-        guard operationsPopover.isShown else { return }
+        pendingReopen = nil
+        guard operationsPopover.isShown, !isOperationsPopoverClosing else { return }
         operationsPopover.performClose(nil)
     }
 
     /// Toggles the operations popover from the toolbar button.
     @objc public func toggleOperationsPopover(_ sender: Any?) {
-        if operationsPopover.isShown {
+        toggleOperationsPopover(during: NSApp.currentEvent)
+    }
+
+    /// The toggle as asked for while `event` is being handled.
+    func toggleOperationsPopover(during event: NSEvent?) {
+        // Checked first: a button held down longer than the fade acts after the close.
+        if let closingClick, event?.type == .leftMouseUp, event?.eventNumber == closingClick {
+            self.closingClick = nil
+        } else if isOperationsPopoverClosing {
+            pendingReopen = pendingReopen == .byUser ? nil : .byUser
+        } else if operationsPopover.isShown {
             hideOperationsPopover()
         } else {
-            onOperationsPopoverUserOpen?()
-            showOperationsPopover()
+            openOperationsPopoverForUser()
         }
     }
 
+    private func openOperationsPopoverForUser() {
+        onOperationsPopoverUserOpen?()
+        showOperationsPopover()
+    }
+
+    public func popoverWillClose(_ notification: Notification) {
+        beginOperationsPopoverClose(during: NSApp.currentEvent)
+    }
+
+    /// The close as started while `event` was being handled.
+    func beginOperationsPopoverClose(during event: NSEvent?) {
+        guard !isOperationsPopoverClosing else { return }
+        isOperationsPopoverClosing = true
+        closingClick = event?.type == .leftMouseDown ? event?.eventNumber : nil
+    }
+
+    /// Ends a fade announced by `beginOperationsPopoverClose`, for tests: a real fade
+    /// needs a lit display to finish.
+    func finishOperationsPopoverClose() {
+        operationsPopover.close()
+    }
+
     public func popoverDidClose(_ notification: Notification) {
+        isOperationsPopoverClosing = false
+        let reopen = pendingReopen
+        pendingReopen = nil
         onOperationsPopoverClose?()
+        switch reopen {
+        case .byUser: openOperationsPopoverForUser()
+        case .byOperation: showOperationsPopover()
+        case nil: break
+        }
     }
 
     private func operationsToolbarItem(in window: NSWindow) -> NSToolbarItem? {
