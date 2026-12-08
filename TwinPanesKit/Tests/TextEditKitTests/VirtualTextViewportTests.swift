@@ -3,6 +3,7 @@ import Testing
 
 @testable import TextEditKit
 
+private let fontSize: CGFloat = 13
 private let rowHeight = 16.0
 private let rowsInView = 10
 private let viewHeight = Double(rowsInView) * rowHeight
@@ -13,7 +14,7 @@ private let shapingQueue = DispatchQueue(label: "viewport test shaping")
 @MainActor
 private func viewport(_ content: InMemoryVirtualText) -> VirtualTextViewport {
     let viewport = VirtualTextViewport(
-        content: content, font: .monospacedSystemFont(ofSize: 13, weight: .regular),
+        content: content, font: .monospacedSystemFont(ofSize: fontSize, weight: .regular),
         rowHeight: rowHeight, shapingQueue: shapingQueue)
     viewport.move { $0.setViewHeight(viewHeight) }
     return viewport
@@ -26,33 +27,16 @@ private func texts(_ viewport: VirtualTextViewport) -> [String?] {
 
 private func named(_ numbers: Range<Int>) -> [String] { numbers.map { "row \($0)" } }
 
-@Test @MainActor func openingAsksForTheStartAndShowsNothingUntilItArrives() {
+@Test @MainActor func openingShowsTheStartOnceItArrivesThoughNothingIsIndexed() {
     let content = InMemoryVirtualText(rowCount: rows, indexed: 0)
-
     let viewport = viewport(content)
-
     #expect(content.requests == [.around(0)])
     #expect(viewport.visibleRows.compactMap(\.self).isEmpty)
-}
-
-@Test @MainActor func theStartShowsBeforeAnyRowIsIndexed() {
-    let content = InMemoryVirtualText(rowCount: rows, indexed: 0)
-    let viewport = viewport(content)
 
     content.answerAll()
 
     #expect(texts(viewport) == named(0..<rowsInView))
     #expect(viewport.loadedRows.count > rowsInView)
-}
-
-@Test @MainActor func loadedRowsAreShapedIntoTheCache() {
-    let content = InMemoryVirtualText(rowCount: rows)
-    let viewport = viewport(content)
-
-    content.answerAll()
-    shapingQueue.sync {}
-
-    #expect(viewport.loadedRows.allSatisfy { viewport.lines.line(for: $0.id) != nil })
 }
 
 @Test @MainActor func anIndexedStartLocksOntoExactRows() {
@@ -134,7 +118,7 @@ private func jumped(in content: InMemoryVirtualText) -> VirtualTextViewport {
     #expect(viewport.visibleRows.isEmpty)
 }
 
-@Test @MainActor func theViewportAnnouncesAChangeOnceShapingFinishes() async {
+@Test @MainActor func loadedRowsAreShapedAndThenAnnounced() async {
     let content = InMemoryVirtualText(rowCount: rows, indexed: 0)
     let viewport = viewport(content)
     content.answerNext()
@@ -147,6 +131,7 @@ private func jumped(in content: InMemoryVirtualText) -> VirtualTextViewport {
     }
 
     #expect(changes == 1)
+    #expect(viewport.loadedRows.allSatisfy { viewport.lines.line(for: $0.id) != nil })
 }
 
 @Test @MainActor func scrollingWithinTheMarginAsksForNothing() {
@@ -177,7 +162,7 @@ private func jumped(in content: InMemoryVirtualText) -> VirtualTextViewport {
     #expect(texts(viewport) == named(200..<200 + rowsInView))
 }
 
-@Test @MainActor func aFailedReadIsReportedAndNotRepeated() {
+@Test @MainActor func aFailedReadIsReportedAndRepeatedOnlyOnceTheViewHeightChanges() {
     let content = InMemoryVirtualText(rowCount: rows)
     content.failure = CocoaError(.fileReadUnknown)
     let viewport = viewport(content)
@@ -185,9 +170,30 @@ private func jumped(in content: InMemoryVirtualText) -> VirtualTextViewport {
     viewport.onReadFailure = { _ in failures += 1 }
 
     content.answerNext()
-
+    viewport.move { _ in }
     #expect(failures == 1)
     #expect(!content.isWaiting)
+    content.failure = nil
+    // As many rows are in view, so it is the same request again.
+    viewport.move { $0.setViewHeight(viewHeight - rowHeight / 2) }
+    content.answerAll()
+
+    #expect(texts(viewport) == named(0..<rowsInView))
+}
+
+@Test @MainActor func aShortAnswerIsAskedAgainOnlyOnceMoreIsIndexed() {
+    let content = InMemoryVirtualText(rowCount: rows, indexed: 0)
+    content.answersShort = true
+    let viewport = viewport(content)
+    content.answerNext()
+    viewport.move { _ in }
+    #expect(!content.isWaiting)
+    content.answersShort = false
+
+    content.index(rows: rows)
+    content.answerAll()
+
+    #expect(texts(viewport) == named(0..<rowsInView))
 }
 
 @Test @MainActor func anAnswerForAReleasedViewportAsksForNothingMore() {

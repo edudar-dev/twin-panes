@@ -1,5 +1,3 @@
-import Foundation
-
 @testable import TextEditKit
 
 /// Equal rows, answered only when the test says so.
@@ -17,18 +15,15 @@ final class InMemoryVirtualText: VirtualTextContent {
     var onExtentChange: (@MainActor () -> Void)?
     private(set) var requests: [Request] = []
     var failure: (any Error)?
+    /// Rows around a byte come back empty, as of a text that got shorter.
+    var answersShort = false
     /// How far before its window row an exact row is said to start.
     var bytesIntoExactRow: UInt64 = 0
     private let rowCount: UInt64
-    private let text: (UInt64) -> String
     private var unanswered: [@MainActor () -> Void] = []
 
-    init(
-        rowCount: UInt64, indexed: UInt64? = nil,
-        text: @escaping (UInt64) -> String = { "row \($0)" }
-    ) {
+    init(rowCount: UInt64, indexed: UInt64? = nil) {
         self.rowCount = rowCount
-        self.text = text
         extent = Self.extent(rowCount: rowCount, indexed: indexed ?? rowCount)
     }
 
@@ -62,7 +57,8 @@ final class InMemoryVirtualText: VirtualTextContent {
         answerLater(completion) {
             let top = min(byte / Self.bytesPerRow, self.rowCount - 1)
             let first = top - min(top, UInt64(before))
-            let numbers = first..<min(self.rowCount, top + UInt64(after))
+            let end = self.answersShort ? first : min(self.rowCount, top + UInt64(after))
+            let numbers = first..<end
             let window = VirtualTextRowWindow(
                 rowStarts: numbers.map { $0 * Self.bytesPerRow },
                 end: numbers.upperBound * Self.bytesPerRow)
@@ -83,7 +79,7 @@ final class InMemoryVirtualText: VirtualTextContent {
     }
 
     private func row(_ number: UInt64) -> VirtualTextRow {
-        VirtualTextRow(id: number * Self.bytesPerRow, text: text(number), spans: [])
+        VirtualTextRow(id: number * Self.bytesPerRow, text: "row \(number)", spans: [])
     }
 
     private func answerLater<Value>(
