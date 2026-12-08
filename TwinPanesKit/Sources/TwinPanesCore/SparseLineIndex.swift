@@ -13,7 +13,7 @@ public struct SparseLineIndex: Equatable, Sendable {
         public let visualRow: UInt64
         /// Where that line begins, which may be far back: no lookup has to search for it.
         public let lineStartByte: UInt64
-        /// The CR LF and CR endings before the row, which a resumed scan will count on from
+        /// The CR LF and CR endings before the row, which a resumed scan counts on from
         /// (the LF ones are the other lines before it).
         let crlfCount: Int
         let crCount: Int
@@ -76,6 +76,33 @@ public struct SparseLineScanner: Sendable {
             rowRule: VisualRowRule(detection.encoding, segmentByteCount: segmentByteCount),
             checkpointByteSpacing: UInt64(checkpointByteSpacing), checkpoints: [first],
             lastRowStart: first)
+    }
+
+    /// Continues `previous` over an edited text read as `detection`, keeping the
+    /// checkpoints the edit cannot have moved. `firstChangedByte` is the first byte the two
+    /// texts don't share (`PieceTree.firstChangedByte(since:)`), nil if they are identical.
+    /// Another encoding or byte order mark starts over. Sizes are `previous`'.
+    public init(
+        resuming previous: SparseLineIndex, as detection: EncodingDetection,
+        firstChangedByte: UInt64?
+    ) {
+        self.init(
+            detection, segmentByteCount: previous.rowRule.segmentByteCount,
+            checkpointByteSpacing: Int(previous.checkpointByteSpacing))
+        guard detection.encoding == previous.encoding,
+            index.checkpoints[0] == previous.checkpoints[0]
+        else { return }
+        guard let firstChangedByte else {
+            index = previous
+            return
+        }
+        // A row start is decided by the bytes before it and the lookahead, so those must
+        // be shared; the first checkpoint depends on none.
+        let kept = previous.lastCheckpointIndex {
+            $0.byteOffset + UInt64(VisualRowRule.lookaheadByteCount) <= firstChangedByte
+        }
+        index.checkpoints = Array(previous.checkpoints[...kept])
+        index.lastRowStart = previous.checkpoints[kept]
     }
 
     /// Reads about `byteCount` bytes of `source` from the last row found and indexes them;
