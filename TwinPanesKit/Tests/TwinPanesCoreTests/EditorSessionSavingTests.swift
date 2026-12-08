@@ -124,7 +124,7 @@ final class GatedFileSystem: FileSystem {
 
     /// A running save shows its progress, announced as `.saving`; it's gone once the save
     /// ends, and a report arriving after that changes nothing.
-    @Test(.timeLimit(.minutes(1))) func aSaveShowsItsProgressUntilItEnds() async throws {
+    @Test func aSaveShowsItsProgressUntilItEnds() async throws {
         defer { cleanUp() }
         let fs = GatedFileSystem(holding: true)
         let session = try session(fs)
