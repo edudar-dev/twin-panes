@@ -2,7 +2,7 @@
 
 _Status: draft (2026-12-07), settled through design review. Step 0 spike done (see "Step 0
 results"), which revised the segment size, checkpoint contents and drawing approach in D-c,
-D-d and D-f. Step 1 done._
+D-d and D-f. Steps 1 and 3 done._
 
 M9 is three milestones (PLAN.md §6): M9a (editable text mode and find/replace, done), M9b
 (this plan: virtualized read-only large-text viewer) and M9c (Markdown mode).
@@ -324,7 +324,7 @@ interface → failing tests → implementation, verified with `scripts/verify.sh
       (D-i): encode patterns for all `TextEncoding` cases with `unencodable` error, and
       enforce `(offset - bomLength) % stride == 0` in `Searcher` (forward, backward, all,
       chunk boundaries). Unit tests including misaligned UTF-16 false-positive traps.
-- [ ] 3. **Core: `SparseLineIndex` data model & code-unit scanner** (D-c, D-d):
+- [x] 3. **Core: `SparseLineIndex` data model & code-unit scanner** (D-c, D-d):
       checkpoint table, LF / CR / CRLF scanning in code units (`memchr`, keeping only
       aligned hits for UTF-16), hard-splitting lines past `segmentByteCount`
       without splitting UTF-8 sequences or UTF-16 surrogate pairs, and `LineEndingCounts`.
