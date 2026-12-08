@@ -2,7 +2,7 @@
 
 _Status: draft (2026-12-07), settled through design review. Step 0 spike done (see "Step 0
 results"), which revised the segment size, checkpoint contents and drawing approach in D-c,
-D-d and D-f. Steps 1, 3 and 4 done._
+D-d and D-f. Steps 1, 3, 4 and 5 done._
 
 M9 is three milestones (PLAN.md §6): M9a (editable text mode and find/replace, done), M9b
 (this plan: virtualized read-only large-text viewer) and M9c (Markdown mode).
@@ -339,7 +339,7 @@ interface → failing tests → implementation, verified with `scripts/verify.sh
       bounded backward alignment for beyond-frontier byte jumps, and `PieceTree`
       first-changed-byte prefix reuse. Unit + fuzz tests comparing indexed lookups against
       a reference line model across random chunk sizes and edits.
-- [ ] 5. **Core: `BackgroundLineIndexer`** (D-d): cancellable background indexer on a
+- [x] 5. **Core: `BackgroundLineIndexer`** (D-d): cancellable background indexer on a
       bounded queue streaming via `readSequential`, publishing throttled immutable index
       snapshots and progress, with deterministic test doubles (no sleeps) + TSan tests.
 
