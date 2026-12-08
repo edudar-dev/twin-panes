@@ -39,6 +39,34 @@ struct VisualRowRule: Equatable, Sendable {
         }
     }
 
+    /// Where to enter a text at `offset`, a code unit of `bytes`, without knowing where
+    /// its line began: the last line start at or before it, else (the line is longer than
+    /// `bytes` reach back) the last character boundary with text after it. `startsText`
+    /// says that `bytes` start where the text does; otherwise their first unit only tells
+    /// what precedes the second.
+    func entryRowStart(
+        atOrBefore offset: Int, in bytes: UnsafeRawBufferPointer, startsText: Bool
+    ) -> Int {
+        let layout = CodeUnitLayout(encoding)
+        func unit(at offset: Int) -> UInt16? {
+            offset + layout.size <= bytes.count ? layout.unit(at: offset, in: bytes) : nil
+        }
+        var start = offset
+        while start > 0 {
+            switch unit(at: start - layout.size) {
+            case lineFeedUnit: return start
+            case carriageReturnUnit where unit(at: start) != lineFeedUnit: return start
+            default: start -= layout.size
+            }
+        }
+        if startsText { return 0 }
+        var cut = offset
+        while cut > 0, [nil, lineFeedUnit, carriageReturnUnit].contains(unit(at: cut)) {
+            cut -= layout.size
+        }
+        return characterStart(atOrBefore: cut, in: bytes)
+    }
+
     private func utf8CharacterStart(
         atOrBefore offset: Int, in bytes: UnsafeRawBufferPointer
     ) -> Int {
