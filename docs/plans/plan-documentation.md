@@ -1,7 +1,9 @@
 # PLAN documentation restructuring
 
 _Status: proposed. Records the documentation split for review; the migration has not
-started. Milestone completion and remaining work must be reconciled during migration._
+started. Milestone completion and remaining work must be reconciled during migration.
+Runs after the [way-of-work extraction](way-of-work.md), so it edits only the project
+part of AGENTS.md._
 
 ## Context
 
@@ -39,7 +41,7 @@ become links only as the corresponding documents are created.
 
 | Document | Owns | Source in PLAN |
 |---|---|---|
-| `docs/PLAN.md` | Goal, document map, ownership rules and GitHub links | §1 and navigation |
+| `docs/PLAN.md` | Goal, document map and GitHub links | §1 and navigation |
 | `docs/architecture/README.md` | Constraints, system overview, module responsibilities and dependency graph | §3 and §4 overview |
 | `docs/architecture/storage.md` | Byte access, cache, piece tree, backing generations, sessions, saves, recovery and outside changes | §4.1–4.3 and session lifecycle in §4 |
 | `docs/architecture/editors.md` | Hex/text/large-text modes, encodings, selection, search/replace, inspector and view limits | §4.4–4.6 and §4.10 |
@@ -49,7 +51,8 @@ become links only as the corresponding documents are created.
 | `docs/DECISIONS.md` | Stable decision IDs, rationale, alternatives and supersession | §2, shortened |
 | `docs/DEFERRALS.md` | Unresolved design choices and their constraints, linked to tracking issues | Unresolved policy questions in §9 |
 | `docs/MILESTONES.md` | Historical implementation-plan index and GitHub milestone links | Replacement for §6 |
-| Existing `docs/DEVELOPMENT.md` | Build/test commands, CI, verification mechanics and test-harness behavior | Relevant §7 material |
+| Existing `docs/DEVELOPMENT.md` | Build/test commands, CI, verification mechanics and test-harness behavior | Relevant §7 material; repeated policy is removed by the way-of-work adoption |
+| Existing `AGENTS.md` | Documentation ownership map (the authority table below) | AGENTS's current documentation rules |
 | Existing `docs/plans/` and `docs/reviews/` | Delivery history, implementation plans, experiments and review evidence | Retain existing records |
 
 Saving and recovery belong beside storage and session ownership. Quick View belongs
@@ -69,6 +72,9 @@ runbook and evidence instead of duplicating them.
 
 ## Authority and update rules
 
+This table applies the shared documentation-ownership rules and becomes AGENTS.md's
+ownership map.
+
 | Kind of information | Authoritative home |
 |---|---|
 | Current contracts, ownership, concurrency, limits and failure behavior | Subject architecture document |
@@ -76,18 +82,18 @@ runbook and evidence instead of duplicating them.
 | Requested outcomes, acceptance criteria, priority, assignment and completion | GitHub issue/milestone |
 | Reviewed implementation approach, commit sequence, experiments and delivery evidence | Implementation plan/review |
 | Unresolved architectural choice and evidence needed to settle it | DEFERRALS, with a tracking issue |
-| Contributor workflow and verification obligations | AGENTS |
+| Shared working rules, including documentation ownership | WAY_OF_WORK |
+| Project requirements, verification gates and this map | AGENTS |
 | Commands, environment setup and verification mechanics | DEVELOPMENT |
 
-Architecture describes current behavior in present tense. Future behavior stays in
-issues and active plans; accepted but unimplemented decisions must be labelled as such.
+Per the shared rules, architecture describes current behavior; future behavior stays
+in issues. Accepted but unimplemented decisions are labelled as such.
 Known limitations can appear beside the affected contract with an issue link, without
 copying the issue's acceptance criteria or progress.
 
 DECISIONS keeps existing IDs stable. Entries contain the choice, rationale, status,
 supersession relationship where relevant, and links to current architecture and original
-evidence. Mark superseded parts explicitly rather than expecting readers to discover
-that a later row changed them. Do not create one file per existing decision.
+evidence. Do not create one file per existing decision.
 
 For example, storage architecture explains how recovery currently works; D37 explains
 why narrowed sessions do not journal; M3c retains the delivery and fault-injection
@@ -95,9 +101,10 @@ history; a GitHub issue owns proposed expansion of narrowed recovery.
 
 ## Completed implementation plans
 
-Keep completed plans at their existing paths and frozen under the repository rules.
+Keep completed plans at their existing paths and frozen under the shared rules.
 Moving them into an archive would create link churn without changing their authority.
-The milestone index should distinguish completed records from active proposals.
+New multi-part work is planned in GitHub issues, so `docs/plans/` holds historical
+records and the remaining active proposals; the milestone index distinguishes them.
 
 For each implemented subject:
 
@@ -146,9 +153,9 @@ question from the live list.
 This sequence is proposed work, not performed by writing this document. Each step may
 need multiple small commits to stay within repository change-size limits.
 
-1. **P1: establish ownership.** Update AGENTS to name the new documentation owners,
-   preserve its precedence over design documents, and replace instructions to append
-   global "As built" notes. Define the architecture index as the design entry point.
+1. **P1: establish ownership.** Replace the ownership map in AGENTS with the table
+   above and remove its instruction to append global "As built" notes. Precedence comes
+   from the shared rules. Define the architecture index as the design entry point.
 2. **P1: account for deferred work.** Map each §9 entry to an issue, current policy,
    unresolved decision or historical record. Check milestone completion against delivery
    evidence. Do not drop unresolved work because a feature milestone has closed.
