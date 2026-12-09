@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HexViewKit/HexGlyphTable.swift · Twin Panes</title>
+<link rel="stylesheet" href="../../report.css">
+</head>
+<body class="source-page">
+<header class="page-header">
+<div class="site-heading"><h1 class="site-title">Twin Panes</h1><span class="run">30fe45a · TextEditKit: select and paint a byte range in the virtual text view (#85)</span></div>
+<nav class="tabs" aria-label="Report"><a href="../../index.html" aria-current="page">Coverage</a><a href="../../tests.html">Tests</a><a href="../../../index.html">History</a></nav>
+<p class="path">HexViewKit/HexGlyphTable.swift</p>
+<p class="totals"><span class="percent high">100.0%</span> 52 of 52 lines · 0 missed · 4 partly covered · <span class="percent medium">81.8%</span> 18 of 22 regions · 4 missed</p>
+</header>
+<main>
+<table class="source">
+<tbody>
+<tr id="L1" class="plain"><td class="number"><a href="#L1">1</a></td><td class="count"></td><td class="code"><code>import AppKit</code></td></tr>
+<tr id="L2" class="plain"><td class="number"><a href="#L2">2</a></td><td class="count"></td><td class="code"><code>import CoreText</code></td></tr>
+<tr id="L3" class="plain"><td class="number"><a href="#L3">3</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L4" class="plain"><td class="number"><a href="#L4">4</a></td><td class="count"></td><td class="code"><code>/// Pre-shaped glyphs for a monospaced font (PLAN.md §4.4), built once per font change</code></td></tr>
+<tr id="L5" class="plain"><td class="number"><a href="#L5">5</a></td><td class="count"></td><td class="code"><code>/// so `HexView.draw(_:)` renders rows directly with `CTFontDrawGlyphs` and never shapes</code></td></tr>
+<tr id="L6" class="plain"><td class="number"><a href="#L6">6</a></td><td class="count"></td><td class="code"><code>/// strings or allocates attribute dictionaries per frame.</code></td></tr>
+<tr id="L7" class="plain"><td class="number"><a href="#L7">7</a></td><td class="count"></td><td class="code"><code>struct HexGlyphTable {</code></td></tr>
+<tr id="L8" class="plain"><td class="number"><a href="#L8">8</a></td><td class="count"></td><td class="code"><code>    let ctFont: CTFont</code></td></tr>
+<tr id="L9" class="plain"><td class="number"><a href="#L9">9</a></td><td class="count"></td><td class="code"><code>    let advance: Double</code></td></tr>
+<tr id="L10" class="plain"><td class="number"><a href="#L10">10</a></td><td class="count"></td><td class="code"><code>    let baselineOffset: Double</code></td></tr>
+<tr id="L11" class="plain"><td class="number"><a href="#L11">11</a></td><td class="count"></td><td class="code"><code>    let hexDigits: [CGGlyph]</code></td></tr>
+<tr id="L12" class="plain"><td class="number"><a href="#L12">12</a></td><td class="count"></td><td class="code"><code>    let decimalDigits: [CGGlyph]</code></td></tr>
+<tr id="L13" class="plain"><td class="number"><a href="#L13">13</a></td><td class="count"></td><td class="code"><code>    let ascii: [CGGlyph]</code></td></tr>
+<tr id="L14" class="plain"><td class="number"><a href="#L14">14</a></td><td class="count"></td><td class="code"><code>    let latin1: [CGGlyph]</code></td></tr>
+<tr id="L15" class="plain"><td class="number"><a href="#L15">15</a></td><td class="count"></td><td class="code"><code>    let dot: CGGlyph</code></td></tr>
+<tr id="L16" class="plain"><td class="number"><a href="#L16">16</a></td><td class="count"></td><td class="code"><code>    let placeholder: CGGlyph</code></td></tr>
+<tr id="L17" class="plain"><td class="number"><a href="#L17">17</a></td><td class="count"></td><td class="code"><code>    let space: CGGlyph</code></td></tr>
+<tr id="L18" class="plain"><td class="number"><a href="#L18">18</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L19" class="covered"><td class="number"><a href="#L19">19</a></td><td class="count">514</td><td class="code"><code>    init(font: NSFont) {</code></td></tr>
+<tr id="L20" class="covered"><td class="number"><a href="#L20">20</a></td><td class="count">514</td><td class="code"><code>        let ctFont = font as CTFont</code></td></tr>
+<tr id="L21" class="covered"><td class="number"><a href="#L21">21</a></td><td class="count">514</td><td class="code"><code>        self.ctFont = ctFont</code></td></tr>
+<tr id="L22" class="covered"><td class="number"><a href="#L22">22</a></td><td class="count">514</td><td class="code"><code>        let dot = Self.glyph(for: 0x002E, in: ctFont)</code></td></tr>
+<tr id="L23" class="covered"><td class="number"><a href="#L23">23</a></td><td class="count">514</td><td class="code"><code>        self.dot = dot</code></td></tr>
+<tr id="L24" class="covered"><td class="number"><a href="#L24">24</a></td><td class="count">514</td><td class="code"><code>        let middleDot = Self.glyph(for: 0x00B7, in: ctFont)</code></td></tr>
+<tr id="L25" class="partly"><td class="number"><a href="#L25">25</a></td><td class="count">514</td><td class="code"><code>        self.placeholder = middleDot != 0 ? middleDot : <span class="unrun">dot</span></code></td></tr>
+<tr id="L26" class="covered"><td class="number"><a href="#L26">26</a></td><td class="count">514</td><td class="code"><code>        self.space = Self.glyph(for: 0x0020, in: ctFont)</code></td></tr>
+<tr id="L27" class="covered"><td class="number"><a href="#L27">27</a></td><td class="count">514</td><td class="code"><code></code></td></tr>
+<tr id="L28" class="covered"><td class="number"><a href="#L28">28</a></td><td class="count">514</td><td class="code"><code>        var zero = Self.glyph(for: 0x0030, in: ctFont)</code></td></tr>
+<tr id="L29" class="covered"><td class="number"><a href="#L29">29</a></td><td class="count">514</td><td class="code"><code>        var size = CGSize.zero</code></td></tr>
+<tr id="L30" class="covered"><td class="number"><a href="#L30">30</a></td><td class="count">514</td><td class="code"><code>        CTFontGetAdvancesForGlyphs(ctFont, .horizontal, &amp;zero, &amp;size, 1)</code></td></tr>
+<tr id="L31" class="covered"><td class="number"><a href="#L31">31</a></td><td class="count">514</td><td class="code"><code>        self.advance =</code></td></tr>
+<tr id="L32" class="covered"><td class="number"><a href="#L32">32</a></td><td class="count">514</td><td class="code"><code>            size.width &gt; 0</code></td></tr>
+<tr id="L33" class="covered"><td class="number"><a href="#L33">33</a></td><td class="count">514</td><td class="code"><code>            ? Double(size.width)</code></td></tr>
+<tr id="L34" class="partly"><td class="number"><a href="#L34">34</a></td><td class="count">514</td><td class="code"><code>            : <span class="unrun">Double((&quot;0&quot; as NSString).size(withAttributes: [.font: font]).width)</span></code></td></tr>
+<tr id="L35" class="covered"><td class="number"><a href="#L35">35</a></td><td class="count">514</td><td class="code"><code>        self.baselineOffset = 1.5 + Double(font.ascender)</code></td></tr>
+<tr id="L36" class="covered"><td class="number"><a href="#L36">36</a></td><td class="count">514</td><td class="code"><code></code></td></tr>
+<tr id="L37" class="covered"><td class="number"><a href="#L37">37</a></td><td class="count">8224</td><td class="code"><code>        self.hexDigits = &quot;0123456789ABCDEF&quot;.utf16.map { Self.glyph(for: $0, in: ctFont) }</code></td></tr>
+<tr id="L38" class="covered"><td class="number"><a href="#L38">38</a></td><td class="count">514</td><td class="code"><code>        self.decimalDigits = Array(self.hexDigits.prefix(10))</code></td></tr>
+<tr id="L39" class="covered"><td class="number"><a href="#L39">39</a></td><td class="count">514</td><td class="code"><code></code></td></tr>
+<tr id="L40" class="covered"><td class="number"><a href="#L40">40</a></td><td class="count">514</td><td class="code"><code>        var ascii = [CGGlyph](repeating: dot, count: 256)</code></td></tr>
+<tr id="L41" class="covered"><td class="number"><a href="#L41">41</a></td><td class="count">514</td><td class="code"><code>        var latin1 = [CGGlyph](repeating: dot, count: 256)</code></td></tr>
+<tr id="L42" class="covered"><td class="number"><a href="#L42">42</a></td><td class="count">48.8k</td><td class="code"><code>        for byte in 0x20...0x7E {</code></td></tr>
+<tr id="L43" class="covered"><td class="number"><a href="#L43">43</a></td><td class="count">48.8k</td><td class="code"><code>            let g = Self.glyph(for: UniChar(byte), in: ctFont)</code></td></tr>
+<tr id="L44" class="covered"><td class="number"><a href="#L44">44</a></td><td class="count">48.8k</td><td class="code"><code>            if g != 0 {</code></td></tr>
+<tr id="L45" class="covered"><td class="number"><a href="#L45">45</a></td><td class="count">48.8k</td><td class="code"><code>                ascii[byte] = g</code></td></tr>
+<tr id="L46" class="covered"><td class="number"><a href="#L46">46</a></td><td class="count">48.8k</td><td class="code"><code>                latin1[byte] = g</code></td></tr>
+<tr id="L47" class="covered"><td class="number"><a href="#L47">47</a></td><td class="count">48.8k</td><td class="code"><code>            }</code></td></tr>
+<tr id="L48" class="covered"><td class="number"><a href="#L48">48</a></td><td class="count">48.8k</td><td class="code"><code>        }</code></td></tr>
+<tr id="L49" class="covered"><td class="number"><a href="#L49">49</a></td><td class="count">49.3k</td><td class="code"><code>        for byte in 0xA0...0xFF {</code></td></tr>
+<tr id="L50" class="covered"><td class="number"><a href="#L50">50</a></td><td class="count">49.3k</td><td class="code"><code>            let g = Self.glyph(for: UniChar(byte), in: ctFont)</code></td></tr>
+<tr id="L51" class="covered"><td class="number"><a href="#L51">51</a></td><td class="count">49.3k</td><td class="code"><code>            if g != 0 { latin1[byte] = g }</code></td></tr>
+<tr id="L52" class="covered"><td class="number"><a href="#L52">52</a></td><td class="count">49.3k</td><td class="code"><code>        }</code></td></tr>
+<tr id="L53" class="covered"><td class="number"><a href="#L53">53</a></td><td class="count">514</td><td class="code"><code>        self.ascii = ascii</code></td></tr>
+<tr id="L54" class="covered"><td class="number"><a href="#L54">54</a></td><td class="count">514</td><td class="code"><code>        self.latin1 = latin1</code></td></tr>
+<tr id="L55" class="covered"><td class="number"><a href="#L55">55</a></td><td class="count">514</td><td class="code"><code>    }</code></td></tr>
+<tr id="L56" class="plain"><td class="number"><a href="#L56">56</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L57" class="covered"><td class="number"><a href="#L57">57</a></td><td class="count">87.9k</td><td class="code"><code>    func textGlyph(for byte: UInt8, encoding: HexViewOptions.TextEncoding) -&gt; CGGlyph {</code></td></tr>
+<tr id="L58" class="covered"><td class="number"><a href="#L58">58</a></td><td class="count">87.9k</td><td class="code"><code>        switch encoding {</code></td></tr>
+<tr id="L59" class="covered"><td class="number"><a href="#L59">59</a></td><td class="count">87.9k</td><td class="code"><code>        case .ascii: return ascii[Int(byte)]</code></td></tr>
+<tr id="L60" class="partly"><td class="number"><a href="#L60">60</a></td><td class="count">87.9k</td><td class="code"><code>        <span class="unrun">case .latin1: return latin1[Int(byte)]</span></code></td></tr>
+<tr id="L61" class="covered"><td class="number"><a href="#L61">61</a></td><td class="count">87.9k</td><td class="code"><code>        }</code></td></tr>
+<tr id="L62" class="covered"><td class="number"><a href="#L62">62</a></td><td class="count">87.9k</td><td class="code"><code>    }</code></td></tr>
+<tr id="L63" class="plain"><td class="number"><a href="#L63">63</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L64" class="covered"><td class="number"><a href="#L64">64</a></td><td class="count">89.4k</td><td class="code"><code>    func glyph(for asciiScalar: UInt8) -&gt; CGGlyph {</code></td></tr>
+<tr id="L65" class="partly"><td class="number"><a href="#L65">65</a></td><td class="count">89.4k</td><td class="code"><code>        asciiScalar == 0x20 ? <span class="unrun">space</span> : ascii[Int(asciiScalar)]</code></td></tr>
+<tr id="L66" class="covered"><td class="number"><a href="#L66">66</a></td><td class="count">89.4k</td><td class="code"><code>    }</code></td></tr>
+<tr id="L67" class="plain"><td class="number"><a href="#L67">67</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L68" class="covered"><td class="number"><a href="#L68">68</a></td><td class="count">108k</td><td class="code"><code>    private static func glyph(for codeUnit: UniChar, in font: CTFont) -&gt; CGGlyph {</code></td></tr>
+<tr id="L69" class="covered"><td class="number"><a href="#L69">69</a></td><td class="count">108k</td><td class="code"><code>        var unit = codeUnit</code></td></tr>
+<tr id="L70" class="covered"><td class="number"><a href="#L70">70</a></td><td class="count">108k</td><td class="code"><code>        var glyph: CGGlyph = 0</code></td></tr>
+<tr id="L71" class="covered"><td class="number"><a href="#L71">71</a></td><td class="count">108k</td><td class="code"><code>        CTFontGetGlyphsForCharacters(font, &amp;unit, &amp;glyph, 1)</code></td></tr>
+<tr id="L72" class="covered"><td class="number"><a href="#L72">72</a></td><td class="count">108k</td><td class="code"><code>        return glyph</code></td></tr>
+<tr id="L73" class="covered"><td class="number"><a href="#L73">73</a></td><td class="count">108k</td><td class="code"><code>    }</code></td></tr>
+<tr id="L74" class="plain"><td class="number"><a href="#L74">74</a></td><td class="count"></td><td class="code"><code>}</code></td></tr>
+</tbody>
+</table>
+</main>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title></title>
+<link rel="stylesheet" href="">
+</head>
+<body class="">
+<header class="page-header">
+
+</header>
+<main>
+<nav class="minimap" aria-label="Missed lines"><a class="mark partly" href="#L25" style="top: 32.43%; height: 1.35%"></a><a class="mark partly" href="#L34" style="top: 44.59%; height: 1.35%"></a><a class="mark partly" href="#L60" style="top: 79.73%; height: 1.35%"></a><a class="mark partly" href="#L65" style="top: 86.49%; height: 1.35%"></a></nav>
+</main>
+</body>
+</html>
+
+<script>(() => {
+  const header = document.querySelector(".page-header");
+  const measureHeader = () =>
+    document.documentElement.style.setProperty("--header-height", header.offsetHeight + "px");
+  measureHeader();
+  addEventListener("resize", measureHeader);
+  if (location.hash) document.querySelector(location.hash)?.scrollIntoView();
+  const isMiss = row => row && (row.classList.contains("missed") || row.classList.contains("partly"));
+  const runs = [...document.querySelectorAll("tr.missed, tr.partly")]
+    .filter(row => !isMiss(row.previousElementSibling));
+  document.addEventListener("keydown", event => {
+    if (event.metaKey || event.ctrlKey || event.altKey || (event.key !== "n" && event.key !== "p")) return;
+    // Rows land a little below the sticky header, and "next" means below that spot,
+    // so pressing n again moves on instead of finding the same row.
+    const spot = header.getBoundingClientRect().bottom + 24;
+    const target = event.key === "n"
+      ? runs.find(row => row.getBoundingClientRect().top > spot + 2)
+      : runs.findLast(row => row.getBoundingClientRect().top < spot - 2);
+    if (!target) return;
+    event.preventDefault();
+    window.scrollBy(0, target.getBoundingClientRect().top - spot);
+    history.replaceState(null, "", "#" + target.id);
+  });
+})();</script>
+</body>
+</html>
