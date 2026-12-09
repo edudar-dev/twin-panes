@@ -384,11 +384,12 @@ interface → failing tests → implementation, verified with `scripts/verify.sh
       A row also brings its highlights in UTF-16 units, so the content maps byte ranges off
       the main actor (D-i's search of the sorted byte ranges is thus the content's); when
       they change it says so and the rows shown are asked for again. Their x extents are
-      measured on the shaping queue and cached with the line, which is not shaped again (about 1 ms for a highlighted 4 KiB row, Debug), so `draw(_:)` only
-      fills those in view: 80 such rows with 171 highlights each drew in 4.1 ms, against
-      3.4 ms with none (Debug, 1400 pt, Retina bitmap). All backgrounds are filled before
-      any glyph. The highlight is `findHighlightColor` at 40% over the text background,
-      opaque over a placeholder's tint; in full, white text is unreadable on it in Dark.
+      measured on the shaping queue and cached with the line, which is not shaped again
+      (about 1 ms for a highlighted 4 KiB row, Debug), so `draw(_:)` only fills those in
+      view: 80 such rows with 171 highlights each drew in 4.1 ms, against 3.4 ms with none
+      (Debug, 1400 pt, Retina bitmap). All backgrounds are filled before any glyph. The
+      highlight is `findHighlightColor` at 40% over the text background, opaque over a
+      placeholder's tint; in full, white text is unreadable on it in Dark.
       Drops need no code: the view registers no dragged types, so AppKit hands a file drag
       to the window (D-j). Step 13 must check that in the running app.
 - [ ] 9. **TextEditKit: selection, hit-testing, keyboard navigation & bounded Copy**
