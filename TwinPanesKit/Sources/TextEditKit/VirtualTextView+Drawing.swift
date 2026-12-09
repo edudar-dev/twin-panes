@@ -25,8 +25,17 @@ extension VirtualTextView {
         let visibleX = CGFloat(textRect.minX - originX)..<CGFloat(textRect.maxX - originX)
         // Only cache hits: drawing never waits for a read or for shaping.
         let rows = viewport.visibleRows.enumerated().compactMap { index, row in
-            row.flatMap { viewport.lines.line(for: $0.id) }.map { line in
-                (line: line, top: rowTop(index), glyphs: line.visibleGlyphs(in: visibleX))
+            row.flatMap { row in
+                viewport.lines.line(for: row.id).map { line in
+                    // Until the shaper has measured them, the line holds the previous ones.
+                    let highlights =
+                        line.highlightedUnits == row.highlights
+                        ? line.visibleHighlights(in: visibleX) : []
+                    return (
+                        top: rowTop(index), glyphs: line.visibleGlyphs(in: visibleX),
+                        highlights: highlights
+                    )
+                }
             }
         }
         // Opaque, so that it covers a placeholder's tint.
@@ -47,7 +56,7 @@ extension VirtualTextView {
             for (run, _) in row.glyphs where run.role == .placeholder {
                 fill(run.xExtent, TextModeViewController.placeholderBackground)
             }
-            for extent in row.line.visibleHighlights(in: visibleX) {
+            for extent in row.highlights {
                 fill(extent, highlight)
             }
         }
