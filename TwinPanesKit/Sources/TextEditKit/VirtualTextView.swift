@@ -21,6 +21,13 @@ final class VirtualTextView: NSView {
     /// from a long row doesn't pull the view sideways.
     private var widestRow = 0.0
 
+    /// What is selected, in file bytes (`docs/plans/M9b.md`, D-h): the anchor is where it
+    /// began and the head where a motion or drag moves it. Another content resets it.
+    var selection = VirtualTextSelection.caret(at: 0) {
+        didSet { selectionDidChange(from: oldValue) }
+    }
+    var onSelectionChange: (@MainActor (VirtualTextSelection) -> Void)?
+
     private static var font: NSFont {
         .monospacedSystemFont(ofSize: TextModeViewController.fontSize, weight: .regular)
     }
@@ -69,6 +76,7 @@ final class VirtualTextView: NSView {
     private func showContent() {
         horizontalOffset = 0
         widestRow = 0
+        selection = .caret(at: content?.extent.textBytes.lowerBound ?? 0)
         viewport = content.map {
             VirtualTextViewport(
                 content: $0, font: Self.font, rowHeight: rowHeight, shapingQueue: shapingQueue)

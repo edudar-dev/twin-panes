@@ -397,6 +397,14 @@ interface → failing tests → implementation, verified with `scripts/verify.sh
       arrow/Page/Home/End navigation, O(1) `⌘A`, background `⌘C` capped at 16 MiB with
       refusal callback. Unit tests for selection mapping over Unicode/placeholders and
       copy cap enforcement.
+      Delivered in four parts (selection model and painting; pointer; keyboard and reveal;
+      Copy). Part 1 as built: a row carries `byteOffsets` (one file byte per UTF-16
+      boundary, a placeholder's one `U+FFFD` spanning all its bytes), so mapping is a
+      binary search per row, off no I/O; the selection is `VirtualTextSelection` (anchor
+      and head in bytes), set by `select(_:)` or `⌘A`, which just takes `extent.textBytes`.
+      Selected rows paint one rectangle each and the caret a bar in the first responder;
+      `VirtualTextWords` holds the word boundaries the later parts use. Still to come in
+      parts 2 to 4: pointer, keyboard and reveal, and Copy with its 16 MiB cap.
 - [ ] 10. **TextEditKit: `LargeTextViewController` & `StructuredVirtualTextAdapter`**
       (D-f, D-g): controller hosting the slim non-dismissible read-only info banner +
       `VirtualTextView`, wired to `EditSnapshot`, `BackgroundLineIndexer`, encoding
