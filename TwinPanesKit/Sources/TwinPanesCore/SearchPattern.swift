@@ -20,15 +20,13 @@ public struct SearchPattern: Equatable, Sendable {
         func matches(_ value: UInt8) -> Bool { value == byte || value == alternative }
     }
 
-    public enum TextEncoding: String, CaseIterable, Sendable {
-        case utf8, utf16LE, utf16BE
-    }
-
     public enum ParseError: Error, Equatable, CustomStringConvertible {
         case empty
         case notHex(String)
         case oddDigitCount
         case tooLong
+        /// The first character of the text that the encoding can't hold.
+        case unencodable(Character, TextEncoding)
 
         public var description: String {
             switch self {
@@ -36,6 +34,8 @@ public struct SearchPattern: Equatable, Sendable {
             case .notHex(let token): return "“\(token)” isn't hex"
             case .oddDigitCount: return "Hex needs two digits per byte"
             case .tooLong: return "Patterns are limited to \(SearchPattern.maxLength) bytes"
+            case .unencodable(let character, let encoding):
+                return "“\(character)” can't be written in \(encoding.rawValue)"
             }
         }
     }
@@ -109,30 +109,46 @@ public struct SearchPattern: Equatable, Sendable {
         return try SearchPattern(bytes: bytes)
     }
 
-    /// Text in `encoding`. Ignoring case folds ASCII letters only.
+    /// Text in `encoding`, without a byte order mark. Ignoring case folds ASCII letters
+    /// only, in every encoding. Throws `ParseError.unencodable` for the first character
+    /// the encoding can't hold.
     public static func text(
         _ text: String, encoding: TextEncoding, ignoringCase: Bool = false
     ) throws -> SearchPattern {
         var elements: [Element] = []
-        for scalar in text.unicodeScalars {
-            let letter = ignoringCase && scalar.isASCII && scalar.properties.isAlphabetic
-            let units: [UInt8]
-            switch encoding {
-            case .utf8: units = Array(String(scalar).utf8)
-            case .utf16LE:
-                units = String(scalar).utf16.flatMap { [UInt8($0 & 0xFF), UInt8($0 >> 8)] }
-            case .utf16BE:
-                units = String(scalar).utf16.flatMap { [UInt8($0 >> 8), UInt8($0 & 0xFF)] }
-            }
-            for unit in units {
-                // In UTF-16 only the letter's byte folds; its zero byte stays exact.
-                if letter, unit != 0 {
-                    elements.append(Element(unit | 0x20, or: unit & ~0x20))
-                } else {
-                    elements.append(Element(unit))
+        for character in text {
+            for scalar in character.unicodeScalars {
+                guard let units = codeUnitBytes(of: scalar, in: encoding) else {
+                    throw ParseError.unencodable(character, encoding)
+                }
+                let letter = ignoringCase && scalar.isASCII && scalar.properties.isAlphabetic
+                for unit in units {
+                    // In UTF-16 only the letter's byte folds; its zero byte stays exact.
+                    if letter, unit != 0 {
+                        elements.append(Element(unit | 0x20, or: unit & ~0x20))
+                    } else {
+                        elements.append(Element(unit))
+                    }
                 }
             }
         }
         return try SearchPattern(elements: elements)
+    }
+
+    /// The bytes of `scalar` in `encoding`; nil if the encoding can't hold it.
+    private static func codeUnitBytes(
+        of scalar: Unicode.Scalar, in encoding: TextEncoding
+    )
+        -> [UInt8]?
+    {
+        switch encoding {
+        case .utf8: return Array(String(scalar).utf8)
+        case .utf16LittleEndian:
+            return String(scalar).utf16.flatMap { [UInt8(truncatingIfNeeded: $0), UInt8($0 >> 8)] }
+        case .utf16BigEndian:
+            return String(scalar).utf16.flatMap { [UInt8($0 >> 8), UInt8(truncatingIfNeeded: $0)] }
+        case .windowsLatin1, .isoLatin1, .macRoman:
+            return encoding.singleByteTable?.byte(for: scalar).map { [$0] }
+        }
     }
 }

@@ -21,10 +21,10 @@ import Testing
 
     @Test func encodesText() throws {
         #expect(bytes(try .text("Aé", encoding: .utf8)) == [0x41, 0xC3, 0xA9])
-        #expect(bytes(try .text("Aé", encoding: .utf16LE)) == [0x41, 0x00, 0xE9, 0x00])
-        #expect(bytes(try .text("Aé", encoding: .utf16BE)) == [0x00, 0x41, 0x00, 0xE9])
-        #expect(bytes(try .text("😀", encoding: .utf16LE)) == [0x3D, 0xD8, 0x00, 0xDE])
-        #expect(bytes(try .text("😀", encoding: .utf16BE)) == [0xD8, 0x3D, 0xDE, 0x00])
+        #expect(bytes(try .text("Aé", encoding: .utf16LittleEndian)) == [0x41, 0x00, 0xE9, 0x00])
+        #expect(bytes(try .text("Aé", encoding: .utf16BigEndian)) == [0x00, 0x41, 0x00, 0xE9])
+        #expect(bytes(try .text("😀", encoding: .utf16LittleEndian)) == [0x3D, 0xD8, 0x00, 0xDE])
+        #expect(bytes(try .text("😀", encoding: .utf16BigEndian)) == [0xD8, 0x3D, 0xDE, 0x00])
         #expect(throws: SearchPattern.ParseError.empty) {
             try SearchPattern.text("", encoding: .utf8)
         }
@@ -34,8 +34,54 @@ import Testing
         }
     }
 
+    @Test(arguments: [
+        (TextEncoding.utf8, [UInt8]([0x41, 0xC3, 0xA9])),
+        (.utf16LittleEndian, [0x41, 0x00, 0xE9, 0x00]),
+        (.utf16BigEndian, [0x00, 0x41, 0x00, 0xE9]),
+        (.windowsLatin1, [0x41, 0xE9]),
+        (.isoLatin1, [0x41, 0xE9]),
+        (.macRoman, [0x41, 0x8E]),
+    ])
+    func encodesTextInEveryEncoding(encoding: TextEncoding, expected: [UInt8]) throws {
+        #expect(bytes(try .text("Aé", encoding: encoding)) == expected)
+    }
+
+    @Test func windowsLatin1HoldsCharactersThatIsoLatin1Lacks() throws {
+        let euro = "\u{20AC}"
+        #expect(bytes(try .text(euro, encoding: .windowsLatin1)) == [0x80])
+        #expect(
+            throws: SearchPattern.ParseError.unencodable(Character(euro), .isoLatin1)
+        ) { try SearchPattern.text(euro, encoding: .isoLatin1) }
+    }
+
+    @Test(arguments: [TextEncoding.windowsLatin1, .isoLatin1, .macRoman])
+    func refusesTextASingleByteEncodingCannotHold(encoding: TextEncoding) {
+        let letterWithMacron = Character("\u{0100}")
+        #expect(throws: SearchPattern.ParseError.unencodable(letterWithMacron, encoding)) {
+            try SearchPattern.text("a\(letterWithMacron)b", encoding: encoding)
+        }
+    }
+
+    @Test func unicodeEncodingsHoldAnyCharacter() throws {
+        for encoding in [TextEncoding.utf8, .utf16LittleEndian, .utf16BigEndian] {
+            #expect(throws: Never.self) { try SearchPattern.text("日本😀", encoding: encoding) }
+        }
+    }
+
+    @Test(arguments: TextEncoding.allCases)
+    func foldsAsciiLettersInEveryEncoding(encoding: TextEncoding) throws {
+        let folded = try SearchPattern.text("A1é", encoding: encoding, ignoringCase: true)
+        let exact = try SearchPattern.text("A1é", encoding: encoding)
+        let expectedFolded = exact.elements.map { element in
+            element.byte == 0x41 ? SearchPattern.Element(0x61, or: 0x41) : element
+        }
+        #expect(folded.elements == expectedFolded)
+        #expect(folded.elements.filter { !$0.isExact }.count == 1)
+    }
+
     @Test func foldsOnlyAsciiLetters() throws {
-        let pattern = try SearchPattern.text("a1É", encoding: .utf16LE, ignoringCase: true)
+        let pattern = try SearchPattern.text(
+            "a1É", encoding: .utf16LittleEndian, ignoringCase: true)
         #expect(
             pattern.elements == [
                 .init(0x61, or: 0x41), .init(0x00), .init(0x31), .init(0x00),
@@ -53,7 +99,7 @@ import Testing
         #expect(withZeros.anchor == 2)
         let tied = try SearchPattern(bytes: [0x41, 0x41])
         #expect(tied.anchor == 0)
-        let utf16 = try SearchPattern.text("hello", encoding: .utf16LE)
+        let utf16 = try SearchPattern.text("hello", encoding: .utf16LittleEndian)
         let anchor = try #require(utf16.anchor)
         #expect(utf16.elements[anchor].isExact && utf16.elements[anchor].byte != 0x00)
         let foldedWithDigit = try SearchPattern.text("ab1", encoding: .utf8, ignoringCase: true)
