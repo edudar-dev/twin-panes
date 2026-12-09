@@ -14,6 +14,9 @@ struct VirtualTextWindowRows: Sendable {
 /// one text, of which only the extent grows: after an edit or another encoding the view is
 /// given a new one. Requests read and decode off the main actor and answer on it, once.
 ///
+/// Each row brings its gutter label. A pinned row keeps its exact row's, though it is shown
+/// from further in.
+///
 /// A row's `id` must differ wherever its text does: a row cut short or long (a pinned one,
 /// or one past the frontier) must not share the id of the exact row at the same byte.
 @MainActor

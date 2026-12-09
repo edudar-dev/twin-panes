@@ -7,7 +7,7 @@ private let fontSize: CGFloat = 13
 
 private func line(_ text: String = "abc") -> ShapedTextLine {
     ShapedTextLine(
-        VirtualTextRow(id: 0, text: text, spans: []),
+        VirtualTextRow(id: 0, text: text, spans: [], label: .pending),
         font: .monospacedSystemFont(ofSize: fontSize, weight: .regular))
 }
 

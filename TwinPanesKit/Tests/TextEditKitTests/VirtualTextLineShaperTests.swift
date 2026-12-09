@@ -15,7 +15,7 @@ private func shaper(
 }
 
 private func row(_ id: UInt64, _ text: String = "abc") -> VirtualTextRow {
-    VirtualTextRow(id: id, text: text, spans: [])
+    VirtualTextRow(id: id, text: text, spans: [], label: .pending)
 }
 
 private func shape(_ rows: [VirtualTextRow], with shaper: VirtualTextLineShaper) async {
