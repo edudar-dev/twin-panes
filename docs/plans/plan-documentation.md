@@ -1,9 +1,10 @@
 # PLAN documentation restructuring
 
-_Status: proposed. Records the documentation split for review; the migration has not
-started. Milestone completion and remaining work must be reconciled during migration.
-Runs after the [way-of-work extraction](way-of-work.md), so it edits only the project
-part of AGENTS.md._
+_Status: settled through design review (2026-12-08); the migration has not started.
+Milestone completion and remaining work must be reconciled during migration. Runs after
+the [way-of-work extraction](way-of-work.md), so it edits only the project part of
+AGENTS.md and will be tracked as a GitHub parent issue with sub-issues (branch/PR
+workflow) to dogfood the new issue-based planning rule._
 
 ## Context
 
@@ -116,12 +117,13 @@ For each implemented subject:
 4. Keep current architecture usable without requiring readers to reconstruct it from
    several frozen plans.
 
-The maintainer identified milestones through M9b as implemented. Reconcile that with
-delivery records when populating the index: [M9b.md](M9b.md) now exists, but its current
-header describes a reviewed draft with the spike complete and no production commits.
-Do not silently declare it complete or rewrite its history based only on this proposal.
-Likewise, keep the proposed [M7b rendering follow-up](M7b-rendering.md) distinct from the
-completed M7b delivery.
+The maintainer identified milestones through M9a as complete, with M9b actively in
+progress ([M9b.md](M9b.md) currently records Steps 1, 3, 4, 5, 6 and 7 done). Reconcile
+actual code and delivery records when populating the index and architecture docs:
+document M9b's implemented components as current state in `docs/architecture/editors.md`
+with a pointer to the M9b plan/issue for remaining work, rather than prematurely calling
+M9b complete or rewriting its history. Likewise, keep the proposed
+[M7b rendering follow-up](M7b-rendering.md) distinct from the completed M7b delivery.
 
 ## Milestones and deferrals
 
@@ -150,23 +152,42 @@ question from the live list.
 
 ## Migration sequence
 
-This sequence is proposed work, not performed by writing this document. Each step may
-need multiple small commits to stay within repository change-size limits.
+This sequence is settled work, not performed by writing this document. Execute it after
+[way-of-work.md](way-of-work.md) lands, tracked as a GitHub parent issue with sub-issues
+on branches/PRs. Under the narrow mechanical-move exception in `WAY_OF_WORK.md`, a single
+subject's move and removal from `PLAN.md` may exceed the normal 350/600-line cap when
+keeping the move atomic is clearer to review (recorded in the parent issue).
 
-1. **P1: establish ownership.** Replace the ownership map in AGENTS with the table
-   above and remove its instruction to append global "As built" notes. Precedence comes
-   from the shared rules. Define the architecture index as the design entry point.
-2. **P1: account for deferred work.** Map each §9 entry to an issue, current policy,
-   unresolved decision or historical record. Check milestone completion against delivery
-   evidence. Do not drop unresolved work because a feature milestone has closed.
-3. **P1: consolidate architecture.** Migrate one subject at a time. Resolve contradictory
-   descriptions against code and accepted decisions, keeping rationale and evidence
-   links. Escalate actual unsettled behavior rather than deciding it as an editorial fix.
-4. **P2: shorten decisions and roadmap.** Preserve decision IDs and supersession, replace
-   duplicated milestone scopes with the index, and reduce PLAN to its entry-point role.
-5. **P2: update navigation.** Update README, DEVELOPMENT and active source references;
-   check the workspace's document listing. Add a legacy section-to-document map in PLAN
-   so frozen plans' old section citations remain understandable without rewriting them.
+1. **P1: establish ownership (docs-only).** Replace the ownership map in AGENTS with the
+   table above and remove its instruction to append global "As built" notes. Precedence
+   comes from the shared rules. Define `docs/architecture/README.md` as the design entry
+   point. Keep `docs/MILESTONES.md` as a separate file for the historical index and
+   GitHub milestone links.
+2. **P1: account for deferred work (docs-only + GitHub review gate).** Audit every §9
+   entry against existing GitHub issues, current policy, unresolved decisions or
+   historical records. Present the full §9 mapping and draft text for any proposed new
+   GitHub issues to the maintainer for approval **before** creating issues on GitHub.
+   Check milestone completion against delivery evidence; do not drop unresolved work
+   because a feature milestone has closed.
+3. **P1: consolidate architecture (docs-only).** Migrate one subject at a time into
+   `docs/architecture/{README,storage,editors,browser,workspace,sandbox}.md`. Resolve
+   contradictory descriptions against code and accepted decisions, keeping rationale and
+   evidence links. Document M9b's currently implemented components in `editors.md` with
+   a pointer to remaining M9b work. Escalate actual unsettled behavior rather than
+   deciding it as an editorial fix.
+4. **P2: shorten decisions and roadmap (docs-only).** Preserve decision IDs and
+   supersession in `docs/DECISIONS.md`, replace duplicated milestone scopes with
+   `docs/MILESTONES.md`, populate `docs/DEFERRALS.md`, and reduce `docs/PLAN.md` to its
+   entry-point role with a legacy section-to-document map so frozen plans' old section
+   citations remain understandable without rewriting them.
+5. **P2: update docs navigation (docs-only).** Update `README.md`, `docs/DEVELOPMENT.md`,
+   `AGENTS.md` and cross-document links. (`TwinPanes.xcworkspace` already includes
+   `group:docs`, so new files and folders under `docs/` appear in Xcode automatically.)
+6. **P2: update active code/CI references (dedicated follow-up PR, full verification).**
+   In a separate PR after the docs-only migration lands, update the 65+ existing
+   `PLAN.md §...` references in Swift source files, tests, `Package.swift`, scripts and
+   `.github/workflows/ci.yml` to point to the new architecture/decision documents, and
+   run full verification (lint, build and tests).
 
 ## Acceptance and verification
 
@@ -174,7 +195,8 @@ need multiple small commits to stay within repository change-size limits.
 - Each current architectural contract has one authoritative description; proposal,
   delivery history and current behavior are clearly distinguished.
 - All existing decision IDs remain discoverable; superseded decisions are explicit.
-- No unresolved §9 item is lost, and GitHub scope/status is not duplicated locally.
+- No unresolved §9 item is lost, new GitHub issues are approved before creation, and
+  GitHub scope/status is not duplicated locally.
 - Frozen plans/reviews retain their paths and history under existing repository rules.
 - New references use descriptive anchors; historical section references have a lookup.
 - Relative links and Markdown anchors resolve, and navigation is usable from PLAN,
@@ -182,5 +204,6 @@ need multiple small commits to stay within repository change-size limits.
 - Review the diff for accidental behavior decisions and lost sandbox, recovery,
   concurrency or performance constraints.
 
-The migration is docs-only: check links, references and diff whitespace. Builds and
-application tests are unnecessary unless the scope later includes code changes.
+Steps 1–5 are strictly docs-only: check links, references and diff whitespace; builds
+and application tests are unnecessary. Step 6 edits Swift/script/CI files and runs full
+verification (lint, build and tests) in its own dedicated PR.
