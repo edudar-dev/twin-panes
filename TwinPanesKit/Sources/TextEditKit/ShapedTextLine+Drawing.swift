@@ -24,6 +24,19 @@ extension ShapedTextLine {
     }
 }
 
+extension ShapedTextLine {
+    /// The highlight extents showing between two x positions.
+    func visibleHighlights(in visible: Range<CGFloat>) -> ArraySlice<Range<CGFloat>> {
+        let first = firstIndex(below: highlightExtents.count) {
+            highlightExtents[$0].upperBound > visible.lowerBound
+        }
+        let end = firstIndex(below: highlightExtents.count) {
+            highlightExtents[$0].lowerBound >= visible.upperBound
+        }
+        return highlightExtents[first..<max(first, end)]
+    }
+}
+
 extension ShapedTextLine.Run {
     /// Glyphs are stored left to right, in right-to-left runs too.
     fileprivate func firstGlyph(atOrAfter x: CGFloat) -> Int {

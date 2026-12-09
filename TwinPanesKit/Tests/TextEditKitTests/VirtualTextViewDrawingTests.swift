@@ -10,6 +10,8 @@ private let farAlong = String(repeating: " ", count: 2000)
 private let shapingQueue = DispatchQueue(label: "virtual text view test drawing")
 /// How far a channel must be from another for a pixel to count as differing or tinted.
 private let visibleDifference: CGFloat = 0.1
+/// In luminance, between text and what it is read against.
+private let readableDifference: CGFloat = 0.35
 
 @MainActor
 private func view(
@@ -119,4 +121,54 @@ private func ink(_ view: VirtualTextView, row: Int) throws -> [NSColor] {
     // around the glyph, which is more than a tinted glyph would cover.
     let tintedWidth = Double(tinted.count) / Double(band.count) * view.textRect.width
     #expect(tintedWidth > TextModeViewController.fontSize / 4)
+}
+
+/// How light a color looks, by the usual weights of its channels.
+private func luminance(_ color: NSColor) -> CGFloat {
+    0.2126 * color.redComponent + 0.7152 * color.greenComponent + 0.0722 * color.blueComponent
+}
+
+/// The row's pixels that are yellow, as the find highlight is.
+@MainActor
+private func marked(_ view: VirtualTextView, row: Int) throws -> [NSColor] {
+    try pixels(of: view, row: row).filter {
+        min($0.redComponent, $0.greenComponent) - $0.blueComponent > visibleDifference
+    }
+}
+
+@Test(arguments: [NSAppearance.Name.aqua, .darkAqua])
+@MainActor func aHighlightIsDrawnBehindTheTextOnceItArrives(
+    _ appearance: NSAppearance.Name
+) async throws {
+    let (view, content) = await view(["XXXX"], appearance: appearance)
+    #expect(try marked(view, row: 0).isEmpty)
+
+    content.highlight([0..<4])
+    await settle(content, shaping: shapingQueue)
+
+    let highlighted = try marked(view, row: 0).map(luminance).sorted()
+    try #require(!highlighted.isEmpty)
+    // Most of those pixels are bare highlight, which the glyphs must stand out from.
+    let background = highlighted[highlighted.count / 2]
+    #expect(
+        try pixels(of: view, row: 0).contains {
+            abs(luminance($0) - background) > readableDifference
+        })
+}
+
+@Test @MainActor func aHighlightCoversThePlaceholderTint() async throws {
+    let span = VirtualTextSpan(units: 0..<1, role: .placeholder)
+    let (view, content) = await view(["\u{FFFD}"], spans: [span])
+    // The tint is orange: much more red than green. The highlight over it is not.
+    func orange() throws -> Int {
+        try pixels(of: view, row: 0).count {
+            $0.redComponent - $0.greenComponent > visibleDifference
+        }
+    }
+    #expect(try orange() > 0)
+
+    content.highlight([0..<1])
+    await settle(content, shaping: shapingQueue)
+
+    #expect(try orange() == 0)
 }

@@ -21,8 +21,16 @@ struct ShapedTextLine: @unchecked Sendable {
     let line: CTLine
     /// Left to right, which for bidirectional text is not the order of the string.
     let runs: [Run]
+    /// The row's highlighted units, as last measured.
+    private(set) var highlightedUnits: [Range<Int>] = []
+    /// Where those lie from the line's origin: ascending, none touching another.
+    private(set) var highlightExtents: [Range<CGFloat>] = []
     /// Estimated heap use, for the cache's budget.
-    let byteCost: Int
+    var byteCost: Int {
+        let ranges = highlightedUnits.count + highlightExtents.count
+        return shapedByteCost + ranges * MemoryLayout<Range<CGFloat>>.stride
+    }
+    private let shapedByteCost: Int
 
     /// How far the row reaches from its origin.
     var width: CGFloat { runs.last?.xExtent.upperBound ?? 0 }
@@ -46,9 +54,18 @@ struct ShapedTextLine: @unchecked Sendable {
         let runs = (CTLineGetGlyphRuns(line) as? [CTRun] ?? []).map(Run.init)
         self.line = line
         self.runs = runs
-        byteCost =
+        shapedByteCost =
             Self.baseByteCost + text.length * Self.byteCostPerUnit
             + runs.count * Self.byteCostPerRun
+        highlight(row)
+    }
+
+    /// Takes `row`'s highlights and measures where they lie, without shaping again. `row`
+    /// is the one the line was shaped from, or another of its `id`. Scales with the row:
+    /// call it off the main actor.
+    mutating func highlight(_ row: VirtualTextRow) {
+        highlightedUnits = row.highlights
+        highlightExtents = Self.extents(of: row.highlights, in: line, text: row.text)
     }
 
     // Fitted to the heap per row measured by the step 0 spike (`docs/plans/M9b.md`).
