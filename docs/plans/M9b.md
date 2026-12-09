@@ -404,7 +404,14 @@ interface → failing tests → implementation, verified with `scripts/verify.sh
       and head in bytes), set by `select(_:)` or `⌘A`, which just takes `extent.textBytes`.
       Selected rows paint one rectangle each and the caret a bar in the first responder;
       `VirtualTextWords` holds the word boundaries the later parts use. Still to come in
-      parts 2 to 4: pointer, keyboard and reveal, and Copy with its 16 MiB cap.
+      parts 3 and 4: keyboard and reveal, and Copy with its 16 MiB cap.
+      Part 2 as built: the pointer finds its row among the rows loaded and their cached
+      `CTLine`s, so a drag never refetches. A double-click takes a run of letters/digits, of
+      other characters, or of spaces; a triple-click or a click in the gutter selects the
+      visual row (a logical line may reach rows not loaded), and a drag from either goes by
+      rows. Shift-click keeps the anchor. Holding the pointer beyond the text autoscrolls
+      at 30 Hz (`autoscrollStep()`), and the view accepts first responder so the caret and
+      the emphasized selection colour show.
 - [ ] 10. **TextEditKit: `LargeTextViewController` & `StructuredVirtualTextAdapter`**
       (D-f, D-g): controller hosting the slim non-dismissible read-only info banner +
       `VirtualTextView`, wired to `EditSnapshot`, `BackgroundLineIndexer`, encoding
