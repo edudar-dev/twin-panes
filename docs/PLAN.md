@@ -1378,7 +1378,7 @@ byte histogram.
   It retains per-run logs and reuses build caches under a per-worktree lock,
   fails fast on lint, then runs package tests. Thread Sanitizer,
   the Intel build and the app build run concurrently before entitlements and smoke.
-  Each step has a configurable 300-second process-group timeout; smoke runs retain
+  Each step has a configurable 480-second process-group timeout; smoke runs retain
   the per-user lock across worktrees. See `DEVELOPMENT.md` for invocation.
 - **Isolated runs stay out of the way** (docs/reviews/SmokeFocus.md): `--smoke-test`,
   `--bench` and `--smoke-child` set the accessory policy in `main.swift` before
