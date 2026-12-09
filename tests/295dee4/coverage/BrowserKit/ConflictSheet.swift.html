@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BrowserKit/ConflictSheet.swift · Twin Panes</title>
+<link rel="stylesheet" href="../../report.css">
+</head>
+<body class="source-page">
+<header class="page-header">
+<div class="site-heading"><h1 class="site-title">Twin Panes</h1><span class="run">295dee4 · Merge remote-tracking branch 'origin/main'</span></div>
+<nav class="tabs" aria-label="Report"><a href="../../index.html" aria-current="page">Coverage</a><a href="../../tests.html">Tests</a><a href="../../../index.html">History</a></nav>
+<p class="path">BrowserKit/ConflictSheet.swift</p>
+<p class="totals"><span class="percent high">100.0%</span> 72 of 72 lines · 0 missed · 1 partly covered · <span class="percent high">97.3%</span> 36 of 37 regions · 1 missed</p>
+</header>
+<main>
+<table class="source">
+<tbody>
+<tr id="L1" class="plain"><td class="number"><a href="#L1">1</a></td><td class="count"></td><td class="code"><code>import AppKit</code></td></tr>
+<tr id="L2" class="plain"><td class="number"><a href="#L2">2</a></td><td class="count"></td><td class="code"><code>import Darwin</code></td></tr>
+<tr id="L3" class="plain"><td class="number"><a href="#L3">3</a></td><td class="count"></td><td class="code"><code>import TwinPanesCore</code></td></tr>
+<tr id="L4" class="plain"><td class="number"><a href="#L4">4</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L5" class="plain"><td class="number"><a href="#L5">5</a></td><td class="count"></td><td class="code"><code>/// Asks what to do with an item whose name is taken (docs/plans/M6.md, D-d): both items</code></td></tr>
+<tr id="L6" class="plain"><td class="number"><a href="#L6">6</a></td><td class="count"></td><td class="code"><code>/// described, a button for each choice that fits, and Apply to All.</code></td></tr>
+<tr id="L7" class="plain"><td class="number"><a href="#L7">7</a></td><td class="count"></td><td class="code"><code>@MainActor</code></td></tr>
+<tr id="L8" class="plain"><td class="number"><a href="#L8">8</a></td><td class="count"></td><td class="code"><code>public final class ConflictSheet {</code></td></tr>
+<tr id="L9" class="covered"><td class="number"><a href="#L9">9</a></td><td class="count">6</td><td class="code"><code>    let alert = NSAlert()</code></td></tr>
+<tr id="L10" class="covered"><td class="number"><a href="#L10">10</a></td><td class="count">6</td><td class="code"><code>    let applyToAll = NSButton(checkboxWithTitle: &quot;Apply to All&quot;, target: nil, action: nil)</code></td></tr>
+<tr id="L11" class="plain"><td class="number"><a href="#L11">11</a></td><td class="count"></td><td class="code"><code>    private let choices: [ConflictChoice]</code></td></tr>
+<tr id="L12" class="plain"><td class="number"><a href="#L12">12</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L13" class="covered"><td class="number"><a href="#L13">13</a></td><td class="count">6</td><td class="code"><code>    public init(_ conflict: Conflict) {</code></td></tr>
+<tr id="L14" class="covered"><td class="number"><a href="#L14">14</a></td><td class="count">6</td><td class="code"><code>        choices = conflict.choices</code></td></tr>
+<tr id="L15" class="covered"><td class="number"><a href="#L15">15</a></td><td class="count">6</td><td class="code"><code>        let name = conflict.existing.lastPathComponent</code></td></tr>
+<tr id="L16" class="covered"><td class="number"><a href="#L16">16</a></td><td class="count">6</td><td class="code"><code>        if conflict.isSameItem {</code></td></tr>
+<tr id="L17" class="covered"><td class="number"><a href="#L17">17</a></td><td class="count">1</td><td class="code"><code>            alert.messageText = &quot;You're putting “\(name)” where it already is.&quot;</code></td></tr>
+<tr id="L18" class="covered"><td class="number"><a href="#L18">18</a></td><td class="count">1</td><td class="code"><code>            alert.informativeText = &quot;Keep Both makes a copy beside it.&quot;</code></td></tr>
+<tr id="L19" class="covered"><td class="number"><a href="#L19">19</a></td><td class="count">5</td><td class="code"><code>        } else {</code></td></tr>
+<tr id="L20" class="covered"><td class="number"><a href="#L20">20</a></td><td class="count">5</td><td class="code"><code>            let folder = conflict.existing.deletingLastPathComponent().lastPathComponent</code></td></tr>
+<tr id="L21" class="covered"><td class="number"><a href="#L21">21</a></td><td class="count">5</td><td class="code"><code>            alert.messageText = &quot;An item named “\(name)” already exists in “\(folder)”.&quot;</code></td></tr>
+<tr id="L22" class="covered"><td class="number"><a href="#L22">22</a></td><td class="count">5</td><td class="code"><code>            alert.informativeText =</code></td></tr>
+<tr id="L23" class="covered"><td class="number"><a href="#L23">23</a></td><td class="count">5</td><td class="code"><code>                &quot;New: \(Self.describe(conflict.item.source, conflict.item.metadata))\n&quot;</code></td></tr>
+<tr id="L24" class="covered"><td class="number"><a href="#L24">24</a></td><td class="count">5</td><td class="code"><code>                + &quot;Existing: \(Self.describe(conflict.existing, conflict.existingMetadata))&quot;</code></td></tr>
+<tr id="L25" class="covered"><td class="number"><a href="#L25">25</a></td><td class="count">5</td><td class="code"><code>        }</code></td></tr>
+<tr id="L26" class="covered"><td class="number"><a href="#L26">26</a></td><td class="count">6</td><td class="code"><code>        alert.alertStyle = .warning</code></td></tr>
+<tr id="L27" class="covered"><td class="number"><a href="#L27">27</a></td><td class="count">24</td><td class="code"><code>        for choice in choices {</code></td></tr>
+<tr id="L28" class="covered"><td class="number"><a href="#L28">28</a></td><td class="count">24</td><td class="code"><code>            let button = alert.addButton(withTitle: Self.title(of: choice))</code></td></tr>
+<tr id="L29" class="covered"><td class="number"><a href="#L29">29</a></td><td class="count">24</td><td class="code"><code>            if choice == .stop { button.keyEquivalent = &quot;\u{1b}&quot; }</code></td></tr>
+<tr id="L30" class="covered"><td class="number"><a href="#L30">30</a></td><td class="count">24</td><td class="code"><code>        }</code></td></tr>
+<tr id="L31" class="covered"><td class="number"><a href="#L31">31</a></td><td class="count">6</td><td class="code"><code>        alert.accessoryView = applyToAll</code></td></tr>
+<tr id="L32" class="covered"><td class="number"><a href="#L32">32</a></td><td class="count">6</td><td class="code"><code>    }</code></td></tr>
+<tr id="L33" class="plain"><td class="number"><a href="#L33">33</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L34" class="plain"><td class="number"><a href="#L34">34</a></td><td class="count"></td><td class="code"><code>    /// Shows the sheet on `window` and returns the answer once a button is clicked.</code></td></tr>
+<tr id="L35" class="covered"><td class="number"><a href="#L35">35</a></td><td class="count">1</td><td class="code"><code>    public func ask(on window: NSWindow) async -&gt; ConflictAnswer {</code></td></tr>
+<tr id="L36" class="covered"><td class="number"><a href="#L36">36</a></td><td class="count">1</td><td class="code"><code>        answer(for: await alert.beginSheetModal(for: window))</code></td></tr>
+<tr id="L37" class="covered"><td class="number"><a href="#L37">37</a></td><td class="count">1</td><td class="code"><code>    }</code></td></tr>
+<tr id="L38" class="plain"><td class="number"><a href="#L38">38</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L39" class="plain"><td class="number"><a href="#L39">39</a></td><td class="count"></td><td class="code"><code>    /// The answer a sheet that ended with `response` gives.</code></td></tr>
+<tr id="L40" class="covered"><td class="number"><a href="#L40">40</a></td><td class="count">4</td><td class="code"><code>    func answer(for response: NSApplication.ModalResponse) -&gt; ConflictAnswer {</code></td></tr>
+<tr id="L41" class="covered"><td class="number"><a href="#L41">41</a></td><td class="count">4</td><td class="code"><code>        answer(</code></td></tr>
+<tr id="L42" class="covered"><td class="number"><a href="#L42">42</a></td><td class="count">4</td><td class="code"><code>            forButtonAt: response.rawValue</code></td></tr>
+<tr id="L43" class="covered"><td class="number"><a href="#L43">43</a></td><td class="count">4</td><td class="code"><code>                - NSApplication.ModalResponse.alertFirstButtonReturn.rawValue)</code></td></tr>
+<tr id="L44" class="covered"><td class="number"><a href="#L44">44</a></td><td class="count">4</td><td class="code"><code>    }</code></td></tr>
+<tr id="L45" class="plain"><td class="number"><a href="#L45">45</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L46" class="plain"><td class="number"><a href="#L46">46</a></td><td class="count"></td><td class="code"><code>    /// Ends the sheet if it is currently attached to `window`, stopping the operation.</code></td></tr>
+<tr id="L47" class="covered"><td class="number"><a href="#L47">47</a></td><td class="count">1</td><td class="code"><code>    public func dismiss(on window: NSWindow) {</code></td></tr>
+<tr id="L48" class="partly"><td class="number"><a href="#L48">48</a></td><td class="count">1</td><td class="code"><code>        guard window.attachedSheet === alert.window else <span class="unrun">{ return }</span></code></td></tr>
+<tr id="L49" class="covered"><td class="number"><a href="#L49">49</a></td><td class="count">1</td><td class="code"><code>        window.endSheet(alert.window, returnCode: .abort)</code></td></tr>
+<tr id="L50" class="covered"><td class="number"><a href="#L50">50</a></td><td class="count">1</td><td class="code"><code>    }</code></td></tr>
+<tr id="L51" class="plain"><td class="number"><a href="#L51">51</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L52" class="plain"><td class="number"><a href="#L52">52</a></td><td class="count"></td><td class="code"><code>    /// The answer a click on the `index`th button gives.</code></td></tr>
+<tr id="L53" class="covered"><td class="number"><a href="#L53">53</a></td><td class="count">4</td><td class="code"><code>    func answer(forButtonAt index: Int) -&gt; ConflictAnswer {</code></td></tr>
+<tr id="L54" class="covered"><td class="number"><a href="#L54">54</a></td><td class="count">4</td><td class="code"><code>        // A sheet closed some other way (its window went) stops the operation.</code></td></tr>
+<tr id="L55" class="covered"><td class="number"><a href="#L55">55</a></td><td class="count">4</td><td class="code"><code>        let choice = choices.indices.contains(index) ? choices[index] : .stop</code></td></tr>
+<tr id="L56" class="covered"><td class="number"><a href="#L56">56</a></td><td class="count">4</td><td class="code"><code>        return ConflictAnswer(choice, applyToAll: applyToAll.state == .on &amp;&amp; choice != .stop)</code></td></tr>
+<tr id="L57" class="covered"><td class="number"><a href="#L57">57</a></td><td class="count">4</td><td class="code"><code>    }</code></td></tr>
+<tr id="L58" class="plain"><td class="number"><a href="#L58">58</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L59" class="covered"><td class="number"><a href="#L59">59</a></td><td class="count">24</td><td class="code"><code>    private static func title(of choice: ConflictChoice) -&gt; String {</code></td></tr>
+<tr id="L60" class="covered"><td class="number"><a href="#L60">60</a></td><td class="count">24</td><td class="code"><code>        switch choice {</code></td></tr>
+<tr id="L61" class="covered"><td class="number"><a href="#L61">61</a></td><td class="count">24</td><td class="code"><code>        case .replace: &quot;Replace&quot;</code></td></tr>
+<tr id="L62" class="covered"><td class="number"><a href="#L62">62</a></td><td class="count">24</td><td class="code"><code>        case .skip: &quot;Skip&quot;</code></td></tr>
+<tr id="L63" class="covered"><td class="number"><a href="#L63">63</a></td><td class="count">24</td><td class="code"><code>        case .keepBoth: &quot;Keep Both&quot;</code></td></tr>
+<tr id="L64" class="covered"><td class="number"><a href="#L64">64</a></td><td class="count">24</td><td class="code"><code>        case .merge: &quot;Merge&quot;</code></td></tr>
+<tr id="L65" class="covered"><td class="number"><a href="#L65">65</a></td><td class="count">24</td><td class="code"><code>        case .stop: &quot;Stop&quot;</code></td></tr>
+<tr id="L66" class="covered"><td class="number"><a href="#L66">66</a></td><td class="count">24</td><td class="code"><code>        }</code></td></tr>
+<tr id="L67" class="covered"><td class="number"><a href="#L67">67</a></td><td class="count">24</td><td class="code"><code>    }</code></td></tr>
+<tr id="L68" class="plain"><td class="number"><a href="#L68">68</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L69" class="plain"><td class="number"><a href="#L69">69</a></td><td class="count"></td><td class="code"><code>    /// &quot;folder&quot; or &quot;file, 2 KB, modified 24 Nov 2026 at 21:05&quot;.</code></td></tr>
+<tr id="L70" class="covered"><td class="number"><a href="#L70">70</a></td><td class="count">10</td><td class="code"><code>    private static func describe(_ url: URL, _ metadata: FileItemMetadata) -&gt; String {</code></td></tr>
+<tr id="L71" class="covered"><td class="number"><a href="#L71">71</a></td><td class="count">10</td><td class="code"><code>        let kind =</code></td></tr>
+<tr id="L72" class="covered"><td class="number"><a href="#L72">72</a></td><td class="count">10</td><td class="code"><code>            switch metadata.kind {</code></td></tr>
+<tr id="L73" class="covered"><td class="number"><a href="#L73">73</a></td><td class="count">10</td><td class="code"><code>            case .folder: &quot;folder&quot;</code></td></tr>
+<tr id="L74" class="covered"><td class="number"><a href="#L74">74</a></td><td class="count">10</td><td class="code"><code>            case .symbolicLink: &quot;alias&quot;</code></td></tr>
+<tr id="L75" class="covered"><td class="number"><a href="#L75">75</a></td><td class="count">10</td><td class="code"><code>            case .file, .other: &quot;file&quot;</code></td></tr>
+<tr id="L76" class="covered"><td class="number"><a href="#L76">76</a></td><td class="count">10</td><td class="code"><code>            }</code></td></tr>
+<tr id="L77" class="covered"><td class="number"><a href="#L77">77</a></td><td class="count">10</td><td class="code"><code>        var parts = [kind]</code></td></tr>
+<tr id="L78" class="covered"><td class="number"><a href="#L78">78</a></td><td class="count">10</td><td class="code"><code>        if metadata.kind == .file {</code></td></tr>
+<tr id="L79" class="covered"><td class="number"><a href="#L79">79</a></td><td class="count">6</td><td class="code"><code>            parts.append(</code></td></tr>
+<tr id="L80" class="covered"><td class="number"><a href="#L80">80</a></td><td class="count">6</td><td class="code"><code>                ByteCountFormatter.string(fromByteCount: Int64(metadata.size), countStyle: .file))</code></td></tr>
+<tr id="L81" class="covered"><td class="number"><a href="#L81">81</a></td><td class="count">6</td><td class="code"><code>        }</code></td></tr>
+<tr id="L82" class="covered"><td class="number"><a href="#L82">82</a></td><td class="count">10</td><td class="code"><code>        // Two dates read on the main actor while the operation waits on this sheet:</code></td></tr>
+<tr id="L83" class="covered"><td class="number"><a href="#L83">83</a></td><td class="count">10</td><td class="code"><code>        // too small to move off it. lstat reads a symlink's own date instead of</code></td></tr>
+<tr id="L84" class="covered"><td class="number"><a href="#L84">84</a></td><td class="count">10</td><td class="code"><code>        // following a dangling or slow target; a date that can't be read is left out.</code></td></tr>
+<tr id="L85" class="covered"><td class="number"><a href="#L85">85</a></td><td class="count">10</td><td class="code"><code>        var info = stat()</code></td></tr>
+<tr id="L86" class="covered"><td class="number"><a href="#L86">86</a></td><td class="count">10</td><td class="code"><code>        if lstat(url.path, &amp;info) == 0 {</code></td></tr>
+<tr id="L87" class="covered"><td class="number"><a href="#L87">87</a></td><td class="count">10</td><td class="code"><code>            let modified = Date(</code></td></tr>
+<tr id="L88" class="covered"><td class="number"><a href="#L88">88</a></td><td class="count">10</td><td class="code"><code>                timeIntervalSince1970: TimeInterval(info.st_mtimespec.tv_sec)</code></td></tr>
+<tr id="L89" class="covered"><td class="number"><a href="#L89">89</a></td><td class="count">10</td><td class="code"><code>                    + TimeInterval(info.st_mtimespec.tv_nsec) / 1_000_000_000)</code></td></tr>
+<tr id="L90" class="covered"><td class="number"><a href="#L90">90</a></td><td class="count">10</td><td class="code"><code>            parts.append(&quot;modified \(modified.formatted(date: .abbreviated, time: .shortened))&quot;)</code></td></tr>
+<tr id="L91" class="covered"><td class="number"><a href="#L91">91</a></td><td class="count">10</td><td class="code"><code>        }</code></td></tr>
+<tr id="L92" class="covered"><td class="number"><a href="#L92">92</a></td><td class="count">10</td><td class="code"><code>        return parts.joined(separator: &quot;, &quot;)</code></td></tr>
+<tr id="L93" class="covered"><td class="number"><a href="#L93">93</a></td><td class="count">10</td><td class="code"><code>    }</code></td></tr>
+<tr id="L94" class="plain"><td class="number"><a href="#L94">94</a></td><td class="count"></td><td class="code"><code>}</code></td></tr>
+</tbody>
+</table>
+</main>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title></title>
+<link rel="stylesheet" href="">
+</head>
+<body class="">
+<header class="page-header">
+
+</header>
+<main>
+<nav class="minimap" aria-label="Missed lines"><a class="mark partly" href="#L48" style="top: 50.00%; height: 1.06%"></a></nav>
+</main>
+</body>
+</html>
+
+<script>(() => {
+  const header = document.querySelector(".page-header");
+  const measureHeader = () =>
+    document.documentElement.style.setProperty("--header-height", header.offsetHeight + "px");
+  measureHeader();
+  addEventListener("resize", measureHeader);
+  if (location.hash) document.querySelector(location.hash)?.scrollIntoView();
+  const isMiss = row => row && (row.classList.contains("missed") || row.classList.contains("partly"));
+  const runs = [...document.querySelectorAll("tr.missed, tr.partly")]
+    .filter(row => !isMiss(row.previousElementSibling));
+  document.addEventListener("keydown", event => {
+    if (event.metaKey || event.ctrlKey || event.altKey || (event.key !== "n" && event.key !== "p")) return;
+    // Rows land a little below the sticky header, and "next" means below that spot,
+    // so pressing n again moves on instead of finding the same row.
+    const spot = header.getBoundingClientRect().bottom + 24;
+    const target = event.key === "n"
+      ? runs.find(row => row.getBoundingClientRect().top > spot + 2)
+      : runs.findLast(row => row.getBoundingClientRect().top < spot - 2);
+    if (!target) return;
+    event.preventDefault();
+    window.scrollBy(0, target.getBoundingClientRect().top - spot);
+    history.replaceState(null, "", "#" + target.id);
+  });
+})();</script>
+</body>
+</html>
