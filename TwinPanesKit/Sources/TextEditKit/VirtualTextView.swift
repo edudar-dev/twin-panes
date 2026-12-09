@@ -27,6 +27,8 @@ final class VirtualTextView: NSView {
         didSet { selectionDidChange(from: oldValue) }
     }
     var onSelectionChange: (@MainActor (VirtualTextSelection) -> Void)?
+    var dragState: VirtualTextDragState?
+    var autoscrollTimer: Timer?
 
     private static var font: NSFont {
         .monospacedSystemFont(ofSize: TextModeViewController.fontSize, weight: .regular)
@@ -76,6 +78,9 @@ final class VirtualTextView: NSView {
     private func showContent() {
         horizontalOffset = 0
         widestRow = 0
+        dragState = nil
+        autoscrollTimer?.invalidate()
+        autoscrollTimer = nil
         selection = .caret(at: content?.extent.textBytes.lowerBound ?? 0)
         viewport = content.map {
             VirtualTextViewport(
@@ -92,7 +97,7 @@ final class VirtualTextView: NSView {
         NSScroller.scrollerWidth(for: .regular, scrollerStyle: .legacy)
     }
 
-    private var viewportWidth: Double {
+    var viewportWidth: Double {
         max(0, Double(bounds.width - scrollerWidth) - gutterWidth)
     }
 
@@ -170,7 +175,7 @@ final class VirtualTextView: NSView {
         horizontalScroller.isEnabled = limit > 0
     }
 
-    private func scrollHorizontally(to offset: Double) {
+    func scrollHorizontally(to offset: Double) {
         horizontalOffset = min(max(0, offset), maxHorizontalOffset)
         updateScrollers()
         needsDisplay = true

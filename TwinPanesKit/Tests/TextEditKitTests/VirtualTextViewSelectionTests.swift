@@ -7,6 +7,7 @@ private let size = NSSize(width: 400, height: 200)
 private let shapingQueue = DispatchQueue(label: "virtual text view test selection")
 /// At most `InMemoryVirtualText.bytesPerRow` bytes each, with the line break a row ends in.
 private let sampleRows = ["ab cd\n", "héllo\n", "😀x yz\n"]
+private let gutterClick = 1.0
 private let hugeRowCount: UInt64 = 2_000_000
 
 @MainActor
@@ -22,6 +23,135 @@ private func shown(
     view.setFrameSize(size)
     await settle(content, shaping: shapingQueue)
     return (view, content)
+}
+
+/// The place in row `index` of the view where the caret before `unit` is drawn.
+@MainActor
+private func point(_ view: VirtualTextView, row index: Int, unit: Int) throws -> CGPoint {
+    let row = try #require(view.viewport?.visibleRows[index])
+    let line = try #require(view.viewport?.lines.line(for: row.id))
+    return CGPoint(
+        x: view.textRect.minX + view.inset.left + line.caretX(forUnit: unit)
+            - view.horizontalOffset,
+        y: view.rowTop(index) + view.rowHeight / 2)
+}
+
+@Test @MainActor func aClickPutsTheCaretAtTheBytesOfTheCharacterBoundaryNearest() async throws {
+    let (view, _) = await shown()
+
+    view.pointerDown(at: try point(view, row: 1, unit: 2), clickCount: 1, extendsSelection: false)
+
+    // "h" and "é" come before: 1 and 2 bytes into a row that starts at byte 10.
+    #expect(view.selection == .caret(at: 13))
+}
+
+@Test @MainActor func aClickPastTheEndOfARowStopsBeforeItsLineBreak() async throws {
+    let (view, _) = await shown()
+    var end = try point(view, row: 0, unit: 5)
+    end.x += 100
+
+    view.pointerDown(at: end, clickCount: 1, extendsSelection: false)
+
+    #expect(view.selection == .caret(at: 5))
+}
+
+@Test @MainActor func aClickBelowTheLastRowGoesToItsRowAtThatColumn() async throws {
+    let (view, _) = await shown()
+    var below = try point(view, row: 2, unit: 0)
+    below.y += 100
+
+    view.pointerDown(at: below, clickCount: 1, extendsSelection: false)
+
+    #expect(view.selection == .caret(at: 20))
+}
+
+@Test @MainActor func draggingSelectsFromTheClickToThePointer() async throws {
+    let (view, _) = await shown()
+    view.pointerDown(at: try point(view, row: 0, unit: 1), clickCount: 1, extendsSelection: false)
+
+    view.pointerDragged(to: try point(view, row: 1, unit: 3))
+
+    #expect(view.selection == VirtualTextSelection(anchor: 1, head: 14))
+    view.pointerDragged(to: try point(view, row: 0, unit: 0))
+    #expect(view.selection == VirtualTextSelection(anchor: 1, head: 0))
+    view.pointerUp()
+}
+
+@Test @MainActor func aDragDoesNotAskTheContentForRows() async throws {
+    let (view, content) = await shown()
+    view.pointerDown(at: try point(view, row: 0, unit: 1), clickCount: 1, extendsSelection: false)
+    let requests = content.requests.count
+
+    view.pointerDragged(to: try point(view, row: 2, unit: 2))
+
+    #expect(content.requests.count == requests)
+    view.pointerUp()
+}
+
+@Test @MainActor func shiftClickKeepsTheAnchor() async throws {
+    let (view, _) = await shown()
+    view.pointerDown(at: try point(view, row: 0, unit: 3), clickCount: 1, extendsSelection: false)
+
+    view.pointerDown(at: try point(view, row: 1, unit: 1), clickCount: 1, extendsSelection: true)
+
+    #expect(view.selection == VirtualTextSelection(anchor: 3, head: 11))
+    view.pointerDown(at: try point(view, row: 0, unit: 1), clickCount: 1, extendsSelection: true)
+    #expect(view.selection == VirtualTextSelection(anchor: 3, head: 1))
+}
+
+@Test @MainActor func aDoubleClickSelectsTheWordWhicheverHalfItHit() async throws {
+    let (view, _) = await shown()
+    // The right half of "d": the nearest caret place is after it.
+    var onD = try point(view, row: 0, unit: 4)
+    onD.x += 1
+
+    view.pointerDown(at: onD, clickCount: 2, extendsSelection: false)
+
+    #expect(view.selection.range == 3..<5)
+}
+
+@Test @MainActor func aDoubleClickWordIsMeasuredInBytesNotUnits() async throws {
+    let (view, _) = await shown()
+
+    view.pointerDown(at: try point(view, row: 1, unit: 1), clickCount: 2, extendsSelection: false)
+
+    #expect(view.selection.range == 10..<16)
+}
+
+@Test @MainActor func aTripleClickSelectsTheRowWithItsLineBreak() async throws {
+    let (view, _) = await shown()
+
+    view.pointerDown(at: try point(view, row: 1, unit: 2), clickCount: 3, extendsSelection: false)
+
+    #expect(view.selection.range == 10..<20)
+}
+
+@Test @MainActor func aClickInTheGutterSelectsItsRowAndADragGoesByRows() async throws {
+    let (view, _) = await shown()
+    #expect(view.gutterWidth > gutterClick)
+    let rowY = view.rowTop(1) + view.rowHeight / 2
+
+    view.pointerDown(at: CGPoint(x: gutterClick, y: rowY), clickCount: 1, extendsSelection: false)
+    #expect(view.selection.range == 10..<20)
+    view.pointerDragged(to: CGPoint(x: gutterClick, y: view.rowTop(2) + view.rowHeight / 2))
+
+    #expect(view.selection.range == 10..<30)
+    view.pointerUp()
+}
+
+@Test @MainActor func holdingThePointerBelowTheTextScrollsAndSelectsFurther() async throws {
+    let (view, content) = await shown(rowCount: 100)
+    view.pointerDown(at: try point(view, row: 0, unit: 0), clickCount: 1, extendsSelection: false)
+    view.pointerDragged(to: CGPoint(x: 100, y: view.textRect.height + 40))
+    let head = view.selection.head
+
+    view.autoscrollStep()
+    await settle(content, shaping: shapingQueue)
+    view.autoscrollStep()
+
+    #expect((view.viewport?.scroll.topRow ?? 0) > 0)
+    #expect(view.selection.head > head)
+    view.pointerUp()
 }
 
 @Test @MainActor func selectAllCoversTheTextWithoutReadingAnyOfIt() async {

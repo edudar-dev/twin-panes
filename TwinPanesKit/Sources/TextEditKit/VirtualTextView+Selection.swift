@@ -21,6 +21,18 @@ extension VirtualTextView {
         selection = VirtualTextSelection(anchor: textBounds.lowerBound, head: textBounds.upperBound)
     }
 
+    override var acceptsFirstResponder: Bool { true }
+
+    override func becomeFirstResponder() -> Bool {
+        needsDisplay = true
+        return super.becomeFirstResponder()
+    }
+
+    override func resignFirstResponder() -> Bool {
+        needsDisplay = true
+        return super.resignFirstResponder()
+    }
+
     func selectionDidChange(from previous: VirtualTextSelection) {
         guard selection != previous else { return }
         needsDisplay = true
