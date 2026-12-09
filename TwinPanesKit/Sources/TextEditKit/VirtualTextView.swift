@@ -3,6 +3,9 @@ import AppKit
 /// Read-only virtualized text surface (`docs/plans/M9b.md`, D-c, D-f), after the hex view:
 /// window-sized, with scrollers that stand for the whole text. Rows are unwrapped, beside a
 /// line-number gutter, and one still to be loaded or shaped is blank.
+///
+/// It registers no dragged types, so a file dropped on it goes to the window, which opens
+/// it (D-j). The editable text view has to hand such drags on itself.
 @MainActor
 final class VirtualTextView: NSView {
     /// Another content starts again from the top, in a viewport of its own.

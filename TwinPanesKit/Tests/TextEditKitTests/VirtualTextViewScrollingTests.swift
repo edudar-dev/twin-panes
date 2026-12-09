@@ -184,3 +184,11 @@ private func wheel(_ view: NSView, x: Int32 = 0, y: Int32 = 0) throws {
 
     #expect(failures == 1)
 }
+
+/// AppKit hands a drag to the deepest view registered for it, else to the window, which
+/// opens dropped files (`docs/plans/M9b.md`, D-j).
+@Test @MainActor func nothingInTheViewTakesADragSoAFileDropReachesTheWindow() async {
+    let view = await shown(InMemoryVirtualText(rowCount: rows))
+
+    #expect(([view] + view.subviews).allSatisfy { $0.registeredDraggedTypes.isEmpty })
+}

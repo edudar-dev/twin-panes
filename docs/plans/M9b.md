@@ -2,7 +2,7 @@
 
 _Status: draft (2026-12-07), settled through design review. Step 0 spike done (see "Step 0
 results"), which revised the segment size, checkpoint contents and drawing approach in D-c,
-D-d and D-f. Steps 1, 3, 4, 5, 6 and 7 done._
+D-d and D-f. Steps 1, 3, 4, 5, 6, 7 and 8 done._
 
 M9 is three milestones (PLAN.md §6): M9a (editable text mode and find/replace, done), M9b
 (this plan: virtualized read-only large-text viewer) and M9c (Markdown mode).
@@ -357,15 +357,12 @@ interface → failing tests → implementation, verified with `scripts/verify.sh
       As built: tabs stop every 28 pt along the whole row (the default stops end after
       twelve); a line's cost is estimated from step 0's heap figures; the cache has no
       invalidation, so changed content takes a new one.
-- [ ] 8. **TextEditKit: `VirtualTextScrollState` & `VirtualTextView` drawing** (D-c,
+- [x] 8. **TextEditKit: `VirtualTextScrollState` & `VirtualTextView` drawing** (D-c,
       D-e, D-f): dual-anchor virtual scroll state (exact row mode + beyond-frontier byte
       jump + seamless lock-in), horizontal scroll extent, line-number gutter (with
       continuation `↪` and pending `~`), highlight rects, visible-glyph `CTRunDraw`
       rendering with draw-time colors,
       file-drop forwarding. Unit tests for scroll math and lock-in stability.
-      Part done: `VirtualTextScrollState`, `VirtualTextContent`, `VirtualTextViewport` and
-      `VirtualTextView` (scrollers, drawing, horizontal extent, gutter); highlights and
-      drops are not.
       As built: past the exact rows the state holds the top by byte and scrolls within the
       rows the content cut around it. Lock-in waits until the index also fills the view,
       and an anchor inside an exact row stays the top row's start until that row leaves
@@ -384,6 +381,16 @@ interface → failing tests → implementation, verified with `scripts/verify.sh
       The gutter fits the lines found so far (the extent's `lineCount`), so it can widen
       while indexing. Its labels are CoreText lines: 80 of them take 0.6 ms of main-thread
       CPU a frame, against 1.8 ms with `NSString.draw` (same conditions).
+      A row also brings its highlights in UTF-16 units, so the content maps byte ranges off
+      the main actor (D-i's search of the sorted byte ranges is thus the content's); when
+      they change it says so and the rows shown are asked for again. Their x extents are
+      measured on the shaping queue and cached with the line, which is not shaped again (about 1 ms for a highlighted 4 KiB row, Debug), so `draw(_:)` only
+      fills those in view: 80 such rows with 171 highlights each drew in 4.1 ms, against
+      3.4 ms with none (Debug, 1400 pt, Retina bitmap). All backgrounds are filled before
+      any glyph. The highlight is `findHighlightColor` at 40% over the text background,
+      opaque over a placeholder's tint; in full, white text is unreadable on it in Dark.
+      Drops need no code: the view registers no dragged types, so AppKit hands a file drag
+      to the window (D-j). Step 13 must check that in the running app.
 - [ ] 9. **TextEditKit: selection, hit-testing, keyboard navigation & bounded Copy**
       (D-h): byte-offset selection, `CTLine` hit-testing, drag/shift/double/triple-click,
       arrow/Page/Home/End navigation, O(1) `⌘A`, background `⌘C` capped at 16 MiB with
