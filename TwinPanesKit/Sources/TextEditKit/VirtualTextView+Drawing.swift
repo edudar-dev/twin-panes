@@ -9,6 +9,7 @@ extension VirtualTextView {
         NSColor.textBackgroundColor.setFill()
         dirtyRect.intersection(bounds).fill()
         guard let viewport, let context = NSGraphicsContext.current?.cgContext else { return }
+        drawGutter(in: context)
         context.saveGState()
         defer { context.restoreGState() }
         context.clip(to: textRect)
@@ -16,12 +17,12 @@ extension VirtualTextView {
         // Resolved once a frame: a palette color is made anew each time it is asked for,
         // and a colored view has thousands of runs.
         var colors: [VirtualTextColorRole?: CGColor] = [:]
-        let originX = inset.left - horizontalOffset
-        let visibleX = CGFloat(-originX)..<CGFloat(textRect.width - originX)
+        let originX = textRect.minX + inset.left - horizontalOffset
+        let visibleX = CGFloat(textRect.minX - originX)..<CGFloat(textRect.maxX - originX)
         for (index, row) in viewport.visibleRows.enumerated() {
             // Only cache hits: drawing never waits for a read or for shaping.
             guard let row, let line = viewport.lines.line(for: row.id) else { continue }
-            let top = inset.top + Double(index) * rowHeight - viewport.scroll.topRowInset
+            let top = rowTop(index)
             for (run, glyphs) in line.visibleGlyphs(in: visibleX) {
                 if run.role == .placeholder {
                     TextModeViewController.placeholderBackground.setFill()

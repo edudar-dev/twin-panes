@@ -364,7 +364,7 @@ interface → failing tests → implementation, verified with `scripts/verify.sh
       rendering with draw-time colors,
       file-drop forwarding. Unit tests for scroll math and lock-in stability.
       Part done: `VirtualTextScrollState`, `VirtualTextContent`, `VirtualTextViewport` and
-      `VirtualTextView` (scrollers, drawing, horizontal extent); the gutter, highlights and
+      `VirtualTextView` (scrollers, drawing, horizontal extent, gutter); highlights and
       drops are not.
       As built: past the exact rows the state holds the top by byte and scrolls within the
       rows the content cut around it. Lock-in waits until the index also fills the view,
@@ -379,6 +379,11 @@ interface → failing tests → implementation, verified with `scripts/verify.sh
       frame: 80 rows of 4 KiB with a color span every 24 characters, drawn into a bitmap
       context (Debug, 1400 pt, Retina), took 5.2 ms median of main-thread CPU, against
       7.1 ms resolving per run; plain rows take 2.5 ms.
+      Each row carries its gutter label, outside its cached shaped line, so a `~` row and
+      the numbered row at the same byte share it; a pinned row keeps its exact row's label.
+      The gutter fits the lines found so far (the extent's `lineCount`), so it can widen
+      while indexing. Its labels are CoreText lines: 80 of them take 0.6 ms of main-thread
+      CPU a frame, against 1.8 ms with `NSString.draw` (same conditions).
 - [ ] 9. **TextEditKit: selection, hit-testing, keyboard navigation & bounded Copy**
       (D-h): byte-offset selection, `CTLine` hit-testing, drag/shift/double/triple-click,
       arrow/Page/Home/End navigation, O(1) `⌘A`, background `⌘C` capped at 16 MiB with

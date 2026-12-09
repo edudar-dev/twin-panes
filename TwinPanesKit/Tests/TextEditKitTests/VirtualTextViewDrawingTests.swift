@@ -26,7 +26,7 @@ private func view(
     return (view, content)
 }
 
-/// The pixels of a row's band, left of the scroller.
+/// The pixels of a row's band, between the gutter and the scroller.
 @MainActor
 private func pixels(of view: VirtualTextView, row: Int) throws -> [NSColor] {
     let image = try #require(view.bitmapImageRepForCachingDisplay(in: view.bounds))
@@ -35,7 +35,7 @@ private func pixels(of view: VirtualTextView, row: Int) throws -> [NSColor] {
     let top = view.inset.top + Double(row) * view.rowHeight
     let band = Int(top * scale)..<Int((top + view.rowHeight) * scale)
     return try band.flatMap { y in
-        try (0..<Int(view.textRect.width * scale)).map { x in
+        try (Int(view.textRect.minX * scale)..<Int(view.textRect.maxX * scale)).map { x in
             try #require(image.colorAt(x: x, y: y)?.usingColorSpace(.sRGB))
         }
     }
