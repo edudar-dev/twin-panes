@@ -170,11 +170,39 @@ private func carets(
     #expect(view.viewport?.visibleRows.last??.text == sampleRows[Int((manyRows - 1) % 3)])
 }
 
-@Test @MainActor func aMotionFromARowNotLoadedLeavesTheCaret() async {
-    let (view, _) = await shown(rowCount: manyRows)
-    let farByte = (manyRows - 1) * InMemoryVirtualText.bytesPerRow
+private let farRow: UInt64 = 100  // past the rows loaded around the first
 
-    #expect(carets(from: farByte, [.up, .left], in: view) == [farByte, farByte])
+@MainActor
+private func scrollFar(_ view: VirtualTextView, _ content: InMemoryVirtualText) async {
+    view.viewport?.move { $0.scroll(by: Double(farRow) * view.rowHeight) }
+    await settle(content, shaping: shapingQueue)
+}
+
+@Test(arguments: [false, true])
+@MainActor func pageDownFarFromTheCaretTakesItAlong(extending: Bool) async throws {
+    let (view, content) = await shown(rowCount: manyRows)
+    let pageRows = try #require(view.viewport).scroll.visibleRowCapacity - 1
+    await scrollFar(view, content)
+
+    view.move(.pageDown, extending: extending)
+    await settle(content, shaping: shapingQueue)
+
+    let topRow = farRow + UInt64(pageRows)
+    let caret = topRow * InMemoryVirtualText.bytesPerRow
+    #expect(view.viewport?.scroll.topRow == topRow)
+    #expect(view.selection == VirtualTextSelection(anchor: extending ? 0 : caret, head: caret))
+}
+
+@Test @MainActor func downFarFromTheCaretBringsItsRowBackAndThenMoves() async {
+    let (view, content) = await shown(rowCount: manyRows)
+    await scrollFar(view, content)
+
+    view.move(.down, extending: false)
+    await settle(content, shaping: shapingQueue)
+    #expect(view.viewport?.scroll.topRow == 0)
+    view.move(.down, extending: false)
+
+    #expect(view.selection == .caret(at: InMemoryVirtualText.bytesPerRow))
 }
 
 @Test @MainActor func theEndOfAHardSplitRowIsScrolledToSideways() async {

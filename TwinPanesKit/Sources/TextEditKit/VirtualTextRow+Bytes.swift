@@ -46,9 +46,7 @@ extension VirtualTextRow {
         }
         return low
     }
-}
 
-extension VirtualTextRow {
     /// Where a caret may stand in the row, in bytes: before each character of its content
     /// and at the content's end. None without `byteOffsets`.
     var caretStops: [UInt64] {

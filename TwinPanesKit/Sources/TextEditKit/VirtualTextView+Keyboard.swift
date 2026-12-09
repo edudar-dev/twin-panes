@@ -29,7 +29,8 @@ private struct CaretTarget {
 /// they go against the arrow: moving visually needs a caret that knows which side of a
 /// change of direction it is on, which a byte offset does not say.
 ///
-/// Motions look only at the rows loaded, and beep where they would need others.
+/// Motions look only at the rows loaded. Scrolled far from the caret, the page keys take it
+/// along and the others first bring its row back; else they beep where they need more rows.
 extension VirtualTextView {
     private static let revealMargin = 24.0
 
@@ -55,10 +56,19 @@ extension VirtualTextView {
                 target = CaretTarget(byte: edge ?? from, isRowEnd: isRowEnd)
             }
         }
+        let isFromLoaded = rowIndex(holding: from, in: rows) != nil
+        if motion == .pageUp || motion == .pageDown {
+            let delta = motion == .pageUp ? -pageRows : pageRows
+            viewport.move { $0.scroll(by: Double(delta) * rowHeight) }
+            if !isFromLoaded {
+                guard let onTopRow = caretOnTopRow() else { return }
+                target = onTopRow
+            }
+        }
         guard
             let target = target
                 ?? destination(of: motion, from: from, pageRows: pageRows, in: rows)
-        else { return NSSound.beep() }
+        else { return isFromLoaded ? NSSound.beep() : reveal(from) }
         selection =
             extending
             ? VirtualTextSelection(anchor: selection.anchor, head: target.byte)
@@ -66,10 +76,6 @@ extension VirtualTextView {
         // After the selection, whose change resets both.
         desiredCaretX = target.column
         isCaretAtRowEnd = target.isRowEnd
-        if motion == .pageUp || motion == .pageDown {
-            let delta = motion == .pageUp ? -pageRows : pageRows
-            viewport.move { $0.scroll(by: Double(delta) * rowHeight) }
-        }
         reveal(target.byte)
     }
 
@@ -118,6 +124,14 @@ extension VirtualTextView {
     }
 
     // MARK: Destinations
+
+    private func caretOnTopRow() -> CaretTarget? {
+        guard let viewport, let top = viewport.visibleRows.compactMap(\.self).first,
+            let index = viewport.loadedRows.firstIndex(where: { $0.id == top.id })
+        else { return nil }
+        let byte = top.bytes?.lowerBound ?? 0
+        return caret(movingBy: 0, from: byte, at: index, in: viewport.loadedRows)
+    }
 
     private func destination(
         of motion: VirtualTextMotion, from byte: UInt64, pageRows: Int, in rows: [VirtualTextRow]
