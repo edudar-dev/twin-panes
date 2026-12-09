@@ -14,7 +14,7 @@ private func extent(rows: UInt64, indexed: UInt64? = nil) -> VirtualTextExtent {
     let indexed = indexed ?? rows
     return VirtualTextExtent(
         rowCount: indexed, textBytes: 0..<rows * bytesPerRow, indexedEnd: indexed * bytesPerRow,
-        isComplete: indexed == rows)
+        isComplete: indexed == rows, lineCount: max(1, indexed))
 }
 
 private func state(_ extent: VirtualTextExtent) -> VirtualTextScrollState {
@@ -33,7 +33,8 @@ private func index(of text: String, scanningAll: Bool) throws -> SparseLineIndex
 
     #expect(
         extent
-            == VirtualTextExtent(rowCount: 3, textBytes: 0..<6, indexedEnd: 6, isComplete: true))
+            == VirtualTextExtent(
+                rowCount: 3, textBytes: 0..<6, indexedEnd: 6, isComplete: true, lineCount: 3))
 }
 
 @Test func anUnscannedIndexGivesNoRowForItsFrontier() throws {
@@ -41,7 +42,8 @@ private func index(of text: String, scanningAll: Bool) throws -> SparseLineIndex
 
     #expect(
         extent
-            == VirtualTextExtent(rowCount: 0, textBytes: 0..<6, indexedEnd: 0, isComplete: false))
+            == VirtualTextExtent(
+                rowCount: 0, textBytes: 0..<6, indexedEnd: 0, isComplete: false, lineCount: 1))
 }
 
 @Test func theRowsOfAPartlyIndexedTextAreEstimatedFromThoseFound() {

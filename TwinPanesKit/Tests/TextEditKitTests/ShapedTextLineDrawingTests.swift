@@ -11,7 +11,7 @@ private let glyphsShown = 100
 
 private func shaped(_ text: String, spans: [VirtualTextSpan] = []) -> ShapedTextLine {
     ShapedTextLine(
-        VirtualTextRow(id: 0, text: text, spans: spans),
+        VirtualTextRow(id: 0, text: text, spans: spans, label: .pending),
         font: .monospacedSystemFont(ofSize: fontSize, weight: .regular))
 }
 

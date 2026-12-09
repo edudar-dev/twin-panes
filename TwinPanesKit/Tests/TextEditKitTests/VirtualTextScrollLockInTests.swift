@@ -15,7 +15,7 @@ private let farByte = farRow * bytesPerRow
 private func extent(indexed: UInt64) -> VirtualTextExtent {
     VirtualTextExtent(
         rowCount: indexed, textBytes: 0..<textEnd, indexedEnd: indexed * bytesPerRow,
-        isComplete: indexed == rows)
+        isComplete: indexed == rows, lineCount: max(1, indexed))
 }
 
 private func partlyIndexed() -> VirtualTextScrollState {

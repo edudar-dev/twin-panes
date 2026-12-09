@@ -14,6 +14,16 @@ struct VirtualTextSpan: Equatable, Sendable {
     let role: VirtualTextColorRole
 }
 
+/// What the line-number gutter says beside a row (`docs/plans/M9b.md`, D-c, D-e).
+enum VirtualTextRowLabel: Equatable, Sendable {
+    /// The row begins this line, counted from 1.
+    case line(UInt64)
+    /// A later row of a hard-split line.
+    case continuation
+    /// A row cut without the index, whose line is not known.
+    case pending
+}
+
 /// One visual row of the virtualized text surface, decoded and not yet shaped.
 struct VirtualTextRow: Equatable, Sendable {
     /// The content's name for the row, stable while its text is: what its shaped line is
@@ -22,4 +32,6 @@ struct VirtualTextRow: Equatable, Sendable {
     let text: String
     /// Where two overlap the later one wins.
     let spans: [VirtualTextSpan]
+    /// Not part of the shaped line: rows of one `id` may differ in it.
+    let label: VirtualTextRowLabel
 }

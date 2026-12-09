@@ -19,6 +19,8 @@ final class InMemoryVirtualText: VirtualTextContent {
     var answersShort = false
     var text: @MainActor (UInt64) -> String = { "row \($0)" }
     var spans: [VirtualTextSpan] = []
+    /// Exact rows that go on with the line before; each row is otherwise a line.
+    var continuationRows: Set<UInt64> = []
     /// How far before its window row an exact row is said to start.
     var bytesIntoExactRow: UInt64 = 0
     private let rowCount: UInt64
@@ -48,7 +50,9 @@ final class InMemoryVirtualText: VirtualTextContent {
         completion: @escaping @MainActor (Result<[VirtualTextRow], any Error>) -> Void
     ) {
         requests.append(.rows(numbers, pinned: pinned))
-        answerLater(completion) { numbers.map(self.row) }
+        answerLater(completion) {
+            numbers.map { self.row($0, label: self.exactLabel($0)) }
+        }
     }
 
     func rows(
@@ -64,7 +68,8 @@ final class InMemoryVirtualText: VirtualTextContent {
             let window = VirtualTextRowWindow(
                 rowStarts: numbers.map { $0 * Self.bytesPerRow },
                 end: numbers.upperBound * Self.bytesPerRow)
-            return VirtualTextWindowRows(window: window, rows: numbers.map(self.row))
+            let rows = numbers.map { self.row($0, label: .pending) }
+            return VirtualTextWindowRows(window: window, rows: rows)
         }
     }
 
@@ -80,8 +85,15 @@ final class InMemoryVirtualText: VirtualTextContent {
         }
     }
 
-    private func row(_ number: UInt64) -> VirtualTextRow {
-        VirtualTextRow(id: number * Self.bytesPerRow, text: text(number), spans: spans)
+    private func exactLabel(_ number: UInt64) -> VirtualTextRowLabel {
+        guard !continuationRows.contains(number) else { return .continuation }
+        let continuationsBefore = continuationRows.filter { $0 < number }.count
+        return .line(number + 1 - UInt64(continuationsBefore))
+    }
+
+    private func row(_ number: UInt64, label: VirtualTextRowLabel) -> VirtualTextRow {
+        VirtualTextRow(
+            id: number * Self.bytesPerRow, text: text(number), spans: spans, label: label)
     }
 
     private func answerLater<Value>(
@@ -96,6 +108,7 @@ final class InMemoryVirtualText: VirtualTextContent {
     private static func extent(rowCount: UInt64, indexed: UInt64) -> VirtualTextExtent {
         VirtualTextExtent(
             rowCount: indexed, textBytes: 0..<rowCount * bytesPerRow,
-            indexedEnd: indexed * bytesPerRow, isComplete: indexed == rowCount)
+            indexedEnd: indexed * bytesPerRow, isComplete: indexed == rowCount,
+            lineCount: max(1, indexed))
     }
 }

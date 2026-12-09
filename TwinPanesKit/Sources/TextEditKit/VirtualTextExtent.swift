@@ -10,6 +10,8 @@ struct VirtualTextExtent: Equatable, Sendable {
     /// Where those rows end.
     let indexedEnd: UInt64
     let isComplete: Bool
+    /// The lines found so far: no row's label shows a larger number.
+    let lineCount: UInt64
 
     /// The rows of the whole text: until it is indexed, as long on average as those so far.
     var estimatedRowCount: UInt64 {
@@ -37,6 +39,6 @@ extension VirtualTextExtent {
             rowCount: index.isComplete ? index.visualRowCount : index.lastRowStart.visualRow,
             textBytes: textStart..<textEnd,
             indexedEnd: index.isComplete ? textEnd : index.lastRowStart.byteOffset,
-            isComplete: index.isComplete)
+            isComplete: index.isComplete, lineCount: index.logicalLineCount)
     }
 }

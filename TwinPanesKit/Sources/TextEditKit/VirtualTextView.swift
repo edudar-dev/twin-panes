@@ -1,8 +1,8 @@
 import AppKit
 
 /// Read-only virtualized text surface (`docs/plans/M9b.md`, D-c, D-f), after the hex view:
-/// window-sized, with scrollers that stand for the whole text. Rows are unwrapped, and one
-/// still to be loaded or shaped is blank.
+/// window-sized, with scrollers that stand for the whole text. Rows are unwrapped, beside a
+/// line-number gutter, and one still to be loaded or shaped is blank.
 @MainActor
 final class VirtualTextView: NSView {
     /// Another content starts again from the top, in a viewport of its own.
@@ -12,6 +12,8 @@ final class VirtualTextView: NSView {
     var onReadFailure: (@MainActor (any Error) -> Void)?
     private(set) var viewport: VirtualTextViewport?
     private(set) var horizontalOffset = 0.0
+    /// Fits the largest line number known of; the text starts after it.
+    private(set) var gutterWidth = 0.0
     /// Of the rows loaded so far. It only grows for one content, so that scrolling away
     /// from a long row doesn't pull the view sideways.
     private var widestRow = 0.0
@@ -79,7 +81,9 @@ final class VirtualTextView: NSView {
         NSScroller.scrollerWidth(for: .regular, scrollerStyle: .legacy)
     }
 
-    private var viewportWidth: Double { max(0, Double(bounds.width - scrollerWidth)) }
+    private var viewportWidth: Double {
+        max(0, Double(bounds.width - scrollerWidth) - gutterWidth)
+    }
 
     private var contentWidth: Double { widestRow + inset.left + inset.right }
 
@@ -89,11 +93,16 @@ final class VirtualTextView: NSView {
         maxHorizontalOffset > 0 ? scrollerWidth : 0
     }
 
-    /// What the text shows through, between the scrollers.
+    /// What the text shows through, between the gutter and the scrollers.
     var textRect: NSRect {
         NSRect(
-            x: 0, y: 0, width: viewportWidth,
+            x: gutterWidth, y: 0, width: viewportWidth,
             height: max(0, bounds.height - horizontalScrollerHeight))
+    }
+
+    /// A row's top; `index` counts from the top row in view.
+    func rowTop(_ index: Int) -> Double {
+        inset.top + Double(index) * rowHeight - (viewport?.scroll.topRowInset ?? 0)
     }
 
     private var textHeight: Double {
@@ -105,14 +114,18 @@ final class VirtualTextView: NSView {
         fitToBounds()
     }
 
-    /// Places the scrollers and tells the viewport how much height is left for rows.
+    /// Sizes the gutter, places the scrollers and tells the viewport how much height is
+    /// left for rows.
     private func fitToBounds() {
+        let lineCount = viewport.map { Int(clamping: $0.scroll.extent.lineCount) }
+        gutterWidth = lineCount.map { Double(LineNumbering.thickness(forLineCount: $0)) } ?? 0
         horizontalOffset = min(horizontalOffset, maxHorizontalOffset)
         scroller.frame = NSRect(
             x: bounds.width - scrollerWidth, y: 0, width: scrollerWidth, height: textRect.height)
         horizontalScroller.isHidden = horizontalScrollerHeight == 0
         horizontalScroller.frame = NSRect(
-            x: 0, y: bounds.height - scrollerWidth, width: viewportWidth, height: scrollerWidth)
+            x: textRect.minX, y: bounds.height - scrollerWidth, width: viewportWidth,
+            height: scrollerWidth)
         let height = textHeight
         if let viewport, viewport.scroll.viewHeight != height {
             // Comes back here through `onChange`, with the heights then equal.
