@@ -2,13 +2,13 @@
 name: verify
 description: Run Twin Panes verification with concise output and retained failure logs.
 ---
-Read AGENTS.md's Verifying section first; it is the single source of requirements.
+Read shared Verifying principles and AGENTS.md's project verification gates first.
 Do not edit source, commit, push, or change agent settings during verification.
 
-Follow AGENTS.md's selection and baseline rules: `--tests REGEX` before implementing,
-`--affected BASE` afterward, and `--full` before pushing `main`. For concurrency
-changes also use `--tests-tsan REGEX`. No arguments means full verification. Reduced
-modes report selective success, never full verification. Unmapped changes fall back
+Follow the shared baseline principles and AGENTS.md's project gates: `--tests REGEX`
+before implementing, `--affected BASE` afterward, and `--full` before pushing `main`.
+For concurrency changes also use `--tests-tsan REGEX`. No arguments means full verification.
+Reduced modes report selective success, never full verification. Unmapped changes fall back
 to full.
 Each step has a hard 480-second timeout (override with the positive integer
 `VERIFY_STEP_TIMEOUT_SECONDS`); timed-out process groups are killed, with status
@@ -40,6 +40,5 @@ timeout for each command. Save logs and validate every Swift Testing run with
 
 Report the checks actually completed and any skipped or blocked checks, briefly.
 A successful wrapper run verifies this host only; CI covers macOS 15, 26 and 27.
-Reuse successful results only under AGENTS.md's unchanged-change rule. Docs-only
-changes need no suite. No automatic Stop hooks: they would rerun expensive checks
-and defeat that reuse rule.
+Follow the shared Verifying principles for result reuse. Docs-only changes need no
+suite. No automatic Stop hooks: they would rerun expensive checks and defeat reuse.

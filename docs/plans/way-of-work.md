@@ -1,7 +1,7 @@
 # Shared way-of-work rules
 
-Status: settled through design review (2026-12-08); extraction and adoption have not
-started. This document does not change the active rules in [AGENTS.md](../../AGENTS.md).
+Status: approved design record; active implementation and progress are tracked in issues.
+Project rules remain in [AGENTS.md](../../AGENTS.md).
 Runs before the [documentation restructuring](plan-documentation.md), which then edits
 only the project part of AGENTS.md and dogfoods the new issue-based planning workflow.
 
