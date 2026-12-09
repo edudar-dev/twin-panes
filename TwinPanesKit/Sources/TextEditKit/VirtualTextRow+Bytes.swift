@@ -62,6 +62,12 @@ extension VirtualTextRow {
         }
         return stops
     }
+
+    /// Whether `byte` is where the row ends with no line break, as a piece of a hard-split
+    /// line does: the same byte starts the next row.
+    func isUnbrokenEnd(_ byte: UInt64) -> Bool {
+        byte == bytes?.upperBound && contentUnitCount == text.utf16.count
+    }
 }
 
 extension [VirtualTextRow] {

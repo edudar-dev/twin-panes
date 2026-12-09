@@ -412,6 +412,15 @@ interface → failing tests → implementation, verified with `scripts/verify.sh
       rows. Shift-click keeps the anchor. Holding the pointer beyond the text autoscrolls
       at 30 Hz (`autoscrollStep()`), and the view accepts first responder so the caret and
       the emphasized selection colour show.
+      Part 3 as built: keys go through `interpretKeyEvents` to the standard commands
+      (Command-arrows arrive as `moveToLeftEndOfLine:` and its pair), and motions use only
+      the loaded rows, beeping otherwise. Left, right and word motion are logical, not
+      visual as in `NSTextView`, so in right-to-left text they go against the arrow: a byte
+      offset cannot say which side of a change of direction a caret is on. A row is a visual
+      row; at the end of a hard-split one, the same byte as the next row's start, a flag
+      keeps the caret on the earlier row for End and Up/Down. Home, End and the page keys
+      move the caret, not only the view. `reveal(_:)` jumps by byte where no loaded row
+      holds it. Paragraph and `moveForward:`/`moveBackward:` bindings are not handled.
 - [ ] 10. **TextEditKit: `LargeTextViewController` & `StructuredVirtualTextAdapter`**
       (D-f, D-g): controller hosting the slim non-dismissible read-only info banner +
       `VirtualTextView`, wired to `EditSnapshot`, `BackgroundLineIndexer`, encoding

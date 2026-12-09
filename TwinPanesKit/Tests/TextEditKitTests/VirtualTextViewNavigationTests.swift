@@ -5,11 +5,12 @@ import Testing
 
 private let size = NSSize(width: 400, height: 200)
 private let narrowSize = NSSize(width: 60, height: 100)
-private let longRow = ["abcdefgh\n"]
 private let shapingQueue = DispatchQueue(label: "virtual text view test navigation")
 /// At most `InMemoryVirtualText.bytesPerRow` bytes each; the last of a row's characters
 /// takes the bytes left over.
 private let sampleRows = ["ab cd\n", "héllo\n", "😀x yz\n"]
+/// Pieces of a hard-split line: ten bytes each and no line break.
+private let splitRows = ["abcdefghij", "klmnopqrst", "uvwxyzabcd"]
 private let manyRows: UInt64 = 200
 
 @MainActor
@@ -62,8 +63,8 @@ private func carets(
 @Test @MainActor func theEndsOfTheTextStopTheCaret() async {
     let (view, _) = await shown()
 
-    #expect(carets(from: 0, [.left, .left], in: view) == [0, 0])
-    #expect(carets(from: 30, [.right, .right], in: view) == [30, 30])
+    #expect(carets(from: 0, [.left, .wordLeft, .up], in: view) == [0, 0, 0])
+    #expect(carets(from: 30, [.right, .wordRight, .down], in: view) == [30, 30, 30])
 }
 
 @Test @MainActor func shiftExtendsFromTheAnchor() async {
@@ -77,7 +78,10 @@ private func carets(
     #expect(view.selection == VirtualTextSelection(anchor: 3, head: 4))
 }
 
-@Test(arguments: [(VirtualTextMotion.left, UInt64(2)), (.right, 14)])
+@Test(arguments: [
+    (VirtualTextMotion.left, UInt64(2)), (.right, 14), (.up, 0), (.down, 24),
+    (.rowStart, 0), (.rowEnd, 16),
+])
 @MainActor func anUnshiftedMotionGoesFromTheEdgeOfTheSelectionOnItsSide(
     motion: VirtualTextMotion, caret: UInt64
 ) async {
@@ -89,6 +93,58 @@ private func carets(
     #expect(view.selection == .caret(at: caret))
 }
 
+@Test @MainActor func optionMovesByWordsAcrossRows() async {
+    let (view, _) = await shown()
+
+    #expect(carets(from: 0, [.wordRight, .wordRight, .wordRight], in: view) == [2, 5, 16])
+    #expect(carets(from: 10, [.wordLeft, .wordLeft], in: view) == [3, 0])
+}
+
+@Test @MainActor func theRowEndIsBeforeItsLineBreak() async {
+    let (view, _) = await shown()
+
+    #expect(carets(from: 11, [.rowEnd, .rowEnd, .rowStart], in: view) == [16, 16, 10])
+}
+
+@Test @MainActor func theEndOfAHardSplitRowStaysOnThatRow() async {
+    let (view, _) = await shown(splitRows)
+
+    #expect(carets(from: 2, [.rowEnd, .rowEnd, .rowStart], in: view) == [10, 10, 0])
+    #expect(carets(from: 2, [.rowEnd, .right], in: view) == [10, 11])
+    #expect(carets(from: 2, [.rowEnd, .left], in: view) == [10, 9])
+}
+
+@Test @MainActor func downFromTheEndOfAHardSplitRowSkipsNoRow() async {
+    let (view, _) = await shown(splitRows)
+
+    #expect(carets(from: 2, [.rowEnd, .down, .down, .up], in: view) == [10, 20, 30, 20])
+}
+
+@Test @MainActor func upAndDownKeepTheColumnAcrossAShorterRow() async {
+    let (view, _) = await shown(["abcdefg\n", "h\n", "ijklmno\n"])
+
+    #expect(carets(from: 5, [.down, .down, .up, .up], in: view) == [11, 25, 11, 5])
+}
+
+@Test @MainActor func anotherSelectionForgetsTheColumn() async {
+    let (view, _) = await shown(["abcdefg\n", "h\n", "ijklmno\n"])
+    view.select(5..<5)
+    view.move(.down, extending: false)
+
+    #expect(carets(from: 10, [.down], in: view) == [20])
+}
+
+@Test @MainActor func pageDownMovesTheCaretAndTheViewByAScreenLessARow() async throws {
+    let (view, content) = await shown(rowCount: manyRows)
+    let pageRows = try #require(view.viewport).scroll.visibleRowCapacity - 1
+
+    view.move(.pageDown, extending: false)
+    await settle(content, shaping: shapingQueue)
+
+    #expect(view.selection == .caret(at: UInt64(pageRows) * InMemoryVirtualText.bytesPerRow))
+    #expect(view.viewport?.scroll.topRow == UInt64(pageRows))
+}
+
 @Test @MainActor func movingTheCaretOutOfViewScrollsJustFarEnough() async throws {
     let (view, content) = await shown(rowCount: manyRows)
     // Only partly in view.
@@ -96,10 +152,7 @@ private func carets(
     let byte = UInt64(lastRow - 1) * InMemoryVirtualText.bytesPerRow
     view.select(byte..<byte)
 
-    // Through the row's characters, to the next one.
-    for _ in 0..<(sampleRows[(lastRow - 1) % sampleRows.count].count) {
-        view.move(.right, extending: false)
-    }
+    view.move(.down, extending: false)
     await settle(content, shaping: shapingQueue)
 
     let bottom = view.rowTop(lastRow) + view.rowHeight
@@ -107,20 +160,42 @@ private func carets(
     #expect(bottom == Double(view.textRect.height - view.inset.bottom))
 }
 
-@Test @MainActor func aCaretFarAlongARowIsScrolledToSideways() async {
-    let (view, _) = await shown(longRow, size: narrowSize)
+@Test @MainActor func theEndOfTheTextIsShownWithoutTheRowsBefore() async {
+    let (view, content) = await shown(rowCount: manyRows)
 
-    for _ in longRow[0].dropLast() { view.move(.right, extending: false) }
+    view.move(.textEnd, extending: false)
+    await settle(content, shaping: shapingQueue)
+
+    #expect(view.selection == .caret(at: manyRows * InMemoryVirtualText.bytesPerRow))
+    #expect(view.viewport?.visibleRows.last??.text == sampleRows[Int((manyRows - 1) % 3)])
+}
+
+@Test @MainActor func aMotionFromARowNotLoadedLeavesTheCaret() async {
+    let (view, _) = await shown(rowCount: manyRows)
+    let farByte = (manyRows - 1) * InMemoryVirtualText.bytesPerRow
+
+    #expect(carets(from: farByte, [.up, .left], in: view) == [farByte, farByte])
+}
+
+@Test @MainActor func theEndOfAHardSplitRowIsScrolledToSideways() async {
+    let (view, _) = await shown(splitRows, size: narrowSize)
+
+    view.move(.rowEnd, extending: false)
     #expect(view.horizontalOffset > 0)
-    for _ in longRow[0].dropLast() { view.move(.left, extending: false) }
+    view.move(.rowStart, extending: false)
     #expect(view.horizontalOffset == 0)
 }
 
 private let rightArrow = "\u{F703}"
+private let end = "\u{F72B}"
 
 private let standardKeys: [(String, NSEvent.ModifierFlags, VirtualTextSelection)] = [
     (rightArrow, [], .caret(at: 1)),
     (rightArrow, .shift, VirtualTextSelection(anchor: 0, head: 1)),
+    (rightArrow, .option, .caret(at: 2)),
+    (rightArrow, .command, .caret(at: 5)),
+    (rightArrow, [.command, .shift], VirtualTextSelection(anchor: 0, head: 5)),
+    (end, [], .caret(at: 30)),
 ]
 
 @Test(arguments: standardKeys)

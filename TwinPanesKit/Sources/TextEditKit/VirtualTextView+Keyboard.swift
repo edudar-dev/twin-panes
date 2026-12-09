@@ -2,20 +2,28 @@ import AppKit
 
 /// How the caret moves for a key.
 enum VirtualTextMotion: Equatable, Sendable {
-    case left, right
+    case left, right, wordLeft, wordRight, up, down
+    case rowStart, rowEnd, textStart, textEnd, pageUp, pageDown
 
     /// Whether it goes towards the start of the text, and so leaves a selection from its
     /// lower end.
     fileprivate var isBackward: Bool {
         switch self {
-        case .left: true
-        case .right: false
+        case .left, .wordLeft, .up, .rowStart, .textStart, .pageUp: true
+        case .right, .wordRight, .down, .rowEnd, .textEnd, .pageDown: false
         }
     }
 }
 
+private struct CaretTarget {
+    let byte: UInt64
+    var isRowEnd = false
+    var column: CGFloat?
+}
+
 /// Keyboard navigation (`docs/plans/M9b.md`, D-h), through the standard text commands so
-/// that the usual bindings work, with Shift to extend.
+/// that the usual bindings work: Option for words, Command for row and text ends, Shift to
+/// extend. Home, End and the page keys move the caret, not only the view.
 ///
 /// Left and right are logical, back and on through the string, so in right-to-left text
 /// they go against the arrow: moving visually needs a caret that knows which side of a
@@ -32,35 +40,54 @@ extension VirtualTextView {
     func move(_ motion: VirtualTextMotion, extending: Bool) {
         guard let viewport else { return }
         let rows = viewport.loadedRows
-        let target: UInt64?
+        let pageRows = max(1, viewport.scroll.visibleRowCapacity - 1)
+        var from = selection.head
+        var target: CaretTarget?
         if !extending, !selection.isCaret {
-            // Only collapses the selection, to a character's edge.
-            let edge = motion.isBackward ? selection.range.lowerBound : selection.range.upperBound
-            let stops = rows.index(holding: edge).map { rows[$0].caretStops } ?? []
-            let snapped =
-                motion == .left
-                ? stops.last { $0 <= edge } : stops.first { $0 >= edge }
-            target = snapped ?? edge
-        } else {
-            target = destination(of: motion, from: selection.head, in: rows)
+            from = motion.isBackward ? selection.range.lowerBound : selection.range.upperBound
+            // Left and right only collapse the selection, to a character's edge.
+            if motion == .left || motion == .right {
+                let stops = rows.index(holding: from).map { rows[$0].caretStops } ?? []
+                let edge =
+                    motion == .left
+                    ? stops.last { $0 <= from } : stops.first { $0 >= from }
+                let isRowEnd = isCaretAtRowEnd && from == selection.head
+                target = CaretTarget(byte: edge ?? from, isRowEnd: isRowEnd)
+            }
         }
-        guard let target else { return NSSound.beep() }
+        guard
+            let target = target
+                ?? destination(of: motion, from: from, pageRows: pageRows, in: rows)
+        else { return NSSound.beep() }
         selection =
             extending
-            ? VirtualTextSelection(anchor: selection.anchor, head: target) : .caret(at: target)
-        reveal(target)
+            ? VirtualTextSelection(anchor: selection.anchor, head: target.byte)
+            : .caret(at: target.byte)
+        // After the selection, whose change resets both.
+        desiredCaretX = target.column
+        isCaretAtRowEnd = target.isRowEnd
+        if motion == .pageUp || motion == .pageDown {
+            let delta = motion == .pageUp ? -pageRows : pageRows
+            viewport.move { $0.scroll(by: Double(delta) * rowHeight) }
+        }
+        reveal(target.byte)
     }
 
-    /// Scrolls just far enough to show the caret `byte`, where a loaded row has it.
+    /// Scrolls just far enough to show the caret `byte`. Where no loaded row has it, shows
+    /// the text there from its row.
     func reveal(_ byte: UInt64) {
         guard let viewport else { return }
         let loaded = viewport.loadedRows
         let visible = viewport.visibleRows
         // A row in view that is loaded, to count the caret's row from.
-        guard let index = loaded.index(holding: byte),
+        guard let index = rowIndex(holding: byte, in: loaded),
             let position = visible.firstIndex(where: { $0 != nil }),
             let known = loaded.firstIndex(where: { $0.id == visible[position]?.id })
-        else { return }
+        else {
+            if byte == textBounds.lowerBound { scrollHorizontally(to: 0) }
+            viewport.move { $0.jump(toByte: byte) }
+            return
+        }
         let top = rowTop(index - known + position)
         let bottom = top + rowHeight
         let limit = Double(textRect.height) - inset.bottom
@@ -80,48 +107,167 @@ extension VirtualTextView {
         }
     }
 
+    /// As `index(holding:)`, but the head at a row's end stays with that row.
+    private func rowIndex(holding byte: UInt64, in rows: [VirtualTextRow]) -> Int? {
+        if isCaretAtRowEnd, byte == selection.head,
+            let index = rows.firstIndex(where: { $0.isUnbrokenEnd(byte) })
+        {
+            return index
+        }
+        return rows.index(holding: byte)
+    }
+
     // MARK: Destinations
 
     private func destination(
-        of motion: VirtualTextMotion, from byte: UInt64, in rows: [VirtualTextRow]
-    ) -> UInt64? {
-        guard let index = rows.index(holding: byte) else { return nil }
+        of motion: VirtualTextMotion, from byte: UInt64, pageRows: Int, in rows: [VirtualTextRow]
+    ) -> CaretTarget? {
+        switch motion {
+        case .textStart: return CaretTarget(byte: textBounds.lowerBound)
+        case .textEnd: return CaretTarget(byte: textBounds.upperBound)
+        default: break
+        }
+        guard let index = rowIndex(holding: byte, in: rows) else { return nil }
+        let row = rows[index]
         switch motion {
         case .left: return characterStart(before: byte, at: index, in: rows)
         case .right: return characterEnd(after: byte, at: index, in: rows)
+        // Words go on through the string too, so a row's end here is the next one's start.
+        case .wordLeft: return wordStart(before: byte, in: rows)
+        case .wordRight: return wordEnd(after: byte, in: rows)
+        case .rowStart: return CaretTarget(byte: row.byteOffsets[0])
+        case .rowEnd:
+            let end = row.byteOffsets[row.contentUnitCount]
+            return CaretTarget(byte: end, isRowEnd: row.isUnbrokenEnd(end))
+        case .up: return caret(movingBy: -1, from: byte, at: index, in: rows)
+        case .down: return caret(movingBy: 1, from: byte, at: index, in: rows)
+        case .pageUp: return caret(movingBy: -pageRows, from: byte, at: index, in: rows)
+        case .pageDown: return caret(movingBy: pageRows, from: byte, at: index, in: rows)
+        case .textStart, .textEnd: return nil
         }
     }
 
     private func characterStart(
         before byte: UInt64, at index: Int, in rows: [VirtualTextRow]
-    ) -> UInt64? {
+    ) -> CaretTarget? {
         for row in rows[...index].reversed() {
             if let stop = row.caretStops.last(where: { $0 < byte }) {
-                return stop
+                return CaretTarget(byte: stop)
             }
         }
-        return byte == textBounds.lowerBound ? byte : nil
+        return byte == textBounds.lowerBound ? CaretTarget(byte: byte) : nil
     }
 
     private func characterEnd(
         after byte: UInt64, at index: Int, in rows: [VirtualTextRow]
-    ) -> UInt64? {
+    ) -> CaretTarget? {
         for row in rows[index...] {
             // Past the last stop is the line break, which leads to the row's end.
             if let stop = row.caretStops.first(where: { $0 > byte }) ?? row.bytes?.upperBound,
                 stop > byte
             {
-                return stop
+                return CaretTarget(byte: stop)
             }
         }
-        return byte == textBounds.upperBound ? byte : nil
+        return byte == textBounds.upperBound ? CaretTarget(byte: byte) : nil
+    }
+
+    private func wordStart(before byte: UInt64, in rows: [VirtualTextRow]) -> CaretTarget? {
+        for row in rows.reversed() where row.byteOffsets.first ?? byte < byte {
+            let unit = min(row.unit(floorOf: byte), row.contentUnitCount)
+            if unit > 0 {
+                let start = VirtualTextWords.start(before: unit, in: row.text)
+                return CaretTarget(byte: row.byteOffsets[start])
+            }
+        }
+        let isAtStart = rows.first?.bytes?.lowerBound == textBounds.lowerBound
+        return isAtStart ? CaretTarget(byte: textBounds.lowerBound) : nil
+    }
+
+    private func wordEnd(after byte: UInt64, in rows: [VirtualTextRow]) -> CaretTarget? {
+        for row in rows where row.byteOffsets.last ?? byte > byte {
+            let unit = row.unit(floorOf: byte)
+            if unit < row.contentUnitCount {
+                let end = VirtualTextWords.end(after: unit, in: row.text)
+                return CaretTarget(byte: row.byteOffsets[min(end, row.contentUnitCount)])
+            }
+        }
+        let isAtEnd = rows.last?.bytes?.upperBound == textBounds.upperBound
+        return isAtEnd ? CaretTarget(byte: textBounds.upperBound) : nil
+    }
+
+    /// The caret `delta` rows on, at the column the motion began at. Past the loaded rows it
+    /// goes to the text's end if that is in sight, else as far as they go.
+    private func caret(
+        movingBy delta: Int, from byte: UInt64, at index: Int, in rows: [VirtualTextRow]
+    ) -> CaretTarget? {
+        guard let viewport else { return nil }
+        let current = rows[index]
+        guard
+            let column = desiredCaretX
+                ?? viewport.lines.line(for: current.id)?.caretX(
+                    forUnit: current.unit(floorOf: byte))
+        else { return nil }
+        var destination = index + delta
+        if !rows.indices.contains(destination) {
+            if delta < 0, rows.first?.bytes?.lowerBound == textBounds.lowerBound {
+                return CaretTarget(byte: textBounds.lowerBound, column: column)
+            }
+            if delta > 0, rows.last?.bytes?.upperBound == textBounds.upperBound {
+                return CaretTarget(byte: textBounds.upperBound, column: column)
+            }
+            destination = delta < 0 ? 0 : rows.count - 1
+            guard destination != index else { return nil }
+        }
+        let row = rows[destination]
+        guard row.bytes != nil, let line = viewport.lines.line(for: row.id) else { return nil }
+        let unit = line.caretUnit(nearestToX: column, in: row.text, limit: row.contentUnitCount)
+        let target = row.byteOffsets[unit]
+        return CaretTarget(byte: target, isRowEnd: row.isUnbrokenEnd(target), column: column)
     }
 
     // MARK: Standard commands
 
     override func moveLeft(_ sender: Any?) { move(.left, extending: false) }
     override func moveRight(_ sender: Any?) { move(.right, extending: false) }
+    override func moveUp(_ sender: Any?) { move(.up, extending: false) }
+    override func moveDown(_ sender: Any?) { move(.down, extending: false) }
+    override func moveWordLeft(_ sender: Any?) { move(.wordLeft, extending: false) }
+    override func moveWordRight(_ sender: Any?) { move(.wordRight, extending: false) }
+    // What Command-arrows send.
+    override func moveToLeftEndOfLine(_ sender: Any?) { move(.rowStart, extending: false) }
+    override func moveToRightEndOfLine(_ sender: Any?) { move(.rowEnd, extending: false) }
+    override func moveToBeginningOfDocument(_ sender: Any?) { move(.textStart, extending: false) }
+    override func moveToEndOfDocument(_ sender: Any?) { move(.textEnd, extending: false) }
+    override func scrollToBeginningOfDocument(_ sender: Any?) { move(.textStart, extending: false) }
+    override func scrollToEndOfDocument(_ sender: Any?) { move(.textEnd, extending: false) }
+    override func scrollPageUp(_ sender: Any?) { move(.pageUp, extending: false) }
+    override func scrollPageDown(_ sender: Any?) { move(.pageDown, extending: false) }
+    override func pageUp(_ sender: Any?) { move(.pageUp, extending: false) }
+    override func pageDown(_ sender: Any?) { move(.pageDown, extending: false) }
 
     override func moveLeftAndModifySelection(_ sender: Any?) { move(.left, extending: true) }
     override func moveRightAndModifySelection(_ sender: Any?) { move(.right, extending: true) }
+    override func moveUpAndModifySelection(_ sender: Any?) { move(.up, extending: true) }
+    override func moveDownAndModifySelection(_ sender: Any?) { move(.down, extending: true) }
+    override func moveWordLeftAndModifySelection(_ sender: Any?) {
+        move(.wordLeft, extending: true)
+    }
+    override func moveWordRightAndModifySelection(_ sender: Any?) {
+        move(.wordRight, extending: true)
+    }
+    override func moveToLeftEndOfLineAndModifySelection(_ sender: Any?) {
+        move(.rowStart, extending: true)
+    }
+    override func moveToRightEndOfLineAndModifySelection(_ sender: Any?) {
+        move(.rowEnd, extending: true)
+    }
+    override func moveToBeginningOfDocumentAndModifySelection(_ sender: Any?) {
+        move(.textStart, extending: true)
+    }
+    override func moveToEndOfDocumentAndModifySelection(_ sender: Any?) {
+        move(.textEnd, extending: true)
+    }
+    override func pageUpAndModifySelection(_ sender: Any?) { move(.pageUp, extending: true) }
+    override func pageDownAndModifySelection(_ sender: Any?) { move(.pageDown, extending: true) }
 }
