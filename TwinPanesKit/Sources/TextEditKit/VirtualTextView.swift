@@ -1,7 +1,8 @@
 import AppKit
 
 /// Read-only virtualized text surface (`docs/plans/M9b.md`, D-c, D-f), after the hex view:
-/// window-sized, with scrollers that stand for the whole text. Rows are unwrapped.
+/// window-sized, with scrollers that stand for the whole text. Rows are unwrapped, and one
+/// still to be loaded or shaped is blank.
 @MainActor
 final class VirtualTextView: NSView {
     /// Another content starts again from the top, in a viewport of its own.
@@ -20,7 +21,9 @@ final class VirtualTextView: NSView {
     }
     private static let rowSpacing = 3.0
     let rowHeight: Double
-    private let inset = NSEdgeInsets(top: 4, left: 8, bottom: 4, right: 4)
+    /// From a row's top.
+    let baselineOffset: Double
+    let inset = NSEdgeInsets(top: 4, left: 8, bottom: 4, right: 4)
     private static let wheelStepRows = 3.0
 
     // An NSScroller takes its orientation from the frame it's created with and keeps it.
@@ -31,8 +34,9 @@ final class VirtualTextView: NSView {
     init(frame: NSRect = .zero, shapingQueue: DispatchQueue? = nil) {
         self.shapingQueue = shapingQueue
         let font = Self.font
-        rowHeight =
-            Double(font.ascender - font.descender + font.leading).rounded(.up) + Self.rowSpacing
+        let glyphHeight = Double(font.ascender - font.descender)
+        rowHeight = (glyphHeight + Double(font.leading)).rounded(.up) + Self.rowSpacing
+        baselineOffset = ((rowHeight - glyphHeight) / 2 + Double(font.ascender)).rounded()
         super.init(frame: frame)
         // Views don't clip by default; partly scrolled rows would paint outside.
         clipsToBounds = true
@@ -51,6 +55,11 @@ final class VirtualTextView: NSView {
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
 
     override var isFlipped: Bool { true }
+
+    override func viewDidChangeEffectiveAppearance() {
+        super.viewDidChangeEffectiveAppearance()
+        needsDisplay = true
+    }
 
     private func showContent() {
         horizontalOffset = 0
@@ -81,7 +90,7 @@ final class VirtualTextView: NSView {
     }
 
     /// What the text shows through, between the scrollers.
-    private var textRect: NSRect {
+    var textRect: NSRect {
         NSRect(
             x: 0, y: 0, width: viewportWidth,
             height: max(0, bounds.height - horizontalScrollerHeight))
