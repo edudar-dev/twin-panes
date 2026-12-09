@@ -1,6 +1,8 @@
 /// What is selected in file bytes (`docs/plans/M9b.md`, D-h): where it began and where it
-/// now ends, which may be before it. Both lie on character starts; no row is needed to
-/// hold it, so `⌘A` and the carry between Text and Hex cost nothing.
+/// now ends, which may be before it. Both are file bytes, kept as given and only cut to
+/// the text, so either may fall inside a character; painting rounds them out to character
+/// boundaries. No row is needed to hold it, so `⌘A` and the carry between Text and Hex
+/// cost nothing.
 struct VirtualTextSelection: Equatable, Sendable {
     let anchor: UInt64
     let head: UInt64

@@ -85,3 +85,45 @@ private func backdrop(of view: VirtualTextView, row: Int) throws -> NSColor {
     #expect(abs(selected.brightnessComponent - plain.brightnessComponent) > 0.05)
     #expect(try backdrop(of: view, row: 1) == plain)
 }
+
+private let tailRowText = "ab cd\n"
+private let tailRowBytes: Range<UInt64> = 0..<UInt64(tailRowText.utf8.count)
+private let afterRowByte = tailRowBytes.upperBound + 3
+
+/// The extents of a selection in one row of `tailRowText`, and the row's own width.
+@MainActor
+private func extents(
+    selecting range: Range<UInt64>
+) async -> (
+    extents: [Range<CGFloat>], width: CGFloat
+) {
+    let (view, _) = await shown([tailRowText])
+    let font = NSFont.monospacedSystemFont(
+        ofSize: TextModeViewController.fontSize, weight: .regular)
+    // One byte per character, as the text is ASCII.
+    let offsets = Array(tailRowBytes)
+    let row = VirtualTextRow(
+        id: 0, text: tailRowText, spans: [], label: .pending,
+        byteOffsets: offsets + [tailRowBytes.upperBound])
+    let line = ShapedTextLine(row, font: font)
+    view.select(range)
+    return (view.selectionExtents(of: row, in: line), line.width)
+}
+
+@Test @MainActor func aPartlySelectedRowThatTheSelectionLeavesShowsALineBreakTail() async {
+    let (shownExtents, width) = await extents(selecting: 3..<afterRowByte)
+
+    #expect(shownExtents.last?.upperBound ?? 0 > width)
+}
+
+@Test @MainActor func aWholeRowSelectedUpToItsLineBreakShowsALineBreakTail() async {
+    let (shownExtents, width) = await extents(selecting: tailRowBytes)
+
+    #expect(shownExtents.last?.upperBound ?? 0 > width)
+}
+
+@Test @MainActor func aPartlySelectedRowThatTheSelectionEndsInShowsNoTail() async {
+    let (shownExtents, width) = await extents(selecting: 1..<3)
+
+    #expect(shownExtents.last?.upperBound ?? 0 <= width)
+}

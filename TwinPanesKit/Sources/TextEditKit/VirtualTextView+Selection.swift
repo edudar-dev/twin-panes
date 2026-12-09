@@ -31,24 +31,31 @@ extension VirtualTextView {
 
     // MARK: Drawing
 
-    /// Past a row's last character, a selection that goes on to the next row shows a little
-    /// more, so that a line break reads as selected.
+    /// Past a row's last character, a selection that covers its line break shows a little
+    /// more, so that the line break reads as selected.
     private static let lineBreakWidth: CGFloat = 4
     private static let caretWidth = 1.0
 
     /// Where `row`'s selected part lies from the line's origin: one rectangle where the row
-    /// is whole, so that a selection of many rows costs no more than its ends.
+    /// is whole, so that a selection of many rows costs no more than its ends. Where the
+    /// selection covers the row's line break, the last rectangle runs a little past the
+    /// text, whether the row is selected whole or in part.
     func selectionExtents(of row: VirtualTextRow, in line: ShapedTextLine) -> [Range<CGFloat>] {
         let selected = selection.range
         guard let bytes = row.bytes, !selected.isEmpty, bytes.overlaps(selected) else {
             return []
         }
+        let endsInLineBreak = row.text.last?.isNewline == true
+        let coversLineBreak =
+            selected.upperBound > bytes.upperBound
+            || endsInLineBreak && selected.upperBound == bytes.upperBound
+        let tail = coversLineBreak ? line.width..<line.width + Self.lineBreakWidth : nil
         if selected.lowerBound <= bytes.lowerBound && selected.upperBound >= bytes.upperBound {
-            let extra = selected.upperBound > bytes.upperBound ? Self.lineBreakWidth : 0
-            return [0..<line.width + extra]
+            return [0..<(tail?.upperBound ?? line.width)]
         }
         let units = row.unit(floorOf: selected.lowerBound)..<row.unit(ceilOf: selected.upperBound)
         return ShapedTextLine.extents(of: [units], in: line.line, text: row.text)
+            + [tail].compactMap(\.self)
     }
 
     /// The caret's place in `row` from the line's origin; nil where it is not in this row

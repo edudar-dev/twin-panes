@@ -25,9 +25,6 @@ final class InMemoryVirtualText: VirtualTextContent {
     var continuationRows: Set<UInt64> = []
     /// How far before its window row an exact row is said to start.
     var bytesIntoExactRow: UInt64 = 0
-    /// Replaces the byte map a row gets from its text, which has each character take its
-    /// UTF-8 bytes and the last one the rest of the row.
-    var byteOffsets: @MainActor (UInt64) -> [UInt64]? = { _ in nil }
     private let rowCount: UInt64
     private var unanswered: [@MainActor () -> Void] = []
 
@@ -106,7 +103,7 @@ final class InMemoryVirtualText: VirtualTextContent {
         VirtualTextRow(
             id: number * Self.bytesPerRow, text: text(number), spans: spans, label: label,
             highlights: highlights,
-            byteOffsets: byteOffsets(number) ?? Self.offsets(of: text(number), row: number))
+            byteOffsets: Self.offsets(of: text(number), row: number))
     }
 
     private static func offsets(of text: String, row number: UInt64) -> [UInt64] {
