@@ -34,4 +34,7 @@ struct VirtualTextRow: Equatable, Sendable {
     let spans: [VirtualTextSpan]
     /// Not part of the shaped line: rows of one `id` may differ in it.
     let label: VirtualTextRowLabel
+    /// What to mark behind the text, such as Find All's matches, in UTF-16 units of it, in
+    /// any order. Rows of one `id` may differ in it too.
+    var highlights: [Range<Int>] = []
 }

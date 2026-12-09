@@ -13,6 +13,8 @@ final class InMemoryVirtualText: VirtualTextContent {
 
     private(set) var extent: VirtualTextExtent
     var onExtentChange: (@MainActor () -> Void)?
+    var onHighlightsChange: (@MainActor () -> Void)?
+    private(set) var highlights: [Range<Int>] = []
     private(set) var requests: [Request] = []
     var failure: (any Error)?
     /// Rows around a byte come back empty, as of a text that got shorter.
@@ -43,6 +45,12 @@ final class InMemoryVirtualText: VirtualTextContent {
     func index(rows indexed: UInt64) {
         extent = Self.extent(rowCount: rowCount, indexed: indexed)
         onExtentChange?()
+    }
+
+    /// Marks these units of every row.
+    func highlight(_ units: [Range<Int>]) {
+        highlights = units
+        onHighlightsChange?()
     }
 
     func rows(
@@ -93,7 +101,8 @@ final class InMemoryVirtualText: VirtualTextContent {
 
     private func row(_ number: UInt64, label: VirtualTextRowLabel) -> VirtualTextRow {
         VirtualTextRow(
-            id: number * Self.bytesPerRow, text: text(number), spans: spans, label: label)
+            id: number * Self.bytesPerRow, text: text(number), spans: spans, label: label,
+            highlights: highlights)
     }
 
     private func answerLater<Value>(

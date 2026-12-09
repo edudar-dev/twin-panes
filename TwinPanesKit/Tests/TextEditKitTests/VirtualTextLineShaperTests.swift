@@ -48,6 +48,20 @@ private func unitCount(_ line: ShapedTextLine?) -> Int? {
     #expect(cache.line(for: 1)?.line === first.line)
 }
 
+@Test func theShaperMarksACachedRowsNewHighlightsWithoutShapingIt() async throws {
+    let cache = ShapedLineCache()
+    let shaper = shaper(cache)
+    await shape([row(1)], with: shaper)
+    let first = try #require(cache.line(for: 1))
+    var marked = row(1)
+    marked.highlights = [0..<1]
+
+    await shape([marked], with: shaper)
+
+    #expect(cache.line(for: 1)?.line === first.line)
+    #expect(cache.line(for: 1)?.highlightExtents.count == 1)
+}
+
 @Test func aLaterRequestSupersedesTheRowsStillQueued() {
     let cache = ShapedLineCache()
     let queue = DispatchQueue(label: "held shaper test")

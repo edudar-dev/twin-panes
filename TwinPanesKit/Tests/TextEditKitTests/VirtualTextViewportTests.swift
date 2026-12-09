@@ -196,6 +196,48 @@ private func jumped(in content: InMemoryVirtualText) -> VirtualTextViewport {
     #expect(texts(viewport) == named(0..<rowsInView))
 }
 
+@Test(arguments: [rows, 0])
+@MainActor func newHighlightsReplaceTheShownRowsWithoutBlankingThem(indexed: UInt64) {
+    let content = InMemoryVirtualText(rowCount: rows, indexed: indexed)
+    let viewport = viewport(content)
+    content.answerAll()
+
+    content.highlight([0..<1])
+    #expect(texts(viewport) == named(0..<rowsInView))
+    content.answerAll()
+
+    #expect(viewport.visibleRows.allSatisfy { $0?.highlights == [0..<1] })
+    #expect(!content.isWaiting)
+}
+
+@Test @MainActor func highlightsChangedDuringARequestAreAskedForAfterIt() {
+    let content = InMemoryVirtualText(rowCount: rows)
+    let viewport = viewport(content)
+    content.answerAll()
+    content.highlight([0..<1])
+    let asked = content.requests.count
+
+    content.highlight([1..<2])
+    #expect(content.requests.count == asked)
+    content.answerNext()
+    #expect(content.requests.count == asked + 1)
+    content.answerAll()
+
+    #expect(viewport.visibleRows.first??.highlights == [1..<2])
+}
+
+@Test @MainActor func highlightsBeforeAnythingIsShownAskForNothing() {
+    let content = InMemoryVirtualText(rowCount: rows)
+    let viewport = VirtualTextViewport(
+        content: content, font: .monospacedSystemFont(ofSize: fontSize, weight: .regular),
+        rowHeight: rowHeight, shapingQueue: shapingQueue)
+
+    content.highlight([0..<1])
+
+    #expect(content.requests.isEmpty)
+    #expect(viewport.loadedRows.isEmpty)
+}
+
 @Test @MainActor func anAnswerForAReleasedViewportAsksForNothingMore() {
     let content = InMemoryVirtualText(rowCount: rows)
     var released: VirtualTextViewport? = viewport(content)

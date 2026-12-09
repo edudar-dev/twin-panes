@@ -35,6 +35,10 @@ final class VirtualTextViewport {
     /// Not to be asked again until the extent or view changes: it failed or fell short.
     private var unmetRequest: RowRequest?
     private var declinedLock: UInt64?
+    /// Counts the content's highlight changes, and those before the loaded rows were asked
+    /// for: where the two differ the rows are asked for again, and shown until then.
+    private var highlightChanges = 0
+    private var loadedHighlightChanges = 0
 
     /// Opens at the start of the text. Nothing is requested before the first `move`.
     init(
@@ -54,6 +58,13 @@ final class VirtualTextViewport {
             guard let self else { return }
             let extent = self.content.extent
             move { $0.update(extent) }
+        }
+        content.onHighlightsChange = { [weak self] in
+            guard let self else { return }
+            highlightChanges += 1
+            unmetRequest = nil
+            // With nothing loaded, the first request brings them.
+            if loaded != nil { loadMissingRows() }
         }
     }
 
@@ -95,9 +106,12 @@ final class VirtualTextViewport {
         if let byte = scroll.byteToLock, byte != declinedLock {
             lockIn(byte)
         } else if let request = missingRows(in: scroll), request != unmetRequest {
+            let changes = highlightChanges
             fetch(request) { viewport, fetched in
-                if let fetched { viewport.showIfStillWanted(fetched) }
-                if viewport.missingRows(in: viewport.scroll) == request {
+                if let fetched { viewport.showIfStillWanted(fetched, after: changes) }
+                if viewport.highlightChanges == changes,
+                    viewport.missingRows(in: viewport.scroll) == request
+                {
                     viewport.unmetRequest = request
                 }
             }
@@ -108,6 +122,7 @@ final class VirtualTextViewport {
     /// asked again once less than half of it is left.
     private func missingRows(in state: VirtualTextScrollState) -> RowRequest? {
         let view = state.visibleRowCapacity
+        let isCurrent = loadedHighlightChanges == highlightChanges
         let spare = view / 2
         switch state.anchor {
         case .exact(_, let pinnedStart):
@@ -120,7 +135,7 @@ final class VirtualTextViewport {
                 VirtualTextRowPosition(number: visible.lowerBound, start: $0)
             }
             let needed = widened(by: spare)
-            if case .numbered(let first, let shownPinned, let rows) = loaded,
+            if isCurrent, case .numbered(let first, let shownPinned, let rows) = loaded,
                 shownPinned == pinned, first <= needed.lowerBound,
                 needed.upperBound <= first + UInt64(rows.count)
             {
@@ -128,7 +143,7 @@ final class VirtualTextViewport {
             }
             return .numbered(widened(by: view), pinned: pinned)
         case .byte(let byte, _):
-            if case .window(let fetched) = loaded,
+            if isCurrent, case .window(let fetched) = loaded,
                 let top = fetched.window.rowStarts.firstIndex(of: byte),
                 top >= spare || fetched.window.rowStarts.first == state.extent.textBytes.lowerBound,
                 fetched.window.rowStarts.count - top >= view + spare
@@ -173,19 +188,19 @@ final class VirtualTextViewport {
     }
 
     /// Drops an answer for a position the view has since left.
-    private func showIfStillWanted(_ fetched: LoadedRows) {
+    private func showIfStillWanted(_ fetched: LoadedRows, after changes: Int) {
         switch fetched {
         case .window(let answer):
-            var next = scroll
-            next.load(answer.window)
-            guard next != scroll else { return }
-            scroll = next
+            scroll.load(answer.window)
+            // Rows asked again for their highlights leave the scroll state as it was.
+            guard case .byte(let top, _) = scroll.anchor, answer.window.rowStarts.contains(top)
+            else { return }
         case .numbered(let first, _, let rows):
             guard let visible = scroll.visibleRows,
                 visible.overlaps(first..<first + UInt64(rows.count))
             else { return }
         }
-        show(fetched)
+        show(fetched, after: changes)
     }
 
     /// Moves to exact rows, fetching them first so the text on screen never blanks.
@@ -212,20 +227,22 @@ final class VirtualTextViewport {
                 loadMissingRows()
                 return
             }
+            let changes = highlightChanges
             fetch(request) { viewport, fetched in
                 var current = viewport.scroll
                 current.lockIn(byte, row: position.number, rowStart: position.start)
                 if let fetched, current != viewport.scroll {
                     viewport.scroll = current
-                    viewport.show(fetched)
+                    viewport.show(fetched, after: changes)
                 }
                 if viewport.scroll.byteToLock == byte { viewport.declinedLock = byte }
             }
         }
     }
 
-    private func show(_ fetched: LoadedRows) {
+    private func show(_ fetched: LoadedRows, after changes: Int) {
         loaded = fetched
+        loadedHighlightChanges = changes
         lines.protect(Set(fetched.rows.map(\.id)))
         // Only the main actor loads `self`, so it is never released on the shaping queue.
         let redraw: @MainActor @Sendable () -> Void = { [weak self] in self?.onChange?() }

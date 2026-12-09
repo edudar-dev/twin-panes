@@ -11,8 +11,9 @@ struct VirtualTextWindowRows: Sendable {
 }
 
 /// What the virtualized text surface shows (`docs/plans/M9b.md`, D-e, D-f). One content is
-/// one text, of which only the extent grows: after an edit or another encoding the view is
-/// given a new one. Requests read and decode off the main actor and answer on it, once.
+/// one text, of which only the extent grows and the highlights change: after an edit or
+/// another encoding the view is given a new one. Requests read and decode off the main
+/// actor and answer on it, once.
 ///
 /// Each row brings its gutter label. A pinned row keeps its exact row's, though it is shown
 /// from further in.
@@ -24,6 +25,9 @@ protocol VirtualTextContent: AnyObject {
     var extent: VirtualTextExtent { get }
     /// Set by whoever shows the content, to be called after `extent` has changed.
     var onExtentChange: (@MainActor () -> Void)? { get set }
+    /// Set likewise, to be called after rows' highlights have changed. The rows shown are
+    /// then asked for again, and requests from then on are answered with the new ones.
+    var onHighlightsChange: (@MainActor () -> Void)? { get set }
 
     /// The exact rows `numbers`, all below `extent.rowCount`. The row `pinned.number`
     /// begins at `pinned.start`, a byte inside it, and ends where it always does.

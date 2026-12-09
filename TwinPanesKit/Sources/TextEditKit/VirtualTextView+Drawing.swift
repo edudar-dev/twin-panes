@@ -3,6 +3,10 @@ import CoreText
 import WorkspaceKit
 
 extension VirtualTextView {
+    /// Of the find highlight color over the text background. In full, as the editable text
+    /// mode has it, Dark Mode's white text can't be read on it.
+    private static let highlightStrength: CGFloat = 0.4
+
     /// Colors are set here and not in the shaped lines, so that an appearance change is
     /// only a redraw (`docs/plans/M9b.md`, D-f).
     override func draw(_ dirtyRect: NSRect) {
@@ -19,24 +23,50 @@ extension VirtualTextView {
         var colors: [VirtualTextColorRole?: CGColor] = [:]
         let originX = textRect.minX + inset.left - horizontalOffset
         let visibleX = CGFloat(textRect.minX - originX)..<CGFloat(textRect.maxX - originX)
-        for (index, row) in viewport.visibleRows.enumerated() {
-            // Only cache hits: drawing never waits for a read or for shaping.
-            guard let row, let line = viewport.lines.line(for: row.id) else { continue }
-            let top = rowTop(index)
-            for (run, glyphs) in line.visibleGlyphs(in: visibleX) {
-                if run.role == .placeholder {
-                    TextModeViewController.placeholderBackground.setFill()
-                    NSRect(
-                        x: originX + run.xExtent.lowerBound, y: top,
-                        width: run.xExtent.upperBound - run.xExtent.lowerBound,
-                        height: rowHeight
-                    ).fill(using: .sourceOver)
+        // Only cache hits: drawing never waits for a read or for shaping.
+        let rows = viewport.visibleRows.enumerated().compactMap { index, row in
+            row.flatMap { row in
+                viewport.lines.line(for: row.id).map { line in
+                    // Until the shaper has measured them, the line holds the previous ones.
+                    let highlights =
+                        line.highlightedUnits == row.highlights
+                        ? line.visibleHighlights(in: visibleX) : []
+                    return (
+                        top: rowTop(index), glyphs: line.visibleGlyphs(in: visibleX),
+                        highlights: highlights
+                    )
                 }
+            }
+        }
+        // Opaque, so that it covers a placeholder's tint.
+        let findHighlight = TextModeViewController.findHighlight
+        let highlight =
+            NSColor.textBackgroundColor.blended(
+                withFraction: Self.highlightStrength, of: findHighlight) ?? findHighlight
+        // Every background before any glyph, so that none covers a mark reaching out of its
+        // run or row.
+        for row in rows {
+            func fill(_ extent: Range<CGFloat>, _ color: NSColor) {
+                color.setFill()
+                NSRect(
+                    x: originX + extent.lowerBound, y: row.top,
+                    width: extent.upperBound - extent.lowerBound, height: rowHeight
+                ).fill(using: .sourceOver)
+            }
+            for (run, _) in row.glyphs where run.role == .placeholder {
+                fill(run.xExtent, TextModeViewController.placeholderBackground)
+            }
+            for extent in row.highlights {
+                fill(extent, highlight)
+            }
+        }
+        for row in rows {
+            for (run, glyphs) in row.glyphs {
                 context.saveGState()
                 // The view is flipped: flip back around the baseline and keep the text
                 // matrix plain, as `HexView` does.
                 context.textMatrix = .identity
-                context.translateBy(x: 0, y: top + baselineOffset)
+                context.translateBy(x: 0, y: row.top + baselineOffset)
                 context.scaleBy(x: 1, y: -1)
                 context.textPosition = CGPoint(x: originX, y: 0)
                 let color = colors[run.role] ?? Self.textColor(for: run.role).cgColor

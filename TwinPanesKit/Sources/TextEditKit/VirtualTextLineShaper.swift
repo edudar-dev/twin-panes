@@ -19,9 +19,10 @@ final class VirtualTextLineShaper: Sendable {
         self.queue = queue
     }
 
-    /// Shapes those of `rows` that aren't cached, in order. A later call supersedes what is
-    /// left of an earlier one, so each names every row still wanted. `completion` runs on
-    /// the queue, for a superseded call too.
+    /// Shapes those of `rows` that aren't cached, in order, and measures the highlights of
+    /// those that are, where they changed. A later call supersedes what is left of an
+    /// earlier one, so each names every row still wanted. `completion` runs on the queue,
+    /// for a superseded call too.
     func shape(_ rows: [VirtualTextRow], completion: @escaping @Sendable () -> Void) {
         let request = latestRequest.withLock { latest in
             latest += 1
@@ -30,9 +31,12 @@ final class VirtualTextLineShaper: Sendable {
         queue.async { [self] in
             for row in rows {
                 guard latestRequest.withLock({ $0 }) == request else { break }
-                guard cache.line(for: row.id) == nil else { continue }
+                let cached = cache.line(for: row.id)
+                guard cached?.highlightedUnits != row.highlights else { continue }
                 autoreleasepool {
-                    cache.insert(ShapedTextLine(row, font: font), for: row.id)
+                    var line = cached ?? ShapedTextLine(row, font: font)
+                    if cached != nil { line.highlight(row) }
+                    cache.insert(line, for: row.id)
                 }
             }
             completion()
