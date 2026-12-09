@@ -44,3 +44,10 @@ private let unicodeRow = VirtualTextRow(
     #expect(row.unit(floorOf: 5) == 0)
     #expect(row.unit(ceilOf: 5) == 0)
 }
+
+@Test(arguments: [("ab", 2), ("ab\n", 2), ("ab\r\n", 2), ("ab\r", 2), ("\n", 0), ("", 0)])
+func aTrailingLineBreakIsNotContent(text: String, count: Int) {
+    let row = VirtualTextRow(id: 3, text: text, spans: [], label: .pending)
+
+    #expect(row.contentUnitCount == count)
+}

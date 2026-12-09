@@ -21,6 +21,20 @@ extension VirtualTextRow {
         min(firstBoundary { $0 >= byte }, max(0, byteOffsets.count - 1))
     }
 
+    /// How many units of `text` come before a trailing line break, which a caret stays
+    /// before.
+    var contentUnitCount: Int {
+        let units = Array(text.utf16.suffix(2))
+        let lineFeed: UInt16 = 0x0A, carriageReturn: UInt16 = 0x0D
+        var count = text.utf16.count
+        if units.last == lineFeed {
+            count -= units.count == 2 && units[0] == carriageReturn ? 2 : 1
+        } else if units.last == carriageReturn {
+            count -= 1
+        }
+        return count
+    }
+
     /// The first position of the ascending `byteOffsets` whose byte satisfies `isAtOrPast`
     /// (which must hold from some position on), or their count.
     private func firstBoundary(where isAtOrPast: (UInt64) -> Bool) -> Int {
