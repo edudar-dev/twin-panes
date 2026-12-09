@@ -97,7 +97,7 @@ final class VirtualTextView: NSView {
         NSScroller.scrollerWidth(for: .regular, scrollerStyle: .legacy)
     }
 
-    private var viewportWidth: Double {
+    var viewportWidth: Double {
         max(0, Double(bounds.width - scrollerWidth) - gutterWidth)
     }
 

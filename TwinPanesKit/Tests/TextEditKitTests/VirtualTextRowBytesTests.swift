@@ -51,3 +51,15 @@ func aTrailingLineBreakIsNotContent(text: String, count: Int) {
 
     #expect(row.contentUnitCount == count)
 }
+
+@Test func aByteBelongsToTheRowItStartsAndTheEndOfTheLastRowToIt() {
+    let rows = [
+        VirtualTextRow(id: 0, text: "a", spans: [], label: .pending, byteOffsets: [0, 10]),
+        VirtualTextRow(id: 1, text: "b", spans: [], label: .pending, byteOffsets: [10, 20]),
+    ]
+
+    #expect(rows.index(holding: 9) == 0)
+    #expect(rows.index(holding: 10) == 1)
+    #expect(rows.index(holding: 20) == 1)
+    #expect(rows.index(holding: 21) == nil)
+}
