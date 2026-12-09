@@ -39,7 +39,7 @@ let package = Package(
         .target(name: "SandboxProbe"),
 
         .testTarget(name: "TwinPanesCoreTests", dependencies: ["TwinPanesCore"]),
-        .testTarget(name: "WorkspaceKitTests", dependencies: ["WorkspaceKit"]),
+        .testTarget(name: "WorkspaceKitTests", dependencies: ["WorkspaceKit", "TwinPanesCore"]),
         .testTarget(name: "HexViewKitTests", dependencies: ["HexViewKit", "TwinPanesCore"]),
         .testTarget(name: "TextEditKitTests", dependencies: ["TextEditKit", "TwinPanesCore"]),
         .testTarget(

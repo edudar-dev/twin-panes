@@ -364,8 +364,8 @@ interface → failing tests → implementation, verified with `scripts/verify.sh
       rendering with draw-time colors,
       file-drop forwarding. Unit tests for scroll math and lock-in stability.
       Part done: `VirtualTextScrollState`, `VirtualTextContent`, `VirtualTextViewport` and
-      `VirtualTextView`'s scrollers and horizontal extent; its drawing, gutter, highlights
-      and drops are not.
+      `VirtualTextView` (scrollers, drawing, horizontal extent); the gutter, highlights and
+      drops are not.
       As built: past the exact rows the state holds the top by byte and scrolls within the
       rows the content cut around it. Lock-in waits until the index also fills the view,
       and an anchor inside an exact row stays the top row's start until that row leaves
@@ -373,7 +373,12 @@ interface → failing tests → implementation, verified with `scripts/verify.sh
       each side, and fetches the exact rows before locking in so none blank. A failed or
       short answer is not asked again until more is indexed or the view's height changes.
       The view's horizontal extent is the widest row loaded since its content was set, so it
-      never shrinks while scrolling.
+      never shrinks while scrolling. Placeholders get the editable text mode's tinted
+      background, and `StructuredSyntaxPalette` moved to `WorkspaceKit` so both kits use it.
+      A palette color is made on each request, so `draw(_:)` resolves each role once a
+      frame: 80 rows of 4 KiB with a color span every 24 characters, drawn into a bitmap
+      context (Debug, 1400 pt, Retina), took 5.2 ms median of main-thread CPU, against
+      7.1 ms resolving per run; plain rows take 2.5 ms.
 - [ ] 9. **TextEditKit: selection, hit-testing, keyboard navigation & bounded Copy**
       (D-h): byte-offset selection, `CTLine` hit-testing, drag/shift/double/triple-click,
       arrow/Page/Home/End navigation, O(1) `⌘A`, background `⌘C` capped at 16 MiB with

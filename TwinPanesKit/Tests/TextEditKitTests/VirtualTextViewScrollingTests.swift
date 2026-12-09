@@ -12,7 +12,7 @@ private let shapingQueue = DispatchQueue(label: "virtual text view test shaping"
 
 /// Answers, shapes and delivers until the view has nothing left to wait for.
 @MainActor
-private func settle(_ content: InMemoryVirtualText, shaping queue: DispatchQueue) async {
+func settle(_ content: InMemoryVirtualText, shaping queue: DispatchQueue) async {
     repeat {
         content.answerAll()
         queue.sync {}

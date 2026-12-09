@@ -2,7 +2,7 @@ import AppKit
 import Testing
 import TwinPanesCore
 
-@testable import BrowserKit
+@testable import WorkspaceKit
 
 @MainActor
 struct StructuredSyntaxPaletteTests {

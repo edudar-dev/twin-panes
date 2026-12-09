@@ -114,11 +114,11 @@ content; the `M0` rows exist now.
 |---|---|---|---|
 | app target | `TwinPanes/` | M0, M7 | entry point, app delegate, main menu, command catalog and default bindings, recent files, window restoration, placeholder items, smoke test (`SmokeChild`), app icon, and wiring the kits together (injecting `SessionHexViewerFactory` for BrowserKit's QuickView). Later: preferences |
 | TwinPanesCore | `TwinPanesKit/Sources/TwinPanesCore` | M0: module only | the UI-free engine, no AppKit imports (components below, plus `FileMetadata` and `PreviewClassifier` in M7) |
-| WorkspaceKit | `TwinPanesKit/Sources/WorkspaceKit` | M0, M5, M7 | the single main frame, independent of item types: `WorkspaceItem`, `MainFrameLayout` and its view controller, main window and controller, tab bar (with tab dragging, M5), `WindowState` and `ItemRestorer` (M5), the hosted sidebar (M5), trailing preview pane host and `HexPreviewing` / `HexViewerFactory` boundary (M7), `VirtualTextPreviewing` / `VirtualTextViewerFactory` boundary (M9b), close workflow, workspace registry, command registry and dispatcher, focus chain, menu bindings (§4.8, §4.11) |
+| WorkspaceKit | `TwinPanesKit/Sources/WorkspaceKit` | M0, M5, M7 | the single main frame, independent of item types: `WorkspaceItem`, `MainFrameLayout` and its view controller, main window and controller, tab bar (with tab dragging, M5), `WindowState` and `ItemRestorer` (M5), the hosted sidebar (M5), trailing preview pane host and `HexPreviewing` / `HexViewerFactory` boundary (M7), `VirtualTextPreviewing` / `VirtualTextViewerFactory` boundary and `StructuredSyntaxPalette` (M9b), close workflow, workspace registry, command registry and dispatcher, focus chain, menu bindings (§4.8, §4.11) |
 | HexViewKit | `TwinPanesKit/Sources/HexViewKit` | M1, M7 | virtualized hex/text view, selection, inspector UI, `ReadOnlyHexViewController` and `SessionHexViewerFactory` (M7) |
 | EditorKit | `TwinPanesKit/Sources/EditorKit` | M1, M5 | the editor item: mode switcher, find bar, editor state restoration (M5); hosts the mode views over one `EditorSession` |
 | BrowserKit | `TwinPanesKit/Sources/BrowserKit` | M1b, M4–M7 | the browser tab: async listing, sorting, hidden files, history, live updates, path bar, folder access (M1b, M4); the sidebar, path completion and the tab's saved state (M5); file operations commands, sheets and toolbar activity popover (M6); `PreviewPaneViewController`, `PreviewMetadataView`, `QuickLookHostView` and `QuickViewItem` (M7) |
-| TextEditKit | `TwinPanesKit/Sources/TextEditKit` | M9 | the text mode (M9a): text view, byte-edit translation, line numbers, marked text, file drops; the large-text viewer's content protocol, line shaping, cache, scroll state, viewport that loads rows and the view that scrolls them (M9b; its drawing later) and Markdown mode (M9c) |
+| TextEditKit | `TwinPanesKit/Sources/TextEditKit` | M9 | the text mode (M9a): text view, byte-edit translation, line numbers, marked text, file drops; the large-text viewer's content protocol, line shaping, cache, scroll state, viewport that loads rows and the view that scrolls and draws them (M9b; not yet hosted) and Markdown mode (M9c) |
 | SandboxProbe | `TwinPanesKit/Sources/SandboxProbe` | M0, M3c | Foundation-only probes for the sandbox spike (§5); only the app's Debug menu uses it. Stays until the M3c volume checks (external drives) are done, then goes away with that menu |
 
 `EditorKit`, `HexViewKit` and `TextEditKit` are empty modules in M0; they exist so
@@ -858,8 +858,9 @@ Window layout — one `NSSplitViewController` with three collapsible regions:
   `PreviewClassification` (available modes, default mode, structured format) from the
   `UTType`, extension, flags and any override, with rich Quick Look types checked before
   generic text. `StructuredTextViewController` loads off the main actor by generation and
-  re-colors on appearance change without re-parsing. `StructuredSyntaxPalette` supplies
-  one built-in, Nord-inspired muted palette: dusty blue keys, sage strings, peach numbers,
+  re-colors on appearance change without re-parsing. `StructuredSyntaxPalette` (moved to
+  `WorkspaceKit` in M9b) supplies one built-in, Nord-inspired muted palette: dusty blue
+  keys, sage strings, peach numbers,
   mauve keywords/attributes and teal tags/alternate columns. Light Mode uses deeper shades
   for contrast against the native background; punctuation, comments and headers retain
   semantic label colors. Theme selection is deferred. Palette references:
