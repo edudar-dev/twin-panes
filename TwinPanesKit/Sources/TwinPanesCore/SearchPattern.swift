@@ -35,7 +35,7 @@ public struct SearchPattern: Equatable, Sendable {
             case .oddDigitCount: return "Hex needs two digits per byte"
             case .tooLong: return "Patterns are limited to \(SearchPattern.maxLength) bytes"
             case .unencodable(let character, let encoding):
-                return "“\(character)” can't be written in \(encoding.rawValue)"
+                return "“\(character)” can't be written in \(encoding.displayName)"
             }
         }
     }

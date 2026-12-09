@@ -15,6 +15,18 @@ public enum TextEncoding: String, CaseIterable, Sendable {
         }
     }
 
+    /// The name people know the encoding by, for menus, status text and messages.
+    public var displayName: String {
+        switch self {
+        case .utf8: "UTF-8"
+        case .utf16LittleEndian: "UTF-16 LE"
+        case .utf16BigEndian: "UTF-16 BE"
+        case .windowsLatin1: "Windows-1252"
+        case .isoLatin1: "ISO-8859-1"
+        case .macRoman: "Mac Roman"
+        }
+    }
+
     /// The byte-to-character table of a single-byte encoding; nil for UTF-8 and UTF-16.
     public var singleByteTable: SingleByteTable? {
         switch self {

@@ -62,6 +62,11 @@ import Testing
         }
     }
 
+    @Test func unencodableMessageNamesTheEncodingAsPeopleKnowIt() {
+        let error = SearchPattern.ParseError.unencodable("\u{20AC}", .isoLatin1)
+        #expect(error.description == "“€” can't be written in ISO-8859-1")
+    }
+
     @Test func unicodeEncodingsHoldAnyCharacter() throws {
         for encoding in [TextEncoding.utf8, .utf16LittleEndian, .utf16BigEndian] {
             #expect(throws: Never.self) { try SearchPattern.text("日本😀", encoding: encoding) }
