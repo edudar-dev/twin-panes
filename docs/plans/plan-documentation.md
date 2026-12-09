@@ -1,0 +1,179 @@
+# PLAN documentation restructuring
+
+_Status: proposed. Records the documentation split for review; the migration has not
+started. Milestone completion and remaining work must be reconciled during migration._
+
+## Context
+
+[PLAN.md](../PLAN.md) is 153,790 bytes across 1,701 lines. It combines current
+architecture, decisions, old proposals, implementation history, milestone scope and
+deferred work. Milestones and their individual deliverables now also live in
+[GitHub](https://github.com/edudar/twin-panes/milestones), including M13, M14 and M15.
+
+Approximate allocation in the current file:
+
+| Content | Size | Maintenance problem |
+|---|---:|---|
+| Architecture and component descriptions | 95 KB | Current behavior, proposals and chronological updates coexist |
+| Decisions | 25 KB | Implementation details repeat architecture and milestone plans |
+| Open questions and deferrals | 20 KB | Unresolved work, resolved items, experiments and coverage gaps coexist |
+| Milestones | 9 KB | Scope and acceptance criteria duplicate GitHub |
+| Testing | 5 KB | Overlaps AGENTS.md and DEVELOPMENT.md |
+
+Splitting only into Architecture, Decisions and Deferrals would leave a large
+architecture document and preserve conflicting descriptions. The migration should
+establish one authoritative home for each fact and consolidate current contracts.
+
+Examples requiring reconciliation include:
+
+- §4.1 describes NSFilePresenter-based watching, whereas D36 records the vnode watcher
+  that replaced it. `FileWatcher` uses a vnode `DispatchSource`.
+- §4.1 and §4.2 describe journaled recovery without a clone, whereas D37 and the M3c
+  implementation say narrowed sessions do not journal.
+- D28 assigns undo to the tab, while D30 records its move into `EditorSession`.
+
+## Proposed document boundaries
+
+Paths below are proposed destinations, relative to the repository root. They should
+become links only as the corresponding documents are created.
+
+| Document | Owns | Source in PLAN |
+|---|---|---|
+| `docs/PLAN.md` | Goal, document map, ownership rules and GitHub links | §1 and navigation |
+| `docs/architecture/README.md` | Constraints, system overview, module responsibilities and dependency graph | §3 and §4 overview |
+| `docs/architecture/storage.md` | Byte access, cache, piece tree, backing generations, sessions, saves, recovery and outside changes | §4.1–4.3 and session lifecycle in §4 |
+| `docs/architecture/editors.md` | Hex/text/large-text modes, encodings, selection, search/replace, inspector and view limits | §4.4–4.6 and §4.10 |
+| `docs/architecture/browser.md` | Listings, live updates, navigation, completion, selection, operations, sidebar, previews and Quick View | §4.7 |
+| `docs/architecture/workspace.md` | Panels, tabs, item hosting, focus, close workflow, restoration, command scopes and implemented multi-window behavior | §4.8, relevant §4.9 and §4.11 |
+| `docs/architecture/sandbox.md` | Grants, bookmarks, scope lifetimes, volume capabilities and distribution boundaries | §5 |
+| `docs/DECISIONS.md` | Stable decision IDs, rationale, alternatives and supersession | §2, shortened |
+| `docs/DEFERRALS.md` | Unresolved design choices and their constraints, linked to tracking issues | Unresolved policy questions in §9 |
+| `docs/MILESTONES.md` | Historical implementation-plan index and GitHub milestone links | Replacement for §6 |
+| Existing `docs/DEVELOPMENT.md` | Build/test commands, CI, verification mechanics and test-harness behavior | Relevant §7 material |
+| Existing `docs/plans/` and `docs/reviews/` | Delivery history, implementation plans, experiments and review evidence | Retain existing records |
+
+Saving and recovery belong beside storage and session ownership. Quick View belongs
+beside browser classification and preview loading; its hosting links to workspace
+architecture. Shared constraints live in the architecture overview and are referenced
+from the subject documents.
+
+Keep dependency rules authoritative in the architecture overview. DEVELOPMENT should
+own source paths and practical navigation, linking to the dependency graph rather than
+maintaining another detailed architectural inventory.
+
+Move §4.12's icon design rationale into the relevant decision; keep artifact/source
+locations in DEVELOPMENT and existing visual references in `docs/assets/`. Retain §8's
+Hex Fiend reference with the engine decision, including its role as a design reference.
+The sandbox document should link to [SANDBOX-SPIKE.md](../SANDBOX-SPIKE.md) for the
+runbook and evidence instead of duplicating them.
+
+## Authority and update rules
+
+| Kind of information | Authoritative home |
+|---|---|
+| Current contracts, ownership, concurrency, limits and failure behavior | Subject architecture document |
+| Why a consequential choice was made | DECISIONS |
+| Requested outcomes, acceptance criteria, priority, assignment and completion | GitHub issue/milestone |
+| Reviewed implementation approach, commit sequence, experiments and delivery evidence | Implementation plan/review |
+| Unresolved architectural choice and evidence needed to settle it | DEFERRALS, with a tracking issue |
+| Contributor workflow and verification obligations | AGENTS |
+| Commands, environment setup and verification mechanics | DEVELOPMENT |
+
+Architecture describes current behavior in present tense. Future behavior stays in
+issues and active plans; accepted but unimplemented decisions must be labelled as such.
+Known limitations can appear beside the affected contract with an issue link, without
+copying the issue's acceptance criteria or progress.
+
+DECISIONS keeps existing IDs stable. Entries contain the choice, rationale, status,
+supersession relationship where relevant, and links to current architecture and original
+evidence. Mark superseded parts explicitly rather than expecting readers to discover
+that a later row changed them. Do not create one file per existing decision.
+
+For example, storage architecture explains how recovery currently works; D37 explains
+why narrowed sessions do not journal; M3c retains the delivery and fault-injection
+history; a GitHub issue owns proposed expansion of narrowed recovery.
+
+## Completed implementation plans
+
+Keep completed plans at their existing paths and frozen under the repository rules.
+Moving them into an archive would create link churn without changing their authority.
+The milestone index should distinguish completed records from active proposals.
+
+For each implemented subject:
+
+1. Replace the global proposal and successive "As built" paragraphs with one coherent
+   current description, checked against code and accepted decisions.
+2. Extract unique contracts and constraints before removing their global history.
+3. Keep rejected experiments, benchmark histories, commit checklists and one-time
+   verification results in existing plans/reviews; link to them when useful.
+4. Keep current architecture usable without requiring readers to reconstruct it from
+   several frozen plans.
+
+The maintainer identified milestones through M9b as implemented. Reconcile that with
+delivery records when populating the index: [M9b.md](M9b.md) now exists, but its current
+header describes a reviewed draft with the spike complete and no production commits.
+Do not silently declare it complete or rewrite its history based only on this proposal.
+Likewise, keep the proposed [M7b rendering follow-up](M7b-rendering.md) distinct from the
+completed M7b delivery.
+
+## Milestones and deferrals
+
+MILESTONES should contain a compact historical plan index and links to GitHub milestones.
+Future scope, acceptance criteria, issue order and progress stay in GitHub. Preserve
+links to existing early implementation evidence where no individual plan exists.
+
+Reconcile every §9 entry before removing it:
+
+| Entry type | Destination |
+|---|---|
+| Actionable bug, performance problem or verification gap | Existing or new GitHub issue |
+| Unresolved architectural choice | DEFERRALS, with a tracking issue |
+| Intentional limitation or excluded feature | Architecture or DECISIONS |
+| Resolved item or obsolete proposal | Existing historical record; remove from live backlog |
+| Experiment or measurement history | Existing plan/review, linked from the relevant issue |
+
+The feature-issue migration did not exhaust §9. Explicitly check structured-view
+rendering stalls, M9a re-decoding gaps and editor-tab opening performance against the
+current issue inventory before deleting their records. Reuse issues where scope matches.
+
+Keep DEFERRALS small: question, current interim policy, evidence needed, affected
+contract and tracking link. Issue status, scheduling and acceptance criteria remain in
+GitHub. On resolution, record the decision and update architecture, then remove the
+question from the live list.
+
+## Migration sequence
+
+This sequence is proposed work, not performed by writing this document. Each step may
+need multiple small commits to stay within repository change-size limits.
+
+1. **P1: establish ownership.** Update AGENTS to name the new documentation owners,
+   preserve its precedence over design documents, and replace instructions to append
+   global "As built" notes. Define the architecture index as the design entry point.
+2. **P1: account for deferred work.** Map each §9 entry to an issue, current policy,
+   unresolved decision or historical record. Check milestone completion against delivery
+   evidence. Do not drop unresolved work because a feature milestone has closed.
+3. **P1: consolidate architecture.** Migrate one subject at a time. Resolve contradictory
+   descriptions against code and accepted decisions, keeping rationale and evidence
+   links. Escalate actual unsettled behavior rather than deciding it as an editorial fix.
+4. **P2: shorten decisions and roadmap.** Preserve decision IDs and supersession, replace
+   duplicated milestone scopes with the index, and reduce PLAN to its entry-point role.
+5. **P2: update navigation.** Update README, DEVELOPMENT and active source references;
+   check the workspace's document listing. Add a legacy section-to-document map in PLAN
+   so frozen plans' old section citations remain understandable without rewriting them.
+
+## Acceptance and verification
+
+- Every original PLAN section has an accounted-for destination or documented removal.
+- Each current architectural contract has one authoritative description; proposal,
+  delivery history and current behavior are clearly distinguished.
+- All existing decision IDs remain discoverable; superseded decisions are explicit.
+- No unresolved §9 item is lost, and GitHub scope/status is not duplicated locally.
+- Frozen plans/reviews retain their paths and history under existing repository rules.
+- New references use descriptive anchors; historical section references have a lookup.
+- Relative links and Markdown anchors resolve, and navigation is usable from PLAN,
+  AGENTS and DEVELOPMENT.
+- Review the diff for accidental behavior decisions and lost sandbox, recovery,
+  concurrency or performance constraints.
+
+The migration is docs-only: check links, references and diff whitespace. Builds and
+application tests are unnecessary unless the scope later includes code changes.
