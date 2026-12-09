@@ -1,0 +1,40 @@
+{
+  "commit" : "ae239e3",
+  "date" : "2026-12-09T03:07:42Z",
+  "formatVersion" : 1,
+  "hasTestsPage" : true,
+  "lines" : {
+    "covered" : 0,
+    "total" : 0
+  },
+  "modules" : [
+
+  ],
+  "subject" : "TextEditKit: add the virtual text view's line-number gutter (#83)",
+  "testGroups" : [
+    {
+      "counts" : {
+        "failed" : 0,
+        "skipped" : 0,
+        "total" : 1841
+      },
+      "label" : "unit",
+      "seconds" : 25417.35643541798
+    },
+    {
+      "counts" : {
+        "failed" : 0,
+        "skipped" : 0,
+        "total" : 3
+      },
+      "label" : "smoke",
+      "seconds" : 228.886
+    }
+  ],
+  "tests" : {
+    "failed" : 0,
+    "skipped" : 0,
+    "total" : 1844
+  },
+  "unavailable" : "The package tests did not run"
+}
