@@ -1,0 +1,31 @@
+{
+  "commit" : "1b3f320",
+  "date" : "2026-12-09T20:24:37Z",
+  "formatVersion" : 1,
+  "hasTestsPage" : true,
+  "lines" : {
+    "covered" : 0,
+    "total" : 0
+  },
+  "modules" : [
+
+  ],
+  "subject" : "Core: search all six text encodings and align Searcher to code units (#86)",
+  "testGroups" : [
+    {
+      "counts" : {
+        "failed" : 0,
+        "skipped" : 0,
+        "total" : 2
+      },
+      "label" : "smoke",
+      "seconds" : 16.558
+    }
+  ],
+  "tests" : {
+    "failed" : 0,
+    "skipped" : 0,
+    "total" : 2
+  },
+  "unavailable" : "The package tests failed"
+}
