@@ -2,7 +2,7 @@
 
 _Status: draft (2026-12-07), settled through design review. Step 0 spike done (see "Step 0
 results"), which revised the segment size, checkpoint contents and drawing approach in D-c,
-D-d and D-f. Steps 1, 3, 4, 5, 6, 7 and 8 done._
+D-d and D-f. Steps 1, 2, 3, 4, 5, 6, 7 and 8 done._
 
 M9 is three milestones (PLAN.md §6): M9a (editable text mode and find/replace, done), M9b
 (this plan: virtualized read-only large-text viewer) and M9c (Markdown mode).
@@ -324,7 +324,7 @@ interface → failing tests → implementation, verified with `scripts/verify.sh
       expose O(1) 64 KiB sample detection helper and a fast streaming `TextLineScanner`
       (code-unit max line length over ≤ 16 MiB snapshots without decoding to `String`).
       Unit tests for BOM, UTF-8, UTF-16 LE/BE, single-byte encodings and CRLF boundaries.
-- [ ] 2. **Core: `SearchPattern` all six encodings & `Searcher` code-unit alignment**
+- [x] 2. **Core: `SearchPattern` all six encodings & `Searcher` code-unit alignment**
       (D-i): encode patterns for all `TextEncoding` cases with `unencodable` error, and
       enforce `(offset - bomLength) % stride == 0` in `Searcher` (forward, backward, all,
       chunk boundaries). Unit tests including misaligned UTF-16 false-positive traps.
