@@ -1,0 +1,23 @@
+{
+  "commit" : "97649c5",
+  "date" : "2026-12-09T22:19:58Z",
+  "formatVersion" : 1,
+  "hasTestsPage" : true,
+  "lines" : {
+    "covered" : 0,
+    "total" : 0
+  },
+  "modules" : [
+
+  ],
+  "subject" : "TextEditKit: select with the pointer in the virtual text view (#87)",
+  "testGroups" : [
+
+  ],
+  "tests" : {
+    "failed" : 0,
+    "skipped" : 0,
+    "total" : 0
+  },
+  "unavailable" : "The package tests did not run"
+}

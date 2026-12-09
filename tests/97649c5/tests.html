@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tests · Twin Panes</title>
+<link rel="stylesheet" href="report.css">
+</head>
+<body class="tests-page">
+<header class="page-header">
+<div class="site-heading"><h1 class="site-title">Twin Panes</h1><span class="run">97649c5 · TextEditKit: select with the pointer in the virtual text view (#87)</span></div>
+<nav class="tabs" aria-label="Report"><a href="index.html">Coverage</a><a href="tests.html" aria-current="page">Tests</a><a href="../index.html">History</a></nav>
+</header>
+<main>
+<p>No test results are available for this run.</p>
+<div class="cards test-cards"><section class="card"><h2>All groups</h2><p class="value change up">0</p><p class="detail">0 passed · 0 failed · 0 skipped</p><p class="detail"><span class="change down">-1,879</span></p></section></div><div class="test-filters" hidden><button type="button" data-group-filter="all" aria-pressed="true">All</button><label class="failed-only"><input type="checkbox" id="failed-only"> Failed only</label><input id="test-search" type="search" placeholder="Filter tests" aria-label="Filter tests"></div>
+</main>
+<script>(() => {
+  const controls = document.querySelector('.test-filters');
+  controls.hidden = false;
+  const search = document.querySelector('#test-search');
+  const failed = document.querySelector('#failed-only');
+  const buttons = [...controls.querySelectorAll('[data-group-filter]')];
+  let selected = 'all';
+  const filterNode = (node, prefix, query, failuresOnly) => {
+    const label = node.querySelector(':scope > summary').textContent;
+    const nextPrefix = prefix ? `${prefix} ${label}` : label;
+    const directCases = [...node.querySelectorAll(':scope > ul > li')];
+    directCases.forEach(row => {
+      row.hidden = (failuresOnly && !row.classList.contains('failed')) ||
+        !`${nextPrefix} ${row.textContent}`.toLocaleLowerCase().includes(query);
+    });
+    const children = [...node.querySelectorAll(':scope > .package, :scope > .suite')];
+    const hasVisibleChild = children.map(child => filterNode(child, nextPrefix, query, failuresOnly)).some(Boolean);
+    node.hidden = directCases.every(row => row.hidden) && !hasVisibleChild;
+    if (query || failuresOnly) node.open = !node.hidden;
+    return !node.hidden;
+  };
+  const apply = () => {
+    const query = search.value.trim().toLocaleLowerCase();
+    const failuresOnly = failed.checked;
+    document.querySelectorAll('[data-test-group]').forEach(section => {
+      const groupMatches = selected === 'all' || section.dataset.testGroup === selected;
+      if (section.classList.contains('test-group')) {
+        const entries = [...section.querySelectorAll(':scope > .package, :scope > .suite')];
+        const hasVisibleEntry = entries.map(entry => filterNode(entry, '', query, failuresOnly)).some(Boolean);
+        section.hidden = !groupMatches || !hasVisibleEntry;
+      } else {
+        section.hidden = !groupMatches || !section.textContent.toLocaleLowerCase().includes(query);
+      }
+    });
+    const failures = document.querySelector('.failures');
+    if (failures) failures.hidden = [...failures.querySelectorAll('[data-test-group]')].every(row => row.hidden);
+  };
+  buttons.forEach(button => button.addEventListener('click', () => {
+    selected = button.dataset.groupFilter;
+    buttons.forEach(other => other.setAttribute('aria-pressed', String(other === button)));
+    apply();
+  }));
+  failed.addEventListener('change', apply);
+  search.addEventListener('input', apply);
+})();</script>
+</body>
+</html>
