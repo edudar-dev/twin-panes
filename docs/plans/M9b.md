@@ -2,7 +2,7 @@
 
 _Status: draft (2026-12-07), settled through design review. Step 0 spike done (see "Step 0
 results"), which revised the segment size, checkpoint contents and drawing approach in D-c,
-D-d and D-f. No production commits yet._
+D-d and D-f. Steps 1, 3, 4, 5, 6 and 7 done._
 
 M9 is three milestones (PLAN.md §6): M9a (editable text mode and find/replace, done), M9b
 (this plan: virtualized read-only large-text viewer) and M9c (Markdown mode).
@@ -141,14 +141,18 @@ zero newlines:
   encoding's byte order (a unit-by-unit loop is six times slower in Debug builds).
 - **Checkpoints:** stores one `Checkpoint` roughly every **64 KiB** (`byteOffset: UInt64`,
   `logicalLine: UInt64`, `visualRow: UInt64`), always at a visual-row start, so it needs no
-  mid-row or pending-CR state; spacing is at most 64 KiB plus one segment.
-  - For a 4 GiB file: ~65,500 checkpoints × 24 bytes ≈ **1.5 MiB**.
+  mid-row or pending-CR state; spacing is at most 64 KiB plus one segment. It also keeps
+  `lineStartByte` (a long line begins any distance back) and the CR LF and CR counts before
+  it (for resuming).
+  - For a 4 GiB file: ~65,500 checkpoints × 48 bytes ≈ **3 MiB**.
 - **Exact lookups:**
   - `visualRow → byteRange` and `logicalLine → visualRow`: binary search checkpoints in
     O(log C), then scan forward at most one checkpoint span (≤ 64 KiB +
     `segmentByteCount`) from `ByteReading` (through cached reads, off the main actor).
   - `byteOffset → (logicalLine, visualRow, lineStartByte)`: binary search checkpoints by
     `byteOffset`, then scan forward at most one checkpoint span.
+  - Until the index is complete, the last row found and all after it have no answer, as its
+    end is unknown (the start of its line is known). A text that got shorter throws.
 - **Line-ending counts:** tallied during the same pass (`LineEndingCounts`) at zero extra
   I/O cost, updating the read-only line-ending indicator progressively and on completion.
 - **Progressive publishing & cancellation:** publishes immutable checkpoint-table snapshots
@@ -157,10 +161,9 @@ zero newlines:
 - **Incremental prefix reuse on Hex edits:** when the session's snapshot changes within
   the same `EditBuffer` (and no outside live rewrite occurred), find the first differing
   byte offset between the previous and new `PieceTree` (reusing the tree-diff prefix walk).
-  Keep all checkpoints strictly before `firstChangedByte` (backing up one checkpoint if
-  the byte immediately before could form CRLF or belong to a split segment) and resume
-  background scanning from that checkpoint. Disk reloads or encoding width changes
-  (1-byte ↔ UTF-16 LE ↔ UTF-16 BE) restart from `bomLength`.
+  Keep the checkpoints up to the last whose offset plus the row rule's 4-byte lookahead is
+  not past `firstChangedByte` and resume background scanning from it. Disk reloads and
+  any change of encoding or BOM length restart from `bomLength`.
 
 ### D-e: O(1) open and immediate full-file scrolling while indexing (`TextEditKit`)
 
@@ -180,7 +183,8 @@ Opening a 4 GiB file never waits for the sparse line index:
 - **Seamless lock-in:** once the indexer passes the viewport's anchored byte offset (or
   finishes), the view resolves the current top visible byte offset to its exact
   `visualRow` and locks onto exact row scrolling without shifting the visible text on
-  screen.
+  screen. Past the frontier the real cuts of a line longer than a segment are not known,
+  so the view must keep its anchored offset as the top row's start to hold that promise.
 
 ### D-f: virtualized CoreText surface and `WorkspaceKit` factory for Quick View (`TextEditKit`, `WorkspaceKit`)
 
@@ -316,7 +320,7 @@ interface → failing tests → implementation, verified with `scripts/verify.sh
       line-index throughput/memory (UTF-8 and UTF-16 LE) and 120 Hz draw budget. Record
       results in this file and confirm `segmentByteCount` (16 KiB) and checkpoint spacing
       (64 KiB). Done: spacing confirmed, segment size revised to 4 KiB.
-- [ ] 1. **Core: `EncodingDetector` bounded sample & fast longest-line scan** (D-b, D-g):
+- [x] 1. **Core: `EncodingDetector` bounded sample & fast longest-line scan** (D-b, D-g):
       expose O(1) 64 KiB sample detection helper and a fast streaming `TextLineScanner`
       (code-unit max line length over ≤ 16 MiB snapshots without decoding to `String`).
       Unit tests for BOM, UTF-8, UTF-16 LE/BE, single-byte encodings and CRLF boundaries.
@@ -324,36 +328,57 @@ interface → failing tests → implementation, verified with `scripts/verify.sh
       (D-i): encode patterns for all `TextEncoding` cases with `unencodable` error, and
       enforce `(offset - bomLength) % stride == 0` in `Searcher` (forward, backward, all,
       chunk boundaries). Unit tests including misaligned UTF-16 false-positive traps.
-- [ ] 3. **Core: `SparseLineIndex` data model & code-unit scanner** (D-c, D-d):
+- [x] 3. **Core: `SparseLineIndex` data model & code-unit scanner** (D-c, D-d):
       checkpoint table, LF / CR / CRLF scanning in code units (`memchr`, keeping only
       aligned hits for UTF-16), hard-splitting lines past `segmentByteCount`
       without splitting UTF-8 sequences or UTF-16 surrogate pairs, and `LineEndingCounts`.
       Unit tests across chunk boundaries, empty files, trailing CR/LF, pathological
       newline-free runs, and UTF-16 LE/BE.
-- [ ] 4. **Core: `SparseLineIndex` lookups & incremental prefix reuse** (D-d, D-e):
+- [x] 4. **Core: `SparseLineIndex` lookups & incremental prefix reuse** (D-d, D-e):
       `visualRow ↔ byteRange`, `logicalLine → visualRow`, `byteOffset → line/row`,
       bounded backward alignment for beyond-frontier byte jumps, and `PieceTree`
       first-changed-byte prefix reuse. Unit + fuzz tests comparing indexed lookups against
       a reference line model across random chunk sizes and edits.
-- [ ] 5. **Core: `BackgroundLineIndexer`** (D-d): cancellable background indexer on a
+- [x] 5. **Core: `BackgroundLineIndexer`** (D-d): cancellable background indexer on a
       bounded queue streaming via `readSequential`, publishing throttled immutable index
       snapshots and progress, with deterministic test doubles (no sleeps) + TSan tests.
 
 ### Part B: virtualized text surface & cross-kit boundary (`WorkspaceKit`, `TextEditKit`)
 
-- [ ] 6. **WorkspaceKit: `VirtualTextPreviewing` & `VirtualTextViewerFactory`** (D-f):
+- [x] 6. **WorkspaceKit: `VirtualTextPreviewing` & `VirtualTextViewerFactory`** (D-f):
       protocol contract for `StructuredDocument`-backed virtualized text previews
       (paralleling `HexViewerFactory`, D56), with unit tests for the boundary types.
-- [ ] 7. **TextEditKit: `VirtualTextLineShaper` & bounded `CTLine` cache** (D-f):
+      As built: two protocols with no behaviour of their own, so no unit tests here (they
+      could not fail); step 10 tests the implementation.
+- [x] 7. **TextEditKit: `VirtualTextLineShaper` & bounded `CTLine` cache** (D-f):
       background shaping of `VirtualTextRow` (decoded text + placeholder/syntax color
       spans) into immutable `CTLine`s with color roles resolved at draw time,
       `Mutex`-guarded byte-budgeted LRU cache and TSan tests.
+      As built: tabs stop every 28 pt along the whole row (the default stops end after
+      twelve); a line's cost is estimated from step 0's heap figures; the cache has no
+      invalidation, so changed content takes a new one.
 - [ ] 8. **TextEditKit: `VirtualTextScrollState` & `VirtualTextView` drawing** (D-c,
       D-e, D-f): dual-anchor virtual scroll state (exact row mode + beyond-frontier byte
       jump + seamless lock-in), horizontal scroll extent, line-number gutter (with
       continuation `↪` and pending `~`), highlight rects, visible-glyph `CTRunDraw`
       rendering with draw-time colors,
       file-drop forwarding. Unit tests for scroll math and lock-in stability.
+      Part done: `VirtualTextScrollState`, `VirtualTextContent`, `VirtualTextViewport` and
+      `VirtualTextView` (scrollers, drawing, horizontal extent); the gutter, highlights and
+      drops are not.
+      As built: past the exact rows the state holds the top by byte and scrolls within the
+      rows the content cut around it. Lock-in waits until the index also fills the view,
+      and an anchor inside an exact row stays the top row's start until that row leaves
+      the top. The viewport has one content request out at a time, loads a view of rows
+      each side, and fetches the exact rows before locking in so none blank. A failed or
+      short answer is not asked again until more is indexed or the view's height changes.
+      The view's horizontal extent is the widest row loaded since its content was set, so it
+      never shrinks while scrolling. Placeholders get the editable text mode's tinted
+      background, and `StructuredSyntaxPalette` moved to `WorkspaceKit` so both kits use it.
+      A palette color is made on each request, so `draw(_:)` resolves each role once a
+      frame: 80 rows of 4 KiB with a color span every 24 characters, drawn into a bitmap
+      context (Debug, 1400 pt, Retina), took 5.2 ms median of main-thread CPU, against
+      7.1 ms resolving per run; plain rows take 2.5 ms.
 - [ ] 9. **TextEditKit: selection, hit-testing, keyboard navigation & bounded Copy**
       (D-h): byte-offset selection, `CTLine` hit-testing, drag/shift/double/triple-click,
       arrow/Page/Home/End navigation, O(1) `⌘A`, background `⌘C` capped at 16 MiB with

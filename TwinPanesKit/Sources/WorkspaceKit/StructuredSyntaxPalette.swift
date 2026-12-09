@@ -1,9 +1,11 @@
 import AppKit
 import TwinPanesCore
 
-enum StructuredSyntaxPalette {
+/// The syntax colors of structured text, shared by Quick View and the virtualized text
+/// viewer, which sit in modules that can't import each other.
+public enum StructuredSyntaxPalette {
     /// Returns an opaque syntax color that adapts to the drawing appearance.
-    static func color(for kind: SyntaxTokenKind) -> NSColor {
+    public static func color(for kind: SyntaxTokenKind) -> NSColor {
         // Nord-inspired accents, deepened in Light Mode for the native text background.
         let shades: (light: UInt32, dark: UInt32)
         switch kind {

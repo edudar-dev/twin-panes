@@ -130,9 +130,9 @@ point one way only, enforced by `Package.swift`:
 | Module | Purpose | Depends on |
 |---|---|---|
 | `TwinPanesCore` | Byte source and page cache, search, the edit model (piece tree, add buffer, undo), editor sessions and saving, crash recovery at launch, directory listing, folder grants, security scopes, favorites and mounted volumes, path completion, file operations (copy, move, trash, delete, rename, conflicts, the queue and undo history), O(1) file metadata and preview classification, stall/gap timing. Foundation only. | none |
-| `WorkspaceKit` | The main window, both panels, tabs and tab dragging, window state for restoration, the hosted sidebar, trailing preview pane host and hex-viewer boundary, bottom strip, function-key bar, command registry and close workflow. | TwinPanesCore |
+| `WorkspaceKit` | The main window, both panels, tabs and tab dragging, window state for restoration, the hosted sidebar, trailing preview pane host, hex-viewer and text-viewer boundaries, syntax colors, bottom strip, function-key bar, command registry and close workflow. | TwinPanesCore |
 | `HexViewKit` | The virtualized hex view, layout, selection, copy, and the read-only hex preview controller and factory. | WorkspaceKit, TwinPanesCore |
-| `TextEditKit` | The text mode: text view, line numbers, byte-edit translation and input methods; the large-text viewer and Markdown mode come later. | WorkspaceKit, TwinPanesCore |
+| `TextEditKit` | The text mode: text view, line numbers, byte-edit translation and input methods; line shaping, its cache, the scroll state, row loading and the view of the large-text viewer, not yet hosted; Markdown mode comes later. | WorkspaceKit, TwinPanesCore |
 | `BrowserKit` | The folder browser tab and file list, path completion, the sidebar, file operations' commands, sheets and progress strip, the preview pane and Quick View. | WorkspaceKit, TwinPanesCore |
 | `EditorKit` | The editor tab that hosts the hex and text modes. | HexViewKit, TextEditKit, WorkspaceKit, TwinPanesCore |
 | `SandboxProbe` | The sandbox capability spike (M0). | none |
@@ -154,14 +154,17 @@ arguments); development branches rely on CI on the pull request instead.
 Lint runs first, followed by package tests. Thread Sanitizer,
 the Intel build and the app build then run concurrently, with separate build
 folders. All three must finish successfully before signed-entitlement and smoke
-checks run. Every step has a hard 300-second timeout, including smoke-lock waiting;
-set `VERIFY_STEP_TIMEOUT_SECONDS` to a positive integer to override it. Timeouts
+checks run. Every step has a hard 480-second timeout, including smoke-lock waiting;
+set `VERIFY_STEP_TIMEOUT_SECONDS` to a positive integer to override it. The smoke test
+has its own 420-second hang guard, which the step timeout stays above. Timeouts
 kill the step and every process descended from it (`scripts/run-with-timeout.pl`;
 test processes lead their own process groups), print the stacks of hung test
 processes or the app, return status 124 and print the last 40 log lines. CI runs its
 package test steps through the same script with a 900-second limit and unbuffered
 output (`NSUnbufferedIO`), so a hung test run names itself in the job log. Full
 verification first runs `python3 scripts/test-run-with-timeout.py`.
+Tests don't set `.timeLimit`: it counts the time a test waits behind the rest of the
+parallel run, over a minute on a slow runner, so these script limits guard against hangs.
 Logs remain under unique `build/verification/run.*` folders. Build products and module
 caches persist under `build/verification/cache`, guarded by a per-worktree lock.
 Verification in the same worktree queues; separate worktrees can build concurrently.

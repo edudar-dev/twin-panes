@@ -114,11 +114,11 @@ content; the `M0` rows exist now.
 |---|---|---|---|
 | app target | `TwinPanes/` | M0, M7 | entry point, app delegate, main menu, command catalog and default bindings, recent files, window restoration, placeholder items, smoke test (`SmokeChild`), app icon, and wiring the kits together (injecting `SessionHexViewerFactory` for BrowserKit's QuickView). Later: preferences |
 | TwinPanesCore | `TwinPanesKit/Sources/TwinPanesCore` | M0: module only | the UI-free engine, no AppKit imports (components below, plus `FileMetadata` and `PreviewClassifier` in M7) |
-| WorkspaceKit | `TwinPanesKit/Sources/WorkspaceKit` | M0, M5, M7 | the single main frame, independent of item types: `WorkspaceItem`, `MainFrameLayout` and its view controller, main window and controller, tab bar (with tab dragging, M5), `WindowState` and `ItemRestorer` (M5), the hosted sidebar (M5), trailing preview pane host and `HexPreviewing` / `HexViewerFactory` boundary (M7), close workflow, workspace registry, command registry and dispatcher, focus chain, menu bindings (§4.8, §4.11) |
+| WorkspaceKit | `TwinPanesKit/Sources/WorkspaceKit` | M0, M5, M7 | the single main frame, independent of item types: `WorkspaceItem`, `MainFrameLayout` and its view controller, main window and controller, tab bar (with tab dragging, M5), `WindowState` and `ItemRestorer` (M5), the hosted sidebar (M5), trailing preview pane host and `HexPreviewing` / `HexViewerFactory` boundary (M7), `VirtualTextPreviewing` / `VirtualTextViewerFactory` boundary and `StructuredSyntaxPalette` (M9b), close workflow, workspace registry, command registry and dispatcher, focus chain, menu bindings (§4.8, §4.11) |
 | HexViewKit | `TwinPanesKit/Sources/HexViewKit` | M1, M7 | virtualized hex/text view, selection, inspector UI, `ReadOnlyHexViewController` and `SessionHexViewerFactory` (M7) |
 | EditorKit | `TwinPanesKit/Sources/EditorKit` | M1, M5 | the editor item: mode switcher, find bar, editor state restoration (M5); hosts the mode views over one `EditorSession` |
 | BrowserKit | `TwinPanesKit/Sources/BrowserKit` | M1b, M4–M7 | the browser tab: async listing, sorting, hidden files, history, live updates, path bar, folder access (M1b, M4); the sidebar, path completion and the tab's saved state (M5); file operations commands, sheets and toolbar activity popover (M6); `PreviewPaneViewController`, `PreviewMetadataView`, `QuickLookHostView` and `QuickViewItem` (M7) |
-| TextEditKit | `TwinPanesKit/Sources/TextEditKit` | M9 | the text mode (M9a): text view, byte-edit translation, line numbers, marked text, file drops; later the large-text viewer (M9b) and Markdown mode (M9c) |
+| TextEditKit | `TwinPanesKit/Sources/TextEditKit` | M9 | the text mode (M9a): text view, byte-edit translation, line numbers, marked text, file drops; the large-text viewer's content protocol, line shaping, cache, scroll state, viewport that loads rows and the view that scrolls and draws them (M9b; not yet hosted) and Markdown mode (M9c) |
 | SandboxProbe | `TwinPanesKit/Sources/SandboxProbe` | M0, M3c | Foundation-only probes for the sandbox spike (§5); only the app's Debug menu uses it. Stays until the M3c volume checks (external drives) are done, then goes away with that menu |
 
 `EditorKit`, `HexViewKit` and `TextEditKit` are empty modules in M0; they exist so
@@ -175,7 +175,10 @@ opening an editor from the browser) goes through a protocol or factory defined i
 | `CloudDownloads` | M6 | whether a file's bytes are only in iCloud, and asking for them (D55) |
 | `TextEncoding`, `EncodingDetector`, `TextDecoder`, `TextEncoder` | M9a | supported encodings, detection, lossless decoding with a placeholder map, and encoding typed text (D70) |
 | `TextByteMap`, `TextTreeDiff`, `TextModeLimits` | M9a | UTF-16 offsets to file bytes, the changed lines between two versions, and the text mode's size limits (D69, D71) |
+| `TextLineScanner` | M9b | the longest line in code units, without decoding (docs/plans/M9b.md, D-b) |
 | `TextSearch`, `LineEndings`, `SpanRewrite`, `UTF8Converter` | M9a | text find and replacement, line-ending counts and rewrite, and big rewrites as one piece (D72) |
+| `SparseLineIndex`, `VisualRows`, `LargeTextLimits` | M9b | line and visual-row checkpoints scanned in code units, the one rule that cuts long lines into rows, row and line lookups within one checkpoint span, and resuming after an edit (docs/plans/M9b.md, D-c, D-d, D-e) |
+| `BackgroundLineIndexer` | M9b | one cancellable `SparseLineScanner` run per owner, two at once app-wide, publishing index snapshots, progress and read errors to the main actor at most every 100 ms (docs/plans/M9b.md, D-d) |
 | `FileMetadata` | M7 | O(1) POSIX stat, permissions, BSD flags, symlink target and capped xattrs without reading bytes (D58) |
 | `PreviewClassifier` | M7 | picks Quick Look vs. hex vs. placeholder; dirty sessions always select hex (D58) |
 | `PreviewFormatOverrides` | M7b | per-extension Quick View format overrides in an injected `UserDefaults` (D61) |
@@ -823,6 +826,12 @@ Window layout — one `NSSplitViewController` with three collapsible regions:
   The popover integration test injects its linger wait (D53) to verify scheduling and
   completion without racing a real timer. The public initializer keeps its real
   three-second default; see [the macOS 15 CI fix](reviews/CI-macOS15.md).
+  The popover's fade takes about half a second, during which `NSPopover.isShown` stays
+  true, so a click or a new operation then reopens it once the close ends. The popover is
+  transient, so the click that closes it starts the close on mouse-down; that click's own
+  button action is ignored. The smoke test clicks the real toolbar button, waits for
+  each state, and turns the fade off if the display is asleep (AppKit then never
+  finishes it).
 - **As built (M7, docs/plans/M7.md, docs/reviews/M7.md):** D56–D60.
   `PreviewPaneViewController` stacks a frame-sized `QuickLookHostView`
   (`shouldCloseWithWindow = false`, explicit `close()`, 60 ms coalesced resize refresh)
@@ -849,8 +858,9 @@ Window layout — one `NSSplitViewController` with three collapsible regions:
   `PreviewClassification` (available modes, default mode, structured format) from the
   `UTType`, extension, flags and any override, with rich Quick Look types checked before
   generic text. `StructuredTextViewController` loads off the main actor by generation and
-  re-colors on appearance change without re-parsing. `StructuredSyntaxPalette` supplies
-  one built-in, Nord-inspired muted palette: dusty blue keys, sage strings, peach numbers,
+  re-colors on appearance change without re-parsing. `StructuredSyntaxPalette` (moved to
+  `WorkspaceKit` in M9b) supplies one built-in, Nord-inspired muted palette: dusty blue
+  keys, sage strings, peach numbers,
   mauve keywords/attributes and teal tags/alternate columns. Light Mode uses deeper shades
   for contrast against the native background; punctuation, comments and headers retain
   semantic label colors. Theme selection is deferred. Palette references:

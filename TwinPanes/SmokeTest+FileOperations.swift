@@ -56,15 +56,7 @@ extension SmokeTest {
         let toolbarHasActivity =
             window.toolbar?.items.contains { $0.itemIdentifier == .toggleOperations } ?? false
         check(toolbarHasActivity, "the toolbar has the activity popover button")
-        controller.frameController.hideOperationsPopover()
-        await settle(milliseconds: 50)
-        controller.frameController.toggleOperationsPopover(nil)
-        await settle(milliseconds: 50)
-        check(
-            controller.frameController.isOperationsPopoverShown,
-            "the activity toolbar button reopens the operations popover")
-        controller.frameController.hideOperationsPopover()
-        await settle(milliseconds: 50)
+        await reopenOperationsPopover(check, in: controller.frameController)
         // The checks after these expect the window as it was.
         left.go(to: leftFolder)
         right.go(to: rightFolder)
@@ -72,6 +64,126 @@ extension SmokeTest {
         await right.listed()
         layout.activate(activePanel)
         window.makeFirstResponder(left.preferredFirstResponder)
+    }
+
+    /// The popover's fade takes about half a second and longer on a loaded machine, so
+    /// each step waits for the state it needs. Leaves the popover closed.
+    private func reopenOperationsPopover(
+        _ check: (Bool, String) -> Void, in frame: MainFrameViewController
+    ) async {
+        // AppKit drives the fade from the display link: with the display asleep it
+        // never finishes.
+        let animated = frame.animatesOperationsPopover
+        if CGDisplayIsAsleep(CGMainDisplayID()) != 0 { frame.animatesOperationsPopover = false }
+        defer { frame.animatesOperationsPopover = animated }
+        var closeCount = 0
+        let onClose = frame.onOperationsPopoverClose
+        frame.onOperationsPopoverClose = {
+            closeCount += 1
+            onClose?()
+        }
+        defer { frame.onOperationsPopoverClose = onClose }
+
+        frame.hideOperationsPopover()
+        guard await becomes({ !frame.isOperationsPopoverShown }) else {
+            return check(false, "the operations popover closes")
+        }
+        // Real clicks: the transient popover closes on mouse-down, which calling the
+        // toggle directly never goes through.
+        let window = frame.view.window
+        let item = window?.toolbar?.items.first { $0.itemIdentifier == .toggleOperations }
+        let routedTarget = item?.target
+        // macOS 15 disables a toolbar button with no explicit target while its app is
+        // inactive, as the smoke test's always is; a real click activates the app first.
+        if #unavailable(macOS 26) {
+            item?.target = frame
+            item?.isEnabled = true
+        }
+        defer { item?.target = routedTarget }
+        guard let window, let button = activityButton(in: window),
+            await becomes({ button.isEnabled })
+        else {
+            return check(false, "the toolbar's activity button is on screen and enabled")
+        }
+        var clicks = 0
+        func clickButton() {
+            clicks += 1
+            click(button, in: window, number: clicks)
+        }
+        clickButton()
+        check(
+            await becomes({ frame.isOperationsPopoverShown }),
+            "the activity toolbar button reopens the operations popover")
+
+        var closesBefore = closeCount
+        clickButton()
+        let closed = await becomes { closeCount > closesBefore }
+        check(
+            closed && !frame.isOperationsPopoverShown,
+            "a click on the activity button closes the popover for good")
+
+        clickButton()
+        guard await becomes({ frame.isOperationsPopoverShown }) else {
+            return check(false, "a click opens the popover again")
+        }
+        closesBefore = closeCount
+        clickButton()
+        clickButton()
+        // Unanimated, the first click has already closed it and the second reopened it.
+        let reopened = await becomes {
+            closeCount > closesBefore && frame.isOperationsPopoverShown
+        }
+        check(reopened, "a second click while the popover fades out reopens it")
+
+        // What auto-hide and then a newly started operation ask of the frame.
+        closesBefore = closeCount
+        frame.hideOperationsPopover()
+        frame.showOperationsPopover()
+        let shownAgain = await becomes {
+            closeCount > closesBefore && frame.isOperationsPopoverShown
+        }
+        check(shownAgain, "a new operation while the popover auto-hides shows it again")
+
+        frame.hideOperationsPopover()
+        check(
+            await becomes({ !frame.isOperationsPopoverShown }),
+            "the operations popover closes again")
+    }
+
+    private func activityButton(in window: NSWindow) -> NSButton? {
+        func find(in view: NSView) -> NSButton? {
+            if let button = view as? NSButton,
+                button.action == #selector(MainFrameViewController.toggleOperationsPopover(_:))
+            {
+                return button
+            }
+            return view.subviews.lazy.compactMap { find(in: $0) }.first
+        }
+        // The toolbar is outside the content view.
+        return window.contentView?.superview.flatMap { find(in: $0) }
+    }
+
+    /// Posts the mouse-down and mouse-up of one click; `number` pairs them.
+    private func click(_ button: NSButton, in window: NSWindow, number: Int) {
+        let bounds = button.convert(button.bounds, to: nil)
+        for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+            guard
+                let event = NSEvent.mouseEvent(
+                    with: type, location: NSPoint(x: bounds.midX, y: bounds.midY),
+                    modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                    windowNumber: window.windowNumber, context: nil, eventNumber: number,
+                    clickCount: 1, pressure: type == .leftMouseDown ? 1 : 0)
+            else { continue }
+            NSApp.postEvent(event, atStart: false)
+        }
+    }
+
+    private func becomes(_ condition: () -> Bool) async -> Bool {
+        for _ in 0..<500 {
+            if condition() { return true }
+            await settle(milliseconds: 20)
+        }
+        return condition()
     }
 
     private func runFileOperations(

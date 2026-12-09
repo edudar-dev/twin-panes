@@ -24,15 +24,18 @@ struct SmokeTest {
         // Flush every check immediately when stdout is piped (CI's `tee`), so a hang still
         // shows the last step that ran.
         setbuf(stdout, nil)
-        // A guard against hangs, not a performance gate: the full run takes about 10 s on
-        // the dev Mac and over 30 s on a hosted macOS 27 runner, before M4's 100k-file
-        // folder (created and deleted in the run).
+        // A guard against hangs, not a performance gate: the full run takes 2 to over 4
+        // minutes on hosted runners, so the limit leaves room for a slow one.
+        // scripts/verify.sh's step timeout must stay above both deadlines.
+        let hangLimit = 420
+        // Lets the main queue's guard, which also cleans up, report first.
+        let blockedMainThreadGrace = 10
         let started = ContinuousClock.now
         // App Nap would throttle the heartbeat timer of the M4 stall checks; the app
         // in use is frontmost, which keeps it from napping too.
         let activity = ProcessInfo.processInfo.beginActivity(
             options: [.userInitiated, .latencyCritical], reason: "smoke test")
-        DispatchQueue.main.asyncAfter(deadline: .now() + 240) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + .seconds(hangLimit)) {
             MainActor.assumeIsolated {
                 if let process = childTracker.process, process.isRunning {
                     process.terminate()
@@ -41,17 +44,20 @@ struct SmokeTest {
                 }
                 app.cleanUpIsolatedRun()
             }
-            print("SMOKE FAIL: timed out after 240 s")
+            print("SMOKE FAIL: timed out after \(hangLimit) s")
             if ProcessInfo.processInfo.environment["GITHUB_ACTIONS"] == "true" {
-                print("::error title=Smoke test::timed out after 240 s")
+                print("::error title=Smoke test::timed out after \(hangLimit) s")
             }
             exit(1)
         }
-        // Backup off the main queue in case the main thread itself blocks or spins past 240 s.
-        DispatchQueue.global().asyncAfter(deadline: .now() + 250) {
-            fputs("SMOKE FAIL: main thread blocked past 240 s timeout\n", stderr)
+        // Backup off the main queue in case the main thread itself blocks or spins.
+        let backupDeadline = DispatchTime.now() + .seconds(hangLimit + blockedMainThreadGrace)
+        DispatchQueue.global().asyncAfter(deadline: backupDeadline) {
+            fputs("SMOKE FAIL: main thread blocked past \(hangLimit) s timeout\n", stderr)
             if ProcessInfo.processInfo.environment["GITHUB_ACTIONS"] == "true" {
-                fputs("::error title=Smoke test::main thread blocked past 240 s timeout\n", stderr)
+                fputs(
+                    "::error title=Smoke test::main thread blocked past \(hangLimit) s timeout\n",
+                    stderr)
             }
             _exit(1)
         }
