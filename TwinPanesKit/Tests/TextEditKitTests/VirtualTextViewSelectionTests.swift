@@ -140,6 +140,43 @@ private func point(_ view: VirtualTextView, row index: Int, unit: Int) throws ->
     #expect(view.selection == leftHalfSelection)
 }
 
+/// Double-clicks each half of the character at `unit` of "ab שלום cd" and returns what
+/// each selected.
+@MainActor
+private func doubleClickSelections(
+    inEachHalfOfUnit unit: Int
+) async throws -> [Range<UInt64>] {
+    let (view, _) = await shown(["ab שלום cd\n"])
+    let row = try #require(view.viewport?.visibleRows[0])
+    let line = try #require(view.viewport?.lines.line(for: row.id))
+    let extent = try #require(
+        ShapedTextLine.extents(of: [unit..<unit + 1], in: line.line, text: row.text).first)
+    var selections: [Range<UInt64>] = []
+    for half in [leftHalfOfGlyph, rightHalfOfGlyph] {
+        var click = try point(view, row: 0, unit: 0)
+        click.x += extent.lowerBound + (extent.upperBound - extent.lowerBound) * half
+        view.pointerDown(at: click, clickCount: 2, extendsSelection: false)
+        selections.append(view.selection.range)
+    }
+    return selections
+}
+
+private let hebrewWordBytes: Range<UInt64> = 3..<11
+private let hebrewFirstLetterUnit = 3
+private let hebrewLastLetterUnit = 6
+
+@Test @MainActor func doubleClickingAHebrewWordsFirstLetterSelectsTheWord() async throws {
+    let selections = try await doubleClickSelections(inEachHalfOfUnit: hebrewFirstLetterUnit)
+
+    #expect(selections == [hebrewWordBytes, hebrewWordBytes])
+}
+
+@Test @MainActor func doubleClickingAHebrewWordsLastLetterSelectsTheWord() async throws {
+    let selections = try await doubleClickSelections(inEachHalfOfUnit: hebrewLastLetterUnit)
+
+    #expect(selections == [hebrewWordBytes, hebrewWordBytes])
+}
+
 @Test @MainActor func aDoubleClickWordIsMeasuredInBytesNotUnits() async throws {
     let (view, _) = await shown()
 
