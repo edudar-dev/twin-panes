@@ -9,6 +9,8 @@ private let shapingQueue = DispatchQueue(label: "virtual text view test selectio
 private let sampleRows = ["ab cd\n", "héllo\n", "😀x yz\n"]
 private let gutterClick = 1.0
 private let hugeRowCount: UInt64 = 2_000_000
+private let leftHalfOfGlyph = 0.25
+private let rightHalfOfGlyph = 0.75
 
 @MainActor
 private func shown(
@@ -108,6 +110,34 @@ private func point(_ view: VirtualTextView, row index: Int, unit: Int) throws ->
     view.pointerDown(at: onD, clickCount: 2, extendsSelection: false)
 
     #expect(view.selection.range == 3..<5)
+}
+
+@Test @MainActor func aDoubleClickOnTheRightHalfOfAWordsLastCharacterSelectsIt() async throws {
+    let (view, _) = await shown()
+    let afterA = try point(view, row: 0, unit: 1)
+    let afterB = try point(view, row: 0, unit: 2)
+    var onRightHalfOfB = afterA
+    onRightHalfOfB.x += (afterB.x - afterA.x) * rightHalfOfGlyph
+
+    view.pointerDown(at: onRightHalfOfB, clickCount: 2, extendsSelection: false)
+
+    #expect(view.selection.range == 0..<2)
+}
+
+@Test @MainActor func aDoubleClickOnEitherHalfOfASurrogatePairSelectsTheSameWord() async throws {
+    let (view, _) = await shown()
+    let before = try point(view, row: 2, unit: 0)
+    let after = try point(view, row: 2, unit: 2)
+    var onLeftHalf = before
+    onLeftHalf.x += (after.x - before.x) * leftHalfOfGlyph
+    var onRightHalf = before
+    onRightHalf.x += (after.x - before.x) * rightHalfOfGlyph
+
+    view.pointerDown(at: onLeftHalf, clickCount: 2, extendsSelection: false)
+    let leftHalfSelection = view.selection
+    view.pointerDown(at: onRightHalf, clickCount: 2, extendsSelection: false)
+
+    #expect(view.selection == leftHalfSelection)
 }
 
 @Test @MainActor func aDoubleClickWordIsMeasuredInBytesNotUnits() async throws {
