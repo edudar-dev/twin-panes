@@ -1,0 +1,347 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EditorKit/EditorItem.swift · Twin Panes</title>
+<link rel="stylesheet" href="../../report.css">
+</head>
+<body class="source-page">
+<header class="page-header">
+<div class="site-heading"><h1 class="site-title">Twin Panes</h1><span class="run">5282883 · TextEditKit: add the virtual text view and its scrolling (#81)</span></div>
+<nav class="tabs" aria-label="Report"><a href="../../index.html" aria-current="page">Coverage</a><a href="../../tests.html">Tests</a><a href="../../../index.html">History</a></nav>
+<p class="path">EditorKit/EditorItem.swift</p>
+<p class="totals"><span class="percent high">98.2%</span> 165 of 168 lines · 3 missed · 6 partly covered · <span class="percent high">91.9%</span> 91 of 99 regions · 8 missed</p>
+</header>
+<main>
+<table class="source">
+<tbody>
+<tr id="L1" class="plain"><td class="number"><a href="#L1">1</a></td><td class="count"></td><td class="code"><code>import AppKit</code></td></tr>
+<tr id="L2" class="plain"><td class="number"><a href="#L2">2</a></td><td class="count"></td><td class="code"><code>import HexViewKit</code></td></tr>
+<tr id="L3" class="plain"><td class="number"><a href="#L3">3</a></td><td class="count"></td><td class="code"><code>import TwinPanesCore</code></td></tr>
+<tr id="L4" class="plain"><td class="number"><a href="#L4">4</a></td><td class="count"></td><td class="code"><code>import WorkspaceKit</code></td></tr>
+<tr id="L5" class="plain"><td class="number"><a href="#L5">5</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L6" class="plain"><td class="number"><a href="#L6">6</a></td><td class="count"></td><td class="code"><code>extension ItemKind {</code></td></tr>
+<tr id="L7" class="plain"><td class="number"><a href="#L7">7</a></td><td class="count"></td><td class="code"><code>    /// Editor items, in any mode. Bindings in `.item(.editor)` apply to all of them.</code></td></tr>
+<tr id="L8" class="plain"><td class="number"><a href="#L8">8</a></td><td class="count"></td><td class="code"><code>    public static let editor: ItemKind = &quot;editor&quot;</code></td></tr>
+<tr id="L9" class="plain"><td class="number"><a href="#L9">9</a></td><td class="count"></td><td class="code"><code>}</code></td></tr>
+<tr id="L10" class="plain"><td class="number"><a href="#L10">10</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L11" class="plain"><td class="number"><a href="#L11">11</a></td><td class="count"></td><td class="code"><code>/// A hex editor tab over one file's `EditorSession` (docs/plans/M3b.md, D-a). The session</code></td></tr>
+<tr id="L12" class="plain"><td class="number"><a href="#L12">12</a></td><td class="count"></td><td class="code"><code>/// owns the bytes, the undo history and the saved version; the tab keeps presentation</code></td></tr>
+<tr id="L13" class="plain"><td class="number"><a href="#L13">13</a></td><td class="count"></td><td class="code"><code>/// (selection, typing burst, find, view options) and follows the session's changes.</code></td></tr>
+<tr id="L14" class="plain"><td class="number"><a href="#L14">14</a></td><td class="count"></td><td class="code"><code>/// Every read the view, search, inspector and Save Selection make goes through the</code></td></tr>
+<tr id="L15" class="plain"><td class="number"><a href="#L15">15</a></td><td class="count"></td><td class="code"><code>/// session's current snapshot.</code></td></tr>
+<tr id="L16" class="plain"><td class="number"><a href="#L16">16</a></td><td class="count"></td><td class="code"><code>@MainActor</code></td></tr>
+<tr id="L17" class="plain"><td class="number"><a href="#L17">17</a></td><td class="count"></td><td class="code"><code>public final class EditorItem: WorkspaceItem {</code></td></tr>
+<tr id="L18" class="plain"><td class="number"><a href="#L18">18</a></td><td class="count"></td><td class="code"><code>    private static let asyncCopyThreshold = 256 * 1024</code></td></tr>
+<tr id="L19" class="covered"><td class="number"><a href="#L19">19</a></td><td class="count">409</td><td class="code"><code>    private let copyQueue = DispatchQueue(</code></td></tr>
+<tr id="L20" class="covered"><td class="number"><a href="#L20">20</a></td><td class="count">409</td><td class="code"><code>        label: &quot;TwinPanes.EditorItem.copy&quot;, qos: .userInitiated)</code></td></tr>
+<tr id="L21" class="plain"><td class="number"><a href="#L21">21</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L22" class="covered"><td class="number"><a href="#L22">22</a></td><td class="count">409</td><td class="code"><code>    public let id = ItemID()</code></td></tr>
+<tr id="L23" class="covered"><td class="number"><a href="#L23">23</a></td><td class="count">409</td><td class="code"><code>    public let kind: ItemKind = .editor</code></td></tr>
+<tr id="L24" class="covered"><td class="number"><a href="#L24">24</a></td><td class="count">409</td><td class="code"><code>    public let preferredSlot: SlotID = .leftPanel</code></td></tr>
+<tr id="L25" class="plain"><td class="number"><a href="#L25">25</a></td><td class="count"></td><td class="code"><code>    public let session: EditorSession</code></td></tr>
+<tr id="L26" class="plain"><td class="number"><a href="#L26">26</a></td><td class="count"></td><td class="code"><code>    public weak var host: WorkspaceHost?</code></td></tr>
+<tr id="L27" class="plain"><td class="number"><a href="#L27">27</a></td><td class="count"></td><td class="code"><code>    public var onChange: (() -&gt; Void)?</code></td></tr>
+<tr id="L28" class="plain"><td class="number"><a href="#L28">28</a></td><td class="count"></td><td class="code"><code>    /// Called after Save As moved the session to another file (the app notes it as a</code></td></tr>
+<tr id="L29" class="plain"><td class="number"><a href="#L29">29</a></td><td class="count"></td><td class="code"><code>    /// recent file).</code></td></tr>
+<tr id="L30" class="plain"><td class="number"><a href="#L30">30</a></td><td class="count"></td><td class="code"><code>    public var didSaveAs: ((URL) -&gt; Void)?</code></td></tr>
+<tr id="L31" class="plain"><td class="number"><a href="#L31">31</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L32" class="covered"><td class="number"><a href="#L32">32</a></td><td class="count">59</td><td class="code"><code>    public var url: URL { session.url }</code></td></tr>
+<tr id="L33" class="covered"><td class="number"><a href="#L33">33</a></td><td class="count">4</td><td class="code"><code>    public var source: ByteSource { session.buffer.original }</code></td></tr>
+<tr id="L34" class="plain"><td class="number"><a href="#L34">34</a></td><td class="count"></td><td class="code"><code>    /// The edit model over `source`.</code></td></tr>
+<tr id="L35" class="covered"><td class="number"><a href="#L35">35</a></td><td class="count">39.2k</td><td class="code"><code>    public var buffer: EditBuffer { session.buffer }</code></td></tr>
+<tr id="L36" class="plain"><td class="number"><a href="#L36">36</a></td><td class="count"></td><td class="code"><code>    /// Keeps sandbox access while the session lives (PLAN.md §5).</code></td></tr>
+<tr id="L37" class="covered"><td class="number"><a href="#L37">37</a></td><td class="count">4</td><td class="code"><code>    var scope: SecurityScope? { session.scope }</code></td></tr>
+<tr id="L38" class="plain"><td class="number"><a href="#L38">38</a></td><td class="count"></td><td class="code"><code>    /// Views of one session share it, so the close workflow asks once per session.</code></td></tr>
+<tr id="L39" class="covered"><td class="number"><a href="#L39">39</a></td><td class="count">5</td><td class="code"><code>    public var sessionKey: AnyHashable? { session.id }</code></td></tr>
+<tr id="L40" class="plain"><td class="number"><a href="#L40">40</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L41" class="plain"><td class="number"><a href="#L41">41</a></td><td class="count"></td><td class="code"><code>    /// The last typed byte, for coalescing a typing burst into one undo step.</code></td></tr>
+<tr id="L42" class="plain"><td class="number"><a href="#L42">42</a></td><td class="count"></td><td class="code"><code>    var lastTyping: Typing?</code></td></tr>
+<tr id="L43" class="plain"><td class="number"><a href="#L43">43</a></td><td class="count"></td><td class="code"><code>    struct Typing {</code></td></tr>
+<tr id="L44" class="plain"><td class="number"><a href="#L44">44</a></td><td class="count"></td><td class="code"><code>        let kind: HexEditRequest.Kind</code></td></tr>
+<tr id="L45" class="plain"><td class="number"><a href="#L45">45</a></td><td class="count"></td><td class="code"><code>        let column: HexLayout.Column</code></td></tr>
+<tr id="L46" class="plain"><td class="number"><a href="#L46">46</a></td><td class="count"></td><td class="code"><code>        let cursorAfter: UInt64</code></td></tr>
+<tr id="L47" class="plain"><td class="number"><a href="#L47">47</a></td><td class="count"></td><td class="code"><code>        let time: ContinuousClock.Instant</code></td></tr>
+<tr id="L48" class="plain"><td class="number"><a href="#L48">48</a></td><td class="count"></td><td class="code"><code>    }</code></td></tr>
+<tr id="L49" class="plain"><td class="number"><a href="#L49">49</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L50" class="plain"><td class="number"><a href="#L50">50</a></td><td class="count"></td><td class="code"><code>    /// The mode the tab shows; changed by `setMode(_:)` (EditorItem+Mode.swift).</code></td></tr>
+<tr id="L51" class="covered"><td class="number"><a href="#L51">51</a></td><td class="count">409</td><td class="code"><code>    public internal(set) var mode = EditorMode.hex</code></td></tr>
+<tr id="L52" class="plain"><td class="number"><a href="#L52">52</a></td><td class="count"></td><td class="code"><code>    /// `contentRevision` of the version the text view shows, nil before the first load.</code></td></tr>
+<tr id="L53" class="plain"><td class="number"><a href="#L53">53</a></td><td class="count"></td><td class="code"><code>    var textRevision: UInt64?</code></td></tr>
+<tr id="L54" class="plain"><td class="number"><a href="#L54">54</a></td><td class="count"></td><td class="code"><code>    /// The version the text view shows, which the next session change is compared with.</code></td></tr>
+<tr id="L55" class="plain"><td class="number"><a href="#L55">55</a></td><td class="count"></td><td class="code"><code>    var shownText: ShownText?</code></td></tr>
+<tr id="L56" class="plain"><td class="number"><a href="#L56">56</a></td><td class="count"></td><td class="code"><code>    /// How many times another app wrote into the file while the session read it live.</code></td></tr>
+<tr id="L57" class="covered"><td class="number"><a href="#L57">57</a></td><td class="count">409</td><td class="code"><code>    var outsideRewrites = 0</code></td></tr>
+<tr id="L58" class="plain"><td class="number"><a href="#L58">58</a></td><td class="count"></td><td class="code"><code>    /// The encodings of versions a conversion made or replaced (`noteConversion`).</code></td></tr>
+<tr id="L59" class="covered"><td class="number"><a href="#L59">59</a></td><td class="count">409</td><td class="code"><code>    var recordedEncodings = RecordedEncodings()</code></td></tr>
+<tr id="L60" class="plain"><td class="number"><a href="#L60">60</a></td><td class="count"></td><td class="code"><code>    /// The encoding picked in Text › Encoding for this tab; nil reads by detection.</code></td></tr>
+<tr id="L61" class="plain"><td class="number"><a href="#L61">61</a></td><td class="count"></td><td class="code"><code>    var encodingOverride: TextEncoding?</code></td></tr>
+<tr id="L62" class="plain"><td class="number"><a href="#L62">62</a></td><td class="count"></td><td class="code"><code>    /// The rewrite of the whole text under way (`convertToUTF8()`, `convertLineEndings(to:)`),</code></td></tr>
+<tr id="L63" class="plain"><td class="number"><a href="#L63">63</a></td><td class="count"></td><td class="code"><code>    /// nil when none runs.</code></td></tr>
+<tr id="L64" class="plain"><td class="number"><a href="#L64">64</a></td><td class="count"></td><td class="code"><code>    var textRewrite: Task&lt;Void, Never&gt;? {</code></td></tr>
+<tr id="L65" class="covered"><td class="number"><a href="#L65">65</a></td><td class="count">189</td><td class="code"><code>        didSet { updateTextEditability() }</code></td></tr>
+<tr id="L66" class="plain"><td class="number"><a href="#L66">66</a></td><td class="count"></td><td class="code"><code>    }</code></td></tr>
+<tr id="L67" class="plain"><td class="number"><a href="#L67">67</a></td><td class="count"></td><td class="code"><code>    /// The bytes to select in the text view once it has loaded (hex to text switching).</code></td></tr>
+<tr id="L68" class="plain"><td class="number"><a href="#L68">68</a></td><td class="count"></td><td class="code"><code>    var pendingTextSelection: Range&lt;UInt64&gt;?</code></td></tr>
+<tr id="L69" class="plain"><td class="number"><a href="#L69">69</a></td><td class="count"></td><td class="code"><code>    var textLoad: Task&lt;Void, Never&gt;?</code></td></tr>
+<tr id="L70" class="plain"><td class="number"><a href="#L70">70</a></td><td class="count"></td><td class="code"><code>    /// The task bringing the text view up to date with the session, nil when none runs.</code></td></tr>
+<tr id="L71" class="plain"><td class="number"><a href="#L71">71</a></td><td class="count"></td><td class="code"><code>    var textSync: Task&lt;Void, Never&gt;? {</code></td></tr>
+<tr id="L72" class="covered"><td class="number"><a href="#L72">72</a></td><td class="count">2721</td><td class="code"><code>        didSet { updateTextEditability() }</code></td></tr>
+<tr id="L73" class="plain"><td class="number"><a href="#L73">73</a></td><td class="count"></td><td class="code"><code>    }</code></td></tr>
+<tr id="L74" class="plain"><td class="number"><a href="#L74">74</a></td><td class="count"></td><td class="code"><code>    /// The load `openInDefaultMode()` started, which may then show the text.</code></td></tr>
+<tr id="L75" class="plain"><td class="number"><a href="#L75">75</a></td><td class="count"></td><td class="code"><code>    var defaultModeLoad: Task&lt;Void, Never&gt;?</code></td></tr>
+<tr id="L76" class="plain"><td class="number"><a href="#L76">76</a></td><td class="count"></td><td class="code"><code>    /// True while the text view's own edit is being written into the session, so the</code></td></tr>
+<tr id="L77" class="plain"><td class="number"><a href="#L77">77</a></td><td class="count"></td><td class="code"><code>    /// session's notification doesn't reload the text the view already shows.</code></td></tr>
+<tr id="L78" class="covered"><td class="number"><a href="#L78">78</a></td><td class="count">409</td><td class="code"><code>    var applyingTextEdit = false</code></td></tr>
+<tr id="L79" class="plain"><td class="number"><a href="#L79">79</a></td><td class="count"></td><td class="code"><code>    /// How many times `setMode(_:)` changed the mode, to tell a user's switch from none.</code></td></tr>
+<tr id="L80" class="covered"><td class="number"><a href="#L80">80</a></td><td class="count">409</td><td class="code"><code>    var modeSwitchCount = 0</code></td></tr>
+<tr id="L81" class="plain"><td class="number"><a href="#L81">81</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L82" class="plain"><td class="number"><a href="#L82">82</a></td><td class="count"></td><td class="code"><code>    let preferences: HexViewPreferences?</code></td></tr>
+<tr id="L83" class="covered"><td class="number"><a href="#L83">83</a></td><td class="count">399</td><td class="code"><code>    lazy var controller = StepTiming.measure(&quot;build editor controller&quot;) {</code></td></tr>
+<tr id="L84" class="covered"><td class="number"><a href="#L84">84</a></td><td class="count">399</td><td class="code"><code>        HexEditorViewController(item: self, preferences: preferences)</code></td></tr>
+<tr id="L85" class="covered"><td class="number"><a href="#L85">85</a></td><td class="count">399</td><td class="code"><code>    }</code></td></tr>
+<tr id="L86" class="plain"><td class="number"><a href="#L86">86</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L87" class="plain"><td class="number"><a href="#L87">87</a></td><td class="count"></td><td class="code"><code>    /// Opens `url` in a new session. Throws `ByteSourceError` for anything but a readable</code></td></tr>
+<tr id="L88" class="plain"><td class="number"><a href="#L88">88</a></td><td class="count"></td><td class="code"><code>    /// regular file.</code></td></tr>
+<tr id="L89" class="plain"><td class="number"><a href="#L89">89</a></td><td class="count"></td><td class="code"><code>    public convenience init(</code></td></tr>
+<tr id="L90" class="plain"><td class="number"><a href="#L90">90</a></td><td class="count"></td><td class="code"><code>        url: URL, scope: SecurityScope? = nil, preferences: HexViewPreferences? = nil</code></td></tr>
+<tr id="L91" class="covered"><td class="number"><a href="#L91">91</a></td><td class="count">368</td><td class="code"><code>    ) throws {</code></td></tr>
+<tr id="L92" class="covered"><td class="number"><a href="#L92">92</a></td><td class="count">368</td><td class="code"><code>        self.init(session: try EditorSession(url: url, scope: scope), preferences: preferences)</code></td></tr>
+<tr id="L93" class="covered"><td class="number"><a href="#L93">93</a></td><td class="count">368</td><td class="code"><code>    }</code></td></tr>
+<tr id="L94" class="plain"><td class="number"><a href="#L94">94</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L95" class="plain"><td class="number"><a href="#L95">95</a></td><td class="count"></td><td class="code"><code>    /// A tab showing `session`, optionally syncing display options with `preferences`.</code></td></tr>
+<tr id="L96" class="covered"><td class="number"><a href="#L96">96</a></td><td class="count">409</td><td class="code"><code>    public init(session: EditorSession, preferences: HexViewPreferences? = nil) {</code></td></tr>
+<tr id="L97" class="covered"><td class="number"><a href="#L97">97</a></td><td class="count">409</td><td class="code"><code>        self.session = session</code></td></tr>
+<tr id="L98" class="covered"><td class="number"><a href="#L98">98</a></td><td class="count">409</td><td class="code"><code>        self.preferences = preferences</code></td></tr>
+<tr id="L99" class="covered"><td class="number"><a href="#L99">99</a></td><td class="count">6851</td><td class="code"><code>        session.observe(self) { [weak self] change in self?.sessionChanged(change) }</code></td></tr>
+<tr id="L100" class="covered"><td class="number"><a href="#L100">100</a></td><td class="count">409</td><td class="code"><code>    }</code></td></tr>
+<tr id="L101" class="plain"><td class="number"><a href="#L101">101</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L102" class="covered"><td class="number"><a href="#L102">102</a></td><td class="count">409</td><td class="code"><code>    public internal(set) var contentRevision: UInt64 = 0</code></td></tr>
+<tr id="L103" class="plain"><td class="number"><a href="#L103">103</a></td><td class="count"></td><td class="code"><code>    /// The current version, for reading on any thread.</code></td></tr>
+<tr id="L104" class="covered"><td class="number"><a href="#L104">104</a></td><td class="count">12.1k</td><td class="code"><code>    public var snapshot: EditSnapshot { buffer.snapshot() }</code></td></tr>
+<tr id="L105" class="plain"><td class="number"><a href="#L105">105</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L106" class="covered"><td class="number"><a href="#L106">106</a></td><td class="count">17</td><td class="code"><code>    public var title: String { url.lastPathComponent }</code></td></tr>
+<tr id="L107" class="missed"><td class="number"><a href="#L107">107</a></td><td class="count">0</td><td class="code"><code>    public var icon: NSImage? {</code></td></tr>
+<tr id="L108" class="missed"><td class="number"><a href="#L108">108</a></td><td class="count">0</td><td class="code"><code>        StepTiming.measure(&quot;editor icon&quot;) { NSWorkspace.shared.icon(forFile: url.path) }</code></td></tr>
+<tr id="L109" class="missed"><td class="number"><a href="#L109">109</a></td><td class="count">0</td><td class="code"><code>    }</code></td></tr>
+<tr id="L110" class="covered"><td class="number"><a href="#L110">110</a></td><td class="count">156</td><td class="code"><code>    public var viewController: NSViewController { controller }</code></td></tr>
+<tr id="L111" class="covered"><td class="number"><a href="#L111">111</a></td><td class="count">4</td><td class="code"><code>    public var preferredFirstResponder: NSView? {</code></td></tr>
+<tr id="L112" class="covered"><td class="number"><a href="#L112">112</a></td><td class="count">4</td><td class="code"><code>        mode == .text ? controller.textController?.textView : controller.hexView</code></td></tr>
+<tr id="L113" class="covered"><td class="number"><a href="#L113">113</a></td><td class="count">4</td><td class="code"><code>    }</code></td></tr>
+<tr id="L114" class="covered"><td class="number"><a href="#L114">114</a></td><td class="count">12.3k</td><td class="code"><code>    public var hexView: HexView { controller.hexView }</code></td></tr>
+<tr id="L115" class="plain"><td class="number"><a href="#L115">115</a></td><td class="count"></td><td class="code"><code>    /// How many matches the text mode's Find All highlights.</code></td></tr>
+<tr id="L116" class="partly"><td class="number"><a href="#L116">116</a></td><td class="count">2</td><td class="code"><code>    public var textHighlightCount: Int { controller.textController?.highlightedUnits.count ?? <span class="unrun">0</span> }</code></td></tr>
+<tr id="L117" class="plain"><td class="number"><a href="#L117">117</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L118" class="plain"><td class="number"><a href="#L118">118</a></td><td class="count"></td><td class="code"><code>    /// Per-tab presentation mode; true permits insertion at the end position.</code></td></tr>
+<tr id="L119" class="plain"><td class="number"><a href="#L119">119</a></td><td class="count"></td><td class="code"><code>    public var isInsertMode: Bool {</code></td></tr>
+<tr id="L120" class="covered"><td class="number"><a href="#L120">120</a></td><td class="count">3649</td><td class="code"><code>        get { hexView.isInsertMode }</code></td></tr>
+<tr id="L121" class="covered"><td class="number"><a href="#L121">121</a></td><td class="count">189</td><td class="code"><code>        set { hexView.isInsertMode = newValue }</code></td></tr>
+<tr id="L122" class="plain"><td class="number"><a href="#L122">122</a></td><td class="count"></td><td class="code"><code>    }</code></td></tr>
+<tr id="L123" class="plain"><td class="number"><a href="#L123">123</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L124" class="plain"><td class="number"><a href="#L124">124</a></td><td class="count"></td><td class="code"><code>    /// Whether the text view wraps lines (Text &gt; Wrap Lines, D-g); per tab.</code></td></tr>
+<tr id="L125" class="covered"><td class="number"><a href="#L125">125</a></td><td class="count">409</td><td class="code"><code>    public var wrapsLines = true {</code></td></tr>
+<tr id="L126" class="covered"><td class="number"><a href="#L126">126</a></td><td class="count">32</td><td class="code"><code>        didSet {</code></td></tr>
+<tr id="L127" class="covered"><td class="number"><a href="#L127">127</a></td><td class="count">32</td><td class="code"><code>            controller.textController?.setWrapsLines(wrapsLines)</code></td></tr>
+<tr id="L128" class="covered"><td class="number"><a href="#L128">128</a></td><td class="count">32</td><td class="code"><code>            controller.view.window?.invalidateRestorableState()</code></td></tr>
+<tr id="L129" class="covered"><td class="number"><a href="#L129">129</a></td><td class="count">32</td><td class="code"><code>        }</code></td></tr>
+<tr id="L130" class="plain"><td class="number"><a href="#L130">130</a></td><td class="count"></td><td class="code"><code>    }</code></td></tr>
+<tr id="L131" class="plain"><td class="number"><a href="#L131">131</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L132" class="plain"><td class="number"><a href="#L132">132</a></td><td class="count"></td><td class="code"><code>    /// Status line text for the current cursor and selection.</code></td></tr>
+<tr id="L133" class="covered"><td class="number"><a href="#L133">133</a></td><td class="count">514</td><td class="code"><code>    public var statusText: String {</code></td></tr>
+<tr id="L134" class="covered"><td class="number"><a href="#L134">134</a></td><td class="count">514</td><td class="code"><code>        guard length &gt; 0 else {</code></td></tr>
+<tr id="L135" class="covered"><td class="number"><a href="#L135">135</a></td><td class="count">5</td><td class="code"><code>            let saving =</code></td></tr>
+<tr id="L136" class="partly"><td class="number"><a href="#L136">136</a></td><td class="count">5</td><td class="code"><code>                session.isSaving ? <span class="unrun">&quot; · &quot; + Self.savingStatus(progress: session.saveProgress)</span> : &quot;&quot;</code></td></tr>
+<tr id="L137" class="covered"><td class="number"><a href="#L137">137</a></td><td class="count">5</td><td class="code"><code>            return &quot;\(title) · empty file&quot; + saving</code></td></tr>
+<tr id="L138" class="covered"><td class="number"><a href="#L138">138</a></td><td class="count">509</td><td class="code"><code>        }</code></td></tr>
+<tr id="L139" class="covered"><td class="number"><a href="#L139">139</a></td><td class="count">509</td><td class="code"><code>        var parts = mode == .text ? textStatusParts : hexStatusParts</code></td></tr>
+<tr id="L140" class="covered"><td class="number"><a href="#L140">140</a></td><td class="count">509</td><td class="code"><code>        parts.append(&quot;Size \(Self.byteCount(length))&quot;)</code></td></tr>
+<tr id="L141" class="covered"><td class="number"><a href="#L141">141</a></td><td class="count">509</td><td class="code"><code>        parts += fileStateParts</code></td></tr>
+<tr id="L142" class="covered"><td class="number"><a href="#L142">142</a></td><td class="count">509</td><td class="code"><code>        return parts.joined(separator: &quot; · &quot;)</code></td></tr>
+<tr id="L143" class="covered"><td class="number"><a href="#L143">143</a></td><td class="count">514</td><td class="code"><code>    }</code></td></tr>
+<tr id="L144" class="plain"><td class="number"><a href="#L144">144</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L145" class="covered"><td class="number"><a href="#L145">145</a></td><td class="count">153</td><td class="code"><code>    private var hexStatusParts: [String] {</code></td></tr>
+<tr id="L146" class="covered"><td class="number"><a href="#L146">146</a></td><td class="count">153</td><td class="code"><code>        let cursor = hexView.selection.cursor</code></td></tr>
+<tr id="L147" class="covered"><td class="number"><a href="#L147">147</a></td><td class="count">153</td><td class="code"><code>        let range = hexView.selection.range</code></td></tr>
+<tr id="L148" class="covered"><td class="number"><a href="#L148">148</a></td><td class="count">153</td><td class="code"><code>        var parts = [&quot;Offset \(Self.hex(cursor)) (\(cursor))&quot;]</code></td></tr>
+<tr id="L149" class="covered"><td class="number"><a href="#L149">149</a></td><td class="count">153</td><td class="code"><code>        if range.count &gt; 1 {</code></td></tr>
+<tr id="L150" class="covered"><td class="number"><a href="#L150">150</a></td><td class="count">14</td><td class="code"><code>            let last = Self.hex(range.upperBound - 1)</code></td></tr>
+<tr id="L151" class="covered"><td class="number"><a href="#L151">151</a></td><td class="count">14</td><td class="code"><code>            parts.append(&quot;Selected \(range.count) bytes (\(Self.hex(range.lowerBound))…\(last))&quot;)</code></td></tr>
+<tr id="L152" class="covered"><td class="number"><a href="#L152">152</a></td><td class="count">14</td><td class="code"><code>        }</code></td></tr>
+<tr id="L153" class="covered"><td class="number"><a href="#L153">153</a></td><td class="count">153</td><td class="code"><code>        return parts</code></td></tr>
+<tr id="L154" class="covered"><td class="number"><a href="#L154">154</a></td><td class="count">153</td><td class="code"><code>    }</code></td></tr>
+<tr id="L155" class="plain"><td class="number"><a href="#L155">155</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L156" class="covered"><td class="number"><a href="#L156">156</a></td><td class="count">356</td><td class="code"><code>    private var textStatusParts: [String] {</code></td></tr>
+<tr id="L157" class="partly"><td class="number"><a href="#L157">157</a></td><td class="count">356</td><td class="code"><code>        guard let text = controller.textController else <span class="unrun">{ return [] }</span></code></td></tr>
+<tr id="L158" class="covered"><td class="number"><a href="#L158">158</a></td><td class="count">356</td><td class="code"><code>        var status = TextStatus(selection: .empty, encoding: nil, lineEndings: nil)</code></td></tr>
+<tr id="L159" class="covered"><td class="number"><a href="#L159">159</a></td><td class="count">356</td><td class="code"><code>        let characters = text.textView.string as NSString</code></td></tr>
+<tr id="L160" class="covered"><td class="number"><a href="#L160">160</a></td><td class="count">356</td><td class="code"><code>        let selectedRange = text.textView.selectedRange</code></td></tr>
+<tr id="L161" class="covered"><td class="number"><a href="#L161">161</a></td><td class="count">356</td><td class="code"><code>        status.selection = TextStatus.selection(in: characters, range: selectedRange)</code></td></tr>
+<tr id="L162" class="covered"><td class="number"><a href="#L162">162</a></td><td class="count">356</td><td class="code"><code>        if case .loaded(let loaded) = text.loadState {</code></td></tr>
+<tr id="L163" class="covered"><td class="number"><a href="#L163">163</a></td><td class="count">287</td><td class="code"><code>            status.position = TextStatus.position(</code></td></tr>
+<tr id="L164" class="covered"><td class="number"><a href="#L164">164</a></td><td class="count">287</td><td class="code"><code>                ofCaret: selectedRange.location, in: characters, lineStarts: loaded.lineStarts)</code></td></tr>
+<tr id="L165" class="covered"><td class="number"><a href="#L165">165</a></td><td class="count">287</td><td class="code"><code>            status.encoding = loaded.detection.encoding</code></td></tr>
+<tr id="L166" class="covered"><td class="number"><a href="#L166">166</a></td><td class="count">287</td><td class="code"><code>            status.lineEndings = loaded.lineEndings</code></td></tr>
+<tr id="L167" class="covered"><td class="number"><a href="#L167">167</a></td><td class="count">287</td><td class="code"><code>        }</code></td></tr>
+<tr id="L168" class="covered"><td class="number"><a href="#L168">168</a></td><td class="count">356</td><td class="code"><code>        return status.parts</code></td></tr>
+<tr id="L169" class="covered"><td class="number"><a href="#L169">169</a></td><td class="count">356</td><td class="code"><code>    }</code></td></tr>
+<tr id="L170" class="plain"><td class="number"><a href="#L170">170</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L171" class="covered"><td class="number"><a href="#L171">171</a></td><td class="count">509</td><td class="code"><code>    private var fileStateParts: [String] {</code></td></tr>
+<tr id="L172" class="covered"><td class="number"><a href="#L172">172</a></td><td class="count">509</td><td class="code"><code>        var parts: [String] = []</code></td></tr>
+<tr id="L173" class="covered"><td class="number"><a href="#L173">173</a></td><td class="count">509</td><td class="code"><code>        if session.isSaving {</code></td></tr>
+<tr id="L174" class="covered"><td class="number"><a href="#L174">174</a></td><td class="count">12</td><td class="code"><code>            parts.append(Self.savingStatus(progress: session.saveProgress))</code></td></tr>
+<tr id="L175" class="covered"><td class="number"><a href="#L175">175</a></td><td class="count">12</td><td class="code"><code>        } else if case .readOnly(let reason) = session.access {</code></td></tr>
+<tr id="L176" class="covered"><td class="number"><a href="#L176">176</a></td><td class="count">3</td><td class="code"><code>            parts.append(&quot;Read-only: \(reason)&quot;)</code></td></tr>
+<tr id="L177" class="covered"><td class="number"><a href="#L177">177</a></td><td class="count">494</td><td class="code"><code>        } else if isDirty {</code></td></tr>
+<tr id="L178" class="partly"><td class="number"><a href="#L178">178</a></td><td class="count">178</td><td class="code"><code>            parts.append(session.wasRecovered ? <span class="unrun">&quot;Recovered unsaved changes&quot;</span> : &quot;Modified&quot;)</code></td></tr>
+<tr id="L179" class="covered"><td class="number"><a href="#L179">179</a></td><td class="count">178</td><td class="code"><code>        }</code></td></tr>
+<tr id="L180" class="partly"><td class="number"><a href="#L180">180</a></td><td class="count">509</td><td class="code"><code>        if session.isNarrowed <span class="unrun">{ parts.append(&quot;No crash recovery on this volume&quot;) }</span></code></td></tr>
+<tr id="L181" class="covered"><td class="number"><a href="#L181">181</a></td><td class="count">509</td><td class="code"><code>        switch session.fileState {</code></td></tr>
+<tr id="L182" class="covered"><td class="number"><a href="#L182">182</a></td><td class="count">509</td><td class="code"><code>        case .unchanged: break</code></td></tr>
+<tr id="L183" class="covered"><td class="number"><a href="#L183">183</a></td><td class="count">509</td><td class="code"><code>        case .changed: parts.append(&quot;Changed on disk&quot;)</code></td></tr>
+<tr id="L184" class="partly"><td class="number"><a href="#L184">184</a></td><td class="count">509</td><td class="code"><code>        <span class="unrun">case .deleted: parts.append(&quot;Deleted on disk&quot;)</span></code></td></tr>
+<tr id="L185" class="covered"><td class="number"><a href="#L185">185</a></td><td class="count">509</td><td class="code"><code>        }</code></td></tr>
+<tr id="L186" class="covered"><td class="number"><a href="#L186">186</a></td><td class="count">509</td><td class="code"><code>        return parts</code></td></tr>
+<tr id="L187" class="covered"><td class="number"><a href="#L187">187</a></td><td class="count">509</td><td class="code"><code>    }</code></td></tr>
+<tr id="L188" class="plain"><td class="number"><a href="#L188">188</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L189" class="plain"><td class="number"><a href="#L189">189</a></td><td class="count"></td><td class="code"><code>    /// Formats the core's normalized save fraction; nil means progress is pending.</code></td></tr>
+<tr id="L190" class="covered"><td class="number"><a href="#L190">190</a></td><td class="count">16</td><td class="code"><code>    static func savingStatus(progress: Double?) -&gt; String {</code></td></tr>
+<tr id="L191" class="covered"><td class="number"><a href="#L191">191</a></td><td class="count">16</td><td class="code"><code>        guard let progress else { return &quot;Saving…&quot; }</code></td></tr>
+<tr id="L192" class="covered"><td class="number"><a href="#L192">192</a></td><td class="count">10</td><td class="code"><code>        let percentScale = 100.0</code></td></tr>
+<tr id="L193" class="covered"><td class="number"><a href="#L193">193</a></td><td class="count">10</td><td class="code"><code>        return &quot;Saving… \(Int((progress * percentScale).rounded()))%&quot;</code></td></tr>
+<tr id="L194" class="covered"><td class="number"><a href="#L194">194</a></td><td class="count">16</td><td class="code"><code>    }</code></td></tr>
+<tr id="L195" class="plain"><td class="number"><a href="#L195">195</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L196" class="plain"><td class="number"><a href="#L196">196</a></td><td class="count"></td><td class="code"><code>    /// The offset Go to Offset means by `text` (decimal, hex or relative to `cursor`,</code></td></tr>
+<tr id="L197" class="plain"><td class="number"><a href="#L197">197</a></td><td class="count"></td><td class="code"><code>    /// see `HexOffsetParser`), or nil if it isn't one or lies outside the file.</code></td></tr>
+<tr id="L198" class="covered"><td class="number"><a href="#L198">198</a></td><td class="count">8</td><td class="code"><code>    func offset(for text: String, cursor: UInt64) -&gt; UInt64? {</code></td></tr>
+<tr id="L199" class="covered"><td class="number"><a href="#L199">199</a></td><td class="count">8</td><td class="code"><code>        guard let offset = HexOffsetParser.parse(text, current: cursor),</code></td></tr>
+<tr id="L200" class="covered"><td class="number"><a href="#L200">200</a></td><td class="count">8</td><td class="code"><code>            offset &lt; max(length, 1)</code></td></tr>
+<tr id="L201" class="covered"><td class="number"><a href="#L201">201</a></td><td class="count">8</td><td class="code"><code>        else { return nil }</code></td></tr>
+<tr id="L202" class="covered"><td class="number"><a href="#L202">202</a></td><td class="count">5</td><td class="code"><code>        return offset</code></td></tr>
+<tr id="L203" class="covered"><td class="number"><a href="#L203">203</a></td><td class="count">8</td><td class="code"><code>    }</code></td></tr>
+<tr id="L204" class="plain"><td class="number"><a href="#L204">204</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L205" class="covered"><td class="number"><a href="#L205">205</a></td><td class="count">19.2k</td><td class="code"><code>    func updateStatus() {</code></td></tr>
+<tr id="L206" class="covered"><td class="number"><a href="#L206">206</a></td><td class="count">19.2k</td><td class="code"><code>        let step = StepTiming.start(&quot;editor status&quot;)</code></td></tr>
+<tr id="L207" class="covered"><td class="number"><a href="#L207">207</a></td><td class="count">19.2k</td><td class="code"><code>        defer { step?.end() }</code></td></tr>
+<tr id="L208" class="covered"><td class="number"><a href="#L208">208</a></td><td class="count">19.2k</td><td class="code"><code>        controller.syncInsertMode()</code></td></tr>
+<tr id="L209" class="covered"><td class="number"><a href="#L209">209</a></td><td class="count">19.2k</td><td class="code"><code>        controller.syncEncodingPopUp()</code></td></tr>
+<tr id="L210" class="covered"><td class="number"><a href="#L210">210</a></td><td class="count">19.2k</td><td class="code"><code>        controller.syncLineEndingPopUp()</code></td></tr>
+<tr id="L211" class="covered"><td class="number"><a href="#L211">211</a></td><td class="count">19.2k</td><td class="code"><code>        host?.showStatus(statusText)</code></td></tr>
+<tr id="L212" class="covered"><td class="number"><a href="#L212">212</a></td><td class="count">19.2k</td><td class="code"><code>    }</code></td></tr>
+<tr id="L213" class="plain"><td class="number"><a href="#L213">213</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L214" class="plain"><td class="number"><a href="#L214">214</a></td><td class="count"></td><td class="code"><code>    /// Stops a running search, which would otherwise keep scanning (and keep the file</code></td></tr>
+<tr id="L215" class="plain"><td class="number"><a href="#L215">215</a></td><td class="count"></td><td class="code"><code>    /// open) after the tab is gone, and closes the session.</code></td></tr>
+<tr id="L216" class="covered"><td class="number"><a href="#L216">216</a></td><td class="count">7</td><td class="code"><code>    public func willClose() {</code></td></tr>
+<tr id="L217" class="covered"><td class="number"><a href="#L217">217</a></td><td class="count">7</td><td class="code"><code>        controller.cancelSearch()</code></td></tr>
+<tr id="L218" class="covered"><td class="number"><a href="#L218">218</a></td><td class="count">7</td><td class="code"><code>        textRewrite?.cancel()</code></td></tr>
+<tr id="L219" class="covered"><td class="number"><a href="#L219">219</a></td><td class="count">7</td><td class="code"><code>        // One tab per session for now (the registry brings an open file's tab forward),</code></td></tr>
+<tr id="L220" class="covered"><td class="number"><a href="#L220">220</a></td><td class="count">7</td><td class="code"><code>        // so this tab closing ends the session: its folder goes (docs/plans/M3c.md).</code></td></tr>
+<tr id="L221" class="covered"><td class="number"><a href="#L221">221</a></td><td class="count">7</td><td class="code"><code>        session.stopWatching()</code></td></tr>
+<tr id="L222" class="covered"><td class="number"><a href="#L222">222</a></td><td class="count">7</td><td class="code"><code>        session.close()</code></td></tr>
+<tr id="L223" class="covered"><td class="number"><a href="#L223">223</a></td><td class="count">7</td><td class="code"><code>    }</code></td></tr>
+<tr id="L224" class="plain"><td class="number"><a href="#L224">224</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L225" class="covered"><td class="number"><a href="#L225">225</a></td><td class="count">186</td><td class="code"><code>    static func hex(_ value: UInt64) -&gt; String {</code></td></tr>
+<tr id="L226" class="covered"><td class="number"><a href="#L226">226</a></td><td class="count">186</td><td class="code"><code>        &quot;0x&quot; + String(value, radix: 16, uppercase: true)</code></td></tr>
+<tr id="L227" class="covered"><td class="number"><a href="#L227">227</a></td><td class="count">186</td><td class="code"><code>    }</code></td></tr>
+<tr id="L228" class="plain"><td class="number"><a href="#L228">228</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L229" class="covered"><td class="number"><a href="#L229">229</a></td><td class="count">512</td><td class="code"><code>    static func byteCount(_ value: UInt64) -&gt; String {</code></td></tr>
+<tr id="L230" class="covered"><td class="number"><a href="#L230">230</a></td><td class="count">512</td><td class="code"><code>        let exact = &quot;\(value.formatted()) bytes&quot;</code></td></tr>
+<tr id="L231" class="covered"><td class="number"><a href="#L231">231</a></td><td class="count">512</td><td class="code"><code>        guard value &gt;= 1_000 else { return exact }</code></td></tr>
+<tr id="L232" class="covered"><td class="number"><a href="#L232">232</a></td><td class="count">158</td><td class="code"><code>        let short = ByteCountFormatter.string(</code></td></tr>
+<tr id="L233" class="covered"><td class="number"><a href="#L233">233</a></td><td class="count">158</td><td class="code"><code>            fromByteCount: Int64(clamping: value), countStyle: .file)</code></td></tr>
+<tr id="L234" class="covered"><td class="number"><a href="#L234">234</a></td><td class="count">158</td><td class="code"><code>        return &quot;\(short) (\(exact))&quot;</code></td></tr>
+<tr id="L235" class="covered"><td class="number"><a href="#L235">235</a></td><td class="count">512</td><td class="code"><code>    }</code></td></tr>
+<tr id="L236" class="plain"><td class="number"><a href="#L236">236</a></td><td class="count"></td><td class="code"><code>}</code></td></tr>
+<tr id="L237" class="plain"><td class="number"><a href="#L237">237</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L238" class="plain"><td class="number"><a href="#L238">238</a></td><td class="count"></td><td class="code"><code>extension EditorItem: HexViewDataSource {</code></td></tr>
+<tr id="L239" class="covered"><td class="number"><a href="#L239">239</a></td><td class="count">26.9k</td><td class="code"><code>    public var length: UInt64 { buffer.length }</code></td></tr>
+<tr id="L240" class="plain"><td class="number"><a href="#L240">240</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L241" class="covered"><td class="number"><a href="#L241">241</a></td><td class="count">2146</td><td class="code"><code>    public func cachedBytes(_ range: Range&lt;UInt64&gt;) -&gt; Data? { snapshot.cachedBytes(range) }</code></td></tr>
+<tr id="L242" class="plain"><td class="number"><a href="#L242">242</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L243" class="plain"><td class="number"><a href="#L243">243</a></td><td class="count"></td><td class="code"><code>    public func prefetch(</code></td></tr>
+<tr id="L244" class="plain"><td class="number"><a href="#L244">244</a></td><td class="count"></td><td class="code"><code>        _ range: Range&lt;UInt64&gt;, completion: @escaping @MainActor (Error?) -&gt; Void</code></td></tr>
+<tr id="L245" class="covered"><td class="number"><a href="#L245">245</a></td><td class="count">3</td><td class="code"><code>    ) {</code></td></tr>
+<tr id="L246" class="covered"><td class="number"><a href="#L246">246</a></td><td class="count">3</td><td class="code"><code>        snapshot.prefetch(range) { error in completion(error) }</code></td></tr>
+<tr id="L247" class="covered"><td class="number"><a href="#L247">247</a></td><td class="count">3</td><td class="code"><code>    }</code></td></tr>
+<tr id="L248" class="plain"><td class="number"><a href="#L248">248</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L249" class="covered"><td class="number"><a href="#L249">249</a></td><td class="count">5082</td><td class="code"><code>    public func read(_ range: Range&lt;UInt64&gt;) throws -&gt; Data { try snapshot.read(range) }</code></td></tr>
+<tr id="L250" class="plain"><td class="number"><a href="#L250">250</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L251" class="covered"><td class="number"><a href="#L251">251</a></td><td class="count">16</td><td class="code"><code>    public func modifiedRanges(in range: Range&lt;UInt64&gt;) -&gt; [Range&lt;UInt64&gt;] {</code></td></tr>
+<tr id="L252" class="covered"><td class="number"><a href="#L252">252</a></td><td class="count">16</td><td class="code"><code>        snapshot.modifiedRanges(in: range)</code></td></tr>
+<tr id="L253" class="covered"><td class="number"><a href="#L253">253</a></td><td class="count">16</td><td class="code"><code>    }</code></td></tr>
+<tr id="L254" class="plain"><td class="number"><a href="#L254">254</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L255" class="plain"><td class="number"><a href="#L255">255</a></td><td class="count"></td><td class="code"><code>    /// Copies through `readSequential` so copying up to 16 MiB never evicts the view's</code></td></tr>
+<tr id="L256" class="plain"><td class="number"><a href="#L256">256</a></td><td class="count"></td><td class="code"><code>    /// LRU page cache; large selections read off the main thread while keeping `scope`.</code></td></tr>
+<tr id="L257" class="plain"><td class="number"><a href="#L257">257</a></td><td class="count"></td><td class="code"><code>    public func readForCopy(</code></td></tr>
+<tr id="L258" class="plain"><td class="number"><a href="#L258">258</a></td><td class="count"></td><td class="code"><code>        _ range: Range&lt;UInt64&gt;, completion: @escaping @MainActor (Result&lt;Data, Error&gt;) -&gt; Void</code></td></tr>
+<tr id="L259" class="covered"><td class="number"><a href="#L259">259</a></td><td class="count">4</td><td class="code"><code>    ) {</code></td></tr>
+<tr id="L260" class="covered"><td class="number"><a href="#L260">260</a></td><td class="count">4</td><td class="code"><code>        let readExact: @Sendable (EditSnapshot) -&gt; Result&lt;Data, Error&gt; = { source in</code></td></tr>
+<tr id="L261" class="covered"><td class="number"><a href="#L261">261</a></td><td class="count">4</td><td class="code"><code>            Result {</code></td></tr>
+<tr id="L262" class="covered"><td class="number"><a href="#L262">262</a></td><td class="count">4</td><td class="code"><code>                let data = try source.readSequential(range)</code></td></tr>
+<tr id="L263" class="covered"><td class="number"><a href="#L263">263</a></td><td class="count">4</td><td class="code"><code>                guard UInt64(data.count) == range.count else {</code></td></tr>
+<tr id="L264" class="covered"><td class="number"><a href="#L264">264</a></td><td class="count">1</td><td class="code"><code>                    throw ByteSourceError.truncated(</code></td></tr>
+<tr id="L265" class="covered"><td class="number"><a href="#L265">265</a></td><td class="count">1</td><td class="code"><code>                        expected: range.upperBound, available: range.lowerBound + UInt64(data.count)</code></td></tr>
+<tr id="L266" class="covered"><td class="number"><a href="#L266">266</a></td><td class="count">1</td><td class="code"><code>                    )</code></td></tr>
+<tr id="L267" class="covered"><td class="number"><a href="#L267">267</a></td><td class="count">3</td><td class="code"><code>                }</code></td></tr>
+<tr id="L268" class="covered"><td class="number"><a href="#L268">268</a></td><td class="count">3</td><td class="code"><code>                return data</code></td></tr>
+<tr id="L269" class="covered"><td class="number"><a href="#L269">269</a></td><td class="count">4</td><td class="code"><code>            }</code></td></tr>
+<tr id="L270" class="covered"><td class="number"><a href="#L270">270</a></td><td class="count">4</td><td class="code"><code>        }</code></td></tr>
+<tr id="L271" class="covered"><td class="number"><a href="#L271">271</a></td><td class="count">4</td><td class="code"><code>        let source = snapshot</code></td></tr>
+<tr id="L272" class="covered"><td class="number"><a href="#L272">272</a></td><td class="count">4</td><td class="code"><code>        if range.count &lt;= Self.asyncCopyThreshold {</code></td></tr>
+<tr id="L273" class="covered"><td class="number"><a href="#L273">273</a></td><td class="count">2</td><td class="code"><code>            completion(readExact(source))</code></td></tr>
+<tr id="L274" class="covered"><td class="number"><a href="#L274">274</a></td><td class="count">2</td><td class="code"><code>            return</code></td></tr>
+<tr id="L275" class="covered"><td class="number"><a href="#L275">275</a></td><td class="count">2</td><td class="code"><code>        }</code></td></tr>
+<tr id="L276" class="covered"><td class="number"><a href="#L276">276</a></td><td class="count">2</td><td class="code"><code>        let scope = self.scope</code></td></tr>
+<tr id="L277" class="covered"><td class="number"><a href="#L277">277</a></td><td class="count">2</td><td class="code"><code>        copyQueue.async {</code></td></tr>
+<tr id="L278" class="covered"><td class="number"><a href="#L278">278</a></td><td class="count">2</td><td class="code"><code>            let result = withExtendedLifetime(scope) { readExact(source) }</code></td></tr>
+<tr id="L279" class="covered"><td class="number"><a href="#L279">279</a></td><td class="count">2</td><td class="code"><code>            DispatchQueue.main.async { MainActor.assumeIsolated { completion(result) } }</code></td></tr>
+<tr id="L280" class="covered"><td class="number"><a href="#L280">280</a></td><td class="count">2</td><td class="code"><code>        }</code></td></tr>
+<tr id="L281" class="covered"><td class="number"><a href="#L281">281</a></td><td class="count">2</td><td class="code"><code>    }</code></td></tr>
+<tr id="L282" class="plain"><td class="number"><a href="#L282">282</a></td><td class="count"></td><td class="code"><code>}</code></td></tr>
+</tbody>
+</table>
+</main>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title></title>
+<link rel="stylesheet" href="">
+</head>
+<body class="">
+<header class="page-header">
+
+</header>
+<main>
+<nav class="minimap" aria-label="Missed lines"><a class="mark missed" href="#L107" style="top: 37.59%; height: 1.06%"></a><a class="mark partly" href="#L116" style="top: 40.78%; height: 0.35%"></a><a class="mark partly" href="#L136" style="top: 47.87%; height: 0.35%"></a><a class="mark partly" href="#L157" style="top: 55.32%; height: 0.35%"></a><a class="mark partly" href="#L178" style="top: 62.77%; height: 0.35%"></a><a class="mark partly" href="#L180" style="top: 63.48%; height: 0.35%"></a><a class="mark partly" href="#L184" style="top: 64.89%; height: 0.35%"></a></nav>
+</main>
+</body>
+</html>
+
+<script>(() => {
+  const header = document.querySelector(".page-header");
+  const measureHeader = () =>
+    document.documentElement.style.setProperty("--header-height", header.offsetHeight + "px");
+  measureHeader();
+  addEventListener("resize", measureHeader);
+  if (location.hash) document.querySelector(location.hash)?.scrollIntoView();
+  const isMiss = row => row && (row.classList.contains("missed") || row.classList.contains("partly"));
+  const runs = [...document.querySelectorAll("tr.missed, tr.partly")]
+    .filter(row => !isMiss(row.previousElementSibling));
+  document.addEventListener("keydown", event => {
+    if (event.metaKey || event.ctrlKey || event.altKey || (event.key !== "n" && event.key !== "p")) return;
+    // Rows land a little below the sticky header, and "next" means below that spot,
+    // so pressing n again moves on instead of finding the same row.
+    const spot = header.getBoundingClientRect().bottom + 24;
+    const target = event.key === "n"
+      ? runs.find(row => row.getBoundingClientRect().top > spot + 2)
+      : runs.findLast(row => row.getBoundingClientRect().top < spot - 2);
+    if (!target) return;
+    event.preventDefault();
+    window.scrollBy(0, target.getBoundingClientRect().top - spot);
+    history.replaceState(null, "", "#" + target.id);
+  });
+})();</script>
+</body>
+</html>

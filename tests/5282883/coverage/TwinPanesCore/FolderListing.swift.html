@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TwinPanesCore/FolderListing.swift · Twin Panes</title>
+<link rel="stylesheet" href="../../report.css">
+</head>
+<body class="source-page">
+<header class="page-header">
+<div class="site-heading"><h1 class="site-title">Twin Panes</h1><span class="run">5282883 · TextEditKit: add the virtual text view and its scrolling (#81)</span></div>
+<nav class="tabs" aria-label="Report"><a href="../../index.html" aria-current="page">Coverage</a><a href="../../tests.html">Tests</a><a href="../../../index.html">History</a></nav>
+<p class="path">TwinPanesCore/FolderListing.swift</p>
+<p class="totals"><span class="percent high">100.0%</span> 139 of 139 lines · 0 missed · 1 partly covered · <span class="percent high">99.0%</span> 99 of 100 regions · 1 missed</p>
+</header>
+<main>
+<table class="source">
+<tbody>
+<tr id="L1" class="plain"><td class="number"><a href="#L1">1</a></td><td class="count"></td><td class="code"><code>import Foundation</code></td></tr>
+<tr id="L2" class="plain"><td class="number"><a href="#L2">2</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L3" class="plain"><td class="number"><a href="#L3">3</a></td><td class="count"></td><td class="code"><code>/// Rows a live update changed: `removed` in the old rows, `inserted` and `changed` in the</code></td></tr>
+<tr id="L4" class="plain"><td class="number"><a href="#L4">4</a></td><td class="count"></td><td class="code"><code>/// new ones, each ascending.</code></td></tr>
+<tr id="L5" class="plain"><td class="number"><a href="#L5">5</a></td><td class="count"></td><td class="code"><code>public struct RowChanges: Equatable, Sendable {</code></td></tr>
+<tr id="L6" class="plain"><td class="number"><a href="#L6">6</a></td><td class="count"></td><td class="code"><code>    public var removed: [Int]</code></td></tr>
+<tr id="L7" class="plain"><td class="number"><a href="#L7">7</a></td><td class="count"></td><td class="code"><code>    public var inserted: [Int]</code></td></tr>
+<tr id="L8" class="plain"><td class="number"><a href="#L8">8</a></td><td class="count"></td><td class="code"><code>    public var changed: [Int]</code></td></tr>
+<tr id="L9" class="plain"><td class="number"><a href="#L9">9</a></td><td class="count"></td><td class="code"><code>    /// The row counts before and after, so a table can check the changes are its own.</code></td></tr>
+<tr id="L10" class="plain"><td class="number"><a href="#L10">10</a></td><td class="count"></td><td class="code"><code>    public var oldCount: Int</code></td></tr>
+<tr id="L11" class="plain"><td class="number"><a href="#L11">11</a></td><td class="count"></td><td class="code"><code>    public var newCount: Int</code></td></tr>
+<tr id="L12" class="plain"><td class="number"><a href="#L12">12</a></td><td class="count"></td><td class="code"><code>}</code></td></tr>
+<tr id="L13" class="plain"><td class="number"><a href="#L13">13</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L14" class="plain"><td class="number"><a href="#L14">14</a></td><td class="count"></td><td class="code"><code>/// How a folder's entries are ordered (docs/plans/M4.md, D-c).</code></td></tr>
+<tr id="L15" class="plain"><td class="number"><a href="#L15">15</a></td><td class="count"></td><td class="code"><code>public struct ListingOrder: Hashable, Sendable {</code></td></tr>
+<tr id="L16" class="plain"><td class="number"><a href="#L16">16</a></td><td class="count"></td><td class="code"><code>    public enum Column: String, CaseIterable, Sendable {</code></td></tr>
+<tr id="L17" class="plain"><td class="number"><a href="#L17">17</a></td><td class="count"></td><td class="code"><code>        case name, size, modified, kind</code></td></tr>
+<tr id="L18" class="plain"><td class="number"><a href="#L18">18</a></td><td class="count"></td><td class="code"><code>    }</code></td></tr>
+<tr id="L19" class="plain"><td class="number"><a href="#L19">19</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L20" class="plain"><td class="number"><a href="#L20">20</a></td><td class="count"></td><td class="code"><code>    public var column: Column</code></td></tr>
+<tr id="L21" class="plain"><td class="number"><a href="#L21">21</a></td><td class="count"></td><td class="code"><code>    public var ascending: Bool</code></td></tr>
+<tr id="L22" class="plain"><td class="number"><a href="#L22">22</a></td><td class="count"></td><td class="code"><code>    /// Folders above files in either direction, as Finder's &quot;Keep folders on top&quot;.</code></td></tr>
+<tr id="L23" class="plain"><td class="number"><a href="#L23">23</a></td><td class="count"></td><td class="code"><code>    public var foldersFirst: Bool</code></td></tr>
+<tr id="L24" class="plain"><td class="number"><a href="#L24">24</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L25" class="covered"><td class="number"><a href="#L25">25</a></td><td class="count">363</td><td class="code"><code>    public init(column: Column = .name, ascending: Bool = true, foldersFirst: Bool = true) {</code></td></tr>
+<tr id="L26" class="covered"><td class="number"><a href="#L26">26</a></td><td class="count">363</td><td class="code"><code>        self.column = column</code></td></tr>
+<tr id="L27" class="covered"><td class="number"><a href="#L27">27</a></td><td class="count">363</td><td class="code"><code>        self.ascending = ascending</code></td></tr>
+<tr id="L28" class="covered"><td class="number"><a href="#L28">28</a></td><td class="count">363</td><td class="code"><code>        self.foldersFirst = foldersFirst</code></td></tr>
+<tr id="L29" class="covered"><td class="number"><a href="#L29">29</a></td><td class="count">363</td><td class="code"><code>    }</code></td></tr>
+<tr id="L30" class="plain"><td class="number"><a href="#L30">30</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L31" class="plain"><td class="number"><a href="#L31">31</a></td><td class="count"></td><td class="code"><code>    /// The order's comparison. Ties on the column fall back to the name, ascending,</code></td></tr>
+<tr id="L32" class="plain"><td class="number"><a href="#L32">32</a></td><td class="count"></td><td class="code"><code>    /// and then to the raw name, so the order is total.</code></td></tr>
+<tr id="L33" class="covered"><td class="number"><a href="#L33">33</a></td><td class="count">947k</td><td class="code"><code>    public func areInIncreasingOrder(_ a: DirectoryEntry, _ b: DirectoryEntry) -&gt; Bool {</code></td></tr>
+<tr id="L34" class="covered"><td class="number"><a href="#L34">34</a></td><td class="count">947k</td><td class="code"><code>        if foldersFirst, a.isDirectory != b.isDirectory { return a.isDirectory }</code></td></tr>
+<tr id="L35" class="covered"><td class="number"><a href="#L35">35</a></td><td class="count">867k</td><td class="code"><code>        let primary: ComparisonResult</code></td></tr>
+<tr id="L36" class="covered"><td class="number"><a href="#L36">36</a></td><td class="count">867k</td><td class="code"><code>        switch column {</code></td></tr>
+<tr id="L37" class="covered"><td class="number"><a href="#L37">37</a></td><td class="count">867k</td><td class="code"><code>        case .name: primary = a.name.localizedStandardCompare(b.name)</code></td></tr>
+<tr id="L38" class="covered"><td class="number"><a href="#L38">38</a></td><td class="count">867k</td><td class="code"><code>        case .size: primary = Self.compare(a.size, b.size)</code></td></tr>
+<tr id="L39" class="covered"><td class="number"><a href="#L39">39</a></td><td class="count">867k</td><td class="code"><code>        case .modified: primary = Self.compare(a.modified, b.modified)</code></td></tr>
+<tr id="L40" class="covered"><td class="number"><a href="#L40">40</a></td><td class="count">867k</td><td class="code"><code>        case .kind: primary = a.kind.localizedStandardCompare(b.kind)</code></td></tr>
+<tr id="L41" class="covered"><td class="number"><a href="#L41">41</a></td><td class="count">882k</td><td class="code"><code>        }</code></td></tr>
+<tr id="L42" class="covered"><td class="number"><a href="#L42">42</a></td><td class="count">882k</td><td class="code"><code>        if primary != .orderedSame {</code></td></tr>
+<tr id="L43" class="covered"><td class="number"><a href="#L43">43</a></td><td class="count">776k</td><td class="code"><code>            return (primary == .orderedAscending) == ascending</code></td></tr>
+<tr id="L44" class="covered"><td class="number"><a href="#L44">44</a></td><td class="count">776k</td><td class="code"><code>        }</code></td></tr>
+<tr id="L45" class="covered"><td class="number"><a href="#L45">45</a></td><td class="count">110k</td><td class="code"><code>        if column != .name {</code></td></tr>
+<tr id="L46" class="covered"><td class="number"><a href="#L46">46</a></td><td class="count">110k</td><td class="code"><code>            let byName = a.name.localizedStandardCompare(b.name)</code></td></tr>
+<tr id="L47" class="covered"><td class="number"><a href="#L47">47</a></td><td class="count" title="The counter overflowed"></td><td class="code"><code>            if byName != .orderedSame { return byName == .orderedAscending }</code></td></tr>
+<tr id="L48" class="covered"><td class="number"><a href="#L48">48</a></td><td class="count" title="The counter overflowed"></td><td class="code"><code>        }</code></td></tr>
+<tr id="L49" class="covered"><td class="number"><a href="#L49">49</a></td><td class="count" title="The counter overflowed"></td><td class="code"><code>        return a.name &lt; b.name</code></td></tr>
+<tr id="L50" class="covered"><td class="number"><a href="#L50">50</a></td><td class="count">947k</td><td class="code"><code>    }</code></td></tr>
+<tr id="L51" class="plain"><td class="number"><a href="#L51">51</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L52" class="plain"><td class="number"><a href="#L52">52</a></td><td class="count"></td><td class="code"><code>    /// Missing values (a folder's size, an unknown date) sort first.</code></td></tr>
+<tr id="L53" class="covered"><td class="number"><a href="#L53">53</a></td><td class="count">281k</td><td class="code"><code>    static func compare&lt;T: Comparable&gt;(_ a: T?, _ b: T?) -&gt; ComparisonResult {</code></td></tr>
+<tr id="L54" class="covered"><td class="number"><a href="#L54">54</a></td><td class="count">281k</td><td class="code"><code>        switch (a, b) {</code></td></tr>
+<tr id="L55" class="covered"><td class="number"><a href="#L55">55</a></td><td class="count">281k</td><td class="code"><code>        case (nil, nil): return .orderedSame</code></td></tr>
+<tr id="L56" class="covered"><td class="number"><a href="#L56">56</a></td><td class="count">281k</td><td class="code"><code>        case (nil, _): return .orderedAscending</code></td></tr>
+<tr id="L57" class="covered"><td class="number"><a href="#L57">57</a></td><td class="count">281k</td><td class="code"><code>        case (_, nil): return .orderedDescending</code></td></tr>
+<tr id="L58" class="covered"><td class="number"><a href="#L58">58</a></td><td class="count">281k</td><td class="code"><code>        case (let a?, let b?):</code></td></tr>
+<tr id="L59" class="covered"><td class="number"><a href="#L59">59</a></td><td class="count">222k</td><td class="code"><code>            return a &lt; b ? .orderedAscending : a &gt; b ? .orderedDescending : .orderedSame</code></td></tr>
+<tr id="L60" class="covered"><td class="number"><a href="#L60">60</a></td><td class="count">281k</td><td class="code"><code>        }</code></td></tr>
+<tr id="L61" class="covered"><td class="number"><a href="#L61">61</a></td><td class="count">281k</td><td class="code"><code>    }</code></td></tr>
+<tr id="L62" class="plain"><td class="number"><a href="#L62">62</a></td><td class="count"></td><td class="code"><code>}</code></td></tr>
+<tr id="L63" class="plain"><td class="number"><a href="#L63">63</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L64" class="plain"><td class="number"><a href="#L64">64</a></td><td class="count"></td><td class="code"><code>/// One folder's entries in display order, and the rows shown after the hidden-files</code></td></tr>
+<tr id="L65" class="plain"><td class="number"><a href="#L65">65</a></td><td class="count"></td><td class="code"><code>/// filter (docs/plans/M4.md, D-c, D-e). A value: big sorts and merges run off the main</code></td></tr>
+<tr id="L66" class="plain"><td class="number"><a href="#L66">66</a></td><td class="count"></td><td class="code"><code>/// actor on a copy, and the result replaces the tab's listing if it's still current.</code></td></tr>
+<tr id="L67" class="plain"><td class="number"><a href="#L67">67</a></td><td class="count"></td><td class="code"><code>public struct FolderListing: Sendable {</code></td></tr>
+<tr id="L68" class="plain"><td class="number"><a href="#L68">68</a></td><td class="count"></td><td class="code"><code>    /// Every entry, hidden ones included, sorted by `order`.</code></td></tr>
+<tr id="L69" class="covered"><td class="number"><a href="#L69">69</a></td><td class="count">614</td><td class="code"><code>    public private(set) var entries: [DirectoryEntry] = []</code></td></tr>
+<tr id="L70" class="plain"><td class="number"><a href="#L70">70</a></td><td class="count"></td><td class="code"><code>    /// What the table shows.</code></td></tr>
+<tr id="L71" class="covered"><td class="number"><a href="#L71">71</a></td><td class="count">614</td><td class="code"><code>    public private(set) var rows: [DirectoryEntry] = []</code></td></tr>
+<tr id="L72" class="plain"><td class="number"><a href="#L72">72</a></td><td class="count"></td><td class="code"><code>    public private(set) var order: ListingOrder</code></td></tr>
+<tr id="L73" class="plain"><td class="number"><a href="#L73">73</a></td><td class="count"></td><td class="code"><code>    public private(set) var showsHidden: Bool</code></td></tr>
+<tr id="L74" class="plain"><td class="number"><a href="#L74">74</a></td><td class="count"></td><td class="code"><code>    /// How many of the rows are folders, counted with the filter, so the status line</code></td></tr>
+<tr id="L75" class="plain"><td class="number"><a href="#L75">75</a></td><td class="count"></td><td class="code"><code>    /// doesn't walk 100k rows on the main actor.</code></td></tr>
+<tr id="L76" class="covered"><td class="number"><a href="#L76">76</a></td><td class="count">614</td><td class="code"><code>    public private(set) var folderCount = 0</code></td></tr>
+<tr id="L77" class="plain"><td class="number"><a href="#L77">77</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L78" class="covered"><td class="number"><a href="#L78">78</a></td><td class="count">614</td><td class="code"><code>    public init(order: ListingOrder = ListingOrder(), showsHidden: Bool = false) {</code></td></tr>
+<tr id="L79" class="covered"><td class="number"><a href="#L79">79</a></td><td class="count">614</td><td class="code"><code>        self.order = order</code></td></tr>
+<tr id="L80" class="covered"><td class="number"><a href="#L80">80</a></td><td class="count">614</td><td class="code"><code>        self.showsHidden = showsHidden</code></td></tr>
+<tr id="L81" class="covered"><td class="number"><a href="#L81">81</a></td><td class="count">614</td><td class="code"><code>    }</code></td></tr>
+<tr id="L82" class="plain"><td class="number"><a href="#L82">82</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L83" class="covered"><td class="number"><a href="#L83">83</a></td><td class="count">640</td><td class="code"><code>    public var hiddenCount: Int { showsHidden ? 0 : entries.count - rows.count }</code></td></tr>
+<tr id="L84" class="plain"><td class="number"><a href="#L84">84</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L85" class="plain"><td class="number"><a href="#L85">85</a></td><td class="count"></td><td class="code"><code>    /// Above this many entries, sorting and merging belong off the main actor.</code></td></tr>
+<tr id="L86" class="plain"><td class="number"><a href="#L86">86</a></td><td class="count"></td><td class="code"><code>    public static let mainActorLimit = 500</code></td></tr>
+<tr id="L87" class="plain"><td class="number"><a href="#L87">87</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L88" class="plain"><td class="number"><a href="#L88">88</a></td><td class="count"></td><td class="code"><code>    /// Adds a batch from the lister: deduplicates by name (keeping the latest entry),</code></td></tr>
+<tr id="L89" class="plain"><td class="number"><a href="#L89">89</a></td><td class="count"></td><td class="code"><code>    /// sorts it, and merges it into place, replacing any older copy with the same name.</code></td></tr>
+<tr id="L90" class="covered"><td class="number"><a href="#L90">90</a></td><td class="count">625</td><td class="code"><code>    public func merging(_ batch: [DirectoryEntry]) -&gt; FolderListing {</code></td></tr>
+<tr id="L91" class="covered"><td class="number"><a href="#L91">91</a></td><td class="count">625</td><td class="code"><code>        guard !batch.isEmpty else { return self }</code></td></tr>
+<tr id="L92" class="covered"><td class="number"><a href="#L92">92</a></td><td class="count">593</td><td class="code"><code>        let order = self.order</code></td></tr>
+<tr id="L93" class="covered"><td class="number"><a href="#L93">93</a></td><td class="count">593</td><td class="code"><code>        var batchNames = Set&lt;String&gt;()</code></td></tr>
+<tr id="L94" class="covered"><td class="number"><a href="#L94">94</a></td><td class="count">593</td><td class="code"><code>        batchNames.reserveCapacity(batch.count)</code></td></tr>
+<tr id="L95" class="covered"><td class="number"><a href="#L95">95</a></td><td class="count">593</td><td class="code"><code>        var unique: [DirectoryEntry] = []</code></td></tr>
+<tr id="L96" class="covered"><td class="number"><a href="#L96">96</a></td><td class="count">593</td><td class="code"><code>        unique.reserveCapacity(batch.count)</code></td></tr>
+<tr id="L97" class="covered"><td class="number"><a href="#L97">97</a></td><td class="count">65.7k</td><td class="code"><code>        for entry in batch.reversed() where batchNames.insert(entry.name).inserted {</code></td></tr>
+<tr id="L98" class="covered"><td class="number"><a href="#L98">98</a></td><td class="count">65.7k</td><td class="code"><code>            unique.append(entry)</code></td></tr>
+<tr id="L99" class="covered"><td class="number"><a href="#L99">99</a></td><td class="count">65.7k</td><td class="code"><code>        }</code></td></tr>
+<tr id="L100" class="covered"><td class="number"><a href="#L100">100</a></td><td class="count">824k</td><td class="code"><code>        let sortedBatch = unique.sorted(by: order.areInIncreasingOrder)</code></td></tr>
+<tr id="L101" class="covered"><td class="number"><a href="#L101">101</a></td><td class="count">593</td><td class="code"><code>        var merged: [DirectoryEntry] = []</code></td></tr>
+<tr id="L102" class="covered"><td class="number"><a href="#L102">102</a></td><td class="count">593</td><td class="code"><code>        merged.reserveCapacity(entries.count + sortedBatch.count)</code></td></tr>
+<tr id="L103" class="covered"><td class="number"><a href="#L103">103</a></td><td class="count">593</td><td class="code"><code>        var i = entries.startIndex</code></td></tr>
+<tr id="L104" class="covered"><td class="number"><a href="#L104">104</a></td><td class="count">593</td><td class="code"><code>        var j = sortedBatch.startIndex</code></td></tr>
+<tr id="L105" class="covered"><td class="number"><a href="#L105">105</a></td><td class="count">61.2k</td><td class="code"><code>        while i &lt; entries.endIndex {</code></td></tr>
+<tr id="L106" class="covered"><td class="number"><a href="#L106">106</a></td><td class="count">60.6k</td><td class="code"><code>            if batchNames.contains(entries[i].name) {</code></td></tr>
+<tr id="L107" class="covered"><td class="number"><a href="#L107">107</a></td><td class="count">16</td><td class="code"><code>                i += 1</code></td></tr>
+<tr id="L108" class="covered"><td class="number"><a href="#L108">108</a></td><td class="count">16</td><td class="code"><code>                continue</code></td></tr>
+<tr id="L109" class="covered"><td class="number"><a href="#L109">109</a></td><td class="count">60.6k</td><td class="code"><code>            }</code></td></tr>
+<tr id="L110" class="covered"><td class="number"><a href="#L110">110</a></td><td class="count">60.6k</td><td class="code"><code>            if j &lt; sortedBatch.endIndex, order.areInIncreasingOrder(sortedBatch[j], entries[i]) {</code></td></tr>
+<tr id="L111" class="covered"><td class="number"><a href="#L111">111</a></td><td class="count">23.2k</td><td class="code"><code>                merged.append(sortedBatch[j])</code></td></tr>
+<tr id="L112" class="covered"><td class="number"><a href="#L112">112</a></td><td class="count">23.2k</td><td class="code"><code>                j += 1</code></td></tr>
+<tr id="L113" class="covered"><td class="number"><a href="#L113">113</a></td><td class="count">37.4k</td><td class="code"><code>            } else {</code></td></tr>
+<tr id="L114" class="covered"><td class="number"><a href="#L114">114</a></td><td class="count">37.4k</td><td class="code"><code>                merged.append(entries[i])</code></td></tr>
+<tr id="L115" class="covered"><td class="number"><a href="#L115">115</a></td><td class="count">37.4k</td><td class="code"><code>                i += 1</code></td></tr>
+<tr id="L116" class="covered"><td class="number"><a href="#L116">116</a></td><td class="count">37.4k</td><td class="code"><code>            }</code></td></tr>
+<tr id="L117" class="covered"><td class="number"><a href="#L117">117</a></td><td class="count">60.6k</td><td class="code"><code>        }</code></td></tr>
+<tr id="L118" class="covered"><td class="number"><a href="#L118">118</a></td><td class="count">593</td><td class="code"><code>        merged += sortedBatch[j...]</code></td></tr>
+<tr id="L119" class="covered"><td class="number"><a href="#L119">119</a></td><td class="count">593</td><td class="code"><code>        var copy = self</code></td></tr>
+<tr id="L120" class="covered"><td class="number"><a href="#L120">120</a></td><td class="count">593</td><td class="code"><code>        copy.entries = merged</code></td></tr>
+<tr id="L121" class="covered"><td class="number"><a href="#L121">121</a></td><td class="count">593</td><td class="code"><code>        copy.filter()</code></td></tr>
+<tr id="L122" class="covered"><td class="number"><a href="#L122">122</a></td><td class="count">593</td><td class="code"><code>        return copy</code></td></tr>
+<tr id="L123" class="covered"><td class="number"><a href="#L123">123</a></td><td class="count">625</td><td class="code"><code>    }</code></td></tr>
+<tr id="L124" class="plain"><td class="number"><a href="#L124">124</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L125" class="plain"><td class="number"><a href="#L125">125</a></td><td class="count"></td><td class="code"><code>    /// Drops the entries called any of `names` (D-f: a live update removes an entry's</code></td></tr>
+<tr id="L126" class="plain"><td class="number"><a href="#L126">126</a></td><td class="count"></td><td class="code"><code>    /// old version, then merges the new one, if any, as a batch).</code></td></tr>
+<tr id="L127" class="covered"><td class="number"><a href="#L127">127</a></td><td class="count">345</td><td class="code"><code>    public func removing(names: Set&lt;String&gt;) -&gt; FolderListing {</code></td></tr>
+<tr id="L128" class="covered"><td class="number"><a href="#L128">128</a></td><td class="count">345</td><td class="code"><code>        guard !names.isEmpty else { return self }</code></td></tr>
+<tr id="L129" class="covered"><td class="number"><a href="#L129">129</a></td><td class="count">104</td><td class="code"><code>        var copy = self</code></td></tr>
+<tr id="L130" class="covered"><td class="number"><a href="#L130">130</a></td><td class="count">17.6k</td><td class="code"><code>        copy.entries.removeAll { names.contains($0.name) }</code></td></tr>
+<tr id="L131" class="covered"><td class="number"><a href="#L131">131</a></td><td class="count">104</td><td class="code"><code>        copy.filter()</code></td></tr>
+<tr id="L132" class="covered"><td class="number"><a href="#L132">132</a></td><td class="count">104</td><td class="code"><code>        return copy</code></td></tr>
+<tr id="L133" class="covered"><td class="number"><a href="#L133">133</a></td><td class="count">345</td><td class="code"><code>    }</code></td></tr>
+<tr id="L134" class="plain"><td class="number"><a href="#L134">134</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L135" class="covered"><td class="number"><a href="#L135">135</a></td><td class="count">50</td><td class="code"><code>    public func sorted(by order: ListingOrder) -&gt; FolderListing {</code></td></tr>
+<tr id="L136" class="covered"><td class="number"><a href="#L136">136</a></td><td class="count">50</td><td class="code"><code>        var copy = self</code></td></tr>
+<tr id="L137" class="covered"><td class="number"><a href="#L137">137</a></td><td class="count">50</td><td class="code"><code>        copy.order = order</code></td></tr>
+<tr id="L138" class="covered"><td class="number"><a href="#L138">138</a></td><td class="count">51.8k</td><td class="code"><code>        copy.entries.sort(by: order.areInIncreasingOrder)</code></td></tr>
+<tr id="L139" class="covered"><td class="number"><a href="#L139">139</a></td><td class="count">50</td><td class="code"><code>        copy.filter()</code></td></tr>
+<tr id="L140" class="covered"><td class="number"><a href="#L140">140</a></td><td class="count">50</td><td class="code"><code>        return copy</code></td></tr>
+<tr id="L141" class="covered"><td class="number"><a href="#L141">141</a></td><td class="count">50</td><td class="code"><code>    }</code></td></tr>
+<tr id="L142" class="plain"><td class="number"><a href="#L142">142</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L143" class="covered"><td class="number"><a href="#L143">143</a></td><td class="count">28</td><td class="code"><code>    public func showingHidden(_ shows: Bool) -&gt; FolderListing {</code></td></tr>
+<tr id="L144" class="covered"><td class="number"><a href="#L144">144</a></td><td class="count">28</td><td class="code"><code>        var copy = self</code></td></tr>
+<tr id="L145" class="covered"><td class="number"><a href="#L145">145</a></td><td class="count">28</td><td class="code"><code>        copy.showsHidden = shows</code></td></tr>
+<tr id="L146" class="covered"><td class="number"><a href="#L146">146</a></td><td class="count">28</td><td class="code"><code>        copy.filter()</code></td></tr>
+<tr id="L147" class="covered"><td class="number"><a href="#L147">147</a></td><td class="count">28</td><td class="code"><code>        return copy</code></td></tr>
+<tr id="L148" class="covered"><td class="number"><a href="#L148">148</a></td><td class="count">28</td><td class="code"><code>    }</code></td></tr>
+<tr id="L149" class="plain"><td class="number"><a href="#L149">149</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L150" class="plain"><td class="number"><a href="#L150">150</a></td><td class="count"></td><td class="code"><code>    /// The row showing the entry called `name`, if it's shown.</code></td></tr>
+<tr id="L151" class="covered"><td class="number"><a href="#L151">151</a></td><td class="count">1400</td><td class="code"><code>    public func row(named name: String) -&gt; Int? { rows.firstIndex { $0.name == name } }</code></td></tr>
+<tr id="L152" class="plain"><td class="number"><a href="#L152">152</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L153" class="plain"><td class="number"><a href="#L153">153</a></td><td class="count"></td><td class="code"><code>    /// The rows of the entries called any of `names`, in one pass: for restoring the</code></td></tr>
+<tr id="L154" class="plain"><td class="number"><a href="#L154">154</a></td><td class="count"></td><td class="code"><code>    /// selection without a search per name on the main actor.</code></td></tr>
+<tr id="L155" class="covered"><td class="number"><a href="#L155">155</a></td><td class="count">533</td><td class="code"><code>    public func rows(named names: Set&lt;String&gt;) -&gt; [String: Int] {</code></td></tr>
+<tr id="L156" class="covered"><td class="number"><a href="#L156">156</a></td><td class="count">533</td><td class="code"><code>        guard !names.isEmpty else { return [:] }</code></td></tr>
+<tr id="L157" class="covered"><td class="number"><a href="#L157">157</a></td><td class="count">302</td><td class="code"><code>        var found: [String: Int] = [:]</code></td></tr>
+<tr id="L158" class="covered"><td class="number"><a href="#L158">158</a></td><td class="count">5095</td><td class="code"><code>        for (row, entry) in rows.enumerated() where names.contains(entry.name) {</code></td></tr>
+<tr id="L159" class="covered"><td class="number"><a href="#L159">159</a></td><td class="count">5095</td><td class="code"><code>            found[entry.name] = row</code></td></tr>
+<tr id="L160" class="covered"><td class="number"><a href="#L160">160</a></td><td class="count">5095</td><td class="code"><code>            if found.count == names.count { break }</code></td></tr>
+<tr id="L161" class="covered"><td class="number"><a href="#L161">161</a></td><td class="count">4975</td><td class="code"><code>        }</code></td></tr>
+<tr id="L162" class="covered"><td class="number"><a href="#L162">162</a></td><td class="count">302</td><td class="code"><code>        return found</code></td></tr>
+<tr id="L163" class="covered"><td class="number"><a href="#L163">163</a></td><td class="count">533</td><td class="code"><code>    }</code></td></tr>
+<tr id="L164" class="plain"><td class="number"><a href="#L164">164</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L165" class="plain"><td class="number"><a href="#L165">165</a></td><td class="count"></td><td class="code"><code>    /// How the rows changed from `old` when only the entries called `names` did (a live</code></td></tr>
+<tr id="L166" class="plain"><td class="number"><a href="#L166">166</a></td><td class="count"></td><td class="code"><code>    /// update): the old rows that went, the new rows that came, and the new rows that were</code></td></tr>
+<tr id="L167" class="plain"><td class="number"><a href="#L167">167</a></td><td class="count"></td><td class="code"><code>    /// read again in place. Touched entries whose sort position moved are reported as removed</code></td></tr>
+<tr id="L168" class="plain"><td class="number"><a href="#L168">168</a></td><td class="count"></td><td class="code"><code>    /// from their old row and inserted at their new row. Nil if `order` or `showsHidden`</code></td></tr>
+<tr id="L169" class="plain"><td class="number"><a href="#L169">169</a></td><td class="count"></td><td class="code"><code>    /// changed or more than `limit` row operations are needed.</code></td></tr>
+<tr id="L170" class="plain"><td class="number"><a href="#L170">170</a></td><td class="count"></td><td class="code"><code>    public func rowChanges(</code></td></tr>
+<tr id="L171" class="plain"><td class="number"><a href="#L171">171</a></td><td class="count"></td><td class="code"><code>        from old: FolderListing, touching names: Set&lt;String&gt;, limit: Int</code></td></tr>
+<tr id="L172" class="covered"><td class="number"><a href="#L172">172</a></td><td class="count">135</td><td class="code"><code>    ) -&gt; RowChanges? {</code></td></tr>
+<tr id="L173" class="covered"><td class="number"><a href="#L173">173</a></td><td class="count">135</td><td class="code"><code>        guard order == old.order, showsHidden == old.showsHidden else { return nil }</code></td></tr>
+<tr id="L174" class="covered"><td class="number"><a href="#L174">174</a></td><td class="count">103</td><td class="code"><code>        let before = old.rows(named: names)</code></td></tr>
+<tr id="L175" class="covered"><td class="number"><a href="#L175">175</a></td><td class="count">103</td><td class="code"><code>        let after = rows(named: names)</code></td></tr>
+<tr id="L176" class="covered"><td class="number"><a href="#L176">176</a></td><td class="count">103</td><td class="code"><code>        guard before.count + after.count &lt;= 2 * limit else { return nil }</code></td></tr>
+<tr id="L177" class="covered"><td class="number"><a href="#L177">177</a></td><td class="count">950</td><td class="code"><code>        let beforeOrdered = before.sorted { $0.value &lt; $1.value }</code></td></tr>
+<tr id="L178" class="covered"><td class="number"><a href="#L178">178</a></td><td class="count">594</td><td class="code"><code>        let afterOrdered = after.sorted { $0.value &lt; $1.value }</code></td></tr>
+<tr id="L179" class="covered"><td class="number"><a href="#L179">179</a></td><td class="count">86</td><td class="code"><code>        // Count how many untouched rows precede each touched entry in `old.rows`; a moved</code></td></tr>
+<tr id="L180" class="covered"><td class="number"><a href="#L180">180</a></td><td class="count">86</td><td class="code"><code>        // entry either changes that count or swaps order relative to another touched entry.</code></td></tr>
+<tr id="L181" class="covered"><td class="number"><a href="#L181">181</a></td><td class="count">86</td><td class="code"><code>        var oldGap = [String: Int](minimumCapacity: beforeOrdered.count)</code></td></tr>
+<tr id="L182" class="covered"><td class="number"><a href="#L182">182</a></td><td class="count">403</td><td class="code"><code>        for (offset, item) in beforeOrdered.enumerated() {</code></td></tr>
+<tr id="L183" class="covered"><td class="number"><a href="#L183">183</a></td><td class="count">403</td><td class="code"><code>            oldGap[item.key] = item.value - offset</code></td></tr>
+<tr id="L184" class="covered"><td class="number"><a href="#L184">184</a></td><td class="count">403</td><td class="code"><code>        }</code></td></tr>
+<tr id="L185" class="covered"><td class="number"><a href="#L185">185</a></td><td class="count">86</td><td class="code"><code>        var stay = Set&lt;String&gt;()</code></td></tr>
+<tr id="L186" class="covered"><td class="number"><a href="#L186">186</a></td><td class="count">86</td><td class="code"><code>        var lastStayBefore = -1</code></td></tr>
+<tr id="L187" class="covered"><td class="number"><a href="#L187">187</a></td><td class="count">326</td><td class="code"><code>        for (offset, item) in afterOrdered.enumerated() {</code></td></tr>
+<tr id="L188" class="covered"><td class="number"><a href="#L188">188</a></td><td class="count">326</td><td class="code"><code>            guard let beforeRow = before[item.key],</code></td></tr>
+<tr id="L189" class="covered"><td class="number"><a href="#L189">189</a></td><td class="count">326</td><td class="code"><code>                oldGap[item.key] == item.value - offset,</code></td></tr>
+<tr id="L190" class="covered"><td class="number"><a href="#L190">190</a></td><td class="count">326</td><td class="code"><code>                beforeRow &gt; lastStayBefore</code></td></tr>
+<tr id="L191" class="covered"><td class="number"><a href="#L191">191</a></td><td class="count">326</td><td class="code"><code>            else { continue }</code></td></tr>
+<tr id="L192" class="covered"><td class="number"><a href="#L192">192</a></td><td class="count">147</td><td class="code"><code>            stay.insert(item.key)</code></td></tr>
+<tr id="L193" class="covered"><td class="number"><a href="#L193">193</a></td><td class="count">147</td><td class="code"><code>            lastStayBefore = beforeRow</code></td></tr>
+<tr id="L194" class="covered"><td class="number"><a href="#L194">194</a></td><td class="count">147</td><td class="code"><code>        }</code></td></tr>
+<tr id="L195" class="covered"><td class="number"><a href="#L195">195</a></td><td class="count">403</td><td class="code"><code>        let removed = beforeOrdered.compactMap { stay.contains($0.key) ? nil : $0.value }</code></td></tr>
+<tr id="L196" class="covered"><td class="number"><a href="#L196">196</a></td><td class="count">326</td><td class="code"><code>        let inserted = afterOrdered.compactMap { stay.contains($0.key) ? nil : $0.value }</code></td></tr>
+<tr id="L197" class="covered"><td class="number"><a href="#L197">197</a></td><td class="count">326</td><td class="code"><code>        let changed = afterOrdered.compactMap { stay.contains($0.key) ? $0.value : nil }</code></td></tr>
+<tr id="L198" class="partly"><td class="number"><a href="#L198">198</a></td><td class="count">86</td><td class="code"><code>        guard removed.count + inserted.count + changed.count &lt;= limit else <span class="unrun">{ return nil }</span></code></td></tr>
+<tr id="L199" class="covered"><td class="number"><a href="#L199">199</a></td><td class="count">86</td><td class="code"><code>        return RowChanges(</code></td></tr>
+<tr id="L200" class="covered"><td class="number"><a href="#L200">200</a></td><td class="count">86</td><td class="code"><code>            removed: removed, inserted: inserted, changed: changed, oldCount: old.rows.count,</code></td></tr>
+<tr id="L201" class="covered"><td class="number"><a href="#L201">201</a></td><td class="count">86</td><td class="code"><code>            newCount: rows.count)</code></td></tr>
+<tr id="L202" class="covered"><td class="number"><a href="#L202">202</a></td><td class="count">135</td><td class="code"><code>    }</code></td></tr>
+<tr id="L203" class="plain"><td class="number"><a href="#L203">203</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L204" class="covered"><td class="number"><a href="#L204">204</a></td><td class="count">775</td><td class="code"><code>    private mutating func filter() {</code></td></tr>
+<tr id="L205" class="covered"><td class="number"><a href="#L205">205</a></td><td class="count">76.5k</td><td class="code"><code>        rows = showsHidden ? entries : entries.filter { !$0.isHidden }</code></td></tr>
+<tr id="L206" class="covered"><td class="number"><a href="#L206">206</a></td><td class="count">128k</td><td class="code"><code>        folderCount = rows.reduce(0) { $0 + ($1.isDirectory ? 1 : 0) }</code></td></tr>
+<tr id="L207" class="covered"><td class="number"><a href="#L207">207</a></td><td class="count">775</td><td class="code"><code>    }</code></td></tr>
+<tr id="L208" class="plain"><td class="number"><a href="#L208">208</a></td><td class="count"></td><td class="code"><code>}</code></td></tr>
+</tbody>
+</table>
+</main>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title></title>
+<link rel="stylesheet" href="">
+</head>
+<body class="">
+<header class="page-header">
+
+</header>
+<main>
+<nav class="minimap" aria-label="Missed lines"><a class="mark partly" href="#L198" style="top: 94.71%; height: 0.48%"></a></nav>
+</main>
+</body>
+</html>
+
+<script>(() => {
+  const header = document.querySelector(".page-header");
+  const measureHeader = () =>
+    document.documentElement.style.setProperty("--header-height", header.offsetHeight + "px");
+  measureHeader();
+  addEventListener("resize", measureHeader);
+  if (location.hash) document.querySelector(location.hash)?.scrollIntoView();
+  const isMiss = row => row && (row.classList.contains("missed") || row.classList.contains("partly"));
+  const runs = [...document.querySelectorAll("tr.missed, tr.partly")]
+    .filter(row => !isMiss(row.previousElementSibling));
+  document.addEventListener("keydown", event => {
+    if (event.metaKey || event.ctrlKey || event.altKey || (event.key !== "n" && event.key !== "p")) return;
+    // Rows land a little below the sticky header, and "next" means below that spot,
+    // so pressing n again moves on instead of finding the same row.
+    const spot = header.getBoundingClientRect().bottom + 24;
+    const target = event.key === "n"
+      ? runs.find(row => row.getBoundingClientRect().top > spot + 2)
+      : runs.findLast(row => row.getBoundingClientRect().top < spot - 2);
+    if (!target) return;
+    event.preventDefault();
+    window.scrollBy(0, target.getBoundingClientRect().top - spot);
+    history.replaceState(null, "", "#" + target.id);
+  });
+})();</script>
+</body>
+</html>
