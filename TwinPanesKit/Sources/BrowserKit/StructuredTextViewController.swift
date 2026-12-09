@@ -1,6 +1,7 @@
 import AppKit
 import Synchronization
 import TwinPanesCore
+import WorkspaceKit
 
 /// Read-only, syntax-colored text view for structured and plain-text Quick View files
 /// (`docs/plans/M7b.md`, D-e). Loads off the main actor and drops stale results by generation.
