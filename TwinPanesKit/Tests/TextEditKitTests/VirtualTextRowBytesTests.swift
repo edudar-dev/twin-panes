@@ -1,0 +1,46 @@
+import Testing
+
+@testable import TextEditKit
+
+/// "a" then three undecodable bytes shown as one placeholder, then "b".
+private let placeholderRow = VirtualTextRow(
+    id: 0, text: "a\u{FFFD}b", spans: [], label: .pending, byteOffsets: [100, 101, 104, 105])
+/// "é" takes two bytes and "😀" four, in two UTF-16 units.
+private let unicodeRow = VirtualTextRow(
+    id: 1, text: "é😀x", spans: [], label: .pending, byteOffsets: [0, 2, 2, 6, 7])
+
+@Test func aByteOnACharacterStartMapsToItsBoundary() {
+    #expect(unicodeRow.unit(floorOf: 2) == 1)
+    #expect(unicodeRow.unit(ceilOf: 2) == 1)
+    #expect(unicodeRow.unit(floorOf: 6) == 3)
+}
+
+@Test func aByteInsideACharacterRoundsToItsStartOrEnd() {
+    #expect(unicodeRow.unit(floorOf: 1) == 0)
+    #expect(unicodeRow.unit(ceilOf: 1) == 1)
+    #expect(unicodeRow.unit(floorOf: 4) == 1)
+    #expect(unicodeRow.unit(ceilOf: 4) == 3)
+}
+
+@Test func theBoundaryInsideASurrogatePairIsNeverChosenByFloor() {
+    #expect(unicodeRow.unit(floorOf: 3) == 1)
+}
+
+@Test func aPlaceholderIsOneUnitWhateverNumberOfBytesItStandsFor() {
+    #expect(placeholderRow.unit(floorOf: 102) == 1)
+    #expect(placeholderRow.unit(ceilOf: 102) == 2)
+    #expect(placeholderRow.unit(floorOf: 104) == 2)
+}
+
+@Test func bytesBeforeOrAfterTheRowClampToItsEnds() {
+    #expect(placeholderRow.unit(floorOf: 0) == 0)
+    #expect(placeholderRow.unit(ceilOf: 500) == 3)
+}
+
+@Test func aRowWithoutAByteMapHasNoBytes() {
+    let row = VirtualTextRow(id: 2, text: "x", spans: [], label: .pending)
+
+    #expect(row.bytes == nil)
+    #expect(row.unit(floorOf: 5) == 0)
+    #expect(row.unit(ceilOf: 5) == 0)
+}

@@ -102,7 +102,18 @@ final class InMemoryVirtualText: VirtualTextContent {
     private func row(_ number: UInt64, label: VirtualTextRowLabel) -> VirtualTextRow {
         VirtualTextRow(
             id: number * Self.bytesPerRow, text: text(number), spans: spans, label: label,
-            highlights: highlights)
+            highlights: highlights,
+            byteOffsets: Self.offsets(of: text(number), row: number))
+    }
+
+    private static func offsets(of text: String, row number: UInt64) -> [UInt64] {
+        var byte = number * bytesPerRow
+        var offsets: [UInt64] = []
+        for scalar in text.unicodeScalars {
+            offsets += [UInt64](repeating: byte, count: scalar.utf16.count)
+            byte += UInt64(String(scalar).utf8.count)
+        }
+        return offsets + [(number + 1) * bytesPerRow]
     }
 
     private func answerLater<Value>(
