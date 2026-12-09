@@ -395,6 +395,8 @@ interface → failing tests → implementation, verified with `scripts/verify.sh
       re-read, pending `⌘L` Go to Line queue, and the `VirtualTextViewerFactory`
       implementation for `StructuredDocument` (verified in unit tests; QuickView switch
       deferred to M7b follow-up).
+      Deferred from step 8: an already indexed text must open on exact rows, so that `~`
+      never appears (now it shows for one locate-and-fetch round trip).
 
 ### Part C: editor integration, Find & verification (`EditorKit`, `TwinPanes`)
 
