@@ -41,9 +41,17 @@ private let lines = Data("one\r\ntwo\r\nthree\n".utf8)
         return url
     }
 
+    private func buffer(_ data: Data) throws -> EditBuffer {
+        EditBuffer(original: try ByteSource(url: try file(data)))
+    }
+
+    private func version(of buffer: EditBuffer, outsideRewrites: Int = 0) -> LargeTextVersion {
+        LargeTextVersion(
+            snapshot: buffer.snapshot(), buffer: buffer, outsideRewrites: outsideRewrites)
+    }
+
     private func version(_ data: Data) throws -> LargeTextVersion {
-        let buffer = EditBuffer(original: try ByteSource(url: try file(data)))
-        return LargeTextVersion(snapshot: buffer.snapshot())
+        version(of: try buffer(data))
     }
 
     /// Returns once what was asked of the preparing queue has reached the main actor.
@@ -203,7 +211,7 @@ private let lines = Data("one\r\ntwo\r\nthree\n".utf8)
         let buffer = EditBuffer(original: try ByteSource(url: url))
         try Data().write(to: url)
         let reader = makeReader()
-        reader.read(LargeTextVersion(snapshot: buffer.snapshot()), as: .utf8)
+        reader.read(version(of: buffer), as: .utf8)
         await settle()
         guard case .truncated = reader.failure as? ByteSourceError else {
             Issue.record("\(String(describing: reader.failure))")
@@ -211,5 +219,60 @@ private let lines = Data("one\r\ntwo\r\nthree\n".utf8)
         }
         #expect(reader.content != nil)
         #expect(!reader.isComplete)
+    }
+
+    /// Long enough for several checkpoints.
+    private static let longLineCount = 50_000
+    private static let longText = Data(String(repeating: "line\n", count: longLineCount).utf8)
+
+    /// Reads `buffer` to the end, then reads `next` with its indexing held back, so that the
+    /// content has only what was kept.
+    private func reread(
+        _ buffer: EditBuffer, then next: () throws -> LargeTextVersion
+    ) async throws -> (LargeTextReader, LargeTextContent) {
+        let reader = makeReader()
+        reader.read(version(of: buffer), as: .utf8)
+        await settle()
+        indexing.isSuspended = true
+        reader.read(try next(), as: .utf8)
+        await prepared()
+        return (reader, try #require(reader.content))
+    }
+
+    @Test func anEditedVersionKeepsTheRowsBeforeTheEdit() async throws {
+        let buffer = try buffer(Self.longText)
+        let (reader, content) = try await reread(buffer) {
+            try buffer.overwrite(at: buffer.length - 3, with: Data("\n".utf8))
+            return version(of: buffer)
+        }
+        #expect(content.extent.rowCount > 0)
+        #expect(!content.extent.isComplete)
+        indexing.isSuspended = false
+        await indexed()
+        #expect(reader.isComplete)
+        #expect(content.extent.lineCount == UInt64(Self.longLineCount + 2))
+    }
+
+    @Test func anUnchangedVersionOpensOnItsCompleteIndex() async throws {
+        let buffer = try buffer(Self.longText)
+        let (reader, content) = try await reread(buffer) { version(of: buffer) }
+        indexing.isSuspended = false
+        #expect(content.extent.isComplete)
+        #expect(reader.scannedFraction == 1)
+    }
+
+    @Test func aReloadedBufferIsIndexedFromTheStart() async throws {
+        let (_, content) = try await reread(try buffer(Self.longText)) {
+            try version(Self.longText)
+        }
+        indexing.isSuspended = false
+        #expect(content.extent.rowCount == 0)
+    }
+
+    @Test func anOutsideRewriteIsIndexedFromTheStart() async throws {
+        let buffer = try buffer(Self.longText)
+        let (_, content) = try await reread(buffer) { version(of: buffer, outsideRewrites: 1) }
+        indexing.isSuspended = false
+        #expect(content.extent.rowCount == 0)
     }
 }

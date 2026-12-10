@@ -4,6 +4,16 @@ import TwinPanesCore
 /// One version of a tab's file, as `LargeTextReader` takes it.
 struct LargeTextVersion {
     let snapshot: EditSnapshot
+    /// The session's buffer; a reload from disk replaces it.
+    let buffer: EditBuffer
+    /// How often another app has written into the file while it was read live.
+    let outsideRewrites: Int
+
+    /// Whether equal places in the two versions' trees hold equal bytes, so that an index
+    /// of one holds for the other up to where their trees differ (`docs/plans/M9b.md`, D-d).
+    fileprivate func sharesPlaces(with other: Self) -> Bool {
+        buffer === other.buffer && outsideRewrites == other.outsideRewrites
+    }
 }
 
 /// Reads one tab's large text (`docs/plans/M9b.md`, D-d, D-g): picks the encoding, makes the
@@ -25,12 +35,13 @@ final class LargeTextReader {
     private(set) var scannedFraction = 0.0
     /// Why the file couldn't be read, or not to its end.
     private(set) var failure: (any Error)?
-    var encoding: TextEncoding? { index?.encoding }
-    var isComplete: Bool { index?.isComplete ?? false }
+    var encoding: TextEncoding? { shown?.index.encoding }
+    var isComplete: Bool { shown?.index.isComplete ?? false }
     /// Of the lines indexed so far.
-    var lineEndings: LineEndingCounts? { index?.lineEndings }
+    var lineEndings: LineEndingCounts? { shown?.index.lineEndings }
 
-    private var index: SparseLineIndex?
+    /// The version `content` reads and as far as it is indexed.
+    private var shown: (version: LargeTextVersion, index: SparseLineIndex)?
     private let indexer: BackgroundLineIndexer
     private let queue: DispatchQueue
     private let detect: Detection
@@ -49,18 +60,29 @@ final class LargeTextReader {
     }
 
     /// Reads `version` as `encoding`, or as its first 64 KiB suggest when nil. The last
-    /// content stays until the new one is made, but is indexed no further.
+    /// content stays until the new one is made, but is indexed no further. What the last
+    /// index holds of unchanged text is kept.
     func read(_ version: LargeTextVersion, as encoding: TextEncoding?) {
         stop()
         let read = latestRead
+        let previous = shown.flatMap { shown in
+            version.sharesPlaces(with: shown.version)
+                ? (tree: shown.version.snapshot.tree, index: shown.index) : nil
+        }
         // Only the main actor loads `self`, so it is never released on the queue.
         let receive: @MainActor @Sendable (Result<SparseLineScanner, any Error>) -> Void = {
             [weak self] result in
             guard let self, read == latestRead else { return }
-            show(result, of: version.snapshot)
+            show(result, of: version)
         }
         queue.async { [detect, snapshot = version.snapshot] in
-            let result = Result { SparseLineScanner(try detect(snapshot, encoding)) }
+            let result = Result {
+                let detection = try detect(snapshot, encoding)
+                guard let previous else { return SparseLineScanner(detection) }
+                return SparseLineScanner(
+                    resuming: previous.index, as: detection,
+                    firstChangedByte: snapshot.tree.firstChangedByte(since: previous.tree))
+            }
             DispatchQueue.main.async { MainActor.assumeIsolated { receive(result) } }
         }
     }
@@ -71,17 +93,19 @@ final class LargeTextReader {
         indexer.cancel()
     }
 
-    private func show(_ result: Result<SparseLineScanner, any Error>, of snapshot: EditSnapshot) {
+    private func show(
+        _ result: Result<SparseLineScanner, any Error>, of version: LargeTextVersion
+    ) {
         switch result {
         case .success(let scanner):
-            content = LargeTextContent(source: snapshot, index: scanner.index)
-            index = scanner.index
+            content = LargeTextContent(source: version.snapshot, index: scanner.index)
+            shown = (version, scanner.index)
             scannedFraction = scanner.index.isComplete ? 1 : 0
             failure = nil
-            indexer.start(scanner, over: snapshot) { [weak self] in self?.take($0) }
+            indexer.start(scanner, over: version.snapshot) { [weak self] in self?.take($0) }
         case .failure(let error):
             content = nil
-            index = nil
+            shown = nil
             scannedFraction = 0
             failure = error
         }
@@ -90,7 +114,7 @@ final class LargeTextReader {
     }
 
     private func take(_ update: LineIndexUpdate) {
-        index = update.index
+        shown?.index = update.index
         scannedFraction = update.scannedFraction
         failure = update.failure
         content?.update(update.index)
