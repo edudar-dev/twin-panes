@@ -2,7 +2,7 @@
 
 _Status: draft (2026-12-07), settled through design review. Step 0 spike done (see "Step 0
 results"), which revised the segment size, checkpoint contents and drawing approach in D-c,
-D-d and D-f. Steps 1, 2, 3, 4, 5, 6, 7 and 8 done._
+D-d and D-f. Steps 1 to 9 done._
 
 M9 is three milestones (PLAN.md §6): M9a (editable text mode and find/replace, done), M9b
 (this plan: virtualized read-only large-text viewer) and M9c (Markdown mode).
@@ -392,7 +392,7 @@ interface → failing tests → implementation, verified with `scripts/verify.sh
       placeholder's tint; in full, white text is unreadable on it in Dark.
       Drops need no code: the view registers no dragged types, so AppKit hands a file drag
       to the window (D-j). Step 13 must check that in the running app.
-- [ ] 9. **TextEditKit: selection, hit-testing, keyboard navigation & bounded Copy**
+- [x] 9. **TextEditKit: selection, hit-testing, keyboard navigation & bounded Copy**
       (D-h): byte-offset selection, `CTLine` hit-testing, drag/shift/double/triple-click,
       arrow/Page/Home/End navigation, O(1) `⌘A`, background `⌘C` capped at 16 MiB with
       refusal callback. Unit tests for selection mapping over Unicode/placeholders and
@@ -403,8 +403,7 @@ interface → failing tests → implementation, verified with `scripts/verify.sh
       binary search per row, off no I/O; the selection is `VirtualTextSelection` (anchor
       and head in bytes), set by `select(_:)` or `⌘A`, which just takes `extent.textBytes`.
       Selected rows paint one rectangle each and the caret a bar in the first responder;
-      `VirtualTextWords` holds the word boundaries the later parts use. Still to come in
-      parts 3 and 4: keyboard and reveal, and Copy with its 16 MiB cap.
+      `VirtualTextWords` holds the word boundaries the later parts use.
       Part 2 as built: the pointer finds its row among the rows loaded and their cached
       `CTLine`s, so a drag never refetches. A double-click takes a run of letters/digits, of
       other characters, or of spaces; a triple-click or a click in the gutter selects the
@@ -414,9 +413,16 @@ interface → failing tests → implementation, verified with `scripts/verify.sh
       the emphasized selection colour show.
       Part 3 as built: keys reach the standard commands through `interpretKeyEvents`, and
       motions use only loaded rows (far from the caret, page keys take it along and others
-      reveal it first). Left, right and word motion are logical, not visual: a byte offset
-      cannot say which side of a direction change a caret is on. Home, End and page keys
-      move the caret too. Paragraph and `moveForward:`/`moveBackward:` are not handled.
+      that need its row reveal it first). Left, right and word motion are logical, not
+      visual: a byte offset cannot say which side of a direction change a caret is on.
+      Home, End and page keys move the caret too. Paragraph and `moveForward:`/
+      `moveBackward:` are not handled.
+      Part 4 as built: `⌘C` refuses a selection over `maxCopyBytes` before any read, then
+      asks `VirtualTextContent.copyText(of:)`; refusals and failures beep and reach
+      `onCopyRefusal`. Only the newest Copy's answer is written, and none after a change of
+      content. A reveal that jumps to rows not loaded scrolls sideways once its row is.
+      Step 10 implements `copyText` (off the main actor, one read at a time, D66; plain
+      `U+FFFD` for what does not decode), tests it and shows refusals in the status line.
 - [ ] 10. **TextEditKit: `LargeTextViewController` & `StructuredVirtualTextAdapter`**
       (D-f, D-g): controller hosting the slim non-dismissible read-only info banner +
       `VirtualTextView`, wired to `EditSnapshot`, `BackgroundLineIndexer`, encoding

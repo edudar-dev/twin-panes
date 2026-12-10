@@ -27,6 +27,13 @@ final class VirtualTextView: NSView {
         didSet { selectionDidChange(from: oldValue) }
     }
     var onSelectionChange: (@MainActor (VirtualTextSelection) -> Void)?
+    /// Called when Copy is refused or fails, to say so in the status line.
+    var onCopyRefusal: (@MainActor (VirtualTextCopyRefusal) -> Void)?
+    /// Where Copy writes; tests swap in a uniquely named pasteboard.
+    var pasteboard = NSPasteboard.general
+    /// The only Copy whose answer is still wanted: a later one, or another content, moves it
+    /// on.
+    var latestCopy = 0
     /// The column Up and Down keep to, until the selection is set by anything else.
     var desiredCaretX: CGFloat?
     /// The head is at the end of a row without a line break, not at the start of the next,
@@ -86,6 +93,7 @@ final class VirtualTextView: NSView {
     }
 
     private func showContent() {
+        latestCopy += 1
         horizontalOffset = 0
         widestRow = 0
         dragState = nil
