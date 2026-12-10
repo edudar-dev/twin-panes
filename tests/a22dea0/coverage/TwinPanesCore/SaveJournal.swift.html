@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TwinPanesCore/SaveJournal.swift · Twin Panes</title>
+<link rel="stylesheet" href="../../report.css">
+</head>
+<body class="source-page">
+<header class="page-header">
+<div class="site-heading"><h1 class="site-title">Twin Panes</h1><span class="run">a22dea0 · Docs: refresh README and add screenshots (#99)</span></div>
+<nav class="tabs" aria-label="Report"><a href="../../index.html" aria-current="page">Coverage</a><a href="../../tests.html">Tests</a><a href="../../../index.html">History</a></nav>
+<p class="path">TwinPanesCore/SaveJournal.swift</p>
+<p class="totals"><span class="percent high">98.4%</span> 120 of 122 lines · 2 missed · 5 partly covered · <span class="percent high">95.8%</span> 91 of 95 regions · 4 missed</p>
+</header>
+<main>
+<table class="source">
+<tbody>
+<tr id="L1" class="plain"><td class="number"><a href="#L1">1</a></td><td class="count"></td><td class="code"><code>import Foundation</code></td></tr>
+<tr id="L2" class="plain"><td class="number"><a href="#L2">2</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L3" class="plain"><td class="number"><a href="#L3">3</a></td><td class="count"></td><td class="code"><code>/// Strategy B's journal (PLAN.md §4.3; docs/plans/M3c.md, D-b): before a save writes</code></td></tr>
+<tr id="L4" class="plain"><td class="number"><a href="#L4">4</a></td><td class="count"></td><td class="code"><code>/// ranges of a file in place, the old bytes of those ranges and the file's identity go to</code></td></tr>
+<tr id="L5" class="plain"><td class="number"><a href="#L5">5</a></td><td class="count"></td><td class="code"><code>/// this journal, flushed; after the writes are flushed, a commit mark is appended and the</code></td></tr>
+<tr id="L6" class="plain"><td class="number"><a href="#L6">6</a></td><td class="count"></td><td class="code"><code>/// journal deleted. A journal found without its mark means a save stopped half way, and</code></td></tr>
+<tr id="L7" class="plain"><td class="number"><a href="#L7">7</a></td><td class="count"></td><td class="code"><code>/// the file is rolled back from it.</code></td></tr>
+<tr id="L8" class="plain"><td class="number"><a href="#L8">8</a></td><td class="count"></td><td class="code"><code>///</code></td></tr>
+<tr id="L9" class="plain"><td class="number"><a href="#L9">9</a></td><td class="count"></td><td class="code"><code>/// Layout: `&quot;TPS2&quot; · path · device · inode · old length · count · (offset, length, old</code></td></tr>
+<tr id="L10" class="plain"><td class="number"><a href="#L10">10</a></td><td class="count"></td><td class="code"><code>/// bytes)…` and a CRC32C of all that, then `&quot;DONE&quot;` once committed. Journals written before</code></td></tr>
+<tr id="L11" class="plain"><td class="number"><a href="#L11">11</a></td><td class="count"></td><td class="code"><code>/// M8 start `&quot;TPSJ&quot;` and have no old length: the save they guard kept the length.</code></td></tr>
+<tr id="L12" class="plain"><td class="number"><a href="#L12">12</a></td><td class="count"></td><td class="code"><code>public enum SaveJournal {</code></td></tr>
+<tr id="L13" class="plain"><td class="number"><a href="#L13">13</a></td><td class="count"></td><td class="code"><code>    /// Its name in a session folder.</code></td></tr>
+<tr id="L14" class="plain"><td class="number"><a href="#L14">14</a></td><td class="count"></td><td class="code"><code>    public static let fileName = &quot;save-journal.bin&quot;</code></td></tr>
+<tr id="L15" class="plain"><td class="number"><a href="#L15">15</a></td><td class="count"></td><td class="code"><code>    static let magic = Array(&quot;TPS2&quot;.utf8)</code></td></tr>
+<tr id="L16" class="plain"><td class="number"><a href="#L16">16</a></td><td class="count"></td><td class="code"><code>    /// The format before saves in place could change a file's length (M3c to M7).</code></td></tr>
+<tr id="L17" class="plain"><td class="number"><a href="#L17">17</a></td><td class="count"></td><td class="code"><code>    static let lengthlessMagic = Array(&quot;TPSJ&quot;.utf8)</code></td></tr>
+<tr id="L18" class="plain"><td class="number"><a href="#L18">18</a></td><td class="count"></td><td class="code"><code>    static let commitMark = Data(&quot;DONE&quot;.utf8)</code></td></tr>
+<tr id="L19" class="plain"><td class="number"><a href="#L19">19</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L20" class="plain"><td class="number"><a href="#L20">20</a></td><td class="count"></td><td class="code"><code>    /// Writes the journal for writing `ranges` of `url` (as `identity`) in place and</code></td></tr>
+<tr id="L21" class="plain"><td class="number"><a href="#L21">21</a></td><td class="count"></td><td class="code"><code>    /// leaving it `newLength` long: the old bytes of each range inside the file, those a</code></td></tr>
+<tr id="L22" class="plain"><td class="number"><a href="#L22">22</a></td><td class="count"></td><td class="code"><code>    /// shorter file loses at its end, and the old length (docs/plans/M8.md, D-d). Each</code></td></tr>
+<tr id="L23" class="plain"><td class="number"><a href="#L23">23</a></td><td class="count"></td><td class="code"><code>    /// chunk of old bytes counts in `work`.</code></td></tr>
+<tr id="L24" class="plain"><td class="number"><a href="#L24">24</a></td><td class="count"></td><td class="code"><code>    static func begin(</code></td></tr>
+<tr id="L25" class="plain"><td class="number"><a href="#L25">25</a></td><td class="count"></td><td class="code"><code>        _ journal: URL, file url: URL, identity: FileIdentity, ranges: [Range&lt;UInt64&gt;],</code></td></tr>
+<tr id="L26" class="plain"><td class="number"><a href="#L26">26</a></td><td class="count"></td><td class="code"><code>        newLength: UInt64, fileSystem: any FileSystem, counting work: SaveWork? = nil</code></td></tr>
+<tr id="L27" class="covered"><td class="number"><a href="#L27">27</a></td><td class="count">231</td><td class="code"><code>    ) throws {</code></td></tr>
+<tr id="L28" class="covered"><td class="number"><a href="#L28">28</a></td><td class="count">231</td><td class="code"><code>        let handle = try FileHandle(forReadingFrom: url)</code></td></tr>
+<tr id="L29" class="covered"><td class="number"><a href="#L29">29</a></td><td class="count">231</td><td class="code"><code>        defer { try? handle.close() }</code></td></tr>
+<tr id="L30" class="covered"><td class="number"><a href="#L30">30</a></td><td class="count">231</td><td class="code"><code>        let oldLength = identity.size</code></td></tr>
+<tr id="L31" class="covered"><td class="number"><a href="#L31">31</a></td><td class="count">231</td><td class="code"><code>        let kept = keptRanges(ranges, oldLength: oldLength, newLength: newLength)</code></td></tr>
+<tr id="L32" class="covered"><td class="number"><a href="#L32">32</a></td><td class="count">231</td><td class="code"><code>        var body = magic</code></td></tr>
+<tr id="L33" class="covered"><td class="number"><a href="#L33">33</a></td><td class="count">231</td><td class="code"><code>        let path = Array(url.path.utf8)</code></td></tr>
+<tr id="L34" class="covered"><td class="number"><a href="#L34">34</a></td><td class="count">231</td><td class="code"><code>        JournalFormat.append(UInt32(path.count), to: &amp;body)</code></td></tr>
+<tr id="L35" class="covered"><td class="number"><a href="#L35">35</a></td><td class="count">231</td><td class="code"><code>        body += path</code></td></tr>
+<tr id="L36" class="covered"><td class="number"><a href="#L36">36</a></td><td class="count">231</td><td class="code"><code>        JournalFormat.append(identity.key.device, to: &amp;body)</code></td></tr>
+<tr id="L37" class="covered"><td class="number"><a href="#L37">37</a></td><td class="count">231</td><td class="code"><code>        JournalFormat.append(identity.key.inode, to: &amp;body)</code></td></tr>
+<tr id="L38" class="covered"><td class="number"><a href="#L38">38</a></td><td class="count">231</td><td class="code"><code>        JournalFormat.append(oldLength, to: &amp;body)</code></td></tr>
+<tr id="L39" class="covered"><td class="number"><a href="#L39">39</a></td><td class="count">231</td><td class="code"><code>        JournalFormat.append(UInt32(kept.count), to: &amp;body)</code></td></tr>
+<tr id="L40" class="covered"><td class="number"><a href="#L40">40</a></td><td class="count">231</td><td class="code"><code>        fileSystem.removeItem(at: journal)</code></td></tr>
+<tr id="L41" class="covered"><td class="number"><a href="#L41">41</a></td><td class="count">231</td><td class="code"><code>        let descriptor = try fileSystem.create(journal)</code></td></tr>
+<tr id="L42" class="covered"><td class="number"><a href="#L42">42</a></td><td class="count">211</td><td class="code"><code>        var done = false</code></td></tr>
+<tr id="L43" class="covered"><td class="number"><a href="#L43">43</a></td><td class="count">211</td><td class="code"><code>        defer { fileSystem.close(descriptor); if !done { fileSystem.removeItem(at: journal) } }</code></td></tr>
+<tr id="L44" class="covered"><td class="number"><a href="#L44">44</a></td><td class="count">211</td><td class="code"><code>        var offset: UInt64 = 0, crc = JournalFormat.crc32c(body, finish: false)</code></td></tr>
+<tr id="L45" class="covered"><td class="number"><a href="#L45">45</a></td><td class="count">1156</td><td class="code"><code>        func emit(_ part: Data, hash: Bool = true) throws {</code></td></tr>
+<tr id="L46" class="covered"><td class="number"><a href="#L46">46</a></td><td class="count">1156</td><td class="code"><code>            if hash { crc = JournalFormat.crc32c(part, seed: crc, finish: false) }</code></td></tr>
+<tr id="L47" class="covered"><td class="number"><a href="#L47">47</a></td><td class="count">1156</td><td class="code"><code>            try fileSystem.write(part, to: descriptor, at: offset, path: journal.path)</code></td></tr>
+<tr id="L48" class="covered"><td class="number"><a href="#L48">48</a></td><td class="count">1092</td><td class="code"><code>            offset += UInt64(part.count)</code></td></tr>
+<tr id="L49" class="covered"><td class="number"><a href="#L49">49</a></td><td class="count">1092</td><td class="code"><code>        }</code></td></tr>
+<tr id="L50" class="covered"><td class="number"><a href="#L50">50</a></td><td class="count">211</td><td class="code"><code>        try emit(Data(body), hash: false)</code></td></tr>
+<tr id="L51" class="covered"><td class="number"><a href="#L51">51</a></td><td class="count">403</td><td class="code"><code>        for range in kept {</code></td></tr>
+<tr id="L52" class="covered"><td class="number"><a href="#L52">52</a></td><td class="count">403</td><td class="code"><code>            let count = range.upperBound - range.lowerBound</code></td></tr>
+<tr id="L53" class="covered"><td class="number"><a href="#L53">53</a></td><td class="count">403</td><td class="code"><code>            var entry: [UInt8] = []; JournalFormat.append(range.lowerBound, to: &amp;entry)</code></td></tr>
+<tr id="L54" class="covered"><td class="number"><a href="#L54">54</a></td><td class="count">403</td><td class="code"><code>            JournalFormat.append(count, to: &amp;entry); try emit(Data(entry))</code></td></tr>
+<tr id="L55" class="covered"><td class="number"><a href="#L55">55</a></td><td class="count">385</td><td class="code"><code>            try streamChunks(from: handle, start: range.lowerBound, length: count) { c, _ in</code></td></tr>
+<tr id="L56" class="covered"><td class="number"><a href="#L56">56</a></td><td class="count">385</td><td class="code"><code>                try emit(c)</code></td></tr>
+<tr id="L57" class="covered"><td class="number"><a href="#L57">57</a></td><td class="count">363</td><td class="code"><code>                work?.didWrite(UInt64(c.count))</code></td></tr>
+<tr id="L58" class="covered"><td class="number"><a href="#L58">58</a></td><td class="count">363</td><td class="code"><code>            }</code></td></tr>
+<tr id="L59" class="covered"><td class="number"><a href="#L59">59</a></td><td class="count">359</td><td class="code"><code>        }</code></td></tr>
+<tr id="L60" class="covered"><td class="number"><a href="#L60">60</a></td><td class="count">157</td><td class="code"><code>        var sum = JournalFormat.crc32c([], seed: crc).littleEndian</code></td></tr>
+<tr id="L61" class="covered"><td class="number"><a href="#L61">61</a></td><td class="count">157</td><td class="code"><code>        try emit(Data(bytes: &amp;sum, count: 4), hash: false)</code></td></tr>
+<tr id="L62" class="covered"><td class="number"><a href="#L62">62</a></td><td class="count">147</td><td class="code"><code>        try fileSystem.fullSync(descriptor, path: journal.path); done = true</code></td></tr>
+<tr id="L63" class="covered"><td class="number"><a href="#L63">63</a></td><td class="count">137</td><td class="code"><code>    }</code></td></tr>
+<tr id="L64" class="plain"><td class="number"><a href="#L64">64</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L65" class="plain"><td class="number"><a href="#L65">65</a></td><td class="count"></td><td class="code"><code>    /// The old bytes a save of `ranges` keeps: each range's part inside the file's</code></td></tr>
+<tr id="L66" class="plain"><td class="number"><a href="#L66">66</a></td><td class="count"></td><td class="code"><code>    /// `oldLength` bytes, and what a shorter file loses at its end.</code></td></tr>
+<tr id="L67" class="plain"><td class="number"><a href="#L67">67</a></td><td class="count"></td><td class="code"><code>    static func keptRanges(</code></td></tr>
+<tr id="L68" class="plain"><td class="number"><a href="#L68">68</a></td><td class="count"></td><td class="code"><code>        _ ranges: [Range&lt;UInt64&gt;], oldLength: UInt64, newLength: UInt64</code></td></tr>
+<tr id="L69" class="covered"><td class="number"><a href="#L69">69</a></td><td class="count">453</td><td class="code"><code>    ) -&gt; [Range&lt;UInt64&gt;] {</code></td></tr>
+<tr id="L70" class="covered"><td class="number"><a href="#L70">70</a></td><td class="count">809</td><td class="code"><code>        var kept = ranges.map { $0.clamped(to: 0..&lt;oldLength) }.filter { !$0.isEmpty }</code></td></tr>
+<tr id="L71" class="covered"><td class="number"><a href="#L71">71</a></td><td class="count">453</td><td class="code"><code>        if newLength &lt; oldLength { kept.append(newLength..&lt;oldLength) }</code></td></tr>
+<tr id="L72" class="covered"><td class="number"><a href="#L72">72</a></td><td class="count">453</td><td class="code"><code>        return kept</code></td></tr>
+<tr id="L73" class="covered"><td class="number"><a href="#L73">73</a></td><td class="count">453</td><td class="code"><code>    }</code></td></tr>
+<tr id="L74" class="plain"><td class="number"><a href="#L74">74</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L75" class="plain"><td class="number"><a href="#L75">75</a></td><td class="count"></td><td class="code"><code>    /// The writes are flushed: marks the journal committed, then deletes it.</code></td></tr>
+<tr id="L76" class="covered"><td class="number"><a href="#L76">76</a></td><td class="count">75</td><td class="code"><code>    static func commit(_ journal: URL, fileSystem: any FileSystem) throws {</code></td></tr>
+<tr id="L77" class="covered"><td class="number"><a href="#L77">77</a></td><td class="count">75</td><td class="code"><code>        let end = try FileIdentity(url: journal).size</code></td></tr>
+<tr id="L78" class="covered"><td class="number"><a href="#L78">78</a></td><td class="count">75</td><td class="code"><code>        let descriptor = try fileSystem.openForWriting(journal)</code></td></tr>
+<tr id="L79" class="covered"><td class="number"><a href="#L79">79</a></td><td class="count">65</td><td class="code"><code>        defer { fileSystem.close(descriptor) }</code></td></tr>
+<tr id="L80" class="covered"><td class="number"><a href="#L80">80</a></td><td class="count">65</td><td class="code"><code>        try fileSystem.write(commitMark, to: descriptor, at: end, path: journal.path)</code></td></tr>
+<tr id="L81" class="covered"><td class="number"><a href="#L81">81</a></td><td class="count">55</td><td class="code"><code>        try fileSystem.fullSync(descriptor, path: journal.path)</code></td></tr>
+<tr id="L82" class="covered"><td class="number"><a href="#L82">82</a></td><td class="count">45</td><td class="code"><code>        fileSystem.removeItem(at: journal)</code></td></tr>
+<tr id="L83" class="covered"><td class="number"><a href="#L83">83</a></td><td class="count">45</td><td class="code"><code>    }</code></td></tr>
+<tr id="L84" class="plain"><td class="number"><a href="#L84">84</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L85" class="plain"><td class="number"><a href="#L85">85</a></td><td class="count"></td><td class="code"><code>    /// If `journal` holds a save that didn't commit, writes the old bytes back into its</code></td></tr>
+<tr id="L86" class="plain"><td class="number"><a href="#L86">86</a></td><td class="count"></td><td class="code"><code>    /// file (`targetURL` or stored path, when still the same file), cuts it back to its</code></td></tr>
+<tr id="L87" class="plain"><td class="number"><a href="#L87">87</a></td><td class="count"></td><td class="code"><code>    /// old length, and returns true.</code></td></tr>
+<tr id="L88" class="plain"><td class="number"><a href="#L88">88</a></td><td class="count"></td><td class="code"><code>    @discardableResult</code></td></tr>
+<tr id="L89" class="plain"><td class="number"><a href="#L89">89</a></td><td class="count"></td><td class="code"><code>    public static func rollBackIfNeeded(</code></td></tr>
+<tr id="L90" class="plain"><td class="number"><a href="#L90">90</a></td><td class="count"></td><td class="code"><code>        _ journal: URL, targetURL: URL? = nil, fileSystem: any FileSystem</code></td></tr>
+<tr id="L91" class="covered"><td class="number"><a href="#L91">91</a></td><td class="count">418</td><td class="code"><code>    ) throws -&gt; Bool {</code></td></tr>
+<tr id="L92" class="covered"><td class="number"><a href="#L92">92</a></td><td class="count">418</td><td class="code"><code>        func drop() -&gt; Bool { fileSystem.removeItem(at: journal); return false }</code></td></tr>
+<tr id="L93" class="covered"><td class="number"><a href="#L93">93</a></td><td class="count">418</td><td class="code"><code>        let handle: FileHandle</code></td></tr>
+<tr id="L94" class="covered"><td class="number"><a href="#L94">94</a></td><td class="count">418</td><td class="code"><code>        do {</code></td></tr>
+<tr id="L95" class="covered"><td class="number"><a href="#L95">95</a></td><td class="count">418</td><td class="code"><code>            handle = try FileHandle(forReadingFrom: journal)</code></td></tr>
+<tr id="L96" class="covered"><td class="number"><a href="#L96">96</a></td><td class="count">259</td><td class="code"><code>        } catch CocoaError.fileNoSuchFile, CocoaError.fileReadNoSuchFile {</code></td></tr>
+<tr id="L97" class="covered"><td class="number"><a href="#L97">97</a></td><td class="count">159</td><td class="code"><code>            return false</code></td></tr>
+<tr id="L98" class="covered"><td class="number"><a href="#L98">98</a></td><td class="count">259</td><td class="code"><code>        }</code></td></tr>
+<tr id="L99" class="covered"><td class="number"><a href="#L99">99</a></td><td class="count">259</td><td class="code"><code>        defer { try? handle.close() }</code></td></tr>
+<tr id="L100" class="covered"><td class="number"><a href="#L100">100</a></td><td class="count">259</td><td class="code"><code>        let total = try handle.seekToEnd(); try handle.seek(toOffset: 0)</code></td></tr>
+<tr id="L101" class="covered"><td class="number"><a href="#L101">101</a></td><td class="count">259</td><td class="code"><code>        var at: UInt64 = 0, crc: UInt32 = 0xFFFF_FFFF</code></td></tr>
+<tr id="L102" class="covered"><td class="number"><a href="#L102">102</a></td><td class="count">1512</td><td class="code"><code>        func next(_ n: Int, hash: Bool = true) throws -&gt; Data? {</code></td></tr>
+<tr id="L103" class="covered"><td class="number"><a href="#L103">103</a></td><td class="count">1512</td><td class="code"><code>            guard UInt64(n) &lt;= total - at, let c = try handle.read(upToCount: n), c.count == n</code></td></tr>
+<tr id="L104" class="covered"><td class="number"><a href="#L104">104</a></td><td class="count">1512</td><td class="code"><code>            else { return nil }</code></td></tr>
+<tr id="L105" class="covered"><td class="number"><a href="#L105">105</a></td><td class="count">1463</td><td class="code"><code>            if hash { crc = JournalFormat.crc32c(c, seed: crc, finish: false) }</code></td></tr>
+<tr id="L106" class="covered"><td class="number"><a href="#L106">106</a></td><td class="count">1463</td><td class="code"><code>            at += UInt64(n); return c</code></td></tr>
+<tr id="L107" class="covered"><td class="number"><a href="#L107">107</a></td><td class="count">1512</td><td class="code"><code>        }</code></td></tr>
+<tr id="L108" class="covered"><td class="number"><a href="#L108">108</a></td><td class="count">259</td><td class="code"><code>        guard let head = try next(8) else { return drop() }</code></td></tr>
+<tr id="L109" class="covered"><td class="number"><a href="#L109">109</a></td><td class="count">217</td><td class="code"><code>        let keepsLength = Array(head[0..&lt;4]) == magic</code></td></tr>
+<tr id="L110" class="partly"><td class="number"><a href="#L110">110</a></td><td class="count">217</td><td class="code"><code>        guard keepsLength || Array(head[0..&lt;4]) == lengthlessMagic else <span class="unrun">{ return drop() }</span></code></td></tr>
+<tr id="L111" class="covered"><td class="number"><a href="#L111">111</a></td><td class="count">217</td><td class="code"><code>        let pathLen = Int(JournalFormat.read(UInt32.self, head, 4))</code></td></tr>
+<tr id="L112" class="covered"><td class="number"><a href="#L112">112</a></td><td class="count">217</td><td class="code"><code>        let lengthSize = keepsLength ? 8 : 0</code></td></tr>
+<tr id="L113" class="covered"><td class="number"><a href="#L113">113</a></td><td class="count">217</td><td class="code"><code>        guard pathLen &lt;= 1 &lt;&lt; 20, let meta = try next(pathLen + 16 + lengthSize) else {</code></td></tr>
+<tr id="L114" class="covered"><td class="number"><a href="#L114">114</a></td><td class="count">1</td><td class="code"><code>            return drop()</code></td></tr>
+<tr id="L115" class="covered"><td class="number"><a href="#L115">115</a></td><td class="count">216</td><td class="code"><code>        }</code></td></tr>
+<tr id="L116" class="covered"><td class="number"><a href="#L116">116</a></td><td class="count">216</td><td class="code"><code>        let key = FileIdentity.Key(</code></td></tr>
+<tr id="L117" class="covered"><td class="number"><a href="#L117">117</a></td><td class="count">216</td><td class="code"><code>            device: JournalFormat.read(Int32.self, meta, pathLen),</code></td></tr>
+<tr id="L118" class="covered"><td class="number"><a href="#L118">118</a></td><td class="count">216</td><td class="code"><code>            inode: JournalFormat.read(UInt64.self, meta, pathLen + 4))</code></td></tr>
+<tr id="L119" class="covered"><td class="number"><a href="#L119">119</a></td><td class="count">216</td><td class="code"><code>        let oldLength = keepsLength ? JournalFormat.read(UInt64.self, meta, pathLen + 12) : nil</code></td></tr>
+<tr id="L120" class="covered"><td class="number"><a href="#L120">120</a></td><td class="count">216</td><td class="code"><code>        let count = UInt64(JournalFormat.read(UInt32.self, meta, pathLen + 12 + lengthSize))</code></td></tr>
+<tr id="L121" class="covered"><td class="number"><a href="#L121">121</a></td><td class="count">216</td><td class="code"><code>        guard count &lt;= (total - at) / 16 else { return drop() }</code></td></tr>
+<tr id="L122" class="covered"><td class="number"><a href="#L122">122</a></td><td class="count">200</td><td class="code"><code>        var ranges: [(UInt64, UInt64, UInt64)] = []</code></td></tr>
+<tr id="L123" class="covered"><td class="number"><a href="#L123">123</a></td><td class="count">423</td><td class="code"><code>        for _ in 0..&lt;count {</code></td></tr>
+<tr id="L124" class="covered"><td class="number"><a href="#L124">124</a></td><td class="count">423</td><td class="code"><code>            guard let entry = try next(16) else { return drop() }</code></td></tr>
+<tr id="L125" class="covered"><td class="number"><a href="#L125">125</a></td><td class="count">422</td><td class="code"><code>            var rem = JournalFormat.read(UInt64.self, entry, 8)</code></td></tr>
+<tr id="L126" class="covered"><td class="number"><a href="#L126">126</a></td><td class="count">422</td><td class="code"><code>            guard rem &lt;= total - at else { return drop() }</code></td></tr>
+<tr id="L127" class="covered"><td class="number"><a href="#L127">127</a></td><td class="count">417</td><td class="code"><code>            ranges.append((JournalFormat.read(UInt64.self, entry, 0), rem, at))</code></td></tr>
+<tr id="L128" class="covered"><td class="number"><a href="#L128">128</a></td><td class="count">836</td><td class="code"><code>            while rem &gt; 0 {</code></td></tr>
+<tr id="L129" class="covered"><td class="number"><a href="#L129">129</a></td><td class="count">419</td><td class="code"><code>                let want = Int(min(rem, UInt64(Saver.chunkSize)))</code></td></tr>
+<tr id="L130" class="partly"><td class="number"><a href="#L130">130</a></td><td class="count">419</td><td class="code"><code>                guard try next(want) != nil else <span class="unrun">{ return drop() }</span></code></td></tr>
+<tr id="L131" class="covered"><td class="number"><a href="#L131">131</a></td><td class="count">419</td><td class="code"><code>                rem -= UInt64(want)</code></td></tr>
+<tr id="L132" class="covered"><td class="number"><a href="#L132">132</a></td><td class="count">419</td><td class="code"><code>            }</code></td></tr>
+<tr id="L133" class="covered"><td class="number"><a href="#L133">133</a></td><td class="count">417</td><td class="code"><code>        }</code></td></tr>
+<tr id="L134" class="covered"><td class="number"><a href="#L134">134</a></td><td class="count">194</td><td class="code"><code>        guard let sum = try next(4, hash: false), total == at,</code></td></tr>
+<tr id="L135" class="covered"><td class="number"><a href="#L135">135</a></td><td class="count">194</td><td class="code"><code>            JournalFormat.crc32c([], seed: crc) == JournalFormat.read(UInt32.self, sum, 0)</code></td></tr>
+<tr id="L136" class="covered"><td class="number"><a href="#L136">136</a></td><td class="count">194</td><td class="code"><code>        else { return drop() }</code></td></tr>
+<tr id="L137" class="covered"><td class="number"><a href="#L137">137</a></td><td class="count">163</td><td class="code"><code>        let url =</code></td></tr>
+<tr id="L138" class="covered"><td class="number"><a href="#L138">138</a></td><td class="count">163</td><td class="code"><code>            targetURL ?? URL(fileURLWithPath: String(decoding: meta[0..&lt;pathLen], as: UTF8.self))</code></td></tr>
+<tr id="L139" class="covered"><td class="number"><a href="#L139">139</a></td><td class="count">163</td><td class="code"><code>        guard try FileIdentity(url: url).key == key else { return drop() }</code></td></tr>
+<tr id="L140" class="covered"><td class="number"><a href="#L140">140</a></td><td class="count">161</td><td class="code"><code>        let descriptor = try fileSystem.openForWriting(url)</code></td></tr>
+<tr id="L141" class="covered"><td class="number"><a href="#L141">141</a></td><td class="count">92</td><td class="code"><code>        defer { fileSystem.close(descriptor) }</code></td></tr>
+<tr id="L142" class="covered"><td class="number"><a href="#L142">142</a></td><td class="count">189</td><td class="code"><code>        for (offset, length, dataAt) in ranges {</code></td></tr>
+<tr id="L143" class="covered"><td class="number"><a href="#L143">143</a></td><td class="count">191</td><td class="code"><code>            try streamChunks(from: handle, start: dataAt, length: length) { chunk, done in</code></td></tr>
+<tr id="L144" class="covered"><td class="number"><a href="#L144">144</a></td><td class="count">191</td><td class="code"><code>                try fileSystem.write(chunk, to: descriptor, at: offset + done, path: url.path)</code></td></tr>
+<tr id="L145" class="covered"><td class="number"><a href="#L145">145</a></td><td class="count">190</td><td class="code"><code>            }</code></td></tr>
+<tr id="L146" class="covered"><td class="number"><a href="#L146">146</a></td><td class="count">188</td><td class="code"><code>        }</code></td></tr>
+<tr id="L147" class="covered"><td class="number"><a href="#L147">147</a></td><td class="count">91</td><td class="code"><code>        if let oldLength { try fileSystem.truncate(descriptor, to: oldLength, path: url.path) }</code></td></tr>
+<tr id="L148" class="covered"><td class="number"><a href="#L148">148</a></td><td class="count">90</td><td class="code"><code>        try fileSystem.fullSync(descriptor, path: url.path)</code></td></tr>
+<tr id="L149" class="covered"><td class="number"><a href="#L149">149</a></td><td class="count">90</td><td class="code"><code>        fileSystem.removeItem(at: journal); return true</code></td></tr>
+<tr id="L150" class="covered"><td class="number"><a href="#L150">150</a></td><td class="count">418</td><td class="code"><code>    }</code></td></tr>
+<tr id="L151" class="plain"><td class="number"><a href="#L151">151</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L152" class="plain"><td class="number"><a href="#L152">152</a></td><td class="count"></td><td class="code"><code>    private static func streamChunks(</code></td></tr>
+<tr id="L153" class="plain"><td class="number"><a href="#L153">153</a></td><td class="count"></td><td class="code"><code>        from h: FileHandle, start: UInt64, length: UInt64, consume: (Data, UInt64) throws -&gt; Void</code></td></tr>
+<tr id="L154" class="covered"><td class="number"><a href="#L154">154</a></td><td class="count">570</td><td class="code"><code>    ) throws {</code></td></tr>
+<tr id="L155" class="covered"><td class="number"><a href="#L155">155</a></td><td class="count">570</td><td class="code"><code>        var done: UInt64 = 0; try h.seek(toOffset: start)</code></td></tr>
+<tr id="L156" class="covered"><td class="number"><a href="#L156">156</a></td><td class="count">1123</td><td class="code"><code>        while done &lt; length {</code></td></tr>
+<tr id="L157" class="covered"><td class="number"><a href="#L157">157</a></td><td class="count">576</td><td class="code"><code>            let want = Int(min(length - done, UInt64(Saver.chunkSize)))</code></td></tr>
+<tr id="L158" class="partly"><td class="number"><a href="#L158">158</a></td><td class="count">576</td><td class="code"><code>            let chunk = try h.read(upToCount: want) ?? <span class="unrun">Data()</span></code></td></tr>
+<tr id="L159" class="partly"><td class="number"><a href="#L159">159</a></td><td class="count">576</td><td class="code"><code>            guard chunk.count == want else <span class="unrun">{</span></code></td></tr>
+<tr id="L160" class="missed"><td class="number"><a href="#L160">160</a></td><td class="count">0</td><td class="code"><code>                throw ByteSourceError.truncated(</code></td></tr>
+<tr id="L161" class="missed"><td class="number"><a href="#L161">161</a></td><td class="count">0</td><td class="code"><code>                    expected: start + length, available: start + done + UInt64(chunk.count))</code></td></tr>
+<tr id="L162" class="partly"><td class="number"><a href="#L162">162</a></td><td class="count">576</td><td class="code"><code><span class="unrun">            }</span></code></td></tr>
+<tr id="L163" class="covered"><td class="number"><a href="#L163">163</a></td><td class="count">576</td><td class="code"><code>            try consume(chunk, done); done += UInt64(want)</code></td></tr>
+<tr id="L164" class="covered"><td class="number"><a href="#L164">164</a></td><td class="count">553</td><td class="code"><code>        }</code></td></tr>
+<tr id="L165" class="covered"><td class="number"><a href="#L165">165</a></td><td class="count">547</td><td class="code"><code>    }</code></td></tr>
+<tr id="L166" class="plain"><td class="number"><a href="#L166">166</a></td><td class="count"></td><td class="code"><code>}</code></td></tr>
+</tbody>
+</table>
+</main>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title></title>
+<link rel="stylesheet" href="">
+</head>
+<body class="">
+<header class="page-header">
+
+</header>
+<main>
+<nav class="minimap" aria-label="Missed lines"><a class="mark partly" href="#L110" style="top: 65.66%; height: 0.60%"></a><a class="mark partly" href="#L130" style="top: 77.71%; height: 0.60%"></a><a class="mark missed" href="#L158" style="top: 94.58%; height: 3.01%"></a></nav>
+</main>
+</body>
+</html>
+
+<script>(() => {
+  const header = document.querySelector(".page-header");
+  const measureHeader = () =>
+    document.documentElement.style.setProperty("--header-height", header.offsetHeight + "px");
+  measureHeader();
+  addEventListener("resize", measureHeader);
+  if (location.hash) document.querySelector(location.hash)?.scrollIntoView();
+  const isMiss = row => row && (row.classList.contains("missed") || row.classList.contains("partly"));
+  const runs = [...document.querySelectorAll("tr.missed, tr.partly")]
+    .filter(row => !isMiss(row.previousElementSibling));
+  document.addEventListener("keydown", event => {
+    if (event.metaKey || event.ctrlKey || event.altKey || (event.key !== "n" && event.key !== "p")) return;
+    // Rows land a little below the sticky header, and "next" means below that spot,
+    // so pressing n again moves on instead of finding the same row.
+    const spot = header.getBoundingClientRect().bottom + 24;
+    const target = event.key === "n"
+      ? runs.find(row => row.getBoundingClientRect().top > spot + 2)
+      : runs.findLast(row => row.getBoundingClientRect().top < spot - 2);
+    if (!target) return;
+    event.preventDefault();
+    window.scrollBy(0, target.getBoundingClientRect().top - spot);
+    history.replaceState(null, "", "#" + target.id);
+  });
+})();</script>
+</body>
+</html>
