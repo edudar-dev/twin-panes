@@ -31,7 +31,7 @@ struct VirtualTextRow: Equatable, Sendable {
     let id: UInt64
     let text: String
     /// Where two overlap the later one wins.
-    let spans: [VirtualTextSpan]
+    var spans: [VirtualTextSpan]
     /// Not part of the shaped line: rows of one `id` may differ in it.
     let label: VirtualTextRowLabel
     /// What to mark behind the text, such as Find All's matches, in UTF-16 units of it, in

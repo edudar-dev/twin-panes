@@ -2,7 +2,7 @@
 
 _Status: draft (2026-12-07), settled through design review. Step 0 spike done (see "Step 0
 results"), which revised the segment size, checkpoint contents and drawing approach in D-c,
-D-d and D-f. Steps 1 to 9 done._
+D-d and D-f. Steps 1 to 10 done._
 
 M9 is three milestones (PLAN.md §6): M9a (editable text mode and find/replace, done), M9b
 (this plan: virtualized read-only large-text viewer) and M9c (Markdown mode).
@@ -423,7 +423,7 @@ interface → failing tests → implementation, verified with `scripts/verify.sh
       content. A reveal that jumps to rows not loaded scrolls sideways once its row is.
       Step 10 implements `copyText` (off the main actor, one read at a time, D66; plain
       `U+FFFD` for what does not decode), tests it and shows refusals in the status line.
-- [ ] 10. **TextEditKit: `LargeTextViewController` & `StructuredVirtualTextAdapter`**
+- [x] 10. **TextEditKit: `LargeTextViewController` & `StructuredVirtualTextAdapter`**
       (D-f, D-g): controller hosting the slim non-dismissible read-only info banner +
       `VirtualTextView`, wired to `EditSnapshot`, `BackgroundLineIndexer`, encoding
       re-read, pending `⌘L` Go to Line queue, and the `VirtualTextViewerFactory`
@@ -475,7 +475,13 @@ interface → failing tests → implementation, verified with `scripts/verify.sh
       chain), `read`, `stop` or setting `place` drops the wait; so does indexing that
       fails short of the line. A target out of view opens by byte, so `~` shows until it
       locks in, near the frontier until the index also fills the view.
-      Still to do: the structured preview's factory (D-f).
+      Step 10, part h as built: `StructuredVirtualTextViewerFactory` makes a
+      `StructuredVirtualTextAdapter`, which shows a `StructuredVirtualTextContent` made off
+      the main actor; no app code uses it yet. The content's byte offsets are those of the
+      text in UTF-16 LE, so the file-backed line index and row decoding serve it unchanged,
+      a long line is cut every 2,048 units and the whole text has exact rows from the start.
+      Tokens only color: `.header` is not bold as in Quick View, plain text does not wrap
+      and the gutter numbers lines. The `M7b-rendering` follow-up settles those three.
       Known edge for step 11, which first carries a selection over from Hex: a caret inside
       a character, or between CR and LF, reports a column one higher than where it is
       drawn, as the count decodes the line only up to that byte.
