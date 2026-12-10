@@ -17,25 +17,66 @@ extension HexEditorViewController {
             item?.mode == .text ? Self.textSegment : Self.hexSegment
     }
 
-    /// Shows the text view in place of the hex view, building it the first time. The
-    /// inspector is a hex control, so it hides until Hex returns.
+    /// Shows the text in place of the hex view. The inspector is a hex control, so it hides
+    /// until Hex returns.
     func showText() {
-        let text = prepareText()
-        text.view.isHidden = false
-        hexView.isHidden = true
         inspectorWasShown = !inspector.isHidden
         inspector.isHidden = true
+        hexView.isHidden = true
         applyVisibility()
-        finishModeSwitch(focus: text.textView)
+        finishModeSwitch(focus: unhideTextSurface())
+    }
+
+    /// Swaps the text view and the large-text viewer while Text is shown.
+    func showTextSurface() {
+        // Asked before hiding, which moves the keyboard to the window.
+        let responder = view.window?.firstResponder as? NSView
+        let hadFocus = [textController?.view, largeTextController?.view, findBar].contains {
+            $0.map { responder?.isDescendant(of: $0) == true } ?? false
+        }
+        let surface = unhideTextSurface()
+        syncFindBarMode()
+        if hadFocus { view.window?.makeFirstResponder(surface) }
+    }
+
+    /// Unhides what shows the text, building it the first time, and returns what takes the
+    /// keyboard.
+    private func unhideTextSurface() -> NSView {
+        if let reason = item?.viewerReason {
+            let viewer = prepareLargeText()
+            viewer.readOnlyReason = reason
+            viewer.view.isHidden = false
+            textController?.view.isHidden = true
+            closeFindBar()
+            return viewer.textSurface
+        }
+        let text = prepareText()
+        text.view.isHidden = false
+        largeTextController?.view.isHidden = true
+        return text.textView
     }
 
     func showHex() {
         textController?.view.isHidden = true
+        largeTextController?.view.isHidden = true
         hexView.isHidden = false
         inspector.isHidden = !inspectorWasShown
         applyVisibility()
         updateInspector()
         finishModeSwitch(focus: hexView)
+    }
+
+    private func prepareLargeText() -> LargeTextViewController {
+        if let largeTextController { return largeTextController }
+        let viewer = LargeTextViewController()
+        viewer.canSave = item?.canSave ?? false
+        viewer.onSwitchToHex = { [weak self] in self?.item?.setMode(.hex) }
+        viewer.onStatusChange = { [weak self] in
+            if self?.item?.mode == .text { self?.item?.updateStatus() }
+        }
+        addOverHexView(viewer)
+        largeTextController = viewer
+        return viewer
     }
 
     /// The text view, built and hidden, so it can load before it is shown.
@@ -64,18 +105,22 @@ extension HexEditorViewController {
         text.onSelectionChange = { [weak self] in
             if self?.item?.mode == .text { self?.item?.updateStatus() }
         }
-        addChild(text)
-        let textView = text.view
-        textView.translatesAutoresizingMaskIntoConstraints = false
-        view.addSubview(textView)
-        NSLayoutConstraint.activate([
-            textView.topAnchor.constraint(equalTo: hexView.topAnchor),
-            textView.leadingAnchor.constraint(equalTo: hexView.leadingAnchor),
-            textView.bottomAnchor.constraint(equalTo: hexView.bottomAnchor),
-            textView.trailingAnchor.constraint(equalTo: hexView.trailingAnchor),
-        ])
+        addOverHexView(text)
         textController = text
         return text
+    }
+
+    private func addOverHexView(_ child: NSViewController) {
+        addChild(child)
+        let childView = child.view
+        childView.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(childView)
+        NSLayoutConstraint.activate([
+            childView.topAnchor.constraint(equalTo: hexView.topAnchor),
+            childView.leadingAnchor.constraint(equalTo: hexView.leadingAnchor),
+            childView.bottomAnchor.constraint(equalTo: hexView.bottomAnchor),
+            childView.trailingAnchor.constraint(equalTo: hexView.trailingAnchor),
+        ])
     }
 
     private func finishModeSwitch(focus: NSView) {

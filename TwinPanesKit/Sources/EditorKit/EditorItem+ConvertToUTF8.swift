@@ -23,7 +23,7 @@ extension EditorItem {
     /// Whether, and how, Convert to UTF-8 applies to the text the view shows now.
     var utf8ConversionOffer: UTF8ConversionOffer {
         guard mode == .text, canSave, textRewrite == nil, textRevision == contentRevision,
-            case .loaded(let loaded) = controller.textController?.loadState,
+            case .loaded(let loaded) = textEditor?.loadState,
             loaded.detection.encoding != .utf8
         else { return .unavailable }
         let isUTF16 = loaded.detection.encoding.singleByteTable == nil

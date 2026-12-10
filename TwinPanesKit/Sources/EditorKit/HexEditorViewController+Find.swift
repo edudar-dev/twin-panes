@@ -86,11 +86,15 @@ extension HexEditorViewController {
     /// Esc in the find bar: stops a running search, else closes the bar.
     @objc func editorCloseFind(_ sender: Any?) {
         if isSearching { return cancelSearch() }
+        closeFindBar()
+        clearFindResults()
+        view.window?.makeFirstResponder(item?.preferredFirstResponder ?? hexView)
+    }
+
+    func closeFindBar() {
         findBar.isHidden = true
         findBar.showsReplace = false
         applyVisibility()
-        clearFindResults()
-        view.window?.makeFirstResponder(item?.preferredFirstResponder ?? hexView)
     }
 
     // MARK: Searching

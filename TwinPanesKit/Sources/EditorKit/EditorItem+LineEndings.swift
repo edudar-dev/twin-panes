@@ -9,7 +9,7 @@ import TwinPanesCore
 extension EditorItem {
     /// The line endings the text view's text has, nil before it has loaded.
     public var textLineEndings: LineEndingCounts? {
-        guard case .loaded(let loaded) = controller.textController?.loadState else { return nil }
+        guard case .loaded(let loaded) = textEditor?.loadState else { return nil }
         return loaded.lineEndings
     }
 

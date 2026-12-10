@@ -1,5 +1,6 @@
 import AppKit
 import HexViewKit
+import TextEditKit
 import TwinPanesCore
 import WorkspaceKit
 
@@ -49,6 +50,15 @@ public final class EditorItem: WorkspaceItem {
 
     /// The mode the tab shows; changed by `setMode(_:)` (EditorItem+Mode.swift).
     public internal(set) var mode = EditorMode.hex
+    /// Why the large-text viewer shows the text; nil while the editable view does.
+    var viewerReason: LargeTextReadOnlyReason?
+    /// The version the large-text viewer reads; nil while it reads none.
+    var viewerText: ShownText?
+    /// The editable view, unless the large-text viewer has taken its place: what it holds
+    /// then is not what is shown, so no command may act on it.
+    var textEditor: TextModeViewController? {
+        viewerReason == nil ? controller.textController : nil
+    }
     /// `contentRevision` of the version the text view shows, nil before the first load.
     var textRevision: UInt64?
     /// The version the text view shows, which the next session change is compared with.
@@ -109,7 +119,8 @@ public final class EditorItem: WorkspaceItem {
     }
     public var viewController: NSViewController { controller }
     public var preferredFirstResponder: NSView? {
-        mode == .text ? controller.textController?.textView : controller.hexView
+        guard mode == .text else { return controller.hexView }
+        return largeText?.textSurface ?? textEditor?.textView
     }
     public var hexView: HexView { controller.hexView }
     /// How many matches the text mode's Find All highlights.
@@ -154,7 +165,7 @@ public final class EditorItem: WorkspaceItem {
     }
 
     private var textStatusParts: [String] {
-        guard let text = controller.textController else { return [] }
+        guard let text = textEditor else { return [] }
         var status = TextStatus(selection: .empty, encoding: nil, lineEndings: nil)
         let characters = text.textView.string as NSString
         let selectedRange = text.textView.selectedRange
@@ -216,6 +227,7 @@ public final class EditorItem: WorkspaceItem {
     public func willClose() {
         controller.cancelSearch()
         textRewrite?.cancel()
+        stopViewer()
         // One tab per session for now (the registry brings an open file's tab forward),
         // so this tab closing ends the session: its folder goes (docs/plans/M3c.md).
         session.stopWatching()

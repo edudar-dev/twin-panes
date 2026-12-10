@@ -129,7 +129,7 @@ import WorkspaceKit
         #expect(item.textView?.string == "new\n" + Self.bigLine)
     }
 
-    @Test func aReloadThatLeavesTheFileOverTheLimitSwitchesToHexWithAMessage() async throws {
+    @Test func aReloadThatLeavesTheFileOverTheLimitShowsTheViewer() async throws {
         defer { try? FileManager.default.removeItem(at: url) }
         let item = try await makeItem()
         let loads = try textController(item).latestLoad
@@ -137,8 +137,8 @@ import WorkspaceKit
         try oversized.write(to: url)
         try item.session.reloadDiscardingEdits()
         await item.finishTextLoad()
-        #expect(item.mode == .hex)
-        #expect(host.messages.last == "Too large for text editing")
+        #expect(item.mode == .text && item.largeText?.readOnlyReason == .fileTooLarge)
+        #expect(window.firstResponder === item.largeText?.textSurface)
         #expect(try textController(item).latestLoad == loads)
     }
 }

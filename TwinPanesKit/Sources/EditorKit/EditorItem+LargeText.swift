@@ -1,0 +1,46 @@
+import AppKit
+import TextEditKit
+import TwinPanesCore
+
+/// The read-only viewer Text mode shows for a file too large to edit (docs/plans/M9b.md,
+/// D-b, D-g).
+extension EditorItem {
+    /// The viewer, while it is what shows the text.
+    var largeText: LargeTextViewController? {
+        viewerReason == nil ? nil : controller.largeTextController
+    }
+
+    /// Has the viewer read `target`, unless it reads those bytes already: a read blanks it.
+    func showInViewer(_ target: ShownText) {
+        // Indexing a hidden file would be work for nothing; Text asks again.
+        guard mode == .text, let largeText else { return }
+        if viewerText?.holdsSameBytes(as: target) != true {
+            let version = LargeTextVersion(
+                snapshot: target.snapshot, buffer: target.buffer,
+                outsideRewrites: target.outsideRewrites)
+            let recorded = recordedEncodings.detection(of: target.snapshot.tree, in: target.buffer)
+            largeText.read(version, as: recorded?.encoding ?? encodingOverride)
+            viewerText = target
+        }
+        applyPendingViewerSelection()
+    }
+
+    /// A selection that differs from the viewer's, made in Hex, is brought to the top.
+    func applyPendingViewerSelection() {
+        guard let bytes = pendingTextSelection, let largeText else { return }
+        pendingTextSelection = nil
+        guard bytes != largeText.place.selectedBytes else { return }
+        largeText.place = LargeTextPlace(selectedBytes: bytes, topByte: bytes.lowerBound)
+    }
+
+    /// The viewer's selection, or nil while it doesn't read the session's current bytes.
+    var selectedBytesInViewer: Range<UInt64>? {
+        viewerText?.holdsSameBytes(as: currentVersion) == true
+            ? largeText?.place.selectedBytes : nil
+    }
+
+    func stopViewer() {
+        controller.largeTextController?.stop()
+        viewerText = nil
+    }
+}

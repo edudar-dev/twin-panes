@@ -12,24 +12,30 @@ struct ShownText {
     /// `EditorItem.outsideRewrites` when shown: the same tree of a file read live holds
     /// other bytes after another app wrote into it, which no diff of trees can find.
     let outsideRewrites: Int
+
+    func holdsSameBytes(as other: ShownText) -> Bool {
+        buffer === other.buffer && outsideRewrites == other.outsideRewrites
+            && snapshot.tree.isSameVersion(as: other.snapshot.tree)
+    }
 }
 
 /// Changes of the session reach the text view as a window of the file (docs/plans/M9a.md,
 /// D-e): the text is decoded again over the lines that changed, not over the whole file.
 extension EditorItem {
     static let loadingNotice = "Loading…"
-    static let tooLargeNotice = "Too large for text editing"
 
-    /// Starts bringing the text view up to date with the session unless that is under way,
-    /// or the text is current already. One task serializes the work: it compares what the
-    /// view shows with the latest version, and if more changes arrived meanwhile, goes
-    /// round again, so changes that come in quick succession end as one diff to the last.
-    /// While it runs the view is not editable, so no typing falls between two versions.
+    /// Starts bringing what shows the text up to date with the session, unless it is
+    /// current or that is under way. The viewer takes a new version at once. For the
+    /// editable view one task serializes the work: it compares what the view shows with
+    /// the latest version, and if more changes arrived meanwhile, goes round again, so
+    /// changes that come in quick succession end as one diff to the last. While it runs
+    /// the view is not editable, so no typing falls between two versions.
     func syncTextWithSession() {
-        guard let text = controller.textController, textSync == nil else { return }
-        if textRevision == contentRevision, case .loaded = text.loadState {
-            applyPendingTextSelection()
-            return
+        guard textSync == nil else { return }
+        routeText()
+        if largeText != nil { return showInViewer(currentVersion) }
+        if textRevision == contentRevision, case .loaded = textEditor?.loadState {
+            return applyPendingTextSelection()
         }
         textSync = Task { [weak self] in await self?.runTextSync() }
     }
@@ -49,13 +55,11 @@ extension EditorItem {
     func runTextSync() async {
         defer { textSync = nil }
         repeat {
-            guard let text = controller.textController else { return }
             let revision = contentRevision
             let target = currentVersion
-            guard EditorMode.mayLoadText(byteCount: target.snapshot.length) else {
-                showTooLarge()
-                return
-            }
+            routeText()
+            guard largeText == nil else { return showInViewer(target) }
+            let text = controller.prepareText()
             await bringText(text, to: target)
             shownText = target
             textRevision = revision
@@ -64,12 +68,14 @@ extension EditorItem {
         updateStatus()
     }
 
-    /// A file that grew past the limit isn't decoded: the tab goes to Hex, and the text
-    /// stays as it was, out of date, until the file may be shown again.
-    private func showTooLarge() {
-        pendingTextSelection = nil
-        if mode == .text { setMode(.hex) }
-        host?.showStatus(Self.tooLargeNotice)
+    /// Gives Text the surface the file's length calls for (docs/plans/M9b.md, D-b).
+    func routeText() {
+        let reason: LargeTextReadOnlyReason? =
+            EditorMode.mayLoadText(byteCount: length) ? nil : .fileTooLarge
+        guard reason != viewerReason else { return }
+        viewerReason = reason
+        if reason == nil { stopViewer() }
+        if mode == .text { controller.showTextSurface() }
     }
 
     private func bringText(_ text: TextModeViewController, to target: ShownText) async {
