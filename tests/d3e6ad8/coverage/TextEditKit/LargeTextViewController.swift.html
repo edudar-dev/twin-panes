@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TextEditKit/LargeTextViewController.swift · Twin Panes</title>
+<link rel="stylesheet" href="../../report.css">
+</head>
+<body class="source-page">
+<header class="page-header">
+<div class="site-heading"><h1 class="site-title">Twin Panes</h1><span class="run">d3e6ad8 · TextEditKit: add the large-text view controller (step 10, part e) (#96)</span></div>
+<nav class="tabs" aria-label="Report"><a href="../../index.html" aria-current="page">Coverage</a><a href="../../tests.html">Tests</a><a href="../../../index.html">History</a></nav>
+<p class="path">TextEditKit/LargeTextViewController.swift</p>
+<p class="totals"><span class="percent high">90.9%</span> 70 of 77 lines · 7 missed · 1 partly covered · <span class="percent medium">82.9%</span> 29 of 35 regions · 6 missed</p>
+</header>
+<main>
+<table class="source">
+<tbody>
+<tr id="L1" class="plain"><td class="number"><a href="#L1">1</a></td><td class="count"></td><td class="code"><code>import AppKit</code></td></tr>
+<tr id="L2" class="plain"><td class="number"><a href="#L2">2</a></td><td class="count"></td><td class="code"><code>import TwinPanesCore</code></td></tr>
+<tr id="L3" class="plain"><td class="number"><a href="#L3">3</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L4" class="plain"><td class="number"><a href="#L4">4</a></td><td class="count"></td><td class="code"><code>/// Where the large-text viewer is in a text, in file bytes: what a switch to or from Hex and</code></td></tr>
+<tr id="L5" class="plain"><td class="number"><a href="#L5">5</a></td><td class="count"></td><td class="code"><code>/// a saved tab carry (`docs/plans/M9b.md`, D-b, D-h).</code></td></tr>
+<tr id="L6" class="plain"><td class="number"><a href="#L6">6</a></td><td class="count"></td><td class="code"><code>public struct LargeTextPlace: Equatable, Sendable {</code></td></tr>
+<tr id="L7" class="plain"><td class="number"><a href="#L7">7</a></td><td class="count"></td><td class="code"><code>    public var selectedBytes: Range&lt;UInt64&gt;</code></td></tr>
+<tr id="L8" class="plain"><td class="number"><a href="#L8">8</a></td><td class="count"></td><td class="code"><code>    /// Where the top row starts.</code></td></tr>
+<tr id="L9" class="plain"><td class="number"><a href="#L9">9</a></td><td class="count"></td><td class="code"><code>    public var topByte: UInt64</code></td></tr>
+<tr id="L10" class="plain"><td class="number"><a href="#L10">10</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L11" class="covered"><td class="number"><a href="#L11">11</a></td><td class="count">11</td><td class="code"><code>    public init(selectedBytes: Range&lt;UInt64&gt;, topByte: UInt64) {</code></td></tr>
+<tr id="L12" class="covered"><td class="number"><a href="#L12">12</a></td><td class="count">11</td><td class="code"><code>        self.selectedBytes = selectedBytes</code></td></tr>
+<tr id="L13" class="covered"><td class="number"><a href="#L13">13</a></td><td class="count">11</td><td class="code"><code>        self.topByte = topByte</code></td></tr>
+<tr id="L14" class="covered"><td class="number"><a href="#L14">14</a></td><td class="count">11</td><td class="code"><code>    }</code></td></tr>
+<tr id="L15" class="plain"><td class="number"><a href="#L15">15</a></td><td class="count"></td><td class="code"><code>}</code></td></tr>
+<tr id="L16" class="plain"><td class="number"><a href="#L16">16</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L17" class="plain"><td class="number"><a href="#L17">17</a></td><td class="count"></td><td class="code"><code>/// The read-only viewer Text mode shows for a text too large to edit (D-b, D-g): a banner</code></td></tr>
+<tr id="L18" class="plain"><td class="number"><a href="#L18">18</a></td><td class="count"></td><td class="code"><code>/// saying why, over the virtualized surface of what a `LargeTextReader` reads. Releasing it</code></td></tr>
+<tr id="L19" class="plain"><td class="number"><a href="#L19">19</a></td><td class="count"></td><td class="code"><code>/// ends the reading.</code></td></tr>
+<tr id="L20" class="plain"><td class="number"><a href="#L20">20</a></td><td class="count"></td><td class="code"><code>@MainActor</code></td></tr>
+<tr id="L21" class="plain"><td class="number"><a href="#L21">21</a></td><td class="count"></td><td class="code"><code>public final class LargeTextViewController: NSViewController {</code></td></tr>
+<tr id="L22" class="plain"><td class="number"><a href="#L22">22</a></td><td class="count"></td><td class="code"><code>    public var readOnlyReason: LargeTextReadOnlyReason {</code></td></tr>
+<tr id="L23" class="missed"><td class="number"><a href="#L23">23</a></td><td class="count">0</td><td class="code"><code>        get { banner.reason }</code></td></tr>
+<tr id="L24" class="covered"><td class="number"><a href="#L24">24</a></td><td class="count">1</td><td class="code"><code>        set { banner.reason = newValue }</code></td></tr>
+<tr id="L25" class="plain"><td class="number"><a href="#L25">25</a></td><td class="count"></td><td class="code"><code>    }</code></td></tr>
+<tr id="L26" class="plain"><td class="number"><a href="#L26">26</a></td><td class="count"></td><td class="code"><code>    /// Whether the file can be written, which names the banner's button.</code></td></tr>
+<tr id="L27" class="plain"><td class="number"><a href="#L27">27</a></td><td class="count"></td><td class="code"><code>    public var canSave: Bool {</code></td></tr>
+<tr id="L28" class="missed"><td class="number"><a href="#L28">28</a></td><td class="count">0</td><td class="code"><code>        get { banner.canSave }</code></td></tr>
+<tr id="L29" class="covered"><td class="number"><a href="#L29">29</a></td><td class="count">1</td><td class="code"><code>        set { banner.canSave = newValue }</code></td></tr>
+<tr id="L30" class="plain"><td class="number"><a href="#L30">30</a></td><td class="count"></td><td class="code"><code>    }</code></td></tr>
+<tr id="L31" class="plain"><td class="number"><a href="#L31">31</a></td><td class="count"></td><td class="code"><code>    /// The banner's button.</code></td></tr>
+<tr id="L32" class="plain"><td class="number"><a href="#L32">32</a></td><td class="count"></td><td class="code"><code>    public var onSwitchToHex: (@MainActor () -&gt; Void)? {</code></td></tr>
+<tr id="L33" class="missed"><td class="number"><a href="#L33">33</a></td><td class="count">0</td><td class="code"><code>        get { banner.onSwitchToHex }</code></td></tr>
+<tr id="L34" class="covered"><td class="number"><a href="#L34">34</a></td><td class="count">1</td><td class="code"><code>        set { banner.onSwitchToHex = newValue }</code></td></tr>
+<tr id="L35" class="plain"><td class="number"><a href="#L35">35</a></td><td class="count"></td><td class="code"><code>    }</code></td></tr>
+<tr id="L36" class="plain"><td class="number"><a href="#L36">36</a></td><td class="count"></td><td class="code"><code>    /// What takes the keyboard.</code></td></tr>
+<tr id="L37" class="missed"><td class="number"><a href="#L37">37</a></td><td class="count">0</td><td class="code"><code>    public var textSurface: NSView { textView }</code></td></tr>
+<tr id="L38" class="plain"><td class="number"><a href="#L38">38</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L39" class="plain"><td class="number"><a href="#L39">39</a></td><td class="count"></td><td class="code"><code>    /// Setting it before the text has been read says where that opens.</code></td></tr>
+<tr id="L40" class="plain"><td class="number"><a href="#L40">40</a></td><td class="count"></td><td class="code"><code>    public var place: LargeTextPlace {</code></td></tr>
+<tr id="L41" class="covered"><td class="number"><a href="#L41">41</a></td><td class="count">7</td><td class="code"><code>        get {</code></td></tr>
+<tr id="L42" class="covered"><td class="number"><a href="#L42">42</a></td><td class="count">7</td><td class="code"><code>            let current = currentPlace</code></td></tr>
+<tr id="L43" class="covered"><td class="number"><a href="#L43">43</a></td><td class="count">7</td><td class="code"><code>            return LargeTextPlace(selectedBytes: current.selection.range, topByte: current.topByte)</code></td></tr>
+<tr id="L44" class="covered"><td class="number"><a href="#L44">44</a></td><td class="count">7</td><td class="code"><code>        }</code></td></tr>
+<tr id="L45" class="covered"><td class="number"><a href="#L45">45</a></td><td class="count">4</td><td class="code"><code>        set {</code></td></tr>
+<tr id="L46" class="covered"><td class="number"><a href="#L46">46</a></td><td class="count">4</td><td class="code"><code>            let selection = VirtualTextSelection(</code></td></tr>
+<tr id="L47" class="covered"><td class="number"><a href="#L47">47</a></td><td class="count">4</td><td class="code"><code>                anchor: newValue.selectedBytes.lowerBound,</code></td></tr>
+<tr id="L48" class="covered"><td class="number"><a href="#L48">48</a></td><td class="count">4</td><td class="code"><code>                head: newValue.selectedBytes.upperBound)</code></td></tr>
+<tr id="L49" class="covered"><td class="number"><a href="#L49">49</a></td><td class="count">4</td><td class="code"><code>            kept = Place(selection: selection, topByte: newValue.topByte)</code></td></tr>
+<tr id="L50" class="covered"><td class="number"><a href="#L50">50</a></td><td class="count">4</td><td class="code"><code>            guard textView.content != nil else { return }</code></td></tr>
+<tr id="L51" class="covered"><td class="number"><a href="#L51">51</a></td><td class="count">1</td><td class="code"><code>            textView.selection = selection.clamped(to: textView.textBounds)</code></td></tr>
+<tr id="L52" class="covered"><td class="number"><a href="#L52">52</a></td><td class="count">1</td><td class="code"><code>            scroll(toByte: newValue.topByte)</code></td></tr>
+<tr id="L53" class="covered"><td class="number"><a href="#L53">53</a></td><td class="count">1</td><td class="code"><code>        }</code></td></tr>
+<tr id="L54" class="plain"><td class="number"><a href="#L54">54</a></td><td class="count"></td><td class="code"><code>    }</code></td></tr>
+<tr id="L55" class="plain"><td class="number"><a href="#L55">55</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L56" class="plain"><td class="number"><a href="#L56">56</a></td><td class="count"></td><td class="code"><code>    /// As `LargeTextPlace`, but knowing which end of the selection moves.</code></td></tr>
+<tr id="L57" class="plain"><td class="number"><a href="#L57">57</a></td><td class="count"></td><td class="code"><code>    private struct Place {</code></td></tr>
+<tr id="L58" class="plain"><td class="number"><a href="#L58">58</a></td><td class="count"></td><td class="code"><code>        let selection: VirtualTextSelection</code></td></tr>
+<tr id="L59" class="plain"><td class="number"><a href="#L59">59</a></td><td class="count"></td><td class="code"><code>        let topByte: UInt64</code></td></tr>
+<tr id="L60" class="plain"><td class="number"><a href="#L60">60</a></td><td class="count"></td><td class="code"><code>    }</code></td></tr>
+<tr id="L61" class="plain"><td class="number"><a href="#L61">61</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L62" class="covered"><td class="number"><a href="#L62">62</a></td><td class="count">10</td><td class="code"><code>    let banner = LargeTextBanner()</code></td></tr>
+<tr id="L63" class="plain"><td class="number"><a href="#L63">63</a></td><td class="count"></td><td class="code"><code>    let textView: VirtualTextView</code></td></tr>
+<tr id="L64" class="plain"><td class="number"><a href="#L64">64</a></td><td class="count"></td><td class="code"><code>    private let reader: LargeTextReader</code></td></tr>
+<tr id="L65" class="plain"><td class="number"><a href="#L65">65</a></td><td class="count"></td><td class="code"><code>    /// Where the next content opens; while one is shown, the view holds the place.</code></td></tr>
+<tr id="L66" class="covered"><td class="number"><a href="#L66">66</a></td><td class="count">10</td><td class="code"><code>    private var kept = Place(selection: .caret(at: 0), topByte: 0)</code></td></tr>
+<tr id="L67" class="plain"><td class="number"><a href="#L67">67</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L68" class="missed"><td class="number"><a href="#L68">68</a></td><td class="count">0</td><td class="code"><code>    public convenience init() {</code></td></tr>
+<tr id="L69" class="missed"><td class="number"><a href="#L69">69</a></td><td class="count">0</td><td class="code"><code>        self.init(reader: LargeTextReader())</code></td></tr>
+<tr id="L70" class="missed"><td class="number"><a href="#L70">70</a></td><td class="count">0</td><td class="code"><code>    }</code></td></tr>
+<tr id="L71" class="plain"><td class="number"><a href="#L71">71</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L72" class="plain"><td class="number"><a href="#L72">72</a></td><td class="count"></td><td class="code"><code>    /// The arguments stand in for the reader and the shaping queue in tests.</code></td></tr>
+<tr id="L73" class="covered"><td class="number"><a href="#L73">73</a></td><td class="count">10</td><td class="code"><code>    init(reader: LargeTextReader, shapingQueue: DispatchQueue? = nil) {</code></td></tr>
+<tr id="L74" class="covered"><td class="number"><a href="#L74">74</a></td><td class="count">10</td><td class="code"><code>        self.reader = reader</code></td></tr>
+<tr id="L75" class="covered"><td class="number"><a href="#L75">75</a></td><td class="count">10</td><td class="code"><code>        textView = VirtualTextView(shapingQueue: shapingQueue)</code></td></tr>
+<tr id="L76" class="covered"><td class="number"><a href="#L76">76</a></td><td class="count">10</td><td class="code"><code>        super.init(nibName: nil, bundle: nil)</code></td></tr>
+<tr id="L77" class="covered"><td class="number"><a href="#L77">77</a></td><td class="count">13</td><td class="code"><code>        reader.onContentChange = { [weak self] in self?.showContent() }</code></td></tr>
+<tr id="L78" class="covered"><td class="number"><a href="#L78">78</a></td><td class="count">10</td><td class="code"><code>    }</code></td></tr>
+<tr id="L79" class="plain"><td class="number"><a href="#L79">79</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L80" class="plain"><td class="number"><a href="#L80">80</a></td><td class="count"></td><td class="code"><code>    @available(*, unavailable)</code></td></tr>
+<tr id="L81" class="plain"><td class="number"><a href="#L81">81</a></td><td class="count"></td><td class="code"><code>    required init?(coder: NSCoder) { fatalError(&quot;init(coder:) is not used&quot;) }</code></td></tr>
+<tr id="L82" class="plain"><td class="number"><a href="#L82">82</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L83" class="covered"><td class="number"><a href="#L83">83</a></td><td class="count">10</td><td class="code"><code>    override public func loadView() {</code></td></tr>
+<tr id="L84" class="covered"><td class="number"><a href="#L84">84</a></td><td class="count">10</td><td class="code"><code>        let container = NSView()</code></td></tr>
+<tr id="L85" class="covered"><td class="number"><a href="#L85">85</a></td><td class="count">20</td><td class="code"><code>        for subview in [banner, textView] {</code></td></tr>
+<tr id="L86" class="covered"><td class="number"><a href="#L86">86</a></td><td class="count">20</td><td class="code"><code>            subview.translatesAutoresizingMaskIntoConstraints = false</code></td></tr>
+<tr id="L87" class="covered"><td class="number"><a href="#L87">87</a></td><td class="count">20</td><td class="code"><code>            container.addSubview(subview)</code></td></tr>
+<tr id="L88" class="covered"><td class="number"><a href="#L88">88</a></td><td class="count">20</td><td class="code"><code>            NSLayoutConstraint.activate([</code></td></tr>
+<tr id="L89" class="covered"><td class="number"><a href="#L89">89</a></td><td class="count">20</td><td class="code"><code>                subview.leadingAnchor.constraint(equalTo: container.leadingAnchor),</code></td></tr>
+<tr id="L90" class="covered"><td class="number"><a href="#L90">90</a></td><td class="count">20</td><td class="code"><code>                subview.trailingAnchor.constraint(equalTo: container.trailingAnchor),</code></td></tr>
+<tr id="L91" class="covered"><td class="number"><a href="#L91">91</a></td><td class="count">20</td><td class="code"><code>            ])</code></td></tr>
+<tr id="L92" class="covered"><td class="number"><a href="#L92">92</a></td><td class="count">20</td><td class="code"><code>        }</code></td></tr>
+<tr id="L93" class="covered"><td class="number"><a href="#L93">93</a></td><td class="count">10</td><td class="code"><code>        NSLayoutConstraint.activate([</code></td></tr>
+<tr id="L94" class="covered"><td class="number"><a href="#L94">94</a></td><td class="count">10</td><td class="code"><code>            banner.topAnchor.constraint(equalTo: container.topAnchor),</code></td></tr>
+<tr id="L95" class="covered"><td class="number"><a href="#L95">95</a></td><td class="count">10</td><td class="code"><code>            textView.topAnchor.constraint(equalTo: banner.bottomAnchor),</code></td></tr>
+<tr id="L96" class="covered"><td class="number"><a href="#L96">96</a></td><td class="count">10</td><td class="code"><code>            textView.bottomAnchor.constraint(equalTo: container.bottomAnchor),</code></td></tr>
+<tr id="L97" class="covered"><td class="number"><a href="#L97">97</a></td><td class="count">10</td><td class="code"><code>        ])</code></td></tr>
+<tr id="L98" class="covered"><td class="number"><a href="#L98">98</a></td><td class="count">10</td><td class="code"><code>        view = container</code></td></tr>
+<tr id="L99" class="covered"><td class="number"><a href="#L99">99</a></td><td class="count">10</td><td class="code"><code>    }</code></td></tr>
+<tr id="L100" class="plain"><td class="number"><a href="#L100">100</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L101" class="plain"><td class="number"><a href="#L101">101</a></td><td class="count"></td><td class="code"><code>    /// Shows `version` read as `encoding`, or as its start suggests when nil, at the current</code></td></tr>
+<tr id="L102" class="plain"><td class="number"><a href="#L102">102</a></td><td class="count"></td><td class="code"><code>    /// place. The surface is blank until that text is made: the last one is no longer the</code></td></tr>
+<tr id="L103" class="plain"><td class="number"><a href="#L103">103</a></td><td class="count"></td><td class="code"><code>    /// file's.</code></td></tr>
+<tr id="L104" class="covered"><td class="number"><a href="#L104">104</a></td><td class="count">14</td><td class="code"><code>    public func read(_ version: LargeTextVersion, as encoding: TextEncoding?) {</code></td></tr>
+<tr id="L105" class="covered"><td class="number"><a href="#L105">105</a></td><td class="count">14</td><td class="code"><code>        kept = currentPlace</code></td></tr>
+<tr id="L106" class="covered"><td class="number"><a href="#L106">106</a></td><td class="count">14</td><td class="code"><code>        textView.content = nil</code></td></tr>
+<tr id="L107" class="covered"><td class="number"><a href="#L107">107</a></td><td class="count">14</td><td class="code"><code>        reader.read(version, as: encoding)</code></td></tr>
+<tr id="L108" class="covered"><td class="number"><a href="#L108">108</a></td><td class="count">14</td><td class="code"><code>    }</code></td></tr>
+<tr id="L109" class="plain"><td class="number"><a href="#L109">109</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L110" class="plain"><td class="number"><a href="#L110">110</a></td><td class="count"></td><td class="code"><code>    /// Ends the reading and indexing, for when the viewer is left. `read` takes it up again.</code></td></tr>
+<tr id="L111" class="covered"><td class="number"><a href="#L111">111</a></td><td class="count">1</td><td class="code"><code>    public func stop() {</code></td></tr>
+<tr id="L112" class="covered"><td class="number"><a href="#L112">112</a></td><td class="count">1</td><td class="code"><code>        reader.stop()</code></td></tr>
+<tr id="L113" class="covered"><td class="number"><a href="#L113">113</a></td><td class="count">1</td><td class="code"><code>    }</code></td></tr>
+<tr id="L114" class="plain"><td class="number"><a href="#L114">114</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L115" class="covered"><td class="number"><a href="#L115">115</a></td><td class="count">21</td><td class="code"><code>    private var currentPlace: Place {</code></td></tr>
+<tr id="L116" class="covered"><td class="number"><a href="#L116">116</a></td><td class="count">21</td><td class="code"><code>        guard let viewport = textView.viewport else { return kept }</code></td></tr>
+<tr id="L117" class="covered"><td class="number"><a href="#L117">117</a></td><td class="count">9</td><td class="code"><code>        let shownTop = viewport.visibleRows.first.flatMap(\.self)?.bytes?.lowerBound</code></td></tr>
+<tr id="L118" class="covered"><td class="number"><a href="#L118">118</a></td><td class="count">9</td><td class="code"><code>        return Place(</code></td></tr>
+<tr id="L119" class="covered"><td class="number"><a href="#L119">119</a></td><td class="count">9</td><td class="code"><code>            selection: textView.selection,</code></td></tr>
+<tr id="L120" class="partly"><td class="number"><a href="#L120">120</a></td><td class="count">9</td><td class="code"><code>            topByte: shownTop ?? viewport.scroll.anchoredStart ?? <span class="unrun">kept.topByte</span>)</code></td></tr>
+<tr id="L121" class="covered"><td class="number"><a href="#L121">121</a></td><td class="count">21</td><td class="code"><code>    }</code></td></tr>
+<tr id="L122" class="plain"><td class="number"><a href="#L122">122</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L123" class="covered"><td class="number"><a href="#L123">123</a></td><td class="count">13</td><td class="code"><code>    private func showContent() {</code></td></tr>
+<tr id="L124" class="covered"><td class="number"><a href="#L124">124</a></td><td class="count">13</td><td class="code"><code>        textView.content = reader.content</code></td></tr>
+<tr id="L125" class="covered"><td class="number"><a href="#L125">125</a></td><td class="count">13</td><td class="code"><code>        guard reader.content != nil else { return }</code></td></tr>
+<tr id="L126" class="covered"><td class="number"><a href="#L126">126</a></td><td class="count">12</td><td class="code"><code>        textView.selection = kept.selection.clamped(to: textView.textBounds)</code></td></tr>
+<tr id="L127" class="covered"><td class="number"><a href="#L127">127</a></td><td class="count">12</td><td class="code"><code>        // A new content is at the start already, on exact rows if it is indexed.</code></td></tr>
+<tr id="L128" class="covered"><td class="number"><a href="#L128">128</a></td><td class="count">12</td><td class="code"><code>        if kept.topByte &gt; textView.textBounds.lowerBound { scroll(toByte: kept.topByte) }</code></td></tr>
+<tr id="L129" class="covered"><td class="number"><a href="#L129">129</a></td><td class="count">12</td><td class="code"><code>    }</code></td></tr>
+<tr id="L130" class="plain"><td class="number"><a href="#L130">130</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L131" class="covered"><td class="number"><a href="#L131">131</a></td><td class="count">5</td><td class="code"><code>    private func scroll(toByte byte: UInt64) {</code></td></tr>
+<tr id="L132" class="covered"><td class="number"><a href="#L132">132</a></td><td class="count">5</td><td class="code"><code>        textView.viewport?.move { $0.jump(toByte: byte) }</code></td></tr>
+<tr id="L133" class="covered"><td class="number"><a href="#L133">133</a></td><td class="count">5</td><td class="code"><code>    }</code></td></tr>
+<tr id="L134" class="plain"><td class="number"><a href="#L134">134</a></td><td class="count"></td><td class="code"><code>}</code></td></tr>
+</tbody>
+</table>
+</main>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title></title>
+<link rel="stylesheet" href="">
+</head>
+<body class="">
+<header class="page-header">
+
+</header>
+<main>
+<nav class="minimap" aria-label="Missed lines"><a class="mark missed" href="#L23" style="top: 16.42%; height: 0.75%"></a><a class="mark missed" href="#L28" style="top: 20.15%; height: 0.75%"></a><a class="mark missed" href="#L33" style="top: 23.88%; height: 0.75%"></a><a class="mark missed" href="#L37" style="top: 26.87%; height: 0.75%"></a><a class="mark missed" href="#L68" style="top: 50.00%; height: 2.24%"></a><a class="mark partly" href="#L120" style="top: 88.81%; height: 0.75%"></a></nav>
+</main>
+</body>
+</html>
+
+<script>(() => {
+  const header = document.querySelector(".page-header");
+  const measureHeader = () =>
+    document.documentElement.style.setProperty("--header-height", header.offsetHeight + "px");
+  measureHeader();
+  addEventListener("resize", measureHeader);
+  if (location.hash) document.querySelector(location.hash)?.scrollIntoView();
+  const isMiss = row => row && (row.classList.contains("missed") || row.classList.contains("partly"));
+  const runs = [...document.querySelectorAll("tr.missed, tr.partly")]
+    .filter(row => !isMiss(row.previousElementSibling));
+  document.addEventListener("keydown", event => {
+    if (event.metaKey || event.ctrlKey || event.altKey || (event.key !== "n" && event.key !== "p")) return;
+    // Rows land a little below the sticky header, and "next" means below that spot,
+    // so pressing n again moves on instead of finding the same row.
+    const spot = header.getBoundingClientRect().bottom + 24;
+    const target = event.key === "n"
+      ? runs.find(row => row.getBoundingClientRect().top > spot + 2)
+      : runs.findLast(row => row.getBoundingClientRect().top < spot - 2);
+    if (!target) return;
+    event.preventDefault();
+    window.scrollBy(0, target.getBoundingClientRect().top - spot);
+    history.replaceState(null, "", "#" + target.id);
+  });
+})();</script>
+</body>
+</html>

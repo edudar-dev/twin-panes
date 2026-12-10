@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BrowserKit/BrowserItem+FileCommands.swift · Twin Panes</title>
+<link rel="stylesheet" href="../../report.css">
+</head>
+<body class="source-page">
+<header class="page-header">
+<div class="site-heading"><h1 class="site-title">Twin Panes</h1><span class="run">d3e6ad8 · TextEditKit: add the large-text view controller (step 10, part e) (#96)</span></div>
+<nav class="tabs" aria-label="Report"><a href="../../index.html" aria-current="page">Coverage</a><a href="../../tests.html">Tests</a><a href="../../../index.html">History</a></nav>
+<p class="path">BrowserKit/BrowserItem+FileCommands.swift</p>
+<p class="totals"><span class="percent high">91.3%</span> 42 of 46 lines · 4 missed · 5 partly covered · <span class="percent medium">76.9%</span> 30 of 39 regions · 9 missed</p>
+</header>
+<main>
+<table class="source">
+<tbody>
+<tr id="L1" class="plain"><td class="number"><a href="#L1">1</a></td><td class="count"></td><td class="code"><code>import AppKit</code></td></tr>
+<tr id="L2" class="plain"><td class="number"><a href="#L2">2</a></td><td class="count"></td><td class="code"><code>import TwinPanesCore</code></td></tr>
+<tr id="L3" class="plain"><td class="number"><a href="#L3">3</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L4" class="plain"><td class="number"><a href="#L4">4</a></td><td class="count"></td><td class="code"><code>/// A file command a browser sends on (docs/plans/M6.md, D-f, D-g): the browser knows its</code></td></tr>
+<tr id="L5" class="plain"><td class="number"><a href="#L5">5</a></td><td class="count"></td><td class="code"><code>/// selection; the app knows the other panel, the queue and the history.</code></td></tr>
+<tr id="L6" class="plain"><td class="number"><a href="#L6">6</a></td><td class="count"></td><td class="code"><code>public enum FileCommand: Sendable, Equatable {</code></td></tr>
+<tr id="L7" class="plain"><td class="number"><a href="#L7">7</a></td><td class="count"></td><td class="code"><code>    case copyToOtherPanel, moveToOtherPanel, rename, newFolder, newFile, trash, deletePermanently</code></td></tr>
+<tr id="L8" class="plain"><td class="number"><a href="#L8">8</a></td><td class="count"></td><td class="code"><code>    case undo, redo</code></td></tr>
+<tr id="L9" class="plain"><td class="number"><a href="#L9">9</a></td><td class="count"></td><td class="code"><code>}</code></td></tr>
+<tr id="L10" class="plain"><td class="number"><a href="#L10">10</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L11" class="plain"><td class="number"><a href="#L11">11</a></td><td class="count"></td><td class="code"><code>/// Runs a browser's file commands; the app supplies it.</code></td></tr>
+<tr id="L12" class="plain"><td class="number"><a href="#L12">12</a></td><td class="count"></td><td class="code"><code>@MainActor</code></td></tr>
+<tr id="L13" class="plain"><td class="number"><a href="#L13">13</a></td><td class="count"></td><td class="code"><code>public protocol FileCommandHandling: AnyObject {</code></td></tr>
+<tr id="L14" class="plain"><td class="number"><a href="#L14">14</a></td><td class="count"></td><td class="code"><code>    func perform(_ command: FileCommand, in browser: BrowserItem)</code></td></tr>
+<tr id="L15" class="plain"><td class="number"><a href="#L15">15</a></td><td class="count"></td><td class="code"><code>    /// Whether `command` can run now, beyond the browser's own selection check; may set</code></td></tr>
+<tr id="L16" class="plain"><td class="number"><a href="#L16">16</a></td><td class="count"></td><td class="code"><code>    /// `menuItem`'s title (Undo Copy of 3 Items).</code></td></tr>
+<tr id="L17" class="plain"><td class="number"><a href="#L17">17</a></td><td class="count"></td><td class="code"><code>    func validate(_ command: FileCommand, in browser: BrowserItem, menuItem: NSMenuItem) -&gt; Bool</code></td></tr>
+<tr id="L18" class="plain"><td class="number"><a href="#L18">18</a></td><td class="count"></td><td class="code"><code>}</code></td></tr>
+<tr id="L19" class="plain"><td class="number"><a href="#L19">19</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L20" class="plain"><td class="number"><a href="#L20">20</a></td><td class="count"></td><td class="code"><code>extension BrowserItem {</code></td></tr>
+<tr id="L21" class="plain"><td class="number"><a href="#L21">21</a></td><td class="count"></td><td class="code"><code>    /// Selects `name` once the folder's listing has it: a renamed item, a new folder.</code></td></tr>
+<tr id="L22" class="covered"><td class="number"><a href="#L22">22</a></td><td class="count">5</td><td class="code"><code>    public func selectWhenListed(_ name: String) {</code></td></tr>
+<tr id="L23" class="covered"><td class="number"><a href="#L23">23</a></td><td class="count">5</td><td class="code"><code>        controller.selectWhenListed(name)</code></td></tr>
+<tr id="L24" class="covered"><td class="number"><a href="#L24">24</a></td><td class="count">5</td><td class="code"><code>    }</code></td></tr>
+<tr id="L25" class="plain"><td class="number"><a href="#L25">25</a></td><td class="count"></td><td class="code"><code>}</code></td></tr>
+<tr id="L26" class="plain"><td class="number"><a href="#L26">26</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L27" class="plain"><td class="number"><a href="#L27">27</a></td><td class="count"></td><td class="code"><code>/// Actions for the file commands, found through the responder chain.</code></td></tr>
+<tr id="L28" class="plain"><td class="number"><a href="#L28">28</a></td><td class="count"></td><td class="code"><code>@objc public protocol FileCommandActions {</code></td></tr>
+<tr id="L29" class="plain"><td class="number"><a href="#L29">29</a></td><td class="count"></td><td class="code"><code>    @objc optional func browserRename(_ sender: Any?)</code></td></tr>
+<tr id="L30" class="plain"><td class="number"><a href="#L30">30</a></td><td class="count"></td><td class="code"><code>    @objc optional func browserCopyToOtherPanel(_ sender: Any?)</code></td></tr>
+<tr id="L31" class="plain"><td class="number"><a href="#L31">31</a></td><td class="count"></td><td class="code"><code>    @objc optional func browserMoveToOtherPanel(_ sender: Any?)</code></td></tr>
+<tr id="L32" class="plain"><td class="number"><a href="#L32">32</a></td><td class="count"></td><td class="code"><code>    @objc optional func browserNewFolder(_ sender: Any?)</code></td></tr>
+<tr id="L33" class="plain"><td class="number"><a href="#L33">33</a></td><td class="count"></td><td class="code"><code>    @objc optional func browserNewFile(_ sender: Any?)</code></td></tr>
+<tr id="L34" class="plain"><td class="number"><a href="#L34">34</a></td><td class="count"></td><td class="code"><code>    @objc optional func browserTrash(_ sender: Any?)</code></td></tr>
+<tr id="L35" class="plain"><td class="number"><a href="#L35">35</a></td><td class="count"></td><td class="code"><code>    @objc optional func browserDeletePermanently(_ sender: Any?)</code></td></tr>
+<tr id="L36" class="plain"><td class="number"><a href="#L36">36</a></td><td class="count"></td><td class="code"><code>}</code></td></tr>
+<tr id="L37" class="plain"><td class="number"><a href="#L37">37</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L38" class="plain"><td class="number"><a href="#L38">38</a></td><td class="count"></td><td class="code"><code>extension BrowserViewController {</code></td></tr>
+<tr id="L39" class="missed"><td class="number"><a href="#L39">39</a></td><td class="count">0</td><td class="code"><code>    @objc func browserRename(_ sender: Any?) { send(.rename) }</code></td></tr>
+<tr id="L40" class="covered"><td class="number"><a href="#L40">40</a></td><td class="count">1</td><td class="code"><code>    @objc func browserCopyToOtherPanel(_ sender: Any?) { send(.copyToOtherPanel) }</code></td></tr>
+<tr id="L41" class="missed"><td class="number"><a href="#L41">41</a></td><td class="count">0</td><td class="code"><code>    @objc func browserMoveToOtherPanel(_ sender: Any?) { send(.moveToOtherPanel) }</code></td></tr>
+<tr id="L42" class="covered"><td class="number"><a href="#L42">42</a></td><td class="count">1</td><td class="code"><code>    @objc func browserNewFolder(_ sender: Any?) { send(.newFolder) }</code></td></tr>
+<tr id="L43" class="covered"><td class="number"><a href="#L43">43</a></td><td class="count">2</td><td class="code"><code>    @objc func browserNewFile(_ sender: Any?) { send(.newFile) }</code></td></tr>
+<tr id="L44" class="covered"><td class="number"><a href="#L44">44</a></td><td class="count">2</td><td class="code"><code>    @objc func browserTrash(_ sender: Any?) { send(.trash) }</code></td></tr>
+<tr id="L45" class="missed"><td class="number"><a href="#L45">45</a></td><td class="count">0</td><td class="code"><code>    @objc func browserDeletePermanently(_ sender: Any?) { send(.deletePermanently) }</code></td></tr>
+<tr id="L46" class="plain"><td class="number"><a href="#L46">46</a></td><td class="count"></td><td class="code"><code>    /// Edit › Undo and Redo reach the file history while a browser has focus (D-g).</code></td></tr>
+<tr id="L47" class="covered"><td class="number"><a href="#L47">47</a></td><td class="count">1</td><td class="code"><code>    @objc func undo(_ sender: Any?) { send(.undo) }</code></td></tr>
+<tr id="L48" class="missed"><td class="number"><a href="#L48">48</a></td><td class="count">0</td><td class="code"><code>    @objc func redo(_ sender: Any?) { send(.redo) }</code></td></tr>
+<tr id="L49" class="plain"><td class="number"><a href="#L49">49</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L50" class="covered"><td class="number"><a href="#L50">50</a></td><td class="count">7</td><td class="code"><code>    private func send(_ command: FileCommand) {</code></td></tr>
+<tr id="L51" class="covered"><td class="number"><a href="#L51">51</a></td><td class="count">7</td><td class="code"><code>        guard let item, let handler = item.fileCommands, canSend(command) else {</code></td></tr>
+<tr id="L52" class="covered"><td class="number"><a href="#L52">52</a></td><td class="count">2</td><td class="code"><code>            return NSSound.beep()</code></td></tr>
+<tr id="L53" class="covered"><td class="number"><a href="#L53">53</a></td><td class="count">5</td><td class="code"><code>        }</code></td></tr>
+<tr id="L54" class="covered"><td class="number"><a href="#L54">54</a></td><td class="count">5</td><td class="code"><code>        handler.perform(command, in: item)</code></td></tr>
+<tr id="L55" class="covered"><td class="number"><a href="#L55">55</a></td><td class="count">5</td><td class="code"><code>    }</code></td></tr>
+<tr id="L56" class="plain"><td class="number"><a href="#L56">56</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L57" class="plain"><td class="number"><a href="#L57">57</a></td><td class="count"></td><td class="code"><code>    /// The file command a menu item sends, if it's one.</code></td></tr>
+<tr id="L58" class="covered"><td class="number"><a href="#L58">58</a></td><td class="count">60</td><td class="code"><code>    func fileCommand(for action: Selector?) -&gt; FileCommand? {</code></td></tr>
+<tr id="L59" class="covered"><td class="number"><a href="#L59">59</a></td><td class="count">60</td><td class="code"><code>        switch action {</code></td></tr>
+<tr id="L60" class="covered"><td class="number"><a href="#L60">60</a></td><td class="count">60</td><td class="code"><code>        case #selector(browserRename(_:)): .rename</code></td></tr>
+<tr id="L61" class="partly"><td class="number"><a href="#L61">61</a></td><td class="count">60</td><td class="code"><code>        <span class="unrun">case #selector(browserCopyToOtherPanel(_:)): .copyToOtherPanel</span></code></td></tr>
+<tr id="L62" class="partly"><td class="number"><a href="#L62">62</a></td><td class="count">60</td><td class="code"><code>        <span class="unrun">case #selector(browserMoveToOtherPanel(_:)): .moveToOtherPanel</span></code></td></tr>
+<tr id="L63" class="covered"><td class="number"><a href="#L63">63</a></td><td class="count">60</td><td class="code"><code>        case #selector(browserNewFolder(_:)): .newFolder</code></td></tr>
+<tr id="L64" class="covered"><td class="number"><a href="#L64">64</a></td><td class="count">60</td><td class="code"><code>        case #selector(browserNewFile(_:)): .newFile</code></td></tr>
+<tr id="L65" class="covered"><td class="number"><a href="#L65">65</a></td><td class="count">60</td><td class="code"><code>        case #selector(browserTrash(_:)): .trash</code></td></tr>
+<tr id="L66" class="partly"><td class="number"><a href="#L66">66</a></td><td class="count">60</td><td class="code"><code>        <span class="unrun">case #selector(browserDeletePermanently(_:)): .deletePermanently</span></code></td></tr>
+<tr id="L67" class="covered"><td class="number"><a href="#L67">67</a></td><td class="count">60</td><td class="code"><code>        case #selector(undo(_:)): .undo</code></td></tr>
+<tr id="L68" class="partly"><td class="number"><a href="#L68">68</a></td><td class="count">60</td><td class="code"><code>        <span class="unrun">case #selector(redo(_:)): .redo</span></code></td></tr>
+<tr id="L69" class="covered"><td class="number"><a href="#L69">69</a></td><td class="count">60</td><td class="code"><code>        default: nil</code></td></tr>
+<tr id="L70" class="covered"><td class="number"><a href="#L70">70</a></td><td class="count">60</td><td class="code"><code>        }</code></td></tr>
+<tr id="L71" class="covered"><td class="number"><a href="#L71">71</a></td><td class="count">60</td><td class="code"><code>    }</code></td></tr>
+<tr id="L72" class="plain"><td class="number"><a href="#L72">72</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L73" class="covered"><td class="number"><a href="#L73">73</a></td><td class="count">8</td><td class="code"><code>    func validateFileCommand(_ command: FileCommand, menuItem: NSMenuItem) -&gt; Bool {</code></td></tr>
+<tr id="L74" class="covered"><td class="number"><a href="#L74">74</a></td><td class="count">8</td><td class="code"><code>        guard let item, let handler = item.fileCommands, canSend(command) else { return false }</code></td></tr>
+<tr id="L75" class="covered"><td class="number"><a href="#L75">75</a></td><td class="count">4</td><td class="code"><code>        return handler.validate(command, in: item, menuItem: menuItem)</code></td></tr>
+<tr id="L76" class="covered"><td class="number"><a href="#L76">76</a></td><td class="count">8</td><td class="code"><code>    }</code></td></tr>
+<tr id="L77" class="plain"><td class="number"><a href="#L77">77</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L78" class="plain"><td class="number"><a href="#L78">78</a></td><td class="count"></td><td class="code"><code>    /// What the browser itself requires: a selection for what acts on one (rename takes</code></td></tr>
+<tr id="L79" class="plain"><td class="number"><a href="#L79">79</a></td><td class="count"></td><td class="code"><code>    /// exactly one), access to the folder for anything that changes it.</code></td></tr>
+<tr id="L80" class="covered"><td class="number"><a href="#L80">80</a></td><td class="count">15</td><td class="code"><code>    private func canSend(_ command: FileCommand) -&gt; Bool {</code></td></tr>
+<tr id="L81" class="partly"><td class="number"><a href="#L81">81</a></td><td class="count">15</td><td class="code"><code>        guard let item, !isEditingPath else <span class="unrun">{ return false }</span></code></td></tr>
+<tr id="L82" class="covered"><td class="number"><a href="#L82">82</a></td><td class="count">15</td><td class="code"><code>        switch command {</code></td></tr>
+<tr id="L83" class="covered"><td class="number"><a href="#L83">83</a></td><td class="count">15</td><td class="code"><code>        case .undo, .redo: return true</code></td></tr>
+<tr id="L84" class="covered"><td class="number"><a href="#L84">84</a></td><td class="count">15</td><td class="code"><code>        case .newFolder, .newFile: return !item.needsAccess</code></td></tr>
+<tr id="L85" class="covered"><td class="number"><a href="#L85">85</a></td><td class="count">15</td><td class="code"><code>        case .rename: return !item.needsAccess &amp;&amp; selection.count == 1</code></td></tr>
+<tr id="L86" class="covered"><td class="number"><a href="#L86">86</a></td><td class="count">15</td><td class="code"><code>        case .copyToOtherPanel, .moveToOtherPanel, .trash, .deletePermanently:</code></td></tr>
+<tr id="L87" class="covered"><td class="number"><a href="#L87">87</a></td><td class="count">4</td><td class="code"><code>            return !item.needsAccess &amp;&amp; !selection.isEmpty</code></td></tr>
+<tr id="L88" class="covered"><td class="number"><a href="#L88">88</a></td><td class="count">15</td><td class="code"><code>        }</code></td></tr>
+<tr id="L89" class="covered"><td class="number"><a href="#L89">89</a></td><td class="count">15</td><td class="code"><code>    }</code></td></tr>
+<tr id="L90" class="plain"><td class="number"><a href="#L90">90</a></td><td class="count"></td><td class="code"><code>}</code></td></tr>
+</tbody>
+</table>
+</main>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title></title>
+<link rel="stylesheet" href="">
+</head>
+<body class="">
+<header class="page-header">
+
+</header>
+<main>
+<nav class="minimap" aria-label="Missed lines"><a class="mark missed" href="#L39" style="top: 42.22%; height: 1.11%"></a><a class="mark missed" href="#L41" style="top: 44.44%; height: 1.11%"></a><a class="mark missed" href="#L45" style="top: 48.89%; height: 1.11%"></a><a class="mark missed" href="#L48" style="top: 52.22%; height: 1.11%"></a><a class="mark partly" href="#L61" style="top: 66.67%; height: 2.22%"></a><a class="mark partly" href="#L66" style="top: 72.22%; height: 1.11%"></a><a class="mark partly" href="#L68" style="top: 74.44%; height: 1.11%"></a><a class="mark partly" href="#L81" style="top: 88.89%; height: 1.11%"></a></nav>
+</main>
+</body>
+</html>
+
+<script>(() => {
+  const header = document.querySelector(".page-header");
+  const measureHeader = () =>
+    document.documentElement.style.setProperty("--header-height", header.offsetHeight + "px");
+  measureHeader();
+  addEventListener("resize", measureHeader);
+  if (location.hash) document.querySelector(location.hash)?.scrollIntoView();
+  const isMiss = row => row && (row.classList.contains("missed") || row.classList.contains("partly"));
+  const runs = [...document.querySelectorAll("tr.missed, tr.partly")]
+    .filter(row => !isMiss(row.previousElementSibling));
+  document.addEventListener("keydown", event => {
+    if (event.metaKey || event.ctrlKey || event.altKey || (event.key !== "n" && event.key !== "p")) return;
+    // Rows land a little below the sticky header, and "next" means below that spot,
+    // so pressing n again moves on instead of finding the same row.
+    const spot = header.getBoundingClientRect().bottom + 24;
+    const target = event.key === "n"
+      ? runs.find(row => row.getBoundingClientRect().top > spot + 2)
+      : runs.findLast(row => row.getBoundingClientRect().top < spot - 2);
+    if (!target) return;
+    event.preventDefault();
+    window.scrollBy(0, target.getBoundingClientRect().top - spot);
+    history.replaceState(null, "", "#" + target.id);
+  });
+})();</script>
+</body>
+</html>
