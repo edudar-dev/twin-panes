@@ -39,7 +39,7 @@ timeout for each command. Save logs and validate every Swift Testing run with
 `scripts/check-test-runs.sh`. Never report reduced checks as full verification.
 
 Report the checks actually completed and any skipped or blocked checks, briefly.
-A successful wrapper run verifies this host only; CI covers macOS 15, 26 and 27.
+A successful wrapper run verifies this host only; CI runs on macOS 27.
 Reuse successful results only under AGENTS.md's unchanged-change rule. Docs-only
 changes need no suite. No automatic Stop hooks: they would rerun expensive checks
 and defeat that reuse rule.

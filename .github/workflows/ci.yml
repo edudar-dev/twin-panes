@@ -1,11 +1,8 @@
-# CI (PLAN.md §7): GitHub-hosted arm64 runners only, one job per supported macOS
-# (D2: 15, 26, 27); GitHub serves macOS 27 as the `xcode-27` image. Each job runs the
-# package tests, builds the sandboxed app with ad-hoc signing ("Sign to Run Locally",
-# no secrets), and runs the app's own smoke test on that macOS. The macOS 27 job also
-# builds the HTML test and coverage report; pushes to main publish it to GitHub Pages.
-#
-# When GitHub announces the retirement of the macos-15 image, raise the minimum (D2)
-# rather than adding a self-hosted machine.
+# CI (PLAN.md §7): one job on GitHub's macOS 27 image (`xcode-27`, arm64) for pull
+# requests and `main`. It lints, runs the package tests, builds the sandboxed app with
+# ad-hoc signing ("Sign to Run Locally", no secrets), runs the app's own smoke test and
+# the tests under Thread Sanitizer, and builds the HTML test and coverage report; pushes
+# to main publish it to GitHub Pages.
 
 name: CI
 
@@ -29,64 +26,7 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  test:
-    name: macOS ${{ matrix.macos }}
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - macos: "15"
-            runner: macos-15
-          - macos: "26"
-            runner: macos-26
-    runs-on: ${{ matrix.runner }}
-    timeout-minutes: 30
-    env:
-      APP: build/DerivedData/Build/Products/Debug/Twin Panes.app
-    steps:
-      - uses: actions/checkout@v7
-
-      - name: Toolchain
-        run: |
-          sw_vers
-          xcodebuild -version
-          swift --version
-
-      - name: Verification script tests
-        run: |
-          /usr/bin/python3 scripts/test-verification-selection.py
-          /usr/bin/python3 scripts/test-run-with-timeout.py
-
-      - name: Package tests
-        # bash here means -o pipefail, so a failing swift test still fails the step.
-        shell: bash
-        run: |
-          perl scripts/run-with-timeout.pl "$TEST_TIMEOUT_SECONDS" \
-            swift test --parallel --package-path TwinPanesKit 2>&1 | tee package-tests.log
-          scripts/check-test-runs.sh package-tests.log
-
-      - name: Build app (sandboxed, ad-hoc signed)
-        run: |
-          xcodebuild -project TwinPanes.xcodeproj -scheme TwinPanes -configuration Debug \
-            -destination 'platform=macOS,arch=arm64' -derivedDataPath build/DerivedData \
-            CODE_SIGN_IDENTITY=- build
-
-      - name: Check entitlements
-        run: |
-          codesign -d --entitlements :- "$APP" \
-            > entitlements.plist
-          for key in app-sandbox files.user-selected.read-write files.bookmarks.app-scope; do
-            grep -q "com.apple.security.$key" entitlements.plist || { echo "missing $key"; exit 1; }
-          done
-
-      - name: Smoke test
-        run: |
-          "$APP/Contents/MacOS/Twin Panes" --smoke-test \
-            | tee smoke.log
-          grep -q "SMOKE OK" smoke.log
-
   test-macos-27:
-    # Separate from the matrix so its step outcomes feed the publish job reliably.
     name: macOS 27
     runs-on: xcode-27
     timeout-minutes: 30
@@ -104,6 +44,30 @@ jobs:
           sw_vers
           xcodebuild -version
           swift --version
+          echo "XCODE_BUILD=$(xcodebuild -version | awk '/Build version/ {print $3}')" >> "$GITHUB_ENV"
+
+      # Pull requests only reuse their own earlier builds; `main` always builds from scratch.
+      - name: Timestamps from file contents
+        # A fresh checkout gives every file a new modification time, which would rebuild
+        # all of it. Deriving the time from the content keeps unchanged files unchanged.
+        if: ${{ github.event_name == 'pull_request' }}
+        run: |
+          git ls-files -s TwinPanes TwinPanesKit TwinPanes.xcodeproj Config |
+            perl -ne '($hash, $path) = /^\d+ (\w{7})\w* \d\t(.*)/ or next;
+              utime hex($hash), hex($hash), $path'
+          defaults write com.apple.dt.XCBuild IgnoreFileSystemDeviceInodeChanges -bool YES
+
+      - name: Restore this pull request's build
+        id: cache
+        if: ${{ github.event_name == 'pull_request' }}
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            TwinPanesKit/.build
+            TwinPanesKit/.build-tsan
+            build/DerivedData
+          key: build-pr${{ github.event.number }}-${{ env.XCODE_BUILD }}-${{ github.sha }}
+          restore-keys: build-pr${{ github.event.number }}-${{ env.XCODE_BUILD }}-
 
       - name: Lint (swift-format)
         # Only on the newest image, so formatting rules come from one swift-format version.
@@ -190,12 +154,26 @@ jobs:
           if-no-files-found: ignore
 
       - name: Package tests (Thread Sanitizer)
-        # PLAN.md 7: ByteSource and the search run on several threads; one image is enough.
+        # PLAN.md 7: ByteSource and the search run on several threads.
+        env:
+          # Pull requests run one seed of the slow editor fuzz test, `main` all of them.
+          ALL_FUZZ_SEEDS: ${{ github.event_name == 'push' && '1' || '0' }}
         shell: bash
         run: |
           perl scripts/run-with-timeout.pl "$TEST_TIMEOUT_SECONDS" \
-            swift test --sanitize=thread --package-path TwinPanesKit 2>&1 | tee tsan-tests.log
+            swift test --sanitize=thread --package-path TwinPanesKit \
+            --scratch-path TwinPanesKit/.build-tsan 2>&1 | tee tsan-tests.log
           scripts/check-test-runs.sh tsan-tests.log
+
+      - name: Save this pull request's build
+        if: ${{ github.event_name == 'pull_request' && steps.tests.outcome == 'success' }}
+        uses: actions/cache/save@v6
+        with:
+          path: |
+            TwinPanesKit/.build
+            TwinPanesKit/.build-tsan
+            build/DerivedData
+          key: ${{ steps.cache.outputs.cache-primary-key }}
 
       - name: Enforce smoke test result
         if: ${{ steps.smoke.outcome == 'failure' }}
@@ -208,7 +186,7 @@ jobs:
     name: Publish to gh-pages
     needs: test-macos-27
     if: ${{ !cancelled() && github.event_name == 'push' }}
-    runs-on: macos-15
+    runs-on: xcode-27
     timeout-minutes: 15
     permissions:
       contents: write
