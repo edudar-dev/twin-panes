@@ -1,4 +1,5 @@
 import AppKit
+import TwinPanesCore
 
 /// Why a text is shown in the read-only viewer and not in the editor
 /// (`docs/plans/M9b.md`, D-b, D-g).
@@ -6,10 +7,15 @@ public enum LargeTextReadOnlyReason: Equatable, Sendable {
     case fileTooLarge, lineTooLong
 
     var message: String {
-        switch self {
-        case .fileTooLarge: "Read-only viewer (file exceeds 16 MiB text-editing limit)"
-        case .lineTooLong: "Read-only viewer (line exceeds 64 KiB text-editing limit)"
-        }
+        // Not `ByteCountFormatter`, which follows the locale and says MB and KB.
+        let kibibyte = 1024
+        let exceeded =
+            switch self {
+            case .fileTooLarge:
+                "file exceeds \(Int(TextModeLimits.fileByteCount) / (kibibyte * kibibyte)) MiB"
+            case .lineTooLong: "line exceeds \(TextModeLimits.lineByteCount / kibibyte) KiB"
+            }
+        return "Read-only viewer (\(exceeded) text-editing limit)"
     }
 }
 

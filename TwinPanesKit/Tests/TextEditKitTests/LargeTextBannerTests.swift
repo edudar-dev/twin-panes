@@ -1,16 +1,31 @@
 import AppKit
 import Testing
+import TwinPanesCore
 
 @testable import TextEditKit
 
+private let bytesPerKiB: UInt64 = 1024
+
+/// The wording is D-g's (`docs/plans/M9b.md`): a limit that moves has to change it there too.
 @Test(arguments: [
-    (LargeTextReadOnlyReason.fileTooLarge, "file exceeds 16 MiB"),
-    (.lineTooLong, "line exceeds 64 KiB"),
+    (
+        LargeTextReadOnlyReason.fileTooLarge,
+        "Read-only viewer (file exceeds 16 MiB text-editing limit)",
+        TextModeLimits.fileByteCount, bytesPerKiB * bytesPerKiB
+    ),
+    (
+        .lineTooLong, "Read-only viewer (line exceeds 64 KiB text-editing limit)",
+        UInt64(TextModeLimits.lineByteCount), bytesPerKiB
+    ),
 ])
-@MainActor func theBannerSaysWhyTheTextIsReadOnly(reason: LargeTextReadOnlyReason, why: String) {
+@MainActor func theBannerSaysWhyTheTextIsReadOnly(
+    reason: LargeTextReadOnlyReason, message: String, limit: UInt64, unit: UInt64
+) {
     let banner = LargeTextBanner()
     banner.reason = reason
-    #expect(banner.label.stringValue == "Read-only viewer (\(why) text-editing limit)")
+    #expect(banner.label.stringValue == message)
+    // Else the whole units shown would round a moved limit away.
+    #expect(limit.isMultiple(of: unit))
 }
 
 @Test(arguments: [(true, "Edit in Hex"), (false, "Switch to Hex")])
