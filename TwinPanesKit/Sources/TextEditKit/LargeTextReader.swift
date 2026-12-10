@@ -1,13 +1,19 @@
 import Foundation
 import TwinPanesCore
 
-/// One version of a tab's file, as `LargeTextReader` takes it.
-struct LargeTextVersion {
+/// One version of a tab's file, as the large-text viewer reads it.
+public struct LargeTextVersion {
     let snapshot: EditSnapshot
     /// The session's buffer; a reload from disk replaces it.
     let buffer: EditBuffer
     /// How often another app has written into the file while it was read live.
     let outsideRewrites: Int
+
+    public init(snapshot: EditSnapshot, buffer: EditBuffer, outsideRewrites: Int) {
+        self.snapshot = snapshot
+        self.buffer = buffer
+        self.outsideRewrites = outsideRewrites
+    }
 
     /// Whether equal places in the two versions' trees hold equal bytes, so that an index
     /// of one holds for the other up to where their trees differ (`docs/plans/M9b.md`, D-d).
