@@ -48,7 +48,10 @@ private let shapingQueue = DispatchQueue(label: "LargeTextViewControllerTests.sh
     }
 
     private func version(_ data: Data = text) throws -> LargeTextVersion {
-        let url = folder.appendingPathComponent(UUID().uuidString)
+        try version(at: folder.appendingPathComponent(UUID().uuidString), holding: data)
+    }
+
+    private func version(at url: URL, holding data: Data) throws -> LargeTextVersion {
         try data.write(to: url)
         let buffer = EditBuffer(original: try ByteSource(url: url))
         return LargeTextVersion(snapshot: buffer.snapshot(), buffer: buffer, outsideRewrites: 0)
@@ -186,6 +189,104 @@ private let shapingQueue = DispatchQueue(label: "LargeTextViewControllerTests.sh
         controller.read(version, as: nil)
         await settle()
         #expect(controller.place == place)
+    }
+
+    /// Returns once the status lookups asked of the content have answered.
+    private func lookedUp(_ controller: LargeTextViewController) async throws {
+        let content = try #require(controller.textView.content as? LargeTextContent)
+        for _ in 0..<2 {
+            await withCheckedContinuation { done in
+                content.caretReport(selecting: 0..<0) { _ in done.resume() }
+            }
+        }
+    }
+
+    @Test func theStatusDescribesTheTextAndTheSelection() async throws {
+        let controller = makeController()
+        var changes = 0
+        controller.onStatusChange = { changes += 1 }
+        controller.read(try version(), as: nil)
+        await settle()
+        controller.textView.select(selected)
+        try await lookedUp(controller)
+        let status = controller.status
+        #expect(status.position == .known(line: 21, column: 1, isColumnTruncated: false))
+        #expect(
+            status.selection
+                == LargeTextStatus.Selection(
+                    byteCount: UInt64(selected.count), characterCount: selected.count))
+        #expect(status.encoding == .utf8)
+        #expect(status.lineEndings == LineEndingCounts(lf: Int(lineCount)))
+        #expect(status.indexingFraction == nil)
+        #expect(status.readFailure == nil)
+        #expect(changes > 0)
+    }
+
+    @Test func theStatusFollowsTheIndexing() async throws {
+        let controller = makeController()
+        indexing.isSuspended = true
+        controller.read(try version(), as: nil)
+        await prepared()
+        controller.textView.select(selected)
+        #expect(controller.status.position == .pending)
+        #expect(controller.status.indexingFraction == 0)
+        #expect(controller.status.lineEndings == nil)
+        indexing.isSuspended = false
+        await settle()
+        try await lookedUp(controller)
+        #expect(controller.status.position == .known(line: 21, column: 1, isColumnTruncated: false))
+        #expect(controller.status.indexingFraction == nil)
+    }
+
+    @Test func aRefusedCopyShowsUntilTheSelectionChanges() async throws {
+        let controller = makeController()
+        controller.read(try version(), as: nil)
+        await settle()
+        let refusal = VirtualTextCopyRefusal.failed(message: "no")
+        controller.textView.onCopyRefusal?(refusal)
+        #expect(controller.status.copyRefusal == refusal)
+        controller.textView.select(selected)
+        #expect(controller.status.copyRefusal == nil)
+    }
+
+    @Test func aReadFailureShowsUntilTheTextIsReadAgain() async throws {
+        let controller = makeController()
+        let version = try version()
+        failsDetection.isSet.withLock { $0 = true }
+        controller.read(version, as: nil)
+        await settle()
+        #expect(controller.status.readFailure != nil)
+        failsDetection.isSet.withLock { $0 = false }
+        controller.read(version, as: nil)
+        #expect(controller.status == LargeTextStatus())
+        await settle()
+        #expect(controller.status.readFailure == nil)
+        controller.textView.onReadFailure?(ByteSourceError.readFailed(offset: 0, errno: EIO))
+        #expect(controller.status.readFailure != nil)
+    }
+
+    @Test func anIndexingFailureEndsTheProgress() async throws {
+        let controller = makeController()
+        let url = folder.appendingPathComponent(UUID().uuidString)
+        let version = try version(at: url, holding: text)
+        try Data().write(to: url)
+        controller.read(version, as: nil)
+        await settle()
+        #expect(controller.status.readFailure != nil)
+        #expect(controller.status.indexingFraction == nil)
+    }
+
+    @Test func aFailedLookupIsReported() async throws {
+        let controller = makeController()
+        let url = folder.appendingPathComponent(UUID().uuidString)
+        controller.read(try version(at: url, holding: text), as: nil)
+        await settle()
+        try await lookedUp(controller)
+        try Data().write(to: url)
+        controller.textView.select(selected)
+        try await lookedUp(controller)
+        #expect(controller.status.readFailure != nil)
+        #expect(controller.status.position == nil)
     }
 
     @Test func stoppingEndsTheIndexing() async throws {

@@ -462,9 +462,13 @@ interface → failing tests → implementation, verified with `scripts/verify.sh
       button's action and each `LargeTextVersion`. `read` blanks the surface until the new
       content is made, then restores the selection and the top byte (`place`, which Hex and
       a saved tab can also set); `stop()` ends the reading. A top other than the start is
-      restored by byte, so `~` shows until it locks in. Still to do: the status value (D-g,
-      with Copy refusals and read failures), the pending Go to Line queue (D-h) and the
-      structured preview's factory (D-f).
+      restored by byte, so `~` shows until it locks in.
+      Step 10, part f as built: the controller's `status` (`LargeTextStatus`, with
+      `onStatusChange`) holds values for the host to word. The position is the selection's
+      start, as in editable text mode; it and the character count are looked up off the main
+      actor, one lookup at a time, reading at most `LineColumn.scanLimit` code units each.
+      Still to do: the pending Go to Line queue (D-h) and the structured preview's factory
+      (D-f).
 
 ### Part C: editor integration, Find & verification (`EditorKit`, `TwinPanes`)
 
