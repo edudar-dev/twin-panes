@@ -253,6 +253,18 @@ private let lines = Data("one\r\ntwo\r\nthree\n".utf8)
         #expect(content.extent.lineCount == UInt64(Self.longLineCount + 2))
     }
 
+    @Test func aResumedIndexReportsTheKeptShareBeforeItsFirstUpdate() async throws {
+        let buffer = try buffer(Self.longText)
+        let (reader, content) = try await reread(buffer) {
+            try buffer.overwrite(at: buffer.length - 3, with: Data("\n".utf8))
+            return version(of: buffer)
+        }
+        let kept = Double(content.extent.indexedEnd) / Double(buffer.length)
+        #expect(kept > 0)
+        #expect(reader.scannedFraction == kept)
+        indexing.isSuspended = false
+    }
+
     @Test func anUnchangedVersionOpensOnItsCompleteIndex() async throws {
         let buffer = try buffer(Self.longText)
         let (reader, content) = try await reread(buffer) { version(of: buffer) }

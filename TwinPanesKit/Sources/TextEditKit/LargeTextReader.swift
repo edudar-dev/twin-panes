@@ -100,7 +100,8 @@ final class LargeTextReader {
         case .success(let scanner):
             content = LargeTextContent(source: version.snapshot, index: scanner.index)
             shown = (version, scanner.index)
-            scannedFraction = scanner.index.isComplete ? 1 : 0
+            scannedFraction = BackgroundLineIndexer.scannedFraction(
+                of: scanner.index, textByteCount: version.snapshot.length)
             failure = nil
             indexer.start(scanner, over: version.snapshot) { [weak self] in self?.take($0) }
         case .failure(let error):
