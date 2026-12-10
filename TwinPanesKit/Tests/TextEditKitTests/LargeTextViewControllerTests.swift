@@ -391,14 +391,17 @@ enum LineJumpEnd: CaseIterable, Sendable {
         controller.goToLine(LineColumn(line: farLine))
         switch end {
         case .click:
+            // A click selects only a row that has arrived and been shaped.
             try await answered(controller)
+            shapingQueue.sync {}
+            // In the gutter, so it selects the first row.
             controller.textView.pointerDown(at: .zero, clickCount: 1, extendsSelection: false)
+            #expect(controller.textView.selection.head == lineByteCount)
         case .anotherReading: controller.read(version, as: .isoLatin1)
         case .stop: controller.stop()
         case .placeSet: controller.place = LargeTextPlace(selectedBytes: 0..<0, topByte: 0)
         }
         #expect(controller.status.awaitedLine == nil)
-        // The click is in the gutter, so it selects the first row.
         let left = controller.textView.selection
         try await indexAll(controller)
         #expect(controller.textView.selection == left)
