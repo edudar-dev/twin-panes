@@ -167,7 +167,7 @@ extension SparseLineIndex {
         }
     }
 
-    private static func bytes(_ range: Range<UInt64>, of source: some ByteReading) throws -> Data {
+    static func bytes(_ range: Range<UInt64>, of source: some ByteReading) throws -> Data {
         let bytes = try source.read(range)
         guard bytes.count == range.count else {
             throw ByteSourceError.truncated(

@@ -436,6 +436,14 @@ interface → failing tests → implementation, verified with `scripts/verify.sh
       and `byteOffsets` from `TextByteMap.boundaryByteOffsets(in:)`. Its `id` is the start
       shifted 16 bits over the byte count; highlights are left to the content. A 4 KiB row
       takes 0.05 to 0.09 ms in Release and up to 4 ms in Debug.
+      Step 10, part b as built (the Core lookups the file-backed content uses):
+      `SparseLineIndex.rows(_:in:)` reads a range of exact rows at once, and
+      `rows(around:before:after:in:)` cuts byte ranges past the frontier. The latter
+      replaces D-e's backward scan from the offset (`approximateRowStart`), whose cuts moved
+      with the offset asked: the text is divided into blocks of the checkpoint spacing, each
+      anchored at its first line start, or at its own start where one line covers it, and
+      the row rule cuts from anchor to anchor. So cuts depend on the text alone, and lines
+      of at most 64 KiB are cut as the index cuts them.
 
 ### Part C: editor integration, Find & verification (`EditorKit`, `TwinPanes`)
 
