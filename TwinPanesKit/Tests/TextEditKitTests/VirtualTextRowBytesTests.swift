@@ -44,3 +44,22 @@ private let unicodeRow = VirtualTextRow(
     #expect(row.unit(floorOf: 5) == 0)
     #expect(row.unit(ceilOf: 5) == 0)
 }
+
+@Test(arguments: [("ab", 2), ("ab\n", 2), ("ab\r\n", 2), ("ab\r", 2), ("\n", 0), ("", 0)])
+func aTrailingLineBreakIsNotContent(text: String, count: Int) {
+    let row = VirtualTextRow(id: 3, text: text, spans: [], label: .pending)
+
+    #expect(row.contentUnitCount == count)
+}
+
+@Test func aByteBelongsToTheRowItStartsAndTheEndOfTheLastRowToIt() {
+    let rows = [
+        VirtualTextRow(id: 0, text: "a", spans: [], label: .pending, byteOffsets: [0, 10]),
+        VirtualTextRow(id: 1, text: "b", spans: [], label: .pending, byteOffsets: [10, 20]),
+    ]
+
+    #expect(rows.index(holding: 9) == 0)
+    #expect(rows.index(holding: 10) == 1)
+    #expect(rows.index(holding: 20) == 1)
+    #expect(rows.index(holding: 21) == nil)
+}

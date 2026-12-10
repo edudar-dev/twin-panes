@@ -40,7 +40,8 @@ final class VirtualTextViewport {
     private var highlightChanges = 0
     private var loadedHighlightChanges = 0
 
-    /// Opens at the start of the text. Nothing is requested before the first `move`.
+    /// Opens at the start of the text, on exact rows if the whole text is indexed. Nothing is
+    /// requested before the first `move`.
     init(
         content: any VirtualTextContent, font: NSFont, rowHeight: Double,
         shapingQueue: DispatchQueue? = nil
@@ -53,7 +54,9 @@ final class VirtualTextViewport {
         }
         scroll = VirtualTextScrollState(
             extent: content.extent, rowHeight: rowHeight, viewHeight: 0)
-        scroll.jump(toByte: scroll.extent.textBytes.lowerBound)
+        // A scroll state starts on exact rows; until the index is done the start of the text
+        // may have none, so it is shown by byte.
+        if !scroll.extent.isComplete { scroll.jump(toByte: scroll.extent.textBytes.lowerBound) }
         content.onExtentChange = { [weak self] in
             guard let self else { return }
             let extent = self.content.extent

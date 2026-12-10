@@ -7,6 +7,7 @@ final class InMemoryVirtualText: VirtualTextContent {
         case rows(Range<UInt64>, pinned: VirtualTextRowPosition?)
         case around(UInt64)
         case locate(UInt64)
+        case copy(Range<UInt64>)
     }
 
     static let bytesPerRow: UInt64 = 10
@@ -36,6 +37,12 @@ final class InMemoryVirtualText: VirtualTextContent {
     var isWaiting: Bool { !unanswered.isEmpty }
 
     func answerNext() { unanswered.removeFirst()() }
+
+    /// Out of turn, ahead of any older request.
+    func answerNewest() { unanswered.popLast()?() }
+
+    /// What `copyText` answers for `bytes`.
+    static func copied(_ bytes: Range<UInt64>) -> String { "bytes \(bytes)" }
 
     /// Answers until nothing more is asked for.
     func answerAll() {
@@ -91,6 +98,14 @@ final class InMemoryVirtualText: VirtualTextContent {
             let start = number * Self.bytesPerRow - self.bytesIntoExactRow
             return VirtualTextRowPosition(number: number, start: start)
         }
+    }
+
+    func copyText(
+        of bytes: Range<UInt64>,
+        completion: @escaping @MainActor (Result<String, any Error>) -> Void
+    ) {
+        requests.append(.copy(bytes))
+        answerLater(completion) { Self.copied(bytes) }
     }
 
     private func exactLabel(_ number: UInt64) -> VirtualTextRowLabel {

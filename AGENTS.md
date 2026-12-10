@@ -65,8 +65,9 @@ require checking signed entitlements as in CI. See the
 [development instructions](docs/DEVELOPMENT.md#quiet-local-verification) for commands.
 
 - **CI & platform compatibility:**
-  - CI runs on **macOS 15, 26 and 27** (Xcode 16, 26, 27) and must pass on all three. In
-    tests, don't capture `Atomic` or other non-copyable locals in `Task` / task-group
+  - CI runs on **macOS 27** (Xcode 27) and must pass. The deployment target stays
+    macOS 15 (D2), so guard newer APIs with availability checks. In tests, don't
+    capture `Atomic` or other non-copyable locals in `Task` / task-group
     closures (share a `Sendable` class instead).
   - CI lints with Xcode 27's `swift-format`; if your local version disagrees, CI wins.
   - The package must build for `x86_64` (GitHub CodeQL); guard arm64-only APIs such as

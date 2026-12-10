@@ -3,7 +3,7 @@
 ## Requirements
 
 - macOS 15 or later on Apple silicon
-- Xcode 16 or later (CI also builds with Xcode 26 and 27)
+- Xcode 16 or later (CI builds with Xcode 27)
 
 ## Build and run
 
@@ -197,11 +197,12 @@ Sandboxed workers still use the reduced workflow in `AGENTS.md`.
 
 ## Continuous integration
 
-`.github/workflows/ci.yml` runs on macOS 15, 26 and 27. Each job runs the
-package tests, builds the app, checks the signed entitlements and runs the smoke
-test. The package suite includes the editor fuzz tests and reload regressions.
-Lint and a second package run under Thread Sanitizer run on
-macOS 27. Package runs fail if a test process ends without its summary line
+`.github/workflows/ci.yml` runs one job, on macOS 27, for pull requests and `main`. It
+lints, runs the package tests, builds the app, checks the signed entitlements, runs the
+smoke test and runs the package tests again under Thread Sanitizer. There the editor
+round-trip fuzz test uses one seed, except on `main` (`ALL_FUZZ_SEEDS=1`). A pull request
+reuses the build from its own earlier commits; `main` builds from scratch. Package runs
+fail if a test process ends without its summary line
 (`scripts/check-test-runs.sh`). A failed smoke check shows as an annotation on the
 run page.
 

@@ -3,14 +3,15 @@
 **A fast, keyboard-first, two-panel file manager for macOS, with a hex editor
 built in.**
 
-![The Twin Panes app icon in its default, dark, clear and tinted styles](docs/assets/app-icon-appearances.png)
-
 Twin Panes is for people who live in Norton Commander, Total Commander or
 ForkLift and want that on a modern Mac. It has two panels side by side, tabs in
 each, and F-keys for everything. Viewing and editing files happens in a tab of
 the same window, so you never juggle a pile of separate windows.
 
-<!-- Screenshots: docs/assets/screenshot-*.png go here. -->
+![Two panels side by side: a hotel folder on the left, a volume's top folder on the right
+with a second tab, the sidebar of favorites and the function-key bar](docs/assets/screenshot-panels.png)
+
+The screenshots show a made-up disk; no real files were harmed.
 
 ## What it does today
 
@@ -29,10 +30,14 @@ Twin Panes is early and changing quickly. Right now it offers:
   undo, also across volumes and for iCloud files.
 - **Preview pane, Quick View, and F4 editing:** A collapsible right preview pane (`⇧⌘P`)
   with Quick Look and file metadata (permissions, flags, extended attributes). F3 Quick
-  View follows the cursor in the opposite panel (`⇧F3` opens one in the same panel),
-  switches between Quick Look and read-only hex, can be kept with `Keep`, and shows
-  unsaved edits live, all without opening the file for editing. `F4` (or Return /
-  double-click) opens a file in the editor in the opposite panel.
+  View follows the cursor in the opposite panel (`⇧F3` opens one in the same panel), can
+  be kept with `Keep`, and shows unsaved edits live, all without opening the file for
+  editing. It pretty-prints JSON, XML and property lists, aligns CSV and TSV columns, and
+  colors YAML, TOML and `.properties` with a muted palette for light and dark appearances;
+  other text shows as text, other documents in Quick Look, and anything as read-only hex.
+  A format menu reads a file as another format, once or for every file with its
+  extension. `F4` (or Return / double-click) opens a file in the editor in the opposite
+  panel.
 - **Responsive folder browsing:** Handles folders with 100,000+ files without
   stalling the UI, streaming rows as they load, tracking external changes live,
   and supporting sorting, history, type-to-select, jumping to the first or last item
@@ -61,19 +66,36 @@ Twin Panes is early and changing quickly. Right now it offers:
   custom file icons, arrows marking symbolic links, and macOS App Sandbox protection
   with remembered folder grants.
 
+## A closer look
+
+F3 Quick View in the opposite panel, pretty-printing a one-line JSON file as the cursor
+moves:
+
+![Quick View showing a room-service order as pretty-printed, colored JSON beside the
+folder that holds it](docs/assets/screenshot-quick-view.png)
+
+The hex editor zoomed to the whole window, with 32 bytes per row, a text search for a WAV
+file's `data` chunk and the data inspector decoding the bytes after it:
+
+![Hex editor showing a WAV file with the data chunk found and the data inspector
+open](docs/assets/screenshot-hex-editor.png)
+
+Text mode beside the folder it came from, with line numbers, encoding and line-ending
+menus, and find and replace:
+
+![Text editor showing a dictation transcript with a find and replace bar searching for
+cherry pie](docs/assets/screenshot-text-editor.png)
+
 ## Where it's going
 
 In progress now:
 
-- **Structured Quick View:** Quick View shows JSON, XML, property lists, CSV, TSV, YAML,
-  TOML, `.properties` and plain text with muted syntax colors for light and dark
-  appearances and, where it applies,
-  pretty-printing, with a per-extension choice of how a format is shown.
+- **Large-text viewer:** A read-only view for multi-gigabyte text and log files that
+  opens at once, indexes lines in the background and scrolls smoothly, also for UTF-16.
 
 After that, in rough order:
 
-1. **Large text and Markdown:** A viewer for multi-gigabyte text and log files, and a
-   Markdown mode with preview.
+1. **Markdown:** A Markdown mode with source highlighting and a live preview.
 2. **Polish:** Preferences, customizable key bindings, more text encodings in the hex
    view, and bookmarks within a file.
 3. **Power-user workspace:** Multiple windows and a built-in terminal.

@@ -27,6 +27,28 @@ final class VirtualTextView: NSView {
         didSet { selectionDidChange(from: oldValue) }
     }
     var onSelectionChange: (@MainActor (VirtualTextSelection) -> Void)?
+    /// Called when the user takes the view somewhere, by clicking, scrolling or a key, or
+    /// presses Escape: what was still to move it no longer should.
+    var onUserNavigation: (@MainActor () -> Void)?
+    /// Called when Copy is refused or fails, to say so in the status line.
+    var onCopyRefusal: (@MainActor (VirtualTextCopyRefusal) -> Void)?
+    /// Where Copy writes; tests swap in a uniquely named pasteboard.
+    var pasteboard = NSPasteboard.general
+    /// The only Copy whose answer is still wanted: a later one, or another content, moves it
+    /// on.
+    var latestCopy = 0
+    /// The column Up and Down keep to, until the selection is set by anything else.
+    var desiredCaretX: CGFloat?
+    /// The head is at the end of a row without a line break, not at the start of the next,
+    /// which is the same byte. Any change of the selection resets it.
+    var isCaretAtRowEnd = false {
+        didSet { needsDisplay = true }
+    }
+    /// Where `reveal(_:)` has still to scroll sideways, once its row loads. Scrolling or
+    /// selecting anything else drops it.
+    var pendingRevealByte: UInt64?
+    var dragState: VirtualTextDragState?
+    var autoscrollTimer: Timer?
 
     private static var font: NSFont {
         .monospacedSystemFont(ofSize: TextModeViewController.fontSize, weight: .regular)
@@ -74,8 +96,12 @@ final class VirtualTextView: NSView {
     }
 
     private func showContent() {
+        latestCopy += 1
         horizontalOffset = 0
         widestRow = 0
+        dragState = nil
+        autoscrollTimer?.invalidate()
+        autoscrollTimer = nil
         selection = .caret(at: content?.extent.textBytes.lowerBound ?? 0)
         viewport = content.map {
             VirtualTextViewport(
@@ -92,7 +118,7 @@ final class VirtualTextView: NSView {
         NSScroller.scrollerWidth(for: .regular, scrollerStyle: .legacy)
     }
 
-    private var viewportWidth: Double {
+    var viewportWidth: Double {
         max(0, Double(bounds.width - scrollerWidth) - gutterWidth)
     }
 
@@ -155,6 +181,7 @@ final class VirtualTextView: NSView {
             widestRow = max(widestRow, Double(line.width).rounded(.up))
         }
         fitToBounds()
+        revealPendingColumn()
     }
 
     // MARK: Scrolling
@@ -170,7 +197,8 @@ final class VirtualTextView: NSView {
         horizontalScroller.isEnabled = limit > 0
     }
 
-    private func scrollHorizontally(to offset: Double) {
+    func scrollHorizontally(to offset: Double) {
+        pendingRevealByte = nil
         horizontalOffset = min(max(0, offset), maxHorizontalOffset)
         updateScrollers()
         needsDisplay = true
@@ -179,6 +207,8 @@ final class VirtualTextView: NSView {
     @objc private func scrollerMoved(_ sender: NSScroller) {
         let part = sender.hitPart
         let value = sender.doubleValue
+        onUserNavigation?()
+        pendingRevealByte = nil
         viewport?.move { scroll in
             switch part {
             case .decrementPage: scroll.scroll(by: -scroll.viewHeight)
@@ -189,6 +219,7 @@ final class VirtualTextView: NSView {
     }
 
     @objc private func horizontalScrollerMoved(_ sender: NSScroller) {
+        onUserNavigation?()
         switch sender.hitPart {
         case .decrementPage: scrollHorizontally(to: horizontalOffset - viewportWidth)
         case .incrementPage: scrollHorizontally(to: horizontalOffset + viewportWidth)
@@ -201,7 +232,9 @@ final class VirtualTextView: NSView {
         let dx = Double(event.scrollingDeltaX) * step
         let dy = Double(event.scrollingDeltaY) * step
         guard dx != 0 || dy != 0 else { return super.scrollWheel(with: event) }
+        onUserNavigation?()
         if dx != 0 { scrollHorizontally(to: horizontalOffset - dx) }
+        pendingRevealByte = nil
         if dy != 0 { viewport?.move { $0.scroll(by: -dy) } }
     }
 }

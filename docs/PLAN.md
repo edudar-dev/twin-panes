@@ -15,7 +15,7 @@ viewer/editor that opens, inspects, searches and edits files up to 4 GB. Offsets
 | # | Decision | Implication |
 |---|---|---|
 | D1 | Twin Panes is a file manager; the hex editor is its first module | Engine and viewer are separate frameworks the file-manager shell embeds. The hex editor ships first, as a tab in the main frame (D7). |
-| D2 | Support current macOS + 2 previous → **macOS 15 Sequoia minimum** (macOS 27 is current; supported: 15, 26, 27). Raised from macOS 14 on 2026-11-20 because GitHub retired its hosted macOS 14 runners on 2026-11-02 | `@Observable`, modern Swift concurrency, SwiftUI 6 and `Synchronization.Mutex` are available. CI runs on GitHub-hosted runners for the oldest and newest supported releases, no self-hosted machine (§7). Raise the target as new releases ship and as hosted runners retire. |
+| D2 | Support current macOS + 2 previous → **macOS 15 Sequoia minimum** (macOS 27 is current; supported: 15, 26, 27). Raised from macOS 14 on 2026-11-20 because GitHub retired its hosted macOS 14 runners on 2026-11-02 | `@Observable`, modern Swift concurrency, SwiftUI 6 and `Synchronization.Mutex` are available. CI runs on a GitHub-hosted macOS 27 runner (§7), where the compiler checks API availability against the target. Raise the target as new releases ship. |
 | D3 | App Store is a possible future target | Build **sandbox-compatible from day one** (see §5). Anything that can't ship sandboxed is marked "Direct only". The M0 sandbox spike covers both browsing and the editor's write path, and its capability matrix drives the save policy and the App Store decision. |
 | D4 | Overwrite-only editing is enough for the first usable version | Insert/delete stays a later milestone; the piece table still supports it so nothing is redesigned later. |
 | D5 | Write our own engine (no Hex Fiend dependency) | Hex Fiend remains a design reference only. |
@@ -177,7 +177,7 @@ opening an editor from the browser) goes through a protocol or factory defined i
 | `TextByteMap`, `TextTreeDiff`, `TextModeLimits` | M9a | UTF-16 offsets to file bytes, the changed lines between two versions, and the text mode's size limits (D69, D71) |
 | `TextLineScanner` | M9b | the longest line in code units, without decoding (docs/plans/M9b.md, D-b) |
 | `TextSearch`, `LineEndings`, `SpanRewrite`, `UTF8Converter` | M9a | text find and replacement, line-ending counts and rewrite, and big rewrites as one piece (D72) |
-| `SparseLineIndex`, `VisualRows`, `LargeTextLimits` | M9b | line and visual-row checkpoints scanned in code units, the one rule that cuts long lines into rows, row and line lookups within one checkpoint span, and resuming after an edit (docs/plans/M9b.md, D-c, D-d, D-e) |
+| `SparseLineIndex`, `VisualRows`, `LargeTextLimits` | M9b | line and visual-row checkpoints scanned in code units, the one rule that cuts long lines into rows, row and line lookups reading one checkpoint span (a range of rows, the spans holding it), rows cut around a byte past the frontier, and resuming after an edit (docs/plans/M9b.md, D-c, D-d, D-e) |
 | `BackgroundLineIndexer` | M9b | one cancellable `SparseLineScanner` run per owner, two at once app-wide, publishing index snapshots, progress and read errors to the main actor at most every 100 ms (docs/plans/M9b.md, D-d) |
 | `FileMetadata` | M7 | O(1) POSIX stat, permissions, BSD flags, symlink target and capped xattrs without reading bytes (D58) |
 | `PreviewClassifier` | M7 | picks Quick Look vs. hex vs. placeholder; dirty sessions always select hex (D58) |
@@ -1414,15 +1414,12 @@ byte histogram.
   disk space.
 - Performance tests: open time, scroll frame time (including a throttled/slow-volume
   read source), search throughput, save time.
-- CI matrix:
-  - **GitHub-hosted arm64 runners only, one job per supported macOS (D2):**
-    `macos-15`, `macos-26`, and `xcode-27` (GitHub's macOS 27 image, which comes with
-    Xcode 27; there is no `macos-27` label). Each job uses its image's default Xcode
-    and the macOS 15 deployment target. Build, `swift test`, and the signed app's
-    smoke tests run on all three: launch, sandboxed file access, AppKit/TextKit
-    behaviour. The relaunch checks (window restoration, bookmarks resolving after a
-    relaunch, crash recovery) run on macOS 26 and 27 only (§9, "From M5").
-    Lint runs only on the newest image, so its rules match the current swift-format.
+- CI:
+  - **One job on a GitHub-hosted arm64 runner**, `xcode-27` (GitHub's macOS 27 image,
+    which comes with Xcode 27; there is no `macos-27` label), with the macOS 15
+    deployment target (D2). It lints, builds, runs `swift test` (again under Thread
+    Sanitizer) and the signed app's smoke tests: launch, sandboxed file access,
+    AppKit/TextKit behaviour and the relaunch checks.
   - Test report: the macOS 27 job also records coverage and JUnit XML, and runs
     [Covane](https://github.com/edudar/covane) (D68; `edudar/covane/setup@v0.7.0` in
     CI), which exports
@@ -1432,10 +1429,6 @@ byte histogram.
     the report as artifacts; pushes to `main` publish to the `gh-pages` branch via
     `covane publish` (https://edudar.github.io/twin-panes/), including unavailable
     pages when tests fail.
-  - Background: GitHub retired hosted macOS 14 runners on 2026-11-02
-    (actions/runner-images#13518), which is why the minimum moved to macOS 15. Watch
-    for the macOS 15 image's retirement notice; when it comes, raise the minimum
-    again rather than adding a self-hosted machine.
   - Sandboxed UI tests run with ad-hoc signing (§5).
 - Instruments pass (Time Profiler, Allocations) before closing each milestone.
 
@@ -1582,8 +1575,8 @@ byte histogram.
     SIGTRAP (macOS 26 and later allow it). They run on 26 and later only, so restoring
     windows and recovering after a crash aren't proven on 15. If that coverage is
     needed, run the two launches as steps of the CI workflow instead (D-f's fallback):
-    the workflow's shell starts each child and kills the crash one. Revisit with M6's
-    CI work or the first restore bug reported on 15.
+    the workflow's shell starts each child and kills the crash one. Revisit with the
+    first restore bug reported on 15.
   - *By hand only*: dragging tabs and favorites (a synthesized drag session isn't
     reliable; the drop logic is unit-tested and the smoke test calls the real drop
     methods), and ejecting a real USB drive (a disk image was ejected in testing).

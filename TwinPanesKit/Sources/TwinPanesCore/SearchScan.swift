@@ -20,6 +20,11 @@ struct SearchScan {
     let source: any ByteReading
     let chunkSize: UInt64
     let pattern: SearchPattern
+    /// Matches start only at offsets where `(offset - alignmentOffset) % alignment == 0`:
+    /// UTF-16 text matches on code unit boundaries, so a pattern's bytes can't be found
+    /// straddling two units. 1 accepts every offset.
+    let alignment: UInt64
+    let alignmentOffset: UInt64
     /// What progress reports as the total (a wrapped search scans in two passes).
     let total: UInt64
     let cancellation: SearchCancellation
@@ -28,12 +33,15 @@ struct SearchScan {
 
     init(
         _ source: any ByteReading, chunkSize: UInt64, pattern: SearchPattern,
-        total: UInt64? = nil, cancellation: SearchCancellation = .init(),
+        alignment: Int = 1, alignmentOffset: UInt64 = 0, total: UInt64? = nil,
+        cancellation: SearchCancellation = .init(),
         progress: SearchProgress? = nil
     ) {
         self.source = source
         self.chunkSize = max(1, chunkSize)
         self.pattern = pattern
+        self.alignment = UInt64(max(1, alignment))
+        self.alignmentOffset = alignmentOffset
         self.total = total ?? source.length
         self.cancellation = cancellation
         self.progress = progress
@@ -104,11 +112,23 @@ struct SearchScan {
                 pattern, in: buffer, before: starts.count,
                 from: 0
             ) { index in
-                body(base + UInt64(index)).map { Int($0 - base) }
+                let start = base + UInt64(index)
+                guard isAligned(start) else { return Int(nextAligned(after: start) - base) }
+                return body(start).map { Int($0 - base) }
             }
         }
         scanned += UInt64(starts.count)
         progress?(min(scanned, total), total)
+    }
+
+    private func isAligned(_ offset: UInt64) -> Bool {
+        offset >= alignmentOffset && (offset - alignmentOffset) % alignment == 0
+    }
+
+    /// The first aligned offset past `offset`.
+    private func nextAligned(after offset: UInt64) -> UInt64 {
+        guard offset >= alignmentOffset else { return alignmentOffset }
+        return offset + alignment - (offset - alignmentOffset) % alignment
     }
 
     /// Matches in `buffer` starting in `from..<before`; `body` returns the next index to

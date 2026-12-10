@@ -39,14 +39,16 @@ private func named(_ numbers: Range<Int>) -> [String] { numbers.map { "row \($0)
     #expect(viewport.loadedRows.count > rowsInView)
 }
 
-@Test @MainActor func anIndexedStartLocksOntoExactRows() {
+@Test @MainActor func anIndexedTextOpensOnExactRows() {
     let content = InMemoryVirtualText(rowCount: rows)
     let viewport = viewport(content)
+    #expect(viewport.scroll.topRow == 0)
 
     content.answerAll()
 
-    #expect(viewport.scroll.topRow == 0)
     #expect(texts(viewport) == named(0..<rowsInView))
+    #expect(viewport.visibleRows.first??.label == .line(1))
+    #expect(!content.requests.contains(.around(0)))
 }
 
 /// Past the frontier of a text nothing of which is indexed, with the rows there shown.
@@ -239,7 +241,7 @@ private func jumped(in content: InMemoryVirtualText) -> VirtualTextViewport {
 }
 
 @Test @MainActor func anAnswerForAReleasedViewportAsksForNothingMore() {
-    let content = InMemoryVirtualText(rowCount: rows)
+    let content = InMemoryVirtualText(rowCount: rows, indexed: 0)
     var released: VirtualTextViewport? = viewport(content)
     weak var weakViewport: VirtualTextViewport?
     weakViewport = released

@@ -2,7 +2,7 @@
 
 _Status: draft (2026-12-07), settled through design review. Step 0 spike done (see "Step 0
 results"), which revised the segment size, checkpoint contents and drawing approach in D-c,
-D-d and D-f. Steps 1, 3, 4, 5, 6, 7 and 8 done._
+D-d and D-f. Steps 1 to 9 done._
 
 M9 is three milestones (PLAN.md §6): M9a (editable text mode and find/replace, done), M9b
 (this plan: virtualized read-only large-text viewer) and M9c (Markdown mode).
@@ -324,7 +324,7 @@ interface → failing tests → implementation, verified with `scripts/verify.sh
       expose O(1) 64 KiB sample detection helper and a fast streaming `TextLineScanner`
       (code-unit max line length over ≤ 16 MiB snapshots without decoding to `String`).
       Unit tests for BOM, UTF-8, UTF-16 LE/BE, single-byte encodings and CRLF boundaries.
-- [ ] 2. **Core: `SearchPattern` all six encodings & `Searcher` code-unit alignment**
+- [x] 2. **Core: `SearchPattern` all six encodings & `Searcher` code-unit alignment**
       (D-i): encode patterns for all `TextEncoding` cases with `unencodable` error, and
       enforce `(offset - bomLength) % stride == 0` in `Searcher` (forward, backward, all,
       chunk boundaries). Unit tests including misaligned UTF-16 false-positive traps.
@@ -392,7 +392,7 @@ interface → failing tests → implementation, verified with `scripts/verify.sh
       placeholder's tint; in full, white text is unreadable on it in Dark.
       Drops need no code: the view registers no dragged types, so AppKit hands a file drag
       to the window (D-j). Step 13 must check that in the running app.
-- [ ] 9. **TextEditKit: selection, hit-testing, keyboard navigation & bounded Copy**
+- [x] 9. **TextEditKit: selection, hit-testing, keyboard navigation & bounded Copy**
       (D-h): byte-offset selection, `CTLine` hit-testing, drag/shift/double/triple-click,
       arrow/Page/Home/End navigation, O(1) `⌘A`, background `⌘C` capped at 16 MiB with
       refusal callback. Unit tests for selection mapping over Unicode/placeholders and
@@ -403,8 +403,26 @@ interface → failing tests → implementation, verified with `scripts/verify.sh
       binary search per row, off no I/O; the selection is `VirtualTextSelection` (anchor
       and head in bytes), set by `select(_:)` or `⌘A`, which just takes `extent.textBytes`.
       Selected rows paint one rectangle each and the caret a bar in the first responder;
-      `VirtualTextWords` holds the word boundaries the later parts use. Still to come in
-      parts 2 to 4: pointer, keyboard and reveal, and Copy with its 16 MiB cap.
+      `VirtualTextWords` holds the word boundaries the later parts use.
+      Part 2 as built: the pointer finds its row among the rows loaded and their cached
+      `CTLine`s, so a drag never refetches. A double-click takes a run of letters/digits, of
+      other characters, or of spaces; a triple-click or a click in the gutter selects the
+      visual row (a logical line may reach rows not loaded), and a drag from either goes by
+      rows. Shift-click keeps the anchor. Holding the pointer beyond the text autoscrolls
+      at 30 Hz (`autoscrollStep()`), and the view accepts first responder so the caret and
+      the emphasized selection colour show.
+      Part 3 as built: keys reach the standard commands through `interpretKeyEvents`, and
+      motions use only loaded rows (far from the caret, page keys take it along and others
+      that need its row reveal it first). Left, right and word motion are logical, not
+      visual: a byte offset cannot say which side of a direction change a caret is on.
+      Home, End and page keys move the caret too. Paragraph and `moveForward:`/
+      `moveBackward:` are not handled.
+      Part 4 as built: `⌘C` refuses a selection over `maxCopyBytes` before any read, then
+      asks `VirtualTextContent.copyText(of:)`; refusals and failures beep and reach
+      `onCopyRefusal`. Only the newest Copy's answer is written, and none after a change of
+      content. A reveal that jumps to rows not loaded scrolls sideways once its row is.
+      Step 10 implements `copyText` (off the main actor, one read at a time, D66; plain
+      `U+FFFD` for what does not decode), tests it and shows refusals in the status line.
 - [ ] 10. **TextEditKit: `LargeTextViewController` & `StructuredVirtualTextAdapter`**
       (D-f, D-g): controller hosting the slim non-dismissible read-only info banner +
       `VirtualTextView`, wired to `EditSnapshot`, `BackgroundLineIndexer`, encoding
@@ -413,6 +431,54 @@ interface → failing tests → implementation, verified with `scripts/verify.sh
       deferred to M7b follow-up).
       Deferred from step 8: an already indexed text must open on exact rows, so that `~`
       never appears (now it shows for one locate-and-fetch round trip).
+      Step 10, part a as built: `VirtualTextRow(decoding:from:as:label:)` makes a row from
+      one segment's bytes, line ending included, with `TextDecoder`'s placeholders as spans
+      and `byteOffsets` from `TextByteMap.boundaryByteOffsets(in:)`. Its `id` is the start
+      shifted 16 bits over the byte count; highlights are left to the content. A 4 KiB row
+      takes 0.05 to 0.09 ms in Release and up to 4 ms in Debug.
+      Step 10, part b as built (the Core lookups the file-backed content uses):
+      `SparseLineIndex.rows(_:in:)` reads a range of exact rows at once, and
+      `rows(around:before:after:in:)` cuts byte ranges past the frontier. The latter
+      replaces D-e's backward scan from the offset (`approximateRowStart`), whose cuts moved
+      with the offset asked: the text is divided into blocks of the checkpoint spacing, each
+      anchored at its first line start, or at its own start where one line covers it, and
+      the row rule cuts from anchor to anchor. So cuts depend on the text alone, and lines
+      of at most 64 KiB are cut as the index cuts them.
+      Step 10, part c as built: `LargeTextContent` is the file-backed content. Rows and
+      lookups run on a queue of its own and Copy on one app-wide serial queue (D66), each
+      over an `IndexedText` value of the source and the index at the time of the request.
+      `update(_:)` takes a later index of the same reading of the file; another encoding or
+      snapshot takes a new content. Running the indexer and re-reading remain.
+      Step 10, part d as built: `LargeTextReader` picks the encoding (the 64 KiB sample or
+      the override) off the main actor, makes a new content for every reading and indexes
+      into it; a later `read` or `stop()` supersedes it. A `LargeTextVersion` carries the
+      buffer and outside-rewrite count, so an index is reused up to the first changed byte
+      only where the trees compare, and an unchanged text's content starts complete. The
+      view still opens any content by byte (`VirtualTextViewport.init`), so `~` remains to
+      be fixed there.
+      Step 10, part e as built: a viewport over a complete content opens on exact rows.
+      `LargeTextViewController` puts the banner over a `VirtualTextView` and a
+      `LargeTextReader`; the host gives it the reason, whether the file can be saved, the
+      button's action and each `LargeTextVersion`. `read` blanks the surface until the new
+      content is made, then restores the selection and the top byte (`place`, which Hex and
+      a saved tab can also set); `stop()` ends the reading. A top other than the start is
+      restored by byte, so `~` shows until it locks in.
+      Step 10, part f as built: the controller's `status` (`LargeTextStatus`, with
+      `onStatusChange`) holds values for the host to word. The position is the selection's
+      start, as in editable text mode; it and the character count are looked up off the main
+      actor, one lookup at a time, reading at most `LineColumn.scanLimit` code units each.
+      Step 10, part g as built: `goToLine(_:)` looks the caret up off the main actor, from
+      the line's start and at most `LineColumn.scanLimit` code units along it, and asks
+      again as the index moves on until the caret's row is exact. `status.awaitedLine` is
+      set only while the line itself is not found. It focuses the text at once, and a
+      click, scroll, key move, Select All, Escape (which still goes on up the responder
+      chain), `read`, `stop` or setting `place` drops the wait; so does indexing that
+      fails short of the line. A target out of view opens by byte, so `~` shows until it
+      locks in, near the frontier until the index also fills the view.
+      Still to do: the structured preview's factory (D-f).
+      Known edge for step 11, which first carries a selection over from Hex: a caret inside
+      a character, or between CR and LF, reports a column one higher than where it is
+      drawn, as the count decodes the line only up to that byte.
 
 ### Part C: editor integration, Find & verification (`EditorKit`, `TwinPanes`)
 
