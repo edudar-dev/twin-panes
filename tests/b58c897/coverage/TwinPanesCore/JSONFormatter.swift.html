@@ -1,0 +1,329 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TwinPanesCore/JSONFormatter.swift · Twin Panes</title>
+<link rel="stylesheet" href="../../report.css">
+</head>
+<body class="source-page">
+<header class="page-header">
+<div class="site-heading"><h1 class="site-title">Twin Panes</h1><span class="run">b58c897 · Docs: keep working rules specific to Twin Panes (#103)</span></div>
+<nav class="tabs" aria-label="Report"><a href="../../index.html" aria-current="page">Coverage</a><a href="../../tests.html">Tests</a><a href="../../../index.html">History</a></nav>
+<p class="path">TwinPanesCore/JSONFormatter.swift</p>
+<p class="totals"><span class="percent high">97.2%</span> 208 of 214 lines · 6 missed · 18 partly covered · <span class="percent high">91.1%</span> 184 of 202 regions · 18 missed</p>
+</header>
+<main>
+<table class="source">
+<tbody>
+<tr id="L1" class="plain"><td class="number"><a href="#L1">1</a></td><td class="count"></td><td class="code"><code>import Foundation</code></td></tr>
+<tr id="L2" class="plain"><td class="number"><a href="#L2">2</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L3" class="plain"><td class="number"><a href="#L3">3</a></td><td class="count"></td><td class="code"><code>/// Token-based JSON pretty-printer and UTF-16 syntax tokenizer (`docs/plans/M7b.md`, D-c).</code></td></tr>
+<tr id="L4" class="plain"><td class="number"><a href="#L4">4</a></td><td class="count"></td><td class="code"><code>enum JSONFormatter {</code></td></tr>
+<tr id="L5" class="plain"><td class="number"><a href="#L5">5</a></td><td class="count"></td><td class="code"><code>    // Bound both UTF-16 output storage and the token/attribute work handed to AppKit.</code></td></tr>
+<tr id="L6" class="plain"><td class="number"><a href="#L6">6</a></td><td class="count"></td><td class="code"><code>    private static let maximumOutputUTF16Units = 2 * 1024 * 1024</code></td></tr>
+<tr id="L7" class="plain"><td class="number"><a href="#L7">7</a></td><td class="count"></td><td class="code"><code>    private static let maximumSyntaxTokens = 128 * 1024</code></td></tr>
+<tr id="L8" class="plain"><td class="number"><a href="#L8">8</a></td><td class="count"></td><td class="code"><code>    private static let limitNotice = &quot;JSON preview exceeds formatting limits — showing raw&quot;</code></td></tr>
+<tr id="L9" class="plain"><td class="number"><a href="#L9">9</a></td><td class="count"></td><td class="code"><code>    private enum FormattingLimit: Error { case exceeded }</code></td></tr>
+<tr id="L10" class="plain"><td class="number"><a href="#L10">10</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L11" class="plain"><td class="number"><a href="#L11">11</a></td><td class="count"></td><td class="code"><code>    private enum RawKind {</code></td></tr>
+<tr id="L12" class="plain"><td class="number"><a href="#L12">12</a></td><td class="count"></td><td class="code"><code>        case lBrace, rBrace, lBracket, rBracket, colon, comma, string, number, keyword</code></td></tr>
+<tr id="L13" class="plain"><td class="number"><a href="#L13">13</a></td><td class="count"></td><td class="code"><code>    }</code></td></tr>
+<tr id="L14" class="plain"><td class="number"><a href="#L14">14</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L15" class="plain"><td class="number"><a href="#L15">15</a></td><td class="count"></td><td class="code"><code>    private typealias RawToken = (kind: RawKind, start: Int, end: Int)</code></td></tr>
+<tr id="L16" class="plain"><td class="number"><a href="#L16">16</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L17" class="plain"><td class="number"><a href="#L17">17</a></td><td class="count"></td><td class="code"><code>    private static let punctuation: [UInt16: RawKind] = [</code></td></tr>
+<tr id="L18" class="plain"><td class="number"><a href="#L18">18</a></td><td class="count"></td><td class="code"><code>        0x7B: .lBrace, 0x7D: .rBrace, 0x5B: .lBracket,</code></td></tr>
+<tr id="L19" class="plain"><td class="number"><a href="#L19">19</a></td><td class="count"></td><td class="code"><code>        0x5D: .rBracket, 0x3A: .colon, 0x2C: .comma,</code></td></tr>
+<tr id="L20" class="plain"><td class="number"><a href="#L20">20</a></td><td class="count"></td><td class="code"><code>    ]</code></td></tr>
+<tr id="L21" class="plain"><td class="number"><a href="#L21">21</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L22" class="plain"><td class="number"><a href="#L22">22</a></td><td class="count"></td><td class="code"><code>    /// Formats and tokenizes JSON text, preserving key order and exact numeric/string literals.</code></td></tr>
+<tr id="L23" class="plain"><td class="number"><a href="#L23">23</a></td><td class="count"></td><td class="code"><code>    /// Falls back to raw text with best-effort tokens when `isTruncated` is true or JSON is invalid.</code></td></tr>
+<tr id="L24" class="plain"><td class="number"><a href="#L24">24</a></td><td class="count"></td><td class="code"><code>    static func format(</code></td></tr>
+<tr id="L25" class="plain"><td class="number"><a href="#L25">25</a></td><td class="count"></td><td class="code"><code>        _ text: String, isTruncated: Bool</code></td></tr>
+<tr id="L26" class="covered"><td class="number"><a href="#L26">26</a></td><td class="count">16</td><td class="code"><code>    ) -&gt; (text: String, tokens: [SyntaxToken], isPrettified: Bool, notice: String?) {</code></td></tr>
+<tr id="L27" class="covered"><td class="number"><a href="#L27">27</a></td><td class="count">16</td><td class="code"><code>        let units = Array(text.utf16)</code></td></tr>
+<tr id="L28" class="covered"><td class="number"><a href="#L28">28</a></td><td class="count">16</td><td class="code"><code>        let raw: [RawToken]</code></td></tr>
+<tr id="L29" class="covered"><td class="number"><a href="#L29">29</a></td><td class="count">16</td><td class="code"><code>        let lexValid: Bool</code></td></tr>
+<tr id="L30" class="covered"><td class="number"><a href="#L30">30</a></td><td class="count">16</td><td class="code"><code>        do {</code></td></tr>
+<tr id="L31" class="covered"><td class="number"><a href="#L31">31</a></td><td class="count">16</td><td class="code"><code>            (raw, lexValid) = try lex(units)</code></td></tr>
+<tr id="L32" class="covered"><td class="number"><a href="#L32">32</a></td><td class="count">15</td><td class="code"><code>        } catch {</code></td></tr>
+<tr id="L33" class="covered"><td class="number"><a href="#L33">33</a></td><td class="count">1</td><td class="code"><code>            return (text, [], false, limitNotice)</code></td></tr>
+<tr id="L34" class="covered"><td class="number"><a href="#L34">34</a></td><td class="count">15</td><td class="code"><code>        }</code></td></tr>
+<tr id="L35" class="covered"><td class="number"><a href="#L35">35</a></td><td class="count">15</td><td class="code"><code>        if isTruncated { return (text, bestEffortTokens(raw), false, nil) }</code></td></tr>
+<tr id="L36" class="covered"><td class="number"><a href="#L36">36</a></td><td class="count">14</td><td class="code"><code></code></td></tr>
+<tr id="L37" class="covered"><td class="number"><a href="#L37">37</a></td><td class="count">14</td><td class="code"><code>        if lexValid &amp;&amp; !raw.isEmpty {</code></td></tr>
+<tr id="L38" class="covered"><td class="number"><a href="#L38">38</a></td><td class="count">11</td><td class="code"><code>            var printer = PrettyPrinter(units: units, raw: raw)</code></td></tr>
+<tr id="L39" class="covered"><td class="number"><a href="#L39">39</a></td><td class="count">11</td><td class="code"><code>            do {</code></td></tr>
+<tr id="L40" class="covered"><td class="number"><a href="#L40">40</a></td><td class="count">11</td><td class="code"><code>                if try printer.printDocument() {</code></td></tr>
+<tr id="L41" class="covered"><td class="number"><a href="#L41">41</a></td><td class="count">6</td><td class="code"><code>                    return (</code></td></tr>
+<tr id="L42" class="covered"><td class="number"><a href="#L42">42</a></td><td class="count">6</td><td class="code"><code>                        String(decoding: printer.output, as: UTF16.self), printer.tokens, true, nil</code></td></tr>
+<tr id="L43" class="covered"><td class="number"><a href="#L43">43</a></td><td class="count">6</td><td class="code"><code>                    )</code></td></tr>
+<tr id="L44" class="covered"><td class="number"><a href="#L44">44</a></td><td class="count">6</td><td class="code"><code>                }</code></td></tr>
+<tr id="L45" class="covered"><td class="number"><a href="#L45">45</a></td><td class="count">3</td><td class="code"><code>            } catch {</code></td></tr>
+<tr id="L46" class="covered"><td class="number"><a href="#L46">46</a></td><td class="count">2</td><td class="code"><code>                return (text, bestEffortTokens(raw), false, limitNotice)</code></td></tr>
+<tr id="L47" class="covered"><td class="number"><a href="#L47">47</a></td><td class="count">3</td><td class="code"><code>            }</code></td></tr>
+<tr id="L48" class="covered"><td class="number"><a href="#L48">48</a></td><td class="count">6</td><td class="code"><code>        }</code></td></tr>
+<tr id="L49" class="covered"><td class="number"><a href="#L49">49</a></td><td class="count">6</td><td class="code"><code>        return (text, bestEffortTokens(raw), false, &quot;Invalid JSON — showing raw&quot;)</code></td></tr>
+<tr id="L50" class="covered"><td class="number"><a href="#L50">50</a></td><td class="count">16</td><td class="code"><code>    }</code></td></tr>
+<tr id="L51" class="plain"><td class="number"><a href="#L51">51</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L52" class="covered"><td class="number"><a href="#L52">52</a></td><td class="count">16</td><td class="code"><code>    private static func lex(_ units: [UInt16]) throws -&gt; (tokens: [RawToken], valid: Bool) {</code></td></tr>
+<tr id="L53" class="covered"><td class="number"><a href="#L53">53</a></td><td class="count">16</td><td class="code"><code>        var tokens: [RawToken] = []</code></td></tr>
+<tr id="L54" class="covered"><td class="number"><a href="#L54">54</a></td><td class="count">16</td><td class="code"><code>        var (valid, i) = (true, 0)</code></td></tr>
+<tr id="L55" class="covered"><td class="number"><a href="#L55">55</a></td><td class="count">152k</td><td class="code"><code>        while i &lt; units.count {</code></td></tr>
+<tr id="L56" class="covered"><td class="number"><a href="#L56">56</a></td><td class="count">152k</td><td class="code"><code>            let u = units[i]</code></td></tr>
+<tr id="L57" class="covered"><td class="number"><a href="#L57">57</a></td><td class="count">152k</td><td class="code"><code>            if u == 0x20 || u == 0x09 || u == 0x0A || u == 0x0D {</code></td></tr>
+<tr id="L58" class="covered"><td class="number"><a href="#L58">58</a></td><td class="count">14</td><td class="code"><code>                i += 1</code></td></tr>
+<tr id="L59" class="covered"><td class="number"><a href="#L59">59</a></td><td class="count">76.6k</td><td class="code"><code>            } else if let punct = punctuation[u] {</code></td></tr>
+<tr id="L60" class="covered"><td class="number"><a href="#L60">60</a></td><td class="count">76.6k</td><td class="code"><code>                tokens.append((punct, i, i + 1))</code></td></tr>
+<tr id="L61" class="covered"><td class="number"><a href="#L61">61</a></td><td class="count">76.6k</td><td class="code"><code>                i += 1</code></td></tr>
+<tr id="L62" class="covered"><td class="number"><a href="#L62">62</a></td><td class="count">76.6k</td><td class="code"><code>            } else if u == 0x22 {</code></td></tr>
+<tr id="L63" class="covered"><td class="number"><a href="#L63">63</a></td><td class="count">23</td><td class="code"><code>                let end = scanString(units, from: i, valid: &amp;valid)</code></td></tr>
+<tr id="L64" class="covered"><td class="number"><a href="#L64">64</a></td><td class="count">23</td><td class="code"><code>                tokens.append((.string, i, end))</code></td></tr>
+<tr id="L65" class="covered"><td class="number"><a href="#L65">65</a></td><td class="count">23</td><td class="code"><code>                i = end</code></td></tr>
+<tr id="L66" class="covered"><td class="number"><a href="#L66">66</a></td><td class="count">75.6k</td><td class="code"><code>            } else if u == 0x2D || isDigit(u) {</code></td></tr>
+<tr id="L67" class="covered"><td class="number"><a href="#L67">67</a></td><td class="count">75.6k</td><td class="code"><code>                let end = scanNumber(units, from: i, valid: &amp;valid)</code></td></tr>
+<tr id="L68" class="covered"><td class="number"><a href="#L68">68</a></td><td class="count">75.6k</td><td class="code"><code>                tokens.append((.number, i, end))</code></td></tr>
+<tr id="L69" class="covered"><td class="number"><a href="#L69">69</a></td><td class="count">75.6k</td><td class="code"><code>                i = end</code></td></tr>
+<tr id="L70" class="covered"><td class="number"><a href="#L70">70</a></td><td class="count">75.6k</td><td class="code"><code>            } else if isAlpha(u) {</code></td></tr>
+<tr id="L71" class="covered"><td class="number"><a href="#L71">71</a></td><td class="count">5</td><td class="code"><code>                var end = i + 1</code></td></tr>
+<tr id="L72" class="covered"><td class="number"><a href="#L72">72</a></td><td class="count">22</td><td class="code"><code>                while end &lt; units.count &amp;&amp; isAlpha(units[end]) { end += 1 }</code></td></tr>
+<tr id="L73" class="covered"><td class="number"><a href="#L73">73</a></td><td class="count">5</td><td class="code"><code>                let word = String(decoding: units[i..&lt;end], as: UTF16.self)</code></td></tr>
+<tr id="L74" class="covered"><td class="number"><a href="#L74">74</a></td><td class="count">5</td><td class="code"><code>                if word == &quot;true&quot; || word == &quot;false&quot; || word == &quot;null&quot; {</code></td></tr>
+<tr id="L75" class="covered"><td class="number"><a href="#L75">75</a></td><td class="count">4</td><td class="code"><code>                    tokens.append((.keyword, i, end))</code></td></tr>
+<tr id="L76" class="covered"><td class="number"><a href="#L76">76</a></td><td class="count">4</td><td class="code"><code>                } else {</code></td></tr>
+<tr id="L77" class="covered"><td class="number"><a href="#L77">77</a></td><td class="count">1</td><td class="code"><code>                    valid = false</code></td></tr>
+<tr id="L78" class="covered"><td class="number"><a href="#L78">78</a></td><td class="count">1</td><td class="code"><code>                }</code></td></tr>
+<tr id="L79" class="covered"><td class="number"><a href="#L79">79</a></td><td class="count">5</td><td class="code"><code>                i = end</code></td></tr>
+<tr id="L80" class="covered"><td class="number"><a href="#L80">80</a></td><td class="count" title="The counter overflowed"></td><td class="code"><code>            } else {</code></td></tr>
+<tr id="L81" class="covered"><td class="number"><a href="#L81">81</a></td><td class="count" title="The counter overflowed"></td><td class="code"><code>                valid = false</code></td></tr>
+<tr id="L82" class="covered"><td class="number"><a href="#L82">82</a></td><td class="count" title="The counter overflowed"></td><td class="code"><code>                i += 1</code></td></tr>
+<tr id="L83" class="covered"><td class="number"><a href="#L83">83</a></td><td class="count" title="The counter overflowed"></td><td class="code"><code>            }</code></td></tr>
+<tr id="L84" class="covered"><td class="number"><a href="#L84">84</a></td><td class="count">152k</td><td class="code"><code>            if tokens.count &gt; maximumSyntaxTokens { throw FormattingLimit.exceeded }</code></td></tr>
+<tr id="L85" class="covered"><td class="number"><a href="#L85">85</a></td><td class="count">152k</td><td class="code"><code>        }</code></td></tr>
+<tr id="L86" class="covered"><td class="number"><a href="#L86">86</a></td><td class="count">15</td><td class="code"><code>        return (tokens, valid)</code></td></tr>
+<tr id="L87" class="covered"><td class="number"><a href="#L87">87</a></td><td class="count">16</td><td class="code"><code>    }</code></td></tr>
+<tr id="L88" class="plain"><td class="number"><a href="#L88">88</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L89" class="covered"><td class="number"><a href="#L89">89</a></td><td class="count">23</td><td class="code"><code>    private static func scanString(_ units: [UInt16], from start: Int, valid: inout Bool) -&gt; Int {</code></td></tr>
+<tr id="L90" class="covered"><td class="number"><a href="#L90">90</a></td><td class="count">23</td><td class="code"><code>        var i = start + 1</code></td></tr>
+<tr id="L91" class="covered"><td class="number"><a href="#L91">91</a></td><td class="count">2.6M</td><td class="code"><code>        while i &lt; units.count {</code></td></tr>
+<tr id="L92" class="covered"><td class="number"><a href="#L92">92</a></td><td class="count">2.6M</td><td class="code"><code>            let u = units[i]</code></td></tr>
+<tr id="L93" class="covered"><td class="number"><a href="#L93">93</a></td><td class="count">2.6M</td><td class="code"><code>            if u == 0x22 { return i + 1 }</code></td></tr>
+<tr id="L94" class="covered"><td class="number"><a href="#L94">94</a></td><td class="count">2.6M</td><td class="code"><code>            if u == 0x5C {</code></td></tr>
+<tr id="L95" class="covered"><td class="number"><a href="#L95">95</a></td><td class="count">4</td><td class="code"><code>                i += 1</code></td></tr>
+<tr id="L96" class="partly"><td class="number"><a href="#L96">96</a></td><td class="count">4</td><td class="code"><code>                guard i &lt; units.count else <span class="unrun">{</span></code></td></tr>
+<tr id="L97" class="missed"><td class="number"><a href="#L97">97</a></td><td class="count">0</td><td class="code"><code>                    valid = false</code></td></tr>
+<tr id="L98" class="missed"><td class="number"><a href="#L98">98</a></td><td class="count">0</td><td class="code"><code>                    return i</code></td></tr>
+<tr id="L99" class="partly"><td class="number"><a href="#L99">99</a></td><td class="count">4</td><td class="code"><code><span class="unrun">                }</span></code></td></tr>
+<tr id="L100" class="covered"><td class="number"><a href="#L100">100</a></td><td class="count">4</td><td class="code"><code>                if units[i] == 0x75 {  // \uXXXX</code></td></tr>
+<tr id="L101" class="covered"><td class="number"><a href="#L101">101</a></td><td class="count">4</td><td class="code"><code>                    let ok = i + 4 &lt; units.count &amp;&amp; (1...4).allSatisfy { isHex(units[i + $0]) }</code></td></tr>
+<tr id="L102" class="partly"><td class="number"><a href="#L102">102</a></td><td class="count">1</td><td class="code"><code>                    i += ok ? 5 : <span class="unrun">1</span></code></td></tr>
+<tr id="L103" class="partly"><td class="number"><a href="#L103">103</a></td><td class="count">1</td><td class="code"><code>                    if !ok <span class="unrun">{ valid = false }</span></code></td></tr>
+<tr id="L104" class="covered"><td class="number"><a href="#L104">104</a></td><td class="count">3</td><td class="code"><code>                } else {</code></td></tr>
+<tr id="L105" class="partly"><td class="number"><a href="#L105">105</a></td><td class="count">3</td><td class="code"><code>                    if !isSimpleEscape(units[i]) <span class="unrun">{ valid = false }</span></code></td></tr>
+<tr id="L106" class="covered"><td class="number"><a href="#L106">106</a></td><td class="count">3</td><td class="code"><code>                    i += 1</code></td></tr>
+<tr id="L107" class="covered"><td class="number"><a href="#L107">107</a></td><td class="count">3</td><td class="code"><code>                }</code></td></tr>
+<tr id="L108" class="covered"><td class="number"><a href="#L108">108</a></td><td class="count">2.6M</td><td class="code"><code>            } else {</code></td></tr>
+<tr id="L109" class="partly"><td class="number"><a href="#L109">109</a></td><td class="count">2.6M</td><td class="code"><code>                if u &lt; 0x20 <span class="unrun">{ valid = false }</span></code></td></tr>
+<tr id="L110" class="covered"><td class="number"><a href="#L110">110</a></td><td class="count">2.6M</td><td class="code"><code>                i += 1</code></td></tr>
+<tr id="L111" class="covered"><td class="number"><a href="#L111">111</a></td><td class="count">2.6M</td><td class="code"><code>            }</code></td></tr>
+<tr id="L112" class="covered"><td class="number"><a href="#L112">112</a></td><td class="count">2.6M</td><td class="code"><code>        }</code></td></tr>
+<tr id="L113" class="covered"><td class="number"><a href="#L113">113</a></td><td class="count">1</td><td class="code"><code>        valid = false</code></td></tr>
+<tr id="L114" class="covered"><td class="number"><a href="#L114">114</a></td><td class="count">1</td><td class="code"><code>        return i</code></td></tr>
+<tr id="L115" class="covered"><td class="number"><a href="#L115">115</a></td><td class="count">23</td><td class="code"><code>    }</code></td></tr>
+<tr id="L116" class="plain"><td class="number"><a href="#L116">116</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L117" class="covered"><td class="number"><a href="#L117">117</a></td><td class="count">75.6k</td><td class="code"><code>    private static func scanNumber(_ units: [UInt16], from start: Int, valid: inout Bool) -&gt; Int {</code></td></tr>
+<tr id="L118" class="covered"><td class="number"><a href="#L118">118</a></td><td class="count">75.6k</td><td class="code"><code>        var i = start</code></td></tr>
+<tr id="L119" class="covered"><td class="number"><a href="#L119">119</a></td><td class="count">75.6k</td><td class="code"><code>        func skipDigits() -&gt; Int {</code></td></tr>
+<tr id="L120" class="covered"><td class="number"><a href="#L120">120</a></td><td class="count">75.6k</td><td class="code"><code>            let from = i</code></td></tr>
+<tr id="L121" class="covered"><td class="number"><a href="#L121">121</a></td><td class="count">75.6k</td><td class="code"><code>            while i &lt; units.count &amp;&amp; isDigit(units[i]) { i += 1 }</code></td></tr>
+<tr id="L122" class="covered"><td class="number"><a href="#L122">122</a></td><td class="count">75.6k</td><td class="code"><code>            return i - from</code></td></tr>
+<tr id="L123" class="covered"><td class="number"><a href="#L123">123</a></td><td class="count">75.6k</td><td class="code"><code>        }</code></td></tr>
+<tr id="L124" class="covered"><td class="number"><a href="#L124">124</a></td><td class="count">75.6k</td><td class="code"><code>        if i &lt; units.count &amp;&amp; units[i] == 0x2D { i += 1 }</code></td></tr>
+<tr id="L125" class="covered"><td class="number"><a href="#L125">125</a></td><td class="count">75.6k</td><td class="code"><code>        if i &lt; units.count &amp;&amp; units[i] == 0x30 {</code></td></tr>
+<tr id="L126" class="covered"><td class="number"><a href="#L126">126</a></td><td class="count">75.5k</td><td class="code"><code>            i += 1</code></td></tr>
+<tr id="L127" class="covered"><td class="number"><a href="#L127">127</a></td><td class="count">75.5k</td><td class="code"><code>            if skipDigits() &gt; 0 { valid = false }</code></td></tr>
+<tr id="L128" class="partly"><td class="number"><a href="#L128">128</a></td><td class="count">75.5k</td><td class="code"><code>        } else if skipDigits() == 0 <span class="unrun">{</span></code></td></tr>
+<tr id="L129" class="missed"><td class="number"><a href="#L129">129</a></td><td class="count">0</td><td class="code"><code>            valid = false</code></td></tr>
+<tr id="L130" class="missed"><td class="number"><a href="#L130">130</a></td><td class="count">0</td><td class="code"><code>        }</code></td></tr>
+<tr id="L131" class="covered"><td class="number"><a href="#L131">131</a></td><td class="count">75.6k</td><td class="code"><code>        if i &lt; units.count &amp;&amp; units[i] == 0x2E {</code></td></tr>
+<tr id="L132" class="covered"><td class="number"><a href="#L132">132</a></td><td class="count">2</td><td class="code"><code>            i += 1</code></td></tr>
+<tr id="L133" class="partly"><td class="number"><a href="#L133">133</a></td><td class="count">2</td><td class="code"><code>            if skipDigits() == 0 <span class="unrun">{ valid = false }</span></code></td></tr>
+<tr id="L134" class="covered"><td class="number"><a href="#L134">134</a></td><td class="count">2</td><td class="code"><code>        }</code></td></tr>
+<tr id="L135" class="covered"><td class="number"><a href="#L135">135</a></td><td class="count">75.6k</td><td class="code"><code>        if i &lt; units.count &amp;&amp; (units[i] == 0x65 || units[i] == 0x45) {</code></td></tr>
+<tr id="L136" class="covered"><td class="number"><a href="#L136">136</a></td><td class="count">1</td><td class="code"><code>            i += 1</code></td></tr>
+<tr id="L137" class="partly"><td class="number"><a href="#L137">137</a></td><td class="count">1</td><td class="code"><code>            if i &lt; units.count &amp;&amp; (units[i] == 0x2B || <span class="unrun">units[i] == 0x2D</span>) { i += 1 }</code></td></tr>
+<tr id="L138" class="partly"><td class="number"><a href="#L138">138</a></td><td class="count">1</td><td class="code"><code>            if skipDigits() == 0 <span class="unrun">{ valid = false }</span></code></td></tr>
+<tr id="L139" class="covered"><td class="number"><a href="#L139">139</a></td><td class="count">1</td><td class="code"><code>        }</code></td></tr>
+<tr id="L140" class="covered"><td class="number"><a href="#L140">140</a></td><td class="count">75.6k</td><td class="code"><code>        return i</code></td></tr>
+<tr id="L141" class="covered"><td class="number"><a href="#L141">141</a></td><td class="count">75.6k</td><td class="code"><code>    }</code></td></tr>
+<tr id="L142" class="plain"><td class="number"><a href="#L142">142</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L143" class="covered"><td class="number"><a href="#L143">143</a></td><td class="count">9</td><td class="code"><code>    private static func bestEffortTokens(_ raw: [RawToken]) -&gt; [SyntaxToken] {</code></td></tr>
+<tr id="L144" class="covered"><td class="number"><a href="#L144">144</a></td><td class="count">21.0k</td><td class="code"><code>        raw.indices.map { idx in</code></td></tr>
+<tr id="L145" class="covered"><td class="number"><a href="#L145">145</a></td><td class="count">21.0k</td><td class="code"><code>            let tok = raw[idx]</code></td></tr>
+<tr id="L146" class="covered"><td class="number"><a href="#L146">146</a></td><td class="count">21.0k</td><td class="code"><code>            let kind: SyntaxTokenKind =</code></td></tr>
+<tr id="L147" class="covered"><td class="number"><a href="#L147">147</a></td><td class="count">21.0k</td><td class="code"><code>                switch tok.kind {</code></td></tr>
+<tr id="L148" class="covered"><td class="number"><a href="#L148">148</a></td><td class="count">21.0k</td><td class="code"><code>                case .string: (idx + 1 &lt; raw.count &amp;&amp; raw[idx + 1].kind == .colon) ? .key : .string</code></td></tr>
+<tr id="L149" class="covered"><td class="number"><a href="#L149">149</a></td><td class="count">21.0k</td><td class="code"><code>                case .number: .number</code></td></tr>
+<tr id="L150" class="partly"><td class="number"><a href="#L150">150</a></td><td class="count">21.0k</td><td class="code"><code>                <span class="unrun">case .keyword: .keyword</span></code></td></tr>
+<tr id="L151" class="covered"><td class="number"><a href="#L151">151</a></td><td class="count">21.0k</td><td class="code"><code>                case .lBrace, .rBrace, .lBracket, .rBracket, .colon, .comma: .punctuation</code></td></tr>
+<tr id="L152" class="covered"><td class="number"><a href="#L152">152</a></td><td class="count">21.0k</td><td class="code"><code>                }</code></td></tr>
+<tr id="L153" class="covered"><td class="number"><a href="#L153">153</a></td><td class="count">21.0k</td><td class="code"><code>            return SyntaxToken(</code></td></tr>
+<tr id="L154" class="covered"><td class="number"><a href="#L154">154</a></td><td class="count">21.0k</td><td class="code"><code>                range: NSRange(location: tok.start, length: tok.end - tok.start), kind: kind)</code></td></tr>
+<tr id="L155" class="covered"><td class="number"><a href="#L155">155</a></td><td class="count">21.0k</td><td class="code"><code>        }</code></td></tr>
+<tr id="L156" class="covered"><td class="number"><a href="#L156">156</a></td><td class="count">9</td><td class="code"><code>    }</code></td></tr>
+<tr id="L157" class="plain"><td class="number"><a href="#L157">157</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L158" class="covered"><td class="number"><a href="#L158">158</a></td><td class="count">151k</td><td class="code"><code>    private static func isDigit(_ u: UInt16) -&gt; Bool { u &gt;= 0x30 &amp;&amp; u &lt;= 0x39 }</code></td></tr>
+<tr id="L159" class="covered"><td class="number"><a href="#L159">159</a></td><td class="count">26</td><td class="code"><code>    private static func isAlpha(_ u: UInt16) -&gt; Bool { (u | 0x20) &gt;= 0x61 &amp;&amp; (u | 0x20) &lt;= 0x7A }</code></td></tr>
+<tr id="L160" class="covered"><td class="number"><a href="#L160">160</a></td><td class="count">4</td><td class="code"><code>    private static func isHex(_ u: UInt16) -&gt; Bool {</code></td></tr>
+<tr id="L161" class="partly"><td class="number"><a href="#L161">161</a></td><td class="count">4</td><td class="code"><code>        isDigit(u) || <span class="unrun">((u | 0x20) &gt;= 0x61 &amp;&amp; (u | 0x20) &lt;= 0x66)</span></code></td></tr>
+<tr id="L162" class="covered"><td class="number"><a href="#L162">162</a></td><td class="count">4</td><td class="code"><code>    }</code></td></tr>
+<tr id="L163" class="covered"><td class="number"><a href="#L163">163</a></td><td class="count">3</td><td class="code"><code>    private static func isSimpleEscape(_ u: UInt16) -&gt; Bool {</code></td></tr>
+<tr id="L164" class="covered"><td class="number"><a href="#L164">164</a></td><td class="count">3</td><td class="code"><code>        [0x22, 0x5C, 0x2F, 0x62, 0x66, 0x6E, 0x72, 0x74].contains(u)</code></td></tr>
+<tr id="L165" class="covered"><td class="number"><a href="#L165">165</a></td><td class="count">3</td><td class="code"><code>    }</code></td></tr>
+<tr id="L166" class="plain"><td class="number"><a href="#L166">166</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L167" class="plain"><td class="number"><a href="#L167">167</a></td><td class="count"></td><td class="code"><code>    private struct PrettyPrinter {</code></td></tr>
+<tr id="L168" class="plain"><td class="number"><a href="#L168">168</a></td><td class="count"></td><td class="code"><code>        private static let maxDepth = 512</code></td></tr>
+<tr id="L169" class="plain"><td class="number"><a href="#L169">169</a></td><td class="count"></td><td class="code"><code>        private static let indentWidth = 2</code></td></tr>
+<tr id="L170" class="plain"><td class="number"><a href="#L170">170</a></td><td class="count"></td><td class="code"><code>        private static let space: UInt16 = 0x20</code></td></tr>
+<tr id="L171" class="plain"><td class="number"><a href="#L171">171</a></td><td class="count"></td><td class="code"><code>        private static let lineFeed: UInt16 = 0x0A</code></td></tr>
+<tr id="L172" class="plain"><td class="number"><a href="#L172">172</a></td><td class="count"></td><td class="code"><code>        let units: [UInt16]</code></td></tr>
+<tr id="L173" class="plain"><td class="number"><a href="#L173">173</a></td><td class="count"></td><td class="code"><code>        let raw: [RawToken]</code></td></tr>
+<tr id="L174" class="covered"><td class="number"><a href="#L174">174</a></td><td class="count">11</td><td class="code"><code>        var index = 0</code></td></tr>
+<tr id="L175" class="covered"><td class="number"><a href="#L175">175</a></td><td class="count">11</td><td class="code"><code>        var output: [UInt16] = []</code></td></tr>
+<tr id="L176" class="covered"><td class="number"><a href="#L176">176</a></td><td class="count">11</td><td class="code"><code>        var tokens: [SyntaxToken] = []</code></td></tr>
+<tr id="L177" class="plain"><td class="number"><a href="#L177">177</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L178" class="covered"><td class="number"><a href="#L178">178</a></td><td class="count">11</td><td class="code"><code>        mutating func printDocument() throws -&gt; Bool {</code></td></tr>
+<tr id="L179" class="covered"><td class="number"><a href="#L179">179</a></td><td class="count">11</td><td class="code"><code>            output.reserveCapacity(min(units.count, maximumOutputUTF16Units))</code></td></tr>
+<tr id="L180" class="covered"><td class="number"><a href="#L180">180</a></td><td class="count">11</td><td class="code"><code>            tokens.reserveCapacity(raw.count)</code></td></tr>
+<tr id="L181" class="covered"><td class="number"><a href="#L181">181</a></td><td class="count">11</td><td class="code"><code>            return try parseValue(depth: 0) &amp;&amp; index == raw.count</code></td></tr>
+<tr id="L182" class="covered"><td class="number"><a href="#L182">182</a></td><td class="count">11</td><td class="code"><code>        }</code></td></tr>
+<tr id="L183" class="plain"><td class="number"><a href="#L183">183</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L184" class="covered"><td class="number"><a href="#L184">184</a></td><td class="count">2413</td><td class="code"><code>        private func peek(_ kind: RawKind) -&gt; Bool { index &lt; raw.count &amp;&amp; raw[index].kind == kind }</code></td></tr>
+<tr id="L185" class="plain"><td class="number"><a href="#L185">185</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L186" class="covered"><td class="number"><a href="#L186">186</a></td><td class="count">2373</td><td class="code"><code>        private mutating func parseValue(depth: Int) throws -&gt; Bool {</code></td></tr>
+<tr id="L187" class="partly"><td class="number"><a href="#L187">187</a></td><td class="count">2373</td><td class="code"><code>            guard index &lt; raw.count else <span class="unrun">{ return false }</span></code></td></tr>
+<tr id="L188" class="covered"><td class="number"><a href="#L188">188</a></td><td class="count">2373</td><td class="code"><code>            switch raw[index].kind {</code></td></tr>
+<tr id="L189" class="covered"><td class="number"><a href="#L189">189</a></td><td class="count">2373</td><td class="code"><code>            case .lBrace: return try parseObject(depth: depth)</code></td></tr>
+<tr id="L190" class="covered"><td class="number"><a href="#L190">190</a></td><td class="count">2373</td><td class="code"><code>            case .lBracket: return try parseArray(depth: depth)</code></td></tr>
+<tr id="L191" class="covered"><td class="number"><a href="#L191">191</a></td><td class="count">2373</td><td class="code"><code>            case .string: return try emitCurrent(as: .string)</code></td></tr>
+<tr id="L192" class="covered"><td class="number"><a href="#L192">192</a></td><td class="count">2373</td><td class="code"><code>            case .number: return try emitCurrent(as: .number)</code></td></tr>
+<tr id="L193" class="covered"><td class="number"><a href="#L193">193</a></td><td class="count">2373</td><td class="code"><code>            case .keyword: return try emitCurrent(as: .keyword)</code></td></tr>
+<tr id="L194" class="partly"><td class="number"><a href="#L194">194</a></td><td class="count">2373</td><td class="code"><code>            <span class="unrun">case .rBrace, .rBracket, .colon, .comma: return false</span></code></td></tr>
+<tr id="L195" class="covered"><td class="number"><a href="#L195">195</a></td><td class="count">2373</td><td class="code"><code>            }</code></td></tr>
+<tr id="L196" class="covered"><td class="number"><a href="#L196">196</a></td><td class="count">2373</td><td class="code"><code>        }</code></td></tr>
+<tr id="L197" class="plain"><td class="number"><a href="#L197">197</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L198" class="covered"><td class="number"><a href="#L198">198</a></td><td class="count">10</td><td class="code"><code>        private mutating func parseObject(depth: Int) throws -&gt; Bool {</code></td></tr>
+<tr id="L199" class="partly"><td class="number"><a href="#L199">199</a></td><td class="count">10</td><td class="code"><code>            guard depth &lt; Self.maxDepth else <span class="unrun">{ return false }</span></code></td></tr>
+<tr id="L200" class="covered"><td class="number"><a href="#L200">200</a></td><td class="count">10</td><td class="code"><code>            try emitCurrent(as: .punctuation)</code></td></tr>
+<tr id="L201" class="covered"><td class="number"><a href="#L201">201</a></td><td class="count">10</td><td class="code"><code>            if peek(.rBrace) { return try emitCurrent(as: .punctuation) }</code></td></tr>
+<tr id="L202" class="covered"><td class="number"><a href="#L202">202</a></td><td class="count">15</td><td class="code"><code>            while true {</code></td></tr>
+<tr id="L203" class="covered"><td class="number"><a href="#L203">203</a></td><td class="count">15</td><td class="code"><code>                try emitIndent(depth + 1)</code></td></tr>
+<tr id="L204" class="covered"><td class="number"><a href="#L204">204</a></td><td class="count">15</td><td class="code"><code>                guard peek(.string), try emitCurrent(as: .key), peek(.colon),</code></td></tr>
+<tr id="L205" class="covered"><td class="number"><a href="#L205">205</a></td><td class="count">15</td><td class="code"><code>                    try emitCurrent(as: .punctuation)</code></td></tr>
+<tr id="L206" class="covered"><td class="number"><a href="#L206">206</a></td><td class="count">15</td><td class="code"><code>                else { return false }</code></td></tr>
+<tr id="L207" class="covered"><td class="number"><a href="#L207">207</a></td><td class="count">14</td><td class="code"><code>                try checkOutputBudget(adding: 1)</code></td></tr>
+<tr id="L208" class="covered"><td class="number"><a href="#L208">208</a></td><td class="count">14</td><td class="code"><code>                output.append(Self.space)</code></td></tr>
+<tr id="L209" class="covered"><td class="number"><a href="#L209">209</a></td><td class="count">14</td><td class="code"><code>                guard try parseValue(depth: depth + 1),</code></td></tr>
+<tr id="L210" class="covered"><td class="number"><a href="#L210">210</a></td><td class="count">14</td><td class="code"><code>                    let closed = try consumeCommaOrClose(.rBrace, depth: depth)</code></td></tr>
+<tr id="L211" class="covered"><td class="number"><a href="#L211">211</a></td><td class="count">14</td><td class="code"><code>                else { return false }</code></td></tr>
+<tr id="L212" class="covered"><td class="number"><a href="#L212">212</a></td><td class="count">12</td><td class="code"><code>                if closed { return true }</code></td></tr>
+<tr id="L213" class="partly"><td class="number"><a href="#L213">213</a></td><td class="count">8</td><td class="code"><code>            }<span class="unrun"></span></code></td></tr>
+<tr id="L214" class="missed"><td class="number"><a href="#L214">214</a></td><td class="count">0</td><td class="code"><code>        }</code></td></tr>
+<tr id="L215" class="plain"><td class="number"><a href="#L215">215</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L216" class="covered"><td class="number"><a href="#L216">216</a></td><td class="count">504</td><td class="code"><code>        private mutating func parseArray(depth: Int) throws -&gt; Bool {</code></td></tr>
+<tr id="L217" class="partly"><td class="number"><a href="#L217">217</a></td><td class="count">504</td><td class="code"><code>            guard depth &lt; Self.maxDepth else <span class="unrun">{ return false }</span></code></td></tr>
+<tr id="L218" class="covered"><td class="number"><a href="#L218">218</a></td><td class="count">504</td><td class="code"><code>            try emitCurrent(as: .punctuation)</code></td></tr>
+<tr id="L219" class="covered"><td class="number"><a href="#L219">219</a></td><td class="count">504</td><td class="code"><code>            if peek(.rBracket) { return try emitCurrent(as: .punctuation) }</code></td></tr>
+<tr id="L220" class="covered"><td class="number"><a href="#L220">220</a></td><td class="count">2349</td><td class="code"><code>            while true {</code></td></tr>
+<tr id="L221" class="covered"><td class="number"><a href="#L221">221</a></td><td class="count">2349</td><td class="code"><code>                try emitIndent(depth + 1)</code></td></tr>
+<tr id="L222" class="covered"><td class="number"><a href="#L222">222</a></td><td class="count">2348</td><td class="code"><code>                guard try parseValue(depth: depth + 1),</code></td></tr>
+<tr id="L223" class="covered"><td class="number"><a href="#L223">223</a></td><td class="count">1849</td><td class="code"><code>                    let closed = try consumeCommaOrClose(.rBracket, depth: depth)</code></td></tr>
+<tr id="L224" class="covered"><td class="number"><a href="#L224">224</a></td><td class="count">1849</td><td class="code"><code>                else { return false }</code></td></tr>
+<tr id="L225" class="covered"><td class="number"><a href="#L225">225</a></td><td class="count">1848</td><td class="code"><code>                if closed { return true }</code></td></tr>
+<tr id="L226" class="partly"><td class="number"><a href="#L226">226</a></td><td class="count">1846</td><td class="code"><code>            }<span class="unrun"></span></code></td></tr>
+<tr id="L227" class="missed"><td class="number"><a href="#L227">227</a></td><td class="count">0</td><td class="code"><code>        }</code></td></tr>
+<tr id="L228" class="plain"><td class="number"><a href="#L228">228</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L229" class="covered"><td class="number"><a href="#L229">229</a></td><td class="count">1862</td><td class="code"><code>        private mutating func consumeCommaOrClose(_ close: RawKind, depth: Int) throws -&gt; Bool? {</code></td></tr>
+<tr id="L230" class="covered"><td class="number"><a href="#L230">230</a></td><td class="count">1862</td><td class="code"><code>            if peek(.comma) {</code></td></tr>
+<tr id="L231" class="covered"><td class="number"><a href="#L231">231</a></td><td class="count">1854</td><td class="code"><code>                try emitCurrent(as: .punctuation)</code></td></tr>
+<tr id="L232" class="covered"><td class="number"><a href="#L232">232</a></td><td class="count">1854</td><td class="code"><code>                return false</code></td></tr>
+<tr id="L233" class="covered"><td class="number"><a href="#L233">233</a></td><td class="count">1854</td><td class="code"><code>            }</code></td></tr>
+<tr id="L234" class="covered"><td class="number"><a href="#L234">234</a></td><td class="count">8</td><td class="code"><code>            guard peek(close) else { return nil }</code></td></tr>
+<tr id="L235" class="covered"><td class="number"><a href="#L235">235</a></td><td class="count">6</td><td class="code"><code>            try emitIndent(depth)</code></td></tr>
+<tr id="L236" class="covered"><td class="number"><a href="#L236">236</a></td><td class="count">6</td><td class="code"><code>            try emitCurrent(as: .punctuation)</code></td></tr>
+<tr id="L237" class="covered"><td class="number"><a href="#L237">237</a></td><td class="count">6</td><td class="code"><code>            return true</code></td></tr>
+<tr id="L238" class="covered"><td class="number"><a href="#L238">238</a></td><td class="count">1862</td><td class="code"><code>        }</code></td></tr>
+<tr id="L239" class="plain"><td class="number"><a href="#L239">239</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L240" class="plain"><td class="number"><a href="#L240">240</a></td><td class="count"></td><td class="code"><code>        @discardableResult</code></td></tr>
+<tr id="L241" class="covered"><td class="number"><a href="#L241">241</a></td><td class="count">4264</td><td class="code"><code>        private mutating func emitCurrent(as kind: SyntaxTokenKind) throws -&gt; Bool {</code></td></tr>
+<tr id="L242" class="covered"><td class="number"><a href="#L242">242</a></td><td class="count">4264</td><td class="code"><code>            let tok = raw[index]</code></td></tr>
+<tr id="L243" class="covered"><td class="number"><a href="#L243">243</a></td><td class="count">4264</td><td class="code"><code>            try checkOutputBudget(adding: tok.end - tok.start)</code></td></tr>
+<tr id="L244" class="covered"><td class="number"><a href="#L244">244</a></td><td class="count">4263</td><td class="code"><code>            index += 1</code></td></tr>
+<tr id="L245" class="covered"><td class="number"><a href="#L245">245</a></td><td class="count">4263</td><td class="code"><code>            let range = NSRange(location: output.count, length: tok.end - tok.start)</code></td></tr>
+<tr id="L246" class="covered"><td class="number"><a href="#L246">246</a></td><td class="count">4263</td><td class="code"><code>            output.append(contentsOf: units[tok.start..&lt;tok.end])</code></td></tr>
+<tr id="L247" class="covered"><td class="number"><a href="#L247">247</a></td><td class="count">4263</td><td class="code"><code>            tokens.append(SyntaxToken(range: range, kind: kind))</code></td></tr>
+<tr id="L248" class="covered"><td class="number"><a href="#L248">248</a></td><td class="count">4263</td><td class="code"><code>            return true</code></td></tr>
+<tr id="L249" class="covered"><td class="number"><a href="#L249">249</a></td><td class="count">4264</td><td class="code"><code>        }</code></td></tr>
+<tr id="L250" class="plain"><td class="number"><a href="#L250">250</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L251" class="covered"><td class="number"><a href="#L251">251</a></td><td class="count">2370</td><td class="code"><code>        private mutating func emitIndent(_ depth: Int) throws {</code></td></tr>
+<tr id="L252" class="covered"><td class="number"><a href="#L252">252</a></td><td class="count">2370</td><td class="code"><code>            let spaces = depth * Self.indentWidth</code></td></tr>
+<tr id="L253" class="covered"><td class="number"><a href="#L253">253</a></td><td class="count">2370</td><td class="code"><code>            try checkOutputBudget(adding: spaces + 1)</code></td></tr>
+<tr id="L254" class="covered"><td class="number"><a href="#L254">254</a></td><td class="count">2369</td><td class="code"><code>            output.append(Self.lineFeed)</code></td></tr>
+<tr id="L255" class="covered"><td class="number"><a href="#L255">255</a></td><td class="count">2.1M</td><td class="code"><code>            for _ in 0..&lt;spaces { output.append(Self.space) }</code></td></tr>
+<tr id="L256" class="covered"><td class="number"><a href="#L256">256</a></td><td class="count">2369</td><td class="code"><code>        }</code></td></tr>
+<tr id="L257" class="plain"><td class="number"><a href="#L257">257</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L258" class="covered"><td class="number"><a href="#L258">258</a></td><td class="count">6648</td><td class="code"><code>        private func checkOutputBudget(adding count: Int) throws {</code></td></tr>
+<tr id="L259" class="covered"><td class="number"><a href="#L259">259</a></td><td class="count">6648</td><td class="code"><code>            guard count &lt;= maximumOutputUTF16Units - output.count else {</code></td></tr>
+<tr id="L260" class="covered"><td class="number"><a href="#L260">260</a></td><td class="count">2</td><td class="code"><code>                throw FormattingLimit.exceeded</code></td></tr>
+<tr id="L261" class="covered"><td class="number"><a href="#L261">261</a></td><td class="count">6646</td><td class="code"><code>            }</code></td></tr>
+<tr id="L262" class="covered"><td class="number"><a href="#L262">262</a></td><td class="count">6646</td><td class="code"><code>        }</code></td></tr>
+<tr id="L263" class="plain"><td class="number"><a href="#L263">263</a></td><td class="count"></td><td class="code"><code>    }</code></td></tr>
+<tr id="L264" class="plain"><td class="number"><a href="#L264">264</a></td><td class="count"></td><td class="code"><code>}</code></td></tr>
+</tbody>
+</table>
+</main>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title></title>
+<link rel="stylesheet" href="">
+</head>
+<body class="">
+<header class="page-header">
+
+</header>
+<main>
+<nav class="minimap" aria-label="Missed lines"><a class="mark missed" href="#L96" style="top: 35.98%; height: 1.52%"></a><a class="mark partly" href="#L102" style="top: 38.26%; height: 0.76%"></a><a class="mark partly" href="#L105" style="top: 39.39%; height: 0.38%"></a><a class="mark partly" href="#L109" style="top: 40.91%; height: 0.38%"></a><a class="mark missed" href="#L128" style="top: 48.11%; height: 1.14%"></a><a class="mark partly" href="#L133" style="top: 50.00%; height: 0.38%"></a><a class="mark partly" href="#L137" style="top: 51.52%; height: 0.76%"></a><a class="mark partly" href="#L150" style="top: 56.44%; height: 0.38%"></a><a class="mark partly" href="#L161" style="top: 60.61%; height: 0.38%"></a><a class="mark partly" href="#L187" style="top: 70.45%; height: 0.38%"></a><a class="mark partly" href="#L194" style="top: 73.11%; height: 0.38%"></a><a class="mark partly" href="#L199" style="top: 75.00%; height: 0.38%"></a><a class="mark missed" href="#L213" style="top: 80.30%; height: 0.76%"></a><a class="mark partly" href="#L217" style="top: 81.82%; height: 0.38%"></a><a class="mark missed" href="#L226" style="top: 85.23%; height: 0.76%"></a></nav>
+</main>
+</body>
+</html>
+
+<script>(() => {
+  const header = document.querySelector(".page-header");
+  const measureHeader = () =>
+    document.documentElement.style.setProperty("--header-height", header.offsetHeight + "px");
+  measureHeader();
+  addEventListener("resize", measureHeader);
+  if (location.hash) document.querySelector(location.hash)?.scrollIntoView();
+  const isMiss = row => row && (row.classList.contains("missed") || row.classList.contains("partly"));
+  const runs = [...document.querySelectorAll("tr.missed, tr.partly")]
+    .filter(row => !isMiss(row.previousElementSibling));
+  document.addEventListener("keydown", event => {
+    if (event.metaKey || event.ctrlKey || event.altKey || (event.key !== "n" && event.key !== "p")) return;
+    // Rows land a little below the sticky header, and "next" means below that spot,
+    // so pressing n again moves on instead of finding the same row.
+    const spot = header.getBoundingClientRect().bottom + 24;
+    const target = event.key === "n"
+      ? runs.find(row => row.getBoundingClientRect().top > spot + 2)
+      : runs.findLast(row => row.getBoundingClientRect().top < spot - 2);
+    if (!target) return;
+    event.preventDefault();
+    window.scrollBy(0, target.getBoundingClientRect().top - spot);
+    history.replaceState(null, "", "#" + target.id);
+  });
+})();</script>
+</body>
+</html>
