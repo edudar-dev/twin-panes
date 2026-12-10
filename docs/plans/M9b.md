@@ -444,6 +444,11 @@ interface → failing tests → implementation, verified with `scripts/verify.sh
       anchored at its first line start, or at its own start where one line covers it, and
       the row rule cuts from anchor to anchor. So cuts depend on the text alone, and lines
       of at most 64 KiB are cut as the index cuts them.
+      Step 10, part c as built: `LargeTextContent` is the file-backed content. Rows and
+      lookups run on a queue of its own and Copy on one app-wide serial queue (D66), each
+      over an `IndexedText` value of the source and the index at the time of the request.
+      `update(_:)` takes a later index of the same reading of the file; another encoding or
+      snapshot takes a new content. Running the indexer and re-reading remain.
 
 ### Part C: editor integration, Find & verification (`EditorKit`, `TwinPanes`)
 
