@@ -495,6 +495,20 @@ interface → failing tests → implementation, verified with `scripts/verify.sh
       disabling mutating Text commands and Undo/Redo, status line updates, and the
       banner's "Edit in Hex" / "Switch to Hex" button). User-facing controls are live and
       manually testable on real 4 GiB files from this commit onward.
+      Delivered in four pull requests: (1) files over 16 MiB show in the viewer on a switch
+      to Text and on session changes, with the banner button and the commands off; (2) lines
+      over 64 KiB (measured off the main actor) route likewise, and large text files open
+      in Text by default; (3) the status line (position, selection, indexing progress,
+      encoding, line endings), and a saved tab back in the viewer at its place; (4)
+      Text › Encoding and the header pop-ups in the viewer, routing again on a new
+      encoding.
+      Part 1 as built: the length alone picks the surface, so nothing is read first. The
+      editable view, if built, stays hidden behind the viewer, and no command sees it. The
+      viewer stops on leaving Text and reads again on return; a selection made in Hex goes
+      to the top row, without a sideways scroll. Find and Go to Line are off until step 12,
+      and the status line reports only a read failure or a refused Copy. Until part 2,
+      long-line files are treated as before and files over 16 MiB still open in Hex; a saved
+      tab of one comes back in Hex.
 - [ ] 12. **EditorKit: `Searcher`-based Find, Find All & `⌘L` Go to Line in large-text
       mode** (D-h, D-i): `FindBarView` large-text mode state (hiding Whole Word / Regex /
       Replace), `Searcher` dispatch in active `TextEncoding` with UTF-16 alignment,

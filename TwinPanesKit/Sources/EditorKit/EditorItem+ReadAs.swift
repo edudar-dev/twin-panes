@@ -12,7 +12,7 @@ import TwinPanesCore
 extension EditorItem {
     /// The encoding the text view reads the version it shows in, nil before it has loaded.
     public var textEncoding: TextEncoding? {
-        guard case .loaded(let loaded) = controller.textController?.loadState else { return nil }
+        guard case .loaded(let loaded) = textEditor?.loadState else { return nil }
         return loaded.detection.encoding
     }
 

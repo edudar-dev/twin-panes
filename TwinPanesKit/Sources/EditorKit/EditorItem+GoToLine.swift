@@ -5,7 +5,7 @@ import TextEditKit
 extension EditorItem {
     /// Whether Go to Line can run: Text is shown and its text has loaded.
     var canGoToLine: Bool {
-        guard mode == .text, case .loaded = controller.textController?.loadState else {
+        guard mode == .text, case .loaded = textEditor?.loadState else {
             return false
         }
         return true

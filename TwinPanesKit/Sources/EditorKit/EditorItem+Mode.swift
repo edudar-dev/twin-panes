@@ -58,7 +58,7 @@ extension EditorItem {
     }
 
     /// The text view, once Text has been shown.
-    public var textView: NSTextView? { controller.textController?.textView }
+    public var textView: NSTextView? { textEditor?.textView }
 
     /// Returns once the text view shows the session's current text.
     public func finishTextLoad() async {
@@ -70,20 +70,22 @@ extension EditorItem {
 
     private func switchToText() {
         pendingTextSelection = hexView.selection.range
+        routeText()
         mode = .text
         controller.showText()
         syncTextWithSession()
     }
 
     private func switchToHex() {
-        let bytes = selectedBytesInText()
+        let bytes = largeText == nil ? selectedBytesInText() : selectedBytesInViewer
+        stopViewer()
         mode = .hex
         controller.showHex()
         if let bytes { hexView.select(bytes) }
     }
 
     func applyPendingTextSelection() {
-        guard let bytes = pendingTextSelection, let text = controller.textController,
+        guard let bytes = pendingTextSelection, let text = textEditor,
             case .loaded(let loaded) = text.loadState
         else { return }
         pendingTextSelection = nil
@@ -112,7 +114,7 @@ extension EditorItem {
     /// The bytes of the characters the text view selects, or nil while it doesn't show
     /// the session's current text (its map would describe other bytes).
     func selectedBytesInText() -> Range<UInt64>? {
-        guard let text = controller.textController, textRevision == contentRevision,
+        guard let text = textEditor, textRevision == contentRevision,
             case .loaded(let loaded) = text.loadState
         else { return nil }
         let characters = text.textView.string as NSString

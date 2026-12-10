@@ -603,6 +603,7 @@ struct SmokeTest {
         await replaceInText(check, window: window)
         await composingAndPastingInText(check, window: window)
         await undoAcrossModesAndSave(check, window: window)
+        await largeTextViewer(check, window: window)
         await readOnlyFile(check, window: window)
         await saving(check, window: window)
         await saveProgress(check, window: window)
