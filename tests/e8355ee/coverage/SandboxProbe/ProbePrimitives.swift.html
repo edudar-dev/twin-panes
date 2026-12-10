@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SandboxProbe/ProbePrimitives.swift · Twin Panes</title>
+<link rel="stylesheet" href="../../report.css">
+</head>
+<body class="source-page">
+<header class="page-header">
+<div class="site-heading"><h1 class="site-title">Twin Panes</h1><span class="run">e8355ee · Docs: consolidate verification guidance and skill discovery (#107)</span></div>
+<nav class="tabs" aria-label="Report"><a href="../../index.html" aria-current="page">Coverage</a><a href="../../tests.html">Tests</a><a href="../../../index.html">History</a></nav>
+<p class="path">SandboxProbe/ProbePrimitives.swift</p>
+<p class="totals"><span class="percent medium">79.2%</span> 84 of 106 lines · 22 missed · 16 partly covered · <span class="percent low">62.9%</span> 39 of 62 regions · 23 missed</p>
+</header>
+<main>
+<table class="source">
+<tbody>
+<tr id="L1" class="plain"><td class="number"><a href="#L1">1</a></td><td class="count"></td><td class="code"><code>import Darwin</code></td></tr>
+<tr id="L2" class="plain"><td class="number"><a href="#L2">2</a></td><td class="count"></td><td class="code"><code>import Foundation</code></td></tr>
+<tr id="L3" class="plain"><td class="number"><a href="#L3">3</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L4" class="plain"><td class="number"><a href="#L4">4</a></td><td class="count"></td><td class="code"><code>// Low-level steps the probe runs: each returns a short note or throws a ProbeError.</code></td></tr>
+<tr id="L5" class="plain"><td class="number"><a href="#L5">5</a></td><td class="count"></td><td class="code"><code>extension SandboxProbe {</code></td></tr>
+<tr id="L6" class="covered"><td class="number"><a href="#L6">6</a></td><td class="count">2</td><td class="code"><code>    static func readHead(_ url: URL) throws -&gt; String {</code></td></tr>
+<tr id="L7" class="covered"><td class="number"><a href="#L7">7</a></td><td class="count">2</td><td class="code"><code>        let fd = open(url.path, O_RDONLY)</code></td></tr>
+<tr id="L8" class="partly"><td class="number"><a href="#L8">8</a></td><td class="count">2</td><td class="code"><code>        guard fd &gt;= 0 else <span class="unrun">{ throw ProbeError.errno(&quot;open&quot;) }</span></code></td></tr>
+<tr id="L9" class="covered"><td class="number"><a href="#L9">9</a></td><td class="count">2</td><td class="code"><code>        defer { close(fd) }</code></td></tr>
+<tr id="L10" class="covered"><td class="number"><a href="#L10">10</a></td><td class="count">2</td><td class="code"><code>        var buffer = [UInt8](repeating: 0, count: 4096)</code></td></tr>
+<tr id="L11" class="covered"><td class="number"><a href="#L11">11</a></td><td class="count">2</td><td class="code"><code>        let count = pread(fd, &amp;buffer, buffer.count, 0)</code></td></tr>
+<tr id="L12" class="partly"><td class="number"><a href="#L12">12</a></td><td class="count">2</td><td class="code"><code>        guard count &gt;= 0 else <span class="unrun">{ throw ProbeError.errno(&quot;pread&quot;) }</span></code></td></tr>
+<tr id="L13" class="covered"><td class="number"><a href="#L13">13</a></td><td class="count">2</td><td class="code"><code>        return &quot;\(count) bytes&quot;</code></td></tr>
+<tr id="L14" class="covered"><td class="number"><a href="#L14">14</a></td><td class="count">2</td><td class="code"><code>    }</code></td></tr>
+<tr id="L15" class="plain"><td class="number"><a href="#L15">15</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L16" class="covered"><td class="number"><a href="#L16">16</a></td><td class="count">7</td><td class="code"><code>    static func fullFsync(_ url: URL) throws -&gt; String {</code></td></tr>
+<tr id="L17" class="covered"><td class="number"><a href="#L17">17</a></td><td class="count">7</td><td class="code"><code>        let fd = open(url.path, O_RDWR)</code></td></tr>
+<tr id="L18" class="partly"><td class="number"><a href="#L18">18</a></td><td class="count">7</td><td class="code"><code>        guard fd &gt;= 0 else <span class="unrun">{ throw ProbeError.errno(&quot;open for write&quot;) }</span></code></td></tr>
+<tr id="L19" class="covered"><td class="number"><a href="#L19">19</a></td><td class="count">7</td><td class="code"><code>        defer { close(fd) }</code></td></tr>
+<tr id="L20" class="partly"><td class="number"><a href="#L20">20</a></td><td class="count">7</td><td class="code"><code>        if fcntl(fd, F_FULLFSYNC) == 0 { return &quot;F_FULLFSYNC ok&quot; }<span class="unrun"></span></code></td></tr>
+<tr id="L21" class="missed"><td class="number"><a href="#L21">21</a></td><td class="count">0</td><td class="code"><code>        let fullError = String(cString: strerror(errno))</code></td></tr>
+<tr id="L22" class="missed"><td class="number"><a href="#L22">22</a></td><td class="count">0</td><td class="code"><code>        if fcntl(fd, F_BARRIERFSYNC) == 0 { return &quot;F_FULLFSYNC failed (\(fullError)); barrier ok&quot; }</code></td></tr>
+<tr id="L23" class="missed"><td class="number"><a href="#L23">23</a></td><td class="count">0</td><td class="code"><code>        throw ProbeError(</code></td></tr>
+<tr id="L24" class="missed"><td class="number"><a href="#L24">24</a></td><td class="count">0</td><td class="code"><code>            &quot;F_FULLFSYNC: \(fullError); F_BARRIERFSYNC: \(String(cString: strerror(errno)))&quot;)</code></td></tr>
+<tr id="L25" class="covered"><td class="number"><a href="#L25">25</a></td><td class="count">7</td><td class="code"><code>    }</code></td></tr>
+<tr id="L26" class="plain"><td class="number"><a href="#L26">26</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L27" class="plain"><td class="number"><a href="#L27">27</a></td><td class="count"></td><td class="code"><code>    /// Writes the first byte back unchanged: an in-place write that keeps the content.</code></td></tr>
+<tr id="L28" class="covered"><td class="number"><a href="#L28">28</a></td><td class="count">3</td><td class="code"><code>    static func rewriteFirstByte(_ url: URL) throws -&gt; String {</code></td></tr>
+<tr id="L29" class="covered"><td class="number"><a href="#L29">29</a></td><td class="count">3</td><td class="code"><code>        let fd = open(url.path, O_RDWR)</code></td></tr>
+<tr id="L30" class="partly"><td class="number"><a href="#L30">30</a></td><td class="count">3</td><td class="code"><code>        guard fd &gt;= 0 else <span class="unrun">{ throw ProbeError.errno(&quot;open for write&quot;) }</span></code></td></tr>
+<tr id="L31" class="covered"><td class="number"><a href="#L31">31</a></td><td class="count">3</td><td class="code"><code>        defer { close(fd) }</code></td></tr>
+<tr id="L32" class="covered"><td class="number"><a href="#L32">32</a></td><td class="count">3</td><td class="code"><code>        var byte: UInt8 = 0</code></td></tr>
+<tr id="L33" class="partly"><td class="number"><a href="#L33">33</a></td><td class="count">3</td><td class="code"><code>        guard pread(fd, &amp;byte, 1, 0) == 1 else <span class="unrun">{ return &quot;empty file, nothing to rewrite&quot; }</span></code></td></tr>
+<tr id="L34" class="partly"><td class="number"><a href="#L34">34</a></td><td class="count">3</td><td class="code"><code>        guard pwrite(fd, &amp;byte, 1, 0) == 1 else <span class="unrun">{ throw ProbeError.errno(&quot;pwrite&quot;) }</span></code></td></tr>
+<tr id="L35" class="partly"><td class="number"><a href="#L35">35</a></td><td class="count">3</td><td class="code"><code>        guard fcntl(fd, F_FULLFSYNC) == 0 else <span class="unrun">{ throw ProbeError.errno(&quot;F_FULLFSYNC&quot;) }</span></code></td></tr>
+<tr id="L36" class="covered"><td class="number"><a href="#L36">36</a></td><td class="count">3</td><td class="code"><code>        return &quot;1 byte rewritten + F_FULLFSYNC&quot;</code></td></tr>
+<tr id="L37" class="covered"><td class="number"><a href="#L37">37</a></td><td class="count">3</td><td class="code"><code>    }</code></td></tr>
+<tr id="L38" class="plain"><td class="number"><a href="#L38">38</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L39" class="covered"><td class="number"><a href="#L39">39</a></td><td class="count">3</td><td class="code"><code>    static func setAndCheckXattr(_ url: URL) throws -&gt; String {</code></td></tr>
+<tr id="L40" class="covered"><td class="number"><a href="#L40">40</a></td><td class="count">3</td><td class="code"><code>        let value = Array(&quot;probe&quot;.utf8)</code></td></tr>
+<tr id="L41" class="partly"><td class="number"><a href="#L41">41</a></td><td class="count">3</td><td class="code"><code>        guard setxattr(url.path, xattrName, value, value.count, 0, 0) == 0 else <span class="unrun">{</span></code></td></tr>
+<tr id="L42" class="missed"><td class="number"><a href="#L42">42</a></td><td class="count">0</td><td class="code"><code>            throw ProbeError.errno(&quot;setxattr&quot;)</code></td></tr>
+<tr id="L43" class="partly"><td class="number"><a href="#L43">43</a></td><td class="count">3</td><td class="code"><code><span class="unrun">        }</span></code></td></tr>
+<tr id="L44" class="partly"><td class="number"><a href="#L44">44</a></td><td class="count">3</td><td class="code"><code>        return hasXattr(url) ? &quot;set and read back&quot; : <span class="unrun">&quot;set but not readable&quot;</span></code></td></tr>
+<tr id="L45" class="covered"><td class="number"><a href="#L45">45</a></td><td class="count">3</td><td class="code"><code>    }</code></td></tr>
+<tr id="L46" class="plain"><td class="number"><a href="#L46">46</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L47" class="covered"><td class="number"><a href="#L47">47</a></td><td class="count">7</td><td class="code"><code>    static func hasXattr(_ url: URL) -&gt; Bool {</code></td></tr>
+<tr id="L48" class="covered"><td class="number"><a href="#L48">48</a></td><td class="count">7</td><td class="code"><code>        getxattr(url.path, xattrName, nil, 0, 0, 0) &gt;= 0</code></td></tr>
+<tr id="L49" class="covered"><td class="number"><a href="#L49">49</a></td><td class="count">7</td><td class="code"><code>    }</code></td></tr>
+<tr id="L50" class="plain"><td class="number"><a href="#L50">50</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L51" class="covered"><td class="number"><a href="#L51">51</a></td><td class="count">3</td><td class="code"><code>    static func addTag(_ url: URL) throws -&gt; String {</code></td></tr>
+<tr id="L52" class="covered"><td class="number"><a href="#L52">52</a></td><td class="count">3</td><td class="code"><code>        let existing = (try? url.resourceValues(forKeys: [.tagNamesKey]).tagNames) ?? []</code></td></tr>
+<tr id="L53" class="covered"><td class="number"><a href="#L53">53</a></td><td class="count">3</td><td class="code"><code>        // URLResourceValues.tagNames is only settable from macOS 26; NSURL works on 15.</code></td></tr>
+<tr id="L54" class="covered"><td class="number"><a href="#L54">54</a></td><td class="count">3</td><td class="code"><code>        try (url as NSURL).setResourceValue(</code></td></tr>
+<tr id="L55" class="covered"><td class="number"><a href="#L55">55</a></td><td class="count">3</td><td class="code"><code>            Array(Set(existing + [tagName])), forKey: .tagNamesKey)</code></td></tr>
+<tr id="L56" class="covered"><td class="number"><a href="#L56">56</a></td><td class="count">3</td><td class="code"><code>        return &quot;tag \(tagName) set&quot;</code></td></tr>
+<tr id="L57" class="covered"><td class="number"><a href="#L57">57</a></td><td class="count">3</td><td class="code"><code>    }</code></td></tr>
+<tr id="L58" class="plain"><td class="number"><a href="#L58">58</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L59" class="covered"><td class="number"><a href="#L59">59</a></td><td class="count">9</td><td class="code"><code>    static func clone(_ source: URL, to destination: URL, cleanUp: Bool) throws -&gt; String {</code></td></tr>
+<tr id="L60" class="partly"><td class="number"><a href="#L60">60</a></td><td class="count">9</td><td class="code"><code>        guard Darwin.clonefile(source.path, destination.path, 0) == 0 else <span class="unrun">{</span></code></td></tr>
+<tr id="L61" class="missed"><td class="number"><a href="#L61">61</a></td><td class="count">0</td><td class="code"><code>            throw ProbeError.errno(&quot;clonefile → \(destination.deletingLastPathComponent().path)&quot;)</code></td></tr>
+<tr id="L62" class="partly"><td class="number"><a href="#L62">62</a></td><td class="count">9</td><td class="code"><code><span class="unrun">        }</span></code></td></tr>
+<tr id="L63" class="covered"><td class="number"><a href="#L63">63</a></td><td class="count">9</td><td class="code"><code>        if cleanUp { try? FileManager.default.removeItem(at: destination) }</code></td></tr>
+<tr id="L64" class="covered"><td class="number"><a href="#L64">64</a></td><td class="count">9</td><td class="code"><code>        return &quot;cloned into \(destination.deletingLastPathComponent().path)&quot;</code></td></tr>
+<tr id="L65" class="covered"><td class="number"><a href="#L65">65</a></td><td class="count">9</td><td class="code"><code>    }</code></td></tr>
+<tr id="L66" class="plain"><td class="number"><a href="#L66">66</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L67" class="covered"><td class="number"><a href="#L67">67</a></td><td class="count">9</td><td class="code"><code>    static func replacementDirectory(for url: URL) throws -&gt; URL {</code></td></tr>
+<tr id="L68" class="covered"><td class="number"><a href="#L68">68</a></td><td class="count">9</td><td class="code"><code>        try FileManager.default.url(</code></td></tr>
+<tr id="L69" class="covered"><td class="number"><a href="#L69">69</a></td><td class="count">9</td><td class="code"><code>            for: .itemReplacementDirectory, in: .userDomainMask, appropriateFor: url,</code></td></tr>
+<tr id="L70" class="covered"><td class="number"><a href="#L70">70</a></td><td class="count">9</td><td class="code"><code>            create: true)</code></td></tr>
+<tr id="L71" class="covered"><td class="number"><a href="#L71">71</a></td><td class="count">9</td><td class="code"><code>    }</code></td></tr>
+<tr id="L72" class="plain"><td class="number"><a href="#L72">72</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L73" class="covered"><td class="number"><a href="#L73">73</a></td><td class="count">13</td><td class="code"><code>    static func stat(_ url: URL) throws -&gt; Darwin.stat {</code></td></tr>
+<tr id="L74" class="covered"><td class="number"><a href="#L74">74</a></td><td class="count">13</td><td class="code"><code>        var info = Darwin.stat()</code></td></tr>
+<tr id="L75" class="partly"><td class="number"><a href="#L75">75</a></td><td class="count">13</td><td class="code"><code>        guard fstatat(AT_FDCWD, url.path, &amp;info, 0) == 0 else <span class="unrun">{ throw ProbeError.errno(&quot;stat&quot;) }</span></code></td></tr>
+<tr id="L76" class="covered"><td class="number"><a href="#L76">76</a></td><td class="count">13</td><td class="code"><code>        return info</code></td></tr>
+<tr id="L77" class="covered"><td class="number"><a href="#L77">77</a></td><td class="count">13</td><td class="code"><code>    }</code></td></tr>
+<tr id="L78" class="plain"><td class="number"><a href="#L78">78</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L79" class="covered"><td class="number"><a href="#L79">79</a></td><td class="count">10</td><td class="code"><code>    static func shortID() -&gt; String { String(UUID().uuidString.prefix(8)) }</code></td></tr>
+<tr id="L80" class="plain"><td class="number"><a href="#L80">80</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L81" class="missed"><td class="number"><a href="#L81">81</a></td><td class="count">0</td><td class="code"><code>    static func describe(_ error: Error) -&gt; String {</code></td></tr>
+<tr id="L82" class="missed"><td class="number"><a href="#L82">82</a></td><td class="count">0</td><td class="code"><code>        if let probe = error as? ProbeError { return probe.message }</code></td></tr>
+<tr id="L83" class="missed"><td class="number"><a href="#L83">83</a></td><td class="count">0</td><td class="code"><code>        let ns = error as NSError</code></td></tr>
+<tr id="L84" class="missed"><td class="number"><a href="#L84">84</a></td><td class="count">0</td><td class="code"><code>        var text = &quot;\(ns.domain) \(ns.code): \(ns.localizedDescription)&quot;</code></td></tr>
+<tr id="L85" class="missed"><td class="number"><a href="#L85">85</a></td><td class="count">0</td><td class="code"><code>        if let underlying = ns.userInfo[NSUnderlyingErrorKey] as? NSError {</code></td></tr>
+<tr id="L86" class="missed"><td class="number"><a href="#L86">86</a></td><td class="count">0</td><td class="code"><code>            text += &quot; (underlying \(underlying.domain) \(underlying.code))&quot;</code></td></tr>
+<tr id="L87" class="missed"><td class="number"><a href="#L87">87</a></td><td class="count">0</td><td class="code"><code>        }</code></td></tr>
+<tr id="L88" class="missed"><td class="number"><a href="#L88">88</a></td><td class="count">0</td><td class="code"><code>        return text</code></td></tr>
+<tr id="L89" class="missed"><td class="number"><a href="#L89">89</a></td><td class="count">0</td><td class="code"><code>    }</code></td></tr>
+<tr id="L90" class="plain"><td class="number"><a href="#L90">90</a></td><td class="count"></td><td class="code"><code>}</code></td></tr>
+<tr id="L91" class="plain"><td class="number"><a href="#L91">91</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L92" class="plain"><td class="number"><a href="#L92">92</a></td><td class="count"></td><td class="code"><code>/// Collects step results.</code></td></tr>
+<tr id="L93" class="plain"><td class="number"><a href="#L93">93</a></td><td class="count"></td><td class="code"><code>struct Steps {</code></td></tr>
+<tr id="L94" class="covered"><td class="number"><a href="#L94">94</a></td><td class="count">3</td><td class="code"><code>    var results: [ProbeResult] = []</code></td></tr>
+<tr id="L95" class="plain"><td class="number"><a href="#L95">95</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L96" class="covered"><td class="number"><a href="#L96">96</a></td><td class="count">46</td><td class="code"><code>    mutating func record(_ name: String, _ outcome: ProbeOutcome) {</code></td></tr>
+<tr id="L97" class="covered"><td class="number"><a href="#L97">97</a></td><td class="count">46</td><td class="code"><code>        results.append(ProbeResult(name: name, outcome: outcome))</code></td></tr>
+<tr id="L98" class="covered"><td class="number"><a href="#L98">98</a></td><td class="count">46</td><td class="code"><code>    }</code></td></tr>
+<tr id="L99" class="plain"><td class="number"><a href="#L99">99</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L100" class="plain"><td class="number"><a href="#L100">100</a></td><td class="count"></td><td class="code"><code>    @discardableResult</code></td></tr>
+<tr id="L101" class="covered"><td class="number"><a href="#L101">101</a></td><td class="count">38</td><td class="code"><code>    mutating func run(_ name: String, _ body: () throws -&gt; String) -&gt; Bool {</code></td></tr>
+<tr id="L102" class="covered"><td class="number"><a href="#L102">102</a></td><td class="count">38</td><td class="code"><code>        do {</code></td></tr>
+<tr id="L103" class="covered"><td class="number"><a href="#L103">103</a></td><td class="count">38</td><td class="code"><code>            record(name, .ok(try body()))</code></td></tr>
+<tr id="L104" class="covered"><td class="number"><a href="#L104">104</a></td><td class="count">38</td><td class="code"><code>            return true</code></td></tr>
+<tr id="L105" class="partly"><td class="number"><a href="#L105">105</a></td><td class="count">38</td><td class="code"><code>        } catch <span class="unrun">{</span></code></td></tr>
+<tr id="L106" class="missed"><td class="number"><a href="#L106">106</a></td><td class="count">0</td><td class="code"><code>            record(name, .failed(SandboxProbe.describe(error)))</code></td></tr>
+<tr id="L107" class="missed"><td class="number"><a href="#L107">107</a></td><td class="count">0</td><td class="code"><code>            return false</code></td></tr>
+<tr id="L108" class="missed"><td class="number"><a href="#L108">108</a></td><td class="count">0</td><td class="code"><code>        }</code></td></tr>
+<tr id="L109" class="covered"><td class="number"><a href="#L109">109</a></td><td class="count">38</td><td class="code"><code>    }</code></td></tr>
+<tr id="L110" class="plain"><td class="number"><a href="#L110">110</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L111" class="covered"><td class="number"><a href="#L111">111</a></td><td class="count">3</td><td class="code"><code>    mutating func bookmark(for url: URL) -&gt; Data? {</code></td></tr>
+<tr id="L112" class="covered"><td class="number"><a href="#L112">112</a></td><td class="count">3</td><td class="code"><code>        var data: Data?</code></td></tr>
+<tr id="L113" class="covered"><td class="number"><a href="#L113">113</a></td><td class="count">3</td><td class="code"><code>        run(&quot;app-scoped bookmark&quot;) {</code></td></tr>
+<tr id="L114" class="covered"><td class="number"><a href="#L114">114</a></td><td class="count">3</td><td class="code"><code>            let created = try url.bookmarkData(</code></td></tr>
+<tr id="L115" class="covered"><td class="number"><a href="#L115">115</a></td><td class="count">3</td><td class="code"><code>                options: [.withSecurityScope], includingResourceValuesForKeys: nil,</code></td></tr>
+<tr id="L116" class="covered"><td class="number"><a href="#L116">116</a></td><td class="count">3</td><td class="code"><code>                relativeTo: nil)</code></td></tr>
+<tr id="L117" class="covered"><td class="number"><a href="#L117">117</a></td><td class="count">3</td><td class="code"><code>            var stale = false</code></td></tr>
+<tr id="L118" class="covered"><td class="number"><a href="#L118">118</a></td><td class="count">3</td><td class="code"><code>            let resolved = try URL(</code></td></tr>
+<tr id="L119" class="covered"><td class="number"><a href="#L119">119</a></td><td class="count">3</td><td class="code"><code>                resolvingBookmarkData: created, options: [.withSecurityScope], relativeTo: nil,</code></td></tr>
+<tr id="L120" class="covered"><td class="number"><a href="#L120">120</a></td><td class="count">3</td><td class="code"><code>                bookmarkDataIsStale: &amp;stale)</code></td></tr>
+<tr id="L121" class="covered"><td class="number"><a href="#L121">121</a></td><td class="count">3</td><td class="code"><code>            data = created</code></td></tr>
+<tr id="L122" class="covered"><td class="number"><a href="#L122">122</a></td><td class="count">3</td><td class="code"><code>            return &quot;created \(created.count) B, resolves to \(resolved.lastPathComponent)&quot;</code></td></tr>
+<tr id="L123" class="partly"><td class="number"><a href="#L123">123</a></td><td class="count">3</td><td class="code"><code>                + (stale ? <span class="unrun">&quot; (stale)&quot;</span> : &quot;&quot;)</code></td></tr>
+<tr id="L124" class="covered"><td class="number"><a href="#L124">124</a></td><td class="count">3</td><td class="code"><code>        }</code></td></tr>
+<tr id="L125" class="covered"><td class="number"><a href="#L125">125</a></td><td class="count">3</td><td class="code"><code>        return data</code></td></tr>
+<tr id="L126" class="covered"><td class="number"><a href="#L126">126</a></td><td class="count">3</td><td class="code"><code>    }</code></td></tr>
+<tr id="L127" class="plain"><td class="number"><a href="#L127">127</a></td><td class="count"></td><td class="code"><code>}</code></td></tr>
+<tr id="L128" class="plain"><td class="number"><a href="#L128">128</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L129" class="plain"><td class="number"><a href="#L129">129</a></td><td class="count"></td><td class="code"><code>struct ProbeError: Error {</code></td></tr>
+<tr id="L130" class="plain"><td class="number"><a href="#L130">130</a></td><td class="count"></td><td class="code"><code>    let message: String</code></td></tr>
+<tr id="L131" class="missed"><td class="number"><a href="#L131">131</a></td><td class="count">0</td><td class="code"><code>    init(_ message: String) { self.message = message }</code></td></tr>
+<tr id="L132" class="plain"><td class="number"><a href="#L132">132</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L133" class="missed"><td class="number"><a href="#L133">133</a></td><td class="count">0</td><td class="code"><code>    static func errno(_ call: String) -&gt; ProbeError {</code></td></tr>
+<tr id="L134" class="missed"><td class="number"><a href="#L134">134</a></td><td class="count">0</td><td class="code"><code>        ProbeError(&quot;\(call): \(String(cString: strerror(Darwin.errno))) (errno \(Darwin.errno))&quot;)</code></td></tr>
+<tr id="L135" class="missed"><td class="number"><a href="#L135">135</a></td><td class="count">0</td><td class="code"><code>    }</code></td></tr>
+<tr id="L136" class="plain"><td class="number"><a href="#L136">136</a></td><td class="count"></td><td class="code"><code>}</code></td></tr>
+</tbody>
+</table>
+</main>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title></title>
+<link rel="stylesheet" href="">
+</head>
+<body class="">
+<header class="page-header">
+
+</header>
+<main>
+<nav class="minimap" aria-label="Missed lines"><a class="mark partly" href="#L8" style="top: 5.15%; height: 0.74%"></a><a class="mark partly" href="#L12" style="top: 8.09%; height: 0.74%"></a><a class="mark partly" href="#L18" style="top: 12.50%; height: 0.74%"></a><a class="mark missed" href="#L20" style="top: 13.97%; height: 3.68%"></a><a class="mark partly" href="#L30" style="top: 21.32%; height: 0.74%"></a><a class="mark partly" href="#L33" style="top: 23.53%; height: 2.21%"></a><a class="mark missed" href="#L41" style="top: 29.41%; height: 2.94%"></a><a class="mark missed" href="#L60" style="top: 43.38%; height: 2.21%"></a><a class="mark partly" href="#L75" style="top: 54.41%; height: 0.74%"></a><a class="mark missed" href="#L81" style="top: 58.82%; height: 6.62%"></a><a class="mark missed" href="#L105" style="top: 76.47%; height: 2.94%"></a><a class="mark partly" href="#L123" style="top: 89.71%; height: 0.74%"></a><a class="mark missed" href="#L131" style="top: 95.59%; height: 0.74%"></a><a class="mark missed" href="#L133" style="top: 97.06%; height: 2.21%"></a></nav>
+</main>
+</body>
+</html>
+
+<script>(() => {
+  const header = document.querySelector(".page-header");
+  const measureHeader = () =>
+    document.documentElement.style.setProperty("--header-height", header.offsetHeight + "px");
+  measureHeader();
+  addEventListener("resize", measureHeader);
+  if (location.hash) document.querySelector(location.hash)?.scrollIntoView();
+  const isMiss = row => row && (row.classList.contains("missed") || row.classList.contains("partly"));
+  const runs = [...document.querySelectorAll("tr.missed, tr.partly")]
+    .filter(row => !isMiss(row.previousElementSibling));
+  document.addEventListener("keydown", event => {
+    if (event.metaKey || event.ctrlKey || event.altKey || (event.key !== "n" && event.key !== "p")) return;
+    // Rows land a little below the sticky header, and "next" means below that spot,
+    // so pressing n again moves on instead of finding the same row.
+    const spot = header.getBoundingClientRect().bottom + 24;
+    const target = event.key === "n"
+      ? runs.find(row => row.getBoundingClientRect().top > spot + 2)
+      : runs.findLast(row => row.getBoundingClientRect().top < spot - 2);
+    if (!target) return;
+    event.preventDefault();
+    window.scrollBy(0, target.getBoundingClientRect().top - spot);
+    history.replaceState(null, "", "#" + target.id);
+  });
+})();</script>
+</body>
+</html>
