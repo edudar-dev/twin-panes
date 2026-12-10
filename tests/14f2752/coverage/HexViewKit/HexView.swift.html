@@ -1,0 +1,491 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HexViewKit/HexView.swift · Twin Panes</title>
+<link rel="stylesheet" href="../../report.css">
+</head>
+<body class="source-page">
+<header class="page-header">
+<div class="site-heading"><h1 class="site-title">Twin Panes</h1><span class="run">14f2752 · TextEditKit: copy the virtual text view's selection (step 9, part 4) (#90)</span></div>
+<nav class="tabs" aria-label="Report"><a href="../../index.html" aria-current="page">Coverage</a><a href="../../tests.html">Tests</a><a href="../../../index.html">History</a></nav>
+<p class="path">HexViewKit/HexView.swift</p>
+<p class="totals"><span class="percent medium">84.0%</span> 221 of 263 lines · 42 missed · 4 partly covered · <span class="percent low">72.5%</span> 100 of 138 regions · 38 missed</p>
+</header>
+<main>
+<table class="source">
+<tbody>
+<tr id="L1" class="plain"><td class="number"><a href="#L1">1</a></td><td class="count"></td><td class="code"><code>import AppKit</code></td></tr>
+<tr id="L2" class="plain"><td class="number"><a href="#L2">2</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L3" class="plain"><td class="number"><a href="#L3">3</a></td><td class="count"></td><td class="code"><code>/// Where a hex view gets its bytes. `cachedBytes` must never block (it's called while</code></td></tr>
+<tr id="L4" class="plain"><td class="number"><a href="#L4">4</a></td><td class="count"></td><td class="code"><code>/// drawing) and returns all of `range` or nil; `prefetch` loads in the background and</code></td></tr>
+<tr id="L5" class="plain"><td class="number"><a href="#L5">5</a></td><td class="count"></td><td class="code"><code>/// calls back on the main actor with the error, if any.</code></td></tr>
+<tr id="L6" class="plain"><td class="number"><a href="#L6">6</a></td><td class="count"></td><td class="code"><code>@MainActor</code></td></tr>
+<tr id="L7" class="plain"><td class="number"><a href="#L7">7</a></td><td class="count"></td><td class="code"><code>public protocol HexViewDataSource: AnyObject {</code></td></tr>
+<tr id="L8" class="plain"><td class="number"><a href="#L8">8</a></td><td class="count"></td><td class="code"><code>    var length: UInt64 { get }</code></td></tr>
+<tr id="L9" class="plain"><td class="number"><a href="#L9">9</a></td><td class="count"></td><td class="code"><code>    /// Editable sources advance this after every content, identity or lifetime change.</code></td></tr>
+<tr id="L10" class="plain"><td class="number"><a href="#L10">10</a></td><td class="count"></td><td class="code"><code>    var contentRevision: UInt64 { get }</code></td></tr>
+<tr id="L11" class="plain"><td class="number"><a href="#L11">11</a></td><td class="count"></td><td class="code"><code>    func cachedBytes(_ range: Range&lt;UInt64&gt;) -&gt; Data?</code></td></tr>
+<tr id="L12" class="plain"><td class="number"><a href="#L12">12</a></td><td class="count"></td><td class="code"><code>    func prefetch(_ range: Range&lt;UInt64&gt;, completion: @escaping @MainActor (Error?) -&gt; Void)</code></td></tr>
+<tr id="L13" class="plain"><td class="number"><a href="#L13">13</a></td><td class="count"></td><td class="code"><code>    /// Blocking read, used for small synchronous reads.</code></td></tr>
+<tr id="L14" class="plain"><td class="number"><a href="#L14">14</a></td><td class="count"></td><td class="code"><code>    func read(_ range: Range&lt;UInt64&gt;) throws -&gt; Data</code></td></tr>
+<tr id="L15" class="plain"><td class="number"><a href="#L15">15</a></td><td class="count"></td><td class="code"><code>    /// Uncached read for copying a selection without evicting the view's page cache.</code></td></tr>
+<tr id="L16" class="plain"><td class="number"><a href="#L16">16</a></td><td class="count"></td><td class="code"><code>    func readForCopy(</code></td></tr>
+<tr id="L17" class="plain"><td class="number"><a href="#L17">17</a></td><td class="count"></td><td class="code"><code>        _ range: Range&lt;UInt64&gt;, completion: @escaping @MainActor (Result&lt;Data, Error&gt;) -&gt; Void)</code></td></tr>
+<tr id="L18" class="plain"><td class="number"><a href="#L18">18</a></td><td class="count"></td><td class="code"><code>    /// The parts of `range` holding edited bytes, sorted, for the changed-bytes fill.</code></td></tr>
+<tr id="L19" class="plain"><td class="number"><a href="#L19">19</a></td><td class="count"></td><td class="code"><code>    func modifiedRanges(in range: Range&lt;UInt64&gt;) -&gt; [Range&lt;UInt64&gt;]</code></td></tr>
+<tr id="L20" class="plain"><td class="number"><a href="#L20">20</a></td><td class="count"></td><td class="code"><code>}</code></td></tr>
+<tr id="L21" class="plain"><td class="number"><a href="#L21">21</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L22" class="plain"><td class="number"><a href="#L22">22</a></td><td class="count"></td><td class="code"><code>extension HexViewDataSource {</code></td></tr>
+<tr id="L23" class="missed"><td class="number"><a href="#L23">23</a></td><td class="count">0</td><td class="code"><code>    public var contentRevision: UInt64 { 0 }</code></td></tr>
+<tr id="L24" class="plain"><td class="number"><a href="#L24">24</a></td><td class="count"></td><td class="code"><code>    public func readForCopy(</code></td></tr>
+<tr id="L25" class="plain"><td class="number"><a href="#L25">25</a></td><td class="count"></td><td class="code"><code>        _ range: Range&lt;UInt64&gt;, completion: @escaping @MainActor (Result&lt;Data, Error&gt;) -&gt; Void</code></td></tr>
+<tr id="L26" class="missed"><td class="number"><a href="#L26">26</a></td><td class="count">0</td><td class="code"><code>    ) {</code></td></tr>
+<tr id="L27" class="missed"><td class="number"><a href="#L27">27</a></td><td class="count">0</td><td class="code"><code>        completion(Result { try read(range) })</code></td></tr>
+<tr id="L28" class="missed"><td class="number"><a href="#L28">28</a></td><td class="count">0</td><td class="code"><code>    }</code></td></tr>
+<tr id="L29" class="plain"><td class="number"><a href="#L29">29</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L30" class="covered"><td class="number"><a href="#L30">30</a></td><td class="count">200</td><td class="code"><code>    public func modifiedRanges(in range: Range&lt;UInt64&gt;) -&gt; [Range&lt;UInt64&gt;] { [] }</code></td></tr>
+<tr id="L31" class="plain"><td class="number"><a href="#L31">31</a></td><td class="count"></td><td class="code"><code>}</code></td></tr>
+<tr id="L32" class="plain"><td class="number"><a href="#L32">32</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L33" class="plain"><td class="number"><a href="#L33">33</a></td><td class="count"></td><td class="code"><code>/// One edit requested by the view; an empty range inserts before the cursor.</code></td></tr>
+<tr id="L34" class="plain"><td class="number"><a href="#L34">34</a></td><td class="count"></td><td class="code"><code>public struct HexEditRequest: Sendable {</code></td></tr>
+<tr id="L35" class="plain"><td class="number"><a href="#L35">35</a></td><td class="count"></td><td class="code"><code>    public let range: Range&lt;UInt64&gt;</code></td></tr>
+<tr id="L36" class="plain"><td class="number"><a href="#L36">36</a></td><td class="count"></td><td class="code"><code>    public enum Replacement: Equatable, Sendable {</code></td></tr>
+<tr id="L37" class="plain"><td class="number"><a href="#L37">37</a></td><td class="count"></td><td class="code"><code>        case bytes(Data)</code></td></tr>
+<tr id="L38" class="plain"><td class="number"><a href="#L38">38</a></td><td class="count"></td><td class="code"><code>        /// Zeroes the request's range without allocating replacement bytes.</code></td></tr>
+<tr id="L39" class="plain"><td class="number"><a href="#L39">39</a></td><td class="count"></td><td class="code"><code>        case zeros</code></td></tr>
+<tr id="L40" class="plain"><td class="number"><a href="#L40">40</a></td><td class="count"></td><td class="code"><code>    }</code></td></tr>
+<tr id="L41" class="plain"><td class="number"><a href="#L41">41</a></td><td class="count"></td><td class="code"><code>    public enum Kind: Sendable {</code></td></tr>
+<tr id="L42" class="plain"><td class="number"><a href="#L42">42</a></td><td class="count"></td><td class="code"><code>        case typing, backwardDeletion, forwardDeletion, selectionDeletion, clipboard</code></td></tr>
+<tr id="L43" class="plain"><td class="number"><a href="#L43">43</a></td><td class="count"></td><td class="code"><code>    }</code></td></tr>
+<tr id="L44" class="plain"><td class="number"><a href="#L44">44</a></td><td class="count"></td><td class="code"><code>    public let replacement: Replacement</code></td></tr>
+<tr id="L45" class="plain"><td class="number"><a href="#L45">45</a></td><td class="count"></td><td class="code"><code>    public let kind: Kind</code></td></tr>
+<tr id="L46" class="plain"><td class="number"><a href="#L46">46</a></td><td class="count"></td><td class="code"><code>    public let column: HexLayout.Column</code></td></tr>
+<tr id="L47" class="plain"><td class="number"><a href="#L47">47</a></td><td class="count"></td><td class="code"><code>    public let cursorAfter: UInt64</code></td></tr>
+<tr id="L48" class="plain"><td class="number"><a href="#L48">48</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L49" class="plain"><td class="number"><a href="#L49">49</a></td><td class="count"></td><td class="code"><code>    public init(</code></td></tr>
+<tr id="L50" class="plain"><td class="number"><a href="#L50">50</a></td><td class="count"></td><td class="code"><code>        range: Range&lt;UInt64&gt;, replacement: Replacement, column: HexLayout.Column,</code></td></tr>
+<tr id="L51" class="plain"><td class="number"><a href="#L51">51</a></td><td class="count"></td><td class="code"><code>        cursorAfter: UInt64, kind: Kind = .typing</code></td></tr>
+<tr id="L52" class="covered"><td class="number"><a href="#L52">52</a></td><td class="count">1977</td><td class="code"><code>    ) {</code></td></tr>
+<tr id="L53" class="covered"><td class="number"><a href="#L53">53</a></td><td class="count">1977</td><td class="code"><code>        self.range = range</code></td></tr>
+<tr id="L54" class="covered"><td class="number"><a href="#L54">54</a></td><td class="count">1977</td><td class="code"><code>        self.replacement = replacement</code></td></tr>
+<tr id="L55" class="covered"><td class="number"><a href="#L55">55</a></td><td class="count">1977</td><td class="code"><code>        self.kind = kind</code></td></tr>
+<tr id="L56" class="covered"><td class="number"><a href="#L56">56</a></td><td class="count">1977</td><td class="code"><code>        self.column = column</code></td></tr>
+<tr id="L57" class="covered"><td class="number"><a href="#L57">57</a></td><td class="count">1977</td><td class="code"><code>        self.cursorAfter = cursorAfter</code></td></tr>
+<tr id="L58" class="covered"><td class="number"><a href="#L58">58</a></td><td class="count">1977</td><td class="code"><code>    }</code></td></tr>
+<tr id="L59" class="plain"><td class="number"><a href="#L59">59</a></td><td class="count"></td><td class="code"><code>}</code></td></tr>
+<tr id="L60" class="plain"><td class="number"><a href="#L60">60</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L61" class="plain"><td class="number"><a href="#L61">61</a></td><td class="count"></td><td class="code"><code>@MainActor</code></td></tr>
+<tr id="L62" class="plain"><td class="number"><a href="#L62">62</a></td><td class="count"></td><td class="code"><code>public protocol HexViewDelegate: AnyObject {</code></td></tr>
+<tr id="L63" class="plain"><td class="number"><a href="#L63">63</a></td><td class="count"></td><td class="code"><code>    func hexViewSelectionDidChange(_ view: HexView)</code></td></tr>
+<tr id="L64" class="plain"><td class="number"><a href="#L64">64</a></td><td class="count"></td><td class="code"><code>    /// A copy was refused because the selection exceeds `HexCopy.maxBytes`.</code></td></tr>
+<tr id="L65" class="plain"><td class="number"><a href="#L65">65</a></td><td class="count"></td><td class="code"><code>    func hexView(_ view: HexView, selectionTooLargeToCopy range: Range&lt;UInt64&gt;)</code></td></tr>
+<tr id="L66" class="plain"><td class="number"><a href="#L66">66</a></td><td class="count"></td><td class="code"><code>    /// Loading the bytes to show failed. Called once per failed range; the view shows</code></td></tr>
+<tr id="L67" class="plain"><td class="number"><a href="#L67">67</a></td><td class="count"></td><td class="code"><code>    /// placeholders and doesn't retry that range until it scrolls or reloads.</code></td></tr>
+<tr id="L68" class="plain"><td class="number"><a href="#L68">68</a></td><td class="count"></td><td class="code"><code>    func hexView(_ view: HexView, didFailToRead error: Error)</code></td></tr>
+<tr id="L69" class="plain"><td class="number"><a href="#L69">69</a></td><td class="count"></td><td class="code"><code>    /// A background prefetch landed and the view is about to redraw with the new bytes.</code></td></tr>
+<tr id="L70" class="plain"><td class="number"><a href="#L70">70</a></td><td class="count"></td><td class="code"><code>    func hexViewDidLoadBytes(_ view: HexView)</code></td></tr>
+<tr id="L71" class="plain"><td class="number"><a href="#L71">71</a></td><td class="count"></td><td class="code"><code>    /// Called before an edit reads uncached bytes from `dataSource`, so the delegate can</code></td></tr>
+<tr id="L72" class="plain"><td class="number"><a href="#L72">72</a></td><td class="count"></td><td class="code"><code>    /// refuse (for example, starting an iCloud download before a synchronous read would</code></td></tr>
+<tr id="L73" class="plain"><td class="number"><a href="#L73">73</a></td><td class="count"></td><td class="code"><code>    /// block). Return false to refuse (the view beeps).</code></td></tr>
+<tr id="L74" class="plain"><td class="number"><a href="#L74">74</a></td><td class="count"></td><td class="code"><code>    func hexViewWillBeginEdit(_ view: HexView) -&gt; Bool</code></td></tr>
+<tr id="L75" class="plain"><td class="number"><a href="#L75">75</a></td><td class="count"></td><td class="code"><code>    /// Whether edit menu commands are enabled. Defaults to read-only.</code></td></tr>
+<tr id="L76" class="plain"><td class="number"><a href="#L76">76</a></td><td class="count"></td><td class="code"><code>    func hexViewCanEdit(_ view: HexView) -&gt; Bool</code></td></tr>
+<tr id="L77" class="plain"><td class="number"><a href="#L77">77</a></td><td class="count"></td><td class="code"><code>    func hexView(_ view: HexView, didRefuseClipboard message: String)</code></td></tr>
+<tr id="L78" class="plain"><td class="number"><a href="#L78">78</a></td><td class="count"></td><td class="code"><code>    /// Applies the replacement before returning true; the data source must expose its</code></td></tr>
+<tr id="L79" class="plain"><td class="number"><a href="#L79">79</a></td><td class="count"></td><td class="code"><code>    /// new length and bytes immediately. False refuses the edit. Defaults to read-only.</code></td></tr>
+<tr id="L80" class="plain"><td class="number"><a href="#L80">80</a></td><td class="count"></td><td class="code"><code>    func hexView(_ view: HexView, apply request: HexEditRequest) -&gt; Bool</code></td></tr>
+<tr id="L81" class="plain"><td class="number"><a href="#L81">81</a></td><td class="count"></td><td class="code"><code>    /// A character typed in the text column that its encoding can't represent.</code></td></tr>
+<tr id="L82" class="plain"><td class="number"><a href="#L82">82</a></td><td class="count"></td><td class="code"><code>    func hexView(_ view: HexView, cannotEncode character: Character)</code></td></tr>
+<tr id="L83" class="plain"><td class="number"><a href="#L83">83</a></td><td class="count"></td><td class="code"><code>    /// The active column switched between hex and text (e.g. via Tab).</code></td></tr>
+<tr id="L84" class="plain"><td class="number"><a href="#L84">84</a></td><td class="count"></td><td class="code"><code>    func hexViewDidChangeColumn(_ view: HexView)</code></td></tr>
+<tr id="L85" class="plain"><td class="number"><a href="#L85">85</a></td><td class="count"></td><td class="code"><code>    /// The scroll position changed.</code></td></tr>
+<tr id="L86" class="plain"><td class="number"><a href="#L86">86</a></td><td class="count"></td><td class="code"><code>    func hexViewDidScroll(_ view: HexView)</code></td></tr>
+<tr id="L87" class="plain"><td class="number"><a href="#L87">87</a></td><td class="count"></td><td class="code"><code>}</code></td></tr>
+<tr id="L88" class="plain"><td class="number"><a href="#L88">88</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L89" class="plain"><td class="number"><a href="#L89">89</a></td><td class="count"></td><td class="code"><code>extension HexViewDelegate {</code></td></tr>
+<tr id="L90" class="missed"><td class="number"><a href="#L90">90</a></td><td class="count">0</td><td class="code"><code>    public func hexView(_ view: HexView, didFailToRead error: Error) {}</code></td></tr>
+<tr id="L91" class="missed"><td class="number"><a href="#L91">91</a></td><td class="count">0</td><td class="code"><code>    public func hexViewDidLoadBytes(_ view: HexView) {}</code></td></tr>
+<tr id="L92" class="missed"><td class="number"><a href="#L92">92</a></td><td class="count">0</td><td class="code"><code>    public func hexViewWillBeginEdit(_ view: HexView) -&gt; Bool { true }</code></td></tr>
+<tr id="L93" class="missed"><td class="number"><a href="#L93">93</a></td><td class="count">0</td><td class="code"><code>    public func hexViewCanEdit(_ view: HexView) -&gt; Bool { false }</code></td></tr>
+<tr id="L94" class="missed"><td class="number"><a href="#L94">94</a></td><td class="count">0</td><td class="code"><code>    public func hexView(_ view: HexView, didRefuseClipboard message: String) {}</code></td></tr>
+<tr id="L95" class="covered"><td class="number"><a href="#L95">95</a></td><td class="count">1</td><td class="code"><code>    public func hexView(_ view: HexView, apply request: HexEditRequest) -&gt; Bool { false }</code></td></tr>
+<tr id="L96" class="missed"><td class="number"><a href="#L96">96</a></td><td class="count">0</td><td class="code"><code>    public func hexView(_ view: HexView, cannotEncode character: Character) {}</code></td></tr>
+<tr id="L97" class="covered"><td class="number"><a href="#L97">97</a></td><td class="count">15</td><td class="code"><code>    public func hexViewDidChangeColumn(_ view: HexView) {}</code></td></tr>
+<tr id="L98" class="covered"><td class="number"><a href="#L98">98</a></td><td class="count">184</td><td class="code"><code>    public func hexViewDidScroll(_ view: HexView) {}</code></td></tr>
+<tr id="L99" class="plain"><td class="number"><a href="#L99">99</a></td><td class="count"></td><td class="code"><code>}</code></td></tr>
+<tr id="L100" class="plain"><td class="number"><a href="#L100">100</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L101" class="plain"><td class="number"><a href="#L101">101</a></td><td class="count"></td><td class="code"><code>/// Virtualized hex/text view (PLAN.md §4.4). The view is window-sized and draws only</code></td></tr>
+<tr id="L102" class="plain"><td class="number"><a href="#L102">102</a></td><td class="count"></td><td class="code"><code>/// the visible rows; a `HexScrollPosition` maps the scroller and wheel to a pixel</code></td></tr>
+<tr id="L103" class="plain"><td class="number"><a href="#L103">103</a></td><td class="count"></td><td class="code"><code>/// offset into the full content, so 4 GB files scroll without a giant document view.</code></td></tr>
+<tr id="L104" class="plain"><td class="number"><a href="#L104">104</a></td><td class="count"></td><td class="code"><code>/// Rows whose bytes aren't cached yet draw as placeholders and redraw when they land.</code></td></tr>
+<tr id="L105" class="plain"><td class="number"><a href="#L105">105</a></td><td class="count"></td><td class="code"><code>@MainActor</code></td></tr>
+<tr id="L106" class="plain"><td class="number"><a href="#L106">106</a></td><td class="count"></td><td class="code"><code>public final class HexView: NSView {</code></td></tr>
+<tr id="L107" class="plain"><td class="number"><a href="#L107">107</a></td><td class="count"></td><td class="code"><code>    public weak var dataSource: HexViewDataSource? {</code></td></tr>
+<tr id="L108" class="covered"><td class="number"><a href="#L108">108</a></td><td class="count">503</td><td class="code"><code>        didSet { reloadData() }</code></td></tr>
+<tr id="L109" class="plain"><td class="number"><a href="#L109">109</a></td><td class="count"></td><td class="code"><code>    }</code></td></tr>
+<tr id="L110" class="plain"><td class="number"><a href="#L110">110</a></td><td class="count"></td><td class="code"><code>    public weak var delegate: HexViewDelegate?</code></td></tr>
+<tr id="L111" class="plain"><td class="number"><a href="#L111">111</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L112" class="covered"><td class="number"><a href="#L112">112</a></td><td class="count">511</td><td class="code"><code>    public var options = HexViewOptions() {</code></td></tr>
+<tr id="L113" class="covered"><td class="number"><a href="#L113">113</a></td><td class="count">156</td><td class="code"><code>        didSet {</code></td></tr>
+<tr id="L114" class="covered"><td class="number"><a href="#L114">114</a></td><td class="count">156</td><td class="code"><code>            if options != oldValue {</code></td></tr>
+<tr id="L115" class="covered"><td class="number"><a href="#L115">115</a></td><td class="count">33</td><td class="code"><code>                clipboardDestinationRevision &amp;+= 1</code></td></tr>
+<tr id="L116" class="covered"><td class="number"><a href="#L116">116</a></td><td class="count">33</td><td class="code"><code>                relayout(keepingRow: true)</code></td></tr>
+<tr id="L117" class="covered"><td class="number"><a href="#L117">117</a></td><td class="count">33</td><td class="code"><code>            }</code></td></tr>
+<tr id="L118" class="covered"><td class="number"><a href="#L118">118</a></td><td class="count">156</td><td class="code"><code>        }</code></td></tr>
+<tr id="L119" class="plain"><td class="number"><a href="#L119">119</a></td><td class="count"></td><td class="code"><code>    }</code></td></tr>
+<tr id="L120" class="plain"><td class="number"><a href="#L120">120</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L121" class="plain"><td class="number"><a href="#L121">121</a></td><td class="count"></td><td class="code"><code>    private static let defaultFont = NSFont.monospacedSystemFont(ofSize: 13, weight: .regular)</code></td></tr>
+<tr id="L122" class="plain"><td class="number"><a href="#L122">122</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L123" class="covered"><td class="number"><a href="#L123">123</a></td><td class="count">511</td><td class="code"><code>    public var font = HexView.defaultFont {</code></td></tr>
+<tr id="L124" class="covered"><td class="number"><a href="#L124">124</a></td><td class="count">18</td><td class="code"><code>        didSet {</code></td></tr>
+<tr id="L125" class="covered"><td class="number"><a href="#L125">125</a></td><td class="count">18</td><td class="code"><code>            guard font != oldValue else { return }</code></td></tr>
+<tr id="L126" class="covered"><td class="number"><a href="#L126">126</a></td><td class="count">3</td><td class="code"><code>            rebuildGlyphTable()</code></td></tr>
+<tr id="L127" class="covered"><td class="number"><a href="#L127">127</a></td><td class="count">3</td><td class="code"><code>            relayout(keepingRow: true)</code></td></tr>
+<tr id="L128" class="covered"><td class="number"><a href="#L128">128</a></td><td class="count">3</td><td class="code"><code>        }</code></td></tr>
+<tr id="L129" class="plain"><td class="number"><a href="#L129">129</a></td><td class="count"></td><td class="code"><code>    }</code></td></tr>
+<tr id="L130" class="plain"><td class="number"><a href="#L130">130</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L131" class="covered"><td class="number"><a href="#L131">131</a></td><td class="count">511</td><td class="code"><code>    public internal(set) var layout = HexLayout(options: HexViewOptions(), length: 0)</code></td></tr>
+<tr id="L132" class="covered"><td class="number"><a href="#L132">132</a></td><td class="count">511</td><td class="code"><code>    public internal(set) var selection = HexSelection(length: 0) {</code></td></tr>
+<tr id="L133" class="covered"><td class="number"><a href="#L133">133</a></td><td class="count">8728</td><td class="code"><code>        didSet { clipboardDestinationRevision &amp;+= 1 }</code></td></tr>
+<tr id="L134" class="plain"><td class="number"><a href="#L134">134</a></td><td class="count"></td><td class="code"><code>    }</code></td></tr>
+<tr id="L135" class="plain"><td class="number"><a href="#L135">135</a></td><td class="count"></td><td class="code"><code>    /// Ranges drawn with the find highlight (all matches), sorted and non-overlapping.</code></td></tr>
+<tr id="L136" class="covered"><td class="number"><a href="#L136">136</a></td><td class="count">511</td><td class="code"><code>    public var highlights: [Range&lt;UInt64&gt;] = [] {</code></td></tr>
+<tr id="L137" class="covered"><td class="number"><a href="#L137">137</a></td><td class="count">9625</td><td class="code"><code>        didSet { needsDisplay = true }</code></td></tr>
+<tr id="L138" class="plain"><td class="number"><a href="#L138">138</a></td><td class="count"></td><td class="code"><code>    }</code></td></tr>
+<tr id="L139" class="plain"><td class="number"><a href="#L139">139</a></td><td class="count"></td><td class="code"><code>    /// Typing inserts before the cursor, which may also sit after the last byte and is</code></td></tr>
+<tr id="L140" class="plain"><td class="number"><a href="#L140">140</a></td><td class="count"></td><td class="code"><code>    /// drawn as a bar (docs/plans/M8.md, D-g); off, typing overwrites and the cursor is a</code></td></tr>
+<tr id="L141" class="plain"><td class="number"><a href="#L141">141</a></td><td class="count"></td><td class="code"><code>    /// box on a byte.</code></td></tr>
+<tr id="L142" class="covered"><td class="number"><a href="#L142">142</a></td><td class="count">511</td><td class="code"><code>    public var isInsertMode = false {</code></td></tr>
+<tr id="L143" class="covered"><td class="number"><a href="#L143">143</a></td><td class="count">647</td><td class="code"><code>        didSet {</code></td></tr>
+<tr id="L144" class="covered"><td class="number"><a href="#L144">144</a></td><td class="count">647</td><td class="code"><code>            guard isInsertMode != oldValue else { return }</code></td></tr>
+<tr id="L145" class="covered"><td class="number"><a href="#L145">145</a></td><td class="count">582</td><td class="code"><code>            selection.includesEndPosition = isInsertMode</code></td></tr>
+<tr id="L146" class="covered"><td class="number"><a href="#L146">146</a></td><td class="count">582</td><td class="code"><code>            pendingNibble = nil</code></td></tr>
+<tr id="L147" class="covered"><td class="number"><a href="#L147">147</a></td><td class="count">582</td><td class="code"><code>            relayout(keepingRow: true)</code></td></tr>
+<tr id="L148" class="covered"><td class="number"><a href="#L148">148</a></td><td class="count">582</td><td class="code"><code>            delegate?.hexViewSelectionDidChange(self)</code></td></tr>
+<tr id="L149" class="covered"><td class="number"><a href="#L149">149</a></td><td class="count">582</td><td class="code"><code>        }</code></td></tr>
+<tr id="L150" class="plain"><td class="number"><a href="#L150">150</a></td><td class="count"></td><td class="code"><code>    }</code></td></tr>
+<tr id="L151" class="plain"><td class="number"><a href="#L151">151</a></td><td class="count"></td><td class="code"><code>    /// The column the cursor and copy work in; Tab switches it.</code></td></tr>
+<tr id="L152" class="covered"><td class="number"><a href="#L152">152</a></td><td class="count">511</td><td class="code"><code>    public internal(set) var activeColumn: HexLayout.Column = .hex {</code></td></tr>
+<tr id="L153" class="covered"><td class="number"><a href="#L153">153</a></td><td class="count">646</td><td class="code"><code>        didSet { clipboardDestinationRevision &amp;+= 1 }</code></td></tr>
+<tr id="L154" class="plain"><td class="number"><a href="#L154">154</a></td><td class="count"></td><td class="code"><code>    }</code></td></tr>
+<tr id="L155" class="plain"><td class="number"><a href="#L155">155</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L156" class="covered"><td class="number"><a href="#L156">156</a></td><td class="count">511</td><td class="code"><code>    var clipboardDestinationRevision: UInt64 = 0</code></td></tr>
+<tr id="L157" class="covered"><td class="number"><a href="#L157">157</a></td><td class="count">519</td><td class="code"><code>    var parsePaste: @Sendable (String, HexCopy.Format) async throws -&gt; Data = ClipboardWork.parse</code></td></tr>
+<tr id="L158" class="plain"><td class="number"><a href="#L158">158</a></td><td class="count"></td><td class="code"><code>    /// Where Copy, Cut and Paste read and write; tests swap in a uniquely named pasteboard</code></td></tr>
+<tr id="L159" class="plain"><td class="number"><a href="#L159">159</a></td><td class="count"></td><td class="code"><code>    /// so they never replace the user's clipboard.</code></td></tr>
+<tr id="L160" class="covered"><td class="number"><a href="#L160">160</a></td><td class="count">511</td><td class="code"><code>    var pasteboard = NSPasteboard.general</code></td></tr>
+<tr id="L161" class="plain"><td class="number"><a href="#L161">161</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L162" class="covered"><td class="number"><a href="#L162">162</a></td><td class="count">511</td><td class="code"><code>    var position = HexScrollPosition(rowCount: 1, rowHeight: 16, viewHeight: 0)</code></td></tr>
+<tr id="L163" class="covered"><td class="number"><a href="#L163">163</a></td><td class="count">511</td><td class="code"><code>    var horizontalOffset: Double = 0</code></td></tr>
+<tr id="L164" class="covered"><td class="number"><a href="#L164">164</a></td><td class="count">511</td><td class="code"><code>    var glyphTable = HexGlyphTable(font: HexView.defaultFont)</code></td></tr>
+<tr id="L165" class="covered"><td class="number"><a href="#L165">165</a></td><td class="count">511</td><td class="code"><code>    private(set) var glyphTableBuilds = 1</code></td></tr>
+<tr id="L166" class="covered"><td class="number"><a href="#L166">166</a></td><td class="count">511</td><td class="code"><code>    var charWidth: Double = 8</code></td></tr>
+<tr id="L167" class="covered"><td class="number"><a href="#L167">167</a></td><td class="count">511</td><td class="code"><code>    var rowHeight: Double = 16</code></td></tr>
+<tr id="L168" class="covered"><td class="number"><a href="#L168">168</a></td><td class="count">511</td><td class="code"><code>    let inset = NSEdgeInsets(top: 4, left: 8, bottom: 4, right: 4)</code></td></tr>
+<tr id="L169" class="plain"><td class="number"><a href="#L169">169</a></td><td class="count"></td><td class="code"><code>    // An NSScroller takes its orientation from the frame it's created with and keeps it,</code></td></tr>
+<tr id="L170" class="plain"><td class="number"><a href="#L170">170</a></td><td class="count"></td><td class="code"><code>    // so each starts with a frame of the right shape; `layoutScrollers` sizes them.</code></td></tr>
+<tr id="L171" class="covered"><td class="number"><a href="#L171">171</a></td><td class="count">511</td><td class="code"><code>    let scroller = NSScroller(frame: NSRect(x: 0, y: 0, width: 15, height: 100))</code></td></tr>
+<tr id="L172" class="covered"><td class="number"><a href="#L172">172</a></td><td class="count">511</td><td class="code"><code>    let horizontalScroller = NSScroller(frame: NSRect(x: 0, y: 0, width: 100, height: 15))</code></td></tr>
+<tr id="L173" class="plain"><td class="number"><a href="#L173">173</a></td><td class="count"></td><td class="code"><code>    var pendingPrefetch: Range&lt;UInt64&gt;?</code></td></tr>
+<tr id="L174" class="plain"><td class="number"><a href="#L174">174</a></td><td class="count"></td><td class="code"><code>    /// The last prefetch range that failed; not asked for again until the view needs a</code></td></tr>
+<tr id="L175" class="plain"><td class="number"><a href="#L175">175</a></td><td class="count"></td><td class="code"><code>    /// different range or reloads, so a persistent read error can't loop.</code></td></tr>
+<tr id="L176" class="plain"><td class="number"><a href="#L176">176</a></td><td class="count"></td><td class="code"><code>    var failedPrefetch: Range&lt;UInt64&gt;?</code></td></tr>
+<tr id="L177" class="plain"><td class="number"><a href="#L177">177</a></td><td class="count"></td><td class="code"><code>    /// The byte whose high nibble was just typed in the hex column; the next hex digit</code></td></tr>
+<tr id="L178" class="plain"><td class="number"><a href="#L178">178</a></td><td class="count"></td><td class="code"><code>    /// sets its low nibble. Any cursor move clears it.</code></td></tr>
+<tr id="L179" class="plain"><td class="number"><a href="#L179">179</a></td><td class="count"></td><td class="code"><code>    var pendingNibble: UInt64?</code></td></tr>
+<tr id="L180" class="plain"><td class="number"><a href="#L180">180</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L181" class="covered"><td class="number"><a href="#L181">181</a></td><td class="count">511</td><td class="code"><code>    public override init(frame: NSRect) {</code></td></tr>
+<tr id="L182" class="covered"><td class="number"><a href="#L182">182</a></td><td class="count">511</td><td class="code"><code>        super.init(frame: frame)</code></td></tr>
+<tr id="L183" class="covered"><td class="number"><a href="#L183">183</a></td><td class="count">511</td><td class="code"><code>        // Since macOS 14 views don't clip by default; without this the background</code></td></tr>
+<tr id="L184" class="covered"><td class="number"><a href="#L184">184</a></td><td class="count">511</td><td class="code"><code>        // fill and partly scrolled rows paint over the tab bar above the view.</code></td></tr>
+<tr id="L185" class="covered"><td class="number"><a href="#L185">185</a></td><td class="count">511</td><td class="code"><code>        clipsToBounds = true</code></td></tr>
+<tr id="L186" class="covered"><td class="number"><a href="#L186">186</a></td><td class="count">1022</td><td class="code"><code>        for bar in [scroller, horizontalScroller] {</code></td></tr>
+<tr id="L187" class="covered"><td class="number"><a href="#L187">187</a></td><td class="count">1022</td><td class="code"><code>            bar.scrollerStyle = .legacy</code></td></tr>
+<tr id="L188" class="covered"><td class="number"><a href="#L188">188</a></td><td class="count">1022</td><td class="code"><code>            bar.knobStyle = .default</code></td></tr>
+<tr id="L189" class="covered"><td class="number"><a href="#L189">189</a></td><td class="count">1022</td><td class="code"><code>            bar.isEnabled = true</code></td></tr>
+<tr id="L190" class="covered"><td class="number"><a href="#L190">190</a></td><td class="count">1022</td><td class="code"><code>            bar.target = self</code></td></tr>
+<tr id="L191" class="covered"><td class="number"><a href="#L191">191</a></td><td class="count">1022</td><td class="code"><code>            addSubview(bar)</code></td></tr>
+<tr id="L192" class="covered"><td class="number"><a href="#L192">192</a></td><td class="count">1022</td><td class="code"><code>        }</code></td></tr>
+<tr id="L193" class="covered"><td class="number"><a href="#L193">193</a></td><td class="count">511</td><td class="code"><code>        scroller.action = #selector(scrollerMoved(_:))</code></td></tr>
+<tr id="L194" class="covered"><td class="number"><a href="#L194">194</a></td><td class="count">511</td><td class="code"><code>        horizontalScroller.action = #selector(horizontalScrollerMoved(_:))</code></td></tr>
+<tr id="L195" class="covered"><td class="number"><a href="#L195">195</a></td><td class="count">511</td><td class="code"><code>        setAccessibilityRole(.textArea)</code></td></tr>
+<tr id="L196" class="covered"><td class="number"><a href="#L196">196</a></td><td class="count">511</td><td class="code"><code>        updateFontMetrics()</code></td></tr>
+<tr id="L197" class="covered"><td class="number"><a href="#L197">197</a></td><td class="count">511</td><td class="code"><code>        relayout(keepingRow: false)</code></td></tr>
+<tr id="L198" class="covered"><td class="number"><a href="#L198">198</a></td><td class="count">511</td><td class="code"><code>    }</code></td></tr>
+<tr id="L199" class="plain"><td class="number"><a href="#L199">199</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L200" class="plain"><td class="number"><a href="#L200">200</a></td><td class="count"></td><td class="code"><code>    @available(*, unavailable)</code></td></tr>
+<tr id="L201" class="plain"><td class="number"><a href="#L201">201</a></td><td class="count"></td><td class="code"><code>    required init?(coder: NSCoder) { fatalError(&quot;init(coder:) is not used&quot;) }</code></td></tr>
+<tr id="L202" class="plain"><td class="number"><a href="#L202">202</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L203" class="covered"><td class="number"><a href="#L203">203</a></td><td class="count">261k</td><td class="code"><code>    public override var isFlipped: Bool { true }</code></td></tr>
+<tr id="L204" class="missed"><td class="number"><a href="#L204">204</a></td><td class="count">0</td><td class="code"><code>    public override var acceptsFirstResponder: Bool { true }</code></td></tr>
+<tr id="L205" class="plain"><td class="number"><a href="#L205">205</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L206" class="covered"><td class="number"><a href="#L206">206</a></td><td class="count">13.6k</td><td class="code"><code>    public var length: UInt64 { dataSource?.length ?? 0 }</code></td></tr>
+<tr id="L207" class="plain"><td class="number"><a href="#L207">207</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L208" class="plain"><td class="number"><a href="#L208">208</a></td><td class="count"></td><td class="code"><code>    /// Call after the data source's content changed.</code></td></tr>
+<tr id="L209" class="covered"><td class="number"><a href="#L209">209</a></td><td class="count">539</td><td class="code"><code>    public func reloadData() {</code></td></tr>
+<tr id="L210" class="covered"><td class="number"><a href="#L210">210</a></td><td class="count">539</td><td class="code"><code>        selection = HexSelection(length: length, includesEndPosition: isInsertMode)</code></td></tr>
+<tr id="L211" class="covered"><td class="number"><a href="#L211">211</a></td><td class="count">539</td><td class="code"><code>        horizontalOffset = 0</code></td></tr>
+<tr id="L212" class="covered"><td class="number"><a href="#L212">212</a></td><td class="count">539</td><td class="code"><code>        finishReload(keepingRow: false)</code></td></tr>
+<tr id="L213" class="covered"><td class="number"><a href="#L213">213</a></td><td class="count">539</td><td class="code"><code>    }</code></td></tr>
+<tr id="L214" class="plain"><td class="number"><a href="#L214">214</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L215" class="plain"><td class="number"><a href="#L215">215</a></td><td class="count"></td><td class="code"><code>    /// Call after the data source's length changed while keeping the scroll position.</code></td></tr>
+<tr id="L216" class="covered"><td class="number"><a href="#L216">216</a></td><td class="count">2704</td><td class="code"><code>    public func contentLengthDidChange() {</code></td></tr>
+<tr id="L217" class="covered"><td class="number"><a href="#L217">217</a></td><td class="count">2704</td><td class="code"><code>        let previous = selection</code></td></tr>
+<tr id="L218" class="covered"><td class="number"><a href="#L218">218</a></td><td class="count">2704</td><td class="code"><code>        var clamped = HexSelection(length: length, includesEndPosition: isInsertMode)</code></td></tr>
+<tr id="L219" class="covered"><td class="number"><a href="#L219">219</a></td><td class="count">2704</td><td class="code"><code>        if length &gt; 0 || isInsertMode {</code></td></tr>
+<tr id="L220" class="covered"><td class="number"><a href="#L220">220</a></td><td class="count">2703</td><td class="code"><code>            clamped.move(to: previous.anchor)</code></td></tr>
+<tr id="L221" class="covered"><td class="number"><a href="#L221">221</a></td><td class="count">2703</td><td class="code"><code>            clamped.move(to: previous.cursor, extending: previous.anchor != previous.cursor)</code></td></tr>
+<tr id="L222" class="covered"><td class="number"><a href="#L222">222</a></td><td class="count">2703</td><td class="code"><code>        }</code></td></tr>
+<tr id="L223" class="covered"><td class="number"><a href="#L223">223</a></td><td class="count">2704</td><td class="code"><code>        selection = clamped</code></td></tr>
+<tr id="L224" class="covered"><td class="number"><a href="#L224">224</a></td><td class="count">2704</td><td class="code"><code>        finishReload(keepingRow: true)</code></td></tr>
+<tr id="L225" class="covered"><td class="number"><a href="#L225">225</a></td><td class="count">2704</td><td class="code"><code>    }</code></td></tr>
+<tr id="L226" class="plain"><td class="number"><a href="#L226">226</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L227" class="covered"><td class="number"><a href="#L227">227</a></td><td class="count">3243</td><td class="code"><code>    private func finishReload(keepingRow: Bool) {</code></td></tr>
+<tr id="L228" class="covered"><td class="number"><a href="#L228">228</a></td><td class="count">3243</td><td class="code"><code>        pendingPrefetch = nil</code></td></tr>
+<tr id="L229" class="covered"><td class="number"><a href="#L229">229</a></td><td class="count">3243</td><td class="code"><code>        failedPrefetch = nil</code></td></tr>
+<tr id="L230" class="covered"><td class="number"><a href="#L230">230</a></td><td class="count">3243</td><td class="code"><code>        pendingNibble = nil</code></td></tr>
+<tr id="L231" class="covered"><td class="number"><a href="#L231">231</a></td><td class="count">3243</td><td class="code"><code>        relayout(keepingRow: keepingRow)</code></td></tr>
+<tr id="L232" class="covered"><td class="number"><a href="#L232">232</a></td><td class="count">3243</td><td class="code"><code>        delegate?.hexViewSelectionDidChange(self)</code></td></tr>
+<tr id="L233" class="covered"><td class="number"><a href="#L233">233</a></td><td class="count">3243</td><td class="code"><code>    }</code></td></tr>
+<tr id="L234" class="plain"><td class="number"><a href="#L234">234</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L235" class="plain"><td class="number"><a href="#L235">235</a></td><td class="count"></td><td class="code"><code>    // MARK: Geometry</code></td></tr>
+<tr id="L236" class="plain"><td class="number"><a href="#L236">236</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L237" class="covered"><td class="number"><a href="#L237">237</a></td><td class="count">72.2k</td><td class="code"><code>    var scrollerWidth: CGFloat {</code></td></tr>
+<tr id="L238" class="covered"><td class="number"><a href="#L238">238</a></td><td class="count">72.2k</td><td class="code"><code>        NSScroller.scrollerWidth(for: .regular, scrollerStyle: .legacy)</code></td></tr>
+<tr id="L239" class="covered"><td class="number"><a href="#L239">239</a></td><td class="count">72.2k</td><td class="code"><code>    }</code></td></tr>
+<tr id="L240" class="plain"><td class="number"><a href="#L240">240</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L241" class="covered"><td class="number"><a href="#L241">241</a></td><td class="count">42.7k</td><td class="code"><code>    var viewportWidth: Double { max(0, Double(bounds.width - scrollerWidth)) }</code></td></tr>
+<tr id="L242" class="plain"><td class="number"><a href="#L242">242</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L243" class="covered"><td class="number"><a href="#L243">243</a></td><td class="count">46.7k</td><td class="code"><code>    var contentWidth: Double {</code></td></tr>
+<tr id="L244" class="covered"><td class="number"><a href="#L244">244</a></td><td class="count">46.7k</td><td class="code"><code>        Double(layout.totalCells) * charWidth + inset.left + inset.right</code></td></tr>
+<tr id="L245" class="covered"><td class="number"><a href="#L245">245</a></td><td class="count">46.7k</td><td class="code"><code>    }</code></td></tr>
+<tr id="L246" class="plain"><td class="number"><a href="#L246">246</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L247" class="covered"><td class="number"><a href="#L247">247</a></td><td class="count">27.7k</td><td class="code"><code>    var maxHorizontalOffset: Double { max(0, contentWidth - viewportWidth) }</code></td></tr>
+<tr id="L248" class="plain"><td class="number"><a href="#L248">248</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L249" class="covered"><td class="number"><a href="#L249">249</a></td><td class="count">10.6k</td><td class="code"><code>    var horizontalScrollerHeight: CGFloat { maxHorizontalOffset &gt; 0 ? scrollerWidth : 0 }</code></td></tr>
+<tr id="L250" class="plain"><td class="number"><a href="#L250">250</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L251" class="covered"><td class="number"><a href="#L251">251</a></td><td class="count">5162</td><td class="code"><code>    var contentHeight: Double {</code></td></tr>
+<tr id="L252" class="covered"><td class="number"><a href="#L252">252</a></td><td class="count">5162</td><td class="code"><code>        max(0, Double(bounds.height - horizontalScrollerHeight) - inset.top - inset.bottom)</code></td></tr>
+<tr id="L253" class="covered"><td class="number"><a href="#L253">253</a></td><td class="count">5162</td><td class="code"><code>    }</code></td></tr>
+<tr id="L254" class="plain"><td class="number"><a href="#L254">254</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L255" class="covered"><td class="number"><a href="#L255">255</a></td><td class="count">3</td><td class="code"><code>    private func rebuildGlyphTable() {</code></td></tr>
+<tr id="L256" class="covered"><td class="number"><a href="#L256">256</a></td><td class="count">3</td><td class="code"><code>        glyphTable = HexGlyphTable(font: font)</code></td></tr>
+<tr id="L257" class="covered"><td class="number"><a href="#L257">257</a></td><td class="count">3</td><td class="code"><code>        glyphTableBuilds += 1</code></td></tr>
+<tr id="L258" class="covered"><td class="number"><a href="#L258">258</a></td><td class="count">3</td><td class="code"><code>        updateFontMetrics()</code></td></tr>
+<tr id="L259" class="covered"><td class="number"><a href="#L259">259</a></td><td class="count">3</td><td class="code"><code>    }</code></td></tr>
+<tr id="L260" class="plain"><td class="number"><a href="#L260">260</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L261" class="covered"><td class="number"><a href="#L261">261</a></td><td class="count">514</td><td class="code"><code>    private func updateFontMetrics() {</code></td></tr>
+<tr id="L262" class="covered"><td class="number"><a href="#L262">262</a></td><td class="count">514</td><td class="code"><code>        let ascent = Double(font.ascender), descent = Double(-font.descender)</code></td></tr>
+<tr id="L263" class="covered"><td class="number"><a href="#L263">263</a></td><td class="count">514</td><td class="code"><code>        charWidth = glyphTable.advance</code></td></tr>
+<tr id="L264" class="covered"><td class="number"><a href="#L264">264</a></td><td class="count">514</td><td class="code"><code>        rowHeight = (ascent + descent + Double(font.leading)).rounded(.up) + 3</code></td></tr>
+<tr id="L265" class="covered"><td class="number"><a href="#L265">265</a></td><td class="count">514</td><td class="code"><code>    }</code></td></tr>
+<tr id="L266" class="plain"><td class="number"><a href="#L266">266</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L267" class="covered"><td class="number"><a href="#L267">267</a></td><td class="count">4962</td><td class="code"><code>    func relayout(keepingRow: Bool) {</code></td></tr>
+<tr id="L268" class="covered"><td class="number"><a href="#L268">268</a></td><td class="count">4962</td><td class="code"><code>        let textWidth = viewportWidth - inset.left - inset.right</code></td></tr>
+<tr id="L269" class="covered"><td class="number"><a href="#L269">269</a></td><td class="count">4962</td><td class="code"><code>        let topOffset = keepingRow ? layout.rowStart(position.topRow) : 0</code></td></tr>
+<tr id="L270" class="covered"><td class="number"><a href="#L270">270</a></td><td class="count">4962</td><td class="code"><code>        layout = HexLayout(</code></td></tr>
+<tr id="L271" class="covered"><td class="number"><a href="#L271">271</a></td><td class="count">4962</td><td class="code"><code>            options: options, length: length,</code></td></tr>
+<tr id="L272" class="covered"><td class="number"><a href="#L272">272</a></td><td class="count">4962</td><td class="code"><code>            availableCells: max(0, Int(textWidth / max(charWidth, 1))),</code></td></tr>
+<tr id="L273" class="covered"><td class="number"><a href="#L273">273</a></td><td class="count">4962</td><td class="code"><code>            includesEndPosition: isInsertMode)</code></td></tr>
+<tr id="L274" class="covered"><td class="number"><a href="#L274">274</a></td><td class="count">4962</td><td class="code"><code>        position = HexScrollPosition(</code></td></tr>
+<tr id="L275" class="covered"><td class="number"><a href="#L275">275</a></td><td class="count">4962</td><td class="code"><code>            rowCount: layout.rowCount, rowHeight: rowHeight, viewHeight: contentHeight)</code></td></tr>
+<tr id="L276" class="covered"><td class="number"><a href="#L276">276</a></td><td class="count">4962</td><td class="code"><code>        if keepingRow { position.scrollToTop(row: layout.row(of: topOffset)) }</code></td></tr>
+<tr id="L277" class="covered"><td class="number"><a href="#L277">277</a></td><td class="count">4962</td><td class="code"><code>        horizontalOffset = min(horizontalOffset, maxHorizontalOffset)</code></td></tr>
+<tr id="L278" class="covered"><td class="number"><a href="#L278">278</a></td><td class="count">4962</td><td class="code"><code>        layoutScrollers()</code></td></tr>
+<tr id="L279" class="covered"><td class="number"><a href="#L279">279</a></td><td class="count">4962</td><td class="code"><code>        updateScroller()</code></td></tr>
+<tr id="L280" class="covered"><td class="number"><a href="#L280">280</a></td><td class="count">4962</td><td class="code"><code>        needsDisplay = true</code></td></tr>
+<tr id="L281" class="covered"><td class="number"><a href="#L281">281</a></td><td class="count">4962</td><td class="code"><code>    }</code></td></tr>
+<tr id="L282" class="plain"><td class="number"><a href="#L282">282</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L283" class="covered"><td class="number"><a href="#L283">283</a></td><td class="count">5162</td><td class="code"><code>    func layoutScrollers() {</code></td></tr>
+<tr id="L284" class="covered"><td class="number"><a href="#L284">284</a></td><td class="count">5162</td><td class="code"><code>        let hHeight = horizontalScrollerHeight</code></td></tr>
+<tr id="L285" class="covered"><td class="number"><a href="#L285">285</a></td><td class="count">5162</td><td class="code"><code>        scroller.frame = NSRect(</code></td></tr>
+<tr id="L286" class="covered"><td class="number"><a href="#L286">286</a></td><td class="count">5162</td><td class="code"><code>            x: bounds.width - scrollerWidth, y: 0, width: scrollerWidth,</code></td></tr>
+<tr id="L287" class="covered"><td class="number"><a href="#L287">287</a></td><td class="count">5162</td><td class="code"><code>            height: max(0, bounds.height - hHeight))</code></td></tr>
+<tr id="L288" class="covered"><td class="number"><a href="#L288">288</a></td><td class="count">5162</td><td class="code"><code>        horizontalScroller.isHidden = hHeight == 0</code></td></tr>
+<tr id="L289" class="covered"><td class="number"><a href="#L289">289</a></td><td class="count">5162</td><td class="code"><code>        horizontalScroller.frame = NSRect(</code></td></tr>
+<tr id="L290" class="covered"><td class="number"><a href="#L290">290</a></td><td class="count">5162</td><td class="code"><code>            x: 0, y: bounds.height - scrollerWidth, width: max(0, bounds.width - scrollerWidth),</code></td></tr>
+<tr id="L291" class="covered"><td class="number"><a href="#L291">291</a></td><td class="count">5162</td><td class="code"><code>            height: scrollerWidth)</code></td></tr>
+<tr id="L292" class="covered"><td class="number"><a href="#L292">292</a></td><td class="count">5162</td><td class="code"><code>    }</code></td></tr>
+<tr id="L293" class="plain"><td class="number"><a href="#L293">293</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L294" class="covered"><td class="number"><a href="#L294">294</a></td><td class="count">203</td><td class="code"><code>    public override func resizeSubviews(withOldSize oldSize: NSSize) {</code></td></tr>
+<tr id="L295" class="covered"><td class="number"><a href="#L295">295</a></td><td class="count">203</td><td class="code"><code>        super.resizeSubviews(withOldSize: oldSize)</code></td></tr>
+<tr id="L296" class="covered"><td class="number"><a href="#L296">296</a></td><td class="count">203</td><td class="code"><code>        if case .autoFit = options.bytesPerRow, oldSize.width != bounds.width {</code></td></tr>
+<tr id="L297" class="covered"><td class="number"><a href="#L297">297</a></td><td class="count">3</td><td class="code"><code>            relayout(keepingRow: true)</code></td></tr>
+<tr id="L298" class="covered"><td class="number"><a href="#L298">298</a></td><td class="count">200</td><td class="code"><code>        } else {</code></td></tr>
+<tr id="L299" class="covered"><td class="number"><a href="#L299">299</a></td><td class="count">200</td><td class="code"><code>            horizontalOffset = min(horizontalOffset, maxHorizontalOffset)</code></td></tr>
+<tr id="L300" class="covered"><td class="number"><a href="#L300">300</a></td><td class="count">200</td><td class="code"><code>            layoutScrollers()</code></td></tr>
+<tr id="L301" class="covered"><td class="number"><a href="#L301">301</a></td><td class="count">200</td><td class="code"><code>            position.setViewHeight(contentHeight)</code></td></tr>
+<tr id="L302" class="covered"><td class="number"><a href="#L302">302</a></td><td class="count">200</td><td class="code"><code>            updateScroller()</code></td></tr>
+<tr id="L303" class="covered"><td class="number"><a href="#L303">303</a></td><td class="count">200</td><td class="code"><code>        }</code></td></tr>
+<tr id="L304" class="covered"><td class="number"><a href="#L304">304</a></td><td class="count">203</td><td class="code"><code>    }</code></td></tr>
+<tr id="L305" class="plain"><td class="number"><a href="#L305">305</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L306" class="plain"><td class="number"><a href="#L306">306</a></td><td class="count"></td><td class="code"><code>    // MARK: Scrolling</code></td></tr>
+<tr id="L307" class="plain"><td class="number"><a href="#L307">307</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L308" class="covered"><td class="number"><a href="#L308">308</a></td><td class="count">9508</td><td class="code"><code>    func updateScroller() {</code></td></tr>
+<tr id="L309" class="covered"><td class="number"><a href="#L309">309</a></td><td class="count">9508</td><td class="code"><code>        scroller.knobProportion = CGFloat(position.knobProportion)</code></td></tr>
+<tr id="L310" class="covered"><td class="number"><a href="#L310">310</a></td><td class="count">9508</td><td class="code"><code>        scroller.doubleValue = position.knobValue</code></td></tr>
+<tr id="L311" class="covered"><td class="number"><a href="#L311">311</a></td><td class="count">9508</td><td class="code"><code>        scroller.isEnabled = position.maxOffset &gt; 0</code></td></tr>
+<tr id="L312" class="covered"><td class="number"><a href="#L312">312</a></td><td class="count">9508</td><td class="code"><code>        let maxH = maxHorizontalOffset</code></td></tr>
+<tr id="L313" class="covered"><td class="number"><a href="#L313">313</a></td><td class="count">9508</td><td class="code"><code>        horizontalScroller.knobProportion =</code></td></tr>
+<tr id="L314" class="partly"><td class="number"><a href="#L314">314</a></td><td class="count">9508</td><td class="code"><code>            contentWidth &gt; 0 ? CGFloat(min(1, viewportWidth / contentWidth)) : <span class="unrun">1</span></code></td></tr>
+<tr id="L315" class="covered"><td class="number"><a href="#L315">315</a></td><td class="count">9508</td><td class="code"><code>        horizontalScroller.doubleValue = maxH &gt; 0 ? horizontalOffset / maxH : 0</code></td></tr>
+<tr id="L316" class="covered"><td class="number"><a href="#L316">316</a></td><td class="count">9508</td><td class="code"><code>        horizontalScroller.isEnabled = maxH &gt; 0</code></td></tr>
+<tr id="L317" class="covered"><td class="number"><a href="#L317">317</a></td><td class="count">9508</td><td class="code"><code>    }</code></td></tr>
+<tr id="L318" class="plain"><td class="number"><a href="#L318">318</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L319" class="covered"><td class="number"><a href="#L319">319</a></td><td class="count">5</td><td class="code"><code>    func setHorizontalOffset(_ value: Double) {</code></td></tr>
+<tr id="L320" class="covered"><td class="number"><a href="#L320">320</a></td><td class="count">5</td><td class="code"><code>        horizontalOffset = min(max(0, value), maxHorizontalOffset)</code></td></tr>
+<tr id="L321" class="covered"><td class="number"><a href="#L321">321</a></td><td class="count">5</td><td class="code"><code>    }</code></td></tr>
+<tr id="L322" class="plain"><td class="number"><a href="#L322">322</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L323" class="missed"><td class="number"><a href="#L323">323</a></td><td class="count">0</td><td class="code"><code>    @objc func scrollerMoved(_ sender: NSScroller) {</code></td></tr>
+<tr id="L324" class="missed"><td class="number"><a href="#L324">324</a></td><td class="count">0</td><td class="code"><code>        switch sender.hitPart {</code></td></tr>
+<tr id="L325" class="missed"><td class="number"><a href="#L325">325</a></td><td class="count">0</td><td class="code"><code>        case .decrementPage: position.scroll(by: -contentHeight)</code></td></tr>
+<tr id="L326" class="missed"><td class="number"><a href="#L326">326</a></td><td class="count">0</td><td class="code"><code>        case .incrementPage: position.scroll(by: contentHeight)</code></td></tr>
+<tr id="L327" class="missed"><td class="number"><a href="#L327">327</a></td><td class="count">0</td><td class="code"><code>        default: position.setKnobValue(sender.doubleValue)</code></td></tr>
+<tr id="L328" class="missed"><td class="number"><a href="#L328">328</a></td><td class="count">0</td><td class="code"><code>        }</code></td></tr>
+<tr id="L329" class="missed"><td class="number"><a href="#L329">329</a></td><td class="count">0</td><td class="code"><code>        didScroll()</code></td></tr>
+<tr id="L330" class="missed"><td class="number"><a href="#L330">330</a></td><td class="count">0</td><td class="code"><code>    }</code></td></tr>
+<tr id="L331" class="plain"><td class="number"><a href="#L331">331</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L332" class="missed"><td class="number"><a href="#L332">332</a></td><td class="count">0</td><td class="code"><code>    @objc func horizontalScrollerMoved(_ sender: NSScroller) {</code></td></tr>
+<tr id="L333" class="missed"><td class="number"><a href="#L333">333</a></td><td class="count">0</td><td class="code"><code>        switch sender.hitPart {</code></td></tr>
+<tr id="L334" class="missed"><td class="number"><a href="#L334">334</a></td><td class="count">0</td><td class="code"><code>        case .decrementPage: setHorizontalOffset(horizontalOffset - viewportWidth)</code></td></tr>
+<tr id="L335" class="missed"><td class="number"><a href="#L335">335</a></td><td class="count">0</td><td class="code"><code>        case .incrementPage: setHorizontalOffset(horizontalOffset + viewportWidth)</code></td></tr>
+<tr id="L336" class="missed"><td class="number"><a href="#L336">336</a></td><td class="count">0</td><td class="code"><code>        default:</code></td></tr>
+<tr id="L337" class="missed"><td class="number"><a href="#L337">337</a></td><td class="count">0</td><td class="code"><code>            setHorizontalOffset(</code></td></tr>
+<tr id="L338" class="missed"><td class="number"><a href="#L338">338</a></td><td class="count">0</td><td class="code"><code>                (min(max(0, sender.doubleValue), 1) * maxHorizontalOffset).rounded())</code></td></tr>
+<tr id="L339" class="missed"><td class="number"><a href="#L339">339</a></td><td class="count">0</td><td class="code"><code>        }</code></td></tr>
+<tr id="L340" class="missed"><td class="number"><a href="#L340">340</a></td><td class="count">0</td><td class="code"><code>        didScroll()</code></td></tr>
+<tr id="L341" class="missed"><td class="number"><a href="#L341">341</a></td><td class="count">0</td><td class="code"><code>    }</code></td></tr>
+<tr id="L342" class="plain"><td class="number"><a href="#L342">342</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L343" class="missed"><td class="number"><a href="#L343">343</a></td><td class="count">0</td><td class="code"><code>    public override func scrollWheel(with event: NSEvent) {</code></td></tr>
+<tr id="L344" class="missed"><td class="number"><a href="#L344">344</a></td><td class="count">0</td><td class="code"><code>        let dy =</code></td></tr>
+<tr id="L345" class="missed"><td class="number"><a href="#L345">345</a></td><td class="count">0</td><td class="code"><code>            event.hasPreciseScrollingDeltas</code></td></tr>
+<tr id="L346" class="missed"><td class="number"><a href="#L346">346</a></td><td class="count">0</td><td class="code"><code>            ? Double(event.scrollingDeltaY) : Double(event.scrollingDeltaY) * rowHeight * 3</code></td></tr>
+<tr id="L347" class="missed"><td class="number"><a href="#L347">347</a></td><td class="count">0</td><td class="code"><code>        let dx =</code></td></tr>
+<tr id="L348" class="missed"><td class="number"><a href="#L348">348</a></td><td class="count">0</td><td class="code"><code>            event.hasPreciseScrollingDeltas</code></td></tr>
+<tr id="L349" class="missed"><td class="number"><a href="#L349">349</a></td><td class="count">0</td><td class="code"><code>            ? Double(event.scrollingDeltaX) : Double(event.scrollingDeltaX) * charWidth * 3</code></td></tr>
+<tr id="L350" class="missed"><td class="number"><a href="#L350">350</a></td><td class="count">0</td><td class="code"><code>        guard dy != 0 || dx != 0 else { return super.scrollWheel(with: event) }</code></td></tr>
+<tr id="L351" class="missed"><td class="number"><a href="#L351">351</a></td><td class="count">0</td><td class="code"><code>        if dy != 0 { position.scroll(by: -dy) }</code></td></tr>
+<tr id="L352" class="missed"><td class="number"><a href="#L352">352</a></td><td class="count">0</td><td class="code"><code>        if dx != 0 { setHorizontalOffset(horizontalOffset - dx) }</code></td></tr>
+<tr id="L353" class="missed"><td class="number"><a href="#L353">353</a></td><td class="count">0</td><td class="code"><code>        didScroll()</code></td></tr>
+<tr id="L354" class="missed"><td class="number"><a href="#L354">354</a></td><td class="count">0</td><td class="code"><code>    }</code></td></tr>
+<tr id="L355" class="plain"><td class="number"><a href="#L355">355</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L356" class="covered"><td class="number"><a href="#L356">356</a></td><td class="count">4346</td><td class="code"><code>    func didScroll() {</code></td></tr>
+<tr id="L357" class="covered"><td class="number"><a href="#L357">357</a></td><td class="count">4346</td><td class="code"><code>        updateScroller()</code></td></tr>
+<tr id="L358" class="covered"><td class="number"><a href="#L358">358</a></td><td class="count">4346</td><td class="code"><code>        needsDisplay = true</code></td></tr>
+<tr id="L359" class="covered"><td class="number"><a href="#L359">359</a></td><td class="count">4346</td><td class="code"><code>        window?.invalidateRestorableState()</code></td></tr>
+<tr id="L360" class="covered"><td class="number"><a href="#L360">360</a></td><td class="count">4346</td><td class="code"><code>        delegate?.hexViewDidScroll(self)</code></td></tr>
+<tr id="L361" class="covered"><td class="number"><a href="#L361">361</a></td><td class="count">4346</td><td class="code"><code>    }</code></td></tr>
+<tr id="L362" class="plain"><td class="number"><a href="#L362">362</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L363" class="plain"><td class="number"><a href="#L363">363</a></td><td class="count"></td><td class="code"><code>    /// The first row at least partly on screen.</code></td></tr>
+<tr id="L364" class="covered"><td class="number"><a href="#L364">364</a></td><td class="count">67</td><td class="code"><code>    public var topRow: UInt64 { position.topRow }</code></td></tr>
+<tr id="L365" class="plain"><td class="number"><a href="#L365">365</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L366" class="plain"><td class="number"><a href="#L366">366</a></td><td class="count"></td><td class="code"><code>    /// Scrolls so `row` is the top row, as far as the content allows.</code></td></tr>
+<tr id="L367" class="covered"><td class="number"><a href="#L367">367</a></td><td class="count">30</td><td class="code"><code>    public func scroll(toTopRow row: UInt64) {</code></td></tr>
+<tr id="L368" class="covered"><td class="number"><a href="#L368">368</a></td><td class="count">30</td><td class="code"><code>        position.scrollToTop(row: row)</code></td></tr>
+<tr id="L369" class="covered"><td class="number"><a href="#L369">369</a></td><td class="count">30</td><td class="code"><code>        didScroll()</code></td></tr>
+<tr id="L370" class="covered"><td class="number"><a href="#L370">370</a></td><td class="count">30</td><td class="code"><code>    }</code></td></tr>
+<tr id="L371" class="plain"><td class="number"><a href="#L371">371</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L372" class="plain"><td class="number"><a href="#L372">372</a></td><td class="count"></td><td class="code"><code>    /// Moves the cursor to `offset` and scrolls it into view, a third from the top.</code></td></tr>
+<tr id="L373" class="covered"><td class="number"><a href="#L373">373</a></td><td class="count">270</td><td class="code"><code>    public func go(to offset: UInt64) {</code></td></tr>
+<tr id="L374" class="covered"><td class="number"><a href="#L374">374</a></td><td class="count">270</td><td class="code"><code>        selection.move(to: offset)</code></td></tr>
+<tr id="L375" class="covered"><td class="number"><a href="#L375">375</a></td><td class="count">270</td><td class="code"><code>        let row = layout.row(of: selection.cursor)</code></td></tr>
+<tr id="L376" class="covered"><td class="number"><a href="#L376">376</a></td><td class="count">270</td><td class="code"><code>        let lead = UInt64(max(0, position.viewHeight / rowHeight / 3))</code></td></tr>
+<tr id="L377" class="covered"><td class="number"><a href="#L377">377</a></td><td class="count">270</td><td class="code"><code>        position.scrollToTop(row: row &gt;= lead ? row - lead : 0)</code></td></tr>
+<tr id="L378" class="covered"><td class="number"><a href="#L378">378</a></td><td class="count">270</td><td class="code"><code>        selectionChanged(reveal: true)</code></td></tr>
+<tr id="L379" class="covered"><td class="number"><a href="#L379">379</a></td><td class="count">270</td><td class="code"><code>    }</code></td></tr>
+<tr id="L380" class="plain"><td class="number"><a href="#L380">380</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L381" class="plain"><td class="number"><a href="#L381">381</a></td><td class="count"></td><td class="code"><code>    /// Selects `range` and scrolls its start into view, a third from the top if it was</code></td></tr>
+<tr id="L382" class="plain"><td class="number"><a href="#L382">382</a></td><td class="count"></td><td class="code"><code>    /// off screen, or minimally if its row was partly clipped.</code></td></tr>
+<tr id="L383" class="covered"><td class="number"><a href="#L383">383</a></td><td class="count">1838</td><td class="code"><code>    public func select(_ range: Range&lt;UInt64&gt;) {</code></td></tr>
+<tr id="L384" class="covered"><td class="number"><a href="#L384">384</a></td><td class="count">1838</td><td class="code"><code>        selection.select(range)</code></td></tr>
+<tr id="L385" class="covered"><td class="number"><a href="#L385">385</a></td><td class="count">1838</td><td class="code"><code>        let row = layout.row(of: range.lowerBound)</code></td></tr>
+<tr id="L386" class="covered"><td class="number"><a href="#L386">386</a></td><td class="count">1838</td><td class="code"><code>        if !position.visibleRows.contains(row) {</code></td></tr>
+<tr id="L387" class="covered"><td class="number"><a href="#L387">387</a></td><td class="count">1487</td><td class="code"><code>            let lead = UInt64(max(0, position.viewHeight / rowHeight / 3))</code></td></tr>
+<tr id="L388" class="partly"><td class="number"><a href="#L388">388</a></td><td class="count">1487</td><td class="code"><code>            position.scrollToTop(row: row &gt;= lead ? row - lead : <span class="unrun">0</span>)</code></td></tr>
+<tr id="L389" class="covered"><td class="number"><a href="#L389">389</a></td><td class="count">1487</td><td class="code"><code>        } else {</code></td></tr>
+<tr id="L390" class="covered"><td class="number"><a href="#L390">390</a></td><td class="count">351</td><td class="code"><code>            position.reveal(row: row)</code></td></tr>
+<tr id="L391" class="covered"><td class="number"><a href="#L391">391</a></td><td class="count">351</td><td class="code"><code>        }</code></td></tr>
+<tr id="L392" class="covered"><td class="number"><a href="#L392">392</a></td><td class="count">1838</td><td class="code"><code>        selectionChanged(reveal: false)</code></td></tr>
+<tr id="L393" class="covered"><td class="number"><a href="#L393">393</a></td><td class="count">1838</td><td class="code"><code>    }</code></td></tr>
+<tr id="L394" class="plain"><td class="number"><a href="#L394">394</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L395" class="plain"><td class="number"><a href="#L395">395</a></td><td class="count"></td><td class="code"><code>    /// Drops any half-typed hex byte marker without moving the selection.</code></td></tr>
+<tr id="L396" class="covered"><td class="number"><a href="#L396">396</a></td><td class="count">1389</td><td class="code"><code>    public func clearPendingNibble() {</code></td></tr>
+<tr id="L397" class="covered"><td class="number"><a href="#L397">397</a></td><td class="count">1389</td><td class="code"><code>        guard pendingNibble != nil else { return }</code></td></tr>
+<tr id="L398" class="covered"><td class="number"><a href="#L398">398</a></td><td class="count">4</td><td class="code"><code>        pendingNibble = nil</code></td></tr>
+<tr id="L399" class="covered"><td class="number"><a href="#L399">399</a></td><td class="count">4</td><td class="code"><code>        needsDisplay = true</code></td></tr>
+<tr id="L400" class="covered"><td class="number"><a href="#L400">400</a></td><td class="count">4</td><td class="code"><code>    }</code></td></tr>
+<tr id="L401" class="plain"><td class="number"><a href="#L401">401</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L402" class="covered"><td class="number"><a href="#L402">402</a></td><td class="count">4316</td><td class="code"><code>    func selectionChanged(reveal: Bool, pendingNibble nibble: UInt64? = nil) {</code></td></tr>
+<tr id="L403" class="covered"><td class="number"><a href="#L403">403</a></td><td class="count">4316</td><td class="code"><code>        pendingNibble = nibble</code></td></tr>
+<tr id="L404" class="covered"><td class="number"><a href="#L404">404</a></td><td class="count">4316</td><td class="code"><code>        if reveal {</code></td></tr>
+<tr id="L405" class="covered"><td class="number"><a href="#L405">405</a></td><td class="count">2477</td><td class="code"><code>            position.reveal(row: layout.row(of: selection.cursor))</code></td></tr>
+<tr id="L406" class="covered"><td class="number"><a href="#L406">406</a></td><td class="count">2477</td><td class="code"><code>            revealCursorHorizontally()</code></td></tr>
+<tr id="L407" class="covered"><td class="number"><a href="#L407">407</a></td><td class="count">2477</td><td class="code"><code>        }</code></td></tr>
+<tr id="L408" class="covered"><td class="number"><a href="#L408">408</a></td><td class="count">4316</td><td class="code"><code>        didScroll()</code></td></tr>
+<tr id="L409" class="covered"><td class="number"><a href="#L409">409</a></td><td class="count">4316</td><td class="code"><code>        delegate?.hexViewSelectionDidChange(self)</code></td></tr>
+<tr id="L410" class="covered"><td class="number"><a href="#L410">410</a></td><td class="count">4316</td><td class="code"><code>    }</code></td></tr>
+<tr id="L411" class="plain"><td class="number"><a href="#L411">411</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L412" class="covered"><td class="number"><a href="#L412">412</a></td><td class="count">2477</td><td class="code"><code>    private func revealCursorHorizontally() {</code></td></tr>
+<tr id="L413" class="covered"><td class="number"><a href="#L413">413</a></td><td class="count">2477</td><td class="code"><code>        guard maxHorizontalOffset &gt; 0, layout.length &gt; 0 else { return }</code></td></tr>
+<tr id="L414" class="covered"><td class="number"><a href="#L414">414</a></td><td class="count">460</td><td class="code"><code>        let rowStart = layout.rowStart(layout.row(of: selection.cursor))</code></td></tr>
+<tr id="L415" class="covered"><td class="number"><a href="#L415">415</a></td><td class="count">460</td><td class="code"><code>        let colIndex = Int(selection.cursor - rowStart)</code></td></tr>
+<tr id="L416" class="covered"><td class="number"><a href="#L416">416</a></td><td class="count">460</td><td class="code"><code>        let leftCell = activeColumn == .hex ? layout.hexCell(colIndex) : layout.textCell(colIndex)</code></td></tr>
+<tr id="L417" class="covered"><td class="number"><a href="#L417">417</a></td><td class="count">460</td><td class="code"><code>        let widthCells = activeColumn == .hex ? 2 : 1</code></td></tr>
+<tr id="L418" class="covered"><td class="number"><a href="#L418">418</a></td><td class="count">460</td><td class="code"><code>        let leftX = inset.left + Double(leftCell) * charWidth</code></td></tr>
+<tr id="L419" class="covered"><td class="number"><a href="#L419">419</a></td><td class="count">460</td><td class="code"><code>        let rightX = inset.left + Double(leftCell + widthCells) * charWidth + 4</code></td></tr>
+<tr id="L420" class="partly"><td class="number"><a href="#L420">420</a></td><td class="count">460</td><td class="code"><code>        if leftX &lt; horizontalOffset <span class="unrun">{</span></code></td></tr>
+<tr id="L421" class="missed"><td class="number"><a href="#L421">421</a></td><td class="count">0</td><td class="code"><code>            setHorizontalOffset(leftX - inset.left)</code></td></tr>
+<tr id="L422" class="partly"><td class="number"><a href="#L422">422</a></td><td class="count">460</td><td class="code"><code><span class="unrun">        }</span> else if rightX &gt; horizontalOffset + viewportWidth {</code></td></tr>
+<tr id="L423" class="covered"><td class="number"><a href="#L423">423</a></td><td class="count">4</td><td class="code"><code>            setHorizontalOffset(rightX - viewportWidth)</code></td></tr>
+<tr id="L424" class="covered"><td class="number"><a href="#L424">424</a></td><td class="count">4</td><td class="code"><code>        }</code></td></tr>
+<tr id="L425" class="covered"><td class="number"><a href="#L425">425</a></td><td class="count">460</td><td class="code"><code>    }</code></td></tr>
+<tr id="L426" class="plain"><td class="number"><a href="#L426">426</a></td><td class="count"></td><td class="code"><code>}</code></td></tr>
+</tbody>
+</table>
+</main>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title></title>
+<link rel="stylesheet" href="">
+</head>
+<body class="">
+<header class="page-header">
+
+</header>
+<main>
+<nav class="minimap" aria-label="Missed lines"><a class="mark missed" href="#L23" style="top: 5.16%; height: 0.23%"></a><a class="mark missed" href="#L26" style="top: 5.87%; height: 0.70%"></a><a class="mark missed" href="#L90" style="top: 20.89%; height: 1.17%"></a><a class="mark missed" href="#L96" style="top: 22.30%; height: 0.23%"></a><a class="mark missed" href="#L204" style="top: 47.65%; height: 0.23%"></a><a class="mark partly" href="#L314" style="top: 73.47%; height: 0.23%"></a><a class="mark missed" href="#L323" style="top: 75.59%; height: 1.88%"></a><a class="mark missed" href="#L332" style="top: 77.70%; height: 2.35%"></a><a class="mark missed" href="#L343" style="top: 80.28%; height: 2.82%"></a><a class="mark partly" href="#L388" style="top: 90.85%; height: 0.23%"></a><a class="mark missed" href="#L420" style="top: 98.36%; height: 0.70%"></a></nav>
+</main>
+</body>
+</html>
+
+<script>(() => {
+  const header = document.querySelector(".page-header");
+  const measureHeader = () =>
+    document.documentElement.style.setProperty("--header-height", header.offsetHeight + "px");
+  measureHeader();
+  addEventListener("resize", measureHeader);
+  if (location.hash) document.querySelector(location.hash)?.scrollIntoView();
+  const isMiss = row => row && (row.classList.contains("missed") || row.classList.contains("partly"));
+  const runs = [...document.querySelectorAll("tr.missed, tr.partly")]
+    .filter(row => !isMiss(row.previousElementSibling));
+  document.addEventListener("keydown", event => {
+    if (event.metaKey || event.ctrlKey || event.altKey || (event.key !== "n" && event.key !== "p")) return;
+    // Rows land a little below the sticky header, and "next" means below that spot,
+    // so pressing n again moves on instead of finding the same row.
+    const spot = header.getBoundingClientRect().bottom + 24;
+    const target = event.key === "n"
+      ? runs.find(row => row.getBoundingClientRect().top > spot + 2)
+      : runs.findLast(row => row.getBoundingClientRect().top < spot - 2);
+    if (!target) return;
+    event.preventDefault();
+    window.scrollBy(0, target.getBoundingClientRect().top - spot);
+    history.replaceState(null, "", "#" + target.id);
+  });
+})();</script>
+</body>
+</html>
