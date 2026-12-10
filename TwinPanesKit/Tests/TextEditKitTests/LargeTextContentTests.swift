@@ -15,12 +15,14 @@ private final class ObservedFile: ByteReading {
     private let file = InMemoryFile(data: numberedLines(lineCount))
     private let holdsCopies: Bool
     private let gate = DispatchSemaphore(value: 0)
+    private let (heldCopies, heldCopy) = AsyncStream<Void>.makeStream()
     let readOnMain = Mutex(false)
     let gateTimedOut = Mutex(false)
 
     init(holdsCopies: Bool = false) { self.holdsCopies = holdsCopies }
 
     var length: UInt64 { file.length }
+    func waitUntilCopyIsReading() async { for await _ in heldCopies { return } }
     func release() { gate.signal() }
 
     func read(_ range: Range<UInt64>) throws -> Data {
@@ -29,8 +31,11 @@ private final class ObservedFile: ByteReading {
     }
 
     func readSequential(_ range: Range<UInt64>) throws -> Data {
-        if holdsCopies, gate.wait(timeout: .now() + gateTimeout) == .timedOut {
-            gateTimedOut.withLock { $0 = true }
+        if holdsCopies {
+            heldCopy.yield()
+            if gate.wait(timeout: .now() + gateTimeout) == .timedOut {
+                gateTimedOut.withLock { $0 = true }
+            }
         }
         return try read(range)
     }
@@ -110,10 +115,11 @@ private func answer<Value: Sendable>(
         }
     }
 
-    @Test func aCopyStillBeingReadDoesNotHoldUpRows() async throws {
+    @Test(.timeLimit(.minutes(1))) func aCopyStillBeingReadDoesNotHoldUpRows() async throws {
         let file = ObservedFile(holdsCopies: true)
         let content = LargeTextContent(source: file, index: try index())
         let copy = Task { try await answer { content.copyText(of: 0..<4, completion: $0) } }
+        await file.waitUntilCopyIsReading()
         let rows = try await answer { content.rows(0..<1, pinned: nil, completion: $0) }
         file.release()
         #expect(rows.map(\.text) == ["line 00\n"])
