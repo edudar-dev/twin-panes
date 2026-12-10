@@ -50,6 +50,11 @@ import TwinPanesCore
         return viewer
     }
 
+    func isEnabled(_ action: Selector, in item: EditorItem) -> Bool {
+        item.controller.validateMenuItem(
+            NSMenuItem(title: "", action: action, keyEquivalent: ""))
+    }
+
     @Test func switchingToTextShowsAFileOverTheSizeLimitWithoutAnEditor() async throws {
         defer { cleanUp() }
         let item = try makeItem()
@@ -101,4 +106,51 @@ import TwinPanesCore
         #expect(item.preferredFirstResponder === item.textView)
     }
 
+    static let refusedActions: [Selector] = [
+        #selector(HexEditorViewController.undo(_:)),
+        #selector(HexEditorViewController.redo(_:)),
+        #selector(HexEditorViewController.toggleWrapLines(_:)),
+        #selector(HexEditorViewController.convertToUTF8(_:)),
+        #selector(HexEditorViewController.readTextAsEncoding(_:)),
+        #selector(HexEditorViewController.convertLineEndings(_:)),
+        #selector(HexEditorViewController.editorFind(_:)),
+        #selector(HexEditorViewController.editorShowReplace(_:)),
+        #selector(HexEditorViewController.editorFindNext(_:)),
+        #selector(HexEditorViewController.editorFindPrevious(_:)),
+        #selector(HexEditorViewController.editorFindAll(_:)),
+        #selector(HexEditorViewController.editorUseSelectionForFind(_:)),
+        #selector(HexEditorViewController.editorReplace(_:)),
+        #selector(HexEditorViewController.editorReplaceAndFind(_:)),
+        #selector(HexEditorViewController.editorReplaceAll(_:)),
+        #selector(HexEditorViewController.goToOffset(_:)),
+    ]
+
+    @Test func editingFindAndGoToCommandsAreOffInTheViewer() async throws {
+        defer { cleanUp() }
+        let item = try makeItem()
+        _ = item.controller.view
+        #expect(item.replace(0..<1, with: Data("b".utf8), selecting: 0..<1))
+        item.controller.editorShowReplace(nil)
+        item.setMode(.text)
+        _ = try await read(item)
+        #expect(item.controller.findBar.isHidden)
+        let enabled = Self.refusedActions.filter { isEnabled($0, in: item) }
+        #expect(enabled.isEmpty, "\(enabled)")
+        #expect(!item.controller.encodingPopUp.isEnabled)
+        #expect(!item.controller.lineEndingPopUp.isEnabled)
+        #expect(isEnabled(#selector(HexEditorViewController.editorSave(_:)), in: item))
+        item.setMode(.hex)
+        #expect(isEnabled(#selector(HexEditorViewController.undo(_:)), in: item))
+        #expect(isEnabled(#selector(HexEditorViewController.editorFind(_:)), in: item))
+    }
+
+    @Test func aRefusedCopyShowsInTheStatusLine() async throws {
+        defer { cleanUp() }
+        let item = try makeItem()
+        item.setMode(.text)
+        let viewer = try await read(item)
+        viewer.textSurface.perform(#selector(NSResponder.selectAll(_:)), with: nil)
+        viewer.textSurface.perform(#selector(NSText.copy(_:)), with: nil)
+        #expect(item.statusText.contains("too large to copy"), "\(item.statusText)")
+    }
 }

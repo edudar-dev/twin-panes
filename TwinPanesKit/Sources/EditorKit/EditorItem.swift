@@ -165,6 +165,7 @@ public final class EditorItem: WorkspaceItem {
     }
 
     private var textStatusParts: [String] {
+        if let largeText { return Self.statusParts(of: largeText.status) }
         guard let text = textEditor else { return [] }
         var status = TextStatus(selection: .empty, encoding: nil, lineEndings: nil)
         let characters = text.textView.string as NSString

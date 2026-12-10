@@ -43,4 +43,19 @@ extension EditorItem {
         controller.largeTextController?.stop()
         viewerText = nil
     }
+
+    /// The viewer's failures. Position, selection and indexing progress are not worded yet.
+    static func statusParts(of status: LargeTextStatus) -> [String] {
+        var parts: [String] = []
+        if let failure = status.readFailure { parts.append("Couldn't read: \(failure)") }
+        switch status.copyRefusal {
+        case .tooLarge(let selected, let limit):
+            parts.append(
+                "Selection too large to copy (\(byteCount(selected)); the limit is "
+                    + "\(byteCount(limit)))")
+        case .failed(let message): parts.append("Copy failed: \(message)")
+        case nil: break
+        }
+        return parts
+    }
 }
