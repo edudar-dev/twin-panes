@@ -111,6 +111,26 @@ swift format lint --strict --recursive TwinPanesKit TwinPanes
 Manual checks, such as the sandbox spike, are in
 [SANDBOX-SPIKE.md](SANDBOX-SPIKE.md). The Debug menu runs the spike.
 
+## Verifying in a sandboxed worker
+
+Seatbelt blocks services the full suite needs (`ScopedBookmarksAgent`, pasteboard server)
+and writes outside the workspace, causing unfiltered runs to fail or hang. Workers run
+this reduced set instead, with a tool timeout on every build/test command. `swift test` has
+no timeout flag; on timeout, stop the process, report the log tail, and don't rerun
+unchanged:
+
+```bash
+swift format lint --strict --recursive TwinPanesKit TwinPanes
+swift build --package-path TwinPanesKit --triple x86_64-apple-macosx15.0
+mkdir -p build/tmp && TMPDIR="$PWD/build/tmp" CLANG_MODULE_CACHE_PATH="$PWD/build/tmp/ModuleCache" swift test --disable-sandbox --filter TwinPanesCoreTests --package-path TwinPanesKit
+```
+
+Run the filtered `swift test` command (and with `--sanitize=thread`) for changed modules'
+test targets. `--disable-sandbox` is required because SwiftPM's sandbox can't nest inside
+Seatbelt. Leave unfiltered `swift test --parallel`, `xcodebuild` and `--smoke-test` to the
+unsandboxed coordinator. Report service-denied test failures instead of working around
+them.
+
 ## Source layout
 
 | Path | What's there |
@@ -141,8 +161,9 @@ Architecture, decisions and milestones are in [PLAN.md](PLAN.md).
 
 ## Quiet local verification
 
-Before implementation, follow `AGENTS.md`'s targeted failing-check workflow. An app
-build plus smoke test exercises the running app but does not run SwiftPM unit tests.
+Before implementation, follow the shared baseline principles and project gates in
+`AGENTS.md`. An app build plus smoke test exercises the running app but does not run
+SwiftPM unit tests.
 Use `./scripts/verify.sh --tests REGEX` for explicit package tests, or `--app` for
 an app build, signed-entitlement check and smoke test. After implementation,
 use `--affected BASE` with a commit preceding the entire task, including local commits.
@@ -210,6 +231,4 @@ file is shorter than its coverage reaches.
 
 ## Commits
 
-Commit size, approval and verification rules are in [AGENTS.md](../AGENTS.md), along
-with the rest of the working rules (test-first order, bug fixes, code design,
-documentation). Coding agents read it automatically.
+Project-specific verification gates are in [AGENTS.md](../AGENTS.md#verifying).
