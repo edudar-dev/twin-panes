@@ -75,6 +75,16 @@ private let shapingQueue = DispatchQueue(label: "StructuredVirtualTextAdapterTes
         #expect(adapter.textView.content == nil)
     }
 
+    @Test func aDocumentSupersededOnceReadyButBeforeItIsShownNeverAppears() async {
+        let adapter = makeAdapter()
+        adapter.show(StructuredDocument(text: "superseded"))
+        // Indexed and posted to the main actor, which this test has not yet given up.
+        queue.sync {}
+        adapter.show(nil)
+        await drain()
+        #expect(adapter.textView.content == nil)
+    }
+
     @Test func theFactoryMakesANewViewerEachTime() {
         let factory: any VirtualTextViewerFactory = StructuredVirtualTextViewerFactory()
         let first = factory.makeVirtualTextViewer()
