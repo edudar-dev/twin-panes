@@ -88,6 +88,7 @@ viewer/editor that opens, inspects, searches and edits files up to 4 GB. Offsets
 | D71 | **The piece table stays the source of truth for text** (M9a) | Text-view edits become `session.replace` calls (marked text once, on commit); undo, redo, hex edits and reloads reach the view as a decoded window of changed lines from a tree diff, or a full decode off the main actor. The view keeps no undo manager. |
 | D72 | **Replace and whole-text rewrites are one undo step** (M9a) | Up to 5,000 matches are one multi-range edit; more, and Convert to UTF-8 and line-ending conversion, are a span rewrite off the main actor into the add buffer (§4.2). Text Replace refuses matches holding invalid bytes; Convert to UTF-8 refuses a UTF-16 file holding placeholders. |
 | D73 | **A Text menu, and New File in the browser** (M9a) | Text, after View: Encoding, Line Endings, Wrap Lines, Convert to UTF-8…, enabled in text mode only; the editor header has encoding and line-ending pop-ups. File › New File… (no default key) creates a file exclusively as an undoable file operation and opens it in Text. |
+| D74 | **Shared working rules and project-specific requirements have separate homes** | User-level rules apply across repositories; [AGENTS.md](../AGENTS.md) owns Twin Panes requirements and documentation ownership. Issues and milestones track active work; repository plans and reviews are historical records. Development commands live in [DEVELOPMENT.md](DEVELOPMENT.md). |
 
 ## 3. Constraints that drive the design
 
@@ -1372,14 +1373,8 @@ byte histogram.
 - Asynchronous clipboard-edit tests share one serialized suite. Editor unit tests
   apply clipboard requests synchronously; the sandboxed smoke test covers parsed paste
   at EOF. This avoids cross-target clipboard contention in older single-process runners.
-- Local verification: `scripts/verify.sh` selects explicit tests or affected modules
-  and their dependents for local work; infrastructure and unmapped changes fall back
-  to full checks. Full verification is required before push and in CI (AGENTS.md).
-  It retains per-run logs and reuses build caches under a per-worktree lock,
-  fails fast on lint, then runs package tests. Thread Sanitizer,
-  the Intel build and the app build run concurrently before entitlements and smoke.
-  Each step has a configurable 480-second process-group timeout; smoke runs retain
-  the per-user lock across worktrees. See `DEVELOPMENT.md` for invocation.
+- Verification gates are in [AGENTS.md](../AGENTS.md#verifying); commands and runner
+  behavior are in [DEVELOPMENT.md](DEVELOPMENT.md#quiet-local-verification).
 - **Isolated runs stay out of the way** (docs/reviews/SmokeFocus.md): `--smoke-test`,
   `--bench` and `--smoke-child` set the accessory policy in `main.swift` before
   `run()`, and `TwinPanesApplication` (the principal class) ignores `activate` calls,
@@ -1388,8 +1383,8 @@ byte histogram.
   below `.normal`; sheets, alerts and popovers follow their parent. The smoke test
   fails if the app ever became active or a visible window is at or above `.normal`.
   Unit tests that show sheets or popovers put their host window at the same level.
-- **Frameworks (D22):** swift-testing for logic tests; XCTest for `measure`-based
-  performance tests and XCUITest UI tests.
+- **Frameworks:** D22 records the choice; [AGENTS.md](../AGENTS.md#verifying) specifies
+  their use.
 - `TwinPanesCore` unit tests: PieceTable fuzzing (including snapshots and undo across
   saves), Saver round-trips for both strategies (commit-record rollback, metadata preservation, inode
   re-keying), crash-recovery journal replay (kill at random points, replay, compare
