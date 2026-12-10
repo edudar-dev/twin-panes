@@ -33,6 +33,13 @@ public final class LargeTextViewController: NSViewController {
         get { banner.onSwitchToHex }
         set { banner.onSwitchToHex = newValue }
     }
+    /// What to show in the status line, which the host words.
+    public private(set) var status = LargeTextStatus() {
+        didSet {
+            if status != oldValue { onStatusChange?() }
+        }
+    }
+    public var onStatusChange: (@MainActor () -> Void)?
     /// What takes the keyboard.
     public var textSurface: NSView { textView }
 
@@ -62,6 +69,9 @@ public final class LargeTextViewController: NSViewController {
     let banner = LargeTextBanner()
     let textView: VirtualTextView
     private let reader: LargeTextReader
+    private let caretLookup = LargeTextCaretLookup()
+    /// The reading the surface shows; nil while another is being made.
+    private var content: LargeTextContent? { textView.content as? LargeTextContent }
     /// Where the next content opens; while one is shown, the view holds the place.
     private var kept = Place(selection: .caret(at: 0), topByte: 0)
 
@@ -75,6 +85,13 @@ public final class LargeTextViewController: NSViewController {
         textView = VirtualTextView(shapingQueue: shapingQueue)
         super.init(nibName: nil, bundle: nil)
         reader.onContentChange = { [weak self] in self?.showContent() }
+        reader.onProgressChange = { [weak self] in self?.showProgress() }
+        caretLookup.onAnswer = { [weak self] in self?.show($0) }
+        textView.onSelectionChange = { [weak self] _ in self?.selectionDidChange() }
+        textView.onCopyRefusal = { [weak self] in self?.status.copyRefusal = $0 }
+        textView.onReadFailure = { [weak self] in
+            self?.status.readFailure = $0.localizedDescription
+        }
     }
 
     @available(*, unavailable)
@@ -104,6 +121,8 @@ public final class LargeTextViewController: NSViewController {
     public func read(_ version: LargeTextVersion, as encoding: TextEncoding?) {
         kept = currentPlace
         textView.content = nil
+        caretLookup.cancel()
+        status = LargeTextStatus()
         reader.read(version, as: encoding)
     }
 
@@ -126,6 +145,46 @@ public final class LargeTextViewController: NSViewController {
         textView.selection = kept.selection.clamped(to: textView.textBounds)
         // A new content is at the start already, on exact rows if it is indexed.
         if kept.topByte > textView.textBounds.lowerBound { scroll(toByte: kept.topByte) }
+    }
+
+    private func showProgress() {
+        if let failure = reader.failure { status.readFailure = failure.localizedDescription }
+        guard content != nil else { return }
+        status.encoding = reader.encoding
+        // No ending found yet says nothing of the file's; a whole text without one is LF.
+        let endings = reader.lineEndings
+        status.lineEndings = reader.isComplete || endings != LineEndingCounts() ? endings : nil
+        let hasEnded = reader.isComplete || reader.failure != nil
+        status.indexingFraction = hasEnded ? nil : reader.scannedFraction
+        describeSelection()
+    }
+
+    private func selectionDidChange() {
+        status.copyRefusal = nil
+        let selected = textView.selectedBytes
+        status.selection =
+            selected.isEmpty ? nil : LargeTextStatus.Selection(byteCount: UInt64(selected.count))
+        // Asked afresh even for the same bytes, as their count has just been dropped.
+        caretLookup.cancel()
+        describeSelection()
+    }
+
+    private func describeSelection() {
+        guard let content else { return }
+        let selected = textView.selectedBytes
+        if !content.extent.isNumbered(selected.lowerBound) { status.position = .pending }
+        caretLookup.look(at: selected, in: content)
+    }
+
+    private func show(_ report: Result<LargeTextCaretReport, any Error>) {
+        switch report {
+        case .success(let report):
+            status.position = report.position
+            status.selection = report.selection
+        case .failure(let error):
+            status.position = nil
+            status.readFailure = error.localizedDescription
+        }
     }
 
     private func scroll(toByte byte: UInt64) {

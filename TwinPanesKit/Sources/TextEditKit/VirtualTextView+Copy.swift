@@ -1,7 +1,7 @@
 import AppKit
 
 /// Why Copy put nothing on the pasteboard.
-enum VirtualTextCopyRefusal: Equatable, Sendable {
+public enum VirtualTextCopyRefusal: Equatable, Sendable {
     case tooLarge(selectedBytes: UInt64, limit: UInt64)
     case failed(message: String)
 }

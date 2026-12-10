@@ -19,8 +19,15 @@ final class LargeTextContent: VirtualTextContent {
     private static let copyQueue = DispatchQueue(
         label: "TwinPanes.LargeTextContent.copy", qos: .userInitiated)
 
+    /// Apart from the rows', which counting for the status line must not hold up.
+    private let lookupQueue: DispatchQueue
+
     /// `source` is the whole file and `index` a scan of it, however far it has got.
-    init(source: any ByteReading, index: SparseLineIndex) {
+    /// `lookupQueue` stands in for a queue of the content's own in tests.
+    init(source: any ByteReading, index: SparseLineIndex, lookupQueue: DispatchQueue? = nil) {
+        self.lookupQueue =
+            lookupQueue
+            ?? DispatchQueue(label: "TwinPanes.LargeTextContent.lookups", qos: .userInitiated)
         text = IndexedText(source: source, index: index)
         extent = text.extent
     }
@@ -66,6 +73,14 @@ final class LargeTextContent: VirtualTextContent {
         completion: @escaping @MainActor (Result<String, any Error>) -> Void
     ) {
         answer(completion, on: Self.copyQueue) { try $0.string(in: bytes) }
+    }
+
+    /// `IndexedText.caretReport(selecting:)`, off the main actor.
+    func caretReport(
+        selecting selected: Range<UInt64>,
+        completion: @escaping @MainActor (Result<LargeTextCaretReport, any Error>) -> Void
+    ) {
+        answer(completion, on: lookupQueue) { try $0.caretReport(selecting: selected) }
     }
 
     /// Runs `read` on `queue` over the text as indexed now.

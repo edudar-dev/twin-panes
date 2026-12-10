@@ -13,6 +13,9 @@ struct VirtualTextExtent: Equatable, Sendable {
     /// The lines found so far: no row's label shows a larger number.
     let lineCount: UInt64
 
+    /// Whether the row holding `byte` is among those with a known number.
+    func isNumbered(_ byte: UInt64) -> Bool { isComplete || byte < indexedEnd }
+
     /// The rows of the whole text: until it is indexed, as long on average as those so far.
     var estimatedRowCount: UInt64 {
         guard !isComplete else { return rowCount }
