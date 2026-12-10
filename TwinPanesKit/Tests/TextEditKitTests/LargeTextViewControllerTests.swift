@@ -391,14 +391,17 @@ enum LineJumpEnd: CaseIterable, Sendable {
         controller.goToLine(LineColumn(line: farLine))
         switch end {
         case .click:
+            try await answered(controller)
             controller.textView.pointerDown(at: .zero, clickCount: 1, extendsSelection: false)
         case .anotherReading: controller.read(version, as: .isoLatin1)
         case .stop: controller.stop()
         case .placeSet: controller.place = LargeTextPlace(selectedBytes: 0..<0, topByte: 0)
         }
         #expect(controller.status.awaitedLine == nil)
+        // The click is in the gutter, so it selects the first row.
+        let left = controller.textView.selection
         try await indexAll(controller)
-        #expect(controller.textView.selection == .caret(at: 0))
+        #expect(controller.textView.selection == left)
     }
 
     @Test func aClickDropsAJumpBeingLookedUp() async throws {
