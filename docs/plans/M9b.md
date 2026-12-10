@@ -449,6 +449,13 @@ interface → failing tests → implementation, verified with `scripts/verify.sh
       over an `IndexedText` value of the source and the index at the time of the request.
       `update(_:)` takes a later index of the same reading of the file; another encoding or
       snapshot takes a new content. Running the indexer and re-reading remain.
+      Step 10, part d as built: `LargeTextReader` picks the encoding (the 64 KiB sample or
+      the override) off the main actor, makes a new content for every reading and indexes
+      into it; a later `read` or `stop()` supersedes it. A `LargeTextVersion` carries the
+      buffer and outside-rewrite count, so an index is reused up to the first changed byte
+      only where the trees compare, and an unchanged text's content starts complete. The
+      view still opens any content by byte (`VirtualTextViewport.init`), so `~` remains to
+      be fixed there.
 
 ### Part C: editor integration, Find & verification (`EditorKit`, `TwinPanes`)
 
