@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TwinPanesCore/SessionRegistry.swift · Twin Panes</title>
+<link rel="stylesheet" href="../../report.css">
+</head>
+<body class="source-page">
+<header class="page-header">
+<div class="site-heading"><h1 class="site-title">Twin Panes</h1><span class="run">28118cd · EditorKit: show files over 16 MiB in the large-text viewer (step 11, part 1) (#105)</span></div>
+<nav class="tabs" aria-label="Report"><a href="../../index.html" aria-current="page">Coverage</a><a href="../../tests.html">Tests</a><a href="../../../index.html">History</a></nav>
+<p class="path">TwinPanesCore/SessionRegistry.swift</p>
+<p class="totals"><span class="percent high">100.0%</span> 64 of 64 lines · 0 missed · 3 partly covered · <span class="percent high">93.8%</span> 45 of 48 regions · 3 missed</p>
+</header>
+<main>
+<table class="source">
+<tbody>
+<tr id="L1" class="plain"><td class="number"><a href="#L1">1</a></td><td class="count"></td><td class="code"><code>import Foundation</code></td></tr>
+<tr id="L2" class="plain"><td class="number"><a href="#L2">2</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L3" class="plain"><td class="number"><a href="#L3">3</a></td><td class="count"></td><td class="code"><code>/// The app's open sessions, one per file (docs/plans/M3b.md, D-a), keyed by the file's</code></td></tr>
+<tr id="L4" class="plain"><td class="number"><a href="#L4">4</a></td><td class="count"></td><td class="code"><code>/// device and inode so a second path to the same file (a hard link, a different spelling)</code></td></tr>
+<tr id="L5" class="plain"><td class="number"><a href="#L5">5</a></td><td class="count"></td><td class="code"><code>/// finds the session already open. Sessions are held weakly: the tabs showing a session</code></td></tr>
+<tr id="L6" class="plain"><td class="number"><a href="#L6">6</a></td><td class="count"></td><td class="code"><code>/// keep it alive, and it leaves the registry with its last tab.</code></td></tr>
+<tr id="L7" class="plain"><td class="number"><a href="#L7">7</a></td><td class="count"></td><td class="code"><code>@MainActor</code></td></tr>
+<tr id="L8" class="plain"><td class="number"><a href="#L8">8</a></td><td class="count"></td><td class="code"><code>public final class SessionRegistry {</code></td></tr>
+<tr id="L9" class="covered"><td class="number"><a href="#L9">9</a></td><td class="count">31</td><td class="code"><code>    private var entries: [FileIdentity.Key: Entry] = [:]</code></td></tr>
+<tr id="L10" class="covered"><td class="number"><a href="#L10">10</a></td><td class="count">31</td><td class="code"><code>    private var observers: [Observer] = []</code></td></tr>
+<tr id="L11" class="plain"><td class="number"><a href="#L11">11</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L12" class="plain"><td class="number"><a href="#L12">12</a></td><td class="count"></td><td class="code"><code>    private struct Entry {</code></td></tr>
+<tr id="L13" class="plain"><td class="number"><a href="#L13">13</a></td><td class="count"></td><td class="code"><code>        weak var session: EditorSession?</code></td></tr>
+<tr id="L14" class="plain"><td class="number"><a href="#L14">14</a></td><td class="count"></td><td class="code"><code>    }</code></td></tr>
+<tr id="L15" class="plain"><td class="number"><a href="#L15">15</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L16" class="plain"><td class="number"><a href="#L16">16</a></td><td class="count"></td><td class="code"><code>    private struct Observer {</code></td></tr>
+<tr id="L17" class="plain"><td class="number"><a href="#L17">17</a></td><td class="count"></td><td class="code"><code>        weak var owner: AnyObject?</code></td></tr>
+<tr id="L18" class="plain"><td class="number"><a href="#L18">18</a></td><td class="count"></td><td class="code"><code>        let handler: @MainActor (EditorSession) -&gt; Void</code></td></tr>
+<tr id="L19" class="plain"><td class="number"><a href="#L19">19</a></td><td class="count"></td><td class="code"><code>    }</code></td></tr>
+<tr id="L20" class="plain"><td class="number"><a href="#L20">20</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L21" class="plain"><td class="number"><a href="#L21">21</a></td><td class="count"></td><td class="code"><code>    /// Where sessions keep their folders and clones; nil keeps none.</code></td></tr>
+<tr id="L22" class="plain"><td class="number"><a href="#L22">22</a></td><td class="count"></td><td class="code"><code>    public let sessionsRoot: URL?</code></td></tr>
+<tr id="L23" class="plain"><td class="number"><a href="#L23">23</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L24" class="covered"><td class="number"><a href="#L24">24</a></td><td class="count">31</td><td class="code"><code>    public init(sessionsRoot: URL? = nil) { self.sessionsRoot = sessionsRoot }</code></td></tr>
+<tr id="L25" class="plain"><td class="number"><a href="#L25">25</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L26" class="plain"><td class="number"><a href="#L26">26</a></td><td class="count"></td><td class="code"><code>    /// The live session editing the file at `url`, if there is one.</code></td></tr>
+<tr id="L27" class="covered"><td class="number"><a href="#L27">27</a></td><td class="count">1060</td><td class="code"><code>    public func session(for url: URL) -&gt; EditorSession? {</code></td></tr>
+<tr id="L28" class="covered"><td class="number"><a href="#L28">28</a></td><td class="count">1060</td><td class="code"><code>        guard let key = try? FileIdentity(url: url).key,</code></td></tr>
+<tr id="L29" class="covered"><td class="number"><a href="#L29">29</a></td><td class="count">1060</td><td class="code"><code>            let session = entries[key]?.session,</code></td></tr>
+<tr id="L30" class="covered"><td class="number"><a href="#L30">30</a></td><td class="count">1060</td><td class="code"><code>            !session.isClosed</code></td></tr>
+<tr id="L31" class="covered"><td class="number"><a href="#L31">31</a></td><td class="count">1060</td><td class="code"><code>        else { return nil }</code></td></tr>
+<tr id="L32" class="covered"><td class="number"><a href="#L32">32</a></td><td class="count">18</td><td class="code"><code>        return session</code></td></tr>
+<tr id="L33" class="covered"><td class="number"><a href="#L33">33</a></td><td class="count">1060</td><td class="code"><code>    }</code></td></tr>
+<tr id="L34" class="plain"><td class="number"><a href="#L34">34</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L35" class="plain"><td class="number"><a href="#L35">35</a></td><td class="count"></td><td class="code"><code>    /// The live session for `url`, or a new one, registered. `isNew` tells which.</code></td></tr>
+<tr id="L36" class="plain"><td class="number"><a href="#L36">36</a></td><td class="count"></td><td class="code"><code>    /// Throws `ByteSourceError` when the file can't be opened.</code></td></tr>
+<tr id="L37" class="plain"><td class="number"><a href="#L37">37</a></td><td class="count"></td><td class="code"><code>    public func open(</code></td></tr>
+<tr id="L38" class="plain"><td class="number"><a href="#L38">38</a></td><td class="count"></td><td class="code"><code>        _ url: URL, scope: SecurityScope? = nil, addDirectory: URL? = nil</code></td></tr>
+<tr id="L39" class="covered"><td class="number"><a href="#L39">39</a></td><td class="count">23</td><td class="code"><code>    ) throws -&gt; (session: EditorSession, isNew: Bool) {</code></td></tr>
+<tr id="L40" class="covered"><td class="number"><a href="#L40">40</a></td><td class="count">23</td><td class="code"><code>        if let session = session(for: url) {</code></td></tr>
+<tr id="L41" class="covered"><td class="number"><a href="#L41">41</a></td><td class="count">6</td><td class="code"><code>            if session.scope == nil, let scope { session.scope = scope }</code></td></tr>
+<tr id="L42" class="covered"><td class="number"><a href="#L42">42</a></td><td class="count">6</td><td class="code"><code>            return (session, false)</code></td></tr>
+<tr id="L43" class="covered"><td class="number"><a href="#L43">43</a></td><td class="count">17</td><td class="code"><code>        }</code></td></tr>
+<tr id="L44" class="covered"><td class="number"><a href="#L44">44</a></td><td class="count">17</td><td class="code"><code>        let session = try EditorSession(</code></td></tr>
+<tr id="L45" class="covered"><td class="number"><a href="#L45">45</a></td><td class="count">17</td><td class="code"><code>            url: url, scope: scope, addDirectory: addDirectory, sessionsRoot: sessionsRoot)</code></td></tr>
+<tr id="L46" class="covered"><td class="number"><a href="#L46">46</a></td><td class="count">15</td><td class="code"><code>        session.startWatching()</code></td></tr>
+<tr id="L47" class="covered"><td class="number"><a href="#L47">47</a></td><td class="count">15</td><td class="code"><code>        register(session, key: session.identity.key)</code></td></tr>
+<tr id="L48" class="covered"><td class="number"><a href="#L48">48</a></td><td class="count">15</td><td class="code"><code>        return (session, true)</code></td></tr>
+<tr id="L49" class="covered"><td class="number"><a href="#L49">49</a></td><td class="count">23</td><td class="code"><code>    }</code></td></tr>
+<tr id="L50" class="plain"><td class="number"><a href="#L50">50</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L51" class="plain"><td class="number"><a href="#L51">51</a></td><td class="count"></td><td class="code"><code>    /// Takes in a session made elsewhere (a recovered one), keyed by its file as it is</code></td></tr>
+<tr id="L52" class="plain"><td class="number"><a href="#L52">52</a></td><td class="count"></td><td class="code"><code>    /// now. A session whose file is gone, or whose file another live session already</code></td></tr>
+<tr id="L53" class="plain"><td class="number"><a href="#L53">53</a></td><td class="count"></td><td class="code"><code>    /// edits, isn't found by opening the file.</code></td></tr>
+<tr id="L54" class="covered"><td class="number"><a href="#L54">54</a></td><td class="count">17</td><td class="code"><code>    public func adopt(_ session: EditorSession) {</code></td></tr>
+<tr id="L55" class="covered"><td class="number"><a href="#L55">55</a></td><td class="count">17</td><td class="code"><code>        guard !session.isClosed, let key = try? FileIdentity(url: session.url).key else { return }</code></td></tr>
+<tr id="L56" class="covered"><td class="number"><a href="#L56">56</a></td><td class="count">16</td><td class="code"><code>        if let existing = entries[key]?.session, !existing.isClosed { return }</code></td></tr>
+<tr id="L57" class="covered"><td class="number"><a href="#L57">57</a></td><td class="count">14</td><td class="code"><code>        register(session, key: key)</code></td></tr>
+<tr id="L58" class="covered"><td class="number"><a href="#L58">58</a></td><td class="count">14</td><td class="code"><code>    }</code></td></tr>
+<tr id="L59" class="plain"><td class="number"><a href="#L59">59</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L60" class="covered"><td class="number"><a href="#L60">60</a></td><td class="count">29</td><td class="code"><code>    private func register(_ session: EditorSession, key: FileIdentity.Key) {</code></td></tr>
+<tr id="L61" class="covered"><td class="number"><a href="#L61">61</a></td><td class="count">29</td><td class="code"><code>        entries = entries.filter { $0.value.session.map { !$0.isClosed } ?? false }</code></td></tr>
+<tr id="L62" class="covered"><td class="number"><a href="#L62">62</a></td><td class="count">29</td><td class="code"><code>        entries[key] = Entry(session: session)</code></td></tr>
+<tr id="L63" class="covered"><td class="number"><a href="#L63">63</a></td><td class="count">29</td><td class="code"><code>        // A save replaces the file, giving it a new inode: follow the session there;</code></td></tr>
+<tr id="L64" class="covered"><td class="number"><a href="#L64">64</a></td><td class="count">29</td><td class="code"><code>        // closing drops it from the registry immediately, before deallocation.</code></td></tr>
+<tr id="L65" class="covered"><td class="number"><a href="#L65">65</a></td><td class="count">43</td><td class="code"><code>        session.observe(self) { [weak self, weak session] change in</code></td></tr>
+<tr id="L66" class="partly"><td class="number"><a href="#L66">66</a></td><td class="count">43</td><td class="code"><code>            guard let self, let session else <span class="unrun">{ return }</span></code></td></tr>
+<tr id="L67" class="covered"><td class="number"><a href="#L67">67</a></td><td class="count">43</td><td class="code"><code>            switch change {</code></td></tr>
+<tr id="L68" class="covered"><td class="number"><a href="#L68">68</a></td><td class="count">43</td><td class="code"><code>            case .saved:</code></td></tr>
+<tr id="L69" class="covered"><td class="number"><a href="#L69">69</a></td><td class="count">5</td><td class="code"><code>                self.entries = self.entries.filter {</code></td></tr>
+<tr id="L70" class="partly"><td class="number"><a href="#L70">70</a></td><td class="count">5</td><td class="code"><code>                    $0.value.session.map { $0 !== session } ?? <span class="unrun">false</span></code></td></tr>
+<tr id="L71" class="covered"><td class="number"><a href="#L71">71</a></td><td class="count">5</td><td class="code"><code>                }</code></td></tr>
+<tr id="L72" class="covered"><td class="number"><a href="#L72">72</a></td><td class="count">5</td><td class="code"><code>                if !session.isClosed {</code></td></tr>
+<tr id="L73" class="covered"><td class="number"><a href="#L73">73</a></td><td class="count">5</td><td class="code"><code>                    self.entries[session.identity.key] = Entry(session: session)</code></td></tr>
+<tr id="L74" class="covered"><td class="number"><a href="#L74">74</a></td><td class="count">5</td><td class="code"><code>                }</code></td></tr>
+<tr id="L75" class="covered"><td class="number"><a href="#L75">75</a></td><td class="count">43</td><td class="code"><code>            case .closed:</code></td></tr>
+<tr id="L76" class="covered"><td class="number"><a href="#L76">76</a></td><td class="count">6</td><td class="code"><code>                self.entries = self.entries.filter {</code></td></tr>
+<tr id="L77" class="partly"><td class="number"><a href="#L77">77</a></td><td class="count">6</td><td class="code"><code>                    $0.value.session.map { $0 !== session } ?? <span class="unrun">false</span></code></td></tr>
+<tr id="L78" class="covered"><td class="number"><a href="#L78">78</a></td><td class="count">6</td><td class="code"><code>                }</code></td></tr>
+<tr id="L79" class="covered"><td class="number"><a href="#L79">79</a></td><td class="count">43</td><td class="code"><code>            case .edited, .saving, .fileChanged:</code></td></tr>
+<tr id="L80" class="covered"><td class="number"><a href="#L80">80</a></td><td class="count">33</td><td class="code"><code>                break</code></td></tr>
+<tr id="L81" class="covered"><td class="number"><a href="#L81">81</a></td><td class="count">43</td><td class="code"><code>            }</code></td></tr>
+<tr id="L82" class="covered"><td class="number"><a href="#L82">82</a></td><td class="count">43</td><td class="code"><code>        }</code></td></tr>
+<tr id="L83" class="covered"><td class="number"><a href="#L83">83</a></td><td class="count">29</td><td class="code"><code>        notifyObservers(session)</code></td></tr>
+<tr id="L84" class="covered"><td class="number"><a href="#L84">84</a></td><td class="count">29</td><td class="code"><code>    }</code></td></tr>
+<tr id="L85" class="plain"><td class="number"><a href="#L85">85</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L86" class="plain"><td class="number"><a href="#L86">86</a></td><td class="count"></td><td class="code"><code>    /// Calls `handler` whenever `open(_:scope:addDirectory:)` creates a new session or</code></td></tr>
+<tr id="L87" class="plain"><td class="number"><a href="#L87">87</a></td><td class="count"></td><td class="code"><code>    /// `adopt(_:)` registers one, for as long as `owner` lives.</code></td></tr>
+<tr id="L88" class="plain"><td class="number"><a href="#L88">88</a></td><td class="count"></td><td class="code"><code>    public func observe(_ owner: AnyObject, _ handler: @escaping @MainActor (EditorSession) -&gt; Void)</code></td></tr>
+<tr id="L89" class="covered"><td class="number"><a href="#L89">89</a></td><td class="count">20</td><td class="code"><code>    {</code></td></tr>
+<tr id="L90" class="covered"><td class="number"><a href="#L90">90</a></td><td class="count">20</td><td class="code"><code>        observers.append(Observer(owner: owner, handler: handler))</code></td></tr>
+<tr id="L91" class="covered"><td class="number"><a href="#L91">91</a></td><td class="count">20</td><td class="code"><code>    }</code></td></tr>
+<tr id="L92" class="plain"><td class="number"><a href="#L92">92</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L93" class="covered"><td class="number"><a href="#L93">93</a></td><td class="count">29</td><td class="code"><code>    private func notifyObservers(_ session: EditorSession) {</code></td></tr>
+<tr id="L94" class="covered"><td class="number"><a href="#L94">94</a></td><td class="count">29</td><td class="code"><code>        observers.removeAll { $0.owner == nil }</code></td></tr>
+<tr id="L95" class="covered"><td class="number"><a href="#L95">95</a></td><td class="count">29</td><td class="code"><code>        for observer in observers where observer.owner != nil { observer.handler(session) }</code></td></tr>
+<tr id="L96" class="covered"><td class="number"><a href="#L96">96</a></td><td class="count">29</td><td class="code"><code>    }</code></td></tr>
+<tr id="L97" class="plain"><td class="number"><a href="#L97">97</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L98" class="plain"><td class="number"><a href="#L98">98</a></td><td class="count"></td><td class="code"><code>    /// Live sessions, for tests and the quit workflow.</code></td></tr>
+<tr id="L99" class="covered"><td class="number"><a href="#L99">99</a></td><td class="count">11</td><td class="code"><code>    public var sessions: [EditorSession] {</code></td></tr>
+<tr id="L100" class="covered"><td class="number"><a href="#L100">100</a></td><td class="count">11</td><td class="code"><code>        entries.values.compactMap { entry in</code></td></tr>
+<tr id="L101" class="covered"><td class="number"><a href="#L101">101</a></td><td class="count">5</td><td class="code"><code>            guard let session = entry.session, !session.isClosed else { return nil }</code></td></tr>
+<tr id="L102" class="covered"><td class="number"><a href="#L102">102</a></td><td class="count">3</td><td class="code"><code>            return session</code></td></tr>
+<tr id="L103" class="covered"><td class="number"><a href="#L103">103</a></td><td class="count">5</td><td class="code"><code>        }</code></td></tr>
+<tr id="L104" class="covered"><td class="number"><a href="#L104">104</a></td><td class="count">11</td><td class="code"><code>    }</code></td></tr>
+<tr id="L105" class="plain"><td class="number"><a href="#L105">105</a></td><td class="count"></td><td class="code"><code>}</code></td></tr>
+</tbody>
+</table>
+</main>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title></title>
+<link rel="stylesheet" href="">
+</head>
+<body class="">
+<header class="page-header">
+
+</header>
+<main>
+<nav class="minimap" aria-label="Missed lines"><a class="mark partly" href="#L66" style="top: 61.90%; height: 0.95%"></a><a class="mark partly" href="#L70" style="top: 65.71%; height: 0.95%"></a><a class="mark partly" href="#L77" style="top: 72.38%; height: 0.95%"></a></nav>
+</main>
+</body>
+</html>
+
+<script>(() => {
+  const header = document.querySelector(".page-header");
+  const measureHeader = () =>
+    document.documentElement.style.setProperty("--header-height", header.offsetHeight + "px");
+  measureHeader();
+  addEventListener("resize", measureHeader);
+  if (location.hash) document.querySelector(location.hash)?.scrollIntoView();
+  const isMiss = row => row && (row.classList.contains("missed") || row.classList.contains("partly"));
+  const runs = [...document.querySelectorAll("tr.missed, tr.partly")]
+    .filter(row => !isMiss(row.previousElementSibling));
+  document.addEventListener("keydown", event => {
+    if (event.metaKey || event.ctrlKey || event.altKey || (event.key !== "n" && event.key !== "p")) return;
+    // Rows land a little below the sticky header, and "next" means below that spot,
+    // so pressing n again moves on instead of finding the same row.
+    const spot = header.getBoundingClientRect().bottom + 24;
+    const target = event.key === "n"
+      ? runs.find(row => row.getBoundingClientRect().top > spot + 2)
+      : runs.findLast(row => row.getBoundingClientRect().top < spot - 2);
+    if (!target) return;
+    event.preventDefault();
+    window.scrollBy(0, target.getBoundingClientRect().top - spot);
+    history.replaceState(null, "", "#" + target.id);
+  });
+})();</script>
+</body>
+</html>

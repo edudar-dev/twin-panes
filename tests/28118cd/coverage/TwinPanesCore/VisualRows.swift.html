@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TwinPanesCore/VisualRows.swift · Twin Panes</title>
+<link rel="stylesheet" href="../../report.css">
+</head>
+<body class="source-page">
+<header class="page-header">
+<div class="site-heading"><h1 class="site-title">Twin Panes</h1><span class="run">28118cd · EditorKit: show files over 16 MiB in the large-text viewer (step 11, part 1) (#105)</span></div>
+<nav class="tabs" aria-label="Report"><a href="../../index.html" aria-current="page">Coverage</a><a href="../../tests.html">Tests</a><a href="../../../index.html">History</a></nav>
+<p class="path">TwinPanesCore/VisualRows.swift</p>
+<p class="totals"><span class="percent high">100.0%</span> 120 of 120 lines · 0 missed · 3 partly covered · <span class="percent high">96.7%</span> 87 of 90 regions · 3 missed</p>
+</header>
+<main>
+<table class="source">
+<tbody>
+<tr id="L1" class="plain"><td class="number"><a href="#L1">1</a></td><td class="count"></td><td class="code"><code>import Darwin</code></td></tr>
+<tr id="L2" class="plain"><td class="number"><a href="#L2">2</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L3" class="plain"><td class="number"><a href="#L3">3</a></td><td class="count"></td><td class="code"><code>private let lineFeedUnit: UInt16 = 0x0A</code></td></tr>
+<tr id="L4" class="plain"><td class="number"><a href="#L4">4</a></td><td class="count"></td><td class="code"><code>private let carriageReturnUnit: UInt16 = 0x0D</code></td></tr>
+<tr id="L5" class="plain"><td class="number"><a href="#L5">5</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L6" class="plain"><td class="number"><a href="#L6">6</a></td><td class="count"></td><td class="code"><code>/// Where the large-text viewer's visual rows begin (docs/plans/M9b.md, D-c): after LF, CR</code></td></tr>
+<tr id="L7" class="plain"><td class="number"><a href="#L7">7</a></td><td class="count"></td><td class="code"><code>/// or CR LF, and inside a line longer than `segmentByteCount` at the last character</code></td></tr>
+<tr id="L8" class="plain"><td class="number"><a href="#L8">8</a></td><td class="count"></td><td class="code"><code>/// boundary within that many bytes. A line ending doesn't count towards them, so it never</code></td></tr>
+<tr id="L9" class="plain"><td class="number"><a href="#L9">9</a></td><td class="count"></td><td class="code"><code>/// makes a row of its own. The index scan and every lookup from its checkpoints go through</code></td></tr>
+<tr id="L10" class="plain"><td class="number"><a href="#L10">10</a></td><td class="count"></td><td class="code"><code>/// this one definition, so that they agree on the rows.</code></td></tr>
+<tr id="L11" class="plain"><td class="number"><a href="#L11">11</a></td><td class="count"></td><td class="code"><code>struct VisualRowRule: Equatable, Sendable {</code></td></tr>
+<tr id="L12" class="plain"><td class="number"><a href="#L12">12</a></td><td class="count"></td><td class="code"><code>    /// A row start at `offset` is decided by the bytes before `offset` plus this, and by</code></td></tr>
+<tr id="L13" class="plain"><td class="number"><a href="#L13">13</a></td><td class="count"></td><td class="code"><code>    /// those after the previous row start.</code></td></tr>
+<tr id="L14" class="plain"><td class="number"><a href="#L14">14</a></td><td class="count"></td><td class="code"><code>    static let lookaheadByteCount = 4</code></td></tr>
+<tr id="L15" class="plain"><td class="number"><a href="#L15">15</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L16" class="plain"><td class="number"><a href="#L16">16</a></td><td class="count"></td><td class="code"><code>    /// The smallest segment: it holds any one character.</code></td></tr>
+<tr id="L17" class="plain"><td class="number"><a href="#L17">17</a></td><td class="count"></td><td class="code"><code>    static let minimumSegmentByteCount = 4</code></td></tr>
+<tr id="L18" class="plain"><td class="number"><a href="#L18">18</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L19" class="plain"><td class="number"><a href="#L19">19</a></td><td class="count"></td><td class="code"><code>    let encoding: TextEncoding</code></td></tr>
+<tr id="L20" class="plain"><td class="number"><a href="#L20">20</a></td><td class="count"></td><td class="code"><code>    /// In whole code units.</code></td></tr>
+<tr id="L21" class="plain"><td class="number"><a href="#L21">21</a></td><td class="count"></td><td class="code"><code>    let segmentByteCount: Int</code></td></tr>
+<tr id="L22" class="plain"><td class="number"><a href="#L22">22</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L23" class="covered"><td class="number"><a href="#L23">23</a></td><td class="count">16.2k</td><td class="code"><code>    init(_ encoding: TextEncoding, segmentByteCount: Int = LargeTextLimits.segmentByteCount) {</code></td></tr>
+<tr id="L24" class="partly"><td class="number"><a href="#L24">24</a></td><td class="count">16.2k</td><td class="code"><code>        precondition(segmentByteCount &gt;= Self.minimumSegmentByteCount, <span class="unrun">&quot;segment too small&quot;</span>)</code></td></tr>
+<tr id="L25" class="covered"><td class="number"><a href="#L25">25</a></td><td class="count">16.2k</td><td class="code"><code>        let unitSize = CodeUnitLayout(encoding).size</code></td></tr>
+<tr id="L26" class="covered"><td class="number"><a href="#L26">26</a></td><td class="count">16.2k</td><td class="code"><code>        self.encoding = encoding</code></td></tr>
+<tr id="L27" class="covered"><td class="number"><a href="#L27">27</a></td><td class="count">16.2k</td><td class="code"><code>        self.segmentByteCount = segmentByteCount / unitSize * unitSize</code></td></tr>
+<tr id="L28" class="covered"><td class="number"><a href="#L28">28</a></td><td class="count">16.2k</td><td class="code"><code>    }</code></td></tr>
+<tr id="L29" class="plain"><td class="number"><a href="#L29">29</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L30" class="plain"><td class="number"><a href="#L30">30</a></td><td class="count"></td><td class="code"><code>    /// The last character boundary at or before `offset`, so never inside a UTF-8 sequence</code></td></tr>
+<tr id="L31" class="plain"><td class="number"><a href="#L31">31</a></td><td class="count"></td><td class="code"><code>    /// or a UTF-16 surrogate pair. `offset` is on a code unit of `bytes`, which start on one.</code></td></tr>
+<tr id="L32" class="plain"><td class="number"><a href="#L32">32</a></td><td class="count"></td><td class="code"><code>    /// Bytes that form no character may be cut anywhere: they decode one by one.</code></td></tr>
+<tr id="L33" class="covered"><td class="number"><a href="#L33">33</a></td><td class="count">1.0M</td><td class="code"><code>    func characterStart(atOrBefore offset: Int, in bytes: UnsafeRawBufferPointer) -&gt; Int {</code></td></tr>
+<tr id="L34" class="covered"><td class="number"><a href="#L34">34</a></td><td class="count">1.0M</td><td class="code"><code>        switch encoding {</code></td></tr>
+<tr id="L35" class="covered"><td class="number"><a href="#L35">35</a></td><td class="count">1.0M</td><td class="code"><code>        case .utf8: utf8CharacterStart(atOrBefore: offset, in: bytes)</code></td></tr>
+<tr id="L36" class="covered"><td class="number"><a href="#L36">36</a></td><td class="count">1.0M</td><td class="code"><code>        case .utf16LittleEndian, .utf16BigEndian:</code></td></tr>
+<tr id="L37" class="covered"><td class="number"><a href="#L37">37</a></td><td class="count">692k</td><td class="code"><code>            utf16CharacterStart(atOrBefore: offset, in: bytes)</code></td></tr>
+<tr id="L38" class="covered"><td class="number"><a href="#L38">38</a></td><td class="count">1.0M</td><td class="code"><code>        case .windowsLatin1, .isoLatin1, .macRoman: offset</code></td></tr>
+<tr id="L39" class="covered"><td class="number"><a href="#L39">39</a></td><td class="count">1.0M</td><td class="code"><code>        }</code></td></tr>
+<tr id="L40" class="covered"><td class="number"><a href="#L40">40</a></td><td class="count">1.0M</td><td class="code"><code>    }</code></td></tr>
+<tr id="L41" class="plain"><td class="number"><a href="#L41">41</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L42" class="plain"><td class="number"><a href="#L42">42</a></td><td class="count"></td><td class="code"><code>    /// Where to enter a text at `offset`, a code unit of `bytes`, without knowing where</code></td></tr>
+<tr id="L43" class="plain"><td class="number"><a href="#L43">43</a></td><td class="count"></td><td class="code"><code>    /// its line began: the last line start at or before it, else (the line is longer than</code></td></tr>
+<tr id="L44" class="plain"><td class="number"><a href="#L44">44</a></td><td class="count"></td><td class="code"><code>    /// `bytes` reach back) the last character boundary with text after it. `startsText`</code></td></tr>
+<tr id="L45" class="plain"><td class="number"><a href="#L45">45</a></td><td class="count"></td><td class="code"><code>    /// says that `bytes` start where the text does; otherwise their first unit only tells</code></td></tr>
+<tr id="L46" class="plain"><td class="number"><a href="#L46">46</a></td><td class="count"></td><td class="code"><code>    /// what precedes the second.</code></td></tr>
+<tr id="L47" class="plain"><td class="number"><a href="#L47">47</a></td><td class="count"></td><td class="code"><code>    func entryRowStart(</code></td></tr>
+<tr id="L48" class="plain"><td class="number"><a href="#L48">48</a></td><td class="count"></td><td class="code"><code>        atOrBefore offset: Int, in bytes: UnsafeRawBufferPointer, startsText: Bool</code></td></tr>
+<tr id="L49" class="covered"><td class="number"><a href="#L49">49</a></td><td class="count">65.1k</td><td class="code"><code>    ) -&gt; Int {</code></td></tr>
+<tr id="L50" class="covered"><td class="number"><a href="#L50">50</a></td><td class="count">65.1k</td><td class="code"><code>        let layout = CodeUnitLayout(encoding)</code></td></tr>
+<tr id="L51" class="covered"><td class="number"><a href="#L51">51</a></td><td class="count">258k</td><td class="code"><code>        func unit(at offset: Int) -&gt; UInt16? {</code></td></tr>
+<tr id="L52" class="covered"><td class="number"><a href="#L52">52</a></td><td class="count">258k</td><td class="code"><code>            offset + layout.size &lt;= bytes.count ? layout.unit(at: offset, in: bytes) : nil</code></td></tr>
+<tr id="L53" class="covered"><td class="number"><a href="#L53">53</a></td><td class="count">258k</td><td class="code"><code>        }</code></td></tr>
+<tr id="L54" class="covered"><td class="number"><a href="#L54">54</a></td><td class="count">65.1k</td><td class="code"><code>        var start = offset</code></td></tr>
+<tr id="L55" class="covered"><td class="number"><a href="#L55">55</a></td><td class="count">248k</td><td class="code"><code>        while start &gt; 0 {</code></td></tr>
+<tr id="L56" class="covered"><td class="number"><a href="#L56">56</a></td><td class="count">228k</td><td class="code"><code>            switch unit(at: start - layout.size) {</code></td></tr>
+<tr id="L57" class="covered"><td class="number"><a href="#L57">57</a></td><td class="count">228k</td><td class="code"><code>            case lineFeedUnit: return start</code></td></tr>
+<tr id="L58" class="covered"><td class="number"><a href="#L58">58</a></td><td class="count">228k</td><td class="code"><code>            case carriageReturnUnit where unit(at: start) != lineFeedUnit: return start</code></td></tr>
+<tr id="L59" class="covered"><td class="number"><a href="#L59">59</a></td><td class="count">228k</td><td class="code"><code>            default: start -= layout.size</code></td></tr>
+<tr id="L60" class="covered"><td class="number"><a href="#L60">60</a></td><td class="count">228k</td><td class="code"><code>            }</code></td></tr>
+<tr id="L61" class="covered"><td class="number"><a href="#L61">61</a></td><td class="count">183k</td><td class="code"><code>        }</code></td></tr>
+<tr id="L62" class="covered"><td class="number"><a href="#L62">62</a></td><td class="count">20.1k</td><td class="code"><code>        if startsText { return 0 }</code></td></tr>
+<tr id="L63" class="covered"><td class="number"><a href="#L63">63</a></td><td class="count">10.6k</td><td class="code"><code>        var cut = offset</code></td></tr>
+<tr id="L64" class="covered"><td class="number"><a href="#L64">64</a></td><td class="count">13.2k</td><td class="code"><code>        while cut &gt; 0, [nil, lineFeedUnit, carriageReturnUnit].contains(unit(at: cut)) {</code></td></tr>
+<tr id="L65" class="covered"><td class="number"><a href="#L65">65</a></td><td class="count">2651</td><td class="code"><code>            cut -= layout.size</code></td></tr>
+<tr id="L66" class="covered"><td class="number"><a href="#L66">66</a></td><td class="count">10.6k</td><td class="code"><code>        }</code></td></tr>
+<tr id="L67" class="covered"><td class="number"><a href="#L67">67</a></td><td class="count">10.6k</td><td class="code"><code>        return characterStart(atOrBefore: cut, in: bytes)</code></td></tr>
+<tr id="L68" class="covered"><td class="number"><a href="#L68">68</a></td><td class="count">65.1k</td><td class="code"><code>    }</code></td></tr>
+<tr id="L69" class="plain"><td class="number"><a href="#L69">69</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L70" class="plain"><td class="number"><a href="#L70">70</a></td><td class="count"></td><td class="code"><code>    private func utf8CharacterStart(</code></td></tr>
+<tr id="L71" class="plain"><td class="number"><a href="#L71">71</a></td><td class="count"></td><td class="code"><code>        atOrBefore offset: Int, in bytes: UnsafeRawBufferPointer</code></td></tr>
+<tr id="L72" class="covered"><td class="number"><a href="#L72">72</a></td><td class="count">175k</td><td class="code"><code>    ) -&gt; Int {</code></td></tr>
+<tr id="L73" class="covered"><td class="number"><a href="#L73">73</a></td><td class="count">175k</td><td class="code"><code>        guard bytes[offset] &amp; 0xC0 == 0x80 else { return offset }</code></td></tr>
+<tr id="L74" class="covered"><td class="number"><a href="#L74">74</a></td><td class="count">30.6k</td><td class="code"><code>        var lead = offset - 1</code></td></tr>
+<tr id="L75" class="covered"><td class="number"><a href="#L75">75</a></td><td class="count">30.6k</td><td class="code"><code>        // A sequence has at most three continuation bytes.</code></td></tr>
+<tr id="L76" class="covered"><td class="number"><a href="#L76">76</a></td><td class="count">53.1k</td><td class="code"><code>        while lead &gt;= 0, offset - lead &lt;= 3 {</code></td></tr>
+<tr id="L77" class="covered"><td class="number"><a href="#L77">77</a></td><td class="count">52.7k</td><td class="code"><code>            let byte = bytes[lead]</code></td></tr>
+<tr id="L78" class="covered"><td class="number"><a href="#L78">78</a></td><td class="count">52.7k</td><td class="code"><code>            if byte &amp; 0xC0 != 0x80 {</code></td></tr>
+<tr id="L79" class="covered"><td class="number"><a href="#L79">79</a></td><td class="count">30.2k</td><td class="code"><code>                let sequenceLength = byte &gt;= 0xF0 ? 4 : byte &gt;= 0xE0 ? 3 : byte &gt;= 0xC0 ? 2 : 1</code></td></tr>
+<tr id="L80" class="covered"><td class="number"><a href="#L80">80</a></td><td class="count">30.2k</td><td class="code"><code>                return sequenceLength &gt; offset - lead ? lead : offset</code></td></tr>
+<tr id="L81" class="covered"><td class="number"><a href="#L81">81</a></td><td class="count">30.2k</td><td class="code"><code>            }</code></td></tr>
+<tr id="L82" class="covered"><td class="number"><a href="#L82">82</a></td><td class="count">22.5k</td><td class="code"><code>            lead -= 1</code></td></tr>
+<tr id="L83" class="covered"><td class="number"><a href="#L83">83</a></td><td class="count">22.5k</td><td class="code"><code>        }</code></td></tr>
+<tr id="L84" class="covered"><td class="number"><a href="#L84">84</a></td><td class="count">424</td><td class="code"><code>        return offset</code></td></tr>
+<tr id="L85" class="covered"><td class="number"><a href="#L85">85</a></td><td class="count">175k</td><td class="code"><code>    }</code></td></tr>
+<tr id="L86" class="plain"><td class="number"><a href="#L86">86</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L87" class="plain"><td class="number"><a href="#L87">87</a></td><td class="count"></td><td class="code"><code>    private func utf16CharacterStart(</code></td></tr>
+<tr id="L88" class="plain"><td class="number"><a href="#L88">88</a></td><td class="count"></td><td class="code"><code>        atOrBefore offset: Int, in bytes: UnsafeRawBufferPointer</code></td></tr>
+<tr id="L89" class="covered"><td class="number"><a href="#L89">89</a></td><td class="count">689k</td><td class="code"><code>    ) -&gt; Int {</code></td></tr>
+<tr id="L90" class="covered"><td class="number"><a href="#L90">90</a></td><td class="count">689k</td><td class="code"><code>        let layout = CodeUnitLayout(encoding)</code></td></tr>
+<tr id="L91" class="covered"><td class="number"><a href="#L91">91</a></td><td class="count">689k</td><td class="code"><code>        guard offset &gt;= layout.size, offset + layout.size &lt;= bytes.count,</code></td></tr>
+<tr id="L92" class="covered"><td class="number"><a href="#L92">92</a></td><td class="count">689k</td><td class="code"><code>            UTF16.isTrailSurrogate(layout.unit(at: offset, in: bytes)),</code></td></tr>
+<tr id="L93" class="covered"><td class="number"><a href="#L93">93</a></td><td class="count">689k</td><td class="code"><code>            UTF16.isLeadSurrogate(layout.unit(at: offset - layout.size, in: bytes))</code></td></tr>
+<tr id="L94" class="covered"><td class="number"><a href="#L94">94</a></td><td class="count" title="The counter overflowed"></td><td class="code"><code>        else { return offset }</code></td></tr>
+<tr id="L95" class="covered"><td class="number"><a href="#L95">95</a></td><td class="count" title="The counter overflowed"></td><td class="code"><code>        return offset - layout.size</code></td></tr>
+<tr id="L96" class="covered"><td class="number"><a href="#L96">96</a></td><td class="count">689k</td><td class="code"><code>    }</code></td></tr>
+<tr id="L97" class="plain"><td class="number"><a href="#L97">97</a></td><td class="count"></td><td class="code"><code>}</code></td></tr>
+<tr id="L98" class="plain"><td class="number"><a href="#L98">98</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L99" class="plain"><td class="number"><a href="#L99">99</a></td><td class="count"></td><td class="code"><code>/// The end of a visual row.</code></td></tr>
+<tr id="L100" class="plain"><td class="number"><a href="#L100">100</a></td><td class="count"></td><td class="code"><code>struct VisualRowBreak {</code></td></tr>
+<tr id="L101" class="plain"><td class="number"><a href="#L101">101</a></td><td class="count"></td><td class="code"><code>    let nextRowStart: Int</code></td></tr>
+<tr id="L102" class="plain"><td class="number"><a href="#L102">102</a></td><td class="count"></td><td class="code"><code>    /// The line ending that closed the row; nil where the line continues on the next row.</code></td></tr>
+<tr id="L103" class="plain"><td class="number"><a href="#L103">103</a></td><td class="count"></td><td class="code"><code>    let ending: LineEnding?</code></td></tr>
+<tr id="L104" class="plain"><td class="number"><a href="#L104">104</a></td><td class="count"></td><td class="code"><code>}</code></td></tr>
+<tr id="L105" class="plain"><td class="number"><a href="#L105">105</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L106" class="plain"><td class="number"><a href="#L106">106</a></td><td class="count"></td><td class="code"><code>/// Steps through the visual rows of bytes that start at a row start.</code></td></tr>
+<tr id="L107" class="plain"><td class="number"><a href="#L107">107</a></td><td class="count"></td><td class="code"><code>struct VisualRowWalker {</code></td></tr>
+<tr id="L108" class="covered"><td class="number"><a href="#L108">108</a></td><td class="count">888k</td><td class="code"><code>    private(set) var rowStart = 0</code></td></tr>
+<tr id="L109" class="plain"><td class="number"><a href="#L109">109</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L110" class="plain"><td class="number"><a href="#L110">110</a></td><td class="count"></td><td class="code"><code>    private let bytes: UnsafeRawBufferPointer</code></td></tr>
+<tr id="L111" class="plain"><td class="number"><a href="#L111">111</a></td><td class="count"></td><td class="code"><code>    private let rule: VisualRowRule</code></td></tr>
+<tr id="L112" class="plain"><td class="number"><a href="#L112">112</a></td><td class="count"></td><td class="code"><code>    private let reachesEnd: Bool</code></td></tr>
+<tr id="L113" class="plain"><td class="number"><a href="#L113">113</a></td><td class="count"></td><td class="code"><code>    private let unitSize: Int</code></td></tr>
+<tr id="L114" class="plain"><td class="number"><a href="#L114">114</a></td><td class="count"></td><td class="code"><code>    private let lineFeed: LineEndingFinder</code></td></tr>
+<tr id="L115" class="plain"><td class="number"><a href="#L115">115</a></td><td class="count"></td><td class="code"><code>    private let carriageReturn: LineEndingFinder</code></td></tr>
+<tr id="L116" class="plain"><td class="number"><a href="#L116">116</a></td><td class="count"></td><td class="code"><code>    /// The next of each at or after `rowStart`, or one before it that is yet to be sought</code></td></tr>
+<tr id="L117" class="plain"><td class="number"><a href="#L117">117</a></td><td class="count"></td><td class="code"><code>    /// again. Kept across rows, so that each byte is searched once however short they are.</code></td></tr>
+<tr id="L118" class="covered"><td class="number"><a href="#L118">118</a></td><td class="count">888k</td><td class="code"><code>    private var nextLineFeed = -1</code></td></tr>
+<tr id="L119" class="covered"><td class="number"><a href="#L119">119</a></td><td class="count">888k</td><td class="code"><code>    private var nextReturn = -1</code></td></tr>
+<tr id="L120" class="plain"><td class="number"><a href="#L120">120</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L121" class="plain"><td class="number"><a href="#L121">121</a></td><td class="count"></td><td class="code"><code>    /// `reachesEnd` says that the text ends where `bytes` do.</code></td></tr>
+<tr id="L122" class="covered"><td class="number"><a href="#L122">122</a></td><td class="count">885k</td><td class="code"><code>    init(_ bytes: UnsafeRawBufferPointer, rule: VisualRowRule, reachesEnd: Bool) {</code></td></tr>
+<tr id="L123" class="covered"><td class="number"><a href="#L123">123</a></td><td class="count">885k</td><td class="code"><code>        let layout = CodeUnitLayout(rule.encoding)</code></td></tr>
+<tr id="L124" class="covered"><td class="number"><a href="#L124">124</a></td><td class="count">885k</td><td class="code"><code>        self.bytes = bytes</code></td></tr>
+<tr id="L125" class="covered"><td class="number"><a href="#L125">125</a></td><td class="count">885k</td><td class="code"><code>        self.rule = rule</code></td></tr>
+<tr id="L126" class="covered"><td class="number"><a href="#L126">126</a></td><td class="count">885k</td><td class="code"><code>        self.reachesEnd = reachesEnd</code></td></tr>
+<tr id="L127" class="covered"><td class="number"><a href="#L127">127</a></td><td class="count">885k</td><td class="code"><code>        unitSize = layout.size</code></td></tr>
+<tr id="L128" class="covered"><td class="number"><a href="#L128">128</a></td><td class="count">885k</td><td class="code"><code>        lineFeed = LineEndingFinder(lineFeedUnit, layout)</code></td></tr>
+<tr id="L129" class="covered"><td class="number"><a href="#L129">129</a></td><td class="count">885k</td><td class="code"><code>        carriageReturn = LineEndingFinder(carriageReturnUnit, layout)</code></td></tr>
+<tr id="L130" class="covered"><td class="number"><a href="#L130">130</a></td><td class="count">885k</td><td class="code"><code>    }</code></td></tr>
+<tr id="L131" class="plain"><td class="number"><a href="#L131">131</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L132" class="plain"><td class="number"><a href="#L132">132</a></td><td class="count"></td><td class="code"><code>    /// Moves to the next row, or returns nil: the row at `rowStart` is the text's last, or</code></td></tr>
+<tr id="L133" class="plain"><td class="number"><a href="#L133">133</a></td><td class="count"></td><td class="code"><code>    /// `bytes` end too early to settle where it ends. Given at least `segmentByteCount`</code></td></tr>
+<tr id="L134" class="plain"><td class="number"><a href="#L134">134</a></td><td class="count"></td><td class="code"><code>    /// plus `lookaheadByteCount` bytes, the first call settles it.</code></td></tr>
+<tr id="L135" class="covered"><td class="number"><a href="#L135">135</a></td><td class="count">2.2M</td><td class="code"><code>    mutating func next() -&gt; VisualRowBreak? {</code></td></tr>
+<tr id="L136" class="covered"><td class="number"><a href="#L136">136</a></td><td class="count">2.2M</td><td class="code"><code>        if nextLineFeed &lt; rowStart { nextLineFeed = lineFeed.offset(in: bytes, from: rowStart) }</code></td></tr>
+<tr id="L137" class="covered"><td class="number"><a href="#L137">137</a></td><td class="count">2.2M</td><td class="code"><code>        if nextReturn &lt; rowStart { nextReturn = carriageReturn.offset(in: bytes, from: rowStart) }</code></td></tr>
+<tr id="L138" class="covered"><td class="number"><a href="#L138">138</a></td><td class="count">2.2M</td><td class="code"><code>        let ending = nextLineFeed &lt; nextReturn ? nextLineFeed : nextReturn</code></td></tr>
+<tr id="L139" class="covered"><td class="number"><a href="#L139">139</a></td><td class="count">2.2M</td><td class="code"><code>        let segmentEnd = rowStart + rule.segmentByteCount</code></td></tr>
+<tr id="L140" class="covered"><td class="number"><a href="#L140">140</a></td><td class="count">2.2M</td><td class="code"><code>        let found: VisualRowBreak</code></td></tr>
+<tr id="L141" class="covered"><td class="number"><a href="#L141">141</a></td><td class="count">2.2M</td><td class="code"><code>        if ending &lt;= segmentEnd, ending &lt; bytes.count {</code></td></tr>
+<tr id="L142" class="covered"><td class="number"><a href="#L142">142</a></td><td class="count">1.1M</td><td class="code"><code>            let after = ending + unitSize</code></td></tr>
+<tr id="L143" class="covered"><td class="number"><a href="#L143">143</a></td><td class="count">1.1M</td><td class="code"><code>            if ending == nextLineFeed {</code></td></tr>
+<tr id="L144" class="covered"><td class="number"><a href="#L144">144</a></td><td class="count">810k</td><td class="code"><code>                found = VisualRowBreak(nextRowStart: after, ending: .lf)</code></td></tr>
+<tr id="L145" class="covered"><td class="number"><a href="#L145">145</a></td><td class="count">810k</td><td class="code"><code>            } else if after == nextLineFeed, after &lt; bytes.count {</code></td></tr>
+<tr id="L146" class="covered"><td class="number"><a href="#L146">146</a></td><td class="count">56.3k</td><td class="code"><code>                found = VisualRowBreak(nextRowStart: after + unitSize, ending: .crlf)</code></td></tr>
+<tr id="L147" class="covered"><td class="number"><a href="#L147">147</a></td><td class="count">274k</td><td class="code"><code>            } else if after + unitSize &lt;= bytes.count || reachesEnd {</code></td></tr>
+<tr id="L148" class="covered"><td class="number"><a href="#L148">148</a></td><td class="count">274k</td><td class="code"><code>                found = VisualRowBreak(nextRowStart: after, ending: .cr)</code></td></tr>
+<tr id="L149" class="covered"><td class="number"><a href="#L149">149</a></td><td class="count">274k</td><td class="code"><code>            } else {</code></td></tr>
+<tr id="L150" class="covered"><td class="number"><a href="#L150">150</a></td><td class="count">631</td><td class="code"><code>                return nil</code></td></tr>
+<tr id="L151" class="covered"><td class="number"><a href="#L151">151</a></td><td class="count">1.1M</td><td class="code"><code>            }</code></td></tr>
+<tr id="L152" class="covered"><td class="number"><a href="#L152">152</a></td><td class="count">1.1M</td><td class="code"><code>        } else {</code></td></tr>
+<tr id="L153" class="covered"><td class="number"><a href="#L153">153</a></td><td class="count">1.1M</td><td class="code"><code>            // The line goes on past the segment only if what follows is not its ending.</code></td></tr>
+<tr id="L154" class="covered"><td class="number"><a href="#L154">154</a></td><td class="count">1.1M</td><td class="code"><code>            guard segmentEnd + unitSize &lt;= bytes.count || reachesEnd &amp;&amp; segmentEnd &lt; bytes.count</code></td></tr>
+<tr id="L155" class="covered"><td class="number"><a href="#L155">155</a></td><td class="count">1.1M</td><td class="code"><code>            else { return nil }</code></td></tr>
+<tr id="L156" class="covered"><td class="number"><a href="#L156">156</a></td><td class="count">714k</td><td class="code"><code>            let cut = rule.characterStart(atOrBefore: segmentEnd, in: bytes)</code></td></tr>
+<tr id="L157" class="covered"><td class="number"><a href="#L157">157</a></td><td class="count">714k</td><td class="code"><code>            found = VisualRowBreak(nextRowStart: cut, ending: nil)</code></td></tr>
+<tr id="L158" class="covered"><td class="number"><a href="#L158">158</a></td><td class="count">1.9M</td><td class="code"><code>        }</code></td></tr>
+<tr id="L159" class="covered"><td class="number"><a href="#L159">159</a></td><td class="count">1.9M</td><td class="code"><code>        rowStart = found.nextRowStart</code></td></tr>
+<tr id="L160" class="covered"><td class="number"><a href="#L160">160</a></td><td class="count">1.9M</td><td class="code"><code>        return found</code></td></tr>
+<tr id="L161" class="covered"><td class="number"><a href="#L161">161</a></td><td class="count">2.2M</td><td class="code"><code>    }</code></td></tr>
+<tr id="L162" class="plain"><td class="number"><a href="#L162">162</a></td><td class="count"></td><td class="code"><code>}</code></td></tr>
+<tr id="L163" class="plain"><td class="number"><a href="#L163">163</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L164" class="plain"><td class="number"><a href="#L164">164</a></td><td class="count"></td><td class="code"><code>/// Finds LF or CR as one code unit of an encoding with `memchr`: a loop over the units is</code></td></tr>
+<tr id="L165" class="plain"><td class="number"><a href="#L165">165</a></td><td class="count"></td><td class="code"><code>/// several times slower in Debug builds (docs/plans/M9b.md, D-d).</code></td></tr>
+<tr id="L166" class="plain"><td class="number"><a href="#L166">166</a></td><td class="count"></td><td class="code"><code>private struct LineEndingFinder {</code></td></tr>
+<tr id="L167" class="plain"><td class="number"><a href="#L167">167</a></td><td class="count"></td><td class="code"><code>    private let unitSize: Int</code></td></tr>
+<tr id="L168" class="plain"><td class="number"><a href="#L168">168</a></td><td class="count"></td><td class="code"><code>    private let searchedByte: Int32</code></td></tr>
+<tr id="L169" class="plain"><td class="number"><a href="#L169">169</a></td><td class="count"></td><td class="code"><code>    private let searchedByteIndex: Int</code></td></tr>
+<tr id="L170" class="plain"><td class="number"><a href="#L170">170</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L171" class="covered"><td class="number"><a href="#L171">171</a></td><td class="count">1.8M</td><td class="code"><code>    init(_ unit: UInt16, _ layout: CodeUnitLayout) {</code></td></tr>
+<tr id="L172" class="covered"><td class="number"><a href="#L172">172</a></td><td class="count">1.8M</td><td class="code"><code>        let encoded = layout.bytes(of: unit)</code></td></tr>
+<tr id="L173" class="covered"><td class="number"><a href="#L173">173</a></td><td class="count">1.8M</td><td class="code"><code>        unitSize = encoded.count</code></td></tr>
+<tr id="L174" class="covered"><td class="number"><a href="#L174">174</a></td><td class="count">1.8M</td><td class="code"><code>        // The unit's other byte in UTF-16 is zero, too common to search for.</code></td></tr>
+<tr id="L175" class="partly"><td class="number"><a href="#L175">175</a></td><td class="count">2.3M</td><td class="code"><code>        searchedByteIndex = encoded.firstIndex { $0 != 0 } ?? <span class="unrun">0</span></code></td></tr>
+<tr id="L176" class="covered"><td class="number"><a href="#L176">176</a></td><td class="count">1.8M</td><td class="code"><code>        searchedByte = Int32(encoded[searchedByteIndex])</code></td></tr>
+<tr id="L177" class="covered"><td class="number"><a href="#L177">177</a></td><td class="count">1.8M</td><td class="code"><code>    }</code></td></tr>
+<tr id="L178" class="plain"><td class="number"><a href="#L178">178</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L179" class="plain"><td class="number"><a href="#L179">179</a></td><td class="count"></td><td class="code"><code>    /// Where the next such unit at or after `start` begins, or `bytes.count` if none does.</code></td></tr>
+<tr id="L180" class="plain"><td class="number"><a href="#L180">180</a></td><td class="count"></td><td class="code"><code>    /// `bytes` start on a unit boundary, which hits must keep to.</code></td></tr>
+<tr id="L181" class="covered"><td class="number"><a href="#L181">181</a></td><td class="count">2.5M</td><td class="code"><code>    func offset(in bytes: UnsafeRawBufferPointer, from start: Int) -&gt; Int {</code></td></tr>
+<tr id="L182" class="partly"><td class="number"><a href="#L182">182</a></td><td class="count">2.5M</td><td class="code"><code>        guard let base = bytes.baseAddress else <span class="unrun">{ return bytes.count }</span></code></td></tr>
+<tr id="L183" class="covered"><td class="number"><a href="#L183">183</a></td><td class="count">2.5M</td><td class="code"><code>        var from = start</code></td></tr>
+<tr id="L184" class="covered"><td class="number"><a href="#L184">184</a></td><td class="count">3.7M</td><td class="code"><code>        while from &lt; bytes.count,</code></td></tr>
+<tr id="L185" class="covered"><td class="number"><a href="#L185">185</a></td><td class="count">2.5M</td><td class="code"><code>            let hit = memchr(base + from, searchedByte, bytes.count - from)</code></td></tr>
+<tr id="L186" class="covered"><td class="number"><a href="#L186">186</a></td><td class="count">2.6M</td><td class="code"><code>        {</code></td></tr>
+<tr id="L187" class="covered"><td class="number"><a href="#L187">187</a></td><td class="count">2.6M</td><td class="code"><code>            let found = base.distance(to: UnsafeRawPointer(hit))</code></td></tr>
+<tr id="L188" class="covered"><td class="number"><a href="#L188">188</a></td><td class="count">2.6M</td><td class="code"><code>            if unitSize == 1 { return found }</code></td></tr>
+<tr id="L189" class="covered"><td class="number"><a href="#L189">189</a></td><td class="count">1.8M</td><td class="code"><code>            let unitStart = found - searchedByteIndex</code></td></tr>
+<tr id="L190" class="covered"><td class="number"><a href="#L190">190</a></td><td class="count">1.8M</td><td class="code"><code>            if unitStart % unitSize == 0, unitStart + unitSize &lt;= bytes.count,</code></td></tr>
+<tr id="L191" class="covered"><td class="number"><a href="#L191">191</a></td><td class="count">1.8M</td><td class="code"><code>                bytes[unitStart + 1 - searchedByteIndex] == 0</code></td></tr>
+<tr id="L192" class="covered"><td class="number"><a href="#L192">192</a></td><td class="count">1.8M</td><td class="code"><code>            {</code></td></tr>
+<tr id="L193" class="covered"><td class="number"><a href="#L193">193</a></td><td class="count">637k</td><td class="code"><code>                return unitStart</code></td></tr>
+<tr id="L194" class="covered"><td class="number"><a href="#L194">194</a></td><td class="count">1.2M</td><td class="code"><code>            }</code></td></tr>
+<tr id="L195" class="covered"><td class="number"><a href="#L195">195</a></td><td class="count">1.2M</td><td class="code"><code>            from = found + 1</code></td></tr>
+<tr id="L196" class="covered"><td class="number"><a href="#L196">196</a></td><td class="count">1.2M</td><td class="code"><code>        }</code></td></tr>
+<tr id="L197" class="covered"><td class="number"><a href="#L197">197</a></td><td class="count">1.1M</td><td class="code"><code>        return bytes.count</code></td></tr>
+<tr id="L198" class="covered"><td class="number"><a href="#L198">198</a></td><td class="count">2.5M</td><td class="code"><code>    }</code></td></tr>
+<tr id="L199" class="plain"><td class="number"><a href="#L199">199</a></td><td class="count"></td><td class="code"><code>}</code></td></tr>
+</tbody>
+</table>
+</main>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title></title>
+<link rel="stylesheet" href="">
+</head>
+<body class="">
+<header class="page-header">
+
+</header>
+<main>
+<nav class="minimap" aria-label="Missed lines"><a class="mark partly" href="#L24" style="top: 11.56%; height: 0.50%"></a><a class="mark partly" href="#L175" style="top: 87.44%; height: 0.50%"></a><a class="mark partly" href="#L182" style="top: 90.95%; height: 0.50%"></a></nav>
+</main>
+</body>
+</html>
+
+<script>(() => {
+  const header = document.querySelector(".page-header");
+  const measureHeader = () =>
+    document.documentElement.style.setProperty("--header-height", header.offsetHeight + "px");
+  measureHeader();
+  addEventListener("resize", measureHeader);
+  if (location.hash) document.querySelector(location.hash)?.scrollIntoView();
+  const isMiss = row => row && (row.classList.contains("missed") || row.classList.contains("partly"));
+  const runs = [...document.querySelectorAll("tr.missed, tr.partly")]
+    .filter(row => !isMiss(row.previousElementSibling));
+  document.addEventListener("keydown", event => {
+    if (event.metaKey || event.ctrlKey || event.altKey || (event.key !== "n" && event.key !== "p")) return;
+    // Rows land a little below the sticky header, and "next" means below that spot,
+    // so pressing n again moves on instead of finding the same row.
+    const spot = header.getBoundingClientRect().bottom + 24;
+    const target = event.key === "n"
+      ? runs.find(row => row.getBoundingClientRect().top > spot + 2)
+      : runs.findLast(row => row.getBoundingClientRect().top < spot - 2);
+    if (!target) return;
+    event.preventDefault();
+    window.scrollBy(0, target.getBoundingClientRect().top - spot);
+    history.replaceState(null, "", "#" + target.id);
+  });
+})();</script>
+</body>
+</html>

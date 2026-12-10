@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WorkspaceKit/WindowState.swift · Twin Panes</title>
+<link rel="stylesheet" href="../../report.css">
+</head>
+<body class="source-page">
+<header class="page-header">
+<div class="site-heading"><h1 class="site-title">Twin Panes</h1><span class="run">28118cd · EditorKit: show files over 16 MiB in the large-text viewer (step 11, part 1) (#105)</span></div>
+<nav class="tabs" aria-label="Report"><a href="../../index.html" aria-current="page">Coverage</a><a href="../../tests.html">Tests</a><a href="../../../index.html">History</a></nav>
+<p class="path">WorkspaceKit/WindowState.swift</p>
+<p class="totals"><span class="percent high">100.0%</span> 83 of 83 lines · 0 missed · 0 partly covered · <span class="percent high">100.0%</span> 50 of 50 regions · 0 missed</p>
+</header>
+<main>
+<table class="source">
+<tbody>
+<tr id="L1" class="plain"><td class="number"><a href="#L1">1</a></td><td class="count"></td><td class="code"><code>import Foundation</code></td></tr>
+<tr id="L2" class="plain"><td class="number"><a href="#L2">2</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L3" class="plain"><td class="number"><a href="#L3">3</a></td><td class="count"></td><td class="code"><code>/// What one item saves to be rebuilt after a relaunch (docs/plans/M5.md, D-c). The</code></td></tr>
+<tr id="L4" class="plain"><td class="number"><a href="#L4">4</a></td><td class="count"></td><td class="code"><code>/// payload's format belongs to the item's kind and is versioned by it.</code></td></tr>
+<tr id="L5" class="plain"><td class="number"><a href="#L5">5</a></td><td class="count"></td><td class="code"><code>public struct ItemState: Codable, Equatable, Sendable {</code></td></tr>
+<tr id="L6" class="plain"><td class="number"><a href="#L6">6</a></td><td class="count"></td><td class="code"><code>    public let kind: ItemKind</code></td></tr>
+<tr id="L7" class="plain"><td class="number"><a href="#L7">7</a></td><td class="count"></td><td class="code"><code>    public let version: Int</code></td></tr>
+<tr id="L8" class="plain"><td class="number"><a href="#L8">8</a></td><td class="count"></td><td class="code"><code>    public let payload: Data</code></td></tr>
+<tr id="L9" class="plain"><td class="number"><a href="#L9">9</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L10" class="covered"><td class="number"><a href="#L10">10</a></td><td class="count">71</td><td class="code"><code>    public init(kind: ItemKind, version: Int, payload: Data) {</code></td></tr>
+<tr id="L11" class="covered"><td class="number"><a href="#L11">11</a></td><td class="count">71</td><td class="code"><code>        self.kind = kind</code></td></tr>
+<tr id="L12" class="covered"><td class="number"><a href="#L12">12</a></td><td class="count">71</td><td class="code"><code>        self.version = version</code></td></tr>
+<tr id="L13" class="covered"><td class="number"><a href="#L13">13</a></td><td class="count">71</td><td class="code"><code>        self.payload = payload</code></td></tr>
+<tr id="L14" class="covered"><td class="number"><a href="#L14">14</a></td><td class="count">71</td><td class="code"><code>    }</code></td></tr>
+<tr id="L15" class="plain"><td class="number"><a href="#L15">15</a></td><td class="count"></td><td class="code"><code>}</code></td></tr>
+<tr id="L16" class="plain"><td class="number"><a href="#L16">16</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L17" class="plain"><td class="number"><a href="#L17">17</a></td><td class="count"></td><td class="code"><code>/// One panel's tabs, left to right, and which of them is selected.</code></td></tr>
+<tr id="L18" class="plain"><td class="number"><a href="#L18">18</a></td><td class="count"></td><td class="code"><code>public struct PanelState: Codable, Equatable, Sendable {</code></td></tr>
+<tr id="L19" class="plain"><td class="number"><a href="#L19">19</a></td><td class="count"></td><td class="code"><code>    public var items: [ItemState]</code></td></tr>
+<tr id="L20" class="plain"><td class="number"><a href="#L20">20</a></td><td class="count"></td><td class="code"><code>    public var selectedIndex: Int?</code></td></tr>
+<tr id="L21" class="plain"><td class="number"><a href="#L21">21</a></td><td class="count"></td><td class="code"><code>}</code></td></tr>
+<tr id="L22" class="plain"><td class="number"><a href="#L22">22</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L23" class="plain"><td class="number"><a href="#L23">23</a></td><td class="count"></td><td class="code"><code>/// A tab named by where it sits.</code></td></tr>
+<tr id="L24" class="plain"><td class="number"><a href="#L24">24</a></td><td class="count"></td><td class="code"><code>public struct TabPosition: Codable, Equatable, Sendable {</code></td></tr>
+<tr id="L25" class="plain"><td class="number"><a href="#L25">25</a></td><td class="count"></td><td class="code"><code>    public var panel: SlotID</code></td></tr>
+<tr id="L26" class="plain"><td class="number"><a href="#L26">26</a></td><td class="count"></td><td class="code"><code>    public var index: Int</code></td></tr>
+<tr id="L27" class="plain"><td class="number"><a href="#L27">27</a></td><td class="count"></td><td class="code"><code>}</code></td></tr>
+<tr id="L28" class="plain"><td class="number"><a href="#L28">28</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L29" class="plain"><td class="number"><a href="#L29">29</a></td><td class="count"></td><td class="code"><code>/// A main window's saved tabs (docs/plans/M5.md, D-c), encoded as JSON. Fields added</code></td></tr>
+<tr id="L30" class="plain"><td class="number"><a href="#L30">30</a></td><td class="count"></td><td class="code"><code>/// later are optional, so state saved by an older build still decodes.</code></td></tr>
+<tr id="L31" class="plain"><td class="number"><a href="#L31">31</a></td><td class="count"></td><td class="code"><code>public struct WindowState: Codable, Equatable, Sendable {</code></td></tr>
+<tr id="L32" class="plain"><td class="number"><a href="#L32">32</a></td><td class="count"></td><td class="code"><code>    /// The format this build writes; state with a newer one is refused, never misread.</code></td></tr>
+<tr id="L33" class="plain"><td class="number"><a href="#L33">33</a></td><td class="count"></td><td class="code"><code>    public static let currentVersion = 1</code></td></tr>
+<tr id="L34" class="plain"><td class="number"><a href="#L34">34</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L35" class="covered"><td class="number"><a href="#L35">35</a></td><td class="count">62</td><td class="code"><code>    public var version = Self.currentVersion</code></td></tr>
+<tr id="L36" class="plain"><td class="number"><a href="#L36">36</a></td><td class="count"></td><td class="code"><code>    public var left: PanelState</code></td></tr>
+<tr id="L37" class="plain"><td class="number"><a href="#L37">37</a></td><td class="count"></td><td class="code"><code>    public var right: PanelState</code></td></tr>
+<tr id="L38" class="plain"><td class="number"><a href="#L38">38</a></td><td class="count"></td><td class="code"><code>    public var activePanel: SlotID</code></td></tr>
+<tr id="L39" class="plain"><td class="number"><a href="#L39">39</a></td><td class="count"></td><td class="code"><code>    public var zoomed: TabPosition?</code></td></tr>
+<tr id="L40" class="plain"><td class="number"><a href="#L40">40</a></td><td class="count"></td><td class="code"><code>    /// The left panel's share of the split, 0...1; nil starts the panels as halves.</code></td></tr>
+<tr id="L41" class="plain"><td class="number"><a href="#L41">41</a></td><td class="count"></td><td class="code"><code>    public var dividerFraction: Double?</code></td></tr>
+<tr id="L42" class="plain"><td class="number"><a href="#L42">42</a></td><td class="count"></td><td class="code"><code>    /// Whether the sidebar was shown, and how wide it was; nil for the defaults.</code></td></tr>
+<tr id="L43" class="plain"><td class="number"><a href="#L43">43</a></td><td class="count"></td><td class="code"><code>    public var sidebarShown: Bool?</code></td></tr>
+<tr id="L44" class="plain"><td class="number"><a href="#L44">44</a></td><td class="count"></td><td class="code"><code>    public var sidebarWidth: Double?</code></td></tr>
+<tr id="L45" class="plain"><td class="number"><a href="#L45">45</a></td><td class="count"></td><td class="code"><code>    /// Whether the preview pane was shown, and how wide it was; nil for the defaults.</code></td></tr>
+<tr id="L46" class="plain"><td class="number"><a href="#L46">46</a></td><td class="count"></td><td class="code"><code>    public var previewShown: Bool?</code></td></tr>
+<tr id="L47" class="plain"><td class="number"><a href="#L47">47</a></td><td class="count"></td><td class="code"><code>    public var previewWidth: Double?</code></td></tr>
+<tr id="L48" class="plain"><td class="number"><a href="#L48">48</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L49" class="covered"><td class="number"><a href="#L49">49</a></td><td class="count">14</td><td class="code"><code>    public func encoded() throws -&gt; Data {</code></td></tr>
+<tr id="L50" class="covered"><td class="number"><a href="#L50">50</a></td><td class="count">14</td><td class="code"><code>        let encoder = JSONEncoder()</code></td></tr>
+<tr id="L51" class="covered"><td class="number"><a href="#L51">51</a></td><td class="count">14</td><td class="code"><code>        encoder.outputFormatting = .sortedKeys</code></td></tr>
+<tr id="L52" class="covered"><td class="number"><a href="#L52">52</a></td><td class="count">14</td><td class="code"><code>        return try encoder.encode(self)</code></td></tr>
+<tr id="L53" class="covered"><td class="number"><a href="#L53">53</a></td><td class="count">14</td><td class="code"><code>    }</code></td></tr>
+<tr id="L54" class="plain"><td class="number"><a href="#L54">54</a></td><td class="count"></td><td class="code"><code>}</code></td></tr>
+<tr id="L55" class="plain"><td class="number"><a href="#L55">55</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L56" class="plain"><td class="number"><a href="#L56">56</a></td><td class="count"></td><td class="code"><code>// Outside the struct, so it keeps its memberwise initializer.</code></td></tr>
+<tr id="L57" class="plain"><td class="number"><a href="#L57">57</a></td><td class="count"></td><td class="code"><code>extension WindowState {</code></td></tr>
+<tr id="L58" class="plain"><td class="number"><a href="#L58">58</a></td><td class="count"></td><td class="code"><code>    /// Throws `WindowStateError.newerVersion` for state written by a newer build, and</code></td></tr>
+<tr id="L59" class="plain"><td class="number"><a href="#L59">59</a></td><td class="count"></td><td class="code"><code>    /// the decoder's error for anything that isn't window state.</code></td></tr>
+<tr id="L60" class="covered"><td class="number"><a href="#L60">60</a></td><td class="count">15</td><td class="code"><code>    public init(decoding data: Data) throws {</code></td></tr>
+<tr id="L61" class="covered"><td class="number"><a href="#L61">61</a></td><td class="count">15</td><td class="code"><code>        struct Header: Decodable { let version: Int }</code></td></tr>
+<tr id="L62" class="covered"><td class="number"><a href="#L62">62</a></td><td class="count">15</td><td class="code"><code>        let decoder = JSONDecoder()</code></td></tr>
+<tr id="L63" class="covered"><td class="number"><a href="#L63">63</a></td><td class="count">15</td><td class="code"><code>        let version = try decoder.decode(Header.self, from: data).version</code></td></tr>
+<tr id="L64" class="covered"><td class="number"><a href="#L64">64</a></td><td class="count">14</td><td class="code"><code>        guard version &gt;= 1 else {</code></td></tr>
+<tr id="L65" class="covered"><td class="number"><a href="#L65">65</a></td><td class="count">2</td><td class="code"><code>            throw DecodingError.dataCorrupted(</code></td></tr>
+<tr id="L66" class="covered"><td class="number"><a href="#L66">66</a></td><td class="count">2</td><td class="code"><code>                DecodingError.Context(</code></td></tr>
+<tr id="L67" class="covered"><td class="number"><a href="#L67">67</a></td><td class="count">2</td><td class="code"><code>                    codingPath: [], debugDescription: &quot;Invalid WindowState version \(version)&quot;))</code></td></tr>
+<tr id="L68" class="covered"><td class="number"><a href="#L68">68</a></td><td class="count">12</td><td class="code"><code>        }</code></td></tr>
+<tr id="L69" class="covered"><td class="number"><a href="#L69">69</a></td><td class="count">12</td><td class="code"><code>        guard version &lt;= Self.currentVersion else {</code></td></tr>
+<tr id="L70" class="covered"><td class="number"><a href="#L70">70</a></td><td class="count">1</td><td class="code"><code>            throw WindowStateError.newerVersion(version)</code></td></tr>
+<tr id="L71" class="covered"><td class="number"><a href="#L71">71</a></td><td class="count">11</td><td class="code"><code>        }</code></td></tr>
+<tr id="L72" class="covered"><td class="number"><a href="#L72">72</a></td><td class="count">11</td><td class="code"><code>        self = try decoder.decode(Self.self, from: data)</code></td></tr>
+<tr id="L73" class="covered"><td class="number"><a href="#L73">73</a></td><td class="count">11</td><td class="code"><code>    }</code></td></tr>
+<tr id="L74" class="plain"><td class="number"><a href="#L74">74</a></td><td class="count"></td><td class="code"><code>}</code></td></tr>
+<tr id="L75" class="plain"><td class="number"><a href="#L75">75</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L76" class="plain"><td class="number"><a href="#L76">76</a></td><td class="count"></td><td class="code"><code>extension WindowState {</code></td></tr>
+<tr id="L77" class="plain"><td class="number"><a href="#L77">77</a></td><td class="count"></td><td class="code"><code>    /// The key a window's state is kept under in AppKit's restorable state.</code></td></tr>
+<tr id="L78" class="plain"><td class="number"><a href="#L78">78</a></td><td class="count"></td><td class="code"><code>    static let restorationKey = &quot;TwinPanes.windowState&quot;</code></td></tr>
+<tr id="L79" class="plain"><td class="number"><a href="#L79">79</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L80" class="plain"><td class="number"><a href="#L80">80</a></td><td class="count"></td><td class="code"><code>    /// Writes the state into a window's restorable state, for AppKit restoration (D23).</code></td></tr>
+<tr id="L81" class="covered"><td class="number"><a href="#L81">81</a></td><td class="count">2</td><td class="code"><code>    public func encode(into coder: NSCoder) throws {</code></td></tr>
+<tr id="L82" class="covered"><td class="number"><a href="#L82">82</a></td><td class="count">2</td><td class="code"><code>        coder.encode(try encoded() as NSData, forKey: Self.restorationKey)</code></td></tr>
+<tr id="L83" class="covered"><td class="number"><a href="#L83">83</a></td><td class="count">2</td><td class="code"><code>    }</code></td></tr>
+<tr id="L84" class="plain"><td class="number"><a href="#L84">84</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L85" class="plain"><td class="number"><a href="#L85">85</a></td><td class="count"></td><td class="code"><code>    /// Reads what `encode(into:)` wrote. Throws `WindowStateError.missing` when the</code></td></tr>
+<tr id="L86" class="plain"><td class="number"><a href="#L86">86</a></td><td class="count"></td><td class="code"><code>    /// coder holds none, and whatever `init(decoding:)` throws for what it holds.</code></td></tr>
+<tr id="L87" class="covered"><td class="number"><a href="#L87">87</a></td><td class="count">3</td><td class="code"><code>    public init(restorableStateFrom coder: NSCoder) throws {</code></td></tr>
+<tr id="L88" class="covered"><td class="number"><a href="#L88">88</a></td><td class="count">3</td><td class="code"><code>        guard let data = coder.decodeObject(of: NSData.self, forKey: Self.restorationKey)</code></td></tr>
+<tr id="L89" class="covered"><td class="number"><a href="#L89">89</a></td><td class="count">3</td><td class="code"><code>        else { throw WindowStateError.missing }</code></td></tr>
+<tr id="L90" class="covered"><td class="number"><a href="#L90">90</a></td><td class="count">2</td><td class="code"><code>        try self.init(decoding: data as Data)</code></td></tr>
+<tr id="L91" class="covered"><td class="number"><a href="#L91">91</a></td><td class="count">2</td><td class="code"><code>    }</code></td></tr>
+<tr id="L92" class="plain"><td class="number"><a href="#L92">92</a></td><td class="count"></td><td class="code"><code>}</code></td></tr>
+<tr id="L93" class="plain"><td class="number"><a href="#L93">93</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L94" class="plain"><td class="number"><a href="#L94">94</a></td><td class="count"></td><td class="code"><code>public enum WindowStateError: Error, Equatable {</code></td></tr>
+<tr id="L95" class="plain"><td class="number"><a href="#L95">95</a></td><td class="count"></td><td class="code"><code>    case newerVersion(Int)</code></td></tr>
+<tr id="L96" class="plain"><td class="number"><a href="#L96">96</a></td><td class="count"></td><td class="code"><code>    case missing</code></td></tr>
+<tr id="L97" class="plain"><td class="number"><a href="#L97">97</a></td><td class="count"></td><td class="code"><code>}</code></td></tr>
+<tr id="L98" class="plain"><td class="number"><a href="#L98">98</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L99" class="plain"><td class="number"><a href="#L99">99</a></td><td class="count"></td><td class="code"><code>/// Rebuilds items from their saved state: one factory per kind, each with the newest</code></td></tr>
+<tr id="L100" class="plain"><td class="number"><a href="#L100">100</a></td><td class="count"></td><td class="code"><code>/// version it reads (docs/plans/M5.md, D-c). The app registers the factories.</code></td></tr>
+<tr id="L101" class="plain"><td class="number"><a href="#L101">101</a></td><td class="count"></td><td class="code"><code>@MainActor</code></td></tr>
+<tr id="L102" class="plain"><td class="number"><a href="#L102">102</a></td><td class="count"></td><td class="code"><code>public struct ItemRestorer {</code></td></tr>
+<tr id="L103" class="plain"><td class="number"><a href="#L103">103</a></td><td class="count"></td><td class="code"><code>    public typealias Factory = (ItemState) -&gt; (any WorkspaceItem)?</code></td></tr>
+<tr id="L104" class="plain"><td class="number"><a href="#L104">104</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L105" class="covered"><td class="number"><a href="#L105">105</a></td><td class="count">18</td><td class="code"><code>    private var factories: [ItemKind: (newestVersion: Int, make: Factory)] = [:]</code></td></tr>
+<tr id="L106" class="plain"><td class="number"><a href="#L106">106</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L107" class="covered"><td class="number"><a href="#L107">107</a></td><td class="count">18</td><td class="code"><code>    public init() {}</code></td></tr>
+<tr id="L108" class="plain"><td class="number"><a href="#L108">108</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L109" class="plain"><td class="number"><a href="#L109">109</a></td><td class="count"></td><td class="code"><code>    /// `make` returns nil for state it can't use, such as a file that's gone.</code></td></tr>
+<tr id="L110" class="plain"><td class="number"><a href="#L110">110</a></td><td class="count"></td><td class="code"><code>    public mutating func register(</code></td></tr>
+<tr id="L111" class="plain"><td class="number"><a href="#L111">111</a></td><td class="count"></td><td class="code"><code>        _ kind: ItemKind, newestVersion: Int, make: @escaping Factory</code></td></tr>
+<tr id="L112" class="covered"><td class="number"><a href="#L112">112</a></td><td class="count">9</td><td class="code"><code>    ) {</code></td></tr>
+<tr id="L113" class="covered"><td class="number"><a href="#L113">113</a></td><td class="count">9</td><td class="code"><code>        factories[kind] = (newestVersion, make)</code></td></tr>
+<tr id="L114" class="covered"><td class="number"><a href="#L114">114</a></td><td class="count">9</td><td class="code"><code>    }</code></td></tr>
+<tr id="L115" class="plain"><td class="number"><a href="#L115">115</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L116" class="plain"><td class="number"><a href="#L116">116</a></td><td class="count"></td><td class="code"><code>    /// The rebuilt item, or nil when the kind is unknown, the version is newer than its</code></td></tr>
+<tr id="L117" class="plain"><td class="number"><a href="#L117">117</a></td><td class="count"></td><td class="code"><code>    /// factory reads, or the factory can't use the state.</code></td></tr>
+<tr id="L118" class="covered"><td class="number"><a href="#L118">118</a></td><td class="count">15</td><td class="code"><code>    public func item(from state: ItemState) -&gt; (any WorkspaceItem)? {</code></td></tr>
+<tr id="L119" class="covered"><td class="number"><a href="#L119">119</a></td><td class="count">15</td><td class="code"><code>        guard let factory = factories[state.kind],</code></td></tr>
+<tr id="L120" class="covered"><td class="number"><a href="#L120">120</a></td><td class="count">15</td><td class="code"><code>            state.version &gt;= 1, state.version &lt;= factory.newestVersion</code></td></tr>
+<tr id="L121" class="covered"><td class="number"><a href="#L121">121</a></td><td class="count">15</td><td class="code"><code>        else { return nil }</code></td></tr>
+<tr id="L122" class="covered"><td class="number"><a href="#L122">122</a></td><td class="count">9</td><td class="code"><code>        return factory.make(state)</code></td></tr>
+<tr id="L123" class="covered"><td class="number"><a href="#L123">123</a></td><td class="count">15</td><td class="code"><code>    }</code></td></tr>
+<tr id="L124" class="plain"><td class="number"><a href="#L124">124</a></td><td class="count"></td><td class="code"><code>}</code></td></tr>
+<tr id="L125" class="plain"><td class="number"><a href="#L125">125</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L126" class="plain"><td class="number"><a href="#L126">126</a></td><td class="count"></td><td class="code"><code>extension MainFrameLayout {</code></td></tr>
+<tr id="L127" class="plain"><td class="number"><a href="#L127">127</a></td><td class="count"></td><td class="code"><code>    /// The tabs to save. Items without `restorableState` are left out, and the</code></td></tr>
+<tr id="L128" class="plain"><td class="number"><a href="#L128">128</a></td><td class="count"></td><td class="code"><code>    /// selection and zoom are kept only when they name a saved tab.</code></td></tr>
+<tr id="L129" class="covered"><td class="number"><a href="#L129">129</a></td><td class="count">36</td><td class="code"><code>    public var savedState: WindowState {</code></td></tr>
+<tr id="L130" class="covered"><td class="number"><a href="#L130">130</a></td><td class="count">36</td><td class="code"><code>        let leftEntries = savedEntries(in: .leftPanel)</code></td></tr>
+<tr id="L131" class="covered"><td class="number"><a href="#L131">131</a></td><td class="count">36</td><td class="code"><code>        let rightEntries = savedEntries(in: .rightPanel)</code></td></tr>
+<tr id="L132" class="covered"><td class="number"><a href="#L132">132</a></td><td class="count">36</td><td class="code"><code>        let zoomed = zoomedItemID.flatMap { id in</code></td></tr>
+<tr id="L133" class="covered"><td class="number"><a href="#L133">133</a></td><td class="count">3</td><td class="code"><code>            [(SlotID.leftPanel, leftEntries), (.rightPanel, rightEntries)].lazy</code></td></tr>
+<tr id="L134" class="covered"><td class="number"><a href="#L134">134</a></td><td class="count">6</td><td class="code"><code>                .compactMap { panel, entries in</code></td></tr>
+<tr id="L135" class="covered"><td class="number"><a href="#L135">135</a></td><td class="count">12</td><td class="code"><code>                    entries.firstIndex { $0.0 == id }.map { TabPosition(panel: panel, index: $0) }</code></td></tr>
+<tr id="L136" class="covered"><td class="number"><a href="#L136">136</a></td><td class="count">6</td><td class="code"><code>                }.first</code></td></tr>
+<tr id="L137" class="covered"><td class="number"><a href="#L137">137</a></td><td class="count">3</td><td class="code"><code>        }</code></td></tr>
+<tr id="L138" class="covered"><td class="number"><a href="#L138">138</a></td><td class="count">36</td><td class="code"><code>        return WindowState(</code></td></tr>
+<tr id="L139" class="covered"><td class="number"><a href="#L139">139</a></td><td class="count">36</td><td class="code"><code>            left: panelState(for: .leftPanel, entries: leftEntries),</code></td></tr>
+<tr id="L140" class="covered"><td class="number"><a href="#L140">140</a></td><td class="count">36</td><td class="code"><code>            right: panelState(for: .rightPanel, entries: rightEntries),</code></td></tr>
+<tr id="L141" class="covered"><td class="number"><a href="#L141">141</a></td><td class="count">36</td><td class="code"><code>            activePanel: activePanel, zoomed: zoomed)</code></td></tr>
+<tr id="L142" class="covered"><td class="number"><a href="#L142">142</a></td><td class="count">36</td><td class="code"><code>    }</code></td></tr>
+<tr id="L143" class="plain"><td class="number"><a href="#L143">143</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L144" class="covered"><td class="number"><a href="#L144">144</a></td><td class="count">72</td><td class="code"><code>    private func savedEntries(in panel: SlotID) -&gt; [(ItemID, ItemState)] {</code></td></tr>
+<tr id="L145" class="covered"><td class="number"><a href="#L145">145</a></td><td class="count">72</td><td class="code"><code>        items(in: panel).compactMap { item in item.restorableState.map { (item.id, $0) } }</code></td></tr>
+<tr id="L146" class="covered"><td class="number"><a href="#L146">146</a></td><td class="count">72</td><td class="code"><code>    }</code></td></tr>
+<tr id="L147" class="plain"><td class="number"><a href="#L147">147</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L148" class="covered"><td class="number"><a href="#L148">148</a></td><td class="count">72</td><td class="code"><code>    private func panelState(for panel: SlotID, entries: [(ItemID, ItemState)]) -&gt; PanelState {</code></td></tr>
+<tr id="L149" class="covered"><td class="number"><a href="#L149">149</a></td><td class="count">72</td><td class="code"><code>        PanelState(</code></td></tr>
+<tr id="L150" class="covered"><td class="number"><a href="#L150">150</a></td><td class="count">72</td><td class="code"><code>            items: entries.map(\.1),</code></td></tr>
+<tr id="L151" class="covered"><td class="number"><a href="#L151">151</a></td><td class="count">72</td><td class="code"><code>            selectedIndex: selection[panel].flatMap { id in entries.firstIndex { $0.0 == id } })</code></td></tr>
+<tr id="L152" class="covered"><td class="number"><a href="#L152">152</a></td><td class="count">72</td><td class="code"><code>    }</code></td></tr>
+<tr id="L153" class="plain"><td class="number"><a href="#L153">153</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L154" class="plain"><td class="number"><a href="#L154">154</a></td><td class="count"></td><td class="code"><code>    /// Adds the tabs `state` describes. Tabs the restorer can't rebuild are skipped; a</code></td></tr>
+<tr id="L155" class="plain"><td class="number"><a href="#L155">155</a></td><td class="count"></td><td class="code"><code>    /// skipped selection falls back to the panel's first tab and a skipped zoom to</code></td></tr>
+<tr id="L156" class="plain"><td class="number"><a href="#L156">156</a></td><td class="count"></td><td class="code"><code>    /// none. Panels left empty get the filler's tab, so a window that restores nothing</code></td></tr>
+<tr id="L157" class="plain"><td class="number"><a href="#L157">157</a></td><td class="count"></td><td class="code"><code>    /// opens with the default browsers.</code></td></tr>
+<tr id="L158" class="covered"><td class="number"><a href="#L158">158</a></td><td class="count">16</td><td class="code"><code>    public func restore(_ state: WindowState, using restorer: ItemRestorer) {</code></td></tr>
+<tr id="L159" class="covered"><td class="number"><a href="#L159">159</a></td><td class="count">16</td><td class="code"><code>        var zoomed: ItemID?</code></td></tr>
+<tr id="L160" class="covered"><td class="number"><a href="#L160">160</a></td><td class="count">32</td><td class="code"><code>        for (panel, saved) in [(SlotID.leftPanel, state.left), (.rightPanel, state.right)] {</code></td></tr>
+<tr id="L161" class="covered"><td class="number"><a href="#L161">161</a></td><td class="count">32</td><td class="code"><code>            var selected: ItemID?</code></td></tr>
+<tr id="L162" class="covered"><td class="number"><a href="#L162">162</a></td><td class="count">32</td><td class="code"><code>            for (index, itemState) in saved.items.enumerated() {</code></td></tr>
+<tr id="L163" class="covered"><td class="number"><a href="#L163">163</a></td><td class="count">13</td><td class="code"><code>                guard let item = restorer.item(from: itemState) else { continue }</code></td></tr>
+<tr id="L164" class="covered"><td class="number"><a href="#L164">164</a></td><td class="count">9</td><td class="code"><code>                insert(item, in: panel, at: items(in: panel).count, select: false)</code></td></tr>
+<tr id="L165" class="covered"><td class="number"><a href="#L165">165</a></td><td class="count">9</td><td class="code"><code>                if index == saved.selectedIndex { selected = item.id }</code></td></tr>
+<tr id="L166" class="covered"><td class="number"><a href="#L166">166</a></td><td class="count">9</td><td class="code"><code>                if state.zoomed == TabPosition(panel: panel, index: index) { zoomed = item.id }</code></td></tr>
+<tr id="L167" class="covered"><td class="number"><a href="#L167">167</a></td><td class="count">32</td><td class="code"><code>            }</code></td></tr>
+<tr id="L168" class="covered"><td class="number"><a href="#L168">168</a></td><td class="count">32</td><td class="code"><code>            if let first = selected ?? items(in: panel).first?.id { select(first) }</code></td></tr>
+<tr id="L169" class="covered"><td class="number"><a href="#L169">169</a></td><td class="count">32</td><td class="code"><code>        }</code></td></tr>
+<tr id="L170" class="covered"><td class="number"><a href="#L170">170</a></td><td class="count">16</td><td class="code"><code>        fillEmptyPanels()</code></td></tr>
+<tr id="L171" class="covered"><td class="number"><a href="#L171">171</a></td><td class="count">16</td><td class="code"><code>        // Saved state is data from disk: a slot that isn't a panel is ignored.</code></td></tr>
+<tr id="L172" class="covered"><td class="number"><a href="#L172">172</a></td><td class="count">16</td><td class="code"><code>        if state.activePanel.isPanel { activate(state.activePanel) }</code></td></tr>
+<tr id="L173" class="covered"><td class="number"><a href="#L173">173</a></td><td class="count">16</td><td class="code"><code>        if let zoomed { toggleZoom(zoomed) }</code></td></tr>
+<tr id="L174" class="covered"><td class="number"><a href="#L174">174</a></td><td class="count">16</td><td class="code"><code>    }</code></td></tr>
+<tr id="L175" class="plain"><td class="number"><a href="#L175">175</a></td><td class="count"></td><td class="code"><code>}</code></td></tr>
+</tbody>
+</table>
+</main>
+<script>(() => {
+  const header = document.querySelector(".page-header");
+  const measureHeader = () =>
+    document.documentElement.style.setProperty("--header-height", header.offsetHeight + "px");
+  measureHeader();
+  addEventListener("resize", measureHeader);
+  if (location.hash) document.querySelector(location.hash)?.scrollIntoView();
+  const isMiss = row => row && (row.classList.contains("missed") || row.classList.contains("partly"));
+  const runs = [...document.querySelectorAll("tr.missed, tr.partly")]
+    .filter(row => !isMiss(row.previousElementSibling));
+  document.addEventListener("keydown", event => {
+    if (event.metaKey || event.ctrlKey || event.altKey || (event.key !== "n" && event.key !== "p")) return;
+    // Rows land a little below the sticky header, and "next" means below that spot,
+    // so pressing n again moves on instead of finding the same row.
+    const spot = header.getBoundingClientRect().bottom + 24;
+    const target = event.key === "n"
+      ? runs.find(row => row.getBoundingClientRect().top > spot + 2)
+      : runs.findLast(row => row.getBoundingClientRect().top < spot - 2);
+    if (!target) return;
+    event.preventDefault();
+    window.scrollBy(0, target.getBoundingClientRect().top - spot);
+    history.replaceState(null, "", "#" + target.id);
+  });
+})();</script>
+</body>
+</html>

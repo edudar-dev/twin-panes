@@ -1,0 +1,645 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BrowserKit/BrowserItem.swift · Twin Panes</title>
+<link rel="stylesheet" href="../../report.css">
+</head>
+<body class="source-page">
+<header class="page-header">
+<div class="site-heading"><h1 class="site-title">Twin Panes</h1><span class="run">28118cd · EditorKit: show files over 16 MiB in the large-text viewer (step 11, part 1) (#105)</span></div>
+<nav class="tabs" aria-label="Report"><a href="../../index.html" aria-current="page">Coverage</a><a href="../../tests.html">Tests</a><a href="../../../index.html">History</a></nav>
+<p class="path">BrowserKit/BrowserItem.swift</p>
+<p class="totals"><span class="percent high">96.8%</span> 368 of 380 lines · 12 missed · 4 partly covered · <span class="percent high">94.1%</span> 175 of 186 regions · 11 missed</p>
+</header>
+<main>
+<table class="source">
+<tbody>
+<tr id="L1" class="plain"><td class="number"><a href="#L1">1</a></td><td class="count"></td><td class="code"><code>import AppKit</code></td></tr>
+<tr id="L2" class="plain"><td class="number"><a href="#L2">2</a></td><td class="count"></td><td class="code"><code>import Synchronization</code></td></tr>
+<tr id="L3" class="plain"><td class="number"><a href="#L3">3</a></td><td class="count"></td><td class="code"><code>import TwinPanesCore</code></td></tr>
+<tr id="L4" class="plain"><td class="number"><a href="#L4">4</a></td><td class="count"></td><td class="code"><code>import WorkspaceKit</code></td></tr>
+<tr id="L5" class="plain"><td class="number"><a href="#L5">5</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L6" class="plain"><td class="number"><a href="#L6">6</a></td><td class="count"></td><td class="code"><code>extension ItemKind {</code></td></tr>
+<tr id="L7" class="plain"><td class="number"><a href="#L7">7</a></td><td class="count"></td><td class="code"><code>    public static let browser: ItemKind = &quot;browser&quot;</code></td></tr>
+<tr id="L8" class="plain"><td class="number"><a href="#L8">8</a></td><td class="count"></td><td class="code"><code>}</code></td></tr>
+<tr id="L9" class="plain"><td class="number"><a href="#L9">9</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L10" class="plain"><td class="number"><a href="#L10">10</a></td><td class="count"></td><td class="code"><code>/// Where Quick View should open when triggered from a browser.</code></td></tr>
+<tr id="L11" class="plain"><td class="number"><a href="#L11">11</a></td><td class="count"></td><td class="code"><code>public enum QuickViewPlacement: Equatable, Sendable {</code></td></tr>
+<tr id="L12" class="plain"><td class="number"><a href="#L12">12</a></td><td class="count"></td><td class="code"><code>    case oppositePanel, samePanel</code></td></tr>
+<tr id="L13" class="plain"><td class="number"><a href="#L13">13</a></td><td class="count"></td><td class="code"><code>}</code></td></tr>
+<tr id="L14" class="plain"><td class="number"><a href="#L14">14</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L15" class="plain"><td class="number"><a href="#L15">15</a></td><td class="count"></td><td class="code"><code>/// Action selectors of the browser, so menus and the command catalog can name them.</code></td></tr>
+<tr id="L16" class="plain"><td class="number"><a href="#L16">16</a></td><td class="count"></td><td class="code"><code>@objc public protocol BrowserActions {</code></td></tr>
+<tr id="L17" class="plain"><td class="number"><a href="#L17">17</a></td><td class="count"></td><td class="code"><code>    /// Enter, double-click, ⌘↓: into a folder, or open a file in the editor.</code></td></tr>
+<tr id="L18" class="plain"><td class="number"><a href="#L18">18</a></td><td class="count"></td><td class="code"><code>    @objc optional func browserOpen(_ sender: Any?)</code></td></tr>
+<tr id="L19" class="plain"><td class="number"><a href="#L19">19</a></td><td class="count"></td><td class="code"><code>    /// ⌘↩ in the path field: open the typed file in the hex editor (Return opens it in</code></td></tr>
+<tr id="L20" class="plain"><td class="number"><a href="#L20">20</a></td><td class="count"></td><td class="code"><code>    /// its default app).</code></td></tr>
+<tr id="L21" class="plain"><td class="number"><a href="#L21">21</a></td><td class="count"></td><td class="code"><code>    @objc optional func browserOpenInEditor(_ sender: Any?)</code></td></tr>
+<tr id="L22" class="plain"><td class="number"><a href="#L22">22</a></td><td class="count"></td><td class="code"><code>    /// F3, ⌘Y, ⌃⌘V: view the selected entry in Quick View in the opposite panel.</code></td></tr>
+<tr id="L23" class="plain"><td class="number"><a href="#L23">23</a></td><td class="count"></td><td class="code"><code>    @objc optional func browserView(_ sender: Any?)</code></td></tr>
+<tr id="L24" class="plain"><td class="number"><a href="#L24">24</a></td><td class="count"></td><td class="code"><code>    /// ⇧F3, ⇧⌃⌘V: view the selected entry in Quick View in the active panel.</code></td></tr>
+<tr id="L25" class="plain"><td class="number"><a href="#L25">25</a></td><td class="count"></td><td class="code"><code>    @objc optional func browserViewInSamePanel(_ sender: Any?)</code></td></tr>
+<tr id="L26" class="plain"><td class="number"><a href="#L26">26</a></td><td class="count"></td><td class="code"><code>    /// F4, ⌃⌘E: open the selected regular file in the editor.</code></td></tr>
+<tr id="L27" class="plain"><td class="number"><a href="#L27">27</a></td><td class="count"></td><td class="code"><code>    @objc optional func browserEdit(_ sender: Any?)</code></td></tr>
+<tr id="L28" class="plain"><td class="number"><a href="#L28">28</a></td><td class="count"></td><td class="code"><code>    /// ⌘↑, Backspace: the parent folder.</code></td></tr>
+<tr id="L29" class="plain"><td class="number"><a href="#L29">29</a></td><td class="count"></td><td class="code"><code>    @objc optional func browserParent(_ sender: Any?)</code></td></tr>
+<tr id="L30" class="plain"><td class="number"><a href="#L30">30</a></td><td class="count"></td><td class="code"><code>    /// ⌥⌘↓: enter the selected package (`.app`, `.bundle`) as a folder (D-i).</code></td></tr>
+<tr id="L31" class="plain"><td class="number"><a href="#L31">31</a></td><td class="count"></td><td class="code"><code>    @objc optional func browserShowPackageContents(_ sender: Any?)</code></td></tr>
+<tr id="L32" class="plain"><td class="number"><a href="#L32">32</a></td><td class="count"></td><td class="code"><code>    /// ⌘← and ⌘→ in the file list: select only its first row (&quot;..&quot; where shown) or its</code></td></tr>
+<tr id="L33" class="plain"><td class="number"><a href="#L33">33</a></td><td class="count"></td><td class="code"><code>    /// last, and scroll there.</code></td></tr>
+<tr id="L34" class="plain"><td class="number"><a href="#L34">34</a></td><td class="count"></td><td class="code"><code>    @objc optional func browserSelectFirst(_ sender: Any?)</code></td></tr>
+<tr id="L35" class="plain"><td class="number"><a href="#L35">35</a></td><td class="count"></td><td class="code"><code>    @objc optional func browserSelectLast(_ sender: Any?)</code></td></tr>
+<tr id="L36" class="plain"><td class="number"><a href="#L36">36</a></td><td class="count"></td><td class="code"><code>    /// ⌘[ and ⌘]: the tab's previous and next folder.</code></td></tr>
+<tr id="L37" class="plain"><td class="number"><a href="#L37">37</a></td><td class="count"></td><td class="code"><code>    @objc optional func browserBack(_ sender: Any?)</code></td></tr>
+<tr id="L38" class="plain"><td class="number"><a href="#L38">38</a></td><td class="count"></td><td class="code"><code>    @objc optional func browserForward(_ sender: Any?)</code></td></tr>
+<tr id="L39" class="plain"><td class="number"><a href="#L39">39</a></td><td class="count"></td><td class="code"><code>    /// ⇧⌘.: show or hide hidden files in this tab.</code></td></tr>
+<tr id="L40" class="plain"><td class="number"><a href="#L40">40</a></td><td class="count"></td><td class="code"><code>    @objc optional func browserToggleHidden(_ sender: Any?)</code></td></tr>
+<tr id="L41" class="plain"><td class="number"><a href="#L41">41</a></td><td class="count"></td><td class="code"><code>    /// ⇧⌘G: focus the path field.</code></td></tr>
+<tr id="L42" class="plain"><td class="number"><a href="#L42">42</a></td><td class="count"></td><td class="code"><code>    @objc optional func browserGoToFolder(_ sender: Any?)</code></td></tr>
+<tr id="L43" class="plain"><td class="number"><a href="#L43">43</a></td><td class="count"></td><td class="code"><code>    /// Ask for sandbox access to the current folder.</code></td></tr>
+<tr id="L44" class="plain"><td class="number"><a href="#L44">44</a></td><td class="count"></td><td class="code"><code>    @objc optional func browserGrantAccess(_ sender: Any?)</code></td></tr>
+<tr id="L45" class="plain"><td class="number"><a href="#L45">45</a></td><td class="count"></td><td class="code"><code>}</code></td></tr>
+<tr id="L46" class="plain"><td class="number"><a href="#L46">46</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L47" class="plain"><td class="number"><a href="#L47">47</a></td><td class="count"></td><td class="code"><code>/// A browser tab over one folder at a time (M1b, PLAN.md §4.7). Folders are listed off</code></td></tr>
+<tr id="L48" class="plain"><td class="number"><a href="#L48">48</a></td><td class="count"></td><td class="code"><code>/// the main actor and arrive in batches (docs/plans/M4.md, D-a).</code></td></tr>
+<tr id="L49" class="plain"><td class="number"><a href="#L49">49</a></td><td class="count"></td><td class="code"><code>@MainActor</code></td></tr>
+<tr id="L50" class="plain"><td class="number"><a href="#L50">50</a></td><td class="count"></td><td class="code"><code>public final class BrowserItem: WorkspaceItem {</code></td></tr>
+<tr id="L51" class="covered"><td class="number"><a href="#L51">51</a></td><td class="count">148</td><td class="code"><code>    public let id = ItemID()</code></td></tr>
+<tr id="L52" class="covered"><td class="number"><a href="#L52">52</a></td><td class="count">148</td><td class="code"><code>    public let kind: ItemKind = .browser</code></td></tr>
+<tr id="L53" class="covered"><td class="number"><a href="#L53">53</a></td><td class="count">148</td><td class="code"><code>    public let preferredSlot: SlotID = .leftPanel</code></td></tr>
+<tr id="L54" class="plain"><td class="number"><a href="#L54">54</a></td><td class="count"></td><td class="code"><code>    public weak var host: WorkspaceHost?</code></td></tr>
+<tr id="L55" class="plain"><td class="number"><a href="#L55">55</a></td><td class="count"></td><td class="code"><code>    /// Runs the file commands (F2 to ⇧F8, undo); the app supplies it.</code></td></tr>
+<tr id="L56" class="plain"><td class="number"><a href="#L56">56</a></td><td class="count"></td><td class="code"><code>    public weak var fileCommands: FileCommandHandling?</code></td></tr>
+<tr id="L57" class="plain"><td class="number"><a href="#L57">57</a></td><td class="count"></td><td class="code"><code>    public var onChange: (() -&gt; Void)?</code></td></tr>
+<tr id="L58" class="plain"><td class="number"><a href="#L58">58</a></td><td class="count"></td><td class="code"><code>    /// Called when the browser's selection, folder, entries, or access state changes,</code></td></tr>
+<tr id="L59" class="plain"><td class="number"><a href="#L59">59</a></td><td class="count"></td><td class="code"><code>    /// without asking the tab bar to rebuild.</code></td></tr>
+<tr id="L60" class="plain"><td class="number"><a href="#L60">60</a></td><td class="count"></td><td class="code"><code>    public var onSelectionChange: ((BrowserItem) -&gt; Void)?</code></td></tr>
+<tr id="L61" class="plain"><td class="number"><a href="#L61">61</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L62" class="plain"><td class="number"><a href="#L62">62</a></td><td class="count"></td><td class="code"><code>    public let grants: FolderGrants</code></td></tr>
+<tr id="L63" class="plain"><td class="number"><a href="#L63">63</a></td><td class="count"></td><td class="code"><code>    /// Opens a file in an editor tab; supplied by the app so BrowserKit doesn't</code></td></tr>
+<tr id="L64" class="plain"><td class="number"><a href="#L64">64</a></td><td class="count"></td><td class="code"><code>    /// import EditorKit (§4). The scope covers the file's folder, if one was needed.</code></td></tr>
+<tr id="L65" class="plain"><td class="number"><a href="#L65">65</a></td><td class="count"></td><td class="code"><code>    public let openFile: (URL, SecurityScope?) -&gt; Void</code></td></tr>
+<tr id="L66" class="plain"><td class="number"><a href="#L66">66</a></td><td class="count"></td><td class="code"><code>    /// Opens Quick View for the current selection in the requested panel; supplied by the app.</code></td></tr>
+<tr id="L67" class="plain"><td class="number"><a href="#L67">67</a></td><td class="count"></td><td class="code"><code>    public var viewFile: ((BrowserItem, QuickViewPlacement) -&gt; Void)?</code></td></tr>
+<tr id="L68" class="plain"><td class="number"><a href="#L68">68</a></td><td class="count"></td><td class="code"><code>    /// Opens a file in the app Finder would open it with, saying in the status line when</code></td></tr>
+<tr id="L69" class="plain"><td class="number"><a href="#L69">69</a></td><td class="count"></td><td class="code"><code>    /// it can't; the smoke test stands in for it so it launches no other app.</code></td></tr>
+<tr id="L70" class="missed"><td class="number"><a href="#L70">70</a></td><td class="count">0</td><td class="code"><code>    public lazy var openInDefaultApp: (URL) -&gt; Void = { [weak self] url in</code></td></tr>
+<tr id="L71" class="missed"><td class="number"><a href="#L71">71</a></td><td class="count">0</td><td class="code"><code>        NSWorkspace.shared.open(url, configuration: NSWorkspace.OpenConfiguration()) {</code></td></tr>
+<tr id="L72" class="missed"><td class="number"><a href="#L72">72</a></td><td class="count">0</td><td class="code"><code>            [weak self] _, error in</code></td></tr>
+<tr id="L73" class="missed"><td class="number"><a href="#L73">73</a></td><td class="count">0</td><td class="code"><code>            guard let error else { return }</code></td></tr>
+<tr id="L74" class="missed"><td class="number"><a href="#L74">74</a></td><td class="count">0</td><td class="code"><code>            let message = &quot;Can’t open “\(url.lastPathComponent)”: \(error.localizedDescription)&quot;</code></td></tr>
+<tr id="L75" class="missed"><td class="number"><a href="#L75">75</a></td><td class="count">0</td><td class="code"><code>            Task { @MainActor [weak self] in self?.host?.showStatus(message) }</code></td></tr>
+<tr id="L76" class="missed"><td class="number"><a href="#L76">76</a></td><td class="count">0</td><td class="code"><code>        }</code></td></tr>
+<tr id="L77" class="missed"><td class="number"><a href="#L77">77</a></td><td class="count">0</td><td class="code"><code>    }</code></td></tr>
+<tr id="L78" class="plain"><td class="number"><a href="#L78">78</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L79" class="plain"><td class="number"><a href="#L79">79</a></td><td class="count"></td><td class="code"><code>    public private(set) var folder: URL</code></td></tr>
+<tr id="L80" class="plain"><td class="number"><a href="#L80">80</a></td><td class="count"></td><td class="code"><code>    /// The folder's entries, sorted and filtered (D-c).</code></td></tr>
+<tr id="L81" class="covered"><td class="number"><a href="#L81">81</a></td><td class="count">148</td><td class="code"><code>    public private(set) var listing = FolderListing()</code></td></tr>
+<tr id="L82" class="plain"><td class="number"><a href="#L82">82</a></td><td class="count"></td><td class="code"><code>    /// The rows shown, without &quot;..&quot;.</code></td></tr>
+<tr id="L83" class="covered"><td class="number"><a href="#L83">83</a></td><td class="count">5541</td><td class="code"><code>    public var entries: [DirectoryEntry] { listing.rows }</code></td></tr>
+<tr id="L84" class="plain"><td class="number"><a href="#L84">84</a></td><td class="count"></td><td class="code"><code>    /// True while the current folder's listing is still arriving.</code></td></tr>
+<tr id="L85" class="covered"><td class="number"><a href="#L85">85</a></td><td class="count">148</td><td class="code"><code>    public private(set) var isListing = false</code></td></tr>
+<tr id="L86" class="plain"><td class="number"><a href="#L86">86</a></td><td class="count"></td><td class="code"><code>    /// Bumped by every navigation: work started for an older one is dropped.</code></td></tr>
+<tr id="L87" class="covered"><td class="number"><a href="#L87">87</a></td><td class="count">148</td><td class="code"><code>    private(set) var generation = 0</code></td></tr>
+<tr id="L88" class="plain"><td class="number"><a href="#L88">88</a></td><td class="count"></td><td class="code"><code>    private(set) var lister: FolderLister? {</code></td></tr>
+<tr id="L89" class="covered"><td class="number"><a href="#L89">89</a></td><td class="count">1008</td><td class="code"><code>        didSet { activeTasks.setLister(lister) }</code></td></tr>
+<tr id="L90" class="plain"><td class="number"><a href="#L90">90</a></td><td class="count"></td><td class="code"><code>    }</code></td></tr>
+<tr id="L91" class="plain"><td class="number"><a href="#L91">91</a></td><td class="count"></td><td class="code"><code>    var relistLister: FolderLister? {</code></td></tr>
+<tr id="L92" class="covered"><td class="number"><a href="#L92">92</a></td><td class="count">412</td><td class="code"><code>        didSet { activeTasks.setRelistLister(relistLister) }</code></td></tr>
+<tr id="L93" class="plain"><td class="number"><a href="#L93">93</a></td><td class="count"></td><td class="code"><code>    }</code></td></tr>
+<tr id="L94" class="covered"><td class="number"><a href="#L94">94</a></td><td class="count">148</td><td class="code"><code>    var readSequence = 0</code></td></tr>
+<tr id="L95" class="covered"><td class="number"><a href="#L95">95</a></td><td class="count">148</td><td class="code"><code>    var latestReadSequence: [String: Int] = [:]</code></td></tr>
+<tr id="L96" class="plain"><td class="number"><a href="#L96">96</a></td><td class="count"></td><td class="code"><code>    /// Batches waiting for the merge that's running off the main actor.</code></td></tr>
+<tr id="L97" class="covered"><td class="number"><a href="#L97">97</a></td><td class="count">148</td><td class="code"><code>    var pendingBatch = PendingEntries()</code></td></tr>
+<tr id="L98" class="plain"><td class="number"><a href="#L98">98</a></td><td class="count"></td><td class="code"><code>    /// A new order waiting for the same; applied before the waiting batches.</code></td></tr>
+<tr id="L99" class="plain"><td class="number"><a href="#L99">99</a></td><td class="count"></td><td class="code"><code>    private var pendingOrder: ListingOrder?</code></td></tr>
+<tr id="L100" class="plain"><td class="number"><a href="#L100">100</a></td><td class="count"></td><td class="code"><code>    private var pendingHidden: Bool?</code></td></tr>
+<tr id="L101" class="plain"><td class="number"><a href="#L101">101</a></td><td class="count"></td><td class="code"><code>    /// Names a live update removes before merging their new versions (D-f).</code></td></tr>
+<tr id="L102" class="covered"><td class="number"><a href="#L102">102</a></td><td class="count">148</td><td class="code"><code>    var pendingRemovals: Set&lt;String&gt; = []</code></td></tr>
+<tr id="L103" class="plain"><td class="number"><a href="#L103">103</a></td><td class="count"></td><td class="code"><code>    /// Whether `pendingBatch` holds entries from the lister, not only entries read again</code></td></tr>
+<tr id="L104" class="plain"><td class="number"><a href="#L104">104</a></td><td class="count"></td><td class="code"><code>    /// for a live update: such a run is never applied row by row.</code></td></tr>
+<tr id="L105" class="covered"><td class="number"><a href="#L105">105</a></td><td class="count">148</td><td class="code"><code>    var pendingHasListed = false</code></td></tr>
+<tr id="L106" class="plain"><td class="number"><a href="#L106">106</a></td><td class="count"></td><td class="code"><code>    /// A full re-list's entries, replacing all of them.</code></td></tr>
+<tr id="L107" class="plain"><td class="number"><a href="#L107">107</a></td><td class="count"></td><td class="code"><code>    var pendingReplacement: [DirectoryEntry]?</code></td></tr>
+<tr id="L108" class="plain"><td class="number"><a href="#L108">108</a></td><td class="count"></td><td class="code"><code>    /// Names that changed while the folder was still listing, read once it's done.</code></td></tr>
+<tr id="L109" class="covered"><td class="number"><a href="#L109">109</a></td><td class="count">148</td><td class="code"><code>    var changedWhileListing: Set&lt;String&gt; = []</code></td></tr>
+<tr id="L110" class="plain"><td class="number"><a href="#L110">110</a></td><td class="count"></td><td class="code"><code>    var watcher: FolderWatcher? {</code></td></tr>
+<tr id="L111" class="covered"><td class="number"><a href="#L111">111</a></td><td class="count">713</td><td class="code"><code>        didSet { activeTasks.setWatcher(watcher) }</code></td></tr>
+<tr id="L112" class="plain"><td class="number"><a href="#L112">112</a></td><td class="count"></td><td class="code"><code>    }</code></td></tr>
+<tr id="L113" class="covered"><td class="number"><a href="#L113">113</a></td><td class="count">148</td><td class="code"><code>    private let activeTasks = ActiveTasks()</code></td></tr>
+<tr id="L114" class="plain"><td class="number"><a href="#L114">114</a></td><td class="count"></td><td class="code"><code>    /// Called after each live update reaches the rows; for tests.</code></td></tr>
+<tr id="L115" class="plain"><td class="number"><a href="#L115">115</a></td><td class="count"></td><td class="code"><code>    var didUpdate: (() -&gt; Void)?</code></td></tr>
+<tr id="L116" class="plain"><td class="number"><a href="#L116">116</a></td><td class="count"></td><td class="code"><code>    /// Live-update reads (and a full re-list) still running off the main actor.</code></td></tr>
+<tr id="L117" class="covered"><td class="number"><a href="#L117">117</a></td><td class="count">148</td><td class="code"><code>    var readsInFlight = 0</code></td></tr>
+<tr id="L118" class="covered"><td class="number"><a href="#L118">118</a></td><td class="count">330</td><td class="code"><code>    var isReadingChanges: Bool { readsInFlight &gt; 0 }</code></td></tr>
+<tr id="L119" class="plain"><td class="number"><a href="#L119">119</a></td><td class="count"></td><td class="code"><code>    /// One full re-list at a time; requests meanwhile become one more, a little later.</code></td></tr>
+<tr id="L120" class="covered"><td class="number"><a href="#L120">120</a></td><td class="count">148</td><td class="code"><code>    var isRelisting = false</code></td></tr>
+<tr id="L121" class="covered"><td class="number"><a href="#L121">121</a></td><td class="count">148</td><td class="code"><code>    var relistRequested = false</code></td></tr>
+<tr id="L122" class="plain"><td class="number"><a href="#L122">122</a></td><td class="count"></td><td class="code"><code>    /// Re-lists started, for tests.</code></td></tr>
+<tr id="L123" class="covered"><td class="number"><a href="#L123">123</a></td><td class="count">148</td><td class="code"><code>    var relistsStarted = 0</code></td></tr>
+<tr id="L124" class="plain"><td class="number"><a href="#L124">124</a></td><td class="count"></td><td class="code"><code>    /// Why the tab moved on its own, shown until the next navigation.</code></td></tr>
+<tr id="L125" class="plain"><td class="number"><a href="#L125">125</a></td><td class="count"></td><td class="code"><code>    var notice: String?</code></td></tr>
+<tr id="L126" class="plain"><td class="number"><a href="#L126">126</a></td><td class="count"></td><td class="code"><code>    /// A restored tab's selection and notice, for its first listing.</code></td></tr>
+<tr id="L127" class="plain"><td class="number"><a href="#L127">127</a></td><td class="count"></td><td class="code"><code>    var restoredSelection: String?</code></td></tr>
+<tr id="L128" class="plain"><td class="number"><a href="#L128">128</a></td><td class="count"></td><td class="code"><code>    var restoredNotice: String?</code></td></tr>
+<tr id="L129" class="covered"><td class="number"><a href="#L129">129</a></td><td class="count">549</td><td class="code"><code>    private var hasPending: Bool {</code></td></tr>
+<tr id="L130" class="covered"><td class="number"><a href="#L130">130</a></td><td class="count">549</td><td class="code"><code>        !pendingBatch.isEmpty || pendingOrder != nil || pendingHidden != nil</code></td></tr>
+<tr id="L131" class="covered"><td class="number"><a href="#L131">131</a></td><td class="count">549</td><td class="code"><code>            || !pendingRemovals.isEmpty || pendingReplacement != nil</code></td></tr>
+<tr id="L132" class="covered"><td class="number"><a href="#L132">132</a></td><td class="count">549</td><td class="code"><code>    }</code></td></tr>
+<tr id="L133" class="covered"><td class="number"><a href="#L133">133</a></td><td class="count">148</td><td class="code"><code>    var isMerging = false</code></td></tr>
+<tr id="L134" class="covered"><td class="number"><a href="#L134">134</a></td><td class="count">148</td><td class="code"><code>    private var listedWaiters: [CheckedContinuation&lt;Void, Never&gt;] = []</code></td></tr>
+<tr id="L135" class="plain"><td class="number"><a href="#L135">135</a></td><td class="count"></td><td class="code"><code>    /// Folders to go back and forward to, most recent last (D-d).</code></td></tr>
+<tr id="L136" class="plain"><td class="number"><a href="#L136">136</a></td><td class="count"></td><td class="code"><code>    static let maxHistory = 100</code></td></tr>
+<tr id="L137" class="covered"><td class="number"><a href="#L137">137</a></td><td class="count">148</td><td class="code"><code>    var backStack: [HistoryEntry] = []</code></td></tr>
+<tr id="L138" class="covered"><td class="number"><a href="#L138">138</a></td><td class="count">148</td><td class="code"><code>    var forwardStack: [HistoryEntry] = []</code></td></tr>
+<tr id="L139" class="plain"><td class="number"><a href="#L139">139</a></td><td class="count"></td><td class="code"><code>    /// Set when the sandbox refuses the folder until the user grants access.</code></td></tr>
+<tr id="L140" class="covered"><td class="number"><a href="#L140">140</a></td><td class="count">148</td><td class="code"><code>    public internal(set) var needsAccess = false</code></td></tr>
+<tr id="L141" class="plain"><td class="number"><a href="#L141">141</a></td><td class="count"></td><td class="code"><code>    /// False until the first listing; the view lists the folder when it first loads.</code></td></tr>
+<tr id="L142" class="covered"><td class="number"><a href="#L142">142</a></td><td class="count">148</td><td class="code"><code>    public private(set) var hasListed = false</code></td></tr>
+<tr id="L143" class="plain"><td class="number"><a href="#L143">143</a></td><td class="count"></td><td class="code"><code>    /// Access to the current folder, held for as long as this tab shows it (§5).</code></td></tr>
+<tr id="L144" class="plain"><td class="number"><a href="#L144">144</a></td><td class="count"></td><td class="code"><code>    private(set) var scope: SecurityScope?</code></td></tr>
+<tr id="L145" class="plain"><td class="number"><a href="#L145">145</a></td><td class="count"></td><td class="code"><code>    private var loadedController: BrowserViewController?</code></td></tr>
+<tr id="L146" class="covered"><td class="number"><a href="#L146">146</a></td><td class="count">2078</td><td class="code"><code>    var controller: BrowserViewController {</code></td></tr>
+<tr id="L147" class="covered"><td class="number"><a href="#L147">147</a></td><td class="count">2078</td><td class="code"><code>        if let loadedController { return loadedController }</code></td></tr>
+<tr id="L148" class="covered"><td class="number"><a href="#L148">148</a></td><td class="count">140</td><td class="code"><code>        let controller = BrowserViewController(item: self)</code></td></tr>
+<tr id="L149" class="covered"><td class="number"><a href="#L149">149</a></td><td class="count">140</td><td class="code"><code>        loadedController = controller</code></td></tr>
+<tr id="L150" class="covered"><td class="number"><a href="#L150">150</a></td><td class="count">140</td><td class="code"><code>        return controller</code></td></tr>
+<tr id="L151" class="covered"><td class="number"><a href="#L151">151</a></td><td class="count">2078</td><td class="code"><code>    }</code></td></tr>
+<tr id="L152" class="plain"><td class="number"><a href="#L152">152</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L153" class="plain"><td class="number"><a href="#L153">153</a></td><td class="count"></td><td class="code"><code>    public init(</code></td></tr>
+<tr id="L154" class="plain"><td class="number"><a href="#L154">154</a></td><td class="count"></td><td class="code"><code>        folder: URL, grants: FolderGrants, openFile: @escaping (URL, SecurityScope?) -&gt; Void</code></td></tr>
+<tr id="L155" class="covered"><td class="number"><a href="#L155">155</a></td><td class="count">148</td><td class="code"><code>    ) {</code></td></tr>
+<tr id="L156" class="covered"><td class="number"><a href="#L156">156</a></td><td class="count">148</td><td class="code"><code>        self.folder = folder.standardizedFileURL</code></td></tr>
+<tr id="L157" class="covered"><td class="number"><a href="#L157">157</a></td><td class="count">148</td><td class="code"><code>        self.grants = grants</code></td></tr>
+<tr id="L158" class="covered"><td class="number"><a href="#L158">158</a></td><td class="count">148</td><td class="code"><code>        self.openFile = openFile</code></td></tr>
+<tr id="L159" class="covered"><td class="number"><a href="#L159">159</a></td><td class="count">148</td><td class="code"><code>    }</code></td></tr>
+<tr id="L160" class="plain"><td class="number"><a href="#L160">160</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L161" class="covered"><td class="number"><a href="#L161">161</a></td><td class="count">148</td><td class="code"><code>    deinit {</code></td></tr>
+<tr id="L162" class="covered"><td class="number"><a href="#L162">162</a></td><td class="count">148</td><td class="code"><code>        activeTasks.cancelAll()</code></td></tr>
+<tr id="L163" class="covered"><td class="number"><a href="#L163">163</a></td><td class="count">148</td><td class="code"><code>    }</code></td></tr>
+<tr id="L164" class="plain"><td class="number"><a href="#L164">164</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L165" class="covered"><td class="number"><a href="#L165">165</a></td><td class="count">16</td><td class="code"><code>    public var title: String {</code></td></tr>
+<tr id="L166" class="partly"><td class="number"><a href="#L166">166</a></td><td class="count">16</td><td class="code"><code>        folder.path == &quot;/&quot; ? <span class="unrun">&quot;/&quot;</span> : FileManager.default.displayName(atPath: folder.path)</code></td></tr>
+<tr id="L167" class="covered"><td class="number"><a href="#L167">167</a></td><td class="count">16</td><td class="code"><code>    }</code></td></tr>
+<tr id="L168" class="plain"><td class="number"><a href="#L168">168</a></td><td class="count"></td><td class="code"><code>    /// The generic folder icon, cached: asking for this folder's own one on every change</code></td></tr>
+<tr id="L169" class="plain"><td class="number"><a href="#L169">169</a></td><td class="count"></td><td class="code"><code>    /// cost tens of milliseconds per navigation.</code></td></tr>
+<tr id="L170" class="covered"><td class="number"><a href="#L170">170</a></td><td class="count">16</td><td class="code"><code>    public var icon: NSImage? { IconCache.shared.folder }</code></td></tr>
+<tr id="L171" class="plain"><td class="number"><a href="#L171">171</a></td><td class="count"></td><td class="code"><code>    /// The lead selected entry, or nil when nothing or &quot;..&quot; is selected.</code></td></tr>
+<tr id="L172" class="covered"><td class="number"><a href="#L172">172</a></td><td class="count">13</td><td class="code"><code>    public var selectedEntry: DirectoryEntry? { controller.selectedEntry }</code></td></tr>
+<tr id="L173" class="plain"><td class="number"><a href="#L173">173</a></td><td class="count"></td><td class="code"><code>    /// The current selection, kept by row index without materializing entry structs.</code></td></tr>
+<tr id="L174" class="covered"><td class="number"><a href="#L174">174</a></td><td class="count">2</td><td class="code"><code>    public var currentSelection: ListingSelection { loadedController?.selection ?? .none }</code></td></tr>
+<tr id="L175" class="plain"><td class="number"><a href="#L175">175</a></td><td class="count"></td><td class="code"><code>    /// The security-scoped token covering the current folder, if one is active.</code></td></tr>
+<tr id="L176" class="covered"><td class="number"><a href="#L176">176</a></td><td class="count">1</td><td class="code"><code>    public var activeScope: SecurityScope? { scope }</code></td></tr>
+<tr id="L177" class="covered"><td class="number"><a href="#L177">177</a></td><td class="count">115</td><td class="code"><code>    public var viewController: NSViewController { controller }</code></td></tr>
+<tr id="L178" class="missed"><td class="number"><a href="#L178">178</a></td><td class="count">0</td><td class="code"><code>    public var preferredFirstResponder: NSView? { controller.tableView }</code></td></tr>
+<tr id="L179" class="plain"><td class="number"><a href="#L179">179</a></td><td class="count"></td><td class="code"><code>    /// Whether the rows on screen show the icons for the tab's scale and appearance.</code></td></tr>
+<tr id="L180" class="covered"><td class="number"><a href="#L180">180</a></td><td class="count">5</td><td class="code"><code>    public var shownIconsAreCurrent: Bool { controller.shownIconsAreCurrent }</code></td></tr>
+<tr id="L181" class="plain"><td class="number"><a href="#L181">181</a></td><td class="count"></td><td class="code"><code>    /// The icon the row on screen for `name` shows; nil off screen or not yet drawn.</code></td></tr>
+<tr id="L182" class="missed"><td class="number"><a href="#L182">182</a></td><td class="count">0</td><td class="code"><code>    public func shownIcon(named name: String) -&gt; NSImage? { controller.shownIcon(named: name) }</code></td></tr>
+<tr id="L183" class="plain"><td class="number"><a href="#L183">183</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L184" class="plain"><td class="number"><a href="#L184">184</a></td><td class="count"></td><td class="code"><code>    /// Lists `url` (default: the current folder again). On success the tab moves</code></td></tr>
+<tr id="L185" class="plain"><td class="number"><a href="#L185">185</a></td><td class="count"></td><td class="code"><code>    /// there and the rows arrive in batches; if access is needed the tab moves there and</code></td></tr>
+<tr id="L186" class="plain"><td class="number"><a href="#L186">186</a></td><td class="count"></td><td class="code"><code>    /// shows the access prompt. Returns false (and stays put) for missing or non-folder</code></td></tr>
+<tr id="L187" class="plain"><td class="number"><a href="#L187">187</a></td><td class="count"></td><td class="code"><code>    /// paths: those are checked at once, before anything is listed.</code></td></tr>
+<tr id="L188" class="plain"><td class="number"><a href="#L188">188</a></td><td class="count"></td><td class="code"><code>    /// Going to another folder is recorded in the tab's history.</code></td></tr>
+<tr id="L189" class="plain"><td class="number"><a href="#L189">189</a></td><td class="count"></td><td class="code"><code>    @discardableResult</code></td></tr>
+<tr id="L190" class="covered"><td class="number"><a href="#L190">190</a></td><td class="count">303</td><td class="code"><code>    public func go(to url: URL? = nil, selecting name: String? = nil) -&gt; Bool {</code></td></tr>
+<tr id="L191" class="covered"><td class="number"><a href="#L191">191</a></td><td class="count">303</td><td class="code"><code>        navigate(to: url, selecting: name, recording: true, quietly: false)</code></td></tr>
+<tr id="L192" class="covered"><td class="number"><a href="#L192">192</a></td><td class="count">303</td><td class="code"><code>    }</code></td></tr>
+<tr id="L193" class="plain"><td class="number"><a href="#L193">193</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L194" class="plain"><td class="number"><a href="#L194">194</a></td><td class="count"></td><td class="code"><code>    @discardableResult</code></td></tr>
+<tr id="L195" class="covered"><td class="number"><a href="#L195">195</a></td><td class="count">325</td><td class="code"><code>    func navigate(to url: URL?, selecting name: String?, recording: Bool, quietly: Bool) -&gt; Bool {</code></td></tr>
+<tr id="L196" class="covered"><td class="number"><a href="#L196">196</a></td><td class="count">325</td><td class="code"><code>        let step = StepTiming.start(&quot;navigate&quot;)</code></td></tr>
+<tr id="L197" class="covered"><td class="number"><a href="#L197">197</a></td><td class="count">325</td><td class="code"><code>        defer { step?.end() }</code></td></tr>
+<tr id="L198" class="covered"><td class="number"><a href="#L198">198</a></td><td class="count">325</td><td class="code"><code>        let target = (url ?? folder).standardizedFileURL</code></td></tr>
+<tr id="L199" class="covered"><td class="number"><a href="#L199">199</a></td><td class="count">325</td><td class="code"><code>        // Still under the same grant: keep the token rather than start access again.</code></td></tr>
+<tr id="L200" class="covered"><td class="number"><a href="#L200">200</a></td><td class="count">325</td><td class="code"><code>        let newScope: SecurityScope?</code></td></tr>
+<tr id="L201" class="covered"><td class="number"><a href="#L201">201</a></td><td class="count">325</td><td class="code"><code>        if let scope,</code></td></tr>
+<tr id="L202" class="covered"><td class="number"><a href="#L202">202</a></td><td class="count">325</td><td class="code"><code>            let grant = grants.grant(covering: target),</code></td></tr>
+<tr id="L203" class="covered"><td class="number"><a href="#L203">203</a></td><td class="count">325</td><td class="code"><code>            grant.standardizedFileURL == scope.url.standardizedFileURL</code></td></tr>
+<tr id="L204" class="covered"><td class="number"><a href="#L204">204</a></td><td class="count">325</td><td class="code"><code>        {</code></td></tr>
+<tr id="L205" class="covered"><td class="number"><a href="#L205">205</a></td><td class="count">2</td><td class="code"><code>            newScope = scope</code></td></tr>
+<tr id="L206" class="covered"><td class="number"><a href="#L206">206</a></td><td class="count">323</td><td class="code"><code>        } else {</code></td></tr>
+<tr id="L207" class="covered"><td class="number"><a href="#L207">207</a></td><td class="count">323</td><td class="code"><code>            newScope = grants.scope(covering: target)</code></td></tr>
+<tr id="L208" class="covered"><td class="number"><a href="#L208">208</a></td><td class="count">323</td><td class="code"><code>        }</code></td></tr>
+<tr id="L209" class="covered"><td class="number"><a href="#L209">209</a></td><td class="count">325</td><td class="code"><code>        let problem = withExtendedLifetime(newScope) {</code></td></tr>
+<tr id="L210" class="covered"><td class="number"><a href="#L210">210</a></td><td class="count">325</td><td class="code"><code>            FolderLister.check(target)</code></td></tr>
+<tr id="L211" class="covered"><td class="number"><a href="#L211">211</a></td><td class="count">325</td><td class="code"><code>        }</code></td></tr>
+<tr id="L212" class="covered"><td class="number"><a href="#L212">212</a></td><td class="count">325</td><td class="code"><code>        if let problem, !problem.needsAccess {</code></td></tr>
+<tr id="L213" class="covered"><td class="number"><a href="#L213">213</a></td><td class="count">6</td><td class="code"><code>            if !quietly {</code></td></tr>
+<tr id="L214" class="covered"><td class="number"><a href="#L214">214</a></td><td class="count">3</td><td class="code"><code>                host?.showStatus(&quot;Can’t open “\(target.path)”: \(problem)&quot;)</code></td></tr>
+<tr id="L215" class="covered"><td class="number"><a href="#L215">215</a></td><td class="count">3</td><td class="code"><code>                NSSound.beep()</code></td></tr>
+<tr id="L216" class="covered"><td class="number"><a href="#L216">216</a></td><td class="count">3</td><td class="code"><code>            }</code></td></tr>
+<tr id="L217" class="covered"><td class="number"><a href="#L217">217</a></td><td class="count">6</td><td class="code"><code>            return false</code></td></tr>
+<tr id="L218" class="covered"><td class="number"><a href="#L218">218</a></td><td class="count">319</td><td class="code"><code>        }</code></td></tr>
+<tr id="L219" class="covered"><td class="number"><a href="#L219">219</a></td><td class="count">319</td><td class="code"><code>        if recording, hasListed, target.path != folder.path {</code></td></tr>
+<tr id="L220" class="covered"><td class="number"><a href="#L220">220</a></td><td class="count">149</td><td class="code"><code>            pushHistory(here, onto: \.backStack)</code></td></tr>
+<tr id="L221" class="covered"><td class="number"><a href="#L221">221</a></td><td class="count">149</td><td class="code"><code>            forwardStack = []</code></td></tr>
+<tr id="L222" class="covered"><td class="number"><a href="#L222">222</a></td><td class="count">149</td><td class="code"><code>        }</code></td></tr>
+<tr id="L223" class="covered"><td class="number"><a href="#L223">223</a></td><td class="count">319</td><td class="code"><code>        let order = self.order</code></td></tr>
+<tr id="L224" class="covered"><td class="number"><a href="#L224">224</a></td><td class="count">319</td><td class="code"><code>        stopListing()</code></td></tr>
+<tr id="L225" class="covered"><td class="number"><a href="#L225">225</a></td><td class="count">319</td><td class="code"><code>        needsAccess = problem != nil</code></td></tr>
+<tr id="L226" class="covered"><td class="number"><a href="#L226">226</a></td><td class="count">319</td><td class="code"><code>        replaceListing(with: FolderListing(order: order, showsHidden: showsHidden))</code></td></tr>
+<tr id="L227" class="covered"><td class="number"><a href="#L227">227</a></td><td class="count">319</td><td class="code"><code>        folder = target</code></td></tr>
+<tr id="L228" class="covered"><td class="number"><a href="#L228">228</a></td><td class="count">319</td><td class="code"><code>        scope = newScope</code></td></tr>
+<tr id="L229" class="covered"><td class="number"><a href="#L229">229</a></td><td class="count">319</td><td class="code"><code>        hasListed = true</code></td></tr>
+<tr id="L230" class="covered"><td class="number"><a href="#L230">230</a></td><td class="count">319</td><td class="code"><code>        controller.startShowing(selecting: name)</code></td></tr>
+<tr id="L231" class="covered"><td class="number"><a href="#L231">231</a></td><td class="count">319</td><td class="code"><code>        onChange?()</code></td></tr>
+<tr id="L232" class="covered"><td class="number"><a href="#L232">232</a></td><td class="count">319</td><td class="code"><code>        if !needsAccess {</code></td></tr>
+<tr id="L233" class="covered"><td class="number"><a href="#L233">233</a></td><td class="count">318</td><td class="code"><code>            startListing()</code></td></tr>
+<tr id="L234" class="covered"><td class="number"><a href="#L234">234</a></td><td class="count">318</td><td class="code"><code>            startWatching()</code></td></tr>
+<tr id="L235" class="covered"><td class="number"><a href="#L235">235</a></td><td class="count">318</td><td class="code"><code>        }</code></td></tr>
+<tr id="L236" class="covered"><td class="number"><a href="#L236">236</a></td><td class="count">319</td><td class="code"><code>        updateStatus()</code></td></tr>
+<tr id="L237" class="covered"><td class="number"><a href="#L237">237</a></td><td class="count">319</td><td class="code"><code>        if !isListing { finishWaiting() }</code></td></tr>
+<tr id="L238" class="covered"><td class="number"><a href="#L238">238</a></td><td class="count">319</td><td class="code"><code>        return true</code></td></tr>
+<tr id="L239" class="covered"><td class="number"><a href="#L239">239</a></td><td class="count">325</td><td class="code"><code>    }</code></td></tr>
+<tr id="L240" class="plain"><td class="number"><a href="#L240">240</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L241" class="covered"><td class="number"><a href="#L241">241</a></td><td class="count">318</td><td class="code"><code>    private func startListing() {</code></td></tr>
+<tr id="L242" class="covered"><td class="number"><a href="#L242">242</a></td><td class="count">318</td><td class="code"><code>        let lister = FolderLister(folder: folder)</code></td></tr>
+<tr id="L243" class="covered"><td class="number"><a href="#L243">243</a></td><td class="count">318</td><td class="code"><code>        let wanted = generation</code></td></tr>
+<tr id="L244" class="covered"><td class="number"><a href="#L244">244</a></td><td class="count">318</td><td class="code"><code>        let activeScope = self.scope</code></td></tr>
+<tr id="L245" class="covered"><td class="number"><a href="#L245">245</a></td><td class="count">318</td><td class="code"><code>        self.lister = lister</code></td></tr>
+<tr id="L246" class="covered"><td class="number"><a href="#L246">246</a></td><td class="count">318</td><td class="code"><code>        isListing = true</code></td></tr>
+<tr id="L247" class="covered"><td class="number"><a href="#L247">247</a></td><td class="count">395</td><td class="code"><code>        lister.start { [weak self] event in</code></td></tr>
+<tr id="L248" class="covered"><td class="number"><a href="#L248">248</a></td><td class="count">395</td><td class="code"><code>            withExtendedLifetime(activeScope) {</code></td></tr>
+<tr id="L249" class="partly"><td class="number"><a href="#L249">249</a></td><td class="count">395</td><td class="code"><code>                guard let self, self.generation == wanted else <span class="unrun">{ return }</span></code></td></tr>
+<tr id="L250" class="covered"><td class="number"><a href="#L250">250</a></td><td class="count">395</td><td class="code"><code>                self.received(event)</code></td></tr>
+<tr id="L251" class="covered"><td class="number"><a href="#L251">251</a></td><td class="count">395</td><td class="code"><code>            }</code></td></tr>
+<tr id="L252" class="covered"><td class="number"><a href="#L252">252</a></td><td class="count">395</td><td class="code"><code>        }</code></td></tr>
+<tr id="L253" class="covered"><td class="number"><a href="#L253">253</a></td><td class="count">318</td><td class="code"><code>    }</code></td></tr>
+<tr id="L254" class="plain"><td class="number"><a href="#L254">254</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L255" class="covered"><td class="number"><a href="#L255">255</a></td><td class="count">395</td><td class="code"><code>    func stopListing() {</code></td></tr>
+<tr id="L256" class="covered"><td class="number"><a href="#L256">256</a></td><td class="count">395</td><td class="code"><code>        let obsolete = Garbage(</code></td></tr>
+<tr id="L257" class="covered"><td class="number"><a href="#L257">257</a></td><td class="count">395</td><td class="code"><code>            (</code></td></tr>
+<tr id="L258" class="covered"><td class="number"><a href="#L258">258</a></td><td class="count">395</td><td class="code"><code>                latestReadSequence, pendingBatch, pendingRemovals, pendingReplacement,</code></td></tr>
+<tr id="L259" class="covered"><td class="number"><a href="#L259">259</a></td><td class="count">395</td><td class="code"><code>                changedWhileListing</code></td></tr>
+<tr id="L260" class="covered"><td class="number"><a href="#L260">260</a></td><td class="count">395</td><td class="code"><code>            ))</code></td></tr>
+<tr id="L261" class="covered"><td class="number"><a href="#L261">261</a></td><td class="count">395</td><td class="code"><code>        activeTasks.cancelAll()</code></td></tr>
+<tr id="L262" class="covered"><td class="number"><a href="#L262">262</a></td><td class="count">395</td><td class="code"><code>        lister = nil</code></td></tr>
+<tr id="L263" class="covered"><td class="number"><a href="#L263">263</a></td><td class="count">395</td><td class="code"><code>        relistLister = nil</code></td></tr>
+<tr id="L264" class="covered"><td class="number"><a href="#L264">264</a></td><td class="count">395</td><td class="code"><code>        watcher = nil</code></td></tr>
+<tr id="L265" class="covered"><td class="number"><a href="#L265">265</a></td><td class="count">395</td><td class="code"><code>        generation += 1</code></td></tr>
+<tr id="L266" class="covered"><td class="number"><a href="#L266">266</a></td><td class="count">395</td><td class="code"><code>        readSequence = 0</code></td></tr>
+<tr id="L267" class="covered"><td class="number"><a href="#L267">267</a></td><td class="count">395</td><td class="code"><code>        latestReadSequence = [:]</code></td></tr>
+<tr id="L268" class="covered"><td class="number"><a href="#L268">268</a></td><td class="count">395</td><td class="code"><code>        pendingBatch = PendingEntries()</code></td></tr>
+<tr id="L269" class="covered"><td class="number"><a href="#L269">269</a></td><td class="count">395</td><td class="code"><code>        pendingRemovals = []</code></td></tr>
+<tr id="L270" class="covered"><td class="number"><a href="#L270">270</a></td><td class="count">395</td><td class="code"><code>        pendingReplacement = nil</code></td></tr>
+<tr id="L271" class="covered"><td class="number"><a href="#L271">271</a></td><td class="count">395</td><td class="code"><code>        pendingHasListed = false</code></td></tr>
+<tr id="L272" class="covered"><td class="number"><a href="#L272">272</a></td><td class="count">395</td><td class="code"><code>        changedWhileListing = []</code></td></tr>
+<tr id="L273" class="covered"><td class="number"><a href="#L273">273</a></td><td class="count">395</td><td class="code"><code>        readsInFlight = 0</code></td></tr>
+<tr id="L274" class="covered"><td class="number"><a href="#L274">274</a></td><td class="count">395</td><td class="code"><code>        isRelisting = false</code></td></tr>
+<tr id="L275" class="covered"><td class="number"><a href="#L275">275</a></td><td class="count">395</td><td class="code"><code>        relistRequested = false</code></td></tr>
+<tr id="L276" class="covered"><td class="number"><a href="#L276">276</a></td><td class="count">395</td><td class="code"><code>        notice = nil</code></td></tr>
+<tr id="L277" class="covered"><td class="number"><a href="#L277">277</a></td><td class="count">395</td><td class="code"><code>        pendingOrder = nil</code></td></tr>
+<tr id="L278" class="covered"><td class="number"><a href="#L278">278</a></td><td class="count">395</td><td class="code"><code>        pendingHidden = nil</code></td></tr>
+<tr id="L279" class="covered"><td class="number"><a href="#L279">279</a></td><td class="count">395</td><td class="code"><code>        isMerging = false</code></td></tr>
+<tr id="L280" class="covered"><td class="number"><a href="#L280">280</a></td><td class="count">395</td><td class="code"><code>        isListing = false</code></td></tr>
+<tr id="L281" class="covered"><td class="number"><a href="#L281">281</a></td><td class="count">395</td><td class="code"><code>        finishWaiting()</code></td></tr>
+<tr id="L282" class="covered"><td class="number"><a href="#L282">282</a></td><td class="count">395</td><td class="code"><code>        DispatchQueue.global(qos: .utility).async { obsolete.empty() }</code></td></tr>
+<tr id="L283" class="covered"><td class="number"><a href="#L283">283</a></td><td class="count">395</td><td class="code"><code>    }</code></td></tr>
+<tr id="L284" class="plain"><td class="number"><a href="#L284">284</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L285" class="plain"><td class="number"><a href="#L285">285</a></td><td class="count"></td><td class="code"><code>    /// The order the rows are in, or are being sorted into; it outlives navigation. Set</code></td></tr>
+<tr id="L286" class="plain"><td class="number"><a href="#L286">286</a></td><td class="count"></td><td class="code"><code>    /// directly only before the first listing (restoring); `sort(by:)` otherwise.</code></td></tr>
+<tr id="L287" class="covered"><td class="number"><a href="#L287">287</a></td><td class="count">148</td><td class="code"><code>    public internal(set) var order = ListingOrder()</code></td></tr>
+<tr id="L288" class="plain"><td class="number"><a href="#L288">288</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L289" class="plain"><td class="number"><a href="#L289">289</a></td><td class="count"></td><td class="code"><code>    /// Whether hidden files show in this tab (D-e); it outlives navigation. Set directly</code></td></tr>
+<tr id="L290" class="plain"><td class="number"><a href="#L290">290</a></td><td class="count"></td><td class="code"><code>    /// only before the first listing (restoring); `showHidden(_:)` otherwise.</code></td></tr>
+<tr id="L291" class="covered"><td class="number"><a href="#L291">291</a></td><td class="count">148</td><td class="code"><code>    public internal(set) var showsHidden = false</code></td></tr>
+<tr id="L292" class="plain"><td class="number"><a href="#L292">292</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L293" class="plain"><td class="number"><a href="#L293">293</a></td><td class="count"></td><td class="code"><code>    /// Shows or hides hidden files. The listing always holds them, so this only</code></td></tr>
+<tr id="L294" class="plain"><td class="number"><a href="#L294">294</a></td><td class="count"></td><td class="code"><code>    /// filters: nothing is listed again.</code></td></tr>
+<tr id="L295" class="covered"><td class="number"><a href="#L295">295</a></td><td class="count">9</td><td class="code"><code>    public func showHidden(_ shows: Bool) {</code></td></tr>
+<tr id="L296" class="partly"><td class="number"><a href="#L296">296</a></td><td class="count">9</td><td class="code"><code>        guard shows != showsHidden else <span class="unrun">{ return }</span></code></td></tr>
+<tr id="L297" class="covered"><td class="number"><a href="#L297">297</a></td><td class="count">9</td><td class="code"><code>        showsHidden = shows</code></td></tr>
+<tr id="L298" class="covered"><td class="number"><a href="#L298">298</a></td><td class="count">9</td><td class="code"><code>        pendingHidden = shows</code></td></tr>
+<tr id="L299" class="covered"><td class="number"><a href="#L299">299</a></td><td class="count">9</td><td class="code"><code>        applyPending()</code></td></tr>
+<tr id="L300" class="covered"><td class="number"><a href="#L300">300</a></td><td class="count">9</td><td class="code"><code>        controller.viewIfLoaded?.window?.invalidateRestorableState()</code></td></tr>
+<tr id="L301" class="covered"><td class="number"><a href="#L301">301</a></td><td class="count">9</td><td class="code"><code>    }</code></td></tr>
+<tr id="L302" class="plain"><td class="number"><a href="#L302">302</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L303" class="plain"><td class="number"><a href="#L303">303</a></td><td class="count"></td><td class="code"><code>    /// Sorts the rows (D-c): here for a small folder, off the main actor for a big one,</code></td></tr>
+<tr id="L304" class="plain"><td class="number"><a href="#L304">304</a></td><td class="count"></td><td class="code"><code>    /// keeping the selected entry selected. Batches still arriving merge in the new order.</code></td></tr>
+<tr id="L305" class="covered"><td class="number"><a href="#L305">305</a></td><td class="count">163</td><td class="code"><code>    public func sort(by order: ListingOrder) {</code></td></tr>
+<tr id="L306" class="covered"><td class="number"><a href="#L306">306</a></td><td class="count">163</td><td class="code"><code>        guard order != self.order else { return }</code></td></tr>
+<tr id="L307" class="covered"><td class="number"><a href="#L307">307</a></td><td class="count">16</td><td class="code"><code>        self.order = order</code></td></tr>
+<tr id="L308" class="covered"><td class="number"><a href="#L308">308</a></td><td class="count">16</td><td class="code"><code>        pendingOrder = order</code></td></tr>
+<tr id="L309" class="covered"><td class="number"><a href="#L309">309</a></td><td class="count">16</td><td class="code"><code>        applyPending()</code></td></tr>
+<tr id="L310" class="covered"><td class="number"><a href="#L310">310</a></td><td class="count">16</td><td class="code"><code>        controller.viewIfLoaded?.window?.invalidateRestorableState()</code></td></tr>
+<tr id="L311" class="covered"><td class="number"><a href="#L311">311</a></td><td class="count">16</td><td class="code"><code>    }</code></td></tr>
+<tr id="L312" class="plain"><td class="number"><a href="#L312">312</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L313" class="covered"><td class="number"><a href="#L313">313</a></td><td class="count">404</td><td class="code"><code>    func received(_ event: FolderLister.Event) {</code></td></tr>
+<tr id="L314" class="covered"><td class="number"><a href="#L314">314</a></td><td class="count">404</td><td class="code"><code>        let step = StepTiming.start(&quot;batch&quot;)</code></td></tr>
+<tr id="L315" class="covered"><td class="number"><a href="#L315">315</a></td><td class="count">404</td><td class="code"><code>        defer { step?.end() }</code></td></tr>
+<tr id="L316" class="covered"><td class="number"><a href="#L316">316</a></td><td class="count">404</td><td class="code"><code>        switch event {</code></td></tr>
+<tr id="L317" class="covered"><td class="number"><a href="#L317">317</a></td><td class="count">404</td><td class="code"><code>        case .batch(let batch):</code></td></tr>
+<tr id="L318" class="covered"><td class="number"><a href="#L318">318</a></td><td class="count">195</td><td class="code"><code>            pendingBatch.append(batch)</code></td></tr>
+<tr id="L319" class="covered"><td class="number"><a href="#L319">319</a></td><td class="count">195</td><td class="code"><code>            pendingHasListed = true</code></td></tr>
+<tr id="L320" class="covered"><td class="number"><a href="#L320">320</a></td><td class="count">195</td><td class="code"><code>            applyPending()</code></td></tr>
+<tr id="L321" class="covered"><td class="number"><a href="#L321">321</a></td><td class="count">404</td><td class="code"><code>        case .done:</code></td></tr>
+<tr id="L322" class="covered"><td class="number"><a href="#L322">322</a></td><td class="count">203</td><td class="code"><code>            isListing = false</code></td></tr>
+<tr id="L323" class="covered"><td class="number"><a href="#L323">323</a></td><td class="count">203</td><td class="code"><code>            if !isMerging { listingFinished(reloading: false) }  // the last batch is shown</code></td></tr>
+<tr id="L324" class="covered"><td class="number"><a href="#L324">324</a></td><td class="count">404</td><td class="code"><code>        case .failed(let error):</code></td></tr>
+<tr id="L325" class="covered"><td class="number"><a href="#L325">325</a></td><td class="count">6</td><td class="code"><code>            isListing = false</code></td></tr>
+<tr id="L326" class="covered"><td class="number"><a href="#L326">326</a></td><td class="count">6</td><td class="code"><code>            pendingBatch = PendingEntries()</code></td></tr>
+<tr id="L327" class="covered"><td class="number"><a href="#L327">327</a></td><td class="count">6</td><td class="code"><code>            pendingRemovals = []</code></td></tr>
+<tr id="L328" class="covered"><td class="number"><a href="#L328">328</a></td><td class="count">6</td><td class="code"><code>            pendingReplacement = nil</code></td></tr>
+<tr id="L329" class="covered"><td class="number"><a href="#L329">329</a></td><td class="count">6</td><td class="code"><code>            pendingHasListed = false</code></td></tr>
+<tr id="L330" class="covered"><td class="number"><a href="#L330">330</a></td><td class="count">6</td><td class="code"><code>            isMerging = false</code></td></tr>
+<tr id="L331" class="covered"><td class="number"><a href="#L331">331</a></td><td class="count">6</td><td class="code"><code>            needsAccess = error.needsAccess</code></td></tr>
+<tr id="L332" class="covered"><td class="number"><a href="#L332">332</a></td><td class="count">6</td><td class="code"><code>            notice = &quot;Can’t list “\(folder.path)”: \(error)&quot;</code></td></tr>
+<tr id="L333" class="covered"><td class="number"><a href="#L333">333</a></td><td class="count">6</td><td class="code"><code>            listingFinished()</code></td></tr>
+<tr id="L334" class="covered"><td class="number"><a href="#L334">334</a></td><td class="count">404</td><td class="code"><code>        }</code></td></tr>
+<tr id="L335" class="covered"><td class="number"><a href="#L335">335</a></td><td class="count">404</td><td class="code"><code>    }</code></td></tr>
+<tr id="L336" class="plain"><td class="number"><a href="#L336">336</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L337" class="plain"><td class="number"><a href="#L337">337</a></td><td class="count"></td><td class="code"><code>    /// Applies the waiting order and batches: here when the folder is small, else off</code></td></tr>
+<tr id="L338" class="plain"><td class="number"><a href="#L338">338</a></td><td class="count"></td><td class="code"><code>    /// the main actor, one run at a time; a result for an older navigation is dropped.</code></td></tr>
+<tr id="L339" class="covered"><td class="number"><a href="#L339">339</a></td><td class="count">285</td><td class="code"><code>    func applyPending() {</code></td></tr>
+<tr id="L340" class="covered"><td class="number"><a href="#L340">340</a></td><td class="count">285</td><td class="code"><code>        guard !isMerging, hasPending else { return }</code></td></tr>
+<tr id="L341" class="covered"><td class="number"><a href="#L341">341</a></td><td class="count">276</td><td class="code"><code>        let batch = pendingBatch</code></td></tr>
+<tr id="L342" class="covered"><td class="number"><a href="#L342">342</a></td><td class="count">276</td><td class="code"><code>        let order = pendingOrder</code></td></tr>
+<tr id="L343" class="covered"><td class="number"><a href="#L343">343</a></td><td class="count">276</td><td class="code"><code>        let hidden = pendingHidden</code></td></tr>
+<tr id="L344" class="covered"><td class="number"><a href="#L344">344</a></td><td class="count">276</td><td class="code"><code>        let removals = pendingRemovals</code></td></tr>
+<tr id="L345" class="covered"><td class="number"><a href="#L345">345</a></td><td class="count">276</td><td class="code"><code>        let listed = pendingHasListed</code></td></tr>
+<tr id="L346" class="covered"><td class="number"><a href="#L346">346</a></td><td class="count">276</td><td class="code"><code>        pendingHasListed = false</code></td></tr>
+<tr id="L347" class="covered"><td class="number"><a href="#L347">347</a></td><td class="count">276</td><td class="code"><code>        pendingBatch = PendingEntries()</code></td></tr>
+<tr id="L348" class="covered"><td class="number"><a href="#L348">348</a></td><td class="count">276</td><td class="code"><code>        pendingRemovals = []</code></td></tr>
+<tr id="L349" class="covered"><td class="number"><a href="#L349">349</a></td><td class="count">276</td><td class="code"><code>        pendingOrder = nil</code></td></tr>
+<tr id="L350" class="covered"><td class="number"><a href="#L350">350</a></td><td class="count">276</td><td class="code"><code>        pendingHidden = nil</code></td></tr>
+<tr id="L351" class="covered"><td class="number"><a href="#L351">351</a></td><td class="count">276</td><td class="code"><code>        let replacement = pendingReplacement</code></td></tr>
+<tr id="L352" class="covered"><td class="number"><a href="#L352">352</a></td><td class="count">276</td><td class="code"><code>        pendingReplacement = nil</code></td></tr>
+<tr id="L353" class="covered"><td class="number"><a href="#L353">353</a></td><td class="count">276</td><td class="code"><code>        let base = listing</code></td></tr>
+<tr id="L354" class="covered"><td class="number"><a href="#L354">354</a></td><td class="count">276</td><td class="code"><code>        let keep = controller.namesToKeep</code></td></tr>
+<tr id="L355" class="covered"><td class="number"><a href="#L355">355</a></td><td class="count">276</td><td class="code"><code>        let selection = controller.selection</code></td></tr>
+<tr id="L356" class="covered"><td class="number"><a href="#L356">356</a></td><td class="count">276</td><td class="code"><code>        // Everything that walks the rows happens here, off the main actor when big.</code></td></tr>
+<tr id="L357" class="covered"><td class="number"><a href="#L357">357</a></td><td class="count">276</td><td class="code"><code>        let work: @Sendable () -&gt; Applied = {</code></td></tr>
+<tr id="L358" class="covered"><td class="number"><a href="#L358">358</a></td><td class="count">276</td><td class="code"><code>            var result =</code></td></tr>
+<tr id="L359" class="covered"><td class="number"><a href="#L359">359</a></td><td class="count">276</td><td class="code"><code>                replacement.map {</code></td></tr>
+<tr id="L360" class="covered"><td class="number"><a href="#L360">360</a></td><td class="count">8</td><td class="code"><code>                    FolderListing(order: base.order, showsHidden: base.showsHidden).merging($0)</code></td></tr>
+<tr id="L361" class="covered"><td class="number"><a href="#L361">361</a></td><td class="count">268</td><td class="code"><code>                } ?? base</code></td></tr>
+<tr id="L362" class="covered"><td class="number"><a href="#L362">362</a></td><td class="count">276</td><td class="code"><code>            if let order { result = result.sorted(by: order) }</code></td></tr>
+<tr id="L363" class="covered"><td class="number"><a href="#L363">363</a></td><td class="count">276</td><td class="code"><code>            if let hidden { result = result.showingHidden(hidden) }</code></td></tr>
+<tr id="L364" class="covered"><td class="number"><a href="#L364">364</a></td><td class="count">276</td><td class="code"><code>            result = result.removing(names: removals)</code></td></tr>
+<tr id="L365" class="covered"><td class="number"><a href="#L365">365</a></td><td class="count">276</td><td class="code"><code>            let entries = batch.resolved()</code></td></tr>
+<tr id="L366" class="covered"><td class="number"><a href="#L366">366</a></td><td class="count">276</td><td class="code"><code>            if !entries.isEmpty {</code></td></tr>
+<tr id="L367" class="covered"><td class="number"><a href="#L367">367</a></td><td class="count">235</td><td class="code"><code>                result = result.merging(Self.latest(entries, of: removals))</code></td></tr>
+<tr id="L368" class="covered"><td class="number"><a href="#L368">368</a></td><td class="count">235</td><td class="code"><code>            }</code></td></tr>
+<tr id="L369" class="covered"><td class="number"><a href="#L369">369</a></td><td class="count">276</td><td class="code"><code>            let live =</code></td></tr>
+<tr id="L370" class="covered"><td class="number"><a href="#L370">370</a></td><td class="count">276</td><td class="code"><code>                order == nil &amp;&amp; hidden == nil &amp;&amp; replacement == nil &amp;&amp; !listed</code></td></tr>
+<tr id="L371" class="covered"><td class="number"><a href="#L371">371</a></td><td class="count">276</td><td class="code"><code>                &amp;&amp; !removals.isEmpty</code></td></tr>
+<tr id="L372" class="covered"><td class="number"><a href="#L372">372</a></td><td class="count">276</td><td class="code"><code>            return Applied(</code></td></tr>
+<tr id="L373" class="covered"><td class="number"><a href="#L373">373</a></td><td class="count">276</td><td class="code"><code>                listing: result,</code></td></tr>
+<tr id="L374" class="covered"><td class="number"><a href="#L374">374</a></td><td class="count">276</td><td class="code"><code>                changes: live ? result.rowChanges(from: base, touching: removals, limit: 100) : nil,</code></td></tr>
+<tr id="L375" class="covered"><td class="number"><a href="#L375">375</a></td><td class="count">276</td><td class="code"><code>                asked: keep, found: result.rows(named: keep),</code></td></tr>
+<tr id="L376" class="covered"><td class="number"><a href="#L376">376</a></td><td class="count">276</td><td class="code"><code>                selectedRows: selection.rows(in: result))</code></td></tr>
+<tr id="L377" class="covered"><td class="number"><a href="#L377">377</a></td><td class="count">276</td><td class="code"><code>        }</code></td></tr>
+<tr id="L378" class="covered"><td class="number"><a href="#L378">378</a></td><td class="count">276</td><td class="code"><code>        let size = base.entries.count + batch.count + (replacement?.count ?? 0)</code></td></tr>
+<tr id="L379" class="covered"><td class="number"><a href="#L379">379</a></td><td class="count">276</td><td class="code"><code>        if size &lt;= FolderListing.mainActorLimit {</code></td></tr>
+<tr id="L380" class="covered"><td class="number"><a href="#L380">380</a></td><td class="count">257</td><td class="code"><code>            return show(work(), resorted: order != nil)</code></td></tr>
+<tr id="L381" class="covered"><td class="number"><a href="#L381">381</a></td><td class="count">257</td><td class="code"><code>        }</code></td></tr>
+<tr id="L382" class="covered"><td class="number"><a href="#L382">382</a></td><td class="count">19</td><td class="code"><code>        isMerging = true</code></td></tr>
+<tr id="L383" class="covered"><td class="number"><a href="#L383">383</a></td><td class="count">19</td><td class="code"><code>        let wanted = generation</code></td></tr>
+<tr id="L384" class="covered"><td class="number"><a href="#L384">384</a></td><td class="count">19</td><td class="code"><code>        let box = WeakItem(self)  // a strong capture would keep a closed tab alive</code></td></tr>
+<tr id="L385" class="covered"><td class="number"><a href="#L385">385</a></td><td class="count">19</td><td class="code"><code>        Task.detached(priority: .userInitiated) {</code></td></tr>
+<tr id="L386" class="covered"><td class="number"><a href="#L386">386</a></td><td class="count">19</td><td class="code"><code>            let applied = work()</code></td></tr>
+<tr id="L387" class="covered"><td class="number"><a href="#L387">387</a></td><td class="count">19</td><td class="code"><code>            await MainActor.run {</code></td></tr>
+<tr id="L388" class="covered"><td class="number"><a href="#L388">388</a></td><td class="count">19</td><td class="code"><code>                guard let self = box.item, self.generation == wanted else { return }</code></td></tr>
+<tr id="L389" class="covered"><td class="number"><a href="#L389">389</a></td><td class="count">16</td><td class="code"><code>                self.isMerging = false</code></td></tr>
+<tr id="L390" class="covered"><td class="number"><a href="#L390">390</a></td><td class="count">16</td><td class="code"><code>                self.show(applied, resorted: order != nil)</code></td></tr>
+<tr id="L391" class="covered"><td class="number"><a href="#L391">391</a></td><td class="count">16</td><td class="code"><code>            }</code></td></tr>
+<tr id="L392" class="covered"><td class="number"><a href="#L392">392</a></td><td class="count">19</td><td class="code"><code>        }</code></td></tr>
+<tr id="L393" class="covered"><td class="number"><a href="#L393">393</a></td><td class="count">19</td><td class="code"><code>    }</code></td></tr>
+<tr id="L394" class="plain"><td class="number"><a href="#L394">394</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L395" class="plain"><td class="number"><a href="#L395">395</a></td><td class="count"></td><td class="code"><code>    /// `batch` with only the last copy of each entry read again: a live update can share</code></td></tr>
+<tr id="L396" class="plain"><td class="number"><a href="#L396">396</a></td><td class="count"></td><td class="code"><code>    /// a run with the lister's last batches, and the entry it read again is the newer one.</code></td></tr>
+<tr id="L397" class="plain"><td class="number"><a href="#L397">397</a></td><td class="count"></td><td class="code"><code>    nonisolated static func latest(</code></td></tr>
+<tr id="L398" class="plain"><td class="number"><a href="#L398">398</a></td><td class="count"></td><td class="code"><code>        _ batch: [DirectoryEntry], of names: Set&lt;String&gt;</code></td></tr>
+<tr id="L399" class="covered"><td class="number"><a href="#L399">399</a></td><td class="count">235</td><td class="code"><code>    ) -&gt; [DirectoryEntry] {</code></td></tr>
+<tr id="L400" class="covered"><td class="number"><a href="#L400">400</a></td><td class="count">235</td><td class="code"><code>        guard !names.isEmpty else { return batch }</code></td></tr>
+<tr id="L401" class="covered"><td class="number"><a href="#L401">401</a></td><td class="count">43</td><td class="code"><code>        var seen = Set&lt;String&gt;()</code></td></tr>
+<tr id="L402" class="covered"><td class="number"><a href="#L402">402</a></td><td class="count">108</td><td class="code"><code>        let kept = batch.reversed().filter {</code></td></tr>
+<tr id="L403" class="covered"><td class="number"><a href="#L403">403</a></td><td class="count">108</td><td class="code"><code>            !names.contains($0.name) || seen.insert($0.name).inserted</code></td></tr>
+<tr id="L404" class="covered"><td class="number"><a href="#L404">404</a></td><td class="count">108</td><td class="code"><code>        }</code></td></tr>
+<tr id="L405" class="covered"><td class="number"><a href="#L405">405</a></td><td class="count">43</td><td class="code"><code>        return kept.reversed()</code></td></tr>
+<tr id="L406" class="covered"><td class="number"><a href="#L406">406</a></td><td class="count">235</td><td class="code"><code>    }</code></td></tr>
+<tr id="L407" class="plain"><td class="number"><a href="#L407">407</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L408" class="plain"><td class="number"><a href="#L408">408</a></td><td class="count"></td><td class="code"><code>    /// One run of the pipeline, with what the table needs worked out alongside.</code></td></tr>
+<tr id="L409" class="plain"><td class="number"><a href="#L409">409</a></td><td class="count"></td><td class="code"><code>    struct Applied: Sendable {</code></td></tr>
+<tr id="L410" class="plain"><td class="number"><a href="#L410">410</a></td><td class="count"></td><td class="code"><code>        let listing: FolderListing</code></td></tr>
+<tr id="L411" class="plain"><td class="number"><a href="#L411">411</a></td><td class="count"></td><td class="code"><code>        /// A small live update's row changes, to apply row by row.</code></td></tr>
+<tr id="L412" class="plain"><td class="number"><a href="#L412">412</a></td><td class="count"></td><td class="code"><code>        let changes: RowChanges?</code></td></tr>
+<tr id="L413" class="plain"><td class="number"><a href="#L413">413</a></td><td class="count"></td><td class="code"><code>        /// The names the selection needs back, and the rows found for them.</code></td></tr>
+<tr id="L414" class="plain"><td class="number"><a href="#L414">414</a></td><td class="count"></td><td class="code"><code>        let asked: Set&lt;String&gt;</code></td></tr>
+<tr id="L415" class="plain"><td class="number"><a href="#L415">415</a></td><td class="count"></td><td class="code"><code>        let found: [String: Int]</code></td></tr>
+<tr id="L416" class="plain"><td class="number"><a href="#L416">416</a></td><td class="count"></td><td class="code"><code>        /// Where the selected entries are in `listing`.</code></td></tr>
+<tr id="L417" class="plain"><td class="number"><a href="#L417">417</a></td><td class="count"></td><td class="code"><code>        let selectedRows: IndexSet</code></td></tr>
+<tr id="L418" class="plain"><td class="number"><a href="#L418">418</a></td><td class="count"></td><td class="code"><code>    }</code></td></tr>
+<tr id="L419" class="plain"><td class="number"><a href="#L419">419</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L420" class="covered"><td class="number"><a href="#L420">420</a></td><td class="count">273</td><td class="code"><code>    private func show(_ applied: Applied, resorted: Bool) {</code></td></tr>
+<tr id="L421" class="covered"><td class="number"><a href="#L421">421</a></td><td class="count">273</td><td class="code"><code>        let step = StepTiming.start(&quot;show&quot;)</code></td></tr>
+<tr id="L422" class="covered"><td class="number"><a href="#L422">422</a></td><td class="count">273</td><td class="code"><code>        defer { step?.end() }</code></td></tr>
+<tr id="L423" class="covered"><td class="number"><a href="#L423">423</a></td><td class="count">273</td><td class="code"><code>        replaceListing(with: applied.listing)</code></td></tr>
+<tr id="L424" class="covered"><td class="number"><a href="#L424">424</a></td><td class="count">273</td><td class="code"><code>        if resorted</code></td></tr>
+<tr id="L425" class="covered"><td class="number"><a href="#L425">425</a></td><td class="count">273</td><td class="code"><code>            || !(applied.changes.map {</code></td></tr>
+<tr id="L426" class="covered"><td class="number"><a href="#L426">426</a></td><td class="count">48</td><td class="code"><code>                controller.applyRowChanges(</code></td></tr>
+<tr id="L427" class="covered"><td class="number"><a href="#L427">427</a></td><td class="count">48</td><td class="code"><code>                    $0, asked: applied.asked, found: applied.found,</code></td></tr>
+<tr id="L428" class="covered"><td class="number"><a href="#L428">428</a></td><td class="count">48</td><td class="code"><code>                    selectedRows: applied.selectedRows)</code></td></tr>
+<tr id="L429" class="covered"><td class="number"><a href="#L429">429</a></td><td class="count">211</td><td class="code"><code>            } ?? false)</code></td></tr>
+<tr id="L430" class="covered"><td class="number"><a href="#L430">430</a></td><td class="count">273</td><td class="code"><code>        {</code></td></tr>
+<tr id="L431" class="covered"><td class="number"><a href="#L431">431</a></td><td class="count">226</td><td class="code"><code>            controller.reloadKeepingSelection(</code></td></tr>
+<tr id="L432" class="covered"><td class="number"><a href="#L432">432</a></td><td class="count">226</td><td class="code"><code>                scrolling: resorted, asked: applied.asked, found: applied.found,</code></td></tr>
+<tr id="L433" class="covered"><td class="number"><a href="#L433">433</a></td><td class="count">226</td><td class="code"><code>                selectedRows: applied.selectedRows)</code></td></tr>
+<tr id="L434" class="covered"><td class="number"><a href="#L434">434</a></td><td class="count">226</td><td class="code"><code>        }</code></td></tr>
+<tr id="L435" class="covered"><td class="number"><a href="#L435">435</a></td><td class="count">273</td><td class="code"><code>        if hasPending {</code></td></tr>
+<tr id="L436" class="covered"><td class="number"><a href="#L436">436</a></td><td class="count">2</td><td class="code"><code>            applyPending()</code></td></tr>
+<tr id="L437" class="covered"><td class="number"><a href="#L437">437</a></td><td class="count">271</td><td class="code"><code>        } else if !isListing {</code></td></tr>
+<tr id="L438" class="covered"><td class="number"><a href="#L438">438</a></td><td class="count">93</td><td class="code"><code>            listingFinished(reloading: false)  // the rows were just shown</code></td></tr>
+<tr id="L439" class="covered"><td class="number"><a href="#L439">439</a></td><td class="count">178</td><td class="code"><code>        } else {</code></td></tr>
+<tr id="L440" class="covered"><td class="number"><a href="#L440">440</a></td><td class="count">178</td><td class="code"><code>            updateStatus()</code></td></tr>
+<tr id="L441" class="covered"><td class="number"><a href="#L441">441</a></td><td class="count">178</td><td class="code"><code>        }</code></td></tr>
+<tr id="L442" class="covered"><td class="number"><a href="#L442">442</a></td><td class="count">273</td><td class="code"><code>    }</code></td></tr>
+<tr id="L443" class="plain"><td class="number"><a href="#L443">443</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L444" class="plain"><td class="number"><a href="#L444">444</a></td><td class="count"></td><td class="code"><code>    /// Swaps in `new`; the old listing is freed off the main actor, since freeing 100k</code></td></tr>
+<tr id="L445" class="plain"><td class="number"><a href="#L445">445</a></td><td class="count"></td><td class="code"><code>    /// entries there takes tens of milliseconds.</code></td></tr>
+<tr id="L446" class="covered"><td class="number"><a href="#L446">446</a></td><td class="count">595</td><td class="code"><code>    func replaceListing(with new: FolderListing) {</code></td></tr>
+<tr id="L447" class="covered"><td class="number"><a href="#L447">447</a></td><td class="count">595</td><td class="code"><code>        let old = Garbage(listing)</code></td></tr>
+<tr id="L448" class="covered"><td class="number"><a href="#L448">448</a></td><td class="count">595</td><td class="code"><code>        listing = new</code></td></tr>
+<tr id="L449" class="covered"><td class="number"><a href="#L449">449</a></td><td class="count">595</td><td class="code"><code>        DispatchQueue.global(qos: .utility).async { old.empty() }</code></td></tr>
+<tr id="L450" class="covered"><td class="number"><a href="#L450">450</a></td><td class="count">595</td><td class="code"><code>    }</code></td></tr>
+<tr id="L451" class="plain"><td class="number"><a href="#L451">451</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L452" class="covered"><td class="number"><a href="#L452">452</a></td><td class="count">295</td><td class="code"><code>    func listingFinished(reloading: Bool = true) {</code></td></tr>
+<tr id="L453" class="covered"><td class="number"><a href="#L453">453</a></td><td class="count">295</td><td class="code"><code>        lister = nil</code></td></tr>
+<tr id="L454" class="covered"><td class="number"><a href="#L454">454</a></td><td class="count">295</td><td class="code"><code>        if reloading {</code></td></tr>
+<tr id="L455" class="covered"><td class="number"><a href="#L455">455</a></td><td class="count">8</td><td class="code"><code>            controller.reloadKeepingSelection(selectedRows: controller.selection.rows)</code></td></tr>
+<tr id="L456" class="covered"><td class="number"><a href="#L456">456</a></td><td class="count">8</td><td class="code"><code>        }</code></td></tr>
+<tr id="L457" class="covered"><td class="number"><a href="#L457">457</a></td><td class="count">295</td><td class="code"><code>        updateStatus()</code></td></tr>
+<tr id="L458" class="covered"><td class="number"><a href="#L458">458</a></td><td class="count">295</td><td class="code"><code>        readChangedWhileListing()</code></td></tr>
+<tr id="L459" class="covered"><td class="number"><a href="#L459">459</a></td><td class="count">295</td><td class="code"><code>        if !isReadingChanges { finishWaiting() }</code></td></tr>
+<tr id="L460" class="covered"><td class="number"><a href="#L460">460</a></td><td class="count">295</td><td class="code"><code>        didUpdate?()</code></td></tr>
+<tr id="L461" class="covered"><td class="number"><a href="#L461">461</a></td><td class="count">295</td><td class="code"><code>    }</code></td></tr>
+<tr id="L462" class="plain"><td class="number"><a href="#L462">462</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L463" class="plain"><td class="number"><a href="#L463">463</a></td><td class="count"></td><td class="code"><code>    /// Returns once the current folder has been listed completely.</code></td></tr>
+<tr id="L464" class="covered"><td class="number"><a href="#L464">464</a></td><td class="count">237</td><td class="code"><code>    public func listed() async {</code></td></tr>
+<tr id="L465" class="covered"><td class="number"><a href="#L465">465</a></td><td class="count">237</td><td class="code"><code>        guard isListing || isMerging || isReadingChanges else { return }</code></td></tr>
+<tr id="L466" class="covered"><td class="number"><a href="#L466">466</a></td><td class="count">211</td><td class="code"><code>        await withCheckedContinuation { listedWaiters.append($0) }</code></td></tr>
+<tr id="L467" class="covered"><td class="number"><a href="#L467">467</a></td><td class="count">211</td><td class="code"><code>    }</code></td></tr>
+<tr id="L468" class="plain"><td class="number"><a href="#L468">468</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L469" class="covered"><td class="number"><a href="#L469">469</a></td><td class="count">677</td><td class="code"><code>    private func finishWaiting() {</code></td></tr>
+<tr id="L470" class="covered"><td class="number"><a href="#L470">470</a></td><td class="count">677</td><td class="code"><code>        let waiters = listedWaiters</code></td></tr>
+<tr id="L471" class="covered"><td class="number"><a href="#L471">471</a></td><td class="count">677</td><td class="code"><code>        listedWaiters = []</code></td></tr>
+<tr id="L472" class="covered"><td class="number"><a href="#L472">472</a></td><td class="count">677</td><td class="code"><code>        waiters.forEach { $0.resume() }</code></td></tr>
+<tr id="L473" class="covered"><td class="number"><a href="#L473">473</a></td><td class="count">677</td><td class="code"><code>    }</code></td></tr>
+<tr id="L474" class="plain"><td class="number"><a href="#L474">474</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L475" class="plain"><td class="number"><a href="#L475">475</a></td><td class="count"></td><td class="code"><code>    /// Opens a folder entry, or hands a file to the editor.</code></td></tr>
+<tr id="L476" class="covered"><td class="number"><a href="#L476">476</a></td><td class="count">5</td><td class="code"><code>    public func open(_ entry: DirectoryEntry) {</code></td></tr>
+<tr id="L477" class="covered"><td class="number"><a href="#L477">477</a></td><td class="count">5</td><td class="code"><code>        if entry.isDirectory {</code></td></tr>
+<tr id="L478" class="covered"><td class="number"><a href="#L478">478</a></td><td class="count">1</td><td class="code"><code>            go(to: entry.url)</code></td></tr>
+<tr id="L479" class="covered"><td class="number"><a href="#L479">479</a></td><td class="count">4</td><td class="code"><code>        } else {</code></td></tr>
+<tr id="L480" class="covered"><td class="number"><a href="#L480">480</a></td><td class="count">4</td><td class="code"><code>            openFile(entry.url, grants.scope(covering: entry.url))</code></td></tr>
+<tr id="L481" class="covered"><td class="number"><a href="#L481">481</a></td><td class="count">4</td><td class="code"><code>        }</code></td></tr>
+<tr id="L482" class="covered"><td class="number"><a href="#L482">482</a></td><td class="count">5</td><td class="code"><code>    }</code></td></tr>
+<tr id="L483" class="plain"><td class="number"><a href="#L483">483</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L484" class="plain"><td class="number"><a href="#L484">484</a></td><td class="count"></td><td class="code"><code>    /// Whether `url` is a file rather than a folder (packages are folders here, as the</code></td></tr>
+<tr id="L485" class="plain"><td class="number"><a href="#L485">485</a></td><td class="count"></td><td class="code"><code>    /// path field goes into them); false when it can't be read.</code></td></tr>
+<tr id="L486" class="covered"><td class="number"><a href="#L486">486</a></td><td class="count">10</td><td class="code"><code>    func isFile(_ url: URL) -&gt; Bool {</code></td></tr>
+<tr id="L487" class="covered"><td class="number"><a href="#L487">487</a></td><td class="count">10</td><td class="code"><code>        withExtendedLifetime(grants.scope(covering: url)) {</code></td></tr>
+<tr id="L488" class="covered"><td class="number"><a href="#L488">488</a></td><td class="count">10</td><td class="code"><code>            var isFolder: ObjCBool = false</code></td></tr>
+<tr id="L489" class="covered"><td class="number"><a href="#L489">489</a></td><td class="count">10</td><td class="code"><code>            return FileManager.default.fileExists(atPath: url.path, isDirectory: &amp;isFolder)</code></td></tr>
+<tr id="L490" class="covered"><td class="number"><a href="#L490">490</a></td><td class="count">10</td><td class="code"><code>                &amp;&amp; !isFolder.boolValue</code></td></tr>
+<tr id="L491" class="covered"><td class="number"><a href="#L491">491</a></td><td class="count">10</td><td class="code"><code>        }</code></td></tr>
+<tr id="L492" class="covered"><td class="number"><a href="#L492">492</a></td><td class="count">10</td><td class="code"><code>    }</code></td></tr>
+<tr id="L493" class="plain"><td class="number"><a href="#L493">493</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L494" class="plain"><td class="number"><a href="#L494">494</a></td><td class="count"></td><td class="code"><code>    /// Goes to `file`'s folder with the file selected; false when the folder can't be</code></td></tr>
+<tr id="L495" class="plain"><td class="number"><a href="#L495">495</a></td><td class="count"></td><td class="code"><code>    /// shown (the status line says why).</code></td></tr>
+<tr id="L496" class="covered"><td class="number"><a href="#L496">496</a></td><td class="count">3</td><td class="code"><code>    func reveal(_ file: URL) -&gt; Bool {</code></td></tr>
+<tr id="L497" class="covered"><td class="number"><a href="#L497">497</a></td><td class="count">3</td><td class="code"><code>        go(to: file.deletingLastPathComponent(), selecting: file.lastPathComponent)</code></td></tr>
+<tr id="L498" class="covered"><td class="number"><a href="#L498">498</a></td><td class="count">3</td><td class="code"><code>    }</code></td></tr>
+<tr id="L499" class="plain"><td class="number"><a href="#L499">499</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L500" class="covered"><td class="number"><a href="#L500">500</a></td><td class="count">5</td><td class="code"><code>    public func goToParent() {</code></td></tr>
+<tr id="L501" class="covered"><td class="number"><a href="#L501">501</a></td><td class="count">5</td><td class="code"><code>        let parent = folder.deletingLastPathComponent()</code></td></tr>
+<tr id="L502" class="covered"><td class="number"><a href="#L502">502</a></td><td class="count">5</td><td class="code"><code>        guard parent.path != folder.path else { return NSSound.beep() }</code></td></tr>
+<tr id="L503" class="covered"><td class="number"><a href="#L503">503</a></td><td class="count">4</td><td class="code"><code>        go(to: parent, selecting: folder.lastPathComponent)</code></td></tr>
+<tr id="L504" class="covered"><td class="number"><a href="#L504">504</a></td><td class="count">4</td><td class="code"><code>    }</code></td></tr>
+<tr id="L505" class="plain"><td class="number"><a href="#L505">505</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L506" class="plain"><td class="number"><a href="#L506">506</a></td><td class="count"></td><td class="code"><code>    /// Records a folder the user granted in an open panel and lists it.</code></td></tr>
+<tr id="L507" class="covered"><td class="number"><a href="#L507">507</a></td><td class="count">2</td><td class="code"><code>    public func granted(_ url: URL) {</code></td></tr>
+<tr id="L508" class="covered"><td class="number"><a href="#L508">508</a></td><td class="count">2</td><td class="code"><code>        try? grants.add(url)</code></td></tr>
+<tr id="L509" class="covered"><td class="number"><a href="#L509">509</a></td><td class="count">2</td><td class="code"><code>        go(to: Self.url(url, covers: folder) ? nil : url)</code></td></tr>
+<tr id="L510" class="covered"><td class="number"><a href="#L510">510</a></td><td class="count">2</td><td class="code"><code>    }</code></td></tr>
+<tr id="L511" class="plain"><td class="number"><a href="#L511">511</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L512" class="covered"><td class="number"><a href="#L512">512</a></td><td class="count">2</td><td class="code"><code>    private static func url(_ parent: URL, covers child: URL) -&gt; Bool {</code></td></tr>
+<tr id="L513" class="covered"><td class="number"><a href="#L513">513</a></td><td class="count">2</td><td class="code"><code>        let parentParts = parent.resolvingSymlinksInPath().standardizedFileURL.pathComponents</code></td></tr>
+<tr id="L514" class="covered"><td class="number"><a href="#L514">514</a></td><td class="count">2</td><td class="code"><code>        let childParts = child.resolvingSymlinksInPath().standardizedFileURL.pathComponents</code></td></tr>
+<tr id="L515" class="covered"><td class="number"><a href="#L515">515</a></td><td class="count">2</td><td class="code"><code>        return childParts.starts(with: parentParts)</code></td></tr>
+<tr id="L516" class="covered"><td class="number"><a href="#L516">516</a></td><td class="count">2</td><td class="code"><code>    }</code></td></tr>
+<tr id="L517" class="plain"><td class="number"><a href="#L517">517</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L518" class="covered"><td class="number"><a href="#L518">518</a></td><td class="count">1018</td><td class="code"><code>    func notifySelectionChange() {</code></td></tr>
+<tr id="L519" class="covered"><td class="number"><a href="#L519">519</a></td><td class="count">1018</td><td class="code"><code>        onSelectionChange?(self)</code></td></tr>
+<tr id="L520" class="covered"><td class="number"><a href="#L520">520</a></td><td class="count">1018</td><td class="code"><code>    }</code></td></tr>
+<tr id="L521" class="plain"><td class="number"><a href="#L521">521</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L522" class="covered"><td class="number"><a href="#L522">522</a></td><td class="count">76</td><td class="code"><code>    public func willClose() { stopListing() }</code></td></tr>
+<tr id="L523" class="plain"><td class="number"><a href="#L523">523</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L524" class="covered"><td class="number"><a href="#L524">524</a></td><td class="count">635</td><td class="code"><code>    var folderSummary: String {</code></td></tr>
+<tr id="L525" class="covered"><td class="number"><a href="#L525">525</a></td><td class="count">635</td><td class="code"><code>        let folders = listing.folderCount</code></td></tr>
+<tr id="L526" class="covered"><td class="number"><a href="#L526">526</a></td><td class="count">635</td><td class="code"><code>        let hidden = listing.hiddenCount</code></td></tr>
+<tr id="L527" class="covered"><td class="number"><a href="#L527">527</a></td><td class="count">635</td><td class="code"><code>        return &quot;\(entries.count.formatted()) items (\(folders.formatted()) folders)&quot;</code></td></tr>
+<tr id="L528" class="covered"><td class="number"><a href="#L528">528</a></td><td class="count">635</td><td class="code"><code>            + (hidden &gt; 0 ? &quot;, \(hidden.formatted()) hidden&quot; : &quot;&quot;)</code></td></tr>
+<tr id="L529" class="covered"><td class="number"><a href="#L529">529</a></td><td class="count">635</td><td class="code"><code>    }</code></td></tr>
+<tr id="L530" class="plain"><td class="number"><a href="#L530">530</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L531" class="covered"><td class="number"><a href="#L531">531</a></td><td class="count">1210</td><td class="code"><code>    func updateStatus() {</code></td></tr>
+<tr id="L532" class="covered"><td class="number"><a href="#L532">532</a></td><td class="count">1210</td><td class="code"><code>        let step = StepTiming.start(&quot;status&quot;)</code></td></tr>
+<tr id="L533" class="covered"><td class="number"><a href="#L533">533</a></td><td class="count">1210</td><td class="code"><code>        defer { step?.end() }</code></td></tr>
+<tr id="L534" class="covered"><td class="number"><a href="#L534">534</a></td><td class="count">1210</td><td class="code"><code>        if let notice {</code></td></tr>
+<tr id="L535" class="covered"><td class="number"><a href="#L535">535</a></td><td class="count">25</td><td class="code"><code>            host?.showStatus(notice)</code></td></tr>
+<tr id="L536" class="covered"><td class="number"><a href="#L536">536</a></td><td class="count">1185</td><td class="code"><code>        } else if needsAccess {</code></td></tr>
+<tr id="L537" class="covered"><td class="number"><a href="#L537">537</a></td><td class="count">2</td><td class="code"><code>            host?.showStatus(&quot;No access yet&quot;)</code></td></tr>
+<tr id="L538" class="covered"><td class="number"><a href="#L538">538</a></td><td class="count">1183</td><td class="code"><code>        } else if isListing {</code></td></tr>
+<tr id="L539" class="covered"><td class="number"><a href="#L539">539</a></td><td class="count">515</td><td class="code"><code>            host?.showStatus(&quot;Listing… \(listing.entries.count.formatted()) items&quot;)</code></td></tr>
+<tr id="L540" class="covered"><td class="number"><a href="#L540">540</a></td><td class="count">668</td><td class="code"><code>        } else if let controller = loadedController {</code></td></tr>
+<tr id="L541" class="covered"><td class="number"><a href="#L541">541</a></td><td class="count">668</td><td class="code"><code>            controller.updateSelectionStatus()</code></td></tr>
+<tr id="L542" class="partly"><td class="number"><a href="#L542">542</a></td><td class="count">668</td><td class="code"><code>        } else <span class="unrun">{</span></code></td></tr>
+<tr id="L543" class="missed"><td class="number"><a href="#L543">543</a></td><td class="count">0</td><td class="code"><code>            host?.showStatus(&quot;&quot;, trailing: folderSummary)</code></td></tr>
+<tr id="L544" class="missed"><td class="number"><a href="#L544">544</a></td><td class="count">0</td><td class="code"><code>        }</code></td></tr>
+<tr id="L545" class="covered"><td class="number"><a href="#L545">545</a></td><td class="count">1210</td><td class="code"><code>    }</code></td></tr>
+<tr id="L546" class="plain"><td class="number"><a href="#L546">546</a></td><td class="count"></td><td class="code"><code>}</code></td></tr>
+<tr id="L547" class="plain"><td class="number"><a href="#L547">547</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L548" class="plain"><td class="number"><a href="#L548">548</a></td><td class="count"></td><td class="code"><code>/// Holds active background tasks so `BrowserItem.deinit` can cancel them without `isolated deinit`.</code></td></tr>
+<tr id="L549" class="plain"><td class="number"><a href="#L549">549</a></td><td class="count"></td><td class="code"><code>private final class ActiveTasks: Sendable {</code></td></tr>
+<tr id="L550" class="plain"><td class="number"><a href="#L550">550</a></td><td class="count"></td><td class="code"><code>    struct State: Sendable {</code></td></tr>
+<tr id="L551" class="plain"><td class="number"><a href="#L551">551</a></td><td class="count"></td><td class="code"><code>        var lister: FolderLister?</code></td></tr>
+<tr id="L552" class="plain"><td class="number"><a href="#L552">552</a></td><td class="count"></td><td class="code"><code>        var relistLister: FolderLister?</code></td></tr>
+<tr id="L553" class="plain"><td class="number"><a href="#L553">553</a></td><td class="count"></td><td class="code"><code>        var watcher: FolderWatcher?</code></td></tr>
+<tr id="L554" class="plain"><td class="number"><a href="#L554">554</a></td><td class="count"></td><td class="code"><code>    }</code></td></tr>
+<tr id="L555" class="plain"><td class="number"><a href="#L555">555</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L556" class="covered"><td class="number"><a href="#L556">556</a></td><td class="count">148</td><td class="code"><code>    private let state = Mutex(State())</code></td></tr>
+<tr id="L557" class="plain"><td class="number"><a href="#L557">557</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L558" class="covered"><td class="number"><a href="#L558">558</a></td><td class="count">1008</td><td class="code"><code>    func setLister(_ lister: FolderLister?) {</code></td></tr>
+<tr id="L559" class="covered"><td class="number"><a href="#L559">559</a></td><td class="count">1008</td><td class="code"><code>        state.withLock { $0.lister = lister }</code></td></tr>
+<tr id="L560" class="covered"><td class="number"><a href="#L560">560</a></td><td class="count">1008</td><td class="code"><code>    }</code></td></tr>
+<tr id="L561" class="plain"><td class="number"><a href="#L561">561</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L562" class="covered"><td class="number"><a href="#L562">562</a></td><td class="count">412</td><td class="code"><code>    func setRelistLister(_ lister: FolderLister?) {</code></td></tr>
+<tr id="L563" class="covered"><td class="number"><a href="#L563">563</a></td><td class="count">412</td><td class="code"><code>        state.withLock { $0.relistLister = lister }</code></td></tr>
+<tr id="L564" class="covered"><td class="number"><a href="#L564">564</a></td><td class="count">412</td><td class="code"><code>    }</code></td></tr>
+<tr id="L565" class="plain"><td class="number"><a href="#L565">565</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L566" class="covered"><td class="number"><a href="#L566">566</a></td><td class="count">713</td><td class="code"><code>    func setWatcher(_ watcher: FolderWatcher?) {</code></td></tr>
+<tr id="L567" class="covered"><td class="number"><a href="#L567">567</a></td><td class="count">713</td><td class="code"><code>        state.withLock { $0.watcher = watcher }</code></td></tr>
+<tr id="L568" class="covered"><td class="number"><a href="#L568">568</a></td><td class="count">713</td><td class="code"><code>    }</code></td></tr>
+<tr id="L569" class="plain"><td class="number"><a href="#L569">569</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L570" class="covered"><td class="number"><a href="#L570">570</a></td><td class="count">543</td><td class="code"><code>    func cancelAll() {</code></td></tr>
+<tr id="L571" class="covered"><td class="number"><a href="#L571">571</a></td><td class="count">543</td><td class="code"><code>        let current = state.withLock { state in</code></td></tr>
+<tr id="L572" class="covered"><td class="number"><a href="#L572">572</a></td><td class="count">543</td><td class="code"><code>            let copy = state</code></td></tr>
+<tr id="L573" class="covered"><td class="number"><a href="#L573">573</a></td><td class="count">543</td><td class="code"><code>            state = State()</code></td></tr>
+<tr id="L574" class="covered"><td class="number"><a href="#L574">574</a></td><td class="count">543</td><td class="code"><code>            return copy</code></td></tr>
+<tr id="L575" class="covered"><td class="number"><a href="#L575">575</a></td><td class="count">543</td><td class="code"><code>        }</code></td></tr>
+<tr id="L576" class="covered"><td class="number"><a href="#L576">576</a></td><td class="count">543</td><td class="code"><code>        current.lister?.cancel()</code></td></tr>
+<tr id="L577" class="covered"><td class="number"><a href="#L577">577</a></td><td class="count">543</td><td class="code"><code>        current.relistLister?.cancel()</code></td></tr>
+<tr id="L578" class="covered"><td class="number"><a href="#L578">578</a></td><td class="count">543</td><td class="code"><code>        current.watcher?.stop()</code></td></tr>
+<tr id="L579" class="covered"><td class="number"><a href="#L579">579</a></td><td class="count">543</td><td class="code"><code>    }</code></td></tr>
+<tr id="L580" class="plain"><td class="number"><a href="#L580">580</a></td><td class="count"></td><td class="code"><code>}</code></td></tr>
+</tbody>
+</table>
+</main>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title></title>
+<link rel="stylesheet" href="">
+</head>
+<body class="">
+<header class="page-header">
+
+</header>
+<main>
+<nav class="minimap" aria-label="Missed lines"><a class="mark missed" href="#L70" style="top: 11.90%; height: 1.38%"></a><a class="mark partly" href="#L166" style="top: 28.45%; height: 0.17%"></a><a class="mark missed" href="#L178" style="top: 30.52%; height: 0.17%"></a><a class="mark missed" href="#L182" style="top: 31.21%; height: 0.17%"></a><a class="mark partly" href="#L249" style="top: 42.76%; height: 0.17%"></a><a class="mark partly" href="#L296" style="top: 50.86%; height: 0.17%"></a><a class="mark missed" href="#L542" style="top: 93.28%; height: 0.52%"></a></nav>
+</main>
+</body>
+</html>
+
+<script>(() => {
+  const header = document.querySelector(".page-header");
+  const measureHeader = () =>
+    document.documentElement.style.setProperty("--header-height", header.offsetHeight + "px");
+  measureHeader();
+  addEventListener("resize", measureHeader);
+  if (location.hash) document.querySelector(location.hash)?.scrollIntoView();
+  const isMiss = row => row && (row.classList.contains("missed") || row.classList.contains("partly"));
+  const runs = [...document.querySelectorAll("tr.missed, tr.partly")]
+    .filter(row => !isMiss(row.previousElementSibling));
+  document.addEventListener("keydown", event => {
+    if (event.metaKey || event.ctrlKey || event.altKey || (event.key !== "n" && event.key !== "p")) return;
+    // Rows land a little below the sticky header, and "next" means below that spot,
+    // so pressing n again moves on instead of finding the same row.
+    const spot = header.getBoundingClientRect().bottom + 24;
+    const target = event.key === "n"
+      ? runs.find(row => row.getBoundingClientRect().top > spot + 2)
+      : runs.findLast(row => row.getBoundingClientRect().top < spot - 2);
+    if (!target) return;
+    event.preventDefault();
+    window.scrollBy(0, target.getBoundingClientRect().top - spot);
+    history.replaceState(null, "", "#" + target.id);
+  });
+})();</script>
+</body>
+</html>

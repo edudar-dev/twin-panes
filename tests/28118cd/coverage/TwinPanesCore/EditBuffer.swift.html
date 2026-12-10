@@ -1,0 +1,378 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TwinPanesCore/EditBuffer.swift · Twin Panes</title>
+<link rel="stylesheet" href="../../report.css">
+</head>
+<body class="source-page">
+<header class="page-header">
+<div class="site-heading"><h1 class="site-title">Twin Panes</h1><span class="run">28118cd · EditorKit: show files over 16 MiB in the large-text viewer (step 11, part 1) (#105)</span></div>
+<nav class="tabs" aria-label="Report"><a href="../../index.html" aria-current="page">Coverage</a><a href="../../tests.html">Tests</a><a href="../../../index.html">History</a></nav>
+<p class="path">TwinPanesCore/EditBuffer.swift</p>
+<p class="totals"><span class="percent high">100.0%</span> 205 of 205 lines · 0 missed · 2 partly covered · <span class="percent high">98.2%</span> 110 of 112 regions · 2 missed</p>
+</header>
+<main>
+<table class="source">
+<tbody>
+<tr id="L1" class="plain"><td class="number"><a href="#L1">1</a></td><td class="count"></td><td class="code"><code>import Foundation</code></td></tr>
+<tr id="L2" class="plain"><td class="number"><a href="#L2">2</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L3" class="plain"><td class="number"><a href="#L3">3</a></td><td class="count"></td><td class="code"><code>/// One version of an edited file: a piece tree over the original and the add buffer</code></td></tr>
+<tr id="L4" class="plain"><td class="number"><a href="#L4">4</a></td><td class="count"></td><td class="code"><code>/// (decision D-c, docs/plans/M3a.md). Snapshots are immutable and `Sendable`, so a</code></td></tr>
+<tr id="L5" class="plain"><td class="number"><a href="#L5">5</a></td><td class="count"></td><td class="code"><code>/// search or a save reads one on a background thread while editing goes on.</code></td></tr>
+<tr id="L6" class="plain"><td class="number"><a href="#L6">6</a></td><td class="count"></td><td class="code"><code>public struct EditSnapshot: ByteReading {</code></td></tr>
+<tr id="L7" class="plain"><td class="number"><a href="#L7">7</a></td><td class="count"></td><td class="code"><code>    public let tree: PieceTree</code></td></tr>
+<tr id="L8" class="plain"><td class="number"><a href="#L8">8</a></td><td class="count"></td><td class="code"><code>    public let original: ByteSource</code></td></tr>
+<tr id="L9" class="plain"><td class="number"><a href="#L9">9</a></td><td class="count"></td><td class="code"><code>    /// Nil until the first edit; a tree has `.add` pieces only once it exists.</code></td></tr>
+<tr id="L10" class="plain"><td class="number"><a href="#L10">10</a></td><td class="count"></td><td class="code"><code>    public let add: AddBuffer?</code></td></tr>
+<tr id="L11" class="plain"><td class="number"><a href="#L11">11</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L12" class="covered"><td class="number"><a href="#L12">12</a></td><td class="count">27.9k</td><td class="code"><code>    public init(tree: PieceTree, original: ByteSource, add: AddBuffer?) {</code></td></tr>
+<tr id="L13" class="covered"><td class="number"><a href="#L13">13</a></td><td class="count">27.9k</td><td class="code"><code>        self.tree = tree</code></td></tr>
+<tr id="L14" class="covered"><td class="number"><a href="#L14">14</a></td><td class="count">27.9k</td><td class="code"><code>        self.original = original</code></td></tr>
+<tr id="L15" class="covered"><td class="number"><a href="#L15">15</a></td><td class="count">27.9k</td><td class="code"><code>        self.add = add</code></td></tr>
+<tr id="L16" class="covered"><td class="number"><a href="#L16">16</a></td><td class="count">27.9k</td><td class="code"><code>    }</code></td></tr>
+<tr id="L17" class="plain"><td class="number"><a href="#L17">17</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L18" class="covered"><td class="number"><a href="#L18">18</a></td><td class="count">870k</td><td class="code"><code>    public var length: UInt64 { tree.length }</code></td></tr>
+<tr id="L19" class="plain"><td class="number"><a href="#L19">19</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L20" class="plain"><td class="number"><a href="#L20">20</a></td><td class="count"></td><td class="code"><code>    /// Reads `range`, blocking on I/O if needed.</code></td></tr>
+<tr id="L21" class="covered"><td class="number"><a href="#L21">21</a></td><td class="count">73.8k</td><td class="code"><code>    public func read(_ range: Range&lt;UInt64&gt;) throws -&gt; Data {</code></td></tr>
+<tr id="L22" class="covered"><td class="number"><a href="#L22">22</a></td><td class="count">73.8k</td><td class="code"><code>        var out = Data(capacity: clampedCount(range))</code></td></tr>
+<tr id="L23" class="covered"><td class="number"><a href="#L23">23</a></td><td class="count">361k</td><td class="code"><code>        for (_, piece) in spans(range) {</code></td></tr>
+<tr id="L24" class="covered"><td class="number"><a href="#L24">24</a></td><td class="count">361k</td><td class="code"><code>            if piece.source == .zeros {</code></td></tr>
+<tr id="L25" class="covered"><td class="number"><a href="#L25">25</a></td><td class="count">8631</td><td class="code"><code>                out.append(Data(count: Int(piece.length)))</code></td></tr>
+<tr id="L26" class="covered"><td class="number"><a href="#L26">26</a></td><td class="count">8631</td><td class="code"><code>                continue</code></td></tr>
+<tr id="L27" class="covered"><td class="number"><a href="#L27">27</a></td><td class="count">352k</td><td class="code"><code>            }</code></td></tr>
+<tr id="L28" class="covered"><td class="number"><a href="#L28">28</a></td><td class="count">352k</td><td class="code"><code>            let range = piece.offset..&lt;(piece.offset + piece.length)</code></td></tr>
+<tr id="L29" class="covered"><td class="number"><a href="#L29">29</a></td><td class="count">352k</td><td class="code"><code>            out.append(try piece.source == .original ? original.read(range) : add!.read(range))</code></td></tr>
+<tr id="L30" class="covered"><td class="number"><a href="#L30">30</a></td><td class="count">352k</td><td class="code"><code>        }</code></td></tr>
+<tr id="L31" class="covered"><td class="number"><a href="#L31">31</a></td><td class="count">73.8k</td><td class="code"><code>        return out</code></td></tr>
+<tr id="L32" class="covered"><td class="number"><a href="#L32">32</a></td><td class="count">73.8k</td><td class="code"><code>    }</code></td></tr>
+<tr id="L33" class="plain"><td class="number"><a href="#L33">33</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L34" class="plain"><td class="number"><a href="#L34">34</a></td><td class="count"></td><td class="code"><code>    /// Reads `range` for a one-pass scan, bypassing both sources' page caches.</code></td></tr>
+<tr id="L35" class="covered"><td class="number"><a href="#L35">35</a></td><td class="count">17.2k</td><td class="code"><code>    public func readSequential(_ range: Range&lt;UInt64&gt;) throws -&gt; Data {</code></td></tr>
+<tr id="L36" class="covered"><td class="number"><a href="#L36">36</a></td><td class="count">17.2k</td><td class="code"><code>        var out = Data(capacity: clampedCount(range))</code></td></tr>
+<tr id="L37" class="covered"><td class="number"><a href="#L37">37</a></td><td class="count">49.7k</td><td class="code"><code>        for (_, piece) in spans(range) {</code></td></tr>
+<tr id="L38" class="covered"><td class="number"><a href="#L38">38</a></td><td class="count">49.7k</td><td class="code"><code>            if piece.source == .zeros {</code></td></tr>
+<tr id="L39" class="covered"><td class="number"><a href="#L39">39</a></td><td class="count">1667</td><td class="code"><code>                out.append(Data(count: Int(piece.length)))</code></td></tr>
+<tr id="L40" class="covered"><td class="number"><a href="#L40">40</a></td><td class="count">1667</td><td class="code"><code>                continue</code></td></tr>
+<tr id="L41" class="covered"><td class="number"><a href="#L41">41</a></td><td class="count">48.0k</td><td class="code"><code>            }</code></td></tr>
+<tr id="L42" class="covered"><td class="number"><a href="#L42">42</a></td><td class="count">48.0k</td><td class="code"><code>            let range = piece.offset..&lt;(piece.offset + piece.length)</code></td></tr>
+<tr id="L43" class="covered"><td class="number"><a href="#L43">43</a></td><td class="count">48.0k</td><td class="code"><code>            let data =</code></td></tr>
+<tr id="L44" class="covered"><td class="number"><a href="#L44">44</a></td><td class="count">48.0k</td><td class="code"><code>                try piece.source == .original</code></td></tr>
+<tr id="L45" class="covered"><td class="number"><a href="#L45">45</a></td><td class="count">48.0k</td><td class="code"><code>                ? original.readSequential(range) : add!.readSequential(range)</code></td></tr>
+<tr id="L46" class="covered"><td class="number"><a href="#L46">46</a></td><td class="count">48.0k</td><td class="code"><code>            out.append(data)</code></td></tr>
+<tr id="L47" class="covered"><td class="number"><a href="#L47">47</a></td><td class="count">48.0k</td><td class="code"><code>            // The original got shorter: later bytes would land at the wrong offsets.</code></td></tr>
+<tr id="L48" class="covered"><td class="number"><a href="#L48">48</a></td><td class="count">48.0k</td><td class="code"><code>            if data.count &lt; range.count { break }</code></td></tr>
+<tr id="L49" class="covered"><td class="number"><a href="#L49">49</a></td><td class="count">48.0k</td><td class="code"><code>        }</code></td></tr>
+<tr id="L50" class="covered"><td class="number"><a href="#L50">50</a></td><td class="count">17.2k</td><td class="code"><code>        return out</code></td></tr>
+<tr id="L51" class="covered"><td class="number"><a href="#L51">51</a></td><td class="count">17.2k</td><td class="code"><code>    }</code></td></tr>
+<tr id="L52" class="plain"><td class="number"><a href="#L52">52</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L53" class="plain"><td class="number"><a href="#L53">53</a></td><td class="count"></td><td class="code"><code>    /// All of `range` if every byte is in memory, else nil; never blocks.</code></td></tr>
+<tr id="L54" class="covered"><td class="number"><a href="#L54">54</a></td><td class="count">2167</td><td class="code"><code>    public func cachedBytes(_ range: Range&lt;UInt64&gt;) -&gt; Data? {</code></td></tr>
+<tr id="L55" class="covered"><td class="number"><a href="#L55">55</a></td><td class="count">2167</td><td class="code"><code>        var out = Data(capacity: clampedCount(range))</code></td></tr>
+<tr id="L56" class="covered"><td class="number"><a href="#L56">56</a></td><td class="count">2746</td><td class="code"><code>        for (_, piece) in spans(range) {</code></td></tr>
+<tr id="L57" class="covered"><td class="number"><a href="#L57">57</a></td><td class="count">2746</td><td class="code"><code>            if piece.source == .zeros {</code></td></tr>
+<tr id="L58" class="covered"><td class="number"><a href="#L58">58</a></td><td class="count">7</td><td class="code"><code>                out.append(Data(count: Int(piece.length)))</code></td></tr>
+<tr id="L59" class="covered"><td class="number"><a href="#L59">59</a></td><td class="count">7</td><td class="code"><code>                continue</code></td></tr>
+<tr id="L60" class="covered"><td class="number"><a href="#L60">60</a></td><td class="count">2739</td><td class="code"><code>            }</code></td></tr>
+<tr id="L61" class="covered"><td class="number"><a href="#L61">61</a></td><td class="count">2739</td><td class="code"><code>            let range = piece.offset..&lt;(piece.offset + piece.length)</code></td></tr>
+<tr id="L62" class="covered"><td class="number"><a href="#L62">62</a></td><td class="count">2739</td><td class="code"><code>            let data =</code></td></tr>
+<tr id="L63" class="covered"><td class="number"><a href="#L63">63</a></td><td class="count">2739</td><td class="code"><code>                piece.source == .original ? original.cachedBytes(range) : add!.cachedBytes(range)</code></td></tr>
+<tr id="L64" class="covered"><td class="number"><a href="#L64">64</a></td><td class="count">2739</td><td class="code"><code>            guard let data else { return nil }</code></td></tr>
+<tr id="L65" class="covered"><td class="number"><a href="#L65">65</a></td><td class="count">2351</td><td class="code"><code>            out.append(data)</code></td></tr>
+<tr id="L66" class="covered"><td class="number"><a href="#L66">66</a></td><td class="count">2351</td><td class="code"><code>        }</code></td></tr>
+<tr id="L67" class="covered"><td class="number"><a href="#L67">67</a></td><td class="count">1779</td><td class="code"><code>        return out</code></td></tr>
+<tr id="L68" class="covered"><td class="number"><a href="#L68">68</a></td><td class="count">2167</td><td class="code"><code>    }</code></td></tr>
+<tr id="L69" class="plain"><td class="number"><a href="#L69">69</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L70" class="plain"><td class="number"><a href="#L70">70</a></td><td class="count"></td><td class="code"><code>    /// Loads what `range` needs from both sources in the background, then calls</code></td></tr>
+<tr id="L71" class="plain"><td class="number"><a href="#L71">71</a></td><td class="count"></td><td class="code"><code>    /// `completion` on the main queue with any error.</code></td></tr>
+<tr id="L72" class="plain"><td class="number"><a href="#L72">72</a></td><td class="count"></td><td class="code"><code>    public func prefetch(</code></td></tr>
+<tr id="L73" class="plain"><td class="number"><a href="#L73">73</a></td><td class="count"></td><td class="code"><code>        _ range: Range&lt;UInt64&gt;, supersede: Bool = true,</code></td></tr>
+<tr id="L74" class="plain"><td class="number"><a href="#L74">74</a></td><td class="count"></td><td class="code"><code>        completion: @escaping @MainActor @Sendable (ByteSourceError?) -&gt; Void</code></td></tr>
+<tr id="L75" class="covered"><td class="number"><a href="#L75">75</a></td><td class="count">382</td><td class="code"><code>    ) {</code></td></tr>
+<tr id="L76" class="covered"><td class="number"><a href="#L76">76</a></td><td class="count">963</td><td class="code"><code>        let pieces = spans(range).map(\.piece)</code></td></tr>
+<tr id="L77" class="covered"><td class="number"><a href="#L77">77</a></td><td class="count">382</td><td class="code"><code>        let originalRanges = Self.coalesce(</code></td></tr>
+<tr id="L78" class="covered"><td class="number"><a href="#L78">78</a></td><td class="count">963</td><td class="code"><code>            pieces.filter { $0.source == .original }.map { $0.offset..&lt;($0.offset + $0.length) },</code></td></tr>
+<tr id="L79" class="covered"><td class="number"><a href="#L79">79</a></td><td class="count">382</td><td class="code"><code>            maxGap: ByteSource.pageSize)</code></td></tr>
+<tr id="L80" class="covered"><td class="number"><a href="#L80">80</a></td><td class="count">963</td><td class="code"><code>        let addRanges = pieces.filter { $0.source == .add }.map {</code></td></tr>
+<tr id="L81" class="covered"><td class="number"><a href="#L81">81</a></td><td class="count">376</td><td class="code"><code>            $0.offset..&lt;($0.offset + $0.length)</code></td></tr>
+<tr id="L82" class="covered"><td class="number"><a href="#L82">82</a></td><td class="count">376</td><td class="code"><code>        }</code></td></tr>
+<tr id="L83" class="covered"><td class="number"><a href="#L83">83</a></td><td class="count">382</td><td class="code"><code>        let addTicket = add?.nextPrefetchTicket(supersede: supersede)</code></td></tr>
+<tr id="L84" class="covered"><td class="number"><a href="#L84">84</a></td><td class="count">382</td><td class="code"><code>        original.prefetch(originalRanges, supersede: supersede) { [add] error in</code></td></tr>
+<tr id="L85" class="covered"><td class="number"><a href="#L85">85</a></td><td class="count">382</td><td class="code"><code>            if let error {</code></td></tr>
+<tr id="L86" class="covered"><td class="number"><a href="#L86">86</a></td><td class="count">1</td><td class="code"><code>                completion(error)</code></td></tr>
+<tr id="L87" class="covered"><td class="number"><a href="#L87">87</a></td><td class="count">5</td><td class="code"><code>            } else if let add, !addRanges.isEmpty {</code></td></tr>
+<tr id="L88" class="covered"><td class="number"><a href="#L88">88</a></td><td class="count">5</td><td class="code"><code>                add.prefetch(addRanges, ticket: addTicket, completion: completion)</code></td></tr>
+<tr id="L89" class="covered"><td class="number"><a href="#L89">89</a></td><td class="count">376</td><td class="code"><code>            } else {</code></td></tr>
+<tr id="L90" class="covered"><td class="number"><a href="#L90">90</a></td><td class="count">376</td><td class="code"><code>                completion(nil)</code></td></tr>
+<tr id="L91" class="covered"><td class="number"><a href="#L91">91</a></td><td class="count">376</td><td class="code"><code>            }</code></td></tr>
+<tr id="L92" class="covered"><td class="number"><a href="#L92">92</a></td><td class="count">382</td><td class="code"><code>        }</code></td></tr>
+<tr id="L93" class="covered"><td class="number"><a href="#L93">93</a></td><td class="count">382</td><td class="code"><code>    }</code></td></tr>
+<tr id="L94" class="plain"><td class="number"><a href="#L94">94</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L95" class="plain"><td class="number"><a href="#L95">95</a></td><td class="count"></td><td class="code"><code>    /// The parts of `range` that hold edited bytes, in order and merged.</code></td></tr>
+<tr id="L96" class="covered"><td class="number"><a href="#L96">96</a></td><td class="count">42</td><td class="code"><code>    public func modifiedRanges(in range: Range&lt;UInt64&gt;) -&gt; [Range&lt;UInt64&gt;] {</code></td></tr>
+<tr id="L97" class="covered"><td class="number"><a href="#L97">97</a></td><td class="count">42</td><td class="code"><code>        var result: [Range&lt;UInt64&gt;] = []</code></td></tr>
+<tr id="L98" class="covered"><td class="number"><a href="#L98">98</a></td><td class="count">2807</td><td class="code"><code>        for (start, piece) in spans(range) where piece.source != .original {</code></td></tr>
+<tr id="L99" class="covered"><td class="number"><a href="#L99">99</a></td><td class="count">2807</td><td class="code"><code>            let end = start + piece.length</code></td></tr>
+<tr id="L100" class="covered"><td class="number"><a href="#L100">100</a></td><td class="count">2807</td><td class="code"><code>            if let last = result.last, last.upperBound == start {</code></td></tr>
+<tr id="L101" class="covered"><td class="number"><a href="#L101">101</a></td><td class="count">1008</td><td class="code"><code>                result[result.count - 1] = last.lowerBound..&lt;end</code></td></tr>
+<tr id="L102" class="covered"><td class="number"><a href="#L102">102</a></td><td class="count">1799</td><td class="code"><code>            } else {</code></td></tr>
+<tr id="L103" class="covered"><td class="number"><a href="#L103">103</a></td><td class="count">1799</td><td class="code"><code>                result.append(start..&lt;end)</code></td></tr>
+<tr id="L104" class="covered"><td class="number"><a href="#L104">104</a></td><td class="count">1799</td><td class="code"><code>            }</code></td></tr>
+<tr id="L105" class="covered"><td class="number"><a href="#L105">105</a></td><td class="count">2807</td><td class="code"><code>        }</code></td></tr>
+<tr id="L106" class="covered"><td class="number"><a href="#L106">106</a></td><td class="count">42</td><td class="code"><code>        return result</code></td></tr>
+<tr id="L107" class="covered"><td class="number"><a href="#L107">107</a></td><td class="count">42</td><td class="code"><code>    }</code></td></tr>
+<tr id="L108" class="plain"><td class="number"><a href="#L108">108</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L109" class="plain"><td class="number"><a href="#L109">109</a></td><td class="count"></td><td class="code"><code>    /// The pieces of `range` with the file offset each starts at.</code></td></tr>
+<tr id="L110" class="covered"><td class="number"><a href="#L110">110</a></td><td class="count">93.5k</td><td class="code"><code>    private func spans(_ range: Range&lt;UInt64&gt;) -&gt; [(start: UInt64, piece: Piece)] {</code></td></tr>
+<tr id="L111" class="covered"><td class="number"><a href="#L111">111</a></td><td class="count">93.5k</td><td class="code"><code>        var position = min(range.lowerBound, length)</code></td></tr>
+<tr id="L112" class="covered"><td class="number"><a href="#L112">112</a></td><td class="count">419k</td><td class="code"><code>        return tree.pieces(in: range).map { piece in</code></td></tr>
+<tr id="L113" class="covered"><td class="number"><a href="#L113">113</a></td><td class="count">419k</td><td class="code"><code>            defer { position += piece.length }</code></td></tr>
+<tr id="L114" class="covered"><td class="number"><a href="#L114">114</a></td><td class="count">419k</td><td class="code"><code>            return (position, piece)</code></td></tr>
+<tr id="L115" class="covered"><td class="number"><a href="#L115">115</a></td><td class="count">419k</td><td class="code"><code>        }</code></td></tr>
+<tr id="L116" class="covered"><td class="number"><a href="#L116">116</a></td><td class="count">93.5k</td><td class="code"><code>    }</code></td></tr>
+<tr id="L117" class="plain"><td class="number"><a href="#L117">117</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L118" class="covered"><td class="number"><a href="#L118">118</a></td><td class="count">93.1k</td><td class="code"><code>    private func clampedCount(_ range: Range&lt;UInt64&gt;) -&gt; Int {</code></td></tr>
+<tr id="L119" class="covered"><td class="number"><a href="#L119">119</a></td><td class="count">93.1k</td><td class="code"><code>        let lower = min(range.lowerBound, length), upper = min(range.upperBound, length)</code></td></tr>
+<tr id="L120" class="covered"><td class="number"><a href="#L120">120</a></td><td class="count">93.1k</td><td class="code"><code>        return Int(min(upper - lower, UInt64(Int.max)))</code></td></tr>
+<tr id="L121" class="covered"><td class="number"><a href="#L121">121</a></td><td class="count">93.1k</td><td class="code"><code>    }</code></td></tr>
+<tr id="L122" class="plain"><td class="number"><a href="#L122">122</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L123" class="plain"><td class="number"><a href="#L123">123</a></td><td class="count"></td><td class="code"><code>    /// Merges adjacent ascending ranges separated by at most `maxGap`, so small scattered</code></td></tr>
+<tr id="L124" class="plain"><td class="number"><a href="#L124">124</a></td><td class="count"></td><td class="code"><code>    /// edits share one read while large deleted or overwritten spans are skipped.</code></td></tr>
+<tr id="L125" class="plain"><td class="number"><a href="#L125">125</a></td><td class="count"></td><td class="code"><code>    private static func coalesce(</code></td></tr>
+<tr id="L126" class="plain"><td class="number"><a href="#L126">126</a></td><td class="count"></td><td class="code"><code>        _ ranges: [Range&lt;UInt64&gt;], maxGap: UInt64</code></td></tr>
+<tr id="L127" class="covered"><td class="number"><a href="#L127">127</a></td><td class="count">382</td><td class="code"><code>    ) -&gt; [Range&lt;UInt64&gt;] {</code></td></tr>
+<tr id="L128" class="covered"><td class="number"><a href="#L128">128</a></td><td class="count">382</td><td class="code"><code>        var merged: [Range&lt;UInt64&gt;] = []</code></td></tr>
+<tr id="L129" class="covered"><td class="number"><a href="#L129">129</a></td><td class="count">586</td><td class="code"><code>        for range in ranges where !range.isEmpty {</code></td></tr>
+<tr id="L130" class="covered"><td class="number"><a href="#L130">130</a></td><td class="count">586</td><td class="code"><code>            if let last = merged.last, range.lowerBound &gt;= last.upperBound,</code></td></tr>
+<tr id="L131" class="covered"><td class="number"><a href="#L131">131</a></td><td class="count">586</td><td class="code"><code>                range.lowerBound - last.upperBound &lt;= maxGap</code></td></tr>
+<tr id="L132" class="covered"><td class="number"><a href="#L132">132</a></td><td class="count">586</td><td class="code"><code>            {</code></td></tr>
+<tr id="L133" class="covered"><td class="number"><a href="#L133">133</a></td><td class="count">204</td><td class="code"><code>                merged[merged.count - 1] = last.lowerBound..&lt;max(last.upperBound, range.upperBound)</code></td></tr>
+<tr id="L134" class="covered"><td class="number"><a href="#L134">134</a></td><td class="count">382</td><td class="code"><code>            } else {</code></td></tr>
+<tr id="L135" class="covered"><td class="number"><a href="#L135">135</a></td><td class="count">382</td><td class="code"><code>                merged.append(range)</code></td></tr>
+<tr id="L136" class="covered"><td class="number"><a href="#L136">136</a></td><td class="count">382</td><td class="code"><code>            }</code></td></tr>
+<tr id="L137" class="covered"><td class="number"><a href="#L137">137</a></td><td class="count">586</td><td class="code"><code>        }</code></td></tr>
+<tr id="L138" class="covered"><td class="number"><a href="#L138">138</a></td><td class="count">382</td><td class="code"><code>        return merged</code></td></tr>
+<tr id="L139" class="covered"><td class="number"><a href="#L139">139</a></td><td class="count">382</td><td class="code"><code>    }</code></td></tr>
+<tr id="L140" class="plain"><td class="number"><a href="#L140">140</a></td><td class="count"></td><td class="code"><code>}</code></td></tr>
+<tr id="L141" class="plain"><td class="number"><a href="#L141">141</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L142" class="plain"><td class="number"><a href="#L142">142</a></td><td class="count"></td><td class="code"><code>/// One part of a multi-range edit (docs/plans/M9a.md, D-l): `range` in the version</code></td></tr>
+<tr id="L143" class="plain"><td class="number"><a href="#L143">143</a></td><td class="count"></td><td class="code"><code>/// before the edit becomes `bytes`.</code></td></tr>
+<tr id="L144" class="plain"><td class="number"><a href="#L144">144</a></td><td class="count"></td><td class="code"><code>public struct RangeReplacement: Equatable, Sendable {</code></td></tr>
+<tr id="L145" class="plain"><td class="number"><a href="#L145">145</a></td><td class="count"></td><td class="code"><code>    public let range: Range&lt;UInt64&gt;</code></td></tr>
+<tr id="L146" class="plain"><td class="number"><a href="#L146">146</a></td><td class="count"></td><td class="code"><code>    public let bytes: Data</code></td></tr>
+<tr id="L147" class="plain"><td class="number"><a href="#L147">147</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L148" class="covered"><td class="number"><a href="#L148">148</a></td><td class="count">11.3k</td><td class="code"><code>    public init(_ range: Range&lt;UInt64&gt;, with bytes: Data) {</code></td></tr>
+<tr id="L149" class="covered"><td class="number"><a href="#L149">149</a></td><td class="count">11.3k</td><td class="code"><code>        self.range = range</code></td></tr>
+<tr id="L150" class="covered"><td class="number"><a href="#L150">150</a></td><td class="count">11.3k</td><td class="code"><code>        self.bytes = bytes</code></td></tr>
+<tr id="L151" class="covered"><td class="number"><a href="#L151">151</a></td><td class="count">11.3k</td><td class="code"><code>    }</code></td></tr>
+<tr id="L152" class="plain"><td class="number"><a href="#L152">152</a></td><td class="count"></td><td class="code"><code>}</code></td></tr>
+<tr id="L153" class="plain"><td class="number"><a href="#L153">153</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L154" class="plain"><td class="number"><a href="#L154">154</a></td><td class="count"></td><td class="code"><code>public enum RangeReplacementError: Error, Equatable {</code></td></tr>
+<tr id="L155" class="plain"><td class="number"><a href="#L155">155</a></td><td class="count"></td><td class="code"><code>    /// The replacement at `index` starts before the one before it ends. Ranges may touch,</code></td></tr>
+<tr id="L156" class="plain"><td class="number"><a href="#L156">156</a></td><td class="count"></td><td class="code"><code>    /// and inserts at one offset keep their order.</code></td></tr>
+<tr id="L157" class="plain"><td class="number"><a href="#L157">157</a></td><td class="count"></td><td class="code"><code>    case unsortedOrOverlapping(index: Int)</code></td></tr>
+<tr id="L158" class="plain"><td class="number"><a href="#L158">158</a></td><td class="count"></td><td class="code"><code>}</code></td></tr>
+<tr id="L159" class="plain"><td class="number"><a href="#L159">159</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L160" class="plain"><td class="number"><a href="#L160">160</a></td><td class="count"></td><td class="code"><code>/// The edit model of one open file: the original, the add buffer and the current tree.</code></td></tr>
+<tr id="L161" class="plain"><td class="number"><a href="#L161">161</a></td><td class="count"></td><td class="code"><code>/// Not thread-safe; it belongs to the editor's actor, and other threads use snapshots.</code></td></tr>
+<tr id="L162" class="plain"><td class="number"><a href="#L162">162</a></td><td class="count"></td><td class="code"><code>public final class EditBuffer {</code></td></tr>
+<tr id="L163" class="plain"><td class="number"><a href="#L163">163</a></td><td class="count"></td><td class="code"><code>    /// The file the original pieces read: the file as opened, or the session's clone</code></td></tr>
+<tr id="L164" class="plain"><td class="number"><a href="#L164">164</a></td><td class="count"></td><td class="code"><code>    /// once `attach` swapped it in (docs/plans/M3c.md).</code></td></tr>
+<tr id="L165" class="plain"><td class="number"><a href="#L165">165</a></td><td class="count"></td><td class="code"><code>    public private(set) var original: ByteSource</code></td></tr>
+<tr id="L166" class="plain"><td class="number"><a href="#L166">166</a></td><td class="count"></td><td class="code"><code>    /// Holds typed bytes; made on the first edit (or given by `attach`), so viewing a file</code></td></tr>
+<tr id="L167" class="plain"><td class="number"><a href="#L167">167</a></td><td class="count"></td><td class="code"><code>    /// writes nothing.</code></td></tr>
+<tr id="L168" class="plain"><td class="number"><a href="#L168">168</a></td><td class="count"></td><td class="code"><code>    public private(set) var add: AddBuffer?</code></td></tr>
+<tr id="L169" class="plain"><td class="number"><a href="#L169">169</a></td><td class="count"></td><td class="code"><code>    /// The current version.</code></td></tr>
+<tr id="L170" class="plain"><td class="number"><a href="#L170">170</a></td><td class="count"></td><td class="code"><code>    public private(set) var tree: PieceTree</code></td></tr>
+<tr id="L171" class="plain"><td class="number"><a href="#L171">171</a></td><td class="count"></td><td class="code"><code>    /// The version the file was opened with.</code></td></tr>
+<tr id="L172" class="plain"><td class="number"><a href="#L172">172</a></td><td class="count"></td><td class="code"><code>    public let openedTree: PieceTree</code></td></tr>
+<tr id="L173" class="plain"><td class="number"><a href="#L173">173</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L174" class="plain"><td class="number"><a href="#L174">174</a></td><td class="count"></td><td class="code"><code>    /// A buffer that makes its add buffer, in the temporary folder, on the first edit.</code></td></tr>
+<tr id="L175" class="covered"><td class="number"><a href="#L175">175</a></td><td class="count">929</td><td class="code"><code>    public init(original: ByteSource) {</code></td></tr>
+<tr id="L176" class="covered"><td class="number"><a href="#L176">176</a></td><td class="count">929</td><td class="code"><code>        self.original = original</code></td></tr>
+<tr id="L177" class="covered"><td class="number"><a href="#L177">177</a></td><td class="count">929</td><td class="code"><code>        tree = PieceTree(originalLength: original.length)</code></td></tr>
+<tr id="L178" class="covered"><td class="number"><a href="#L178">178</a></td><td class="count">929</td><td class="code"><code>        openedTree = tree</code></td></tr>
+<tr id="L179" class="covered"><td class="number"><a href="#L179">179</a></td><td class="count">929</td><td class="code"><code>    }</code></td></tr>
+<tr id="L180" class="plain"><td class="number"><a href="#L180">180</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L181" class="plain"><td class="number"><a href="#L181">181</a></td><td class="count"></td><td class="code"><code>    /// A recovered buffer: `tree` over `original` (the clone) and `add`, as replayed.</code></td></tr>
+<tr id="L182" class="covered"><td class="number"><a href="#L182">182</a></td><td class="count">53</td><td class="code"><code>    init(original: ByteSource, add: AddBuffer, tree: PieceTree) {</code></td></tr>
+<tr id="L183" class="covered"><td class="number"><a href="#L183">183</a></td><td class="count">53</td><td class="code"><code>        self.original = original</code></td></tr>
+<tr id="L184" class="covered"><td class="number"><a href="#L184">184</a></td><td class="count">53</td><td class="code"><code>        self.add = add</code></td></tr>
+<tr id="L185" class="covered"><td class="number"><a href="#L185">185</a></td><td class="count">53</td><td class="code"><code>        self.tree = tree</code></td></tr>
+<tr id="L186" class="covered"><td class="number"><a href="#L186">186</a></td><td class="count">53</td><td class="code"><code>        openedTree = PieceTree(originalLength: original.length)</code></td></tr>
+<tr id="L187" class="covered"><td class="number"><a href="#L187">187</a></td><td class="count">53</td><td class="code"><code>    }</code></td></tr>
+<tr id="L188" class="plain"><td class="number"><a href="#L188">188</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L189" class="covered"><td class="number"><a href="#L189">189</a></td><td class="count">2812</td><td class="code"><code>    public init(original: ByteSource, addDirectory: URL?) throws {</code></td></tr>
+<tr id="L190" class="covered"><td class="number"><a href="#L190">190</a></td><td class="count">2812</td><td class="code"><code>        self.original = original</code></td></tr>
+<tr id="L191" class="covered"><td class="number"><a href="#L191">191</a></td><td class="count">2812</td><td class="code"><code>        add = try AddBuffer(directory: addDirectory)</code></td></tr>
+<tr id="L192" class="covered"><td class="number"><a href="#L192">192</a></td><td class="count">2812</td><td class="code"><code>        tree = PieceTree(originalLength: original.length)</code></td></tr>
+<tr id="L193" class="covered"><td class="number"><a href="#L193">193</a></td><td class="count">2812</td><td class="code"><code>        openedTree = tree</code></td></tr>
+<tr id="L194" class="covered"><td class="number"><a href="#L194">194</a></td><td class="count">2812</td><td class="code"><code>    }</code></td></tr>
+<tr id="L195" class="plain"><td class="number"><a href="#L195">195</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L196" class="covered"><td class="number"><a href="#L196">196</a></td><td class="count">1</td><td class="code"><code>    init(original: ByteSource, addDirectory: URL? = nil, addPageCapacity: Int) throws {</code></td></tr>
+<tr id="L197" class="covered"><td class="number"><a href="#L197">197</a></td><td class="count">1</td><td class="code"><code>        self.original = original</code></td></tr>
+<tr id="L198" class="covered"><td class="number"><a href="#L198">198</a></td><td class="count">1</td><td class="code"><code>        add = try AddBuffer(directory: addDirectory, pageCapacity: addPageCapacity)</code></td></tr>
+<tr id="L199" class="covered"><td class="number"><a href="#L199">199</a></td><td class="count">1</td><td class="code"><code>        tree = PieceTree(originalLength: original.length)</code></td></tr>
+<tr id="L200" class="covered"><td class="number"><a href="#L200">200</a></td><td class="count">1</td><td class="code"><code>        openedTree = tree</code></td></tr>
+<tr id="L201" class="covered"><td class="number"><a href="#L201">201</a></td><td class="count">1</td><td class="code"><code>    }</code></td></tr>
+<tr id="L202" class="plain"><td class="number"><a href="#L202">202</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L203" class="covered"><td class="number"><a href="#L203">203</a></td><td class="count">58.6k</td><td class="code"><code>    public var length: UInt64 { tree.length }</code></td></tr>
+<tr id="L204" class="plain"><td class="number"><a href="#L204">204</a></td><td class="count"></td><td class="code"><code>    /// Whether the current version differs from the one opened (by identity: undoing</code></td></tr>
+<tr id="L205" class="plain"><td class="number"><a href="#L205">205</a></td><td class="count"></td><td class="code"><code>    /// every edit makes it unmodified again).</code></td></tr>
+<tr id="L206" class="covered"><td class="number"><a href="#L206">206</a></td><td class="count">4</td><td class="code"><code>    public var isModified: Bool { !tree.isSameVersion(as: openedTree) }</code></td></tr>
+<tr id="L207" class="plain"><td class="number"><a href="#L207">207</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L208" class="plain"><td class="number"><a href="#L208">208</a></td><td class="count"></td><td class="code"><code>    /// Switches to `original` (the session's clone: same length, same bytes) and `add`</code></td></tr>
+<tr id="L209" class="plain"><td class="number"><a href="#L209">209</a></td><td class="count"></td><td class="code"><code>    /// (in the session folder), once, before the first edit. Snapshots taken before keep</code></td></tr>
+<tr id="L210" class="plain"><td class="number"><a href="#L210">210</a></td><td class="count"></td><td class="code"><code>    /// reading what they had.</code></td></tr>
+<tr id="L211" class="covered"><td class="number"><a href="#L211">211</a></td><td class="count">131</td><td class="code"><code>    public func attach(original: ByteSource, add: AddBuffer) {</code></td></tr>
+<tr id="L212" class="partly"><td class="number"><a href="#L212">212</a></td><td class="count">131</td><td class="code"><code>        precondition(original.length == self.original.length, <span class="unrun">&quot;a clone of another length&quot;</span>)</code></td></tr>
+<tr id="L213" class="partly"><td class="number"><a href="#L213">213</a></td><td class="count">131</td><td class="code"><code>        precondition((self.add?.length ?? 0) == 0, <span class="unrun">&quot;attach after an edit&quot;</span>)</code></td></tr>
+<tr id="L214" class="covered"><td class="number"><a href="#L214">214</a></td><td class="count">131</td><td class="code"><code>        self.original = original</code></td></tr>
+<tr id="L215" class="covered"><td class="number"><a href="#L215">215</a></td><td class="count">131</td><td class="code"><code>        self.add = add</code></td></tr>
+<tr id="L216" class="covered"><td class="number"><a href="#L216">216</a></td><td class="count">131</td><td class="code"><code>    }</code></td></tr>
+<tr id="L217" class="plain"><td class="number"><a href="#L217">217</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L218" class="covered"><td class="number"><a href="#L218">218</a></td><td class="count">26.4k</td><td class="code"><code>    public func snapshot() -&gt; EditSnapshot {</code></td></tr>
+<tr id="L219" class="covered"><td class="number"><a href="#L219">219</a></td><td class="count">26.4k</td><td class="code"><code>        EditSnapshot(tree: tree, original: original, add: add)</code></td></tr>
+<tr id="L220" class="covered"><td class="number"><a href="#L220">220</a></td><td class="count">26.4k</td><td class="code"><code>    }</code></td></tr>
+<tr id="L221" class="plain"><td class="number"><a href="#L221">221</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L222" class="plain"><td class="number"><a href="#L222">222</a></td><td class="count"></td><td class="code"><code>    /// Overwrites the bytes at `offset` with `bytes`, which must fit in the file, and</code></td></tr>
+<tr id="L223" class="plain"><td class="number"><a href="#L223">223</a></td><td class="count"></td><td class="code"><code>    /// returns the range changed.</code></td></tr>
+<tr id="L224" class="plain"><td class="number"><a href="#L224">224</a></td><td class="count"></td><td class="code"><code>    @discardableResult</code></td></tr>
+<tr id="L225" class="covered"><td class="number"><a href="#L225">225</a></td><td class="count">4312</td><td class="code"><code>    public func overwrite(at offset: UInt64, with bytes: Data) throws -&gt; Range&lt;UInt64&gt; {</code></td></tr>
+<tr id="L226" class="covered"><td class="number"><a href="#L226">226</a></td><td class="count">4312</td><td class="code"><code>        let count = UInt64(bytes.count)</code></td></tr>
+<tr id="L227" class="covered"><td class="number"><a href="#L227">227</a></td><td class="count">4312</td><td class="code"><code>        guard offset &lt;= length, count &lt;= length - offset else {</code></td></tr>
+<tr id="L228" class="covered"><td class="number"><a href="#L228">228</a></td><td class="count">2</td><td class="code"><code>            throw ByteSourceError.truncated(expected: offset + count, available: length)</code></td></tr>
+<tr id="L229" class="covered"><td class="number"><a href="#L229">229</a></td><td class="count">4310</td><td class="code"><code>        }</code></td></tr>
+<tr id="L230" class="covered"><td class="number"><a href="#L230">230</a></td><td class="count">4310</td><td class="code"><code>        guard count &gt; 0 else { return offset..&lt;offset }</code></td></tr>
+<tr id="L231" class="covered"><td class="number"><a href="#L231">231</a></td><td class="count">4051</td><td class="code"><code>        let add = try self.add ?? AddBuffer()</code></td></tr>
+<tr id="L232" class="covered"><td class="number"><a href="#L232">232</a></td><td class="count">4051</td><td class="code"><code>        self.add = add</code></td></tr>
+<tr id="L233" class="covered"><td class="number"><a href="#L233">233</a></td><td class="count">4051</td><td class="code"><code>        let added = try add.append(bytes)</code></td></tr>
+<tr id="L234" class="covered"><td class="number"><a href="#L234">234</a></td><td class="count">4051</td><td class="code"><code>        tree = tree.overwriting(</code></td></tr>
+<tr id="L235" class="covered"><td class="number"><a href="#L235">235</a></td><td class="count">4051</td><td class="code"><code>            at: offset, with: Piece(.add, offset: added.lowerBound, length: count))</code></td></tr>
+<tr id="L236" class="covered"><td class="number"><a href="#L236">236</a></td><td class="count">4051</td><td class="code"><code>        return offset..&lt;(offset + count)</code></td></tr>
+<tr id="L237" class="covered"><td class="number"><a href="#L237">237</a></td><td class="count">4312</td><td class="code"><code>    }</code></td></tr>
+<tr id="L238" class="plain"><td class="number"><a href="#L238">238</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L239" class="plain"><td class="number"><a href="#L239">239</a></td><td class="count"></td><td class="code"><code>    /// Replaces `range`, which must lie in the file, with `bytes` (docs/plans/M8.md, D-a):</code></td></tr>
+<tr id="L240" class="plain"><td class="number"><a href="#L240">240</a></td><td class="count"></td><td class="code"><code>    /// an insert when `range` is empty, a delete when `bytes` is. Returns the range the</code></td></tr>
+<tr id="L241" class="plain"><td class="number"><a href="#L241">241</a></td><td class="count"></td><td class="code"><code>    /// new bytes take. Throws `ByteSourceError.truncated` without changing anything when</code></td></tr>
+<tr id="L242" class="plain"><td class="number"><a href="#L242">242</a></td><td class="count"></td><td class="code"><code>    /// `range` runs past the end.</code></td></tr>
+<tr id="L243" class="plain"><td class="number"><a href="#L243">243</a></td><td class="count"></td><td class="code"><code>    @discardableResult</code></td></tr>
+<tr id="L244" class="covered"><td class="number"><a href="#L244">244</a></td><td class="count">8741</td><td class="code"><code>    public func replace(_ range: Range&lt;UInt64&gt;, with bytes: Data) throws -&gt; Range&lt;UInt64&gt; {</code></td></tr>
+<tr id="L245" class="covered"><td class="number"><a href="#L245">245</a></td><td class="count">8741</td><td class="code"><code>        guard range.upperBound &lt;= length else {</code></td></tr>
+<tr id="L246" class="covered"><td class="number"><a href="#L246">246</a></td><td class="count">2</td><td class="code"><code>            throw ByteSourceError.truncated(expected: range.upperBound, available: length)</code></td></tr>
+<tr id="L247" class="covered"><td class="number"><a href="#L247">247</a></td><td class="count">8739</td><td class="code"><code>        }</code></td></tr>
+<tr id="L248" class="covered"><td class="number"><a href="#L248">248</a></td><td class="count">8739</td><td class="code"><code>        tree = try appendingReplacement(of: range, with: bytes, in: tree)</code></td></tr>
+<tr id="L249" class="covered"><td class="number"><a href="#L249">249</a></td><td class="count">8739</td><td class="code"><code>        return range.lowerBound..&lt;(range.lowerBound + UInt64(bytes.count))</code></td></tr>
+<tr id="L250" class="covered"><td class="number"><a href="#L250">250</a></td><td class="count">8741</td><td class="code"><code>    }</code></td></tr>
+<tr id="L251" class="plain"><td class="number"><a href="#L251">251</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L252" class="plain"><td class="number"><a href="#L252">252</a></td><td class="count"></td><td class="code"><code>    /// Applies `edits`, sorted by offset and not overlapping, back to front as one tree</code></td></tr>
+<tr id="L253" class="plain"><td class="number"><a href="#L253">253</a></td><td class="count"></td><td class="code"><code>    /// change (docs/plans/M9a.md, D-l). Throws `RangeReplacementError` for unsorted or</code></td></tr>
+<tr id="L254" class="plain"><td class="number"><a href="#L254">254</a></td><td class="count"></td><td class="code"><code>    /// overlapping edits and `ByteSourceError.truncated` for one past the end, without</code></td></tr>
+<tr id="L255" class="plain"><td class="number"><a href="#L255">255</a></td><td class="count"></td><td class="code"><code>    /// changing anything.</code></td></tr>
+<tr id="L256" class="covered"><td class="number"><a href="#L256">256</a></td><td class="count">113</td><td class="code"><code>    public func replace(_ edits: [RangeReplacement]) throws {</code></td></tr>
+<tr id="L257" class="covered"><td class="number"><a href="#L257">257</a></td><td class="count">113</td><td class="code"><code>        for index in edits.indices.dropFirst()</code></td></tr>
+<tr id="L258" class="covered"><td class="number"><a href="#L258">258</a></td><td class="count">113</td><td class="code"><code>        where edits[index].range.lowerBound &lt; edits[index - 1].range.upperBound {</code></td></tr>
+<tr id="L259" class="covered"><td class="number"><a href="#L259">259</a></td><td class="count">3</td><td class="code"><code>            throw RangeReplacementError.unsortedOrOverlapping(index: index)</code></td></tr>
+<tr id="L260" class="covered"><td class="number"><a href="#L260">260</a></td><td class="count">110</td><td class="code"><code>        }</code></td></tr>
+<tr id="L261" class="covered"><td class="number"><a href="#L261">261</a></td><td class="count">110</td><td class="code"><code>        if let end = edits.last?.range.upperBound, end &gt; length {</code></td></tr>
+<tr id="L262" class="covered"><td class="number"><a href="#L262">262</a></td><td class="count">1</td><td class="code"><code>            throw ByteSourceError.truncated(expected: end, available: length)</code></td></tr>
+<tr id="L263" class="covered"><td class="number"><a href="#L263">263</a></td><td class="count">109</td><td class="code"><code>        }</code></td></tr>
+<tr id="L264" class="covered"><td class="number"><a href="#L264">264</a></td><td class="count">109</td><td class="code"><code>        // Back to front, so each range's offsets still hold; the tree changes once at the</code></td></tr>
+<tr id="L265" class="covered"><td class="number"><a href="#L265">265</a></td><td class="count">109</td><td class="code"><code>        // end, so a failed append leaves it as it was.</code></td></tr>
+<tr id="L266" class="covered"><td class="number"><a href="#L266">266</a></td><td class="count">109</td><td class="code"><code>        var edited = tree</code></td></tr>
+<tr id="L267" class="covered"><td class="number"><a href="#L267">267</a></td><td class="count">3959</td><td class="code"><code>        for edit in edits.reversed() {</code></td></tr>
+<tr id="L268" class="covered"><td class="number"><a href="#L268">268</a></td><td class="count">3959</td><td class="code"><code>            edited = try appendingReplacement(of: edit.range, with: edit.bytes, in: edited)</code></td></tr>
+<tr id="L269" class="covered"><td class="number"><a href="#L269">269</a></td><td class="count">3959</td><td class="code"><code>        }</code></td></tr>
+<tr id="L270" class="covered"><td class="number"><a href="#L270">270</a></td><td class="count">109</td><td class="code"><code>        tree = edited</code></td></tr>
+<tr id="L271" class="covered"><td class="number"><a href="#L271">271</a></td><td class="count">109</td><td class="code"><code>    }</code></td></tr>
+<tr id="L272" class="plain"><td class="number"><a href="#L272">272</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L273" class="plain"><td class="number"><a href="#L273">273</a></td><td class="count"></td><td class="code"><code>    /// `base` with `range` replaced by `bytes`, which are appended to the add buffer</code></td></tr>
+<tr id="L274" class="plain"><td class="number"><a href="#L274">274</a></td><td class="count"></td><td class="code"><code>    /// (made here if needed). Bytes appended for an edit that then fails stay unused.</code></td></tr>
+<tr id="L275" class="plain"><td class="number"><a href="#L275">275</a></td><td class="count"></td><td class="code"><code>    private func appendingReplacement(</code></td></tr>
+<tr id="L276" class="plain"><td class="number"><a href="#L276">276</a></td><td class="count"></td><td class="code"><code>        of range: Range&lt;UInt64&gt;, with bytes: Data, in base: PieceTree</code></td></tr>
+<tr id="L277" class="covered"><td class="number"><a href="#L277">277</a></td><td class="count">12.7k</td><td class="code"><code>    ) throws -&gt; PieceTree {</code></td></tr>
+<tr id="L278" class="covered"><td class="number"><a href="#L278">278</a></td><td class="count">12.7k</td><td class="code"><code>        guard !bytes.isEmpty else { return range.isEmpty ? base : base.removing(range) }</code></td></tr>
+<tr id="L279" class="covered"><td class="number"><a href="#L279">279</a></td><td class="count">10.2k</td><td class="code"><code>        let add = try self.add ?? AddBuffer()</code></td></tr>
+<tr id="L280" class="covered"><td class="number"><a href="#L280">280</a></td><td class="count">10.2k</td><td class="code"><code>        self.add = add</code></td></tr>
+<tr id="L281" class="covered"><td class="number"><a href="#L281">281</a></td><td class="count">10.2k</td><td class="code"><code>        let added = try add.append(bytes)</code></td></tr>
+<tr id="L282" class="covered"><td class="number"><a href="#L282">282</a></td><td class="count">10.2k</td><td class="code"><code>        return base.replacing(</code></td></tr>
+<tr id="L283" class="covered"><td class="number"><a href="#L283">283</a></td><td class="count">10.2k</td><td class="code"><code>            range, with: Piece(.add, offset: added.lowerBound, length: UInt64(bytes.count)))</code></td></tr>
+<tr id="L284" class="covered"><td class="number"><a href="#L284">284</a></td><td class="count">12.7k</td><td class="code"><code>    }</code></td></tr>
+<tr id="L285" class="plain"><td class="number"><a href="#L285">285</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L286" class="plain"><td class="number"><a href="#L286">286</a></td><td class="count"></td><td class="code"><code>    /// Replaces `span` with `added`, bytes a span rewrite already wrote to the add buffer</code></td></tr>
+<tr id="L287" class="plain"><td class="number"><a href="#L287">287</a></td><td class="count"></td><td class="code"><code>    /// (docs/plans/M9a.md, D-l), as one piece.</code></td></tr>
+<tr id="L288" class="covered"><td class="number"><a href="#L288">288</a></td><td class="count">121</td><td class="code"><code>    func replace(_ span: Range&lt;UInt64&gt;, withAdded added: Range&lt;UInt64&gt;) {</code></td></tr>
+<tr id="L289" class="covered"><td class="number"><a href="#L289">289</a></td><td class="count">121</td><td class="code"><code>        tree = tree.replacing(</code></td></tr>
+<tr id="L290" class="covered"><td class="number"><a href="#L290">290</a></td><td class="count">121</td><td class="code"><code>            span, with: Piece(.add, offset: added.lowerBound, length: UInt64(added.count)))</code></td></tr>
+<tr id="L291" class="covered"><td class="number"><a href="#L291">291</a></td><td class="count">121</td><td class="code"><code>    }</code></td></tr>
+<tr id="L292" class="plain"><td class="number"><a href="#L292">292</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L293" class="plain"><td class="number"><a href="#L293">293</a></td><td class="count"></td><td class="code"><code>    /// The add buffer, made here on first use.</code></td></tr>
+<tr id="L294" class="covered"><td class="number"><a href="#L294">294</a></td><td class="count">130</td><td class="code"><code>    func makeAddBufferIfNeeded() throws -&gt; AddBuffer {</code></td></tr>
+<tr id="L295" class="covered"><td class="number"><a href="#L295">295</a></td><td class="count">130</td><td class="code"><code>        let add = try self.add ?? AddBuffer()</code></td></tr>
+<tr id="L296" class="covered"><td class="number"><a href="#L296">296</a></td><td class="count">130</td><td class="code"><code>        self.add = add</code></td></tr>
+<tr id="L297" class="covered"><td class="number"><a href="#L297">297</a></td><td class="count">130</td><td class="code"><code>        return add</code></td></tr>
+<tr id="L298" class="covered"><td class="number"><a href="#L298">298</a></td><td class="count">130</td><td class="code"><code>    }</code></td></tr>
+<tr id="L299" class="plain"><td class="number"><a href="#L299">299</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L300" class="plain"><td class="number"><a href="#L300">300</a></td><td class="count"></td><td class="code"><code>    /// Sets an in-file range to zero without appending bytes. An empty range changes</code></td></tr>
+<tr id="L301" class="plain"><td class="number"><a href="#L301">301</a></td><td class="count"></td><td class="code"><code>    /// nothing; an out-of-bounds range throws `ByteSourceError.truncated`.</code></td></tr>
+<tr id="L302" class="covered"><td class="number"><a href="#L302">302</a></td><td class="count">654</td><td class="code"><code>    public func zero(_ range: Range&lt;UInt64&gt;) throws {</code></td></tr>
+<tr id="L303" class="covered"><td class="number"><a href="#L303">303</a></td><td class="count">654</td><td class="code"><code>        guard range.upperBound &lt;= length else {</code></td></tr>
+<tr id="L304" class="covered"><td class="number"><a href="#L304">304</a></td><td class="count">1</td><td class="code"><code>            throw ByteSourceError.truncated(expected: range.upperBound, available: length)</code></td></tr>
+<tr id="L305" class="covered"><td class="number"><a href="#L305">305</a></td><td class="count">653</td><td class="code"><code>        }</code></td></tr>
+<tr id="L306" class="covered"><td class="number"><a href="#L306">306</a></td><td class="count">653</td><td class="code"><code>        guard !range.isEmpty else { return }</code></td></tr>
+<tr id="L307" class="covered"><td class="number"><a href="#L307">307</a></td><td class="count">630</td><td class="code"><code>        tree = tree.replacing(</code></td></tr>
+<tr id="L308" class="covered"><td class="number"><a href="#L308">308</a></td><td class="count">630</td><td class="code"><code>            range, with: Piece(.zeros, offset: 0, length: range.upperBound - range.lowerBound))</code></td></tr>
+<tr id="L309" class="covered"><td class="number"><a href="#L309">309</a></td><td class="count">630</td><td class="code"><code>    }</code></td></tr>
+<tr id="L310" class="plain"><td class="number"><a href="#L310">310</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L311" class="plain"><td class="number"><a href="#L311">311</a></td><td class="count"></td><td class="code"><code>    /// Makes `version` current (an undo or redo).</code></td></tr>
+<tr id="L312" class="covered"><td class="number"><a href="#L312">312</a></td><td class="count">3615</td><td class="code"><code>    public func restore(_ version: PieceTree) { tree = version }</code></td></tr>
+<tr id="L313" class="plain"><td class="number"><a href="#L313">313</a></td><td class="count"></td><td class="code"><code>}</code></td></tr>
+</tbody>
+</table>
+</main>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title></title>
+<link rel="stylesheet" href="">
+</head>
+<body class="">
+<header class="page-header">
+
+</header>
+<main>
+<nav class="minimap" aria-label="Missed lines"><a class="mark partly" href="#L212" style="top: 67.41%; height: 0.64%"></a></nav>
+</main>
+</body>
+</html>
+
+<script>(() => {
+  const header = document.querySelector(".page-header");
+  const measureHeader = () =>
+    document.documentElement.style.setProperty("--header-height", header.offsetHeight + "px");
+  measureHeader();
+  addEventListener("resize", measureHeader);
+  if (location.hash) document.querySelector(location.hash)?.scrollIntoView();
+  const isMiss = row => row && (row.classList.contains("missed") || row.classList.contains("partly"));
+  const runs = [...document.querySelectorAll("tr.missed, tr.partly")]
+    .filter(row => !isMiss(row.previousElementSibling));
+  document.addEventListener("keydown", event => {
+    if (event.metaKey || event.ctrlKey || event.altKey || (event.key !== "n" && event.key !== "p")) return;
+    // Rows land a little below the sticky header, and "next" means below that spot,
+    // so pressing n again moves on instead of finding the same row.
+    const spot = header.getBoundingClientRect().bottom + 24;
+    const target = event.key === "n"
+      ? runs.find(row => row.getBoundingClientRect().top > spot + 2)
+      : runs.findLast(row => row.getBoundingClientRect().top < spot - 2);
+    if (!target) return;
+    event.preventDefault();
+    window.scrollBy(0, target.getBoundingClientRect().top - spot);
+    history.replaceState(null, "", "#" + target.id);
+  });
+})();</script>
+</body>
+</html>
