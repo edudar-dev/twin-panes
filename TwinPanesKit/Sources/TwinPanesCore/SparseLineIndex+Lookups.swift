@@ -27,6 +27,25 @@ extension SparseLineIndex {
         }?.row
     }
 
+    /// The rows numbered `visualRows`, ending early at the last or the frontier. Reads and
+    /// walks the checkpoint spans that hold them once, so also what the rows asked cover.
+    public func rows(_ visualRows: Range<UInt64>, in source: some ByteReading) throws -> [Row] {
+        var found: [Row] = []
+        let beforeFrontier = min(visualRows.upperBound, lastRowStart.visualRow)
+        if visualRows.lowerBound < beforeFrontier {
+            let first = lastCheckpointIndex { $0.visualRow <= visualRows.lowerBound }
+            let last = lastCheckpointIndex { $0.visualRow < beforeFrontier }
+            try walkRows(from: first, throughSpanOf: last, in: source) { row, _ in
+                if row.start.visualRow >= visualRows.lowerBound { found.append(row) }
+                return row.start.visualRow + 1 < beforeFrontier
+            }
+        }
+        if visualRows.contains(lastRowStart.visualRow), let final = try finalRow(in: source) {
+            found.append(final)
+        }
+        return found
+    }
+
     /// The row holding the byte at `byteOffset`: a byte order mark belongs to the first row
     /// and the offset at the end of the text to the last. Nil past that or the frontier.
     public func row(
@@ -111,29 +130,40 @@ extension SparseLineIndex {
         from checkpoint: Int, in source: some ByteReading,
         where isWanted: (_ row: Checkpoint, _ next: Checkpoint) -> Bool
     ) throws -> (row: Row, next: Checkpoint)? {
-        var start = checkpoints[checkpoint]
+        var found: (row: Row, next: Checkpoint)?
+        try walkRows(from: checkpoint, throughSpanOf: checkpoint, in: source) { row, next in
+            if isWanted(row.start, next) { found = (row, next) }
+            return found == nil
+        }
+        return found
+    }
+
+    /// Hands `visit` each row, with the next one's start, from checkpoint `first` to the end
+    /// of checkpoint `last`'s span, until it returns false. One read.
+    private func walkRows(
+        from first: Int, throughSpanOf last: Int, in source: some ByteReading,
+        visit: (_ row: Row, _ next: Checkpoint) -> Bool
+    ) throws {
+        var start = checkpoints[first]
         let from = start.byteOffset
         let limit =
-            checkpoint + 1 < checkpoints.count
-            ? checkpoints[checkpoint + 1].byteOffset : lastRowStart.byteOffset
+            last + 1 < checkpoints.count
+            ? checkpoints[last + 1].byteOffset : lastRowStart.byteOffset
         guard source.length >= limit else {
             throw ByteSourceError.truncated(expected: limit, available: source.length)
         }
         let end = min(source.length, limit + UInt64(VisualRowRule.lookaheadByteCount))
         let bytes = try Self.bytes(from..<end, of: source)
-        return bytes.withUnsafeBytes { raw in
+        bytes.withUnsafeBytes { raw in
             var rows = VisualRowWalker(raw, rule: rowRule, reachesEnd: end == source.length)
             while let rowBreak = rows.next() {
                 let next = start.following(rowBreak, bytesOffset: from)
-                if isWanted(start, next) {
-                    let row = Row(
-                        start: start, byteRange: start.byteOffset..<next.byteOffset,
-                        ending: rowBreak.ending)
-                    return (row, next)
-                }
+                let row = Row(
+                    start: start, byteRange: start.byteOffset..<next.byteOffset,
+                    ending: rowBreak.ending)
+                guard visit(row, next) else { return }
                 start = next
             }
-            return nil
         }
     }
 
