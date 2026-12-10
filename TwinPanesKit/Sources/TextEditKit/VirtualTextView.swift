@@ -34,6 +34,9 @@ final class VirtualTextView: NSView {
     var isCaretAtRowEnd = false {
         didSet { needsDisplay = true }
     }
+    /// Where `reveal(_:)` has still to scroll sideways, once its row loads. Scrolling or
+    /// selecting anything else drops it.
+    var pendingRevealByte: UInt64?
     var dragState: VirtualTextDragState?
     var autoscrollTimer: Timer?
 
@@ -167,6 +170,7 @@ final class VirtualTextView: NSView {
             widestRow = max(widestRow, Double(line.width).rounded(.up))
         }
         fitToBounds()
+        revealPendingColumn()
     }
 
     // MARK: Scrolling
@@ -183,6 +187,7 @@ final class VirtualTextView: NSView {
     }
 
     func scrollHorizontally(to offset: Double) {
+        pendingRevealByte = nil
         horizontalOffset = min(max(0, offset), maxHorizontalOffset)
         updateScrollers()
         needsDisplay = true
@@ -191,6 +196,7 @@ final class VirtualTextView: NSView {
     @objc private func scrollerMoved(_ sender: NSScroller) {
         let part = sender.hitPart
         let value = sender.doubleValue
+        pendingRevealByte = nil
         viewport?.move { scroll in
             switch part {
             case .decrementPage: scroll.scroll(by: -scroll.viewHeight)
@@ -214,6 +220,7 @@ final class VirtualTextView: NSView {
         let dy = Double(event.scrollingDeltaY) * step
         guard dx != 0 || dy != 0 else { return super.scrollWheel(with: event) }
         if dx != 0 { scrollHorizontally(to: horizontalOffset - dx) }
+        pendingRevealByte = nil
         if dy != 0 { viewport?.move { $0.scroll(by: -dy) } }
     }
 }

@@ -83,6 +83,7 @@ extension VirtualTextView {
     /// the text there from its row.
     func reveal(_ byte: UInt64) {
         guard let viewport else { return }
+        pendingRevealByte = nil
         let loaded = viewport.loadedRows
         let visible = viewport.visibleRows
         // A row in view that is loaded, to count the caret's row from.
@@ -90,7 +91,7 @@ extension VirtualTextView {
             let position = visible.firstIndex(where: { $0 != nil }),
             let known = loaded.firstIndex(where: { $0.id == visible[position]?.id })
         else {
-            if byte == textBounds.lowerBound { scrollHorizontally(to: 0) }
+            pendingRevealByte = byte
             viewport.move { $0.jump(toByte: byte) }
             return
         }
@@ -102,8 +103,20 @@ extension VirtualTextView {
         } else if bottom > limit {
             viewport.move { $0.scroll(by: bottom - limit) }
         }
-        let row = loaded[index]
-        guard let line = viewport.lines.line(for: row.id) else { return }
+        revealColumn(of: byte, in: loaded[index])
+    }
+
+    /// The sideways part of a `reveal(_:)` that had to wait for its row.
+    func revealPendingColumn() {
+        guard let byte = pendingRevealByte, let rows = viewport?.loadedRows,
+            let index = rowIndex(holding: byte, in: rows)
+        else { return }
+        revealColumn(of: byte, in: rows[index])
+    }
+
+    private func revealColumn(of byte: UInt64, in row: VirtualTextRow) {
+        guard let line = viewport?.lines.line(for: row.id) else { return pendingRevealByte = byte }
+        pendingRevealByte = nil
         let x = Double(line.caretX(forUnit: row.unit(floorOf: byte)))
         let visibleWidth = viewportWidth - inset.left - inset.right
         if x < horizontalOffset {

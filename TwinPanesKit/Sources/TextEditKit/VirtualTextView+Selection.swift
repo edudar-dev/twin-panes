@@ -35,6 +35,7 @@ extension VirtualTextView {
 
     func selectionDidChange(from previous: VirtualTextSelection) {
         desiredCaretX = nil
+        pendingRevealByte = nil
         isCaretAtRowEnd = false
         guard selection != previous else { return }
         needsDisplay = true

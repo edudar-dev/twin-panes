@@ -214,6 +214,36 @@ private func scrollFar(_ view: VirtualTextView, _ content: InMemoryVirtualText) 
     #expect(view.horizontalOffset == 0)
 }
 
+/// All but the last of many rows are wider than the narrow view.
+@MainActor
+private func shownWideWithShortLastRow() async -> (VirtualTextView, InMemoryVirtualText) {
+    let wideRows = Array(repeating: splitRows[0], count: Int(manyRows) - 1)
+    return await shown(wideRows + ["z\n"], size: narrowSize)
+}
+
+@Test @MainActor func aShortLastLineIsScrolledToSidewaysOnceLoaded() async {
+    let (view, content) = await shownWideWithShortLastRow()
+    view.move(.rowEnd, extending: false)
+    #expect(view.horizontalOffset > 0)
+
+    view.move(.textEnd, extending: false)
+    await settle(content, shaping: shapingQueue)
+
+    #expect(view.horizontalOffset == 0)
+}
+
+@Test @MainActor func scrollingSidewaysDropsARevealStillWaitingForItsRow() async {
+    let (view, content) = await shownWideWithShortLastRow()
+    view.move(.rowEnd, extending: false)
+
+    view.move(.textEnd, extending: false)
+    let chosenOffset = view.horizontalOffset / 2
+    view.scrollHorizontally(to: chosenOffset)
+    await settle(content, shaping: shapingQueue)
+
+    #expect(view.horizontalOffset == chosenOffset)
+}
+
 private let rightArrow = "\u{F703}"
 private let end = "\u{F72B}"
 
