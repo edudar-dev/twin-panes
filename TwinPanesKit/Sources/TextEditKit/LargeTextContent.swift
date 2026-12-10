@@ -83,6 +83,14 @@ final class LargeTextContent: VirtualTextContent {
         answer(completion, on: lookupQueue) { try $0.caretReport(selecting: selected) }
     }
 
+    /// `IndexedText.caretByte(at:)`, off the main actor.
+    func caretByte(
+        at target: LineColumn,
+        completion: @escaping @MainActor (Result<UInt64?, any Error>) -> Void
+    ) {
+        answer(completion, on: lookupQueue) { try $0.caretByte(at: target) }
+    }
+
     /// Runs `read` on `queue` over the text as indexed now.
     private func answer<Value: Sendable>(
         _ completion: @escaping @MainActor (Result<Value, any Error>) -> Void,

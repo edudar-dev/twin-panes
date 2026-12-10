@@ -64,6 +64,34 @@ struct IndexedText: Sendable {
             selection: selected.isEmpty ? nil : try counted(selected))
     }
 
+    /// Where Go to Line puts the caret for `target`, clamped as `LineColumn.offset` clamps:
+    /// a line past the last is the last, and a column past its line's end is that end. Nil
+    /// while the index has not got there. Reads about `scanByteCount` bytes of the line.
+    func caretByte(at target: LineColumn) throws -> UInt64? {
+        var line = UInt64(max(target.line, 1) - 1)
+        if index.isComplete { line = min(line, index.logicalLineCount - 1) }
+        guard let start = try index.lineStart(line, in: source)?.byteOffset else { return nil }
+        // Past the limit by a character, so that none within it is cut by the read.
+        let end = min(source.length, start + scanByteCount + Self.longestCharacterByteCount)
+        let read = try complete(source.read(start..<end), of: start..<end)
+        let decoded = TextDecoder.decode(read, as: index.encoding)
+        let offsets = TextByteMap(decoded, encoding: index.encoding)
+            .boundaryByteOffsets(in: decoded.text as NSString)
+        var unit = 0
+        for character in decoded.text.prefix(max(target.column, 1) - 1) {
+            let next = unit + character.utf16.count
+            // The index's line endings only: `isNewline` also takes U+2028 and others.
+            let endsLine = character == "\n" || character == "\r" || character == "\r\n"
+            guard !endsLine, offsets[next] <= scanByteCount else { break }
+            unit = next
+        }
+        let caret = start + UInt64(offsets[unit])
+        // Not before its row is exact, so that the view can show its line number.
+        return extent.isNumbered(caret) ? caret : nil
+    }
+
+    private static let longestCharacterByteCount: UInt64 = 4
+
     private var isUTF16: Bool {
         index.encoding == .utf16LittleEndian || index.encoding == .utf16BigEndian
     }
