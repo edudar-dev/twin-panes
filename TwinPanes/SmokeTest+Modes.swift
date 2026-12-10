@@ -334,7 +334,7 @@ extension SmokeTest {
 
     /// Whether the visible text view has more than one colour: a laid-out but undrawn
     /// view is one flat background.
-    private func drawsText(_ view: NSView) -> Bool {
+    func drawsText(_ view: NSView) -> Bool {
         guard let image = view.bitmapImageRepForCachingDisplay(in: view.visibleRect) else {
             return false
         }
