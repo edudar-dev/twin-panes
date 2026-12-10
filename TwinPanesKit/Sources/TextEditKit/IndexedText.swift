@@ -50,12 +50,50 @@ struct IndexedText: Sendable {
         // A one-off read of up to Copy's limit must not evict the pages in view.
         let read = try complete(source.readSequential(bytes), of: bytes)
         // A UTF-16 range from inside a code unit would shift every unit after it.
-        let isUTF16 =
-            index.encoding == .utf16LittleEndian || index.encoding == .utf16BigEndian
         let offsetInText = bytes.lowerBound - extent.textBytes.lowerBound
         let cutsUnit = isUTF16 && !offsetInText.isMultiple(of: 2)
         let text = TextDecoder.decode(read.dropFirst(cutsUnit ? 1 : 0), as: index.encoding).text
         return cutsUnit ? "\u{FFFD}" + text : text
+    }
+
+    /// The status line's position and selection for `selected`, which lies in the text.
+    /// Counting reads at most `scanByteCount` bytes for each.
+    func caretReport(selecting selected: Range<UInt64>) throws -> LargeTextCaretReport {
+        LargeTextCaretReport(
+            position: try position(ofCaret: selected.lowerBound),
+            selection: selected.isEmpty ? nil : try counted(selected))
+    }
+
+    private var isUTF16: Bool {
+        index.encoding == .utf16LittleEndian || index.encoding == .utf16BigEndian
+    }
+
+    /// Counting characters decodes the text, so only `LineColumn.scanLimit` code units of
+    /// it are read (PLAN.md §3).
+    private var scanByteCount: UInt64 {
+        UInt64(LineColumn.scanLimit * (isUTF16 ? 2 : 1))
+    }
+
+    private func position(ofCaret caret: UInt64) throws -> LargeTextStatus.Position {
+        guard let row = try index.row(containing: caret, in: source) else { return .pending }
+        let lineStart = row.start.lineStartByte
+        let before = try characters(in: lineStart..<max(lineStart, caret))
+        return .known(
+            line: row.start.logicalLine + 1, column: before.count + 1,
+            isColumnTruncated: before.isTruncated)
+    }
+
+    private func counted(_ selected: Range<UInt64>) throws -> LargeTextStatus.Selection {
+        let characters = try characters(in: selected)
+        return LargeTextStatus.Selection(
+            byteCount: UInt64(selected.count), characterCount: characters.count,
+            isCharacterCountTruncated: characters.isTruncated)
+    }
+
+    private func characters(in bytes: Range<UInt64>) throws -> (count: Int, isTruncated: Bool) {
+        let end = min(bytes.upperBound, bytes.lowerBound + scanByteCount)
+        let count = bytes.isEmpty ? 0 : try string(in: bytes.lowerBound..<end).count
+        return (count, end < bytes.upperBound)
     }
 
     private struct Segment {
@@ -83,4 +121,10 @@ struct IndexedText: Sendable {
         }
         return read
     }
+}
+
+/// The part of `LargeTextStatus` that takes reading the text.
+struct LargeTextCaretReport: Equatable, Sendable {
+    let position: LargeTextStatus.Position
+    let selection: LargeTextStatus.Selection?
 }
