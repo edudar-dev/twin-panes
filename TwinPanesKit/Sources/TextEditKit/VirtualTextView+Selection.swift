@@ -34,6 +34,8 @@ extension VirtualTextView {
     }
 
     func selectionDidChange(from previous: VirtualTextSelection) {
+        desiredCaretX = nil
+        isCaretAtRowEnd = false
         guard selection != previous else { return }
         needsDisplay = true
         onSelectionChange?(selection)
@@ -76,9 +78,11 @@ extension VirtualTextView {
         guard selection.isCaret, isActive, let bytes = row.bytes else { return nil }
         let head = selection.head
         let isInside = head >= bytes.lowerBound && head < bytes.upperBound
-        guard isInside || head == bytes.upperBound && head == textBounds.upperBound else {
-            return nil
-        }
+        let isHere =
+            isCaretAtRowEnd
+            ? row.isUnbrokenEnd(head)
+            : isInside || head == bytes.upperBound && head == textBounds.upperBound
+        guard isHere else { return nil }
         return NSRect(
             x: line.caretX(forUnit: row.unit(floorOf: head)), y: top, width: Self.caretWidth,
             height: rowHeight)

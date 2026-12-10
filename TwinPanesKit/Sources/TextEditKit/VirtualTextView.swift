@@ -27,6 +27,13 @@ final class VirtualTextView: NSView {
         didSet { selectionDidChange(from: oldValue) }
     }
     var onSelectionChange: (@MainActor (VirtualTextSelection) -> Void)?
+    /// The column Up and Down keep to, until the selection is set by anything else.
+    var desiredCaretX: CGFloat?
+    /// The head is at the end of a row without a line break, not at the start of the next,
+    /// which is the same byte. Any change of the selection resets it.
+    var isCaretAtRowEnd = false {
+        didSet { needsDisplay = true }
+    }
     var dragState: VirtualTextDragState?
     var autoscrollTimer: Timer?
 
@@ -97,7 +104,7 @@ final class VirtualTextView: NSView {
         NSScroller.scrollerWidth(for: .regular, scrollerStyle: .legacy)
     }
 
-    private var viewportWidth: Double {
+    var viewportWidth: Double {
         max(0, Double(bounds.width - scrollerWidth) - gutterWidth)
     }
 

@@ -412,6 +412,11 @@ interface → failing tests → implementation, verified with `scripts/verify.sh
       rows. Shift-click keeps the anchor. Holding the pointer beyond the text autoscrolls
       at 30 Hz (`autoscrollStep()`), and the view accepts first responder so the caret and
       the emphasized selection colour show.
+      Part 3 as built: keys reach the standard commands through `interpretKeyEvents`, and
+      motions use only loaded rows (far from the caret, page keys take it along and others
+      reveal it first). Left, right and word motion are logical, not visual: a byte offset
+      cannot say which side of a direction change a caret is on. Home, End and page keys
+      move the caret too. Paragraph and `moveForward:`/`moveBackward:` are not handled.
 - [ ] 10. **TextEditKit: `LargeTextViewController` & `StructuredVirtualTextAdapter`**
       (D-f, D-g): controller hosting the slim non-dismissible read-only info banner +
       `VirtualTextView`, wired to `EditSnapshot`, `BackgroundLineIndexer`, encoding

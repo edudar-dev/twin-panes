@@ -46,4 +46,37 @@ extension VirtualTextRow {
         }
         return low
     }
+
+    /// Where a caret may stand in the row, in bytes: before each character of its content
+    /// and at the content's end. None without `byteOffsets`.
+    var caretStops: [UInt64] {
+        guard !byteOffsets.isEmpty else { return [] }
+        var stops = [byteOffsets[0]]
+        var unit = 0
+        for character in text {
+            unit += character.utf16.count
+            guard unit <= contentUnitCount else { break }
+            stops.append(byteOffsets[unit])
+        }
+        return stops
+    }
+
+    /// Whether `byte` is where the row ends with no line break, as a piece of a hard-split
+    /// line does: the same byte starts the next row.
+    func isUnbrokenEnd(_ byte: UInt64) -> Bool {
+        byte == bytes?.upperBound && contentUnitCount == text.utf16.count
+    }
+}
+
+extension [VirtualTextRow] {
+    /// The position of the row that holds the caret `byte`, of rows adjacent and ascending.
+    /// A byte where one row ends and the next begins belongs to the next, and the end of the
+    /// last row to it. Nil where no row has it.
+    func index(holding byte: UInt64) -> Int? {
+        guard let index = lastIndex(where: { ($0.bytes?.lowerBound ?? .max) <= byte }),
+            let bytes = self[index].bytes,
+            byte < bytes.upperBound || index == count - 1 && byte == bytes.upperBound
+        else { return nil }
+        return index
+    }
 }
