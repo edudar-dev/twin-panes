@@ -469,6 +469,9 @@ interface → failing tests → implementation, verified with `scripts/verify.sh
       actor, one lookup at a time, reading at most `LineColumn.scanLimit` code units each.
       Still to do: the pending Go to Line queue (D-h) and the structured preview's factory
       (D-f).
+      Known edge for step 11, which first carries a selection over from Hex: a caret inside
+      a character, or between CR and LF, reports a column one higher than where it is
+      drawn, as the count decodes the line only up to that byte.
 
 ### Part C: editor integration, Find & verification (`EditorKit`, `TwinPanes`)
 
