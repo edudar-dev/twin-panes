@@ -467,8 +467,15 @@ interface → failing tests → implementation, verified with `scripts/verify.sh
       `onStatusChange`) holds values for the host to word. The position is the selection's
       start, as in editable text mode; it and the character count are looked up off the main
       actor, one lookup at a time, reading at most `LineColumn.scanLimit` code units each.
-      Still to do: the pending Go to Line queue (D-h) and the structured preview's factory
-      (D-f).
+      Step 10, part g as built: `goToLine(_:)` looks the caret up off the main actor, from
+      the line's start and at most `LineColumn.scanLimit` code units along it, and asks
+      again as the index moves on until the caret's row is exact. `status.awaitedLine` is
+      set only while the line itself is not found. It focuses the text at once, and a
+      click, scroll, key move, Select All, Escape (which still goes on up the responder
+      chain), `read`, `stop` or setting `place` drops the wait; so does indexing that
+      fails short of the line. A target out of view opens by byte, so `~` shows until it
+      locks in, near the frontier until the index also fills the view.
+      Still to do: the structured preview's factory (D-f).
       Known edge for step 11, which first carries a selection over from Hex: a caret inside
       a character, or between CR and LF, reports a column one higher than where it is
       drawn, as the count decodes the line only up to that byte.

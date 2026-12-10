@@ -66,10 +66,11 @@ final class LargeTextReader {
     }
 
     /// Reads `version` as `encoding`, or as its first 64 KiB suggest when nil. The last
-    /// content stays until the new one is made, but is indexed no further. What the last
-    /// index holds of unchanged text is kept.
+    /// content stays until the new one is made, but is indexed no further, and `failure`
+    /// is cleared. What the last index holds of unchanged text is kept.
     func read(_ version: LargeTextVersion, as encoding: TextEncoding?) {
         stop()
+        failure = nil
         let read = latestRead
         let previous = shown.flatMap { shown in
             version.sharesPlaces(with: shown.version)

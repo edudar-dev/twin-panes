@@ -13,7 +13,17 @@ private let viewSize = NSSize(width: 600, height: 300)
 private let selected: Range<UInt64> = 20 * lineByteCount..<22 * lineByteCount
 private let top = 18 * lineByteCount
 private let scrolledRows: UInt64 = 3
+private let farLine = 101
+private let farColumn = 3
+private let farLineStart = UInt64(farLine - 1) * lineByteCount
+/// The rows around a byte, the row it is in, then those rows by number.
+private let lockInRoundTrips = 3
 private let shapingQueue = DispatchQueue(label: "LargeTextViewControllerTests.shaping")
+
+/// What drops a Go to Line still waited for.
+enum LineJumpEnd: CaseIterable, Sendable {
+    case click, anotherReading, stop, placeSet
+}
 
 @Suite @MainActor final class LargeTextViewControllerTests {
     private let folder = FileManager.default.temporaryDirectory
@@ -298,5 +308,130 @@ private let shapingQueue = DispatchQueue(label: "LargeTextViewControllerTests.sh
         indexing.isSuspended = false
         await settle()
         #expect(controller.textView.content?.extent.isComplete == false)
+    }
+
+    /// A controller whose text has been read but not indexed.
+    private func unindexed(_ version: LargeTextVersion) async -> LargeTextViewController {
+        let controller = makeController()
+        indexing.isSuspended = true
+        controller.read(version, as: nil)
+        await prepared()
+        return controller
+    }
+
+    private func indexAll(_ controller: LargeTextViewController) async throws {
+        indexing.isSuspended = false
+        await settle()
+        try await lookedUp(controller)
+    }
+
+    @Test func goToLineShowsAnIndexedLineByItsNumber() async throws {
+        let controller = makeController()
+        controller.read(try version(), as: nil)
+        await settle()
+        controller.goToLine(LineColumn(line: farLine, column: farColumn))
+        #expect(controller.status.awaitedLine == nil)
+        try await lookedUp(controller)
+        for _ in 0..<lockInRoundTrips { try await answered(controller) }
+        let caret = farLineStart + UInt64(farColumn - 1)
+        #expect(controller.textView.selection == .caret(at: caret))
+        let shown = controller.textView.viewport?.visibleRows.first.flatMap(\.self)
+        #expect(shown?.label == .line(UInt64(farLine)))
+    }
+
+    @Test func goToLineGivesTheTextTheKeyboardAtOnce() async throws {
+        let controller = await unindexed(try version())
+        let window = NSWindow(
+            contentRect: NSRect(origin: .zero, size: viewSize), styleMask: [.titled],
+            backing: .buffered, defer: true)
+        window.isReleasedWhenClosed = false
+        window.contentView = controller.view
+        controller.goToLine(LineColumn(line: farLine))
+        #expect(window.firstResponder === controller.textSurface)
+        indexing.isSuspended = false
+    }
+
+    @Test func aLineNotYetIndexedIsJumpedToOnceItIs() async throws {
+        let controller = await unindexed(try version())
+        controller.goToLine(LineColumn(line: farLine))
+        #expect(controller.status.awaitedLine == farLine)
+        try await indexAll(controller)
+        #expect(controller.status.awaitedLine == nil)
+        #expect(controller.textView.selection == .caret(at: farLineStart))
+    }
+
+    @Test func aLinePastTheLastEndsOnTheLast() async throws {
+        let controller = await unindexed(try version())
+        controller.goToLine(LineColumn(line: .max))
+        try await indexAll(controller)
+        #expect(controller.textView.selection == .caret(at: UInt64(text.count)))
+    }
+
+    @Test func aJumpAskedWhileTheTextIsOpenedWaitsForIt() async throws {
+        let controller = makeController()
+        let version = try version()
+        failsDetection.isSet.withLock { $0 = true }
+        controller.read(version, as: nil)
+        await settle()
+        failsDetection.isSet.withLock { $0 = false }
+        preparing.suspend()
+        controller.read(version, as: nil)
+        controller.goToLine(LineColumn(line: farLine))
+        #expect(controller.status.awaitedLine == farLine)
+        preparing.resume()
+        await settle()
+        try await lookedUp(controller)
+        #expect(controller.textView.selection == .caret(at: farLineStart))
+    }
+
+    @Test(arguments: LineJumpEnd.allCases)
+    func aWaitedForJumpIsDropped(by end: LineJumpEnd) async throws {
+        let version = try version()
+        let controller = await unindexed(version)
+        controller.goToLine(LineColumn(line: farLine))
+        switch end {
+        case .click:
+            controller.textView.pointerDown(at: .zero, clickCount: 1, extendsSelection: false)
+        case .anotherReading: controller.read(version, as: .isoLatin1)
+        case .stop: controller.stop()
+        case .placeSet: controller.place = LargeTextPlace(selectedBytes: 0..<0, topByte: 0)
+        }
+        #expect(controller.status.awaitedLine == nil)
+        try await indexAll(controller)
+        #expect(controller.textView.selection == .caret(at: 0))
+    }
+
+    @Test func aClickDropsAJumpBeingLookedUp() async throws {
+        let controller = makeController()
+        controller.read(try version(), as: nil)
+        await settle()
+        controller.goToLine(LineColumn(line: farLine))
+        controller.textView.pointerDown(at: .zero, clickCount: 1, extendsSelection: false)
+        try await lookedUp(controller)
+        #expect(controller.textView.selection.head < farLineStart)
+    }
+
+    @Test func aFailedIndexingDropsAJumpPastIt() async throws {
+        let url = folder.appendingPathComponent(UUID().uuidString)
+        let version = try version(at: url, holding: text)
+        try Data().write(to: url)
+        let controller = await unindexed(version)
+        controller.goToLine(LineColumn(line: farLine))
+        #expect(controller.status.awaitedLine == farLine)
+        try await indexAll(controller)
+        #expect(controller.status.awaitedLine == nil)
+        #expect(controller.status.readFailure != nil)
+        #expect(controller.textView.selection == .caret(at: 0))
+    }
+
+    @Test func aTextThatCannotBeOpenedDropsTheJump() async throws {
+        let controller = makeController()
+        failsDetection.isSet.withLock { $0 = true }
+        controller.read(try version(), as: nil)
+        controller.goToLine(LineColumn(line: farLine))
+        await settle()
+        #expect(controller.status.awaitedLine == nil)
+        controller.goToLine(LineColumn(line: farLine))
+        #expect(controller.status.awaitedLine == nil)
     }
 }
