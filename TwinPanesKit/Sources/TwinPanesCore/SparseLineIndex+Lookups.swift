@@ -1,8 +1,9 @@
 import Foundation
 
-/// Lookups (docs/plans/M9b.md, D-d, D-e). Each takes the text the index was scanned from,
-/// blocks on I/O (call it off the main actor) and reads at most one checkpoint span: the
-/// checkpoint spacing, a segment, a line ending and the lookahead. They throw what `source`
+/// Lookups (docs/plans/M9b.md, D-d, D-e). Each takes the text the index was scanned from
+/// and blocks on I/O (call it off the main actor). A lookup of one row or line reads at most
+/// one checkpoint span: the checkpoint spacing, a segment, a line ending and the lookahead.
+/// `rows(_:in:)` reads the spans holding the rows asked for. They throw what `source`
 /// throws, and `ByteSourceError.truncated` if it has become shorter than what they need.
 ///
 /// Rows are answered up to the frontier, `lastRowStart`: until `isComplete`, where that row
