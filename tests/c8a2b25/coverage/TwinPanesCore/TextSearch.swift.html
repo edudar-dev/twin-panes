@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TwinPanesCore/TextSearch.swift · Twin Panes</title>
+<link rel="stylesheet" href="../../report.css">
+</head>
+<body class="source-page">
+<header class="page-header">
+<div class="site-heading"><h1 class="site-title">Twin Panes</h1><span class="run">c8a2b25 · Tests: fix the flaky dropped Go to Line test (#104)</span></div>
+<nav class="tabs" aria-label="Report"><a href="../../index.html" aria-current="page">Coverage</a><a href="../../tests.html">Tests</a><a href="../../../index.html">History</a></nav>
+<p class="path">TwinPanesCore/TextSearch.swift</p>
+<p class="totals"><span class="percent high">98.3%</span> 113 of 115 lines · 2 missed · 4 partly covered · <span class="percent high">95.7%</span> 67 of 70 regions · 3 missed</p>
+</header>
+<main>
+<table class="source">
+<tbody>
+<tr id="L1" class="plain"><td class="number"><a href="#L1">1</a></td><td class="count"></td><td class="code"><code>import Foundation</code></td></tr>
+<tr id="L2" class="plain"><td class="number"><a href="#L2">2</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L3" class="plain"><td class="number"><a href="#L3">3</a></td><td class="count"></td><td class="code"><code>/// Find and replace in the text mode (docs/plans/M9a.md, D-k): literal, whole-word and</code></td></tr>
+<tr id="L4" class="plain"><td class="number"><a href="#L4">4</a></td><td class="count"></td><td class="code"><code>/// regular-expression searches, every range in UTF-16 offsets of the text.</code></td></tr>
+<tr id="L5" class="plain"><td class="number"><a href="#L5">5</a></td><td class="count"></td><td class="code"><code>///</code></td></tr>
+<tr id="L6" class="plain"><td class="number"><a href="#L6">6</a></td><td class="count"></td><td class="code"><code>/// The calls are synchronous, scale with the text and run on the caller's thread: run them</code></td></tr>
+<tr id="L7" class="plain"><td class="number"><a href="#L7">7</a></td><td class="count"></td><td class="code"><code>/// on the search pool with `Searcher.run(_:)` and pass its cancellation token. The text is</code></td></tr>
+<tr id="L8" class="plain"><td class="number"><a href="#L8">8</a></td><td class="count"></td><td class="code"><code>/// a `String`, an immutable copy that can cross to the pool. A regex's `^` and `$` match</code></td></tr>
+<tr id="L9" class="plain"><td class="number"><a href="#L9">9</a></td><td class="count"></td><td class="code"><code>/// at line starts and ends.</code></td></tr>
+<tr id="L10" class="plain"><td class="number"><a href="#L10">10</a></td><td class="count"></td><td class="code"><code>public struct TextSearch: Sendable {</code></td></tr>
+<tr id="L11" class="plain"><td class="number"><a href="#L11">11</a></td><td class="count"></td><td class="code"><code>    public struct Options: Equatable, Sendable {</code></td></tr>
+<tr id="L12" class="plain"><td class="number"><a href="#L12">12</a></td><td class="count"></td><td class="code"><code>        public var ignoresCase: Bool</code></td></tr>
+<tr id="L13" class="plain"><td class="number"><a href="#L13">13</a></td><td class="count"></td><td class="code"><code>        /// A match must not have a word character just before or after it.</code></td></tr>
+<tr id="L14" class="plain"><td class="number"><a href="#L14">14</a></td><td class="count"></td><td class="code"><code>        public var matchesWholeWords: Bool</code></td></tr>
+<tr id="L15" class="plain"><td class="number"><a href="#L15">15</a></td><td class="count"></td><td class="code"><code>        public var isRegularExpression: Bool</code></td></tr>
+<tr id="L16" class="plain"><td class="number"><a href="#L16">16</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L17" class="plain"><td class="number"><a href="#L17">17</a></td><td class="count"></td><td class="code"><code>        public init(</code></td></tr>
+<tr id="L18" class="plain"><td class="number"><a href="#L18">18</a></td><td class="count"></td><td class="code"><code>            ignoresCase: Bool = false, matchesWholeWords: Bool = false,</code></td></tr>
+<tr id="L19" class="plain"><td class="number"><a href="#L19">19</a></td><td class="count"></td><td class="code"><code>            isRegularExpression: Bool = false</code></td></tr>
+<tr id="L20" class="covered"><td class="number"><a href="#L20">20</a></td><td class="count">906</td><td class="code"><code>        ) {</code></td></tr>
+<tr id="L21" class="covered"><td class="number"><a href="#L21">21</a></td><td class="count">906</td><td class="code"><code>            self.ignoresCase = ignoresCase</code></td></tr>
+<tr id="L22" class="covered"><td class="number"><a href="#L22">22</a></td><td class="count">906</td><td class="code"><code>            self.matchesWholeWords = matchesWholeWords</code></td></tr>
+<tr id="L23" class="covered"><td class="number"><a href="#L23">23</a></td><td class="count">906</td><td class="code"><code>            self.isRegularExpression = isRegularExpression</code></td></tr>
+<tr id="L24" class="covered"><td class="number"><a href="#L24">24</a></td><td class="count">906</td><td class="code"><code>        }</code></td></tr>
+<tr id="L25" class="plain"><td class="number"><a href="#L25">25</a></td><td class="count"></td><td class="code"><code>    }</code></td></tr>
+<tr id="L26" class="plain"><td class="number"><a href="#L26">26</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L27" class="plain"><td class="number"><a href="#L27">27</a></td><td class="count"></td><td class="code"><code>    public struct Match: Equatable, Sendable {</code></td></tr>
+<tr id="L28" class="plain"><td class="number"><a href="#L28">28</a></td><td class="count"></td><td class="code"><code>        public let range: Range&lt;Int&gt;</code></td></tr>
+<tr id="L29" class="plain"><td class="number"><a href="#L29">29</a></td><td class="count"></td><td class="code"><code>        /// The search went past the end (or start) of the text and continued from the</code></td></tr>
+<tr id="L30" class="plain"><td class="number"><a href="#L30">30</a></td><td class="count"></td><td class="code"><code>        /// other end.</code></td></tr>
+<tr id="L31" class="plain"><td class="number"><a href="#L31">31</a></td><td class="count"></td><td class="code"><code>        public let wrapped: Bool</code></td></tr>
+<tr id="L32" class="plain"><td class="number"><a href="#L32">32</a></td><td class="count"></td><td class="code"><code>    }</code></td></tr>
+<tr id="L33" class="plain"><td class="number"><a href="#L33">33</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L34" class="plain"><td class="number"><a href="#L34">34</a></td><td class="count"></td><td class="code"><code>    public struct AllMatches: Equatable, Sendable {</code></td></tr>
+<tr id="L35" class="plain"><td class="number"><a href="#L35">35</a></td><td class="count"></td><td class="code"><code>        public let ranges: [Range&lt;Int&gt;]</code></td></tr>
+<tr id="L36" class="plain"><td class="number"><a href="#L36">36</a></td><td class="count"></td><td class="code"><code>        /// More matches exist than `ranges` holds.</code></td></tr>
+<tr id="L37" class="plain"><td class="number"><a href="#L37">37</a></td><td class="count"></td><td class="code"><code>        public let isTruncated: Bool</code></td></tr>
+<tr id="L38" class="plain"><td class="number"><a href="#L38">38</a></td><td class="count"></td><td class="code"><code>    }</code></td></tr>
+<tr id="L39" class="plain"><td class="number"><a href="#L39">39</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L40" class="plain"><td class="number"><a href="#L40">40</a></td><td class="count"></td><td class="code"><code>    /// One match of Replace All and the text that replaces it.</code></td></tr>
+<tr id="L41" class="plain"><td class="number"><a href="#L41">41</a></td><td class="count"></td><td class="code"><code>    public struct Replacement: Equatable, Sendable {</code></td></tr>
+<tr id="L42" class="plain"><td class="number"><a href="#L42">42</a></td><td class="count"></td><td class="code"><code>        public let range: Range&lt;Int&gt;</code></td></tr>
+<tr id="L43" class="plain"><td class="number"><a href="#L43">43</a></td><td class="count"></td><td class="code"><code>        public let text: String</code></td></tr>
+<tr id="L44" class="plain"><td class="number"><a href="#L44">44</a></td><td class="count"></td><td class="code"><code>    }</code></td></tr>
+<tr id="L45" class="plain"><td class="number"><a href="#L45">45</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L46" class="plain"><td class="number"><a href="#L46">46</a></td><td class="count"></td><td class="code"><code>    public enum PatternError: Error, Equatable {</code></td></tr>
+<tr id="L47" class="plain"><td class="number"><a href="#L47">47</a></td><td class="count"></td><td class="code"><code>        case empty</code></td></tr>
+<tr id="L48" class="plain"><td class="number"><a href="#L48">48</a></td><td class="count"></td><td class="code"><code>        /// Not a valid regular expression; carries the system's explanation.</code></td></tr>
+<tr id="L49" class="plain"><td class="number"><a href="#L49">49</a></td><td class="count"></td><td class="code"><code>        case invalid(String)</code></td></tr>
+<tr id="L50" class="plain"><td class="number"><a href="#L50">50</a></td><td class="count"></td><td class="code"><code>    }</code></td></tr>
+<tr id="L51" class="plain"><td class="number"><a href="#L51">51</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L52" class="plain"><td class="number"><a href="#L52">52</a></td><td class="count"></td><td class="code"><code>    private let expression: NSRegularExpression</code></td></tr>
+<tr id="L53" class="plain"><td class="number"><a href="#L53">53</a></td><td class="count"></td><td class="code"><code>    private let isRegularExpression: Bool</code></td></tr>
+<tr id="L54" class="plain"><td class="number"><a href="#L54">54</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L55" class="covered"><td class="number"><a href="#L55">55</a></td><td class="count">139</td><td class="code"><code>    public init(_ pattern: String, options: Options) throws(PatternError) {</code></td></tr>
+<tr id="L56" class="covered"><td class="number"><a href="#L56">56</a></td><td class="count">139</td><td class="code"><code>        guard !pattern.isEmpty else { throw .empty }</code></td></tr>
+<tr id="L57" class="covered"><td class="number"><a href="#L57">57</a></td><td class="count">138</td><td class="code"><code>        var source =</code></td></tr>
+<tr id="L58" class="covered"><td class="number"><a href="#L58">58</a></td><td class="count">138</td><td class="code"><code>            options.isRegularExpression</code></td></tr>
+<tr id="L59" class="covered"><td class="number"><a href="#L59">59</a></td><td class="count">138</td><td class="code"><code>            ? pattern : NSRegularExpression.escapedPattern(for: pattern)</code></td></tr>
+<tr id="L60" class="covered"><td class="number"><a href="#L60">60</a></td><td class="count">138</td><td class="code"><code>        if options.matchesWholeWords { source = &quot;(?&lt;!\\w)(?:\(source))(?!\\w)&quot; }</code></td></tr>
+<tr id="L61" class="covered"><td class="number"><a href="#L61">61</a></td><td class="count">138</td><td class="code"><code>        var regexOptions: NSRegularExpression.Options = [.anchorsMatchLines]</code></td></tr>
+<tr id="L62" class="covered"><td class="number"><a href="#L62">62</a></td><td class="count">138</td><td class="code"><code>        if options.ignoresCase { regexOptions.insert(.caseInsensitive) }</code></td></tr>
+<tr id="L63" class="covered"><td class="number"><a href="#L63">63</a></td><td class="count">138</td><td class="code"><code>        do {</code></td></tr>
+<tr id="L64" class="covered"><td class="number"><a href="#L64">64</a></td><td class="count">138</td><td class="code"><code>            expression = try NSRegularExpression(pattern: source, options: regexOptions)</code></td></tr>
+<tr id="L65" class="covered"><td class="number"><a href="#L65">65</a></td><td class="count">136</td><td class="code"><code>        } catch {</code></td></tr>
+<tr id="L66" class="covered"><td class="number"><a href="#L66">66</a></td><td class="count">2</td><td class="code"><code>            throw .invalid(error.localizedDescription)</code></td></tr>
+<tr id="L67" class="covered"><td class="number"><a href="#L67">67</a></td><td class="count">136</td><td class="code"><code>        }</code></td></tr>
+<tr id="L68" class="covered"><td class="number"><a href="#L68">68</a></td><td class="count">136</td><td class="code"><code>        isRegularExpression = options.isRegularExpression</code></td></tr>
+<tr id="L69" class="covered"><td class="number"><a href="#L69">69</a></td><td class="count">136</td><td class="code"><code>    }</code></td></tr>
+<tr id="L70" class="plain"><td class="number"><a href="#L70">70</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L71" class="plain"><td class="number"><a href="#L71">71</a></td><td class="count"></td><td class="code"><code>    /// Forward: the first match starting at or after the end of `selection`, other than</code></td></tr>
+<tr id="L72" class="plain"><td class="number"><a href="#L72">72</a></td><td class="count"></td><td class="code"><code>    /// `selection` itself, so Find Next steps past an empty match at the cursor. Backward:</code></td></tr>
+<tr id="L73" class="plain"><td class="number"><a href="#L73">73</a></td><td class="count"></td><td class="code"><code>    /// the last match starting before `selection`. With `wraps`, continues from the other</code></td></tr>
+<tr id="L74" class="plain"><td class="number"><a href="#L74">74</a></td><td class="count"></td><td class="code"><code>    /// end of the text. Throws `CancellationError` once `cancellation` is set.</code></td></tr>
+<tr id="L75" class="plain"><td class="number"><a href="#L75">75</a></td><td class="count"></td><td class="code"><code>    public func next(</code></td></tr>
+<tr id="L76" class="plain"><td class="number"><a href="#L76">76</a></td><td class="count"></td><td class="code"><code>        after selection: Range&lt;Int&gt;, in text: String, direction: Searcher.Direction,</code></td></tr>
+<tr id="L77" class="plain"><td class="number"><a href="#L77">77</a></td><td class="count"></td><td class="code"><code>        wraps: Bool = true, cancellation: SearchCancellation = .init()</code></td></tr>
+<tr id="L78" class="covered"><td class="number"><a href="#L78">78</a></td><td class="count">22</td><td class="code"><code>    ) throws -&gt; Match? {</code></td></tr>
+<tr id="L79" class="covered"><td class="number"><a href="#L79">79</a></td><td class="count">22</td><td class="code"><code>        let found: Range&lt;Int&gt;?</code></td></tr>
+<tr id="L80" class="covered"><td class="number"><a href="#L80">80</a></td><td class="count">22</td><td class="code"><code>        switch direction {</code></td></tr>
+<tr id="L81" class="covered"><td class="number"><a href="#L81">81</a></td><td class="count">22</td><td class="code"><code>        case .forward:</code></td></tr>
+<tr id="L82" class="covered"><td class="number"><a href="#L82">82</a></td><td class="count">18</td><td class="code"><code>            found = try first(in: text, from: selection.upperBound, cancellation) {</code></td></tr>
+<tr id="L83" class="covered"><td class="number"><a href="#L83">83</a></td><td class="count">15</td><td class="code"><code>                $0 != selection</code></td></tr>
+<tr id="L84" class="covered"><td class="number"><a href="#L84">84</a></td><td class="count">15</td><td class="code"><code>            }</code></td></tr>
+<tr id="L85" class="covered"><td class="number"><a href="#L85">85</a></td><td class="count">22</td><td class="code"><code>        case .backward:</code></td></tr>
+<tr id="L86" class="covered"><td class="number"><a href="#L86">86</a></td><td class="count">8</td><td class="code"><code>            found = try last(in: text, cancellation) { $0.lowerBound &lt; selection.lowerBound }</code></td></tr>
+<tr id="L87" class="covered"><td class="number"><a href="#L87">87</a></td><td class="count">22</td><td class="code"><code>        }</code></td></tr>
+<tr id="L88" class="covered"><td class="number"><a href="#L88">88</a></td><td class="count">21</td><td class="code"><code>        if let found { return Match(range: found, wrapped: false) }</code></td></tr>
+<tr id="L89" class="covered"><td class="number"><a href="#L89">89</a></td><td class="count">7</td><td class="code"><code>        guard wraps else { return nil }</code></td></tr>
+<tr id="L90" class="covered"><td class="number"><a href="#L90">90</a></td><td class="count">6</td><td class="code"><code>        let wrapped =</code></td></tr>
+<tr id="L91" class="covered"><td class="number"><a href="#L91">91</a></td><td class="count">6</td><td class="code"><code>            direction == .forward</code></td></tr>
+<tr id="L92" class="covered"><td class="number"><a href="#L92">92</a></td><td class="count">6</td><td class="code"><code>            ? try first(in: text, from: 0, cancellation) { _ in true }</code></td></tr>
+<tr id="L93" class="covered"><td class="number"><a href="#L93">93</a></td><td class="count">6</td><td class="code"><code>            : try last(in: text, cancellation) { _ in true }</code></td></tr>
+<tr id="L94" class="covered"><td class="number"><a href="#L94">94</a></td><td class="count">6</td><td class="code"><code>        return wrapped.map { Match(range: $0, wrapped: true) }</code></td></tr>
+<tr id="L95" class="covered"><td class="number"><a href="#L95">95</a></td><td class="count">22</td><td class="code"><code>    }</code></td></tr>
+<tr id="L96" class="plain"><td class="number"><a href="#L96">96</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L97" class="plain"><td class="number"><a href="#L97">97</a></td><td class="count"></td><td class="code"><code>    /// Every non-overlapping match from the start of the text, up to `limit`.</code></td></tr>
+<tr id="L98" class="plain"><td class="number"><a href="#L98">98</a></td><td class="count"></td><td class="code"><code>    public func all(</code></td></tr>
+<tr id="L99" class="plain"><td class="number"><a href="#L99">99</a></td><td class="count"></td><td class="code"><code>        in text: String, limit: Int = Searcher.defaultLimit,</code></td></tr>
+<tr id="L100" class="plain"><td class="number"><a href="#L100">100</a></td><td class="count"></td><td class="code"><code>        cancellation: SearchCancellation = .init()</code></td></tr>
+<tr id="L101" class="covered"><td class="number"><a href="#L101">101</a></td><td class="count">17</td><td class="code"><code>    ) throws -&gt; AllMatches {</code></td></tr>
+<tr id="L102" class="covered"><td class="number"><a href="#L102">102</a></td><td class="count">17</td><td class="code"><code>        var ranges: [Range&lt;Int&gt;] = []</code></td></tr>
+<tr id="L103" class="covered"><td class="number"><a href="#L103">103</a></td><td class="count">17</td><td class="code"><code>        var truncated = false</code></td></tr>
+<tr id="L104" class="covered"><td class="number"><a href="#L104">104</a></td><td class="count">46</td><td class="code"><code>        try enumerate(in: text, from: 0, cancellation) { match in</code></td></tr>
+<tr id="L105" class="covered"><td class="number"><a href="#L105">105</a></td><td class="count">46</td><td class="code"><code>            guard ranges.count &lt; limit else {</code></td></tr>
+<tr id="L106" class="covered"><td class="number"><a href="#L106">106</a></td><td class="count">1</td><td class="code"><code>                truncated = true</code></td></tr>
+<tr id="L107" class="covered"><td class="number"><a href="#L107">107</a></td><td class="count">1</td><td class="code"><code>                return false</code></td></tr>
+<tr id="L108" class="covered"><td class="number"><a href="#L108">108</a></td><td class="count">45</td><td class="code"><code>            }</code></td></tr>
+<tr id="L109" class="covered"><td class="number"><a href="#L109">109</a></td><td class="count">45</td><td class="code"><code>            ranges.append(match.unitRange)</code></td></tr>
+<tr id="L110" class="covered"><td class="number"><a href="#L110">110</a></td><td class="count">45</td><td class="code"><code>            return true</code></td></tr>
+<tr id="L111" class="covered"><td class="number"><a href="#L111">111</a></td><td class="count">46</td><td class="code"><code>        }</code></td></tr>
+<tr id="L112" class="covered"><td class="number"><a href="#L112">112</a></td><td class="count">16</td><td class="code"><code>        return AllMatches(ranges: ranges, isTruncated: truncated)</code></td></tr>
+<tr id="L113" class="covered"><td class="number"><a href="#L113">113</a></td><td class="count">17</td><td class="code"><code>    }</code></td></tr>
+<tr id="L114" class="plain"><td class="number"><a href="#L114">114</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L115" class="plain"><td class="number"><a href="#L115">115</a></td><td class="count"></td><td class="code"><code>    /// Every match with its replacement, for Replace All. A regular expression's `template`</code></td></tr>
+<tr id="L116" class="plain"><td class="number"><a href="#L116">116</a></td><td class="count"></td><td class="code"><code>    /// takes `$1`-style references to its groups; otherwise `template` is inserted as typed.</code></td></tr>
+<tr id="L117" class="plain"><td class="number"><a href="#L117">117</a></td><td class="count"></td><td class="code"><code>    /// A pattern that matches empty text replaces each empty position once.</code></td></tr>
+<tr id="L118" class="plain"><td class="number"><a href="#L118">118</a></td><td class="count"></td><td class="code"><code>    public func replacements(</code></td></tr>
+<tr id="L119" class="plain"><td class="number"><a href="#L119">119</a></td><td class="count"></td><td class="code"><code>        in text: String, template: String, cancellation: SearchCancellation = .init()</code></td></tr>
+<tr id="L120" class="covered"><td class="number"><a href="#L120">120</a></td><td class="count">96</td><td class="code"><code>    ) throws -&gt; [Replacement] {</code></td></tr>
+<tr id="L121" class="covered"><td class="number"><a href="#L121">121</a></td><td class="count">96</td><td class="code"><code>        var replacements: [Replacement] = []</code></td></tr>
+<tr id="L122" class="covered"><td class="number"><a href="#L122">122</a></td><td class="count">8777</td><td class="code"><code>        try enumerate(in: text, from: 0, cancellation) { match in</code></td></tr>
+<tr id="L123" class="covered"><td class="number"><a href="#L123">123</a></td><td class="count">8777</td><td class="code"><code>            replacements.append(</code></td></tr>
+<tr id="L124" class="covered"><td class="number"><a href="#L124">124</a></td><td class="count">8777</td><td class="code"><code>                Replacement(range: match.unitRange, text: replace(match, in: text, template)))</code></td></tr>
+<tr id="L125" class="covered"><td class="number"><a href="#L125">125</a></td><td class="count">8777</td><td class="code"><code>            return true</code></td></tr>
+<tr id="L126" class="covered"><td class="number"><a href="#L126">126</a></td><td class="count">8777</td><td class="code"><code>        }</code></td></tr>
+<tr id="L127" class="covered"><td class="number"><a href="#L127">127</a></td><td class="count">95</td><td class="code"><code>        return replacements</code></td></tr>
+<tr id="L128" class="covered"><td class="number"><a href="#L128">128</a></td><td class="count">96</td><td class="code"><code>    }</code></td></tr>
+<tr id="L129" class="plain"><td class="number"><a href="#L129">129</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L130" class="plain"><td class="number"><a href="#L130">130</a></td><td class="count"></td><td class="code"><code>    /// What `template` turns the match at `range` into, or nil when a search from the start</code></td></tr>
+<tr id="L131" class="plain"><td class="number"><a href="#L131">131</a></td><td class="count"></td><td class="code"><code>    /// of `range` doesn't match exactly `range` (the text or the selection moved on).</code></td></tr>
+<tr id="L132" class="plain"><td class="number"><a href="#L132">132</a></td><td class="count"></td><td class="code"><code>    public func replacement(</code></td></tr>
+<tr id="L133" class="plain"><td class="number"><a href="#L133">133</a></td><td class="count"></td><td class="code"><code>        forMatchAt range: Range&lt;Int&gt;, in text: String, template: String</code></td></tr>
+<tr id="L134" class="covered"><td class="number"><a href="#L134">134</a></td><td class="count">12</td><td class="code"><code>    ) -&gt; String? {</code></td></tr>
+<tr id="L135" class="covered"><td class="number"><a href="#L135">135</a></td><td class="count">12</td><td class="code"><code>        let length = (text as NSString).length</code></td></tr>
+<tr id="L136" class="covered"><td class="number"><a href="#L136">136</a></td><td class="count">12</td><td class="code"><code>        guard range.upperBound &lt;= length,</code></td></tr>
+<tr id="L137" class="covered"><td class="number"><a href="#L137">137</a></td><td class="count">12</td><td class="code"><code>            let match = expression.firstMatch(</code></td></tr>
+<tr id="L138" class="covered"><td class="number"><a href="#L138">138</a></td><td class="count">12</td><td class="code"><code>                in: text, options: [.anchored, .withTransparentBounds, .withoutAnchoringBounds],</code></td></tr>
+<tr id="L139" class="covered"><td class="number"><a href="#L139">139</a></td><td class="count">12</td><td class="code"><code>                range: NSRange(range.lowerBound..&lt;length)),</code></td></tr>
+<tr id="L140" class="covered"><td class="number"><a href="#L140">140</a></td><td class="count">12</td><td class="code"><code>            match.unitRange == range</code></td></tr>
+<tr id="L141" class="covered"><td class="number"><a href="#L141">141</a></td><td class="count">12</td><td class="code"><code>        else { return nil }</code></td></tr>
+<tr id="L142" class="covered"><td class="number"><a href="#L142">142</a></td><td class="count">8</td><td class="code"><code>        return replace(match, in: text, template)</code></td></tr>
+<tr id="L143" class="covered"><td class="number"><a href="#L143">143</a></td><td class="count">12</td><td class="code"><code>    }</code></td></tr>
+<tr id="L144" class="plain"><td class="number"><a href="#L144">144</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L145" class="plain"><td class="number"><a href="#L145">145</a></td><td class="count"></td><td class="code"><code>    private func replace(</code></td></tr>
+<tr id="L146" class="plain"><td class="number"><a href="#L146">146</a></td><td class="count"></td><td class="code"><code>        _ match: NSTextCheckingResult, in text: String, _ template: String</code></td></tr>
+<tr id="L147" class="covered"><td class="number"><a href="#L147">147</a></td><td class="count">8785</td><td class="code"><code>    ) -&gt; String {</code></td></tr>
+<tr id="L148" class="covered"><td class="number"><a href="#L148">148</a></td><td class="count">8785</td><td class="code"><code>        let escaped =</code></td></tr>
+<tr id="L149" class="covered"><td class="number"><a href="#L149">149</a></td><td class="count">8785</td><td class="code"><code>            isRegularExpression ? template : NSRegularExpression.escapedTemplate(for: template)</code></td></tr>
+<tr id="L150" class="covered"><td class="number"><a href="#L150">150</a></td><td class="count">8785</td><td class="code"><code>        return expression.replacementString(for: match, in: text, offset: 0, template: escaped)</code></td></tr>
+<tr id="L151" class="covered"><td class="number"><a href="#L151">151</a></td><td class="count">8785</td><td class="code"><code>    }</code></td></tr>
+<tr id="L152" class="plain"><td class="number"><a href="#L152">152</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L153" class="plain"><td class="number"><a href="#L153">153</a></td><td class="count"></td><td class="code"><code>    private func first(</code></td></tr>
+<tr id="L154" class="plain"><td class="number"><a href="#L154">154</a></td><td class="count"></td><td class="code"><code>        in text: String, from start: Int, _ cancellation: SearchCancellation,</code></td></tr>
+<tr id="L155" class="plain"><td class="number"><a href="#L155">155</a></td><td class="count"></td><td class="code"><code>        where accepts: (Range&lt;Int&gt;) -&gt; Bool</code></td></tr>
+<tr id="L156" class="covered"><td class="number"><a href="#L156">156</a></td><td class="count">23</td><td class="code"><code>    ) throws -&gt; Range&lt;Int&gt;? {</code></td></tr>
+<tr id="L157" class="covered"><td class="number"><a href="#L157">157</a></td><td class="count">23</td><td class="code"><code>        var found: Range&lt;Int&gt;?</code></td></tr>
+<tr id="L158" class="covered"><td class="number"><a href="#L158">158</a></td><td class="count">23</td><td class="code"><code>        try enumerate(in: text, from: start, cancellation) { match in</code></td></tr>
+<tr id="L159" class="covered"><td class="number"><a href="#L159">159</a></td><td class="count">19</td><td class="code"><code>            let range = match.unitRange</code></td></tr>
+<tr id="L160" class="covered"><td class="number"><a href="#L160">160</a></td><td class="count">19</td><td class="code"><code>            if accepts(range) { found = range }</code></td></tr>
+<tr id="L161" class="covered"><td class="number"><a href="#L161">161</a></td><td class="count">19</td><td class="code"><code>            return found == nil</code></td></tr>
+<tr id="L162" class="covered"><td class="number"><a href="#L162">162</a></td><td class="count">22</td><td class="code"><code>        }</code></td></tr>
+<tr id="L163" class="covered"><td class="number"><a href="#L163">163</a></td><td class="count">22</td><td class="code"><code>        return found</code></td></tr>
+<tr id="L164" class="covered"><td class="number"><a href="#L164">164</a></td><td class="count">23</td><td class="code"><code>    }</code></td></tr>
+<tr id="L165" class="plain"><td class="number"><a href="#L165">165</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L166" class="plain"><td class="number"><a href="#L166">166</a></td><td class="count"></td><td class="code"><code>    /// The last match from the start of the text that `accepts` takes; stops at the first</code></td></tr>
+<tr id="L167" class="plain"><td class="number"><a href="#L167">167</a></td><td class="count"></td><td class="code"><code>    /// one it refuses.</code></td></tr>
+<tr id="L168" class="plain"><td class="number"><a href="#L168">168</a></td><td class="count"></td><td class="code"><code>    private func last(</code></td></tr>
+<tr id="L169" class="plain"><td class="number"><a href="#L169">169</a></td><td class="count"></td><td class="code"><code>        in text: String, _ cancellation: SearchCancellation,</code></td></tr>
+<tr id="L170" class="plain"><td class="number"><a href="#L170">170</a></td><td class="count"></td><td class="code"><code>        where accepts: (Range&lt;Int&gt;) -&gt; Bool</code></td></tr>
+<tr id="L171" class="covered"><td class="number"><a href="#L171">171</a></td><td class="count">5</td><td class="code"><code>    ) throws -&gt; Range&lt;Int&gt;? {</code></td></tr>
+<tr id="L172" class="covered"><td class="number"><a href="#L172">172</a></td><td class="count">5</td><td class="code"><code>        var found: Range&lt;Int&gt;?</code></td></tr>
+<tr id="L173" class="covered"><td class="number"><a href="#L173">173</a></td><td class="count">11</td><td class="code"><code>        try enumerate(in: text, from: 0, cancellation) { match in</code></td></tr>
+<tr id="L174" class="covered"><td class="number"><a href="#L174">174</a></td><td class="count">11</td><td class="code"><code>            let range = match.unitRange</code></td></tr>
+<tr id="L175" class="covered"><td class="number"><a href="#L175">175</a></td><td class="count">11</td><td class="code"><code>            guard accepts(range) else { return false }</code></td></tr>
+<tr id="L176" class="covered"><td class="number"><a href="#L176">176</a></td><td class="count">7</td><td class="code"><code>            found = range</code></td></tr>
+<tr id="L177" class="covered"><td class="number"><a href="#L177">177</a></td><td class="count">7</td><td class="code"><code>            return true</code></td></tr>
+<tr id="L178" class="covered"><td class="number"><a href="#L178">178</a></td><td class="count">11</td><td class="code"><code>        }</code></td></tr>
+<tr id="L179" class="covered"><td class="number"><a href="#L179">179</a></td><td class="count">5</td><td class="code"><code>        return found</code></td></tr>
+<tr id="L180" class="covered"><td class="number"><a href="#L180">180</a></td><td class="count">5</td><td class="code"><code>    }</code></td></tr>
+<tr id="L181" class="plain"><td class="number"><a href="#L181">181</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L182" class="plain"><td class="number"><a href="#L182">182</a></td><td class="count"></td><td class="code"><code>    /// Calls `body` with each match from `start` on until it returns false. Bounds are</code></td></tr>
+<tr id="L183" class="plain"><td class="number"><a href="#L183">183</a></td><td class="count"></td><td class="code"><code>    /// transparent and unanchored, so lookbehind, `\b` and `^` see the text before `start`.</code></td></tr>
+<tr id="L184" class="plain"><td class="number"><a href="#L184">184</a></td><td class="count"></td><td class="code"><code>    private func enumerate(</code></td></tr>
+<tr id="L185" class="plain"><td class="number"><a href="#L185">185</a></td><td class="count"></td><td class="code"><code>        in text: String, from start: Int, _ cancellation: SearchCancellation,</code></td></tr>
+<tr id="L186" class="plain"><td class="number"><a href="#L186">186</a></td><td class="count"></td><td class="code"><code>        _ body: (NSTextCheckingResult) -&gt; Bool</code></td></tr>
+<tr id="L187" class="covered"><td class="number"><a href="#L187">187</a></td><td class="count">141</td><td class="code"><code>    ) throws {</code></td></tr>
+<tr id="L188" class="covered"><td class="number"><a href="#L188">188</a></td><td class="count">141</td><td class="code"><code>        if cancellation.isCancelled { throw CancellationError() }</code></td></tr>
+<tr id="L189" class="covered"><td class="number"><a href="#L189">189</a></td><td class="count">138</td><td class="code"><code>        let length = (text as NSString).length</code></td></tr>
+<tr id="L190" class="partly"><td class="number"><a href="#L190">190</a></td><td class="count">138</td><td class="code"><code>        guard start &lt;= length else <span class="unrun">{ return }</span></code></td></tr>
+<tr id="L191" class="covered"><td class="number"><a href="#L191">191</a></td><td class="count">138</td><td class="code"><code>        var cancelled = false</code></td></tr>
+<tr id="L192" class="covered"><td class="number"><a href="#L192">192</a></td><td class="count">138</td><td class="code"><code>        // `.reportProgress` calls back now and then with no match, so a long stretch</code></td></tr>
+<tr id="L193" class="covered"><td class="number"><a href="#L193">193</a></td><td class="count">138</td><td class="code"><code>        // without matches still notices cancellation.</code></td></tr>
+<tr id="L194" class="covered"><td class="number"><a href="#L194">194</a></td><td class="count">138</td><td class="code"><code>        expression.enumerateMatches(</code></td></tr>
+<tr id="L195" class="covered"><td class="number"><a href="#L195">195</a></td><td class="count">138</td><td class="code"><code>            in: text, options: [.reportProgress, .withTransparentBounds, .withoutAnchoringBounds],</code></td></tr>
+<tr id="L196" class="covered"><td class="number"><a href="#L196">196</a></td><td class="count">138</td><td class="code"><code>            range: NSRange(start..&lt;length)</code></td></tr>
+<tr id="L197" class="covered"><td class="number"><a href="#L197">197</a></td><td class="count">112k</td><td class="code"><code>        ) { match, _, stop in</code></td></tr>
+<tr id="L198" class="partly"><td class="number"><a href="#L198">198</a></td><td class="count">112k</td><td class="code"><code>            if cancellation.isCancelled <span class="unrun">{</span></code></td></tr>
+<tr id="L199" class="missed"><td class="number"><a href="#L199">199</a></td><td class="count">0</td><td class="code"><code>                cancelled = true</code></td></tr>
+<tr id="L200" class="missed"><td class="number"><a href="#L200">200</a></td><td class="count">0</td><td class="code"><code>                stop.pointee = true</code></td></tr>
+<tr id="L201" class="partly"><td class="number"><a href="#L201">201</a></td><td class="count">20</td><td class="code"><code><span class="unrun">            }</span> else if let match, !body(match) {</code></td></tr>
+<tr id="L202" class="covered"><td class="number"><a href="#L202">202</a></td><td class="count">20</td><td class="code"><code>                stop.pointee = true</code></td></tr>
+<tr id="L203" class="covered"><td class="number"><a href="#L203">203</a></td><td class="count">20</td><td class="code"><code>            }</code></td></tr>
+<tr id="L204" class="covered"><td class="number"><a href="#L204">204</a></td><td class="count">112k</td><td class="code"><code>        }</code></td></tr>
+<tr id="L205" class="partly"><td class="number"><a href="#L205">205</a></td><td class="count">138</td><td class="code"><code>        if cancelled <span class="unrun">{ throw CancellationError() }</span></code></td></tr>
+<tr id="L206" class="covered"><td class="number"><a href="#L206">206</a></td><td class="count">138</td><td class="code"><code>    }</code></td></tr>
+<tr id="L207" class="plain"><td class="number"><a href="#L207">207</a></td><td class="count"></td><td class="code"><code>}</code></td></tr>
+<tr id="L208" class="plain"><td class="number"><a href="#L208">208</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L209" class="plain"><td class="number"><a href="#L209">209</a></td><td class="count"></td><td class="code"><code>extension NSTextCheckingResult {</code></td></tr>
+<tr id="L210" class="plain"><td class="number"><a href="#L210">210</a></td><td class="count"></td><td class="code"><code>    /// A match's range is always found, never `NSNotFound`.</code></td></tr>
+<tr id="L211" class="covered"><td class="number"><a href="#L211">211</a></td><td class="count">8861</td><td class="code"><code>    fileprivate var unitRange: Range&lt;Int&gt; { range.lowerBound..&lt;range.upperBound }</code></td></tr>
+<tr id="L212" class="plain"><td class="number"><a href="#L212">212</a></td><td class="count"></td><td class="code"><code>}</code></td></tr>
+</tbody>
+</table>
+</main>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title></title>
+<link rel="stylesheet" href="">
+</head>
+<body class="">
+<header class="page-header">
+
+</header>
+<main>
+<nav class="minimap" aria-label="Missed lines"><a class="mark partly" href="#L190" style="top: 89.15%; height: 0.47%"></a><a class="mark missed" href="#L198" style="top: 92.92%; height: 1.89%"></a><a class="mark partly" href="#L205" style="top: 96.23%; height: 0.47%"></a></nav>
+</main>
+</body>
+</html>
+
+<script>(() => {
+  const header = document.querySelector(".page-header");
+  const measureHeader = () =>
+    document.documentElement.style.setProperty("--header-height", header.offsetHeight + "px");
+  measureHeader();
+  addEventListener("resize", measureHeader);
+  if (location.hash) document.querySelector(location.hash)?.scrollIntoView();
+  const isMiss = row => row && (row.classList.contains("missed") || row.classList.contains("partly"));
+  const runs = [...document.querySelectorAll("tr.missed, tr.partly")]
+    .filter(row => !isMiss(row.previousElementSibling));
+  document.addEventListener("keydown", event => {
+    if (event.metaKey || event.ctrlKey || event.altKey || (event.key !== "n" && event.key !== "p")) return;
+    // Rows land a little below the sticky header, and "next" means below that spot,
+    // so pressing n again moves on instead of finding the same row.
+    const spot = header.getBoundingClientRect().bottom + 24;
+    const target = event.key === "n"
+      ? runs.find(row => row.getBoundingClientRect().top > spot + 2)
+      : runs.findLast(row => row.getBoundingClientRect().top < spot - 2);
+    if (!target) return;
+    event.preventDefault();
+    window.scrollBy(0, target.getBoundingClientRect().top - spot);
+    history.replaceState(null, "", "#" + target.id);
+  });
+})();</script>
+</body>
+</html>
