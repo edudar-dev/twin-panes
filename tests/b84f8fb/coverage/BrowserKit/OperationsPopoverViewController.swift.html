@@ -1,0 +1,694 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BrowserKit/OperationsPopoverViewController.swift · Twin Panes</title>
+<link rel="stylesheet" href="../../report.css">
+</head>
+<body class="source-page">
+<header class="page-header">
+<div class="site-heading"><h1 class="site-title">Twin Panes</h1><span class="run">b84f8fb · TextEditKit: index a large text into its content (step 10, part d) (#95)</span></div>
+<nav class="tabs" aria-label="Report"><a href="../../index.html" aria-current="page">Coverage</a><a href="../../tests.html">Tests</a><a href="../../../index.html">History</a></nav>
+<p class="path">BrowserKit/OperationsPopoverViewController.swift</p>
+<p class="totals"><span class="percent high">95.9%</span> 497 of 518 lines · 21 missed · 14 partly covered · <span class="percent medium">87.1%</span> 162 of 186 regions · 24 missed</p>
+</header>
+<main>
+<table class="source">
+<tbody>
+<tr id="L1" class="plain"><td class="number"><a href="#L1">1</a></td><td class="count"></td><td class="code"><code>import AppKit</code></td></tr>
+<tr id="L2" class="plain"><td class="number"><a href="#L2">2</a></td><td class="count"></td><td class="code"><code>import TwinPanesCore</code></td></tr>
+<tr id="L3" class="plain"><td class="number"><a href="#L3">3</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L4" class="plain"><td class="number"><a href="#L4">4</a></td><td class="count"></td><td class="code"><code>import enum WorkspaceKit.OperationsIndicatorState</code></td></tr>
+<tr id="L5" class="plain"><td class="number"><a href="#L5">5</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L6" class="plain"><td class="number"><a href="#L6">6</a></td><td class="count"></td><td class="code"><code>/// The file operations' activity popover: newest operations at the top, up to 4 rows</code></td></tr>
+<tr id="L7" class="plain"><td class="number"><a href="#L7">7</a></td><td class="count"></td><td class="code"><code>/// visible at once, scrolling through the last 20 retained operations while discarding</code></td></tr>
+<tr id="L8" class="plain"><td class="number"><a href="#L8">8</a></td><td class="count"></td><td class="code"><code>/// older finished ones. Auto-opens on start and auto-hides after all operations succeed</code></td></tr>
+<tr id="L9" class="plain"><td class="number"><a href="#L9">9</a></td><td class="count"></td><td class="code"><code>/// unless a failure occurred or the user opened the popover manually.</code></td></tr>
+<tr id="L10" class="plain"><td class="number"><a href="#L10">10</a></td><td class="count"></td><td class="code"><code>@MainActor</code></td></tr>
+<tr id="L11" class="plain"><td class="number"><a href="#L11">11</a></td><td class="count"></td><td class="code"><code>public final class OperationsPopoverViewController: NSViewController {</code></td></tr>
+<tr id="L12" class="plain"><td class="number"><a href="#L12">12</a></td><td class="count"></td><td class="code"><code>    public static let maxVisibleRows = 4</code></td></tr>
+<tr id="L13" class="plain"><td class="number"><a href="#L13">13</a></td><td class="count"></td><td class="code"><code>    public static let maxRetainedOperations = 20</code></td></tr>
+<tr id="L14" class="plain"><td class="number"><a href="#L14">14</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L15" class="plain"><td class="number"><a href="#L15">15</a></td><td class="count"></td><td class="code"><code>    private static let popoverWidth: CGFloat = 350</code></td></tr>
+<tr id="L16" class="plain"><td class="number"><a href="#L16">16</a></td><td class="count"></td><td class="code"><code>    private static let headerHeight: CGFloat = 34</code></td></tr>
+<tr id="L17" class="plain"><td class="number"><a href="#L17">17</a></td><td class="count"></td><td class="code"><code>    private static let emptyBodyHeight: CGFloat = 72</code></td></tr>
+<tr id="L18" class="plain"><td class="number"><a href="#L18">18</a></td><td class="count"></td><td class="code"><code>    private static let rowHeight: CGFloat = 52</code></td></tr>
+<tr id="L19" class="plain"><td class="number"><a href="#L19">19</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L20" class="plain"><td class="number"><a href="#L20">20</a></td><td class="count"></td><td class="code"><code>    private let queue: FileOperationQueue</code></td></tr>
+<tr id="L21" class="plain"><td class="number"><a href="#L21">21</a></td><td class="count"></td><td class="code"><code>    private let linger: Duration</code></td></tr>
+<tr id="L22" class="plain"><td class="number"><a href="#L22">22</a></td><td class="count"></td><td class="code"><code>    private let sleep: AutoHide.Sleep</code></td></tr>
+<tr id="L23" class="plain"><td class="number"><a href="#L23">23</a></td><td class="count"></td><td class="code"><code>    private let shows: (QueuedOperation) -&gt; Bool</code></td></tr>
+<tr id="L24" class="plain"><td class="number"><a href="#L24">24</a></td><td class="count"></td><td class="code"><code>    private let onDiscard: ((QueuedOperation.ID) -&gt; Void)?</code></td></tr>
+<tr id="L25" class="plain"><td class="number"><a href="#L25">25</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L26" class="plain"><td class="number"><a href="#L26">26</a></td><td class="count"></td><td class="code"><code>    /// Called when a new operation starts and the popover should open.</code></td></tr>
+<tr id="L27" class="plain"><td class="number"><a href="#L27">27</a></td><td class="count"></td><td class="code"><code>    public var onRequestShow: (() -&gt; Void)?</code></td></tr>
+<tr id="L28" class="plain"><td class="number"><a href="#L28">28</a></td><td class="count"></td><td class="code"><code>    /// Called after the linger period once all operations succeed.</code></td></tr>
+<tr id="L29" class="plain"><td class="number"><a href="#L29">29</a></td><td class="count"></td><td class="code"><code>    public var onRequestHide: (() -&gt; Void)?</code></td></tr>
+<tr id="L30" class="plain"><td class="number"><a href="#L30">30</a></td><td class="count"></td><td class="code"><code>    /// Called whenever the toolbar indicator's state changes.</code></td></tr>
+<tr id="L31" class="plain"><td class="number"><a href="#L31">31</a></td><td class="count"></td><td class="code"><code>    public var onIndicatorChange: ((OperationsIndicatorState) -&gt; Void)?</code></td></tr>
+<tr id="L32" class="plain"><td class="number"><a href="#L32">32</a></td><td class="count"></td><td class="code"><code>    /// Supplies the owning main window for failure detail sheets.</code></td></tr>
+<tr id="L33" class="plain"><td class="number"><a href="#L33">33</a></td><td class="count"></td><td class="code"><code>    public var hostWindow: (() -&gt; NSWindow?)?</code></td></tr>
+<tr id="L34" class="plain"><td class="number"><a href="#L34">34</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L35" class="covered"><td class="number"><a href="#L35">35</a></td><td class="count">12</td><td class="code"><code>    private let headerTitle = NSTextField(labelWithString: &quot;Activity&quot;)</code></td></tr>
+<tr id="L36" class="covered"><td class="number"><a href="#L36">36</a></td><td class="count">12</td><td class="code"><code>    private let clearButton = NSButton(title: &quot;Clear&quot;, target: nil, action: nil)</code></td></tr>
+<tr id="L37" class="covered"><td class="number"><a href="#L37">37</a></td><td class="count">12</td><td class="code"><code>    private let emptyLabel = NSTextField(labelWithString: &quot;No Recent Activity&quot;)</code></td></tr>
+<tr id="L38" class="covered"><td class="number"><a href="#L38">38</a></td><td class="count">12</td><td class="code"><code>    private let scrollView = NSScrollView()</code></td></tr>
+<tr id="L39" class="covered"><td class="number"><a href="#L39">39</a></td><td class="count">12</td><td class="code"><code>    private let documentView = FlippedContainerView()</code></td></tr>
+<tr id="L40" class="covered"><td class="number"><a href="#L40">40</a></td><td class="count">12</td><td class="code"><code>    private let stack = NSStackView()</code></td></tr>
+<tr id="L41" class="plain"><td class="number"><a href="#L41">41</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L42" class="covered"><td class="number"><a href="#L42">42</a></td><td class="count">12</td><td class="code"><code>    private var rows: [QueuedOperation.ID: OperationActivityRow] = [:]</code></td></tr>
+<tr id="L43" class="covered"><td class="number"><a href="#L43">43</a></td><td class="count">12</td><td class="code"><code>    private var orderedIDs: [QueuedOperation.ID] = []</code></td></tr>
+<tr id="L44" class="plain"><td class="number"><a href="#L44">44</a></td><td class="count"></td><td class="code"><code>    /// Operations this popover has already observed (to detect newly started ones).</code></td></tr>
+<tr id="L45" class="covered"><td class="number"><a href="#L45">45</a></td><td class="count">12</td><td class="code"><code>    private var seenIDs: Set&lt;QueuedOperation.ID&gt; = []</code></td></tr>
+<tr id="L46" class="plain"><td class="number"><a href="#L46">46</a></td><td class="count"></td><td class="code"><code>    /// Finished operations cleared by the user or evicted past the 20-item limit.</code></td></tr>
+<tr id="L47" class="covered"><td class="number"><a href="#L47">47</a></td><td class="count">12</td><td class="code"><code>    private var discardedIDs: Set&lt;QueuedOperation.ID&gt; = []</code></td></tr>
+<tr id="L48" class="covered"><td class="number"><a href="#L48">48</a></td><td class="count">12</td><td class="code"><code>    private var hadActiveOperations = false</code></td></tr>
+<tr id="L49" class="covered"><td class="number"><a href="#L49">49</a></td><td class="count">12</td><td class="code"><code>    private var openedManually = false</code></td></tr>
+<tr id="L50" class="plain"><td class="number"><a href="#L50">50</a></td><td class="count"></td><td class="code"><code>    private var lastIndicatorState: OperationsIndicatorState?</code></td></tr>
+<tr id="L51" class="covered"><td class="number"><a href="#L51">51</a></td><td class="count">58</td><td class="code"><code>    private lazy var autoHide = AutoHide(linger: linger, sleep: sleep) { [weak self] in</code></td></tr>
+<tr id="L52" class="covered"><td class="number"><a href="#L52">52</a></td><td class="count">58</td><td class="code"><code>        self?.finishAutoHide()</code></td></tr>
+<tr id="L53" class="covered"><td class="number"><a href="#L53">53</a></td><td class="count">58</td><td class="code"><code>    }</code></td></tr>
+<tr id="L54" class="plain"><td class="number"><a href="#L54">54</a></td><td class="count"></td><td class="code"><code>    private var token: ObservationToken?</code></td></tr>
+<tr id="L55" class="plain"><td class="number"><a href="#L55">55</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L56" class="plain"><td class="number"><a href="#L56">56</a></td><td class="count"></td><td class="code"><code>    public init(</code></td></tr>
+<tr id="L57" class="plain"><td class="number"><a href="#L57">57</a></td><td class="count"></td><td class="code"><code>        queue: FileOperationQueue,</code></td></tr>
+<tr id="L58" class="plain"><td class="number"><a href="#L58">58</a></td><td class="count"></td><td class="code"><code>        linger: Duration = .seconds(3),</code></td></tr>
+<tr id="L59" class="plain"><td class="number"><a href="#L59">59</a></td><td class="count"></td><td class="code"><code>        shows: @escaping (QueuedOperation) -&gt; Bool,</code></td></tr>
+<tr id="L60" class="plain"><td class="number"><a href="#L60">60</a></td><td class="count"></td><td class="code"><code>        onDiscard: ((QueuedOperation.ID) -&gt; Void)? = nil</code></td></tr>
+<tr id="L61" class="covered"><td class="number"><a href="#L61">61</a></td><td class="count">11</td><td class="code"><code>    ) {</code></td></tr>
+<tr id="L62" class="covered"><td class="number"><a href="#L62">62</a></td><td class="count">11</td><td class="code"><code>        self.queue = queue</code></td></tr>
+<tr id="L63" class="covered"><td class="number"><a href="#L63">63</a></td><td class="count">11</td><td class="code"><code>        self.linger = linger</code></td></tr>
+<tr id="L64" class="covered"><td class="number"><a href="#L64">64</a></td><td class="count">11</td><td class="code"><code>        self.shows = shows</code></td></tr>
+<tr id="L65" class="covered"><td class="number"><a href="#L65">65</a></td><td class="count">11</td><td class="code"><code>        self.onDiscard = onDiscard</code></td></tr>
+<tr id="L66" class="partly"><td class="number"><a href="#L66">66</a></td><td class="count">11</td><td class="code"><code>        self.sleep = { try await Task.sleep(for: $0)<span class="unrun"> }</span></code></td></tr>
+<tr id="L67" class="covered"><td class="number"><a href="#L67">67</a></td><td class="count">11</td><td class="code"><code>        super.init(nibName: nil, bundle: nil)</code></td></tr>
+<tr id="L68" class="covered"><td class="number"><a href="#L68">68</a></td><td class="count">11</td><td class="code"><code>    }</code></td></tr>
+<tr id="L69" class="plain"><td class="number"><a href="#L69">69</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L70" class="plain"><td class="number"><a href="#L70">70</a></td><td class="count"></td><td class="code"><code>    /// Injects the cancellable linger wait for deterministic integration tests.</code></td></tr>
+<tr id="L71" class="plain"><td class="number"><a href="#L71">71</a></td><td class="count"></td><td class="code"><code>    init(</code></td></tr>
+<tr id="L72" class="plain"><td class="number"><a href="#L72">72</a></td><td class="count"></td><td class="code"><code>        queue: FileOperationQueue, linger: Duration,</code></td></tr>
+<tr id="L73" class="plain"><td class="number"><a href="#L73">73</a></td><td class="count"></td><td class="code"><code>        shows: @escaping (QueuedOperation) -&gt; Bool,</code></td></tr>
+<tr id="L74" class="plain"><td class="number"><a href="#L74">74</a></td><td class="count"></td><td class="code"><code>        sleep: @escaping AutoHide.Sleep</code></td></tr>
+<tr id="L75" class="covered"><td class="number"><a href="#L75">75</a></td><td class="count">1</td><td class="code"><code>    ) {</code></td></tr>
+<tr id="L76" class="covered"><td class="number"><a href="#L76">76</a></td><td class="count">1</td><td class="code"><code>        self.queue = queue</code></td></tr>
+<tr id="L77" class="covered"><td class="number"><a href="#L77">77</a></td><td class="count">1</td><td class="code"><code>        self.linger = linger</code></td></tr>
+<tr id="L78" class="covered"><td class="number"><a href="#L78">78</a></td><td class="count">1</td><td class="code"><code>        self.shows = shows</code></td></tr>
+<tr id="L79" class="covered"><td class="number"><a href="#L79">79</a></td><td class="count">1</td><td class="code"><code>        self.onDiscard = nil</code></td></tr>
+<tr id="L80" class="covered"><td class="number"><a href="#L80">80</a></td><td class="count">1</td><td class="code"><code>        self.sleep = sleep</code></td></tr>
+<tr id="L81" class="covered"><td class="number"><a href="#L81">81</a></td><td class="count">1</td><td class="code"><code>        super.init(nibName: nil, bundle: nil)</code></td></tr>
+<tr id="L82" class="covered"><td class="number"><a href="#L82">82</a></td><td class="count">1</td><td class="code"><code>    }</code></td></tr>
+<tr id="L83" class="plain"><td class="number"><a href="#L83">83</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L84" class="plain"><td class="number"><a href="#L84">84</a></td><td class="count"></td><td class="code"><code>    @available(*, unavailable)</code></td></tr>
+<tr id="L85" class="plain"><td class="number"><a href="#L85">85</a></td><td class="count"></td><td class="code"><code>    required init?(coder: NSCoder) { fatalError(&quot;init(coder:) is not used&quot;) }</code></td></tr>
+<tr id="L86" class="plain"><td class="number"><a href="#L86">86</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L87" class="covered"><td class="number"><a href="#L87">87</a></td><td class="count">12</td><td class="code"><code>    public override func loadView() {</code></td></tr>
+<tr id="L88" class="covered"><td class="number"><a href="#L88">88</a></td><td class="count">12</td><td class="code"><code>        let root = NSView(</code></td></tr>
+<tr id="L89" class="covered"><td class="number"><a href="#L89">89</a></td><td class="count">12</td><td class="code"><code>            frame: NSRect(</code></td></tr>
+<tr id="L90" class="covered"><td class="number"><a href="#L90">90</a></td><td class="count">12</td><td class="code"><code>                x: 0, y: 0, width: Self.popoverWidth,</code></td></tr>
+<tr id="L91" class="covered"><td class="number"><a href="#L91">91</a></td><td class="count">12</td><td class="code"><code>                height: Self.headerHeight + Self.emptyBodyHeight))</code></td></tr>
+<tr id="L92" class="covered"><td class="number"><a href="#L92">92</a></td><td class="count">12</td><td class="code"><code>        root.setAccessibilityIdentifier(&quot;operationsPopover&quot;)</code></td></tr>
+<tr id="L93" class="covered"><td class="number"><a href="#L93">93</a></td><td class="count">12</td><td class="code"><code></code></td></tr>
+<tr id="L94" class="covered"><td class="number"><a href="#L94">94</a></td><td class="count">12</td><td class="code"><code>        let header = makeHeader()</code></td></tr>
+<tr id="L95" class="covered"><td class="number"><a href="#L95">95</a></td><td class="count">12</td><td class="code"><code>        let divider = NSBox()</code></td></tr>
+<tr id="L96" class="covered"><td class="number"><a href="#L96">96</a></td><td class="count">12</td><td class="code"><code>        divider.boxType = .separator</code></td></tr>
+<tr id="L97" class="covered"><td class="number"><a href="#L97">97</a></td><td class="count">12</td><td class="code"><code>        divider.translatesAutoresizingMaskIntoConstraints = false</code></td></tr>
+<tr id="L98" class="covered"><td class="number"><a href="#L98">98</a></td><td class="count">12</td><td class="code"><code></code></td></tr>
+<tr id="L99" class="covered"><td class="number"><a href="#L99">99</a></td><td class="count">12</td><td class="code"><code>        emptyLabel.font = .systemFont(ofSize: NSFont.smallSystemFontSize)</code></td></tr>
+<tr id="L100" class="covered"><td class="number"><a href="#L100">100</a></td><td class="count">12</td><td class="code"><code>        emptyLabel.textColor = .secondaryLabelColor</code></td></tr>
+<tr id="L101" class="covered"><td class="number"><a href="#L101">101</a></td><td class="count">12</td><td class="code"><code>        emptyLabel.alignment = .center</code></td></tr>
+<tr id="L102" class="covered"><td class="number"><a href="#L102">102</a></td><td class="count">12</td><td class="code"><code>        emptyLabel.translatesAutoresizingMaskIntoConstraints = false</code></td></tr>
+<tr id="L103" class="covered"><td class="number"><a href="#L103">103</a></td><td class="count">12</td><td class="code"><code></code></td></tr>
+<tr id="L104" class="covered"><td class="number"><a href="#L104">104</a></td><td class="count">12</td><td class="code"><code>        stack.orientation = .vertical</code></td></tr>
+<tr id="L105" class="covered"><td class="number"><a href="#L105">105</a></td><td class="count">12</td><td class="code"><code>        stack.alignment = .leading</code></td></tr>
+<tr id="L106" class="covered"><td class="number"><a href="#L106">106</a></td><td class="count">12</td><td class="code"><code>        stack.spacing = 0</code></td></tr>
+<tr id="L107" class="covered"><td class="number"><a href="#L107">107</a></td><td class="count">12</td><td class="code"><code>        stack.translatesAutoresizingMaskIntoConstraints = false</code></td></tr>
+<tr id="L108" class="covered"><td class="number"><a href="#L108">108</a></td><td class="count">12</td><td class="code"><code></code></td></tr>
+<tr id="L109" class="covered"><td class="number"><a href="#L109">109</a></td><td class="count">12</td><td class="code"><code>        documentView.translatesAutoresizingMaskIntoConstraints = false</code></td></tr>
+<tr id="L110" class="covered"><td class="number"><a href="#L110">110</a></td><td class="count">12</td><td class="code"><code>        documentView.addSubview(stack)</code></td></tr>
+<tr id="L111" class="covered"><td class="number"><a href="#L111">111</a></td><td class="count">12</td><td class="code"><code></code></td></tr>
+<tr id="L112" class="covered"><td class="number"><a href="#L112">112</a></td><td class="count">12</td><td class="code"><code>        scrollView.translatesAutoresizingMaskIntoConstraints = false</code></td></tr>
+<tr id="L113" class="covered"><td class="number"><a href="#L113">113</a></td><td class="count">12</td><td class="code"><code>        scrollView.drawsBackground = false</code></td></tr>
+<tr id="L114" class="covered"><td class="number"><a href="#L114">114</a></td><td class="count">12</td><td class="code"><code>        scrollView.borderType = .noBorder</code></td></tr>
+<tr id="L115" class="covered"><td class="number"><a href="#L115">115</a></td><td class="count">12</td><td class="code"><code>        scrollView.hasVerticalScroller = true</code></td></tr>
+<tr id="L116" class="covered"><td class="number"><a href="#L116">116</a></td><td class="count">12</td><td class="code"><code>        scrollView.hasHorizontalScroller = false</code></td></tr>
+<tr id="L117" class="covered"><td class="number"><a href="#L117">117</a></td><td class="count">12</td><td class="code"><code>        scrollView.autohidesScrollers = true</code></td></tr>
+<tr id="L118" class="covered"><td class="number"><a href="#L118">118</a></td><td class="count">12</td><td class="code"><code>        scrollView.documentView = documentView</code></td></tr>
+<tr id="L119" class="covered"><td class="number"><a href="#L119">119</a></td><td class="count">12</td><td class="code"><code></code></td></tr>
+<tr id="L120" class="covered"><td class="number"><a href="#L120">120</a></td><td class="count">12</td><td class="code"><code>        root.addSubview(header)</code></td></tr>
+<tr id="L121" class="covered"><td class="number"><a href="#L121">121</a></td><td class="count">12</td><td class="code"><code>        root.addSubview(divider)</code></td></tr>
+<tr id="L122" class="covered"><td class="number"><a href="#L122">122</a></td><td class="count">12</td><td class="code"><code>        root.addSubview(scrollView)</code></td></tr>
+<tr id="L123" class="covered"><td class="number"><a href="#L123">123</a></td><td class="count">12</td><td class="code"><code>        root.addSubview(emptyLabel)</code></td></tr>
+<tr id="L124" class="covered"><td class="number"><a href="#L124">124</a></td><td class="count">12</td><td class="code"><code></code></td></tr>
+<tr id="L125" class="covered"><td class="number"><a href="#L125">125</a></td><td class="count">12</td><td class="code"><code>        NSLayoutConstraint.activate([</code></td></tr>
+<tr id="L126" class="covered"><td class="number"><a href="#L126">126</a></td><td class="count">12</td><td class="code"><code>            header.leadingAnchor.constraint(equalTo: root.leadingAnchor),</code></td></tr>
+<tr id="L127" class="covered"><td class="number"><a href="#L127">127</a></td><td class="count">12</td><td class="code"><code>            header.trailingAnchor.constraint(equalTo: root.trailingAnchor),</code></td></tr>
+<tr id="L128" class="covered"><td class="number"><a href="#L128">128</a></td><td class="count">12</td><td class="code"><code>            header.topAnchor.constraint(equalTo: root.topAnchor),</code></td></tr>
+<tr id="L129" class="covered"><td class="number"><a href="#L129">129</a></td><td class="count">12</td><td class="code"><code>            header.heightAnchor.constraint(equalToConstant: Self.headerHeight),</code></td></tr>
+<tr id="L130" class="covered"><td class="number"><a href="#L130">130</a></td><td class="count">12</td><td class="code"><code></code></td></tr>
+<tr id="L131" class="covered"><td class="number"><a href="#L131">131</a></td><td class="count">12</td><td class="code"><code>            divider.leadingAnchor.constraint(equalTo: root.leadingAnchor),</code></td></tr>
+<tr id="L132" class="covered"><td class="number"><a href="#L132">132</a></td><td class="count">12</td><td class="code"><code>            divider.trailingAnchor.constraint(equalTo: root.trailingAnchor),</code></td></tr>
+<tr id="L133" class="covered"><td class="number"><a href="#L133">133</a></td><td class="count">12</td><td class="code"><code>            divider.topAnchor.constraint(equalTo: header.bottomAnchor),</code></td></tr>
+<tr id="L134" class="covered"><td class="number"><a href="#L134">134</a></td><td class="count">12</td><td class="code"><code></code></td></tr>
+<tr id="L135" class="covered"><td class="number"><a href="#L135">135</a></td><td class="count">12</td><td class="code"><code>            scrollView.leadingAnchor.constraint(equalTo: root.leadingAnchor),</code></td></tr>
+<tr id="L136" class="covered"><td class="number"><a href="#L136">136</a></td><td class="count">12</td><td class="code"><code>            scrollView.trailingAnchor.constraint(equalTo: root.trailingAnchor),</code></td></tr>
+<tr id="L137" class="covered"><td class="number"><a href="#L137">137</a></td><td class="count">12</td><td class="code"><code>            scrollView.topAnchor.constraint(equalTo: divider.bottomAnchor),</code></td></tr>
+<tr id="L138" class="covered"><td class="number"><a href="#L138">138</a></td><td class="count">12</td><td class="code"><code>            scrollView.bottomAnchor.constraint(equalTo: root.bottomAnchor),</code></td></tr>
+<tr id="L139" class="covered"><td class="number"><a href="#L139">139</a></td><td class="count">12</td><td class="code"><code></code></td></tr>
+<tr id="L140" class="covered"><td class="number"><a href="#L140">140</a></td><td class="count">12</td><td class="code"><code>            documentView.leadingAnchor.constraint(equalTo: scrollView.contentView.leadingAnchor),</code></td></tr>
+<tr id="L141" class="covered"><td class="number"><a href="#L141">141</a></td><td class="count">12</td><td class="code"><code>            documentView.trailingAnchor.constraint(equalTo: scrollView.contentView.trailingAnchor),</code></td></tr>
+<tr id="L142" class="covered"><td class="number"><a href="#L142">142</a></td><td class="count">12</td><td class="code"><code>            documentView.topAnchor.constraint(equalTo: scrollView.contentView.topAnchor),</code></td></tr>
+<tr id="L143" class="covered"><td class="number"><a href="#L143">143</a></td><td class="count">12</td><td class="code"><code></code></td></tr>
+<tr id="L144" class="covered"><td class="number"><a href="#L144">144</a></td><td class="count">12</td><td class="code"><code>            stack.leadingAnchor.constraint(equalTo: documentView.leadingAnchor),</code></td></tr>
+<tr id="L145" class="covered"><td class="number"><a href="#L145">145</a></td><td class="count">12</td><td class="code"><code>            stack.trailingAnchor.constraint(equalTo: documentView.trailingAnchor),</code></td></tr>
+<tr id="L146" class="covered"><td class="number"><a href="#L146">146</a></td><td class="count">12</td><td class="code"><code>            stack.topAnchor.constraint(equalTo: documentView.topAnchor),</code></td></tr>
+<tr id="L147" class="covered"><td class="number"><a href="#L147">147</a></td><td class="count">12</td><td class="code"><code>            stack.bottomAnchor.constraint(equalTo: documentView.bottomAnchor),</code></td></tr>
+<tr id="L148" class="covered"><td class="number"><a href="#L148">148</a></td><td class="count">12</td><td class="code"><code></code></td></tr>
+<tr id="L149" class="covered"><td class="number"><a href="#L149">149</a></td><td class="count">12</td><td class="code"><code>            emptyLabel.centerXAnchor.constraint(equalTo: scrollView.centerXAnchor),</code></td></tr>
+<tr id="L150" class="covered"><td class="number"><a href="#L150">150</a></td><td class="count">12</td><td class="code"><code>            emptyLabel.centerYAnchor.constraint(equalTo: scrollView.centerYAnchor),</code></td></tr>
+<tr id="L151" class="covered"><td class="number"><a href="#L151">151</a></td><td class="count">12</td><td class="code"><code>        ])</code></td></tr>
+<tr id="L152" class="covered"><td class="number"><a href="#L152">152</a></td><td class="count">12</td><td class="code"><code></code></td></tr>
+<tr id="L153" class="covered"><td class="number"><a href="#L153">153</a></td><td class="count">12</td><td class="code"><code>        view = root</code></td></tr>
+<tr id="L154" class="covered"><td class="number"><a href="#L154">154</a></td><td class="count">198</td><td class="code"><code>        token = queue.observe { [weak self] in self?.refresh() }</code></td></tr>
+<tr id="L155" class="covered"><td class="number"><a href="#L155">155</a></td><td class="count">12</td><td class="code"><code>        refresh()</code></td></tr>
+<tr id="L156" class="covered"><td class="number"><a href="#L156">156</a></td><td class="count">12</td><td class="code"><code>    }</code></td></tr>
+<tr id="L157" class="plain"><td class="number"><a href="#L157">157</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L158" class="covered"><td class="number"><a href="#L158">158</a></td><td class="count">12</td><td class="code"><code>    private func makeHeader() -&gt; NSView {</code></td></tr>
+<tr id="L159" class="covered"><td class="number"><a href="#L159">159</a></td><td class="count">12</td><td class="code"><code>        let header = NSView()</code></td></tr>
+<tr id="L160" class="covered"><td class="number"><a href="#L160">160</a></td><td class="count">12</td><td class="code"><code>        header.translatesAutoresizingMaskIntoConstraints = false</code></td></tr>
+<tr id="L161" class="covered"><td class="number"><a href="#L161">161</a></td><td class="count">12</td><td class="code"><code></code></td></tr>
+<tr id="L162" class="covered"><td class="number"><a href="#L162">162</a></td><td class="count">12</td><td class="code"><code>        headerTitle.font = .systemFont(ofSize: NSFont.systemFontSize, weight: .semibold)</code></td></tr>
+<tr id="L163" class="covered"><td class="number"><a href="#L163">163</a></td><td class="count">12</td><td class="code"><code>        headerTitle.textColor = .labelColor</code></td></tr>
+<tr id="L164" class="covered"><td class="number"><a href="#L164">164</a></td><td class="count">12</td><td class="code"><code>        headerTitle.translatesAutoresizingMaskIntoConstraints = false</code></td></tr>
+<tr id="L165" class="covered"><td class="number"><a href="#L165">165</a></td><td class="count">12</td><td class="code"><code></code></td></tr>
+<tr id="L166" class="covered"><td class="number"><a href="#L166">166</a></td><td class="count">12</td><td class="code"><code>        clearButton.bezelStyle = .accessoryBarAction</code></td></tr>
+<tr id="L167" class="covered"><td class="number"><a href="#L167">167</a></td><td class="count">12</td><td class="code"><code>        clearButton.controlSize = .small</code></td></tr>
+<tr id="L168" class="covered"><td class="number"><a href="#L168">168</a></td><td class="count">12</td><td class="code"><code>        clearButton.target = self</code></td></tr>
+<tr id="L169" class="covered"><td class="number"><a href="#L169">169</a></td><td class="count">12</td><td class="code"><code>        clearButton.action = #selector(clearClicked)</code></td></tr>
+<tr id="L170" class="covered"><td class="number"><a href="#L170">170</a></td><td class="count">12</td><td class="code"><code>        clearButton.translatesAutoresizingMaskIntoConstraints = false</code></td></tr>
+<tr id="L171" class="covered"><td class="number"><a href="#L171">171</a></td><td class="count">12</td><td class="code"><code></code></td></tr>
+<tr id="L172" class="covered"><td class="number"><a href="#L172">172</a></td><td class="count">12</td><td class="code"><code>        header.addSubview(headerTitle)</code></td></tr>
+<tr id="L173" class="covered"><td class="number"><a href="#L173">173</a></td><td class="count">12</td><td class="code"><code>        header.addSubview(clearButton)</code></td></tr>
+<tr id="L174" class="covered"><td class="number"><a href="#L174">174</a></td><td class="count">12</td><td class="code"><code>        NSLayoutConstraint.activate([</code></td></tr>
+<tr id="L175" class="covered"><td class="number"><a href="#L175">175</a></td><td class="count">12</td><td class="code"><code>            headerTitle.leadingAnchor.constraint(equalTo: header.leadingAnchor, constant: 12),</code></td></tr>
+<tr id="L176" class="covered"><td class="number"><a href="#L176">176</a></td><td class="count">12</td><td class="code"><code>            headerTitle.centerYAnchor.constraint(equalTo: header.centerYAnchor),</code></td></tr>
+<tr id="L177" class="covered"><td class="number"><a href="#L177">177</a></td><td class="count">12</td><td class="code"><code>            clearButton.trailingAnchor.constraint(equalTo: header.trailingAnchor, constant: -10),</code></td></tr>
+<tr id="L178" class="covered"><td class="number"><a href="#L178">178</a></td><td class="count">12</td><td class="code"><code>            clearButton.centerYAnchor.constraint(equalTo: header.centerYAnchor),</code></td></tr>
+<tr id="L179" class="covered"><td class="number"><a href="#L179">179</a></td><td class="count">12</td><td class="code"><code>        ])</code></td></tr>
+<tr id="L180" class="covered"><td class="number"><a href="#L180">180</a></td><td class="count">12</td><td class="code"><code>        return header</code></td></tr>
+<tr id="L181" class="covered"><td class="number"><a href="#L181">181</a></td><td class="count">12</td><td class="code"><code>    }</code></td></tr>
+<tr id="L182" class="plain"><td class="number"><a href="#L182">182</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L183" class="plain"><td class="number"><a href="#L183">183</a></td><td class="count"></td><td class="code"><code>    /// Marks the current popover session as manually opened, cancelling any pending auto-hide.</code></td></tr>
+<tr id="L184" class="covered"><td class="number"><a href="#L184">184</a></td><td class="count">1</td><td class="code"><code>    public func noteUserOpened() {</code></td></tr>
+<tr id="L185" class="covered"><td class="number"><a href="#L185">185</a></td><td class="count">1</td><td class="code"><code>        openedManually = true</code></td></tr>
+<tr id="L186" class="covered"><td class="number"><a href="#L186">186</a></td><td class="count">1</td><td class="code"><code>        autoHide.cancel()</code></td></tr>
+<tr id="L187" class="covered"><td class="number"><a href="#L187">187</a></td><td class="count">1</td><td class="code"><code>    }</code></td></tr>
+<tr id="L188" class="plain"><td class="number"><a href="#L188">188</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L189" class="plain"><td class="number"><a href="#L189">189</a></td><td class="count"></td><td class="code"><code>    /// Resets manual-open state when the popover closes.</code></td></tr>
+<tr id="L190" class="missed"><td class="number"><a href="#L190">190</a></td><td class="count">0</td><td class="code"><code>    public func noteClosed() {</code></td></tr>
+<tr id="L191" class="missed"><td class="number"><a href="#L191">191</a></td><td class="count">0</td><td class="code"><code>        openedManually = false</code></td></tr>
+<tr id="L192" class="missed"><td class="number"><a href="#L192">192</a></td><td class="count">0</td><td class="code"><code>        autoHide.cancel()</code></td></tr>
+<tr id="L193" class="missed"><td class="number"><a href="#L193">193</a></td><td class="count">0</td><td class="code"><code>    }</code></td></tr>
+<tr id="L194" class="plain"><td class="number"><a href="#L194">194</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L195" class="plain"><td class="number"><a href="#L195">195</a></td><td class="count"></td><td class="code"><code>    /// Removes all finished operations from this popover's history.</code></td></tr>
+<tr id="L196" class="covered"><td class="number"><a href="#L196">196</a></td><td class="count">1</td><td class="code"><code>    public func clearFinished() {</code></td></tr>
+<tr id="L197" class="covered"><td class="number"><a href="#L197">197</a></td><td class="count">1</td><td class="code"><code>        let finishedIDs = orderedIDs.filter { id in</code></td></tr>
+<tr id="L198" class="covered"><td class="number"><a href="#L198">198</a></td><td class="count">1</td><td class="code"><code>            queue.operations.first(where: { $0.id == id })?.result != nil</code></td></tr>
+<tr id="L199" class="covered"><td class="number"><a href="#L199">199</a></td><td class="count">1</td><td class="code"><code>        }</code></td></tr>
+<tr id="L200" class="partly"><td class="number"><a href="#L200">200</a></td><td class="count">1</td><td class="code"><code>        guard !finishedIDs.isEmpty else <span class="unrun">{ return }</span></code></td></tr>
+<tr id="L201" class="covered"><td class="number"><a href="#L201">201</a></td><td class="count">1</td><td class="code"><code>        for id in finishedIDs { discard(id) }</code></td></tr>
+<tr id="L202" class="covered"><td class="number"><a href="#L202">202</a></td><td class="count">1</td><td class="code"><code>        refresh()</code></td></tr>
+<tr id="L203" class="covered"><td class="number"><a href="#L203">203</a></td><td class="count">1</td><td class="code"><code>    }</code></td></tr>
+<tr id="L204" class="plain"><td class="number"><a href="#L204">204</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L205" class="plain"><td class="number"><a href="#L205">205</a></td><td class="count"></td><td class="code"><code>    /// Reconciles the popover rows, size, indicator state, and auto-show/auto-hide timers</code></td></tr>
+<tr id="L206" class="plain"><td class="number"><a href="#L206">206</a></td><td class="count"></td><td class="code"><code>    /// with the operation queue.</code></td></tr>
+<tr id="L207" class="covered"><td class="number"><a href="#L207">207</a></td><td class="count">211</td><td class="code"><code>    public func refresh() {</code></td></tr>
+<tr id="L208" class="covered"><td class="number"><a href="#L208">208</a></td><td class="count">1767</td><td class="code"><code>        let eligible = queue.operations.filter { shows($0) &amp;&amp; !discardedIDs.contains($0.id) }</code></td></tr>
+<tr id="L209" class="covered"><td class="number"><a href="#L209">209</a></td><td class="count">211</td><td class="code"><code>        var kept: [QueuedOperation] = []</code></td></tr>
+<tr id="L210" class="covered"><td class="number"><a href="#L210">210</a></td><td class="count">1736</td><td class="code"><code>        for operation in eligible {</code></td></tr>
+<tr id="L211" class="covered"><td class="number"><a href="#L211">211</a></td><td class="count">1736</td><td class="code"><code>            if operation.result?.refusal != nil {</code></td></tr>
+<tr id="L212" class="covered"><td class="number"><a href="#L212">212</a></td><td class="count">2</td><td class="code"><code>                discard(operation.id)</code></td></tr>
+<tr id="L213" class="covered"><td class="number"><a href="#L213">213</a></td><td class="count">2</td><td class="code"><code>                continue</code></td></tr>
+<tr id="L214" class="covered"><td class="number"><a href="#L214">214</a></td><td class="count">1734</td><td class="code"><code>            }</code></td></tr>
+<tr id="L215" class="covered"><td class="number"><a href="#L215">215</a></td><td class="count">1734</td><td class="code"><code>            kept.append(operation)</code></td></tr>
+<tr id="L216" class="covered"><td class="number"><a href="#L216">216</a></td><td class="count">1734</td><td class="code"><code>        }</code></td></tr>
+<tr id="L217" class="covered"><td class="number"><a href="#L217">217</a></td><td class="count">211</td><td class="code"><code></code></td></tr>
+<tr id="L218" class="covered"><td class="number"><a href="#L218">218</a></td><td class="count">211</td><td class="code"><code>        // Newest operations appear at the top; cap total retained entries at 20 while</code></td></tr>
+<tr id="L219" class="covered"><td class="number"><a href="#L219">219</a></td><td class="count">211</td><td class="code"><code>        // keeping every still-running operation.</code></td></tr>
+<tr id="L220" class="covered"><td class="number"><a href="#L220">220</a></td><td class="count">211</td><td class="code"><code>        let newestFirst = Array(kept.reversed())</code></td></tr>
+<tr id="L221" class="covered"><td class="number"><a href="#L221">221</a></td><td class="count">1734</td><td class="code"><code>        let activeCount = newestFirst.count(where: { $0.result == nil })</code></td></tr>
+<tr id="L222" class="covered"><td class="number"><a href="#L222">222</a></td><td class="count">211</td><td class="code"><code>        let finishedBudget = max(0, Self.maxRetainedOperations - activeCount)</code></td></tr>
+<tr id="L223" class="covered"><td class="number"><a href="#L223">223</a></td><td class="count">211</td><td class="code"><code>        var finishedKept = 0</code></td></tr>
+<tr id="L224" class="covered"><td class="number"><a href="#L224">224</a></td><td class="count">211</td><td class="code"><code>        var retained: [QueuedOperation] = []</code></td></tr>
+<tr id="L225" class="covered"><td class="number"><a href="#L225">225</a></td><td class="count">1734</td><td class="code"><code>        for operation in newestFirst {</code></td></tr>
+<tr id="L226" class="covered"><td class="number"><a href="#L226">226</a></td><td class="count">1734</td><td class="code"><code>            if operation.result == nil {</code></td></tr>
+<tr id="L227" class="covered"><td class="number"><a href="#L227">227</a></td><td class="count">138</td><td class="code"><code>                retained.append(operation)</code></td></tr>
+<tr id="L228" class="covered"><td class="number"><a href="#L228">228</a></td><td class="count">1596</td><td class="code"><code>            } else if finishedKept &lt; finishedBudget {</code></td></tr>
+<tr id="L229" class="covered"><td class="number"><a href="#L229">229</a></td><td class="count">1590</td><td class="code"><code>                retained.append(operation)</code></td></tr>
+<tr id="L230" class="covered"><td class="number"><a href="#L230">230</a></td><td class="count">1590</td><td class="code"><code>                finishedKept += 1</code></td></tr>
+<tr id="L231" class="covered"><td class="number"><a href="#L231">231</a></td><td class="count">1590</td><td class="code"><code>            } else {</code></td></tr>
+<tr id="L232" class="covered"><td class="number"><a href="#L232">232</a></td><td class="count">6</td><td class="code"><code>                discard(operation.id)</code></td></tr>
+<tr id="L233" class="covered"><td class="number"><a href="#L233">233</a></td><td class="count">6</td><td class="code"><code>            }</code></td></tr>
+<tr id="L234" class="covered"><td class="number"><a href="#L234">234</a></td><td class="count">1734</td><td class="code"><code>        }</code></td></tr>
+<tr id="L235" class="covered"><td class="number"><a href="#L235">235</a></td><td class="count">211</td><td class="code"><code></code></td></tr>
+<tr id="L236" class="covered"><td class="number"><a href="#L236">236</a></td><td class="count">211</td><td class="code"><code>        var sawNewOperation = false</code></td></tr>
+<tr id="L237" class="covered"><td class="number"><a href="#L237">237</a></td><td class="count">211</td><td class="code"><code>        for operation in retained where seenIDs.insert(operation.id).inserted {</code></td></tr>
+<tr id="L238" class="covered"><td class="number"><a href="#L238">238</a></td><td class="count">62</td><td class="code"><code>            sawNewOperation = true</code></td></tr>
+<tr id="L239" class="covered"><td class="number"><a href="#L239">239</a></td><td class="count">211</td><td class="code"><code>        }</code></td></tr>
+<tr id="L240" class="covered"><td class="number"><a href="#L240">240</a></td><td class="count">211</td><td class="code"><code></code></td></tr>
+<tr id="L241" class="covered"><td class="number"><a href="#L241">241</a></td><td class="count">211</td><td class="code"><code>        syncRows(with: retained)</code></td></tr>
+<tr id="L242" class="covered"><td class="number"><a href="#L242">242</a></td><td class="count">211</td><td class="code"><code>        updateLayout(rowCount: retained.count, hasFinished: finishedKept &gt; 0)</code></td></tr>
+<tr id="L243" class="covered"><td class="number"><a href="#L243">243</a></td><td class="count">211</td><td class="code"><code>        updateIndicator(for: retained)</code></td></tr>
+<tr id="L244" class="covered"><td class="number"><a href="#L244">244</a></td><td class="count">211</td><td class="code"><code>        updateAutoVisibility(retained: retained, sawNewOperation: sawNewOperation)</code></td></tr>
+<tr id="L245" class="covered"><td class="number"><a href="#L245">245</a></td><td class="count">211</td><td class="code"><code>    }</code></td></tr>
+<tr id="L246" class="plain"><td class="number"><a href="#L246">246</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L247" class="plain"><td class="number"><a href="#L247">247</a></td><td class="count"></td><td class="code"><code>    // MARK: Testing seams</code></td></tr>
+<tr id="L248" class="plain"><td class="number"><a href="#L248">248</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L249" class="covered"><td class="number"><a href="#L249">249</a></td><td class="count">63</td><td class="code"><code>    var shownOperations: [QueuedOperation] {</code></td></tr>
+<tr id="L250" class="covered"><td class="number"><a href="#L250">250</a></td><td class="count">4915</td><td class="code"><code>        orderedIDs.compactMap { id in queue.operations.first { $0.id == id } }</code></td></tr>
+<tr id="L251" class="covered"><td class="number"><a href="#L251">251</a></td><td class="count">63</td><td class="code"><code>    }</code></td></tr>
+<tr id="L252" class="plain"><td class="number"><a href="#L252">252</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L253" class="covered"><td class="number"><a href="#L253">253</a></td><td class="count">3</td><td class="code"><code>    var isAutoHideScheduled: Bool { autoHide.isScheduled }</code></td></tr>
+<tr id="L254" class="plain"><td class="number"><a href="#L254">254</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L255" class="covered"><td class="number"><a href="#L255">255</a></td><td class="count">7</td><td class="code"><code>    func status(of operation: QueuedOperation) -&gt; OperationStatus? {</code></td></tr>
+<tr id="L256" class="covered"><td class="number"><a href="#L256">256</a></td><td class="count">7</td><td class="code"><code>        rows[operation.id]?.displayedStatus</code></td></tr>
+<tr id="L257" class="covered"><td class="number"><a href="#L257">257</a></td><td class="count">7</td><td class="code"><code>    }</code></td></tr>
+<tr id="L258" class="plain"><td class="number"><a href="#L258">258</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L259" class="covered"><td class="number"><a href="#L259">259</a></td><td class="count">3</td><td class="code"><code>    func texts(of operation: QueuedOperation) -&gt; (title: String, detail: String?)? {</code></td></tr>
+<tr id="L260" class="covered"><td class="number"><a href="#L260">260</a></td><td class="count">3</td><td class="code"><code>        rows[operation.id].map {</code></td></tr>
+<tr id="L261" class="covered"><td class="number"><a href="#L261">261</a></td><td class="count">3</td><td class="code"><code>            ($0.title.stringValue, $0.detail.isHidden ? nil : $0.detail.stringValue)</code></td></tr>
+<tr id="L262" class="covered"><td class="number"><a href="#L262">262</a></td><td class="count">3</td><td class="code"><code>        }</code></td></tr>
+<tr id="L263" class="covered"><td class="number"><a href="#L263">263</a></td><td class="count">3</td><td class="code"><code>    }</code></td></tr>
+<tr id="L264" class="plain"><td class="number"><a href="#L264">264</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L265" class="covered"><td class="number"><a href="#L265">265</a></td><td class="count">2</td><td class="code"><code>    func clickPause(of operation: QueuedOperation) { rows[operation.id]?.pause.performClick(nil) }</code></td></tr>
+<tr id="L266" class="covered"><td class="number"><a href="#L266">266</a></td><td class="count">1</td><td class="code"><code>    func clickCancel(of operation: QueuedOperation) { rows[operation.id]?.cancel.performClick(nil) }</code></td></tr>
+<tr id="L267" class="missed"><td class="number"><a href="#L267">267</a></td><td class="count">0</td><td class="code"><code>    func clickShow(of operation: QueuedOperation) {</code></td></tr>
+<tr id="L268" class="missed"><td class="number"><a href="#L268">268</a></td><td class="count">0</td><td class="code"><code>        rows[operation.id]?.showFailures.performClick(nil)</code></td></tr>
+<tr id="L269" class="missed"><td class="number"><a href="#L269">269</a></td><td class="count">0</td><td class="code"><code>    }</code></td></tr>
+<tr id="L270" class="covered"><td class="number"><a href="#L270">270</a></td><td class="count">1</td><td class="code"><code>    func clickClear() { clearButton.performClick(nil) }</code></td></tr>
+<tr id="L271" class="plain"><td class="number"><a href="#L271">271</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L272" class="covered"><td class="number"><a href="#L272">272</a></td><td class="count">1</td><td class="code"><code>    func failureList(of operation: QueuedOperation) -&gt; String? {</code></td></tr>
+<tr id="L273" class="partly"><td class="number"><a href="#L273">273</a></td><td class="count">1</td><td class="code"><code>        guard let failures = operation.result?.failures, !failures.isEmpty else <span class="unrun">{ return nil }</span></code></td></tr>
+<tr id="L274" class="covered"><td class="number"><a href="#L274">274</a></td><td class="count">1</td><td class="code"><code>        let limit = 20</code></td></tr>
+<tr id="L275" class="covered"><td class="number"><a href="#L275">275</a></td><td class="count">20</td><td class="code"><code>        let lines = failures.prefix(limit).map(\.description).joined(separator: &quot;\n&quot;)</code></td></tr>
+<tr id="L276" class="covered"><td class="number"><a href="#L276">276</a></td><td class="count">1</td><td class="code"><code>        let remaining = failures.count - limit</code></td></tr>
+<tr id="L277" class="partly"><td class="number"><a href="#L277">277</a></td><td class="count">1</td><td class="code"><code>        return remaining &gt; 0 ? &quot;\(lines)\n…and \(remaining) more&quot; : <span class="unrun">lines</span></code></td></tr>
+<tr id="L278" class="covered"><td class="number"><a href="#L278">278</a></td><td class="count">1</td><td class="code"><code>    }</code></td></tr>
+<tr id="L279" class="plain"><td class="number"><a href="#L279">279</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L280" class="plain"><td class="number"><a href="#L280">280</a></td><td class="count"></td><td class="code"><code>    // MARK: Internals</code></td></tr>
+<tr id="L281" class="plain"><td class="number"><a href="#L281">281</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L282" class="covered"><td class="number"><a href="#L282">282</a></td><td class="count">211</td><td class="code"><code>    private func syncRows(with retained: [QueuedOperation]) {</code></td></tr>
+<tr id="L283" class="covered"><td class="number"><a href="#L283">283</a></td><td class="count">1728</td><td class="code"><code>        let retainedIDs = Set(retained.map(\.id))</code></td></tr>
+<tr id="L284" class="partly"><td class="number"><a href="#L284">284</a></td><td class="count">211</td><td class="code"><code>        for (id, row) in rows where !retainedIDs.contains(id) <span class="unrun">{</span></code></td></tr>
+<tr id="L285" class="missed"><td class="number"><a href="#L285">285</a></td><td class="count">0</td><td class="code"><code>            row.removeFromSuperview()</code></td></tr>
+<tr id="L286" class="missed"><td class="number"><a href="#L286">286</a></td><td class="count">0</td><td class="code"><code>            rows[id] = nil</code></td></tr>
+<tr id="L287" class="partly"><td class="number"><a href="#L287">287</a></td><td class="count">211</td><td class="code"><code><span class="unrun">        }</span></code></td></tr>
+<tr id="L288" class="covered"><td class="number"><a href="#L288">288</a></td><td class="count">211</td><td class="code"><code></code></td></tr>
+<tr id="L289" class="covered"><td class="number"><a href="#L289">289</a></td><td class="count">1728</td><td class="code"><code>        let newOrder = retained.map(\.id)</code></td></tr>
+<tr id="L290" class="covered"><td class="number"><a href="#L290">290</a></td><td class="count">211</td><td class="code"><code>        let orderChanged = newOrder != orderedIDs</code></td></tr>
+<tr id="L291" class="covered"><td class="number"><a href="#L291">291</a></td><td class="count">1728</td><td class="code"><code>        for operation in retained {</code></td></tr>
+<tr id="L292" class="covered"><td class="number"><a href="#L292">292</a></td><td class="count">1728</td><td class="code"><code>            let row = rows[operation.id] ?? makeRow(for: operation)</code></td></tr>
+<tr id="L293" class="covered"><td class="number"><a href="#L293">293</a></td><td class="count">1728</td><td class="code"><code>            row.show(operation)</code></td></tr>
+<tr id="L294" class="covered"><td class="number"><a href="#L294">294</a></td><td class="count">1728</td><td class="code"><code>        }</code></td></tr>
+<tr id="L295" class="covered"><td class="number"><a href="#L295">295</a></td><td class="count">211</td><td class="code"><code></code></td></tr>
+<tr id="L296" class="covered"><td class="number"><a href="#L296">296</a></td><td class="count">211</td><td class="code"><code>        if orderChanged {</code></td></tr>
+<tr id="L297" class="covered"><td class="number"><a href="#L297">297</a></td><td class="count">510</td><td class="code"><code>            for view in stack.arrangedSubviews { stack.removeArrangedSubview(view) }</code></td></tr>
+<tr id="L298" class="covered"><td class="number"><a href="#L298">298</a></td><td class="count">572</td><td class="code"><code>            for (index, operation) in retained.enumerated() {</code></td></tr>
+<tr id="L299" class="partly"><td class="number"><a href="#L299">299</a></td><td class="count">572</td><td class="code"><code>                guard let row = rows[operation.id] else <span class="unrun">{ continue }</span></code></td></tr>
+<tr id="L300" class="covered"><td class="number"><a href="#L300">300</a></td><td class="count">572</td><td class="code"><code>                row.showsSeparator = index &lt; retained.count - 1</code></td></tr>
+<tr id="L301" class="covered"><td class="number"><a href="#L301">301</a></td><td class="count">572</td><td class="code"><code>                stack.addArrangedSubview(row)</code></td></tr>
+<tr id="L302" class="covered"><td class="number"><a href="#L302">302</a></td><td class="count">572</td><td class="code"><code>                row.widthAnchor.constraint(equalTo: stack.widthAnchor).isActive = true</code></td></tr>
+<tr id="L303" class="covered"><td class="number"><a href="#L303">303</a></td><td class="count">572</td><td class="code"><code>            }</code></td></tr>
+<tr id="L304" class="covered"><td class="number"><a href="#L304">304</a></td><td class="count">65</td><td class="code"><code>            orderedIDs = newOrder</code></td></tr>
+<tr id="L305" class="covered"><td class="number"><a href="#L305">305</a></td><td class="count">146</td><td class="code"><code>        } else {</code></td></tr>
+<tr id="L306" class="covered"><td class="number"><a href="#L306">306</a></td><td class="count">1156</td><td class="code"><code>            for (index, id) in orderedIDs.enumerated() {</code></td></tr>
+<tr id="L307" class="covered"><td class="number"><a href="#L307">307</a></td><td class="count">1156</td><td class="code"><code>                rows[id]?.showsSeparator = index &lt; orderedIDs.count - 1</code></td></tr>
+<tr id="L308" class="covered"><td class="number"><a href="#L308">308</a></td><td class="count">1156</td><td class="code"><code>            }</code></td></tr>
+<tr id="L309" class="covered"><td class="number"><a href="#L309">309</a></td><td class="count">146</td><td class="code"><code>        }</code></td></tr>
+<tr id="L310" class="covered"><td class="number"><a href="#L310">310</a></td><td class="count">211</td><td class="code"><code>    }</code></td></tr>
+<tr id="L311" class="plain"><td class="number"><a href="#L311">311</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L312" class="covered"><td class="number"><a href="#L312">312</a></td><td class="count">62</td><td class="code"><code>    private func makeRow(for operation: QueuedOperation) -&gt; OperationActivityRow {</code></td></tr>
+<tr id="L313" class="covered"><td class="number"><a href="#L313">313</a></td><td class="count">62</td><td class="code"><code>        let row = OperationActivityRow()</code></td></tr>
+<tr id="L314" class="covered"><td class="number"><a href="#L314">314</a></td><td class="count">62</td><td class="code"><code>        row.onPause = { [weak operation, weak row] in</code></td></tr>
+<tr id="L315" class="partly"><td class="number"><a href="#L315">315</a></td><td class="count">2</td><td class="code"><code>            guard let operation, let row else <span class="unrun">{ return }</span></code></td></tr>
+<tr id="L316" class="covered"><td class="number"><a href="#L316">316</a></td><td class="count">2</td><td class="code"><code>            if operation.isPaused { operation.resume() } else { operation.pause() }</code></td></tr>
+<tr id="L317" class="covered"><td class="number"><a href="#L317">317</a></td><td class="count">2</td><td class="code"><code>            row.show(operation)</code></td></tr>
+<tr id="L318" class="covered"><td class="number"><a href="#L318">318</a></td><td class="count">2</td><td class="code"><code>        }</code></td></tr>
+<tr id="L319" class="covered"><td class="number"><a href="#L319">319</a></td><td class="count">62</td><td class="code"><code>        row.onCancel = { [weak operation] in operation?.cancel() }</code></td></tr>
+<tr id="L320" class="partly"><td class="number"><a href="#L320">320</a></td><td class="count">62</td><td class="code"><code>        row.onShow = <span class="unrun">{ [weak self, weak operation] in</span></code></td></tr>
+<tr id="L321" class="missed"><td class="number"><a href="#L321">321</a></td><td class="count">0</td><td class="code"><code>            guard let self, let operation else { return }</code></td></tr>
+<tr id="L322" class="missed"><td class="number"><a href="#L322">322</a></td><td class="count">0</td><td class="code"><code>            self.showFailures(of: operation)</code></td></tr>
+<tr id="L323" class="missed"><td class="number"><a href="#L323">323</a></td><td class="count">0</td><td class="code"><code>        }</code></td></tr>
+<tr id="L324" class="covered"><td class="number"><a href="#L324">324</a></td><td class="count">62</td><td class="code"><code>        rows[operation.id] = row</code></td></tr>
+<tr id="L325" class="covered"><td class="number"><a href="#L325">325</a></td><td class="count">62</td><td class="code"><code>        return row</code></td></tr>
+<tr id="L326" class="covered"><td class="number"><a href="#L326">326</a></td><td class="count">62</td><td class="code"><code>    }</code></td></tr>
+<tr id="L327" class="plain"><td class="number"><a href="#L327">327</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L328" class="covered"><td class="number"><a href="#L328">328</a></td><td class="count">211</td><td class="code"><code>    private func updateLayout(rowCount: Int, hasFinished: Bool) {</code></td></tr>
+<tr id="L329" class="covered"><td class="number"><a href="#L329">329</a></td><td class="count">211</td><td class="code"><code>        clearButton.isHidden = !hasFinished</code></td></tr>
+<tr id="L330" class="covered"><td class="number"><a href="#L330">330</a></td><td class="count">211</td><td class="code"><code>        emptyLabel.isHidden = rowCount &gt; 0</code></td></tr>
+<tr id="L331" class="covered"><td class="number"><a href="#L331">331</a></td><td class="count">211</td><td class="code"><code>        scrollView.isHidden = rowCount == 0</code></td></tr>
+<tr id="L332" class="covered"><td class="number"><a href="#L332">332</a></td><td class="count">211</td><td class="code"><code></code></td></tr>
+<tr id="L333" class="covered"><td class="number"><a href="#L333">333</a></td><td class="count">211</td><td class="code"><code>        let visibleRows = min(rowCount, Self.maxVisibleRows)</code></td></tr>
+<tr id="L334" class="covered"><td class="number"><a href="#L334">334</a></td><td class="count">211</td><td class="code"><code>        let bodyHeight =</code></td></tr>
+<tr id="L335" class="covered"><td class="number"><a href="#L335">335</a></td><td class="count">211</td><td class="code"><code>            visibleRows &gt; 0 ? CGFloat(visibleRows) * Self.rowHeight : Self.emptyBodyHeight</code></td></tr>
+<tr id="L336" class="covered"><td class="number"><a href="#L336">336</a></td><td class="count">211</td><td class="code"><code>        preferredContentSize = NSSize(</code></td></tr>
+<tr id="L337" class="covered"><td class="number"><a href="#L337">337</a></td><td class="count">211</td><td class="code"><code>            width: Self.popoverWidth, height: Self.headerHeight + bodyHeight)</code></td></tr>
+<tr id="L338" class="covered"><td class="number"><a href="#L338">338</a></td><td class="count">211</td><td class="code"><code>    }</code></td></tr>
+<tr id="L339" class="plain"><td class="number"><a href="#L339">339</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L340" class="covered"><td class="number"><a href="#L340">340</a></td><td class="count">211</td><td class="code"><code>    private func updateIndicator(for retained: [QueuedOperation]) {</code></td></tr>
+<tr id="L341" class="covered"><td class="number"><a href="#L341">341</a></td><td class="count">1728</td><td class="code"><code>        let active = retained.filter { $0.result == nil }</code></td></tr>
+<tr id="L342" class="covered"><td class="number"><a href="#L342">342</a></td><td class="count">211</td><td class="code"><code>        let state: OperationsIndicatorState</code></td></tr>
+<tr id="L343" class="covered"><td class="number"><a href="#L343">343</a></td><td class="count">211</td><td class="code"><code>        if !active.isEmpty {</code></td></tr>
+<tr id="L344" class="covered"><td class="number"><a href="#L344">344</a></td><td class="count">138</td><td class="code"><code>            let bytesTotal = active.reduce(UInt64(0)) { $0 + $1.progress.bytesTotal }</code></td></tr>
+<tr id="L345" class="covered"><td class="number"><a href="#L345">345</a></td><td class="count">138</td><td class="code"><code>            let bytesDone = active.reduce(UInt64(0)) { $0 + $1.progress.bytesDone }</code></td></tr>
+<tr id="L346" class="covered"><td class="number"><a href="#L346">346</a></td><td class="count">138</td><td class="code"><code>            let itemsTotal = active.reduce(0) { $0 + $1.progress.itemsTotal }</code></td></tr>
+<tr id="L347" class="covered"><td class="number"><a href="#L347">347</a></td><td class="count">138</td><td class="code"><code>            let itemsDone = active.reduce(0) { $0 + $1.progress.itemsDone }</code></td></tr>
+<tr id="L348" class="covered"><td class="number"><a href="#L348">348</a></td><td class="count">137</td><td class="code"><code>            let progress: Double?</code></td></tr>
+<tr id="L349" class="covered"><td class="number"><a href="#L349">349</a></td><td class="count">137</td><td class="code"><code>            if bytesTotal &gt; 0 {</code></td></tr>
+<tr id="L350" class="covered"><td class="number"><a href="#L350">350</a></td><td class="count">4</td><td class="code"><code>                progress = Double(bytesDone) / Double(bytesTotal)</code></td></tr>
+<tr id="L351" class="covered"><td class="number"><a href="#L351">351</a></td><td class="count">133</td><td class="code"><code>            } else if itemsTotal &gt; 0 {</code></td></tr>
+<tr id="L352" class="covered"><td class="number"><a href="#L352">352</a></td><td class="count">1</td><td class="code"><code>                progress = Double(itemsDone) / Double(itemsTotal)</code></td></tr>
+<tr id="L353" class="covered"><td class="number"><a href="#L353">353</a></td><td class="count">132</td><td class="code"><code>            } else {</code></td></tr>
+<tr id="L354" class="covered"><td class="number"><a href="#L354">354</a></td><td class="count">132</td><td class="code"><code>                progress = nil</code></td></tr>
+<tr id="L355" class="covered"><td class="number"><a href="#L355">355</a></td><td class="count">132</td><td class="code"><code>            }</code></td></tr>
+<tr id="L356" class="covered"><td class="number"><a href="#L356">356</a></td><td class="count">137</td><td class="code"><code>            state = .running(progress: progress)</code></td></tr>
+<tr id="L357" class="partly"><td class="number"><a href="#L357">357</a></td><td class="count">569</td><td class="code"><code>        } else if retained.contains(where: { !($0.result?.failures.isEmpty ?? <span class="unrun">true</span>) }) {</code></td></tr>
+<tr id="L358" class="covered"><td class="number"><a href="#L358">358</a></td><td class="count">1</td><td class="code"><code>            state = .failed</code></td></tr>
+<tr id="L359" class="covered"><td class="number"><a href="#L359">359</a></td><td class="count">73</td><td class="code"><code>        } else {</code></td></tr>
+<tr id="L360" class="covered"><td class="number"><a href="#L360">360</a></td><td class="count">73</td><td class="code"><code>            state = .idle</code></td></tr>
+<tr id="L361" class="covered"><td class="number"><a href="#L361">361</a></td><td class="count">73</td><td class="code"><code>        }</code></td></tr>
+<tr id="L362" class="covered"><td class="number"><a href="#L362">362</a></td><td class="count">211</td><td class="code"><code>        if state != lastIndicatorState {</code></td></tr>
+<tr id="L363" class="covered"><td class="number"><a href="#L363">363</a></td><td class="count">139</td><td class="code"><code>            lastIndicatorState = state</code></td></tr>
+<tr id="L364" class="covered"><td class="number"><a href="#L364">364</a></td><td class="count">139</td><td class="code"><code>            onIndicatorChange?(state)</code></td></tr>
+<tr id="L365" class="covered"><td class="number"><a href="#L365">365</a></td><td class="count">139</td><td class="code"><code>        }</code></td></tr>
+<tr id="L366" class="covered"><td class="number"><a href="#L366">366</a></td><td class="count">211</td><td class="code"><code>    }</code></td></tr>
+<tr id="L367" class="plain"><td class="number"><a href="#L367">367</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L368" class="covered"><td class="number"><a href="#L368">368</a></td><td class="count">211</td><td class="code"><code>    private func updateAutoVisibility(retained: [QueuedOperation], sawNewOperation: Bool) {</code></td></tr>
+<tr id="L369" class="covered"><td class="number"><a href="#L369">369</a></td><td class="count">709</td><td class="code"><code>        let hasActive = retained.contains { $0.result == nil }</code></td></tr>
+<tr id="L370" class="covered"><td class="number"><a href="#L370">370</a></td><td class="count">211</td><td class="code"><code>        if sawNewOperation {</code></td></tr>
+<tr id="L371" class="covered"><td class="number"><a href="#L371">371</a></td><td class="count">62</td><td class="code"><code>            autoHide.cancel()</code></td></tr>
+<tr id="L372" class="covered"><td class="number"><a href="#L372">372</a></td><td class="count">62</td><td class="code"><code>            openedManually = false</code></td></tr>
+<tr id="L373" class="covered"><td class="number"><a href="#L373">373</a></td><td class="count">62</td><td class="code"><code>            onRequestShow?()</code></td></tr>
+<tr id="L374" class="covered"><td class="number"><a href="#L374">374</a></td><td class="count">62</td><td class="code"><code>        }</code></td></tr>
+<tr id="L375" class="covered"><td class="number"><a href="#L375">375</a></td><td class="count">211</td><td class="code"><code>        if hasActive {</code></td></tr>
+<tr id="L376" class="covered"><td class="number"><a href="#L376">376</a></td><td class="count">137</td><td class="code"><code>            hadActiveOperations = true</code></td></tr>
+<tr id="L377" class="covered"><td class="number"><a href="#L377">377</a></td><td class="count">137</td><td class="code"><code>            autoHide.cancel()</code></td></tr>
+<tr id="L378" class="covered"><td class="number"><a href="#L378">378</a></td><td class="count">137</td><td class="code"><code>            return</code></td></tr>
+<tr id="L379" class="covered"><td class="number"><a href="#L379">379</a></td><td class="count">137</td><td class="code"><code>        }</code></td></tr>
+<tr id="L380" class="covered"><td class="number"><a href="#L380">380</a></td><td class="count">74</td><td class="code"><code>        guard hadActiveOperations || sawNewOperation else { return }</code></td></tr>
+<tr id="L381" class="covered"><td class="number"><a href="#L381">381</a></td><td class="count">61</td><td class="code"><code>        hadActiveOperations = false</code></td></tr>
+<tr id="L382" class="partly"><td class="number"><a href="#L382">382</a></td><td class="count">569</td><td class="code"><code>        let hasFailures = retained.contains { !($0.result?.failures.isEmpty ?? <span class="unrun">true</span>) }</code></td></tr>
+<tr id="L383" class="covered"><td class="number"><a href="#L383">383</a></td><td class="count">61</td><td class="code"><code>        guard !openedManually, !hasFailures else {</code></td></tr>
+<tr id="L384" class="covered"><td class="number"><a href="#L384">384</a></td><td class="count">2</td><td class="code"><code>            autoHide.cancel()</code></td></tr>
+<tr id="L385" class="covered"><td class="number"><a href="#L385">385</a></td><td class="count">2</td><td class="code"><code>            return</code></td></tr>
+<tr id="L386" class="covered"><td class="number"><a href="#L386">386</a></td><td class="count">59</td><td class="code"><code>        }</code></td></tr>
+<tr id="L387" class="covered"><td class="number"><a href="#L387">387</a></td><td class="count">59</td><td class="code"><code>        autoHide.schedule()</code></td></tr>
+<tr id="L388" class="covered"><td class="number"><a href="#L388">388</a></td><td class="count">59</td><td class="code"><code>    }</code></td></tr>
+<tr id="L389" class="plain"><td class="number"><a href="#L389">389</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L390" class="covered"><td class="number"><a href="#L390">390</a></td><td class="count">58</td><td class="code"><code>    private func finishAutoHide() {</code></td></tr>
+<tr id="L391" class="partly"><td class="number"><a href="#L391">391</a></td><td class="count">58</td><td class="code"><code>        guard !openedManually else <span class="unrun">{ return }</span></code></td></tr>
+<tr id="L392" class="covered"><td class="number"><a href="#L392">392</a></td><td class="count">567</td><td class="code"><code>        let hasActive = shownOperations.contains { $0.result == nil }</code></td></tr>
+<tr id="L393" class="partly"><td class="number"><a href="#L393">393</a></td><td class="count">58</td><td class="code"><code>        guard !hasActive else <span class="unrun">{ return }</span></code></td></tr>
+<tr id="L394" class="covered"><td class="number"><a href="#L394">394</a></td><td class="count">58</td><td class="code"><code>        onRequestHide?()</code></td></tr>
+<tr id="L395" class="covered"><td class="number"><a href="#L395">395</a></td><td class="count">58</td><td class="code"><code>    }</code></td></tr>
+<tr id="L396" class="plain"><td class="number"><a href="#L396">396</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L397" class="covered"><td class="number"><a href="#L397">397</a></td><td class="count">9</td><td class="code"><code>    private func discard(_ id: QueuedOperation.ID) {</code></td></tr>
+<tr id="L398" class="partly"><td class="number"><a href="#L398">398</a></td><td class="count">9</td><td class="code"><code>        guard discardedIDs.insert(id).inserted else <span class="unrun">{ return }</span></code></td></tr>
+<tr id="L399" class="covered"><td class="number"><a href="#L399">399</a></td><td class="count">9</td><td class="code"><code>        rows[id]?.removeFromSuperview()</code></td></tr>
+<tr id="L400" class="covered"><td class="number"><a href="#L400">400</a></td><td class="count">9</td><td class="code"><code>        rows[id] = nil</code></td></tr>
+<tr id="L401" class="covered"><td class="number"><a href="#L401">401</a></td><td class="count">9</td><td class="code"><code>        onDiscard?(id)</code></td></tr>
+<tr id="L402" class="covered"><td class="number"><a href="#L402">402</a></td><td class="count">9</td><td class="code"><code>    }</code></td></tr>
+<tr id="L403" class="plain"><td class="number"><a href="#L403">403</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L404" class="covered"><td class="number"><a href="#L404">404</a></td><td class="count">1</td><td class="code"><code>    @objc private func clearClicked() { clearFinished() }</code></td></tr>
+<tr id="L405" class="plain"><td class="number"><a href="#L405">405</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L406" class="missed"><td class="number"><a href="#L406">406</a></td><td class="count">0</td><td class="code"><code>    private func showFailures(of operation: QueuedOperation) {</code></td></tr>
+<tr id="L407" class="missed"><td class="number"><a href="#L407">407</a></td><td class="count">0</td><td class="code"><code>        guard let window = hostWindow?() ?? view.window else { return }</code></td></tr>
+<tr id="L408" class="missed"><td class="number"><a href="#L408">408</a></td><td class="count">0</td><td class="code"><code>        let alert = NSAlert()</code></td></tr>
+<tr id="L409" class="missed"><td class="number"><a href="#L409">409</a></td><td class="count">0</td><td class="code"><code>        alert.messageText = OperationTexts.title(of: operation)</code></td></tr>
+<tr id="L410" class="missed"><td class="number"><a href="#L410">410</a></td><td class="count">0</td><td class="code"><code>        alert.informativeText = failureList(of: operation) ?? &quot;&quot;</code></td></tr>
+<tr id="L411" class="missed"><td class="number"><a href="#L411">411</a></td><td class="count">0</td><td class="code"><code>        alert.addButton(withTitle: &quot;OK&quot;)</code></td></tr>
+<tr id="L412" class="missed"><td class="number"><a href="#L412">412</a></td><td class="count">0</td><td class="code"><code>        alert.beginSheetModal(for: window) { _ in }</code></td></tr>
+<tr id="L413" class="missed"><td class="number"><a href="#L413">413</a></td><td class="count">0</td><td class="code"><code>    }</code></td></tr>
+<tr id="L414" class="plain"><td class="number"><a href="#L414">414</a></td><td class="count"></td><td class="code"><code>}</code></td></tr>
+<tr id="L415" class="plain"><td class="number"><a href="#L415">415</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L416" class="plain"><td class="number"><a href="#L416">416</a></td><td class="count"></td><td class="code"><code>/// Top-left-origin container so scrolled rows start at the top of the popover.</code></td></tr>
+<tr id="L417" class="plain"><td class="number"><a href="#L417">417</a></td><td class="count"></td><td class="code"><code>@MainActor</code></td></tr>
+<tr id="L418" class="plain"><td class="number"><a href="#L418">418</a></td><td class="count"></td><td class="code"><code>private final class FlippedContainerView: NSView {</code></td></tr>
+<tr id="L419" class="covered"><td class="number"><a href="#L419">419</a></td><td class="count">57.4k</td><td class="code"><code>    override var isFlipped: Bool { true }</code></td></tr>
+<tr id="L420" class="plain"><td class="number"><a href="#L420">420</a></td><td class="count"></td><td class="code"><code>}</code></td></tr>
+<tr id="L421" class="plain"><td class="number"><a href="#L421">421</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L422" class="plain"><td class="number"><a href="#L422">422</a></td><td class="count"></td><td class="code"><code>/// One operation's row inside the activity popover.</code></td></tr>
+<tr id="L423" class="plain"><td class="number"><a href="#L423">423</a></td><td class="count"></td><td class="code"><code>@MainActor</code></td></tr>
+<tr id="L424" class="plain"><td class="number"><a href="#L424">424</a></td><td class="count"></td><td class="code"><code>private final class OperationActivityRow: NSView {</code></td></tr>
+<tr id="L425" class="covered"><td class="number"><a href="#L425">425</a></td><td class="count">62</td><td class="code"><code>    let title = NSTextField(labelWithString: &quot;&quot;)</code></td></tr>
+<tr id="L426" class="covered"><td class="number"><a href="#L426">426</a></td><td class="count">62</td><td class="code"><code>    let detail = NSTextField(labelWithString: &quot;&quot;)</code></td></tr>
+<tr id="L427" class="covered"><td class="number"><a href="#L427">427</a></td><td class="count">62</td><td class="code"><code>    let bar = NSProgressIndicator()</code></td></tr>
+<tr id="L428" class="covered"><td class="number"><a href="#L428">428</a></td><td class="count">62</td><td class="code"><code>    let spinner = NSProgressIndicator()</code></td></tr>
+<tr id="L429" class="covered"><td class="number"><a href="#L429">429</a></td><td class="count">62</td><td class="code"><code>    let statusIcon = NSImageView()</code></td></tr>
+<tr id="L430" class="covered"><td class="number"><a href="#L430">430</a></td><td class="count">62</td><td class="code"><code>    let pause = NSButton()</code></td></tr>
+<tr id="L431" class="covered"><td class="number"><a href="#L431">431</a></td><td class="count">62</td><td class="code"><code>    let cancel = NSButton()</code></td></tr>
+<tr id="L432" class="covered"><td class="number"><a href="#L432">432</a></td><td class="count">62</td><td class="code"><code>    let showFailures = NSButton()</code></td></tr>
+<tr id="L433" class="covered"><td class="number"><a href="#L433">433</a></td><td class="count">62</td><td class="code"><code>    private let separator = NSBox()</code></td></tr>
+<tr id="L434" class="plain"><td class="number"><a href="#L434">434</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L435" class="covered"><td class="number"><a href="#L435">435</a></td><td class="count">62</td><td class="code"><code>    var displayedStatus: OperationStatus = .inProgress</code></td></tr>
+<tr id="L436" class="plain"><td class="number"><a href="#L436">436</a></td><td class="count"></td><td class="code"><code>    var onPause: (() -&gt; Void)?</code></td></tr>
+<tr id="L437" class="plain"><td class="number"><a href="#L437">437</a></td><td class="count"></td><td class="code"><code>    var onCancel: (() -&gt; Void)?</code></td></tr>
+<tr id="L438" class="plain"><td class="number"><a href="#L438">438</a></td><td class="count"></td><td class="code"><code>    var onShow: (() -&gt; Void)?</code></td></tr>
+<tr id="L439" class="plain"><td class="number"><a href="#L439">439</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L440" class="covered"><td class="number"><a href="#L440">440</a></td><td class="count">62</td><td class="code"><code>    var showsSeparator = false {</code></td></tr>
+<tr id="L441" class="covered"><td class="number"><a href="#L441">441</a></td><td class="count">1728</td><td class="code"><code>        didSet { separator.isHidden = !showsSeparator }</code></td></tr>
+<tr id="L442" class="plain"><td class="number"><a href="#L442">442</a></td><td class="count"></td><td class="code"><code>    }</code></td></tr>
+<tr id="L443" class="plain"><td class="number"><a href="#L443">443</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L444" class="covered"><td class="number"><a href="#L444">444</a></td><td class="count">62</td><td class="code"><code>    init() {</code></td></tr>
+<tr id="L445" class="covered"><td class="number"><a href="#L445">445</a></td><td class="count">62</td><td class="code"><code>        super.init(frame: .zero)</code></td></tr>
+<tr id="L446" class="covered"><td class="number"><a href="#L446">446</a></td><td class="count">62</td><td class="code"><code>        translatesAutoresizingMaskIntoConstraints = false</code></td></tr>
+<tr id="L447" class="covered"><td class="number"><a href="#L447">447</a></td><td class="count">62</td><td class="code"><code></code></td></tr>
+<tr id="L448" class="covered"><td class="number"><a href="#L448">448</a></td><td class="count">62</td><td class="code"><code>        let statusSlot = NSView()</code></td></tr>
+<tr id="L449" class="covered"><td class="number"><a href="#L449">449</a></td><td class="count">62</td><td class="code"><code>        statusSlot.translatesAutoresizingMaskIntoConstraints = false</code></td></tr>
+<tr id="L450" class="covered"><td class="number"><a href="#L450">450</a></td><td class="count">62</td><td class="code"><code></code></td></tr>
+<tr id="L451" class="covered"><td class="number"><a href="#L451">451</a></td><td class="count">62</td><td class="code"><code>        spinner.style = .spinning</code></td></tr>
+<tr id="L452" class="covered"><td class="number"><a href="#L452">452</a></td><td class="count">62</td><td class="code"><code>        spinner.controlSize = .small</code></td></tr>
+<tr id="L453" class="covered"><td class="number"><a href="#L453">453</a></td><td class="count">62</td><td class="code"><code>        spinner.isDisplayedWhenStopped = false</code></td></tr>
+<tr id="L454" class="covered"><td class="number"><a href="#L454">454</a></td><td class="count">62</td><td class="code"><code>        spinner.translatesAutoresizingMaskIntoConstraints = false</code></td></tr>
+<tr id="L455" class="covered"><td class="number"><a href="#L455">455</a></td><td class="count">62</td><td class="code"><code></code></td></tr>
+<tr id="L456" class="covered"><td class="number"><a href="#L456">456</a></td><td class="count">62</td><td class="code"><code>        statusIcon.symbolConfiguration = .init(pointSize: 14, weight: .medium)</code></td></tr>
+<tr id="L457" class="covered"><td class="number"><a href="#L457">457</a></td><td class="count">62</td><td class="code"><code>        statusIcon.translatesAutoresizingMaskIntoConstraints = false</code></td></tr>
+<tr id="L458" class="covered"><td class="number"><a href="#L458">458</a></td><td class="count">62</td><td class="code"><code></code></td></tr>
+<tr id="L459" class="covered"><td class="number"><a href="#L459">459</a></td><td class="count">62</td><td class="code"><code>        statusSlot.addSubview(spinner)</code></td></tr>
+<tr id="L460" class="covered"><td class="number"><a href="#L460">460</a></td><td class="count">62</td><td class="code"><code>        statusSlot.addSubview(statusIcon)</code></td></tr>
+<tr id="L461" class="covered"><td class="number"><a href="#L461">461</a></td><td class="count">62</td><td class="code"><code></code></td></tr>
+<tr id="L462" class="covered"><td class="number"><a href="#L462">462</a></td><td class="count">62</td><td class="code"><code>        title.font = .systemFont(ofSize: NSFont.smallSystemFontSize, weight: .medium)</code></td></tr>
+<tr id="L463" class="covered"><td class="number"><a href="#L463">463</a></td><td class="count">62</td><td class="code"><code>        title.textColor = .labelColor</code></td></tr>
+<tr id="L464" class="covered"><td class="number"><a href="#L464">464</a></td><td class="count">62</td><td class="code"><code>        title.lineBreakMode = .byTruncatingMiddle</code></td></tr>
+<tr id="L465" class="covered"><td class="number"><a href="#L465">465</a></td><td class="count">62</td><td class="code"><code>        title.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)</code></td></tr>
+<tr id="L466" class="covered"><td class="number"><a href="#L466">466</a></td><td class="count">62</td><td class="code"><code></code></td></tr>
+<tr id="L467" class="covered"><td class="number"><a href="#L467">467</a></td><td class="count">62</td><td class="code"><code>        detail.font = .systemFont(ofSize: NSFont.smallSystemFontSize - 1)</code></td></tr>
+<tr id="L468" class="covered"><td class="number"><a href="#L468">468</a></td><td class="count">62</td><td class="code"><code>        detail.textColor = .secondaryLabelColor</code></td></tr>
+<tr id="L469" class="covered"><td class="number"><a href="#L469">469</a></td><td class="count">62</td><td class="code"><code>        detail.lineBreakMode = .byTruncatingMiddle</code></td></tr>
+<tr id="L470" class="covered"><td class="number"><a href="#L470">470</a></td><td class="count">62</td><td class="code"><code>        detail.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)</code></td></tr>
+<tr id="L471" class="covered"><td class="number"><a href="#L471">471</a></td><td class="count">62</td><td class="code"><code></code></td></tr>
+<tr id="L472" class="covered"><td class="number"><a href="#L472">472</a></td><td class="count">62</td><td class="code"><code>        bar.isIndeterminate = false</code></td></tr>
+<tr id="L473" class="covered"><td class="number"><a href="#L473">473</a></td><td class="count">62</td><td class="code"><code>        bar.controlSize = .small</code></td></tr>
+<tr id="L474" class="covered"><td class="number"><a href="#L474">474</a></td><td class="count">62</td><td class="code"><code>        bar.translatesAutoresizingMaskIntoConstraints = false</code></td></tr>
+<tr id="L475" class="covered"><td class="number"><a href="#L475">475</a></td><td class="count">62</td><td class="code"><code></code></td></tr>
+<tr id="L476" class="covered"><td class="number"><a href="#L476">476</a></td><td class="count">62</td><td class="code"><code>        let center = NSStackView(views: [title, bar, detail])</code></td></tr>
+<tr id="L477" class="covered"><td class="number"><a href="#L477">477</a></td><td class="count">62</td><td class="code"><code>        center.orientation = .vertical</code></td></tr>
+<tr id="L478" class="covered"><td class="number"><a href="#L478">478</a></td><td class="count">62</td><td class="code"><code>        center.alignment = .leading</code></td></tr>
+<tr id="L479" class="covered"><td class="number"><a href="#L479">479</a></td><td class="count">62</td><td class="code"><code>        center.spacing = 2</code></td></tr>
+<tr id="L480" class="covered"><td class="number"><a href="#L480">480</a></td><td class="count">62</td><td class="code"><code>        center.translatesAutoresizingMaskIntoConstraints = false</code></td></tr>
+<tr id="L481" class="covered"><td class="number"><a href="#L481">481</a></td><td class="count">62</td><td class="code"><code></code></td></tr>
+<tr id="L482" class="covered"><td class="number"><a href="#L482">482</a></td><td class="count">62</td><td class="code"><code>        configureIconButton(</code></td></tr>
+<tr id="L483" class="covered"><td class="number"><a href="#L483">483</a></td><td class="count">62</td><td class="code"><code>            pause, symbol: &quot;pause.circle&quot;, toolTip: &quot;Pause&quot;, action: #selector(pauseClicked))</code></td></tr>
+<tr id="L484" class="covered"><td class="number"><a href="#L484">484</a></td><td class="count">62</td><td class="code"><code>        configureIconButton(</code></td></tr>
+<tr id="L485" class="covered"><td class="number"><a href="#L485">485</a></td><td class="count">62</td><td class="code"><code>            cancel, symbol: &quot;xmark.circle&quot;, toolTip: &quot;Cancel&quot;, action: #selector(cancelClicked))</code></td></tr>
+<tr id="L486" class="covered"><td class="number"><a href="#L486">486</a></td><td class="count">62</td><td class="code"><code>        configureIconButton(</code></td></tr>
+<tr id="L487" class="covered"><td class="number"><a href="#L487">487</a></td><td class="count">62</td><td class="code"><code>            showFailures, symbol: &quot;info.circle&quot;, toolTip: &quot;Show Errors&quot;,</code></td></tr>
+<tr id="L488" class="covered"><td class="number"><a href="#L488">488</a></td><td class="count">62</td><td class="code"><code>            action: #selector(showClicked))</code></td></tr>
+<tr id="L489" class="covered"><td class="number"><a href="#L489">489</a></td><td class="count">62</td><td class="code"><code></code></td></tr>
+<tr id="L490" class="covered"><td class="number"><a href="#L490">490</a></td><td class="count">62</td><td class="code"><code>        let controls = NSStackView(views: [pause, cancel, showFailures])</code></td></tr>
+<tr id="L491" class="covered"><td class="number"><a href="#L491">491</a></td><td class="count">62</td><td class="code"><code>        controls.orientation = .horizontal</code></td></tr>
+<tr id="L492" class="covered"><td class="number"><a href="#L492">492</a></td><td class="count">62</td><td class="code"><code>        controls.spacing = 4</code></td></tr>
+<tr id="L493" class="covered"><td class="number"><a href="#L493">493</a></td><td class="count">62</td><td class="code"><code>        controls.translatesAutoresizingMaskIntoConstraints = false</code></td></tr>
+<tr id="L494" class="covered"><td class="number"><a href="#L494">494</a></td><td class="count">62</td><td class="code"><code>        controls.setHuggingPriority(.required, for: .horizontal)</code></td></tr>
+<tr id="L495" class="covered"><td class="number"><a href="#L495">495</a></td><td class="count">62</td><td class="code"><code></code></td></tr>
+<tr id="L496" class="covered"><td class="number"><a href="#L496">496</a></td><td class="count">62</td><td class="code"><code>        separator.boxType = .separator</code></td></tr>
+<tr id="L497" class="covered"><td class="number"><a href="#L497">497</a></td><td class="count">62</td><td class="code"><code>        separator.isHidden = true</code></td></tr>
+<tr id="L498" class="covered"><td class="number"><a href="#L498">498</a></td><td class="count">62</td><td class="code"><code>        separator.translatesAutoresizingMaskIntoConstraints = false</code></td></tr>
+<tr id="L499" class="covered"><td class="number"><a href="#L499">499</a></td><td class="count">62</td><td class="code"><code></code></td></tr>
+<tr id="L500" class="covered"><td class="number"><a href="#L500">500</a></td><td class="count">62</td><td class="code"><code>        addSubview(statusSlot)</code></td></tr>
+<tr id="L501" class="covered"><td class="number"><a href="#L501">501</a></td><td class="count">62</td><td class="code"><code>        addSubview(center)</code></td></tr>
+<tr id="L502" class="covered"><td class="number"><a href="#L502">502</a></td><td class="count">62</td><td class="code"><code>        addSubview(controls)</code></td></tr>
+<tr id="L503" class="covered"><td class="number"><a href="#L503">503</a></td><td class="count">62</td><td class="code"><code>        addSubview(separator)</code></td></tr>
+<tr id="L504" class="covered"><td class="number"><a href="#L504">504</a></td><td class="count">62</td><td class="code"><code></code></td></tr>
+<tr id="L505" class="covered"><td class="number"><a href="#L505">505</a></td><td class="count">62</td><td class="code"><code>        NSLayoutConstraint.activate([</code></td></tr>
+<tr id="L506" class="covered"><td class="number"><a href="#L506">506</a></td><td class="count">62</td><td class="code"><code>            heightAnchor.constraint(equalToConstant: 52),</code></td></tr>
+<tr id="L507" class="covered"><td class="number"><a href="#L507">507</a></td><td class="count">62</td><td class="code"><code></code></td></tr>
+<tr id="L508" class="covered"><td class="number"><a href="#L508">508</a></td><td class="count">62</td><td class="code"><code>            statusSlot.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 12),</code></td></tr>
+<tr id="L509" class="covered"><td class="number"><a href="#L509">509</a></td><td class="count">62</td><td class="code"><code>            statusSlot.centerYAnchor.constraint(equalTo: centerYAnchor),</code></td></tr>
+<tr id="L510" class="covered"><td class="number"><a href="#L510">510</a></td><td class="count">62</td><td class="code"><code>            statusSlot.widthAnchor.constraint(equalToConstant: 18),</code></td></tr>
+<tr id="L511" class="covered"><td class="number"><a href="#L511">511</a></td><td class="count">62</td><td class="code"><code>            statusSlot.heightAnchor.constraint(equalToConstant: 18),</code></td></tr>
+<tr id="L512" class="covered"><td class="number"><a href="#L512">512</a></td><td class="count">62</td><td class="code"><code></code></td></tr>
+<tr id="L513" class="covered"><td class="number"><a href="#L513">513</a></td><td class="count">62</td><td class="code"><code>            spinner.centerXAnchor.constraint(equalTo: statusSlot.centerXAnchor),</code></td></tr>
+<tr id="L514" class="covered"><td class="number"><a href="#L514">514</a></td><td class="count">62</td><td class="code"><code>            spinner.centerYAnchor.constraint(equalTo: statusSlot.centerYAnchor),</code></td></tr>
+<tr id="L515" class="covered"><td class="number"><a href="#L515">515</a></td><td class="count">62</td><td class="code"><code>            statusIcon.centerXAnchor.constraint(equalTo: statusSlot.centerXAnchor),</code></td></tr>
+<tr id="L516" class="covered"><td class="number"><a href="#L516">516</a></td><td class="count">62</td><td class="code"><code>            statusIcon.centerYAnchor.constraint(equalTo: statusSlot.centerYAnchor),</code></td></tr>
+<tr id="L517" class="covered"><td class="number"><a href="#L517">517</a></td><td class="count">62</td><td class="code"><code></code></td></tr>
+<tr id="L518" class="covered"><td class="number"><a href="#L518">518</a></td><td class="count">62</td><td class="code"><code>            center.leadingAnchor.constraint(equalTo: statusSlot.trailingAnchor, constant: 8),</code></td></tr>
+<tr id="L519" class="covered"><td class="number"><a href="#L519">519</a></td><td class="count">62</td><td class="code"><code>            center.trailingAnchor.constraint(</code></td></tr>
+<tr id="L520" class="covered"><td class="number"><a href="#L520">520</a></td><td class="count">62</td><td class="code"><code>                lessThanOrEqualTo: controls.leadingAnchor, constant: -8),</code></td></tr>
+<tr id="L521" class="covered"><td class="number"><a href="#L521">521</a></td><td class="count">62</td><td class="code"><code>            center.centerYAnchor.constraint(equalTo: centerYAnchor),</code></td></tr>
+<tr id="L522" class="covered"><td class="number"><a href="#L522">522</a></td><td class="count">62</td><td class="code"><code>            bar.widthAnchor.constraint(equalTo: center.widthAnchor),</code></td></tr>
+<tr id="L523" class="covered"><td class="number"><a href="#L523">523</a></td><td class="count">62</td><td class="code"><code></code></td></tr>
+<tr id="L524" class="covered"><td class="number"><a href="#L524">524</a></td><td class="count">62</td><td class="code"><code>            controls.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -10),</code></td></tr>
+<tr id="L525" class="covered"><td class="number"><a href="#L525">525</a></td><td class="count">62</td><td class="code"><code>            controls.centerYAnchor.constraint(equalTo: centerYAnchor),</code></td></tr>
+<tr id="L526" class="covered"><td class="number"><a href="#L526">526</a></td><td class="count">62</td><td class="code"><code></code></td></tr>
+<tr id="L527" class="covered"><td class="number"><a href="#L527">527</a></td><td class="count">62</td><td class="code"><code>            separator.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 12),</code></td></tr>
+<tr id="L528" class="covered"><td class="number"><a href="#L528">528</a></td><td class="count">62</td><td class="code"><code>            separator.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -12),</code></td></tr>
+<tr id="L529" class="covered"><td class="number"><a href="#L529">529</a></td><td class="count">62</td><td class="code"><code>            separator.bottomAnchor.constraint(equalTo: bottomAnchor),</code></td></tr>
+<tr id="L530" class="covered"><td class="number"><a href="#L530">530</a></td><td class="count">62</td><td class="code"><code>        ])</code></td></tr>
+<tr id="L531" class="covered"><td class="number"><a href="#L531">531</a></td><td class="count">62</td><td class="code"><code>    }</code></td></tr>
+<tr id="L532" class="plain"><td class="number"><a href="#L532">532</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L533" class="plain"><td class="number"><a href="#L533">533</a></td><td class="count"></td><td class="code"><code>    @available(*, unavailable)</code></td></tr>
+<tr id="L534" class="plain"><td class="number"><a href="#L534">534</a></td><td class="count"></td><td class="code"><code>    required init?(coder: NSCoder) { fatalError(&quot;init(coder:) is not used&quot;) }</code></td></tr>
+<tr id="L535" class="plain"><td class="number"><a href="#L535">535</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L536" class="plain"><td class="number"><a href="#L536">536</a></td><td class="count"></td><td class="code"><code>    private func configureIconButton(</code></td></tr>
+<tr id="L537" class="plain"><td class="number"><a href="#L537">537</a></td><td class="count"></td><td class="code"><code>        _ button: NSButton, symbol: String, toolTip: String, action: Selector</code></td></tr>
+<tr id="L538" class="covered"><td class="number"><a href="#L538">538</a></td><td class="count">186</td><td class="code"><code>    ) {</code></td></tr>
+<tr id="L539" class="covered"><td class="number"><a href="#L539">539</a></td><td class="count">186</td><td class="code"><code>        button.isBordered = false</code></td></tr>
+<tr id="L540" class="covered"><td class="number"><a href="#L540">540</a></td><td class="count">186</td><td class="code"><code>        button.bezelStyle = .inline</code></td></tr>
+<tr id="L541" class="covered"><td class="number"><a href="#L541">541</a></td><td class="count">186</td><td class="code"><code>        button.image = NSImage(systemSymbolName: symbol, accessibilityDescription: toolTip)</code></td></tr>
+<tr id="L542" class="covered"><td class="number"><a href="#L542">542</a></td><td class="count">186</td><td class="code"><code>        button.imagePosition = .imageOnly</code></td></tr>
+<tr id="L543" class="covered"><td class="number"><a href="#L543">543</a></td><td class="count">186</td><td class="code"><code>        button.symbolConfiguration = .init(pointSize: 13, weight: .regular)</code></td></tr>
+<tr id="L544" class="covered"><td class="number"><a href="#L544">544</a></td><td class="count">186</td><td class="code"><code>        button.contentTintColor = .secondaryLabelColor</code></td></tr>
+<tr id="L545" class="covered"><td class="number"><a href="#L545">545</a></td><td class="count">186</td><td class="code"><code>        button.toolTip = toolTip</code></td></tr>
+<tr id="L546" class="covered"><td class="number"><a href="#L546">546</a></td><td class="count">186</td><td class="code"><code>        button.target = self</code></td></tr>
+<tr id="L547" class="covered"><td class="number"><a href="#L547">547</a></td><td class="count">186</td><td class="code"><code>        button.action = action</code></td></tr>
+<tr id="L548" class="covered"><td class="number"><a href="#L548">548</a></td><td class="count">186</td><td class="code"><code>        button.translatesAutoresizingMaskIntoConstraints = false</code></td></tr>
+<tr id="L549" class="covered"><td class="number"><a href="#L549">549</a></td><td class="count">186</td><td class="code"><code>        NSLayoutConstraint.activate([</code></td></tr>
+<tr id="L550" class="covered"><td class="number"><a href="#L550">550</a></td><td class="count">186</td><td class="code"><code>            button.widthAnchor.constraint(equalToConstant: 20),</code></td></tr>
+<tr id="L551" class="covered"><td class="number"><a href="#L551">551</a></td><td class="count">186</td><td class="code"><code>            button.heightAnchor.constraint(equalToConstant: 20),</code></td></tr>
+<tr id="L552" class="covered"><td class="number"><a href="#L552">552</a></td><td class="count">186</td><td class="code"><code>        ])</code></td></tr>
+<tr id="L553" class="covered"><td class="number"><a href="#L553">553</a></td><td class="count">186</td><td class="code"><code>    }</code></td></tr>
+<tr id="L554" class="plain"><td class="number"><a href="#L554">554</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L555" class="covered"><td class="number"><a href="#L555">555</a></td><td class="count">1730</td><td class="code"><code>    func show(_ operation: QueuedOperation) {</code></td></tr>
+<tr id="L556" class="covered"><td class="number"><a href="#L556">556</a></td><td class="count">1730</td><td class="code"><code>        let status = OperationTexts.status(of: operation)</code></td></tr>
+<tr id="L557" class="covered"><td class="number"><a href="#L557">557</a></td><td class="count">1730</td><td class="code"><code>        displayedStatus = status</code></td></tr>
+<tr id="L558" class="covered"><td class="number"><a href="#L558">558</a></td><td class="count">1730</td><td class="code"><code>        title.stringValue = OperationTexts.title(of: operation)</code></td></tr>
+<tr id="L559" class="covered"><td class="number"><a href="#L559">559</a></td><td class="count">1730</td><td class="code"><code></code></td></tr>
+<tr id="L560" class="covered"><td class="number"><a href="#L560">560</a></td><td class="count">1730</td><td class="code"><code>        let detailText = OperationTexts.detail(of: operation)</code></td></tr>
+<tr id="L561" class="covered"><td class="number"><a href="#L561">561</a></td><td class="count">1730</td><td class="code"><code>        detail.stringValue = detailText ?? &quot;&quot;</code></td></tr>
+<tr id="L562" class="covered"><td class="number"><a href="#L562">562</a></td><td class="count">1730</td><td class="code"><code>        detail.isHidden = detailText == nil</code></td></tr>
+<tr id="L563" class="covered"><td class="number"><a href="#L563">563</a></td><td class="count">1730</td><td class="code"><code>        detail.textColor = status == .error ? .systemRed : .secondaryLabelColor</code></td></tr>
+<tr id="L564" class="covered"><td class="number"><a href="#L564">564</a></td><td class="count">1730</td><td class="code"><code></code></td></tr>
+<tr id="L565" class="covered"><td class="number"><a href="#L565">565</a></td><td class="count">1730</td><td class="code"><code>        let progress = operation.progress</code></td></tr>
+<tr id="L566" class="covered"><td class="number"><a href="#L566">566</a></td><td class="count">1730</td><td class="code"><code>        bar.maxValue = Double(max(progress.bytesTotal, UInt64(progress.itemsTotal), 1))</code></td></tr>
+<tr id="L567" class="covered"><td class="number"><a href="#L567">567</a></td><td class="count">1730</td><td class="code"><code>        bar.doubleValue = Double(</code></td></tr>
+<tr id="L568" class="covered"><td class="number"><a href="#L568">568</a></td><td class="count">1730</td><td class="code"><code>            progress.bytesTotal &gt; 0 ? progress.bytesDone : UInt64(progress.itemsDone))</code></td></tr>
+<tr id="L569" class="covered"><td class="number"><a href="#L569">569</a></td><td class="count">1730</td><td class="code"><code></code></td></tr>
+<tr id="L570" class="covered"><td class="number"><a href="#L570">570</a></td><td class="count">1730</td><td class="code"><code>        let isActive = operation.result == nil</code></td></tr>
+<tr id="L571" class="covered"><td class="number"><a href="#L571">571</a></td><td class="count">1730</td><td class="code"><code>        bar.isHidden = !isActive</code></td></tr>
+<tr id="L572" class="covered"><td class="number"><a href="#L572">572</a></td><td class="count">1730</td><td class="code"><code>        pause.isHidden = !isActive</code></td></tr>
+<tr id="L573" class="covered"><td class="number"><a href="#L573">573</a></td><td class="count">1730</td><td class="code"><code>        cancel.isHidden = !isActive</code></td></tr>
+<tr id="L574" class="covered"><td class="number"><a href="#L574">574</a></td><td class="count">1730</td><td class="code"><code>        showFailures.isHidden = operation.result?.failures.isEmpty ?? true</code></td></tr>
+<tr id="L575" class="covered"><td class="number"><a href="#L575">575</a></td><td class="count">1730</td><td class="code"><code></code></td></tr>
+<tr id="L576" class="covered"><td class="number"><a href="#L576">576</a></td><td class="count">1730</td><td class="code"><code>        if operation.isPaused {</code></td></tr>
+<tr id="L577" class="covered"><td class="number"><a href="#L577">577</a></td><td class="count">1</td><td class="code"><code>            pause.image = NSImage(</code></td></tr>
+<tr id="L578" class="covered"><td class="number"><a href="#L578">578</a></td><td class="count">1</td><td class="code"><code>                systemSymbolName: &quot;play.circle&quot;, accessibilityDescription: &quot;Resume&quot;)</code></td></tr>
+<tr id="L579" class="covered"><td class="number"><a href="#L579">579</a></td><td class="count">1</td><td class="code"><code>            pause.toolTip = &quot;Resume&quot;</code></td></tr>
+<tr id="L580" class="covered"><td class="number"><a href="#L580">580</a></td><td class="count">1729</td><td class="code"><code>        } else {</code></td></tr>
+<tr id="L581" class="covered"><td class="number"><a href="#L581">581</a></td><td class="count">1729</td><td class="code"><code>            pause.image = NSImage(</code></td></tr>
+<tr id="L582" class="covered"><td class="number"><a href="#L582">582</a></td><td class="count">1729</td><td class="code"><code>                systemSymbolName: &quot;pause.circle&quot;, accessibilityDescription: &quot;Pause&quot;)</code></td></tr>
+<tr id="L583" class="covered"><td class="number"><a href="#L583">583</a></td><td class="count">1729</td><td class="code"><code>            pause.toolTip = &quot;Pause&quot;</code></td></tr>
+<tr id="L584" class="covered"><td class="number"><a href="#L584">584</a></td><td class="count">1729</td><td class="code"><code>        }</code></td></tr>
+<tr id="L585" class="covered"><td class="number"><a href="#L585">585</a></td><td class="count">1730</td><td class="code"><code></code></td></tr>
+<tr id="L586" class="covered"><td class="number"><a href="#L586">586</a></td><td class="count">1730</td><td class="code"><code>        updateStatusIcon(for: status)</code></td></tr>
+<tr id="L587" class="covered"><td class="number"><a href="#L587">587</a></td><td class="count">1730</td><td class="code"><code>    }</code></td></tr>
+<tr id="L588" class="plain"><td class="number"><a href="#L588">588</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L589" class="covered"><td class="number"><a href="#L589">589</a></td><td class="count">1730</td><td class="code"><code>    private func updateStatusIcon(for status: OperationStatus) {</code></td></tr>
+<tr id="L590" class="covered"><td class="number"><a href="#L590">590</a></td><td class="count">1730</td><td class="code"><code>        switch status {</code></td></tr>
+<tr id="L591" class="covered"><td class="number"><a href="#L591">591</a></td><td class="count">1730</td><td class="code"><code>        case .inProgress:</code></td></tr>
+<tr id="L592" class="covered"><td class="number"><a href="#L592">592</a></td><td class="count">139</td><td class="code"><code>            statusIcon.isHidden = true</code></td></tr>
+<tr id="L593" class="covered"><td class="number"><a href="#L593">593</a></td><td class="count">139</td><td class="code"><code>            spinner.isHidden = false</code></td></tr>
+<tr id="L594" class="covered"><td class="number"><a href="#L594">594</a></td><td class="count">139</td><td class="code"><code>            spinner.startAnimation(nil)</code></td></tr>
+<tr id="L595" class="covered"><td class="number"><a href="#L595">595</a></td><td class="count">1730</td><td class="code"><code>        case .paused:</code></td></tr>
+<tr id="L596" class="covered"><td class="number"><a href="#L596">596</a></td><td class="count">1</td><td class="code"><code>            spinner.stopAnimation(nil)</code></td></tr>
+<tr id="L597" class="covered"><td class="number"><a href="#L597">597</a></td><td class="count">1</td><td class="code"><code>            spinner.isHidden = true</code></td></tr>
+<tr id="L598" class="covered"><td class="number"><a href="#L598">598</a></td><td class="count">1</td><td class="code"><code>            statusIcon.isHidden = false</code></td></tr>
+<tr id="L599" class="covered"><td class="number"><a href="#L599">599</a></td><td class="count">1</td><td class="code"><code>            statusIcon.image = NSImage(</code></td></tr>
+<tr id="L600" class="covered"><td class="number"><a href="#L600">600</a></td><td class="count">1</td><td class="code"><code>                systemSymbolName: &quot;pause.circle.fill&quot;, accessibilityDescription: &quot;Paused&quot;)</code></td></tr>
+<tr id="L601" class="covered"><td class="number"><a href="#L601">601</a></td><td class="count">1</td><td class="code"><code>            statusIcon.contentTintColor = .systemOrange</code></td></tr>
+<tr id="L602" class="covered"><td class="number"><a href="#L602">602</a></td><td class="count">1730</td><td class="code"><code>        case .success:</code></td></tr>
+<tr id="L603" class="covered"><td class="number"><a href="#L603">603</a></td><td class="count">1585</td><td class="code"><code>            spinner.stopAnimation(nil)</code></td></tr>
+<tr id="L604" class="covered"><td class="number"><a href="#L604">604</a></td><td class="count">1585</td><td class="code"><code>            spinner.isHidden = true</code></td></tr>
+<tr id="L605" class="covered"><td class="number"><a href="#L605">605</a></td><td class="count">1585</td><td class="code"><code>            statusIcon.isHidden = false</code></td></tr>
+<tr id="L606" class="covered"><td class="number"><a href="#L606">606</a></td><td class="count">1585</td><td class="code"><code>            statusIcon.image = NSImage(</code></td></tr>
+<tr id="L607" class="covered"><td class="number"><a href="#L607">607</a></td><td class="count">1585</td><td class="code"><code>                systemSymbolName: &quot;checkmark.circle.fill&quot;, accessibilityDescription: &quot;Succeeded&quot;)</code></td></tr>
+<tr id="L608" class="covered"><td class="number"><a href="#L608">608</a></td><td class="count">1585</td><td class="code"><code>            statusIcon.contentTintColor = .systemGreen</code></td></tr>
+<tr id="L609" class="covered"><td class="number"><a href="#L609">609</a></td><td class="count">1730</td><td class="code"><code>        case .error:</code></td></tr>
+<tr id="L610" class="covered"><td class="number"><a href="#L610">610</a></td><td class="count">1</td><td class="code"><code>            spinner.stopAnimation(nil)</code></td></tr>
+<tr id="L611" class="covered"><td class="number"><a href="#L611">611</a></td><td class="count">1</td><td class="code"><code>            spinner.isHidden = true</code></td></tr>
+<tr id="L612" class="covered"><td class="number"><a href="#L612">612</a></td><td class="count">1</td><td class="code"><code>            statusIcon.isHidden = false</code></td></tr>
+<tr id="L613" class="covered"><td class="number"><a href="#L613">613</a></td><td class="count">1</td><td class="code"><code>            statusIcon.image = NSImage(</code></td></tr>
+<tr id="L614" class="covered"><td class="number"><a href="#L614">614</a></td><td class="count">1</td><td class="code"><code>                systemSymbolName: &quot;exclamationmark.circle.fill&quot;, accessibilityDescription: &quot;Error&quot;)</code></td></tr>
+<tr id="L615" class="covered"><td class="number"><a href="#L615">615</a></td><td class="count">1</td><td class="code"><code>            statusIcon.contentTintColor = .systemRed</code></td></tr>
+<tr id="L616" class="covered"><td class="number"><a href="#L616">616</a></td><td class="count">1730</td><td class="code"><code>        case .cancelled:</code></td></tr>
+<tr id="L617" class="covered"><td class="number"><a href="#L617">617</a></td><td class="count">4</td><td class="code"><code>            spinner.stopAnimation(nil)</code></td></tr>
+<tr id="L618" class="covered"><td class="number"><a href="#L618">618</a></td><td class="count">4</td><td class="code"><code>            spinner.isHidden = true</code></td></tr>
+<tr id="L619" class="covered"><td class="number"><a href="#L619">619</a></td><td class="count">4</td><td class="code"><code>            statusIcon.isHidden = false</code></td></tr>
+<tr id="L620" class="covered"><td class="number"><a href="#L620">620</a></td><td class="count">4</td><td class="code"><code>            statusIcon.image = NSImage(</code></td></tr>
+<tr id="L621" class="covered"><td class="number"><a href="#L621">621</a></td><td class="count">4</td><td class="code"><code>                systemSymbolName: &quot;xmark.circle.fill&quot;, accessibilityDescription: &quot;Cancelled&quot;)</code></td></tr>
+<tr id="L622" class="covered"><td class="number"><a href="#L622">622</a></td><td class="count">4</td><td class="code"><code>            statusIcon.contentTintColor = .secondaryLabelColor</code></td></tr>
+<tr id="L623" class="covered"><td class="number"><a href="#L623">623</a></td><td class="count">1730</td><td class="code"><code>        }</code></td></tr>
+<tr id="L624" class="covered"><td class="number"><a href="#L624">624</a></td><td class="count">1730</td><td class="code"><code>    }</code></td></tr>
+<tr id="L625" class="plain"><td class="number"><a href="#L625">625</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L626" class="covered"><td class="number"><a href="#L626">626</a></td><td class="count">2</td><td class="code"><code>    @objc private func pauseClicked() { onPause?() }</code></td></tr>
+<tr id="L627" class="covered"><td class="number"><a href="#L627">627</a></td><td class="count">1</td><td class="code"><code>    @objc private func cancelClicked() { onCancel?() }</code></td></tr>
+<tr id="L628" class="missed"><td class="number"><a href="#L628">628</a></td><td class="count">0</td><td class="code"><code>    @objc private func showClicked() { onShow?() }</code></td></tr>
+<tr id="L629" class="plain"><td class="number"><a href="#L629">629</a></td><td class="count"></td><td class="code"><code>}</code></td></tr>
+</tbody>
+</table>
+</main>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title></title>
+<link rel="stylesheet" href="">
+</head>
+<body class="">
+<header class="page-header">
+
+</header>
+<main>
+<nav class="minimap" aria-label="Missed lines"><a class="mark partly" href="#L66" style="top: 10.33%; height: 0.16%"></a><a class="mark missed" href="#L190" style="top: 30.05%; height: 0.64%"></a><a class="mark partly" href="#L200" style="top: 31.64%; height: 0.16%"></a><a class="mark missed" href="#L267" style="top: 42.29%; height: 0.48%"></a><a class="mark partly" href="#L273" style="top: 43.24%; height: 0.16%"></a><a class="mark partly" href="#L277" style="top: 43.88%; height: 0.16%"></a><a class="mark missed" href="#L284" style="top: 44.99%; height: 0.64%"></a><a class="mark partly" href="#L299" style="top: 47.38%; height: 0.16%"></a><a class="mark partly" href="#L315" style="top: 49.92%; height: 0.16%"></a><a class="mark missed" href="#L320" style="top: 50.72%; height: 0.64%"></a><a class="mark partly" href="#L357" style="top: 56.60%; height: 0.16%"></a><a class="mark partly" href="#L382" style="top: 60.57%; height: 0.16%"></a><a class="mark partly" href="#L391" style="top: 62.00%; height: 0.16%"></a><a class="mark partly" href="#L393" style="top: 62.32%; height: 0.16%"></a><a class="mark partly" href="#L398" style="top: 63.12%; height: 0.16%"></a><a class="mark missed" href="#L406" style="top: 64.39%; height: 1.27%"></a><a class="mark missed" href="#L628" style="top: 99.68%; height: 0.16%"></a></nav>
+</main>
+</body>
+</html>
+
+<script>(() => {
+  const header = document.querySelector(".page-header");
+  const measureHeader = () =>
+    document.documentElement.style.setProperty("--header-height", header.offsetHeight + "px");
+  measureHeader();
+  addEventListener("resize", measureHeader);
+  if (location.hash) document.querySelector(location.hash)?.scrollIntoView();
+  const isMiss = row => row && (row.classList.contains("missed") || row.classList.contains("partly"));
+  const runs = [...document.querySelectorAll("tr.missed, tr.partly")]
+    .filter(row => !isMiss(row.previousElementSibling));
+  document.addEventListener("keydown", event => {
+    if (event.metaKey || event.ctrlKey || event.altKey || (event.key !== "n" && event.key !== "p")) return;
+    // Rows land a little below the sticky header, and "next" means below that spot,
+    // so pressing n again moves on instead of finding the same row.
+    const spot = header.getBoundingClientRect().bottom + 24;
+    const target = event.key === "n"
+      ? runs.find(row => row.getBoundingClientRect().top > spot + 2)
+      : runs.findLast(row => row.getBoundingClientRect().top < spot - 2);
+    if (!target) return;
+    event.preventDefault();
+    window.scrollBy(0, target.getBoundingClientRect().top - spot);
+    history.replaceState(null, "", "#" + target.id);
+  });
+})();</script>
+</body>
+</html>

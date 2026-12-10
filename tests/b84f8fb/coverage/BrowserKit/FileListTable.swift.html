@@ -1,0 +1,889 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BrowserKit/FileListTable.swift · Twin Panes</title>
+<link rel="stylesheet" href="../../report.css">
+</head>
+<body class="source-page">
+<header class="page-header">
+<div class="site-heading"><h1 class="site-title">Twin Panes</h1><span class="run">b84f8fb · TextEditKit: index a large text into its content (step 10, part d) (#95)</span></div>
+<nav class="tabs" aria-label="Report"><a href="../../index.html" aria-current="page">Coverage</a><a href="../../tests.html">Tests</a><a href="../../../index.html">History</a></nav>
+<p class="path">BrowserKit/FileListTable.swift</p>
+<p class="totals"><span class="percent high">95.0%</span> 583 of 614 lines · 31 missed · 31 partly covered · <span class="percent medium">84.6%</span> 275 of 325 regions · 50 missed</p>
+</header>
+<main>
+<table class="source">
+<tbody>
+<tr id="L1" class="plain"><td class="number"><a href="#L1">1</a></td><td class="count"></td><td class="code"><code>import AppKit</code></td></tr>
+<tr id="L2" class="plain"><td class="number"><a href="#L2">2</a></td><td class="count"></td><td class="code"><code>import TwinPanesCore</code></td></tr>
+<tr id="L3" class="plain"><td class="number"><a href="#L3">3</a></td><td class="count"></td><td class="code"><code>import UniformTypeIdentifiers</code></td></tr>
+<tr id="L4" class="plain"><td class="number"><a href="#L4">4</a></td><td class="count"></td><td class="code"><code>import WorkspaceKit</code></td></tr>
+<tr id="L5" class="plain"><td class="number"><a href="#L5">5</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L6" class="plain"><td class="number"><a href="#L6">6</a></td><td class="count"></td><td class="code"><code>/// The file list: adds the `item.browser.fileList` scope, so keys like Tab, Return and</code></td></tr>
+<tr id="L7" class="plain"><td class="number"><a href="#L7">7</a></td><td class="count"></td><td class="code"><code>/// Backspace are bound only while the list has focus (PLAN.md §4.11).</code></td></tr>
+<tr id="L8" class="plain"><td class="number"><a href="#L8">8</a></td><td class="count"></td><td class="code"><code>final class FileListTableView: NSTableView, CommandScopeProviding {</code></td></tr>
+<tr id="L9" class="missed"><td class="number"><a href="#L9">9</a></td><td class="count">0</td><td class="code"><code>    var commandScopes: [BindingScope] { [.item(.browser, part: &quot;fileList&quot;)] }</code></td></tr>
+<tr id="L10" class="plain"><td class="number"><a href="#L10">10</a></td><td class="count"></td><td class="code"><code>    /// The icons drawn for the rows no longer match: a new appearance or screen scale.</code></td></tr>
+<tr id="L11" class="plain"><td class="number"><a href="#L11">11</a></td><td class="count"></td><td class="code"><code>    var iconsChanged: (() -&gt; Void)?</code></td></tr>
+<tr id="L12" class="plain"><td class="number"><a href="#L12">12</a></td><td class="count"></td><td class="code"><code>    /// Locale or time zone changed: Size and Date Modified cells need reformatting.</code></td></tr>
+<tr id="L13" class="plain"><td class="number"><a href="#L13">13</a></td><td class="count"></td><td class="code"><code>    var formattingChanged: (() -&gt; Void)?</code></td></tr>
+<tr id="L14" class="covered"><td class="number"><a href="#L14">14</a></td><td class="count">140</td><td class="code"><code>    nonisolated(unsafe) private var formattingObservers: [NSObjectProtocol] = []</code></td></tr>
+<tr id="L15" class="plain"><td class="number"><a href="#L15">15</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L16" class="covered"><td class="number"><a href="#L16">16</a></td><td class="count">140</td><td class="code"><code>    override init(frame frameRect: NSRect) {</code></td></tr>
+<tr id="L17" class="covered"><td class="number"><a href="#L17">17</a></td><td class="count">140</td><td class="code"><code>        super.init(frame: frameRect)</code></td></tr>
+<tr id="L18" class="covered"><td class="number"><a href="#L18">18</a></td><td class="count">140</td><td class="code"><code>        observeFormatting()</code></td></tr>
+<tr id="L19" class="covered"><td class="number"><a href="#L19">19</a></td><td class="count">140</td><td class="code"><code>    }</code></td></tr>
+<tr id="L20" class="plain"><td class="number"><a href="#L20">20</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L21" class="plain"><td class="number"><a href="#L21">21</a></td><td class="count"></td><td class="code"><code>    @available(*, unavailable)</code></td></tr>
+<tr id="L22" class="plain"><td class="number"><a href="#L22">22</a></td><td class="count"></td><td class="code"><code>    required init?(coder: NSCoder) { fatalError(&quot;init(coder:) is not used&quot;) }</code></td></tr>
+<tr id="L23" class="plain"><td class="number"><a href="#L23">23</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L24" class="covered"><td class="number"><a href="#L24">24</a></td><td class="count">140</td><td class="code"><code>    deinit {</code></td></tr>
+<tr id="L25" class="covered"><td class="number"><a href="#L25">25</a></td><td class="count">280</td><td class="code"><code>        for observer in formattingObservers {</code></td></tr>
+<tr id="L26" class="covered"><td class="number"><a href="#L26">26</a></td><td class="count">280</td><td class="code"><code>            NotificationCenter.default.removeObserver(observer)</code></td></tr>
+<tr id="L27" class="covered"><td class="number"><a href="#L27">27</a></td><td class="count">280</td><td class="code"><code>        }</code></td></tr>
+<tr id="L28" class="covered"><td class="number"><a href="#L28">28</a></td><td class="count">140</td><td class="code"><code>    }</code></td></tr>
+<tr id="L29" class="plain"><td class="number"><a href="#L29">29</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L30" class="covered"><td class="number"><a href="#L30">30</a></td><td class="count">140</td><td class="code"><code>    private func observeFormatting() {</code></td></tr>
+<tr id="L31" class="covered"><td class="number"><a href="#L31">31</a></td><td class="count">140</td><td class="code"><code>        for name in [</code></td></tr>
+<tr id="L32" class="covered"><td class="number"><a href="#L32">32</a></td><td class="count">140</td><td class="code"><code>            NSLocale.currentLocaleDidChangeNotification,</code></td></tr>
+<tr id="L33" class="covered"><td class="number"><a href="#L33">33</a></td><td class="count">140</td><td class="code"><code>            Notification.Name.NSSystemTimeZoneDidChange,</code></td></tr>
+<tr id="L34" class="covered"><td class="number"><a href="#L34">34</a></td><td class="count">280</td><td class="code"><code>        ] {</code></td></tr>
+<tr id="L35" class="covered"><td class="number"><a href="#L35">35</a></td><td class="count">280</td><td class="code"><code>            let observer = NotificationCenter.default.addObserver(</code></td></tr>
+<tr id="L36" class="covered"><td class="number"><a href="#L36">36</a></td><td class="count">280</td><td class="code"><code>                forName: name, object: nil, queue: .main</code></td></tr>
+<tr id="L37" class="partly"><td class="number"><a href="#L37">37</a></td><td class="count">280</td><td class="code"><code>            ) <span class="unrun">{ [weak self] _ in</span></code></td></tr>
+<tr id="L38" class="missed"><td class="number"><a href="#L38">38</a></td><td class="count">0</td><td class="code"><code>                MainActor.assumeIsolated { self?.formattingChanged?() }</code></td></tr>
+<tr id="L39" class="missed"><td class="number"><a href="#L39">39</a></td><td class="count">0</td><td class="code"><code>            }</code></td></tr>
+<tr id="L40" class="covered"><td class="number"><a href="#L40">40</a></td><td class="count">280</td><td class="code"><code>            formattingObservers.append(observer)</code></td></tr>
+<tr id="L41" class="covered"><td class="number"><a href="#L41">41</a></td><td class="count">280</td><td class="code"><code>        }</code></td></tr>
+<tr id="L42" class="covered"><td class="number"><a href="#L42">42</a></td><td class="count">140</td><td class="code"><code>    }</code></td></tr>
+<tr id="L43" class="plain"><td class="number"><a href="#L43">43</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L44" class="covered"><td class="number"><a href="#L44">44</a></td><td class="count">1</td><td class="code"><code>    override func viewDidChangeEffectiveAppearance() {</code></td></tr>
+<tr id="L45" class="covered"><td class="number"><a href="#L45">45</a></td><td class="count">1</td><td class="code"><code>        super.viewDidChangeEffectiveAppearance()</code></td></tr>
+<tr id="L46" class="covered"><td class="number"><a href="#L46">46</a></td><td class="count">1</td><td class="code"><code>        FileCell.styleVersion += 1</code></td></tr>
+<tr id="L47" class="covered"><td class="number"><a href="#L47">47</a></td><td class="count">1</td><td class="code"><code>        iconsChanged?()</code></td></tr>
+<tr id="L48" class="covered"><td class="number"><a href="#L48">48</a></td><td class="count">1</td><td class="code"><code>    }</code></td></tr>
+<tr id="L49" class="plain"><td class="number"><a href="#L49">49</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L50" class="covered"><td class="number"><a href="#L50">50</a></td><td class="count">38</td><td class="code"><code>    override func viewDidChangeBackingProperties() {</code></td></tr>
+<tr id="L51" class="covered"><td class="number"><a href="#L51">51</a></td><td class="count">38</td><td class="code"><code>        super.viewDidChangeBackingProperties()</code></td></tr>
+<tr id="L52" class="covered"><td class="number"><a href="#L52">52</a></td><td class="count">38</td><td class="code"><code>        iconsChanged?()</code></td></tr>
+<tr id="L53" class="covered"><td class="number"><a href="#L53">53</a></td><td class="count">38</td><td class="code"><code>    }</code></td></tr>
+<tr id="L54" class="plain"><td class="number"><a href="#L54">54</a></td><td class="count"></td><td class="code"><code>}</code></td></tr>
+<tr id="L55" class="plain"><td class="number"><a href="#L55">55</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L56" class="plain"><td class="number"><a href="#L56">56</a></td><td class="count"></td><td class="code"><code>/// A file-list cell that draws its icon and text itself (docs/plans/M4.md, step 13):</code></td></tr>
+<tr id="L57" class="plain"><td class="number"><a href="#L57">57</a></td><td class="count"></td><td class="code"><code>/// with an image view and a text field per cell, building the first screenful of a</code></td></tr>
+<tr id="L58" class="plain"><td class="number"><a href="#L58">58</a></td><td class="count"></td><td class="code"><code>/// folder's rows (some 200 views) cost 120-200 ms. The &quot;..&quot; row keeps a real text field.</code></td></tr>
+<tr id="L59" class="plain"><td class="number"><a href="#L59">59</a></td><td class="count"></td><td class="code"><code>final class FileCell: NSTableCellView {</code></td></tr>
+<tr id="L60" class="covered"><td class="number"><a href="#L60">60</a></td><td class="count">661</td><td class="code"><code>    var text = &quot;&quot; {</code></td></tr>
+<tr id="L61" class="covered"><td class="number"><a href="#L61">61</a></td><td class="count">1474</td><td class="code"><code>        didSet { if text != oldValue { needsDisplay = true } }</code></td></tr>
+<tr id="L62" class="plain"><td class="number"><a href="#L62">62</a></td><td class="count"></td><td class="code"><code>    }</code></td></tr>
+<tr id="L63" class="plain"><td class="number"><a href="#L63">63</a></td><td class="count"></td><td class="code"><code>    var icon: NSImage? {</code></td></tr>
+<tr id="L64" class="covered"><td class="number"><a href="#L64">64</a></td><td class="count">1654</td><td class="code"><code>        didSet { if icon !== oldValue { needsDisplay = true } }</code></td></tr>
+<tr id="L65" class="plain"><td class="number"><a href="#L65">65</a></td><td class="count"></td><td class="code"><code>    }</code></td></tr>
+<tr id="L66" class="covered"><td class="number"><a href="#L66">66</a></td><td class="count">661</td><td class="code"><code>    var alignment = NSTextAlignment.left {</code></td></tr>
+<tr id="L67" class="covered"><td class="number"><a href="#L67">67</a></td><td class="count">1470</td><td class="code"><code>        didSet { if alignment != oldValue { needsDisplay = true } }</code></td></tr>
+<tr id="L68" class="plain"><td class="number"><a href="#L68">68</a></td><td class="count"></td><td class="code"><code>    }</code></td></tr>
+<tr id="L69" class="plain"><td class="number"><a href="#L69">69</a></td><td class="count"></td><td class="code"><code>    let secondary: Bool</code></td></tr>
+<tr id="L70" class="plain"><td class="number"><a href="#L70">70</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L71" class="covered"><td class="number"><a href="#L71">71</a></td><td class="count">661</td><td class="code"><code>    init(secondary: Bool) {</code></td></tr>
+<tr id="L72" class="covered"><td class="number"><a href="#L72">72</a></td><td class="count">661</td><td class="code"><code>        self.secondary = secondary</code></td></tr>
+<tr id="L73" class="covered"><td class="number"><a href="#L73">73</a></td><td class="count">661</td><td class="code"><code>        super.init(frame: .zero)</code></td></tr>
+<tr id="L74" class="covered"><td class="number"><a href="#L74">74</a></td><td class="count">661</td><td class="code"><code>    }</code></td></tr>
+<tr id="L75" class="plain"><td class="number"><a href="#L75">75</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L76" class="plain"><td class="number"><a href="#L76">76</a></td><td class="count"></td><td class="code"><code>    @available(*, unavailable)</code></td></tr>
+<tr id="L77" class="plain"><td class="number"><a href="#L77">77</a></td><td class="count"></td><td class="code"><code>    required init?(coder: NSCoder) { fatalError(&quot;init(coder:) is not used&quot;) }</code></td></tr>
+<tr id="L78" class="plain"><td class="number"><a href="#L78">78</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L79" class="plain"><td class="number"><a href="#L79">79</a></td><td class="count"></td><td class="code"><code>    override var backgroundStyle: NSView.BackgroundStyle {</code></td></tr>
+<tr id="L80" class="covered"><td class="number"><a href="#L80">80</a></td><td class="count">1257</td><td class="code"><code>        didSet { needsDisplay = true }</code></td></tr>
+<tr id="L81" class="plain"><td class="number"><a href="#L81">81</a></td><td class="count"></td><td class="code"><code>    }</code></td></tr>
+<tr id="L82" class="plain"><td class="number"><a href="#L82">82</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L83" class="plain"><td class="number"><a href="#L83">83</a></td><td class="count"></td><td class="code"><code>    /// The text's font, the same in every cell.</code></td></tr>
+<tr id="L84" class="plain"><td class="number"><a href="#L84">84</a></td><td class="count"></td><td class="code"><code>    static let font = NSFont.systemFont(ofSize: NSFont.systemFontSize)</code></td></tr>
+<tr id="L85" class="plain"><td class="number"><a href="#L85">85</a></td><td class="count"></td><td class="code"><code>    /// Bumped to make every cell lay its text out again: on an appearance change, and</code></td></tr>
+<tr id="L86" class="plain"><td class="number"><a href="#L86">86</a></td><td class="count"></td><td class="code"><code>    /// for a font change once there's a preference for it.</code></td></tr>
+<tr id="L87" class="plain"><td class="number"><a href="#L87">87</a></td><td class="count"></td><td class="code"><code>    static var styleVersion = 0</code></td></tr>
+<tr id="L88" class="plain"><td class="number"><a href="#L88">88</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L89" class="plain"><td class="number"><a href="#L89">89</a></td><td class="count"></td><td class="code"><code>    private struct LineKey: Equatable {</code></td></tr>
+<tr id="L90" class="plain"><td class="number"><a href="#L90">90</a></td><td class="count"></td><td class="code"><code>        let text: String</code></td></tr>
+<tr id="L91" class="plain"><td class="number"><a href="#L91">91</a></td><td class="count"></td><td class="code"><code>        let width: CGFloat</code></td></tr>
+<tr id="L92" class="plain"><td class="number"><a href="#L92">92</a></td><td class="count"></td><td class="code"><code>        let version: Int</code></td></tr>
+<tr id="L93" class="plain"><td class="number"><a href="#L93">93</a></td><td class="count"></td><td class="code"><code>    }</code></td></tr>
+<tr id="L94" class="plain"><td class="number"><a href="#L94">94</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L95" class="plain"><td class="number"><a href="#L95">95</a></td><td class="count"></td><td class="code"><code>    /// The text laid out (and truncated in the middle) for one width: kept until the</code></td></tr>
+<tr id="L96" class="plain"><td class="number"><a href="#L96">96</a></td><td class="count"></td><td class="code"><code>    /// text, the width or the style changes (docs/plans/M4.md, performance pass, step 4).</code></td></tr>
+<tr id="L97" class="plain"><td class="number"><a href="#L97">97</a></td><td class="count"></td><td class="code"><code>    /// It carries no colour, so selecting the row or a new appearance needs no new one.</code></td></tr>
+<tr id="L98" class="plain"><td class="number"><a href="#L98">98</a></td><td class="count"></td><td class="code"><code>    private var line: (key: LineKey, line: CTLine, width: CGFloat)?</code></td></tr>
+<tr id="L99" class="plain"><td class="number"><a href="#L99">99</a></td><td class="count"></td><td class="code"><code>    /// How many lines this cell has laid out, for tests.</code></td></tr>
+<tr id="L100" class="covered"><td class="number"><a href="#L100">100</a></td><td class="count">661</td><td class="code"><code>    private(set) var lineBuilds = 0</code></td></tr>
+<tr id="L101" class="plain"><td class="number"><a href="#L101">101</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L102" class="plain"><td class="number"><a href="#L102">102</a></td><td class="count"></td><td class="code"><code>    func preparedLine(</code></td></tr>
+<tr id="L103" class="plain"><td class="number"><a href="#L103">103</a></td><td class="count"></td><td class="code"><code>        width: CGFloat, version: Int = styleVersion</code></td></tr>
+<tr id="L104" class="covered"><td class="number"><a href="#L104">104</a></td><td class="count">1088</td><td class="code"><code>    ) -&gt; (line: CTLine, width: CGFloat) {</code></td></tr>
+<tr id="L105" class="covered"><td class="number"><a href="#L105">105</a></td><td class="count">1088</td><td class="code"><code>        let key = LineKey(text: text, width: width, version: version)</code></td></tr>
+<tr id="L106" class="covered"><td class="number"><a href="#L106">106</a></td><td class="count">1088</td><td class="code"><code>        if let line, line.key == key { return (line.line, line.width) }</code></td></tr>
+<tr id="L107" class="covered"><td class="number"><a href="#L107">107</a></td><td class="count">700</td><td class="code"><code>        lineBuilds += 1</code></td></tr>
+<tr id="L108" class="covered"><td class="number"><a href="#L108">108</a></td><td class="count">700</td><td class="code"><code>        let attributes: [NSAttributedString.Key: Any] = [</code></td></tr>
+<tr id="L109" class="covered"><td class="number"><a href="#L109">109</a></td><td class="count">700</td><td class="code"><code>            .font: Self.font,</code></td></tr>
+<tr id="L110" class="covered"><td class="number"><a href="#L110">110</a></td><td class="count">700</td><td class="code"><code>            NSAttributedString.Key(kCTForegroundColorFromContextAttributeName as String): true,</code></td></tr>
+<tr id="L111" class="covered"><td class="number"><a href="#L111">111</a></td><td class="count">700</td><td class="code"><code>        ]</code></td></tr>
+<tr id="L112" class="covered"><td class="number"><a href="#L112">112</a></td><td class="count">852</td><td class="code"><code>        func laidOut(_ string: String) -&gt; CTLine {</code></td></tr>
+<tr id="L113" class="covered"><td class="number"><a href="#L113">113</a></td><td class="count">852</td><td class="code"><code>            CTLineCreateWithAttributedString(</code></td></tr>
+<tr id="L114" class="covered"><td class="number"><a href="#L114">114</a></td><td class="count">852</td><td class="code"><code>                NSAttributedString(string: string, attributes: attributes))</code></td></tr>
+<tr id="L115" class="covered"><td class="number"><a href="#L115">115</a></td><td class="count">852</td><td class="code"><code>        }</code></td></tr>
+<tr id="L116" class="covered"><td class="number"><a href="#L116">116</a></td><td class="count">700</td><td class="code"><code>        var made = laidOut(text)</code></td></tr>
+<tr id="L117" class="covered"><td class="number"><a href="#L117">117</a></td><td class="count">700</td><td class="code"><code>        if CTLineGetTypographicBounds(made, nil, nil, nil) &gt; width {</code></td></tr>
+<tr id="L118" class="covered"><td class="number"><a href="#L118">118</a></td><td class="count">151</td><td class="code"><code>            made = CTLineCreateTruncatedLine(made, width, .middle, laidOut(&quot;…&quot;)) ?? laidOut(&quot;&quot;)</code></td></tr>
+<tr id="L119" class="covered"><td class="number"><a href="#L119">119</a></td><td class="count">151</td><td class="code"><code>        }</code></td></tr>
+<tr id="L120" class="covered"><td class="number"><a href="#L120">120</a></td><td class="count">700</td><td class="code"><code>        let madeWidth = CGFloat(CTLineGetTypographicBounds(made, nil, nil, nil))</code></td></tr>
+<tr id="L121" class="covered"><td class="number"><a href="#L121">121</a></td><td class="count">700</td><td class="code"><code>        line = (key, made, madeWidth)</code></td></tr>
+<tr id="L122" class="covered"><td class="number"><a href="#L122">122</a></td><td class="count">700</td><td class="code"><code>        return (made, madeWidth)</code></td></tr>
+<tr id="L123" class="covered"><td class="number"><a href="#L123">123</a></td><td class="count">1088</td><td class="code"><code>    }</code></td></tr>
+<tr id="L124" class="plain"><td class="number"><a href="#L124">124</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L125" class="covered"><td class="number"><a href="#L125">125</a></td><td class="count">1079</td><td class="code"><code>    override func draw(_ dirtyRect: NSRect) {</code></td></tr>
+<tr id="L126" class="covered"><td class="number"><a href="#L126">126</a></td><td class="count">1079</td><td class="code"><code>        let step = StepTiming.start(&quot;cell draw&quot;)</code></td></tr>
+<tr id="L127" class="covered"><td class="number"><a href="#L127">127</a></td><td class="count">1079</td><td class="code"><code>        defer { step?.end() }</code></td></tr>
+<tr id="L128" class="covered"><td class="number"><a href="#L128">128</a></td><td class="count">1079</td><td class="code"><code>        var x: CGFloat = 2</code></td></tr>
+<tr id="L129" class="covered"><td class="number"><a href="#L129">129</a></td><td class="count">1079</td><td class="code"><code>        if !secondary {  // the name column, whose icon may still be on its way</code></td></tr>
+<tr id="L130" class="covered"><td class="number"><a href="#L130">130</a></td><td class="count">270</td><td class="code"><code>            icon?.draw(</code></td></tr>
+<tr id="L131" class="covered"><td class="number"><a href="#L131">131</a></td><td class="count">270</td><td class="code"><code>                in: NSRect(</code></td></tr>
+<tr id="L132" class="covered"><td class="number"><a href="#L132">132</a></td><td class="count">270</td><td class="code"><code>                    x: x, y: ((bounds.height - 16) / 2).rounded(), width: 16, height: 16))</code></td></tr>
+<tr id="L133" class="covered"><td class="number"><a href="#L133">133</a></td><td class="count">270</td><td class="code"><code>            x += 22</code></td></tr>
+<tr id="L134" class="covered"><td class="number"><a href="#L134">134</a></td><td class="count">270</td><td class="code"><code>        }</code></td></tr>
+<tr id="L135" class="partly"><td class="number"><a href="#L135">135</a></td><td class="count">1079</td><td class="code"><code>        guard let context = NSGraphicsContext.current?.cgContext else <span class="unrun">{ return }</span></code></td></tr>
+<tr id="L136" class="covered"><td class="number"><a href="#L136">136</a></td><td class="count">1079</td><td class="code"><code>        let available = max(0, bounds.width - x - 2)</code></td></tr>
+<tr id="L137" class="covered"><td class="number"><a href="#L137">137</a></td><td class="count">1079</td><td class="code"><code>        let (line, width) = preparedLine(width: available)</code></td></tr>
+<tr id="L138" class="covered"><td class="number"><a href="#L138">138</a></td><td class="count">1079</td><td class="code"><code>        let color: NSColor =</code></td></tr>
+<tr id="L139" class="covered"><td class="number"><a href="#L139">139</a></td><td class="count">1079</td><td class="code"><code>            backgroundStyle == .emphasized</code></td></tr>
+<tr id="L140" class="partly"><td class="number"><a href="#L140">140</a></td><td class="count">1079</td><td class="code"><code>            ? <span class="unrun">.alternateSelectedControlTextColor</span></code></td></tr>
+<tr id="L141" class="covered"><td class="number"><a href="#L141">141</a></td><td class="count">1079</td><td class="code"><code>            : secondary ? .secondaryLabelColor : .labelColor</code></td></tr>
+<tr id="L142" class="covered"><td class="number"><a href="#L142">142</a></td><td class="count">1079</td><td class="code"><code>        context.saveGState()</code></td></tr>
+<tr id="L143" class="covered"><td class="number"><a href="#L143">143</a></td><td class="count">1079</td><td class="code"><code>        defer { context.restoreGState() }</code></td></tr>
+<tr id="L144" class="partly"><td class="number"><a href="#L144">144</a></td><td class="count">1079</td><td class="code"><code>        if isFlipped <span class="unrun">{</span></code></td></tr>
+<tr id="L145" class="missed"><td class="number"><a href="#L145">145</a></td><td class="count">0</td><td class="code"><code>            context.translateBy(x: 0, y: bounds.height)</code></td></tr>
+<tr id="L146" class="missed"><td class="number"><a href="#L146">146</a></td><td class="count">0</td><td class="code"><code>            context.scaleBy(x: 1, y: -1)</code></td></tr>
+<tr id="L147" class="missed"><td class="number"><a href="#L147">147</a></td><td class="count">0</td><td class="code"><code>        }</code></td></tr>
+<tr id="L148" class="covered"><td class="number"><a href="#L148">148</a></td><td class="count">1079</td><td class="code"><code>        color.setFill()</code></td></tr>
+<tr id="L149" class="covered"><td class="number"><a href="#L149">149</a></td><td class="count">1079</td><td class="code"><code>        context.textMatrix = .identity</code></td></tr>
+<tr id="L150" class="covered"><td class="number"><a href="#L150">150</a></td><td class="count">1079</td><td class="code"><code>        let (ascent, descent) = (Self.font.ascender, -Self.font.descender)</code></td></tr>
+<tr id="L151" class="covered"><td class="number"><a href="#L151">151</a></td><td class="count">1079</td><td class="code"><code>        context.textPosition = CGPoint(</code></td></tr>
+<tr id="L152" class="covered"><td class="number"><a href="#L152">152</a></td><td class="count">1079</td><td class="code"><code>            x: alignment == .right ? max(x, x + available - width) : x,</code></td></tr>
+<tr id="L153" class="covered"><td class="number"><a href="#L153">153</a></td><td class="count">1079</td><td class="code"><code>            y: ((bounds.height - ascent - descent) / 2 + descent).rounded())</code></td></tr>
+<tr id="L154" class="covered"><td class="number"><a href="#L154">154</a></td><td class="count">1079</td><td class="code"><code>        CTLineDraw(line, context)</code></td></tr>
+<tr id="L155" class="covered"><td class="number"><a href="#L155">155</a></td><td class="count">1079</td><td class="code"><code>    }</code></td></tr>
+<tr id="L156" class="plain"><td class="number"><a href="#L156">156</a></td><td class="count"></td><td class="code"><code>}</code></td></tr>
+<tr id="L157" class="plain"><td class="number"><a href="#L157">157</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L158" class="plain"><td class="number"><a href="#L158">158</a></td><td class="count"></td><td class="code"><code>/// Row icons, by type (docs/plans/M4.md, D-b), each drawn once into a 16-point bitmap</code></td></tr>
+<tr id="L159" class="plain"><td class="number"><a href="#L159">159</a></td><td class="count"></td><td class="code"><code>/// for one screen scale and appearance (performance pass, step 3a): the workspace's</code></td></tr>
+<tr id="L160" class="plain"><td class="number"><a href="#L160">160</a></td><td class="count"></td><td class="code"><code>/// icons carry every size up to 1024 px, and drawing one scaled and colour-matched it</code></td></tr>
+<tr id="L161" class="plain"><td class="number"><a href="#L161">161</a></td><td class="count"></td><td class="code"><code>/// on every draw. Applications have icons of their own, so they are kept by path, the</code></td></tr>
+<tr id="L162" class="plain"><td class="number"><a href="#L162">162</a></td><td class="count"></td><td class="code"><code>/// last few hundred.</code></td></tr>
+<tr id="L163" class="plain"><td class="number"><a href="#L163">163</a></td><td class="count"></td><td class="code"><code>///</code></td></tr>
+<tr id="L164" class="plain"><td class="number"><a href="#L164">164</a></td><td class="count"></td><td class="code"><code>/// Looked up and drawn off the main actor (step 3b): a first lookup goes through</code></td></tr>
+<tr id="L165" class="plain"><td class="number"><a href="#L165">165</a></td><td class="count"></td><td class="code"><code>/// LaunchServices, tens of milliseconds for a screenful of apps. Until it's done there's</code></td></tr>
+<tr id="L166" class="plain"><td class="number"><a href="#L166">166</a></td><td class="count"></td><td class="code"><code>/// no icon, and `didChange` then tells the tables to give their visible cells theirs.</code></td></tr>
+<tr id="L167" class="plain"><td class="number"><a href="#L167">167</a></td><td class="count"></td><td class="code"><code>/// The system colours changing (folders follow the accent colour) or the app becoming</code></td></tr>
+<tr id="L168" class="plain"><td class="number"><a href="#L168">168</a></td><td class="count"></td><td class="code"><code>/// active (a new app may claim a type) draws every icon again; the old ones show until</code></td></tr>
+<tr id="L169" class="plain"><td class="number"><a href="#L169">169</a></td><td class="count"></td><td class="code"><code>/// then.</code></td></tr>
+<tr id="L170" class="plain"><td class="number"><a href="#L170">170</a></td><td class="count"></td><td class="code"><code>@MainActor</code></td></tr>
+<tr id="L171" class="plain"><td class="number"><a href="#L171">171</a></td><td class="count"></td><td class="code"><code>final class IconCache {</code></td></tr>
+<tr id="L172" class="plain"><td class="number"><a href="#L172">172</a></td><td class="count"></td><td class="code"><code>    static let shared = IconCache(center: .default)</code></td></tr>
+<tr id="L173" class="plain"><td class="number"><a href="#L173">173</a></td><td class="count"></td><td class="code"><code>    static let didChange = Notification.Name(&quot;IconCache.didChange&quot;)</code></td></tr>
+<tr id="L174" class="plain"><td class="number"><a href="#L174">174</a></td><td class="count"></td><td class="code"><code>    private nonisolated static let brokenSymbolicLinkID = &quot;twinpanes.brokenSymbolicLink&quot;</code></td></tr>
+<tr id="L175" class="plain"><td class="number"><a href="#L175">175</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L176" class="plain"><td class="number"><a href="#L176">176</a></td><td class="count"></td><td class="code"><code>    struct Key: Hashable, Sendable {</code></td></tr>
+<tr id="L177" class="plain"><td class="number"><a href="#L177">177</a></td><td class="count"></td><td class="code"><code>        /// A type identifier, or an app's path.</code></td></tr>
+<tr id="L178" class="plain"><td class="number"><a href="#L178">178</a></td><td class="count"></td><td class="code"><code>        let id: String</code></td></tr>
+<tr id="L179" class="plain"><td class="number"><a href="#L179">179</a></td><td class="count"></td><td class="code"><code>        let isPath: Bool</code></td></tr>
+<tr id="L180" class="plain"><td class="number"><a href="#L180">180</a></td><td class="count"></td><td class="code"><code>        let scale: CGFloat</code></td></tr>
+<tr id="L181" class="plain"><td class="number"><a href="#L181">181</a></td><td class="count"></td><td class="code"><code>        let appearance: NSAppearance.Name</code></td></tr>
+<tr id="L182" class="plain"><td class="number"><a href="#L182">182</a></td><td class="count"></td><td class="code"><code>        /// Draws the link arrow over a type's icon. Icons looked up by path already</code></td></tr>
+<tr id="L183" class="plain"><td class="number"><a href="#L183">183</a></td><td class="count"></td><td class="code"><code>        /// carry the system's.</code></td></tr>
+<tr id="L184" class="covered"><td class="number"><a href="#L184">184</a></td><td class="count">10</td><td class="code"><code>        var showsLinkBadge = false</code></td></tr>
+<tr id="L185" class="plain"><td class="number"><a href="#L185">185</a></td><td class="count"></td><td class="code"><code>    }</code></td></tr>
+<tr id="L186" class="plain"><td class="number"><a href="#L186">186</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L187" class="plain"><td class="number"><a href="#L187">187</a></td><td class="count"></td><td class="code"><code>    typealias Renderer = @Sendable (Key) -&gt; NSImage?</code></td></tr>
+<tr id="L188" class="covered"><td class="number"><a href="#L188">188</a></td><td class="count">20</td><td class="code"><code>    private var icons: [Key: (image: NSImage?, generation: Int)] = [:]</code></td></tr>
+<tr id="L189" class="covered"><td class="number"><a href="#L189">189</a></td><td class="count">20</td><td class="code"><code>    private var loading: [Key: (generation: Int, requestID: Int)] = [:]</code></td></tr>
+<tr id="L190" class="covered"><td class="number"><a href="#L190">190</a></td><td class="count">20</td><td class="code"><code>    private var nextRequestID = 0</code></td></tr>
+<tr id="L191" class="covered"><td class="number"><a href="#L191">191</a></td><td class="count">20</td><td class="code"><code>    private var pathOrder: [Key] = []</code></td></tr>
+<tr id="L192" class="covered"><td class="number"><a href="#L192">192</a></td><td class="count">20</td><td class="code"><code>    let pathLimit = 256</code></td></tr>
+<tr id="L193" class="covered"><td class="number"><a href="#L193">193</a></td><td class="count">20</td><td class="code"><code>    private var customIcons: [String: Bool] = [:]</code></td></tr>
+<tr id="L194" class="covered"><td class="number"><a href="#L194">194</a></td><td class="count">20</td><td class="code"><code>    private var customIconOrder: [String] = []</code></td></tr>
+<tr id="L195" class="covered"><td class="number"><a href="#L195">195</a></td><td class="count">20</td><td class="code"><code>    private var probingCustomIcons: Set&lt;String&gt; = []</code></td></tr>
+<tr id="L196" class="covered"><td class="number"><a href="#L196">196</a></td><td class="count">20</td><td class="code"><code>    private let customIconLimit = 1024</code></td></tr>
+<tr id="L197" class="covered"><td class="number"><a href="#L197">197</a></td><td class="count">20</td><td class="code"><code>    private var generation = 0</code></td></tr>
+<tr id="L198" class="covered"><td class="number"><a href="#L198">198</a></td><td class="count">20</td><td class="code"><code>    private var announcing = false</code></td></tr>
+<tr id="L199" class="plain"><td class="number"><a href="#L199">199</a></td><td class="count"></td><td class="code"><code>    private let center: NotificationCenter</code></td></tr>
+<tr id="L200" class="plain"><td class="number"><a href="#L200">200</a></td><td class="count"></td><td class="code"><code>    private let render: Renderer</code></td></tr>
+<tr id="L201" class="covered"><td class="number"><a href="#L201">201</a></td><td class="count">20</td><td class="code"><code>    private let queue = DispatchQueue(label: &quot;IconCache&quot;, qos: .userInitiated)</code></td></tr>
+<tr id="L202" class="plain"><td class="number"><a href="#L202">202</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L203" class="covered"><td class="number"><a href="#L203">203</a></td><td class="count">52</td><td class="code"><code>    init(center: NotificationCenter, render: @escaping Renderer = IconCache.render) {</code></td></tr>
+<tr id="L204" class="covered"><td class="number"><a href="#L204">204</a></td><td class="count">20</td><td class="code"><code>        self.center = center</code></td></tr>
+<tr id="L205" class="covered"><td class="number"><a href="#L205">205</a></td><td class="count">20</td><td class="code"><code>        self.render = render</code></td></tr>
+<tr id="L206" class="covered"><td class="number"><a href="#L206">206</a></td><td class="count">20</td><td class="code"><code>        for name in [</code></td></tr>
+<tr id="L207" class="covered"><td class="number"><a href="#L207">207</a></td><td class="count">20</td><td class="code"><code>            NSColor.systemColorsDidChangeNotification, NSApplication.didBecomeActiveNotification,</code></td></tr>
+<tr id="L208" class="covered"><td class="number"><a href="#L208">208</a></td><td class="count">40</td><td class="code"><code>        ] {</code></td></tr>
+<tr id="L209" class="covered"><td class="number"><a href="#L209">209</a></td><td class="count">40</td><td class="code"><code>            center.addObserver(self, selector: #selector(redraw), name: name, object: nil)</code></td></tr>
+<tr id="L210" class="covered"><td class="number"><a href="#L210">210</a></td><td class="count">40</td><td class="code"><code>        }</code></td></tr>
+<tr id="L211" class="covered"><td class="number"><a href="#L211">211</a></td><td class="count">20</td><td class="code"><code>    }</code></td></tr>
+<tr id="L212" class="plain"><td class="number"><a href="#L212">212</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L213" class="plain"><td class="number"><a href="#L213">213</a></td><td class="count"></td><td class="code"><code>    /// The generic folder icon at 16 points, for the path bar and the &quot;..&quot; row, whose</code></td></tr>
+<tr id="L214" class="plain"><td class="number"><a href="#L214">214</a></td><td class="count"></td><td class="code"><code>    /// image views pick a size themselves.</code></td></tr>
+<tr id="L215" class="covered"><td class="number"><a href="#L215">215</a></td><td class="count">1</td><td class="code"><code>    private(set) lazy var folder: NSImage = Self.makeFolderIcon()</code></td></tr>
+<tr id="L216" class="plain"><td class="number"><a href="#L216">216</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L217" class="covered"><td class="number"><a href="#L217">217</a></td><td class="count">3</td><td class="code"><code>    private static func makeFolderIcon() -&gt; NSImage {</code></td></tr>
+<tr id="L218" class="partly"><td class="number"><a href="#L218">218</a></td><td class="count">3</td><td class="code"><code>        let copy = NSWorkspace.shared.icon(for: .folder).copy() as? NSImage ?? <span class="unrun">NSImage()</span></code></td></tr>
+<tr id="L219" class="covered"><td class="number"><a href="#L219">219</a></td><td class="count">3</td><td class="code"><code>        copy.size = NSSize(width: 16, height: 16)</code></td></tr>
+<tr id="L220" class="covered"><td class="number"><a href="#L220">220</a></td><td class="count">3</td><td class="code"><code>        return copy</code></td></tr>
+<tr id="L221" class="covered"><td class="number"><a href="#L221">221</a></td><td class="count">3</td><td class="code"><code>    }</code></td></tr>
+<tr id="L222" class="plain"><td class="number"><a href="#L222">222</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L223" class="plain"><td class="number"><a href="#L223">223</a></td><td class="count"></td><td class="code"><code>    /// Draws every icon again; until each is done, the old one shows.</code></td></tr>
+<tr id="L224" class="covered"><td class="number"><a href="#L224">224</a></td><td class="count">2</td><td class="code"><code>    @objc func redraw() {</code></td></tr>
+<tr id="L225" class="covered"><td class="number"><a href="#L225">225</a></td><td class="count">2</td><td class="code"><code>        folder = Self.makeFolderIcon()</code></td></tr>
+<tr id="L226" class="covered"><td class="number"><a href="#L226">226</a></td><td class="count">2</td><td class="code"><code>        (customIcons, customIconOrder, probingCustomIcons) = ([:], [], [])</code></td></tr>
+<tr id="L227" class="covered"><td class="number"><a href="#L227">227</a></td><td class="count">2</td><td class="code"><code>        generation += 1</code></td></tr>
+<tr id="L228" class="covered"><td class="number"><a href="#L228">228</a></td><td class="count">2</td><td class="code"><code>        announce()</code></td></tr>
+<tr id="L229" class="covered"><td class="number"><a href="#L229">229</a></td><td class="count">2</td><td class="code"><code>    }</code></td></tr>
+<tr id="L230" class="plain"><td class="number"><a href="#L230">230</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L231" class="plain"><td class="number"><a href="#L231">231</a></td><td class="count"></td><td class="code"><code>    /// These entries of `folder` changed (a new icon pasted in Get Info, say). The app</code></td></tr>
+<tr id="L232" class="plain"><td class="number"><a href="#L232">232</a></td><td class="count"></td><td class="code"><code>    /// icons (at most `pathLimit`) are walked; the custom-icon probes (up to 1024 in a big</code></td></tr>
+<tr id="L233" class="plain"><td class="number"><a href="#L233">233</a></td><td class="count"></td><td class="code"><code>    /// folder) are walked only when `names` outnumber them, else each name is looked up:</code></td></tr>
+<tr id="L234" class="plain"><td class="number"><a href="#L234">234</a></td><td class="count"></td><td class="code"><code>    /// a live update while a big folder lists can name tens of thousands of entries, and</code></td></tr>
+<tr id="L235" class="plain"><td class="number"><a href="#L235">235</a></td><td class="count"></td><td class="code"><code>    /// a burst of small updates, 78 in one turn, would walk the probes each time</code></td></tr>
+<tr id="L236" class="plain"><td class="number"><a href="#L236">236</a></td><td class="count"></td><td class="code"><code>    /// (docs/plans/M4.md, performance pass; PLAN.md §9, &quot;From M5&quot;).</code></td></tr>
+<tr id="L237" class="covered"><td class="number"><a href="#L237">237</a></td><td class="count">78</td><td class="code"><code>    func forget(_ names: Set&lt;String&gt;, in folder: URL) {</code></td></tr>
+<tr id="L238" class="covered"><td class="number"><a href="#L238">238</a></td><td class="count">78</td><td class="code"><code>        guard !names.isEmpty else { return }</code></td></tr>
+<tr id="L239" class="covered"><td class="number"><a href="#L239">239</a></td><td class="count">77</td><td class="code"><code>        let parent = folder.path.hasSuffix(&quot;/&quot;) ? folder.path : folder.path + &quot;/&quot;</code></td></tr>
+<tr id="L240" class="covered"><td class="number"><a href="#L240">240</a></td><td class="count">77</td><td class="code"><code>        let parentNS = parent as NSString</code></td></tr>
+<tr id="L241" class="covered"><td class="number"><a href="#L241">241</a></td><td class="count">77</td><td class="code"><code>        let nameStart = parentNS.length</code></td></tr>
+<tr id="L242" class="covered"><td class="number"><a href="#L242">242</a></td><td class="count">77</td><td class="code"><code>        // `NSString` literal prefix and `substring(from:)` share UTF-16 offsets, avoiding</code></td></tr>
+<tr id="L243" class="covered"><td class="number"><a href="#L243">243</a></td><td class="count">77</td><td class="code"><code>        // Swift String's canonical-equivalence prefix vs UTF-8 byte-offset mismatch and</code></td></tr>
+<tr id="L244" class="covered"><td class="number"><a href="#L244">244</a></td><td class="count">77</td><td class="code"><code>        // grapheme-cluster rejection when a filename starts with a combining mark.</code></td></tr>
+<tr id="L245" class="covered"><td class="number"><a href="#L245">245</a></td><td class="count">77</td><td class="code"><code>        func changedPath(_ path: String) -&gt; Bool {</code></td></tr>
+<tr id="L246" class="covered"><td class="number"><a href="#L246">246</a></td><td class="count">43</td><td class="code"><code>            let ns = path as NSString</code></td></tr>
+<tr id="L247" class="covered"><td class="number"><a href="#L247">247</a></td><td class="count">43</td><td class="code"><code>            guard ns.length &gt; nameStart,</code></td></tr>
+<tr id="L248" class="covered"><td class="number"><a href="#L248">248</a></td><td class="count">43</td><td class="code"><code>                ns.range(of: parent, options: [.anchored, .literal]).location == 0</code></td></tr>
+<tr id="L249" class="covered"><td class="number"><a href="#L249">249</a></td><td class="count">43</td><td class="code"><code>            else { return false }</code></td></tr>
+<tr id="L250" class="covered"><td class="number"><a href="#L250">250</a></td><td class="count">38</td><td class="code"><code>            return names.contains(ns.substring(from: nameStart))</code></td></tr>
+<tr id="L251" class="covered"><td class="number"><a href="#L251">251</a></td><td class="count">43</td><td class="code"><code>        }</code></td></tr>
+<tr id="L252" class="covered"><td class="number"><a href="#L252">252</a></td><td class="count">188</td><td class="code"><code>        func changed(_ key: Key) -&gt; Bool { key.isPath &amp;&amp; changedPath(key.id) }</code></td></tr>
+<tr id="L253" class="covered"><td class="number"><a href="#L253">253</a></td><td class="count">77</td><td class="code"><code>        for key in pathOrder where changed(key) { icons[key] = nil }</code></td></tr>
+<tr id="L254" class="covered"><td class="number"><a href="#L254">254</a></td><td class="count">77</td><td class="code"><code>        pathOrder.removeAll(where: changed)</code></td></tr>
+<tr id="L255" class="covered"><td class="number"><a href="#L255">255</a></td><td class="count">77</td><td class="code"><code>        for key in loading.keys where changed(key) { loading[key] = nil }</code></td></tr>
+<tr id="L256" class="covered"><td class="number"><a href="#L256">256</a></td><td class="count">77</td><td class="code"><code>        if names.count &lt; customIcons.count + probingCustomIcons.count {</code></td></tr>
+<tr id="L257" class="covered"><td class="number"><a href="#L257">257</a></td><td class="count">167</td><td class="code"><code>            forgetCustomIcons(atPaths: Set(names.map { parent + $0 }))</code></td></tr>
+<tr id="L258" class="covered"><td class="number"><a href="#L258">258</a></td><td class="count">64</td><td class="code"><code>        } else {</code></td></tr>
+<tr id="L259" class="covered"><td class="number"><a href="#L259">259</a></td><td class="count">13</td><td class="code"><code>            forgetCustomIcons(atPaths: Set(customIcons.keys.filter(changedPath)))</code></td></tr>
+<tr id="L260" class="partly"><td class="number"><a href="#L260">260</a></td><td class="count">13</td><td class="code"><code>            for path in probingCustomIcons where changedPath(path) <span class="unrun">{</span></code></td></tr>
+<tr id="L261" class="missed"><td class="number"><a href="#L261">261</a></td><td class="count">0</td><td class="code"><code>                probingCustomIcons.remove(path)</code></td></tr>
+<tr id="L262" class="partly"><td class="number"><a href="#L262">262</a></td><td class="count">13</td><td class="code"><code><span class="unrun">            }</span></code></td></tr>
+<tr id="L263" class="covered"><td class="number"><a href="#L263">263</a></td><td class="count">13</td><td class="code"><code>        }</code></td></tr>
+<tr id="L264" class="covered"><td class="number"><a href="#L264">264</a></td><td class="count">77</td><td class="code"><code>    }</code></td></tr>
+<tr id="L265" class="plain"><td class="number"><a href="#L265">265</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L266" class="covered"><td class="number"><a href="#L266">266</a></td><td class="count">77</td><td class="code"><code>    private func forgetCustomIcons(atPaths paths: Set&lt;String&gt;) {</code></td></tr>
+<tr id="L267" class="covered"><td class="number"><a href="#L267">267</a></td><td class="count">77</td><td class="code"><code>        var forgotten = Set&lt;String&gt;()</code></td></tr>
+<tr id="L268" class="covered"><td class="number"><a href="#L268">268</a></td><td class="count">168</td><td class="code"><code>        for path in paths {</code></td></tr>
+<tr id="L269" class="covered"><td class="number"><a href="#L269">269</a></td><td class="count">168</td><td class="code"><code>            probingCustomIcons.remove(path)</code></td></tr>
+<tr id="L270" class="covered"><td class="number"><a href="#L270">270</a></td><td class="count">168</td><td class="code"><code>            if customIcons.removeValue(forKey: path) != nil { forgotten.insert(path) }</code></td></tr>
+<tr id="L271" class="covered"><td class="number"><a href="#L271">271</a></td><td class="count">168</td><td class="code"><code>        }</code></td></tr>
+<tr id="L272" class="covered"><td class="number"><a href="#L272">272</a></td><td class="count">220</td><td class="code"><code>        if !forgotten.isEmpty { customIconOrder.removeAll(where: forgotten.contains) }</code></td></tr>
+<tr id="L273" class="covered"><td class="number"><a href="#L273">273</a></td><td class="count">77</td><td class="code"><code>    }</code></td></tr>
+<tr id="L274" class="plain"><td class="number"><a href="#L274">274</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L275" class="plain"><td class="number"><a href="#L275">275</a></td><td class="count"></td><td class="code"><code>    /// The icon for `entry`, or nil until it's been drawn.</code></td></tr>
+<tr id="L276" class="plain"><td class="number"><a href="#L276">276</a></td><td class="count"></td><td class="code"><code>    func icon(</code></td></tr>
+<tr id="L277" class="plain"><td class="number"><a href="#L277">277</a></td><td class="count"></td><td class="code"><code>        for entry: DirectoryEntry, scale: CGFloat, appearance: NSAppearance.Name</code></td></tr>
+<tr id="L278" class="covered"><td class="number"><a href="#L278">278</a></td><td class="count">666</td><td class="code"><code>    ) -&gt; NSImage? {</code></td></tr>
+<tr id="L279" class="covered"><td class="number"><a href="#L279">279</a></td><td class="count">666</td><td class="code"><code>        if entry.isBrokenSymbolicLink {</code></td></tr>
+<tr id="L280" class="covered"><td class="number"><a href="#L280">280</a></td><td class="count">6</td><td class="code"><code>            let key = Key(</code></td></tr>
+<tr id="L281" class="covered"><td class="number"><a href="#L281">281</a></td><td class="count">6</td><td class="code"><code>                id: Self.brokenSymbolicLinkID, isPath: false, scale: scale, appearance: appearance)</code></td></tr>
+<tr id="L282" class="covered"><td class="number"><a href="#L282">282</a></td><td class="count">6</td><td class="code"><code>            let cached = icons[key]</code></td></tr>
+<tr id="L283" class="covered"><td class="number"><a href="#L283">283</a></td><td class="count">6</td><td class="code"><code>            if cached?.generation != generation { load(key) }</code></td></tr>
+<tr id="L284" class="covered"><td class="number"><a href="#L284">284</a></td><td class="count">6</td><td class="code"><code>            return cached?.image</code></td></tr>
+<tr id="L285" class="covered"><td class="number"><a href="#L285">285</a></td><td class="count">660</td><td class="code"><code>        }</code></td></tr>
+<tr id="L286" class="covered"><td class="number"><a href="#L286">286</a></td><td class="count">660</td><td class="code"><code>        let path = entry.url.path</code></td></tr>
+<tr id="L287" class="covered"><td class="number"><a href="#L287">287</a></td><td class="count">660</td><td class="code"><code>        var usePath = entry.isApplication</code></td></tr>
+<tr id="L288" class="covered"><td class="number"><a href="#L288">288</a></td><td class="count">660</td><td class="code"><code>        if !usePath, let known = customIcons[path] {</code></td></tr>
+<tr id="L289" class="covered"><td class="number"><a href="#L289">289</a></td><td class="count">189</td><td class="code"><code>            usePath = known</code></td></tr>
+<tr id="L290" class="covered"><td class="number"><a href="#L290">290</a></td><td class="count">471</td><td class="code"><code>        } else if !usePath {</code></td></tr>
+<tr id="L291" class="covered"><td class="number"><a href="#L291">291</a></td><td class="count">426</td><td class="code"><code>            probeCustomIcon(atPath: path)</code></td></tr>
+<tr id="L292" class="covered"><td class="number"><a href="#L292">292</a></td><td class="count">426</td><td class="code"><code>        }</code></td></tr>
+<tr id="L293" class="covered"><td class="number"><a href="#L293">293</a></td><td class="count">660</td><td class="code"><code>        let key = Self.key(for: entry, byPath: usePath, scale: scale, appearance: appearance)</code></td></tr>
+<tr id="L294" class="covered"><td class="number"><a href="#L294">294</a></td><td class="count">660</td><td class="code"><code>        let cached = icons[key]</code></td></tr>
+<tr id="L295" class="covered"><td class="number"><a href="#L295">295</a></td><td class="count">660</td><td class="code"><code>        if cached?.generation != generation { load(key) }</code></td></tr>
+<tr id="L296" class="covered"><td class="number"><a href="#L296">296</a></td><td class="count">660</td><td class="code"><code>        return cached?.image</code></td></tr>
+<tr id="L297" class="covered"><td class="number"><a href="#L297">297</a></td><td class="count">666</td><td class="code"><code>    }</code></td></tr>
+<tr id="L298" class="plain"><td class="number"><a href="#L298">298</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L299" class="plain"><td class="number"><a href="#L299">299</a></td><td class="count"></td><td class="code"><code>    private static func key(</code></td></tr>
+<tr id="L300" class="plain"><td class="number"><a href="#L300">300</a></td><td class="count"></td><td class="code"><code>        for entry: DirectoryEntry, byPath: Bool, scale: CGFloat, appearance: NSAppearance.Name</code></td></tr>
+<tr id="L301" class="covered"><td class="number"><a href="#L301">301</a></td><td class="count">665</td><td class="code"><code>    ) -&gt; Key {</code></td></tr>
+<tr id="L302" class="covered"><td class="number"><a href="#L302">302</a></td><td class="count">665</td><td class="code"><code>        Key(</code></td></tr>
+<tr id="L303" class="covered"><td class="number"><a href="#L303">303</a></td><td class="count">665</td><td class="code"><code>            id: byPath ? entry.url.path : entry.type.identifier, isPath: byPath, scale: scale,</code></td></tr>
+<tr id="L304" class="covered"><td class="number"><a href="#L304">304</a></td><td class="count">665</td><td class="code"><code>            appearance: appearance, showsLinkBadge: entry.isSymbolicLink &amp;&amp; !byPath)</code></td></tr>
+<tr id="L305" class="covered"><td class="number"><a href="#L305">305</a></td><td class="count">665</td><td class="code"><code>    }</code></td></tr>
+<tr id="L306" class="plain"><td class="number"><a href="#L306">306</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L307" class="plain"><td class="number"><a href="#L307">307</a></td><td class="count"></td><td class="code"><code>    /// Read-only cache lookup for `entry`; never triggers `load` or custom-icon probing.</code></td></tr>
+<tr id="L308" class="plain"><td class="number"><a href="#L308">308</a></td><td class="count"></td><td class="code"><code>    func cachedIcon(</code></td></tr>
+<tr id="L309" class="plain"><td class="number"><a href="#L309">309</a></td><td class="count"></td><td class="code"><code>        for entry: DirectoryEntry, scale: CGFloat, appearance: NSAppearance.Name</code></td></tr>
+<tr id="L310" class="covered"><td class="number"><a href="#L310">310</a></td><td class="count">6</td><td class="code"><code>    ) -&gt; NSImage? {</code></td></tr>
+<tr id="L311" class="covered"><td class="number"><a href="#L311">311</a></td><td class="count">6</td><td class="code"><code>        let key: Key</code></td></tr>
+<tr id="L312" class="covered"><td class="number"><a href="#L312">312</a></td><td class="count">6</td><td class="code"><code>        if entry.isBrokenSymbolicLink {</code></td></tr>
+<tr id="L313" class="covered"><td class="number"><a href="#L313">313</a></td><td class="count">1</td><td class="code"><code>            key = Key(</code></td></tr>
+<tr id="L314" class="covered"><td class="number"><a href="#L314">314</a></td><td class="count">1</td><td class="code"><code>                id: Self.brokenSymbolicLinkID, isPath: false, scale: scale, appearance: appearance)</code></td></tr>
+<tr id="L315" class="covered"><td class="number"><a href="#L315">315</a></td><td class="count">5</td><td class="code"><code>        } else {</code></td></tr>
+<tr id="L316" class="covered"><td class="number"><a href="#L316">316</a></td><td class="count">5</td><td class="code"><code>            let path = entry.url.path</code></td></tr>
+<tr id="L317" class="covered"><td class="number"><a href="#L317">317</a></td><td class="count">5</td><td class="code"><code>            let usePath = entry.isApplication || customIcons[path] == true</code></td></tr>
+<tr id="L318" class="covered"><td class="number"><a href="#L318">318</a></td><td class="count">5</td><td class="code"><code>            key = Self.key(for: entry, byPath: usePath, scale: scale, appearance: appearance)</code></td></tr>
+<tr id="L319" class="covered"><td class="number"><a href="#L319">319</a></td><td class="count">5</td><td class="code"><code>        }</code></td></tr>
+<tr id="L320" class="covered"><td class="number"><a href="#L320">320</a></td><td class="count">6</td><td class="code"><code>        guard let cached = icons[key], cached.generation == generation else { return nil }</code></td></tr>
+<tr id="L321" class="covered"><td class="number"><a href="#L321">321</a></td><td class="count">5</td><td class="code"><code>        return cached.image</code></td></tr>
+<tr id="L322" class="covered"><td class="number"><a href="#L322">322</a></td><td class="count">6</td><td class="code"><code>    }</code></td></tr>
+<tr id="L323" class="plain"><td class="number"><a href="#L323">323</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L324" class="covered"><td class="number"><a href="#L324">324</a></td><td class="count">426</td><td class="code"><code>    private func probeCustomIcon(atPath path: String) {</code></td></tr>
+<tr id="L325" class="covered"><td class="number"><a href="#L325">325</a></td><td class="count">426</td><td class="code"><code>        guard probingCustomIcons.insert(path).inserted else { return }</code></td></tr>
+<tr id="L326" class="covered"><td class="number"><a href="#L326">326</a></td><td class="count">235</td><td class="code"><code>        let (wanted, box) = (generation, WeakIconCache(self))</code></td></tr>
+<tr id="L327" class="covered"><td class="number"><a href="#L327">327</a></td><td class="count">235</td><td class="code"><code>        queue.async {</code></td></tr>
+<tr id="L328" class="covered"><td class="number"><a href="#L328">328</a></td><td class="count">235</td><td class="code"><code>            let hasCustom = Self.hasCustomIcon(atPath: path)</code></td></tr>
+<tr id="L329" class="covered"><td class="number"><a href="#L329">329</a></td><td class="count">235</td><td class="code"><code>            DispatchQueue.main.async {</code></td></tr>
+<tr id="L330" class="covered"><td class="number"><a href="#L330">330</a></td><td class="count">235</td><td class="code"><code>                MainActor.assumeIsolated { box.cache?.probedCustomIcon(path, hasCustom, wanted) }</code></td></tr>
+<tr id="L331" class="covered"><td class="number"><a href="#L331">331</a></td><td class="count">235</td><td class="code"><code>            }</code></td></tr>
+<tr id="L332" class="covered"><td class="number"><a href="#L332">332</a></td><td class="count">235</td><td class="code"><code>        }</code></td></tr>
+<tr id="L333" class="covered"><td class="number"><a href="#L333">333</a></td><td class="count">235</td><td class="code"><code>    }</code></td></tr>
+<tr id="L334" class="plain"><td class="number"><a href="#L334">334</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L335" class="covered"><td class="number"><a href="#L335">335</a></td><td class="count">235</td><td class="code"><code>    private func probedCustomIcon(_ path: String, _ hasCustom: Bool, _ wanted: Int) {</code></td></tr>
+<tr id="L336" class="covered"><td class="number"><a href="#L336">336</a></td><td class="count">235</td><td class="code"><code>        guard probingCustomIcons.remove(path) != nil, wanted == generation else { return }</code></td></tr>
+<tr id="L337" class="covered"><td class="number"><a href="#L337">337</a></td><td class="count">233</td><td class="code"><code>        if customIcons[path] == nil {</code></td></tr>
+<tr id="L338" class="covered"><td class="number"><a href="#L338">338</a></td><td class="count">233</td><td class="code"><code>            customIconOrder.append(path)</code></td></tr>
+<tr id="L339" class="partly"><td class="number"><a href="#L339">339</a></td><td class="count">233</td><td class="code"><code>            if customIconOrder.count &gt; customIconLimit <span class="unrun">{</span></code></td></tr>
+<tr id="L340" class="missed"><td class="number"><a href="#L340">340</a></td><td class="count">0</td><td class="code"><code>                customIcons[customIconOrder.removeFirst()] = nil</code></td></tr>
+<tr id="L341" class="missed"><td class="number"><a href="#L341">341</a></td><td class="count">0</td><td class="code"><code>            }</code></td></tr>
+<tr id="L342" class="covered"><td class="number"><a href="#L342">342</a></td><td class="count">233</td><td class="code"><code>        }</code></td></tr>
+<tr id="L343" class="covered"><td class="number"><a href="#L343">343</a></td><td class="count">233</td><td class="code"><code>        customIcons[path] = hasCustom</code></td></tr>
+<tr id="L344" class="covered"><td class="number"><a href="#L344">344</a></td><td class="count">233</td><td class="code"><code>        if hasCustom { announce() }</code></td></tr>
+<tr id="L345" class="covered"><td class="number"><a href="#L345">345</a></td><td class="count">233</td><td class="code"><code>    }</code></td></tr>
+<tr id="L346" class="plain"><td class="number"><a href="#L346">346</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L347" class="covered"><td class="number"><a href="#L347">347</a></td><td class="count">235</td><td class="code"><code>    nonisolated static func hasCustomIcon(atPath path: String) -&gt; Bool {</code></td></tr>
+<tr id="L348" class="covered"><td class="number"><a href="#L348">348</a></td><td class="count">235</td><td class="code"><code>        var buf = [UInt8](repeating: 0, count: 32)</code></td></tr>
+<tr id="L349" class="covered"><td class="number"><a href="#L349">349</a></td><td class="count">235</td><td class="code"><code>        let len = getxattr(path, &quot;com.apple.FinderInfo&quot;, &amp;buf, 32, 0, XATTR_NOFOLLOW)</code></td></tr>
+<tr id="L350" class="covered"><td class="number"><a href="#L350">350</a></td><td class="count">235</td><td class="code"><code>        guard len &gt;= 10 else { return false }</code></td></tr>
+<tr id="L351" class="covered"><td class="number"><a href="#L351">351</a></td><td class="count">6</td><td class="code"><code>        return (UInt16(buf[8]) &lt;&lt; 8 | UInt16(buf[9])) &amp; 0x0400 != 0</code></td></tr>
+<tr id="L352" class="covered"><td class="number"><a href="#L352">352</a></td><td class="count">235</td><td class="code"><code>    }</code></td></tr>
+<tr id="L353" class="plain"><td class="number"><a href="#L353">353</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L354" class="covered"><td class="number"><a href="#L354">354</a></td><td class="count">349</td><td class="code"><code>    private func load(_ key: Key) {</code></td></tr>
+<tr id="L355" class="covered"><td class="number"><a href="#L355">355</a></td><td class="count">349</td><td class="code"><code>        guard loading[key]?.generation != generation else { return }</code></td></tr>
+<tr id="L356" class="covered"><td class="number"><a href="#L356">356</a></td><td class="count">57</td><td class="code"><code>        nextRequestID += 1</code></td></tr>
+<tr id="L357" class="covered"><td class="number"><a href="#L357">357</a></td><td class="count">57</td><td class="code"><code>        let (wanted, requestID, render, box) = (</code></td></tr>
+<tr id="L358" class="covered"><td class="number"><a href="#L358">358</a></td><td class="count">57</td><td class="code"><code>            generation, nextRequestID, render, WeakIconCache(self)</code></td></tr>
+<tr id="L359" class="covered"><td class="number"><a href="#L359">359</a></td><td class="count">57</td><td class="code"><code>        )</code></td></tr>
+<tr id="L360" class="covered"><td class="number"><a href="#L360">360</a></td><td class="count">57</td><td class="code"><code>        loading[key] = (wanted, requestID)</code></td></tr>
+<tr id="L361" class="covered"><td class="number"><a href="#L361">361</a></td><td class="count">57</td><td class="code"><code>        queue.async {</code></td></tr>
+<tr id="L362" class="covered"><td class="number"><a href="#L362">362</a></td><td class="count">57</td><td class="code"><code>            let image = render(key)</code></td></tr>
+<tr id="L363" class="covered"><td class="number"><a href="#L363">363</a></td><td class="count">57</td><td class="code"><code>            DispatchQueue.main.async {</code></td></tr>
+<tr id="L364" class="covered"><td class="number"><a href="#L364">364</a></td><td class="count">56</td><td class="code"><code>                MainActor.assumeIsolated {</code></td></tr>
+<tr id="L365" class="covered"><td class="number"><a href="#L365">365</a></td><td class="count">56</td><td class="code"><code>                    box.cache?.loaded(key, image, generation: wanted, requestID: requestID)</code></td></tr>
+<tr id="L366" class="covered"><td class="number"><a href="#L366">366</a></td><td class="count">56</td><td class="code"><code>                }</code></td></tr>
+<tr id="L367" class="covered"><td class="number"><a href="#L367">367</a></td><td class="count">56</td><td class="code"><code>            }</code></td></tr>
+<tr id="L368" class="covered"><td class="number"><a href="#L368">368</a></td><td class="count">57</td><td class="code"><code>        }</code></td></tr>
+<tr id="L369" class="covered"><td class="number"><a href="#L369">369</a></td><td class="count">57</td><td class="code"><code>    }</code></td></tr>
+<tr id="L370" class="plain"><td class="number"><a href="#L370">370</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L371" class="plain"><td class="number"><a href="#L371">371</a></td><td class="count"></td><td class="code"><code>    private func loaded(</code></td></tr>
+<tr id="L372" class="plain"><td class="number"><a href="#L372">372</a></td><td class="count"></td><td class="code"><code>        _ key: Key, _ image: NSImage?, generation wanted: Int, requestID: Int</code></td></tr>
+<tr id="L373" class="covered"><td class="number"><a href="#L373">373</a></td><td class="count">49</td><td class="code"><code>    ) {</code></td></tr>
+<tr id="L374" class="covered"><td class="number"><a href="#L374">374</a></td><td class="count">49</td><td class="code"><code>        guard let pending = loading[key], pending == (wanted, requestID) else { return }</code></td></tr>
+<tr id="L375" class="covered"><td class="number"><a href="#L375">375</a></td><td class="count">48</td><td class="code"><code>        loading[key] = nil</code></td></tr>
+<tr id="L376" class="covered"><td class="number"><a href="#L376">376</a></td><td class="count">48</td><td class="code"><code>        if key.isPath, icons[key] == nil {</code></td></tr>
+<tr id="L377" class="covered"><td class="number"><a href="#L377">377</a></td><td class="count">20</td><td class="code"><code>            pathOrder.append(key)</code></td></tr>
+<tr id="L378" class="partly"><td class="number"><a href="#L378">378</a></td><td class="count">20</td><td class="code"><code>            if pathOrder.count &gt; pathLimit <span class="unrun">{ icons[pathOrder.removeFirst()] = nil }</span></code></td></tr>
+<tr id="L379" class="covered"><td class="number"><a href="#L379">379</a></td><td class="count">20</td><td class="code"><code>        }</code></td></tr>
+<tr id="L380" class="covered"><td class="number"><a href="#L380">380</a></td><td class="count">48</td><td class="code"><code>        icons[key] = (image, wanted)</code></td></tr>
+<tr id="L381" class="covered"><td class="number"><a href="#L381">381</a></td><td class="count">48</td><td class="code"><code>        if image != nil { announce() }</code></td></tr>
+<tr id="L382" class="covered"><td class="number"><a href="#L382">382</a></td><td class="count">48</td><td class="code"><code>    }</code></td></tr>
+<tr id="L383" class="plain"><td class="number"><a href="#L383">383</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L384" class="plain"><td class="number"><a href="#L384">384</a></td><td class="count"></td><td class="code"><code>    /// One `didChange` for everything drawn in one turn of the run loop.</code></td></tr>
+<tr id="L385" class="covered"><td class="number"><a href="#L385">385</a></td><td class="count">55</td><td class="code"><code>    private func announce() {</code></td></tr>
+<tr id="L386" class="covered"><td class="number"><a href="#L386">386</a></td><td class="count">55</td><td class="code"><code>        guard !announcing else { return }</code></td></tr>
+<tr id="L387" class="covered"><td class="number"><a href="#L387">387</a></td><td class="count">47</td><td class="code"><code>        announcing = true</code></td></tr>
+<tr id="L388" class="covered"><td class="number"><a href="#L388">388</a></td><td class="count">47</td><td class="code"><code>        DispatchQueue.main.async { [self] in</code></td></tr>
+<tr id="L389" class="covered"><td class="number"><a href="#L389">389</a></td><td class="count">47</td><td class="code"><code>            MainActor.assumeIsolated {</code></td></tr>
+<tr id="L390" class="covered"><td class="number"><a href="#L390">390</a></td><td class="count">47</td><td class="code"><code>                announcing = false</code></td></tr>
+<tr id="L391" class="covered"><td class="number"><a href="#L391">391</a></td><td class="count">47</td><td class="code"><code>                center.post(name: Self.didChange, object: self)</code></td></tr>
+<tr id="L392" class="covered"><td class="number"><a href="#L392">392</a></td><td class="count">47</td><td class="code"><code>            }</code></td></tr>
+<tr id="L393" class="covered"><td class="number"><a href="#L393">393</a></td><td class="count">47</td><td class="code"><code>        }</code></td></tr>
+<tr id="L394" class="covered"><td class="number"><a href="#L394">394</a></td><td class="count">47</td><td class="code"><code>    }</code></td></tr>
+<tr id="L395" class="plain"><td class="number"><a href="#L395">395</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L396" class="plain"><td class="number"><a href="#L396">396</a></td><td class="count"></td><td class="code"><code>    /// Looks the key's icon up and draws it, off the main actor.</code></td></tr>
+<tr id="L397" class="covered"><td class="number"><a href="#L397">397</a></td><td class="count">54</td><td class="code"><code>    nonisolated static func render(_ key: Key) -&gt; NSImage? {</code></td></tr>
+<tr id="L398" class="covered"><td class="number"><a href="#L398">398</a></td><td class="count">54</td><td class="code"><code>        if key.id == brokenSymbolicLinkID {</code></td></tr>
+<tr id="L399" class="covered"><td class="number"><a href="#L399">399</a></td><td class="count">2</td><td class="code"><code>            return renderBrokenSymbolicLink(key)</code></td></tr>
+<tr id="L400" class="covered"><td class="number"><a href="#L400">400</a></td><td class="count">52</td><td class="code"><code>        }</code></td></tr>
+<tr id="L401" class="covered"><td class="number"><a href="#L401">401</a></td><td class="count">52</td><td class="code"><code>        let workspace = NSWorkspace.shared</code></td></tr>
+<tr id="L402" class="covered"><td class="number"><a href="#L402">402</a></td><td class="count">52</td><td class="code"><code>        let icon =</code></td></tr>
+<tr id="L403" class="covered"><td class="number"><a href="#L403">403</a></td><td class="count">52</td><td class="code"><code>            key.isPath</code></td></tr>
+<tr id="L404" class="covered"><td class="number"><a href="#L404">404</a></td><td class="count">52</td><td class="code"><code>            ? workspace.icon(forFile: key.id) : UTType(key.id).map { workspace.icon(for: $0) }</code></td></tr>
+<tr id="L405" class="covered"><td class="number"><a href="#L405">405</a></td><td class="count">52</td><td class="code"><code>        return icon.map { drawn($0, key) }</code></td></tr>
+<tr id="L406" class="covered"><td class="number"><a href="#L406">406</a></td><td class="count">54</td><td class="code"><code>    }</code></td></tr>
+<tr id="L407" class="plain"><td class="number"><a href="#L407">407</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L408" class="covered"><td class="number"><a href="#L408">408</a></td><td class="count">2</td><td class="code"><code>    private nonisolated static func renderBrokenSymbolicLink(_ key: Key) -&gt; NSImage? {</code></td></tr>
+<tr id="L409" class="covered"><td class="number"><a href="#L409">409</a></td><td class="count">2</td><td class="code"><code>        let config = NSImage.SymbolConfiguration(pointSize: 13, weight: .medium)</code></td></tr>
+<tr id="L410" class="covered"><td class="number"><a href="#L410">410</a></td><td class="count">2</td><td class="code"><code>            .applying(NSImage.SymbolConfiguration(paletteColors: [.systemOrange]))</code></td></tr>
+<tr id="L411" class="covered"><td class="number"><a href="#L411">411</a></td><td class="count">2</td><td class="code"><code>        guard</code></td></tr>
+<tr id="L412" class="covered"><td class="number"><a href="#L412">412</a></td><td class="count">2</td><td class="code"><code>            let symbol = NSImage(</code></td></tr>
+<tr id="L413" class="covered"><td class="number"><a href="#L413">413</a></td><td class="count">2</td><td class="code"><code>                systemSymbolName: &quot;exclamationmark.triangle.fill&quot;,</code></td></tr>
+<tr id="L414" class="covered"><td class="number"><a href="#L414">414</a></td><td class="count">2</td><td class="code"><code>                accessibilityDescription: &quot;Broken symbolic link&quot;)?</code></td></tr>
+<tr id="L415" class="covered"><td class="number"><a href="#L415">415</a></td><td class="count">2</td><td class="code"><code>                .withSymbolConfiguration(config)</code></td></tr>
+<tr id="L416" class="partly"><td class="number"><a href="#L416">416</a></td><td class="count">2</td><td class="code"><code>        else <span class="unrun">{ return nil }</span></code></td></tr>
+<tr id="L417" class="covered"><td class="number"><a href="#L417">417</a></td><td class="count">2</td><td class="code"><code>        let canvas = NSImage(size: NSSize(width: 16, height: 16), flipped: false) { rect in</code></td></tr>
+<tr id="L418" class="covered"><td class="number"><a href="#L418">418</a></td><td class="count">2</td><td class="code"><code>            let size = symbol.size</code></td></tr>
+<tr id="L419" class="partly"><td class="number"><a href="#L419">419</a></td><td class="count">2</td><td class="code"><code>            guard size.width &gt; 0, size.height &gt; 0 else <span class="unrun">{ return false }</span></code></td></tr>
+<tr id="L420" class="covered"><td class="number"><a href="#L420">420</a></td><td class="count">2</td><td class="code"><code>            let scale = min(rect.width / size.width, rect.height / size.height)</code></td></tr>
+<tr id="L421" class="covered"><td class="number"><a href="#L421">421</a></td><td class="count">2</td><td class="code"><code>            let width = size.width * scale</code></td></tr>
+<tr id="L422" class="covered"><td class="number"><a href="#L422">422</a></td><td class="count">2</td><td class="code"><code>            let height = size.height * scale</code></td></tr>
+<tr id="L423" class="covered"><td class="number"><a href="#L423">423</a></td><td class="count">2</td><td class="code"><code>            let target = NSRect(</code></td></tr>
+<tr id="L424" class="covered"><td class="number"><a href="#L424">424</a></td><td class="count">2</td><td class="code"><code>                x: (rect.width - width) / 2, y: (rect.height - height) / 2,</code></td></tr>
+<tr id="L425" class="covered"><td class="number"><a href="#L425">425</a></td><td class="count">2</td><td class="code"><code>                width: width, height: height)</code></td></tr>
+<tr id="L426" class="covered"><td class="number"><a href="#L426">426</a></td><td class="count">2</td><td class="code"><code>            symbol.draw(in: target)</code></td></tr>
+<tr id="L427" class="covered"><td class="number"><a href="#L427">427</a></td><td class="count">2</td><td class="code"><code>            return true</code></td></tr>
+<tr id="L428" class="covered"><td class="number"><a href="#L428">428</a></td><td class="count">2</td><td class="code"><code>        }</code></td></tr>
+<tr id="L429" class="covered"><td class="number"><a href="#L429">429</a></td><td class="count">2</td><td class="code"><code>        return drawn(canvas, key)</code></td></tr>
+<tr id="L430" class="covered"><td class="number"><a href="#L430">430</a></td><td class="count">2</td><td class="code"><code>    }</code></td></tr>
+<tr id="L431" class="plain"><td class="number"><a href="#L431">431</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L432" class="plain"><td class="number"><a href="#L432">432</a></td><td class="count"></td><td class="code"><code>    /// An arrow on a white disc in the lower-left corner of a 16-point icon, like the</code></td></tr>
+<tr id="L433" class="plain"><td class="number"><a href="#L433">433</a></td><td class="count"></td><td class="code"><code>    /// system's own mark on links; black on white in both appearances, as that one is.</code></td></tr>
+<tr id="L434" class="covered"><td class="number"><a href="#L434">434</a></td><td class="count">2</td><td class="code"><code>    private nonisolated static func drawLinkBadge() {</code></td></tr>
+<tr id="L435" class="covered"><td class="number"><a href="#L435">435</a></td><td class="count">2</td><td class="code"><code>        let discSide: CGFloat = 8</code></td></tr>
+<tr id="L436" class="covered"><td class="number"><a href="#L436">436</a></td><td class="count">2</td><td class="code"><code>        let borderWidth: CGFloat = 0.5</code></td></tr>
+<tr id="L437" class="covered"><td class="number"><a href="#L437">437</a></td><td class="count">2</td><td class="code"><code>        let disc = NSBezierPath(</code></td></tr>
+<tr id="L438" class="covered"><td class="number"><a href="#L438">438</a></td><td class="count">2</td><td class="code"><code>            ovalIn: NSRect(x: 0, y: 0, width: discSide, height: discSide)</code></td></tr>
+<tr id="L439" class="covered"><td class="number"><a href="#L439">439</a></td><td class="count">2</td><td class="code"><code>                .insetBy(dx: borderWidth / 2, dy: borderWidth / 2))</code></td></tr>
+<tr id="L440" class="covered"><td class="number"><a href="#L440">440</a></td><td class="count">2</td><td class="code"><code>        NSColor.white.setFill()</code></td></tr>
+<tr id="L441" class="covered"><td class="number"><a href="#L441">441</a></td><td class="count">2</td><td class="code"><code>        disc.fill()</code></td></tr>
+<tr id="L442" class="covered"><td class="number"><a href="#L442">442</a></td><td class="count">2</td><td class="code"><code>        NSColor.gray.setStroke()</code></td></tr>
+<tr id="L443" class="covered"><td class="number"><a href="#L443">443</a></td><td class="count">2</td><td class="code"><code>        disc.lineWidth = borderWidth</code></td></tr>
+<tr id="L444" class="covered"><td class="number"><a href="#L444">444</a></td><td class="count">2</td><td class="code"><code>        disc.stroke()</code></td></tr>
+<tr id="L445" class="covered"><td class="number"><a href="#L445">445</a></td><td class="count">2</td><td class="code"><code>        let arrow = NSBezierPath()</code></td></tr>
+<tr id="L446" class="covered"><td class="number"><a href="#L446">446</a></td><td class="count">2</td><td class="code"><code>        let (tail, tip) = (discSide * 0.3, discSide * 0.68)</code></td></tr>
+<tr id="L447" class="covered"><td class="number"><a href="#L447">447</a></td><td class="count">2</td><td class="code"><code>        let barb = tip - discSide * 0.32</code></td></tr>
+<tr id="L448" class="covered"><td class="number"><a href="#L448">448</a></td><td class="count">2</td><td class="code"><code>        arrow.move(to: NSPoint(x: tail, y: tail))</code></td></tr>
+<tr id="L449" class="covered"><td class="number"><a href="#L449">449</a></td><td class="count">2</td><td class="code"><code>        arrow.line(to: NSPoint(x: tip, y: tip))</code></td></tr>
+<tr id="L450" class="covered"><td class="number"><a href="#L450">450</a></td><td class="count">2</td><td class="code"><code>        arrow.move(to: NSPoint(x: barb, y: tip))</code></td></tr>
+<tr id="L451" class="covered"><td class="number"><a href="#L451">451</a></td><td class="count">2</td><td class="code"><code>        arrow.line(to: NSPoint(x: tip, y: tip))</code></td></tr>
+<tr id="L452" class="covered"><td class="number"><a href="#L452">452</a></td><td class="count">2</td><td class="code"><code>        arrow.line(to: NSPoint(x: tip, y: barb))</code></td></tr>
+<tr id="L453" class="covered"><td class="number"><a href="#L453">453</a></td><td class="count">2</td><td class="code"><code>        arrow.lineWidth = discSide * 0.14</code></td></tr>
+<tr id="L454" class="covered"><td class="number"><a href="#L454">454</a></td><td class="count">2</td><td class="code"><code>        arrow.lineCapStyle = .round</code></td></tr>
+<tr id="L455" class="covered"><td class="number"><a href="#L455">455</a></td><td class="count">2</td><td class="code"><code>        arrow.lineJoinStyle = .round</code></td></tr>
+<tr id="L456" class="covered"><td class="number"><a href="#L456">456</a></td><td class="count">2</td><td class="code"><code>        NSColor.black.setStroke()</code></td></tr>
+<tr id="L457" class="covered"><td class="number"><a href="#L457">457</a></td><td class="count">2</td><td class="code"><code>        arrow.stroke()</code></td></tr>
+<tr id="L458" class="covered"><td class="number"><a href="#L458">458</a></td><td class="count">2</td><td class="code"><code>    }</code></td></tr>
+<tr id="L459" class="plain"><td class="number"><a href="#L459">459</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L460" class="plain"><td class="number"><a href="#L460">460</a></td><td class="count"></td><td class="code"><code>    /// `icon` drawn once, at 16 points, for the key's scale and appearance.</code></td></tr>
+<tr id="L461" class="covered"><td class="number"><a href="#L461">461</a></td><td class="count">57</td><td class="code"><code>    nonisolated static func drawn(_ icon: NSImage, _ key: Key) -&gt; NSImage {</code></td></tr>
+<tr id="L462" class="covered"><td class="number"><a href="#L462">462</a></td><td class="count">57</td><td class="code"><code>        let pixels = Int((16 * key.scale).rounded())</code></td></tr>
+<tr id="L463" class="covered"><td class="number"><a href="#L463">463</a></td><td class="count">57</td><td class="code"><code>        let size = NSSize(width: 16, height: 16)</code></td></tr>
+<tr id="L464" class="covered"><td class="number"><a href="#L464">464</a></td><td class="count">57</td><td class="code"><code>        guard</code></td></tr>
+<tr id="L465" class="covered"><td class="number"><a href="#L465">465</a></td><td class="count">57</td><td class="code"><code>            let rep = NSBitmapImageRep(</code></td></tr>
+<tr id="L466" class="covered"><td class="number"><a href="#L466">466</a></td><td class="count">57</td><td class="code"><code>                bitmapDataPlanes: nil, pixelsWide: pixels, pixelsHigh: pixels,</code></td></tr>
+<tr id="L467" class="covered"><td class="number"><a href="#L467">467</a></td><td class="count">57</td><td class="code"><code>                bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,</code></td></tr>
+<tr id="L468" class="covered"><td class="number"><a href="#L468">468</a></td><td class="count">57</td><td class="code"><code>                colorSpaceName: .calibratedRGB, bytesPerRow: 0, bitsPerPixel: 0)</code></td></tr>
+<tr id="L469" class="partly"><td class="number"><a href="#L469">469</a></td><td class="count">57</td><td class="code"><code>        else <span class="unrun">{ return icon.copy() as? NSImage ?? NSImage() }</span></code></td></tr>
+<tr id="L470" class="covered"><td class="number"><a href="#L470">470</a></td><td class="count">57</td><td class="code"><code>        // The size in points first: the context takes its scale from it when it's made.</code></td></tr>
+<tr id="L471" class="covered"><td class="number"><a href="#L471">471</a></td><td class="count">57</td><td class="code"><code>        rep.size = size</code></td></tr>
+<tr id="L472" class="partly"><td class="number"><a href="#L472">472</a></td><td class="count">57</td><td class="code"><code>        guard let context = NSGraphicsContext(bitmapImageRep: rep) else <span class="unrun">{</span></code></td></tr>
+<tr id="L473" class="missed"><td class="number"><a href="#L473">473</a></td><td class="count">0</td><td class="code"><code>            return icon.copy() as? NSImage ?? NSImage()</code></td></tr>
+<tr id="L474" class="partly"><td class="number"><a href="#L474">474</a></td><td class="count">57</td><td class="code"><code><span class="unrun">        }</span></code></td></tr>
+<tr id="L475" class="covered"><td class="number"><a href="#L475">475</a></td><td class="count">57</td><td class="code"><code>        NSGraphicsContext.saveGraphicsState()</code></td></tr>
+<tr id="L476" class="covered"><td class="number"><a href="#L476">476</a></td><td class="count">57</td><td class="code"><code>        NSGraphicsContext.current = context</code></td></tr>
+<tr id="L477" class="partly"><td class="number"><a href="#L477">477</a></td><td class="count">57</td><td class="code"><code>        let appearance = NSAppearance(named: key.appearance) ?? <span class="unrun">NSAppearance(named: .aqua)!</span></code></td></tr>
+<tr id="L478" class="covered"><td class="number"><a href="#L478">478</a></td><td class="count">57</td><td class="code"><code>        appearance.performAsCurrentDrawingAppearance {</code></td></tr>
+<tr id="L479" class="covered"><td class="number"><a href="#L479">479</a></td><td class="count">57</td><td class="code"><code>            icon.draw(in: NSRect(origin: .zero, size: size))</code></td></tr>
+<tr id="L480" class="covered"><td class="number"><a href="#L480">480</a></td><td class="count">57</td><td class="code"><code>            if key.showsLinkBadge { drawLinkBadge() }</code></td></tr>
+<tr id="L481" class="covered"><td class="number"><a href="#L481">481</a></td><td class="count">57</td><td class="code"><code>        }</code></td></tr>
+<tr id="L482" class="covered"><td class="number"><a href="#L482">482</a></td><td class="count">57</td><td class="code"><code>        NSGraphicsContext.restoreGraphicsState()</code></td></tr>
+<tr id="L483" class="covered"><td class="number"><a href="#L483">483</a></td><td class="count">57</td><td class="code"><code>        let image = NSImage(size: size)</code></td></tr>
+<tr id="L484" class="covered"><td class="number"><a href="#L484">484</a></td><td class="count">57</td><td class="code"><code>        image.addRepresentation(rep)</code></td></tr>
+<tr id="L485" class="covered"><td class="number"><a href="#L485">485</a></td><td class="count">57</td><td class="code"><code>        return image</code></td></tr>
+<tr id="L486" class="covered"><td class="number"><a href="#L486">486</a></td><td class="count">57</td><td class="code"><code>    }</code></td></tr>
+<tr id="L487" class="plain"><td class="number"><a href="#L487">487</a></td><td class="count"></td><td class="code"><code>}</code></td></tr>
+<tr id="L488" class="plain"><td class="number"><a href="#L488">488</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L489" class="plain"><td class="number"><a href="#L489">489</a></td><td class="count"></td><td class="code"><code>/// The cache, weakly, for a drawing done off the main actor to hand back.</code></td></tr>
+<tr id="L490" class="plain"><td class="number"><a href="#L490">490</a></td><td class="count"></td><td class="code"><code>private final class WeakIconCache: Sendable {</code></td></tr>
+<tr id="L491" class="plain"><td class="number"><a href="#L491">491</a></td><td class="count"></td><td class="code"><code>    @MainActor weak var cache: IconCache?</code></td></tr>
+<tr id="L492" class="covered"><td class="number"><a href="#L492">492</a></td><td class="count">292</td><td class="code"><code>    @MainActor init(_ cache: IconCache) { self.cache = cache }</code></td></tr>
+<tr id="L493" class="plain"><td class="number"><a href="#L493">493</a></td><td class="count"></td><td class="code"><code>}</code></td></tr>
+<tr id="L494" class="plain"><td class="number"><a href="#L494">494</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L495" class="plain"><td class="number"><a href="#L495">495</a></td><td class="count"></td><td class="code"><code>extension BrowserViewController: NSTableViewDataSource, NSTableViewDelegate {</code></td></tr>
+<tr id="L496" class="plain"><td class="number"><a href="#L496">496</a></td><td class="count"></td><td class="code"><code>    private enum Column: String, CaseIterable {</code></td></tr>
+<tr id="L497" class="plain"><td class="number"><a href="#L497">497</a></td><td class="count"></td><td class="code"><code>        case name = &quot;Name&quot;, size = &quot;Size&quot;, modified = &quot;Date Modified&quot;, kind = &quot;Kind&quot;</code></td></tr>
+<tr id="L498" class="plain"><td class="number"><a href="#L498">498</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L499" class="covered"><td class="number"><a href="#L499">499</a></td><td class="count">536</td><td class="code"><code>        var sortColumn: ListingOrder.Column {</code></td></tr>
+<tr id="L500" class="covered"><td class="number"><a href="#L500">500</a></td><td class="count">536</td><td class="code"><code>            switch self {</code></td></tr>
+<tr id="L501" class="covered"><td class="number"><a href="#L501">501</a></td><td class="count">536</td><td class="code"><code>            case .name: return .name</code></td></tr>
+<tr id="L502" class="covered"><td class="number"><a href="#L502">502</a></td><td class="count">536</td><td class="code"><code>            case .size: return .size</code></td></tr>
+<tr id="L503" class="covered"><td class="number"><a href="#L503">503</a></td><td class="count">536</td><td class="code"><code>            case .modified: return .modified</code></td></tr>
+<tr id="L504" class="covered"><td class="number"><a href="#L504">504</a></td><td class="count">536</td><td class="code"><code>            case .kind: return .kind</code></td></tr>
+<tr id="L505" class="covered"><td class="number"><a href="#L505">505</a></td><td class="count">536</td><td class="code"><code>            }</code></td></tr>
+<tr id="L506" class="covered"><td class="number"><a href="#L506">506</a></td><td class="count">536</td><td class="code"><code>        }</code></td></tr>
+<tr id="L507" class="plain"><td class="number"><a href="#L507">507</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L508" class="covered"><td class="number"><a href="#L508">508</a></td><td class="count">536</td><td class="code"><code>        var width: CGFloat {</code></td></tr>
+<tr id="L509" class="covered"><td class="number"><a href="#L509">509</a></td><td class="count">536</td><td class="code"><code>            switch self {</code></td></tr>
+<tr id="L510" class="covered"><td class="number"><a href="#L510">510</a></td><td class="count">536</td><td class="code"><code>            case .name: return 260</code></td></tr>
+<tr id="L511" class="covered"><td class="number"><a href="#L511">511</a></td><td class="count">536</td><td class="code"><code>            case .size: return 80</code></td></tr>
+<tr id="L512" class="covered"><td class="number"><a href="#L512">512</a></td><td class="count">536</td><td class="code"><code>            case .modified: return 150</code></td></tr>
+<tr id="L513" class="covered"><td class="number"><a href="#L513">513</a></td><td class="count">536</td><td class="code"><code>            case .kind: return 140</code></td></tr>
+<tr id="L514" class="covered"><td class="number"><a href="#L514">514</a></td><td class="count">536</td><td class="code"><code>            }</code></td></tr>
+<tr id="L515" class="covered"><td class="number"><a href="#L515">515</a></td><td class="count">536</td><td class="code"><code>        }</code></td></tr>
+<tr id="L516" class="plain"><td class="number"><a href="#L516">516</a></td><td class="count"></td><td class="code"><code>    }</code></td></tr>
+<tr id="L517" class="plain"><td class="number"><a href="#L517">517</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L518" class="covered"><td class="number"><a href="#L518">518</a></td><td class="count">134</td><td class="code"><code>    func configureTable() {</code></td></tr>
+<tr id="L519" class="covered"><td class="number"><a href="#L519">519</a></td><td class="count">536</td><td class="code"><code>        for column in Column.allCases {</code></td></tr>
+<tr id="L520" class="covered"><td class="number"><a href="#L520">520</a></td><td class="count">536</td><td class="code"><code>            let tableColumn = NSTableColumn(identifier: .init(column.rawValue))</code></td></tr>
+<tr id="L521" class="covered"><td class="number"><a href="#L521">521</a></td><td class="count">536</td><td class="code"><code>            tableColumn.title = column.rawValue</code></td></tr>
+<tr id="L522" class="covered"><td class="number"><a href="#L522">522</a></td><td class="count">536</td><td class="code"><code>            tableColumn.width = column.width</code></td></tr>
+<tr id="L523" class="covered"><td class="number"><a href="#L523">523</a></td><td class="count">536</td><td class="code"><code>            tableColumn.minWidth = 50</code></td></tr>
+<tr id="L524" class="covered"><td class="number"><a href="#L524">524</a></td><td class="count">536</td><td class="code"><code>            tableColumn.sortDescriptorPrototype = NSSortDescriptor(</code></td></tr>
+<tr id="L525" class="covered"><td class="number"><a href="#L525">525</a></td><td class="count">536</td><td class="code"><code>                key: column.sortColumn.rawValue, ascending: true)</code></td></tr>
+<tr id="L526" class="covered"><td class="number"><a href="#L526">526</a></td><td class="count">536</td><td class="code"><code>            tableView.addTableColumn(tableColumn)</code></td></tr>
+<tr id="L527" class="covered"><td class="number"><a href="#L527">527</a></td><td class="count">536</td><td class="code"><code>        }</code></td></tr>
+<tr id="L528" class="covered"><td class="number"><a href="#L528">528</a></td><td class="count">134</td><td class="code"><code>        tableView.dataSource = self</code></td></tr>
+<tr id="L529" class="covered"><td class="number"><a href="#L529">529</a></td><td class="count">134</td><td class="code"><code>        tableView.delegate = self</code></td></tr>
+<tr id="L530" class="covered"><td class="number"><a href="#L530">530</a></td><td class="count">134</td><td class="code"><code>        // Stripes come from the row views (see `stripe`): NSTableView's own filled its</code></td></tr>
+<tr id="L531" class="covered"><td class="number"><a href="#L531">531</a></td><td class="count">134</td><td class="code"><code>        // whole clip rect, 100-180 ms of software drawing per navigation once a folder</code></td></tr>
+<tr id="L532" class="covered"><td class="number"><a href="#L532">532</a></td><td class="count">134</td><td class="code"><code>        // had 100k rows (docs/plans/M4.md, step 13).</code></td></tr>
+<tr id="L533" class="covered"><td class="number"><a href="#L533">533</a></td><td class="count">134</td><td class="code"><code>        tableView.usesAlternatingRowBackgroundColors = false</code></td></tr>
+<tr id="L534" class="covered"><td class="number"><a href="#L534">534</a></td><td class="count">134</td><td class="code"><code>        tableView.backgroundColor = NSColor.alternatingContentBackgroundColors[0]</code></td></tr>
+<tr id="L535" class="covered"><td class="number"><a href="#L535">535</a></td><td class="count">134</td><td class="code"><code>        tableView.allowsMultipleSelection = true</code></td></tr>
+<tr id="L536" class="covered"><td class="number"><a href="#L536">536</a></td><td class="count">134</td><td class="code"><code>        tableView.style = .fullWidth</code></td></tr>
+<tr id="L537" class="covered"><td class="number"><a href="#L537">537</a></td><td class="count">134</td><td class="code"><code>        tableView.target = self</code></td></tr>
+<tr id="L538" class="covered"><td class="number"><a href="#L538">538</a></td><td class="count">134</td><td class="code"><code>        tableView.doubleAction = #selector(browserOpen(_:))</code></td></tr>
+<tr id="L539" class="covered"><td class="number"><a href="#L539">539</a></td><td class="count">134</td><td class="code"><code>        tableView.setAccessibilityIdentifier(&quot;fileList&quot;)</code></td></tr>
+<tr id="L540" class="covered"><td class="number"><a href="#L540">540</a></td><td class="count">134</td><td class="code"><code>        tableView.iconsChanged = { [weak self] in self?.refreshIcons() }</code></td></tr>
+<tr id="L541" class="partly"><td class="number"><a href="#L541">541</a></td><td class="count">134</td><td class="code"><code>        tableView.formattingChanged = <span class="unrun">{ [weak self] in self?.refreshFormatting() }</span></code></td></tr>
+<tr id="L542" class="partly"><td class="number"><a href="#L542">542</a></td><td class="count">134</td><td class="code"><code>        if let iconObserver <span class="unrun">{ NotificationCenter.default.removeObserver(iconObserver) }</span></code></td></tr>
+<tr id="L543" class="covered"><td class="number"><a href="#L543">543</a></td><td class="count">134</td><td class="code"><code>        iconObserver = NotificationCenter.default.addObserver(</code></td></tr>
+<tr id="L544" class="covered"><td class="number"><a href="#L544">544</a></td><td class="count">134</td><td class="code"><code>            forName: IconCache.didChange, object: IconCache.shared, queue: .main</code></td></tr>
+<tr id="L545" class="covered"><td class="number"><a href="#L545">545</a></td><td class="count">134</td><td class="code"><code>        ) { [weak self] _ in MainActor.assumeIsolated { self?.refreshIcons() } }</code></td></tr>
+<tr id="L546" class="covered"><td class="number"><a href="#L546">546</a></td><td class="count">134</td><td class="code"><code>    }</code></td></tr>
+<tr id="L547" class="plain"><td class="number"><a href="#L547">547</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L548" class="plain"><td class="number"><a href="#L548">548</a></td><td class="count"></td><td class="code"><code>    /// The header's sort indicator, matching `order`.</code></td></tr>
+<tr id="L549" class="covered"><td class="number"><a href="#L549">549</a></td><td class="count">358</td><td class="code"><code>    func showSortIndicator(_ order: ListingOrder) {</code></td></tr>
+<tr id="L550" class="covered"><td class="number"><a href="#L550">550</a></td><td class="count">358</td><td class="code"><code>        let wanted = [NSSortDescriptor(key: order.column.rawValue, ascending: order.ascending)]</code></td></tr>
+<tr id="L551" class="covered"><td class="number"><a href="#L551">551</a></td><td class="count">358</td><td class="code"><code>        if tableView.sortDescriptors != wanted { tableView.sortDescriptors = wanted }</code></td></tr>
+<tr id="L552" class="covered"><td class="number"><a href="#L552">552</a></td><td class="count">358</td><td class="code"><code>    }</code></td></tr>
+<tr id="L553" class="plain"><td class="number"><a href="#L553">553</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L554" class="plain"><td class="number"><a href="#L554">554</a></td><td class="count"></td><td class="code"><code>    /// A header click: sort by that column (D-c). Folders stay on top either way.</code></td></tr>
+<tr id="L555" class="plain"><td class="number"><a href="#L555">555</a></td><td class="count"></td><td class="code"><code>    func tableView(</code></td></tr>
+<tr id="L556" class="plain"><td class="number"><a href="#L556">556</a></td><td class="count"></td><td class="code"><code>        _ tableView: NSTableView, sortDescriptorsDidChange oldDescriptors: [NSSortDescriptor]</code></td></tr>
+<tr id="L557" class="covered"><td class="number"><a href="#L557">557</a></td><td class="count">149</td><td class="code"><code>    ) {</code></td></tr>
+<tr id="L558" class="covered"><td class="number"><a href="#L558">558</a></td><td class="count">149</td><td class="code"><code>        guard let item, let first = tableView.sortDescriptors.first,</code></td></tr>
+<tr id="L559" class="covered"><td class="number"><a href="#L559">559</a></td><td class="count">149</td><td class="code"><code>            let column = first.key.flatMap(ListingOrder.Column.init(rawValue:))</code></td></tr>
+<tr id="L560" class="partly"><td class="number"><a href="#L560">560</a></td><td class="count">149</td><td class="code"><code>        else <span class="unrun">{ return }</span></code></td></tr>
+<tr id="L561" class="covered"><td class="number"><a href="#L561">561</a></td><td class="count">149</td><td class="code"><code>        var order = item.order</code></td></tr>
+<tr id="L562" class="covered"><td class="number"><a href="#L562">562</a></td><td class="count">149</td><td class="code"><code>        order.column = column</code></td></tr>
+<tr id="L563" class="covered"><td class="number"><a href="#L563">563</a></td><td class="count">149</td><td class="code"><code>        order.ascending = first.ascending</code></td></tr>
+<tr id="L564" class="covered"><td class="number"><a href="#L564">564</a></td><td class="count">149</td><td class="code"><code>        item.sort(by: order)</code></td></tr>
+<tr id="L565" class="covered"><td class="number"><a href="#L565">565</a></td><td class="count">149</td><td class="code"><code>    }</code></td></tr>
+<tr id="L566" class="plain"><td class="number"><a href="#L566">566</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L567" class="plain"><td class="number"><a href="#L567">567</a></td><td class="count"></td><td class="code"><code>    /// The background of the row view showing `row`.</code></td></tr>
+<tr id="L568" class="covered"><td class="number"><a href="#L568">568</a></td><td class="count">621</td><td class="code"><code>    func stripe(_ row: Int) -&gt; NSColor {</code></td></tr>
+<tr id="L569" class="covered"><td class="number"><a href="#L569">569</a></td><td class="count">621</td><td class="code"><code>        let colors = NSColor.alternatingContentBackgroundColors</code></td></tr>
+<tr id="L570" class="covered"><td class="number"><a href="#L570">570</a></td><td class="count">621</td><td class="code"><code>        return colors[row % colors.count]</code></td></tr>
+<tr id="L571" class="covered"><td class="number"><a href="#L571">571</a></td><td class="count">621</td><td class="code"><code>    }</code></td></tr>
+<tr id="L572" class="plain"><td class="number"><a href="#L572">572</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L573" class="covered"><td class="number"><a href="#L573">573</a></td><td class="count">337</td><td class="code"><code>    func tableView(_ tableView: NSTableView, didAdd rowView: NSTableRowView, forRow row: Int) {</code></td></tr>
+<tr id="L574" class="covered"><td class="number"><a href="#L574">574</a></td><td class="count">337</td><td class="code"><code>        rowView.backgroundColor = stripe(row)</code></td></tr>
+<tr id="L575" class="covered"><td class="number"><a href="#L575">575</a></td><td class="count">337</td><td class="code"><code>        rowView.canDrawSubviewsIntoLayer = true</code></td></tr>
+<tr id="L576" class="covered"><td class="number"><a href="#L576">576</a></td><td class="count">337</td><td class="code"><code>    }</code></td></tr>
+<tr id="L577" class="plain"><td class="number"><a href="#L577">577</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L578" class="plain"><td class="number"><a href="#L578">578</a></td><td class="count"></td><td class="code"><code>    /// Rows moved under their row views (a refresh, a live update): colour them again.</code></td></tr>
+<tr id="L579" class="covered"><td class="number"><a href="#L579">579</a></td><td class="count">273</td><td class="code"><code>    func restripe() {</code></td></tr>
+<tr id="L580" class="covered"><td class="number"><a href="#L580">580</a></td><td class="count">283</td><td class="code"><code>        tableView.enumerateAvailableRowViews { rowView, row in</code></td></tr>
+<tr id="L581" class="covered"><td class="number"><a href="#L581">581</a></td><td class="count">283</td><td class="code"><code>            rowView.backgroundColor = stripe(row)</code></td></tr>
+<tr id="L582" class="covered"><td class="number"><a href="#L582">582</a></td><td class="count">283</td><td class="code"><code>        }</code></td></tr>
+<tr id="L583" class="covered"><td class="number"><a href="#L583">583</a></td><td class="count">273</td><td class="code"><code>    }</code></td></tr>
+<tr id="L584" class="plain"><td class="number"><a href="#L584">584</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L585" class="covered"><td class="number"><a href="#L585">585</a></td><td class="count">1033</td><td class="code"><code>    func numberOfRows(in tableView: NSTableView) -&gt; Int {</code></td></tr>
+<tr id="L586" class="covered"><td class="number"><a href="#L586">586</a></td><td class="count">1033</td><td class="code"><code>        guard let item else { return 0 }</code></td></tr>
+<tr id="L587" class="covered"><td class="number"><a href="#L587">587</a></td><td class="count">1032</td><td class="code"><code>        return item.entries.count + (showsParentRow ? 1 : 0)</code></td></tr>
+<tr id="L588" class="covered"><td class="number"><a href="#L588">588</a></td><td class="count">1033</td><td class="code"><code>    }</code></td></tr>
+<tr id="L589" class="plain"><td class="number"><a href="#L589">589</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L590" class="plain"><td class="number"><a href="#L590">590</a></td><td class="count"></td><td class="code"><code>    func tableView(</code></td></tr>
+<tr id="L591" class="plain"><td class="number"><a href="#L591">591</a></td><td class="count"></td><td class="code"><code>        _ tableView: NSTableView, viewFor tableColumn: NSTableColumn?, row: Int</code></td></tr>
+<tr id="L592" class="plain"><td class="number"><a href="#L592">592</a></td><td class="count"></td><td class="code"><code>    )</code></td></tr>
+<tr id="L593" class="plain"><td class="number"><a href="#L593">593</a></td><td class="count"></td><td class="code"><code>        -&gt; NSView?</code></td></tr>
+<tr id="L594" class="covered"><td class="number"><a href="#L594">594</a></td><td class="count">1921</td><td class="code"><code>    {</code></td></tr>
+<tr id="L595" class="covered"><td class="number"><a href="#L595">595</a></td><td class="count">1921</td><td class="code"><code>        let step = StepTiming.start(&quot;cell config&quot;)</code></td></tr>
+<tr id="L596" class="covered"><td class="number"><a href="#L596">596</a></td><td class="count">1921</td><td class="code"><code>        defer { step?.end() }</code></td></tr>
+<tr id="L597" class="covered"><td class="number"><a href="#L597">597</a></td><td class="count">1921</td><td class="code"><code>        guard let id = tableColumn?.identifier.rawValue, let column = Column(rawValue: id)</code></td></tr>
+<tr id="L598" class="partly"><td class="number"><a href="#L598">598</a></td><td class="count">1921</td><td class="code"><code>        else <span class="unrun">{ return nil }</span></code></td></tr>
+<tr id="L599" class="covered"><td class="number"><a href="#L599">599</a></td><td class="count">1921</td><td class="code"><code>        if showsParentRow, row == 0 { return parentCell(column) }</code></td></tr>
+<tr id="L600" class="partly"><td class="number"><a href="#L600">600</a></td><td class="count">840</td><td class="code"><code>        guard let entry = entry(atRow: row) else <span class="unrun">{ return nil }</span></code></td></tr>
+<tr id="L601" class="covered"><td class="number"><a href="#L601">601</a></td><td class="count">840</td><td class="code"><code>        let cell = reusableCell(column == .name ? &quot;name&quot; : &quot;detail&quot;)</code></td></tr>
+<tr id="L602" class="covered"><td class="number"><a href="#L602">602</a></td><td class="count">840</td><td class="code"><code>        configure(cell, entry, column)</code></td></tr>
+<tr id="L603" class="covered"><td class="number"><a href="#L603">603</a></td><td class="count">840</td><td class="code"><code>        return cell</code></td></tr>
+<tr id="L604" class="covered"><td class="number"><a href="#L604">604</a></td><td class="count">1921</td><td class="code"><code>    }</code></td></tr>
+<tr id="L605" class="plain"><td class="number"><a href="#L605">605</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L606" class="covered"><td class="number"><a href="#L606">606</a></td><td class="count">1468</td><td class="code"><code>    private func configure(_ cell: FileCell, _ entry: DirectoryEntry, _ column: Column) {</code></td></tr>
+<tr id="L607" class="covered"><td class="number"><a href="#L607">607</a></td><td class="count">1468</td><td class="code"><code>        cell.text = text(for: entry, column)</code></td></tr>
+<tr id="L608" class="covered"><td class="number"><a href="#L608">608</a></td><td class="count">1468</td><td class="code"><code>        cell.icon = column == .name ? icon(for: entry) : nil</code></td></tr>
+<tr id="L609" class="covered"><td class="number"><a href="#L609">609</a></td><td class="count">1468</td><td class="code"><code>        cell.alignment = column == .size ? .right : .left</code></td></tr>
+<tr id="L610" class="covered"><td class="number"><a href="#L610">610</a></td><td class="count">1468</td><td class="code"><code>        cell.toolTip =</code></td></tr>
+<tr id="L611" class="covered"><td class="number"><a href="#L611">611</a></td><td class="count">1468</td><td class="code"><code>            column == .name &amp;&amp; entry.isBrokenSymbolicLink</code></td></tr>
+<tr id="L612" class="covered"><td class="number"><a href="#L612">612</a></td><td class="count">1468</td><td class="code"><code>            ? &quot;Broken symbolic link (target does not exist)&quot; : nil</code></td></tr>
+<tr id="L613" class="covered"><td class="number"><a href="#L613">613</a></td><td class="count">1468</td><td class="code"><code>    }</code></td></tr>
+<tr id="L614" class="plain"><td class="number"><a href="#L614">614</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L615" class="plain"><td class="number"><a href="#L615">615</a></td><td class="count"></td><td class="code"><code>    /// Gives the cells of `rowView` the entry now at `row`, in place; false if the row</code></td></tr>
+<tr id="L616" class="plain"><td class="number"><a href="#L616">616</a></td><td class="count"></td><td class="code"><code>    /// view doesn't hold an entry's cells (the &quot;..&quot; row, or a row becoming it).</code></td></tr>
+<tr id="L617" class="covered"><td class="number"><a href="#L617">617</a></td><td class="count">157</td><td class="code"><code>    func refreshCells(in rowView: NSTableRowView, row: Int) -&gt; Bool {</code></td></tr>
+<tr id="L618" class="partly"><td class="number"><a href="#L618">618</a></td><td class="count">157</td><td class="code"><code>        guard !(showsParentRow &amp;&amp; row == 0), let entry = entry(atRow: row) else <span class="unrun">{ return false }</span></code></td></tr>
+<tr id="L619" class="covered"><td class="number"><a href="#L619">619</a></td><td class="count">628</td><td class="code"><code>        for (index, tableColumn) in tableView.tableColumns.enumerated() {</code></td></tr>
+<tr id="L620" class="covered"><td class="number"><a href="#L620">620</a></td><td class="count">628</td><td class="code"><code>            guard let column = Column(rawValue: tableColumn.identifier.rawValue),</code></td></tr>
+<tr id="L621" class="covered"><td class="number"><a href="#L621">621</a></td><td class="count">628</td><td class="code"><code>                let cell = rowView.view(atColumn: index) as? FileCell</code></td></tr>
+<tr id="L622" class="partly"><td class="number"><a href="#L622">622</a></td><td class="count">628</td><td class="code"><code>            else <span class="unrun">{ return false }</span></code></td></tr>
+<tr id="L623" class="covered"><td class="number"><a href="#L623">623</a></td><td class="count">628</td><td class="code"><code>            configure(cell, entry, column)</code></td></tr>
+<tr id="L624" class="covered"><td class="number"><a href="#L624">624</a></td><td class="count">628</td><td class="code"><code>        }</code></td></tr>
+<tr id="L625" class="covered"><td class="number"><a href="#L625">625</a></td><td class="count">157</td><td class="code"><code>        return true</code></td></tr>
+<tr id="L626" class="covered"><td class="number"><a href="#L626">626</a></td><td class="count">157</td><td class="code"><code>    }</code></td></tr>
+<tr id="L627" class="plain"><td class="number"><a href="#L627">627</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L628" class="plain"><td class="number"><a href="#L628">628</a></td><td class="count"></td><td class="code"><code>    /// The &quot;..&quot; row: a folder icon and &quot;..&quot; in the name column, the rest blank. One row,</code></td></tr>
+<tr id="L629" class="plain"><td class="number"><a href="#L629">629</a></td><td class="count"></td><td class="code"><code>    /// so it keeps real subviews (and an accessible label).</code></td></tr>
+<tr id="L630" class="covered"><td class="number"><a href="#L630">630</a></td><td class="count">1081</td><td class="code"><code>    private func parentCell(_ column: Column) -&gt; NSView? {</code></td></tr>
+<tr id="L631" class="covered"><td class="number"><a href="#L631">631</a></td><td class="count">1081</td><td class="code"><code>        guard column == .name else { return nil }</code></td></tr>
+<tr id="L632" class="covered"><td class="number"><a href="#L632">632</a></td><td class="count">172</td><td class="code"><code>        let identifier = NSUserInterfaceItemIdentifier(&quot;parent&quot;)</code></td></tr>
+<tr id="L633" class="partly"><td class="number"><a href="#L633">633</a></td><td class="count">172</td><td class="code"><code>        if let cell = tableView.makeView(withIdentifier: identifier, owner: self) <span class="unrun">{</span></code></td></tr>
+<tr id="L634" class="missed"><td class="number"><a href="#L634">634</a></td><td class="count">0</td><td class="code"><code>            return cell</code></td></tr>
+<tr id="L635" class="partly"><td class="number"><a href="#L635">635</a></td><td class="count">172</td><td class="code"><code><span class="unrun">        }</span></code></td></tr>
+<tr id="L636" class="covered"><td class="number"><a href="#L636">636</a></td><td class="count">172</td><td class="code"><code>        let cell = NSTableCellView()</code></td></tr>
+<tr id="L637" class="covered"><td class="number"><a href="#L637">637</a></td><td class="count">172</td><td class="code"><code>        cell.identifier = identifier</code></td></tr>
+<tr id="L638" class="covered"><td class="number"><a href="#L638">638</a></td><td class="count">172</td><td class="code"><code>        cell.setAccessibilityIdentifier(&quot;parentRow&quot;)</code></td></tr>
+<tr id="L639" class="covered"><td class="number"><a href="#L639">639</a></td><td class="count">172</td><td class="code"><code></code></td></tr>
+<tr id="L640" class="covered"><td class="number"><a href="#L640">640</a></td><td class="count">172</td><td class="code"><code>        let imageView = NSImageView(image: IconCache.shared.folder)</code></td></tr>
+<tr id="L641" class="covered"><td class="number"><a href="#L641">641</a></td><td class="count">172</td><td class="code"><code>        imageView.translatesAutoresizingMaskIntoConstraints = false</code></td></tr>
+<tr id="L642" class="covered"><td class="number"><a href="#L642">642</a></td><td class="count">172</td><td class="code"><code>        let textField = NSTextField(labelWithString: &quot;..&quot;)</code></td></tr>
+<tr id="L643" class="covered"><td class="number"><a href="#L643">643</a></td><td class="count">172</td><td class="code"><code>        textField.font = FileCell.font</code></td></tr>
+<tr id="L644" class="covered"><td class="number"><a href="#L644">644</a></td><td class="count">172</td><td class="code"><code>        textField.lineBreakMode = .byTruncatingMiddle</code></td></tr>
+<tr id="L645" class="covered"><td class="number"><a href="#L645">645</a></td><td class="count">172</td><td class="code"><code>        textField.setAccessibilityLabel(&quot;Parent folder&quot;)</code></td></tr>
+<tr id="L646" class="covered"><td class="number"><a href="#L646">646</a></td><td class="count">172</td><td class="code"><code>        textField.translatesAutoresizingMaskIntoConstraints = false</code></td></tr>
+<tr id="L647" class="covered"><td class="number"><a href="#L647">647</a></td><td class="count">172</td><td class="code"><code></code></td></tr>
+<tr id="L648" class="covered"><td class="number"><a href="#L648">648</a></td><td class="count">172</td><td class="code"><code>        cell.addSubview(imageView)</code></td></tr>
+<tr id="L649" class="covered"><td class="number"><a href="#L649">649</a></td><td class="count">172</td><td class="code"><code>        cell.addSubview(textField)</code></td></tr>
+<tr id="L650" class="covered"><td class="number"><a href="#L650">650</a></td><td class="count">172</td><td class="code"><code>        cell.imageView = imageView</code></td></tr>
+<tr id="L651" class="covered"><td class="number"><a href="#L651">651</a></td><td class="count">172</td><td class="code"><code>        cell.textField = textField</code></td></tr>
+<tr id="L652" class="covered"><td class="number"><a href="#L652">652</a></td><td class="count">172</td><td class="code"><code>        NSLayoutConstraint.activate([</code></td></tr>
+<tr id="L653" class="covered"><td class="number"><a href="#L653">653</a></td><td class="count">172</td><td class="code"><code>            imageView.leadingAnchor.constraint(equalTo: cell.leadingAnchor, constant: 2),</code></td></tr>
+<tr id="L654" class="covered"><td class="number"><a href="#L654">654</a></td><td class="count">172</td><td class="code"><code>            imageView.centerYAnchor.constraint(equalTo: cell.centerYAnchor),</code></td></tr>
+<tr id="L655" class="covered"><td class="number"><a href="#L655">655</a></td><td class="count">172</td><td class="code"><code>            imageView.widthAnchor.constraint(equalToConstant: 16),</code></td></tr>
+<tr id="L656" class="covered"><td class="number"><a href="#L656">656</a></td><td class="count">172</td><td class="code"><code>            imageView.heightAnchor.constraint(equalToConstant: 16),</code></td></tr>
+<tr id="L657" class="covered"><td class="number"><a href="#L657">657</a></td><td class="count">172</td><td class="code"><code>            textField.leadingAnchor.constraint(equalTo: imageView.trailingAnchor, constant: 6),</code></td></tr>
+<tr id="L658" class="covered"><td class="number"><a href="#L658">658</a></td><td class="count">172</td><td class="code"><code>            textField.trailingAnchor.constraint(</code></td></tr>
+<tr id="L659" class="covered"><td class="number"><a href="#L659">659</a></td><td class="count">172</td><td class="code"><code>                lessThanOrEqualTo: cell.trailingAnchor, constant: -2),</code></td></tr>
+<tr id="L660" class="covered"><td class="number"><a href="#L660">660</a></td><td class="count">172</td><td class="code"><code>            textField.centerYAnchor.constraint(equalTo: cell.centerYAnchor),</code></td></tr>
+<tr id="L661" class="covered"><td class="number"><a href="#L661">661</a></td><td class="count">172</td><td class="code"><code>        ])</code></td></tr>
+<tr id="L662" class="covered"><td class="number"><a href="#L662">662</a></td><td class="count">172</td><td class="code"><code>        return cell</code></td></tr>
+<tr id="L663" class="covered"><td class="number"><a href="#L663">663</a></td><td class="count">1081</td><td class="code"><code>    }</code></td></tr>
+<tr id="L664" class="plain"><td class="number"><a href="#L664">664</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L665" class="plain"><td class="number"><a href="#L665">665</a></td><td class="count"></td><td class="code"><code>    /// The icon for `entry` in the table's current scale and appearance.</code></td></tr>
+<tr id="L666" class="covered"><td class="number"><a href="#L666">666</a></td><td class="count">552</td><td class="code"><code>    func icon(for entry: DirectoryEntry) -&gt; NSImage? {</code></td></tr>
+<tr id="L667" class="partly"><td class="number"><a href="#L667">667</a></td><td class="count">552</td><td class="code"><code>        let scale = tableView.window?.backingScaleFactor ?? <span class="unrun">NSScreen.main?.backingScaleFactor ?? 2</span></code></td></tr>
+<tr id="L668" class="covered"><td class="number"><a href="#L668">668</a></td><td class="count">552</td><td class="code"><code>        let appearance = tableView.effectiveAppearance.name</code></td></tr>
+<tr id="L669" class="covered"><td class="number"><a href="#L669">669</a></td><td class="count">552</td><td class="code"><code>        return IconCache.shared.icon(for: entry, scale: scale, appearance: appearance)</code></td></tr>
+<tr id="L670" class="covered"><td class="number"><a href="#L670">670</a></td><td class="count">552</td><td class="code"><code>    }</code></td></tr>
+<tr id="L671" class="plain"><td class="number"><a href="#L671">671</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L672" class="covered"><td class="number"><a href="#L672">672</a></td><td class="count">173</td><td class="code"><code>    private var nameColumn: Int { tableView.column(withIdentifier: .init(Column.name.rawValue)) }</code></td></tr>
+<tr id="L673" class="plain"><td class="number"><a href="#L673">673</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L674" class="plain"><td class="number"><a href="#L674">674</a></td><td class="count"></td><td class="code"><code>    /// The icons no longer match the screen or the appearance: give the name cells on</code></td></tr>
+<tr id="L675" class="plain"><td class="number"><a href="#L675">675</a></td><td class="count"></td><td class="code"><code>    /// screen theirs again.</code></td></tr>
+<tr id="L676" class="covered"><td class="number"><a href="#L676">676</a></td><td class="count">168</td><td class="code"><code>    func refreshIcons() {</code></td></tr>
+<tr id="L677" class="covered"><td class="number"><a href="#L677">677</a></td><td class="count">168</td><td class="code"><code>        let column = nameColumn</code></td></tr>
+<tr id="L678" class="partly"><td class="number"><a href="#L678">678</a></td><td class="count">168</td><td class="code"><code>        guard column &gt;= 0 else <span class="unrun">{ return }</span></code></td></tr>
+<tr id="L679" class="covered"><td class="number"><a href="#L679">679</a></td><td class="count">229</td><td class="code"><code>        tableView.enumerateAvailableRowViews { rowView, row in</code></td></tr>
+<tr id="L680" class="covered"><td class="number"><a href="#L680">680</a></td><td class="count">229</td><td class="code"><code>            if showsParentRow, row == 0 {</code></td></tr>
+<tr id="L681" class="covered"><td class="number"><a href="#L681">681</a></td><td class="count">44</td><td class="code"><code>                (rowView.view(atColumn: column) as? NSTableCellView)?.imageView?.image =</code></td></tr>
+<tr id="L682" class="covered"><td class="number"><a href="#L682">682</a></td><td class="count">44</td><td class="code"><code>                    IconCache.shared.folder</code></td></tr>
+<tr id="L683" class="covered"><td class="number"><a href="#L683">683</a></td><td class="count">44</td><td class="code"><code>                return</code></td></tr>
+<tr id="L684" class="covered"><td class="number"><a href="#L684">684</a></td><td class="count">185</td><td class="code"><code>            }</code></td></tr>
+<tr id="L685" class="covered"><td class="number"><a href="#L685">685</a></td><td class="count">185</td><td class="code"><code>            guard let cell = rowView.view(atColumn: column) as? FileCell,</code></td></tr>
+<tr id="L686" class="covered"><td class="number"><a href="#L686">686</a></td><td class="count">185</td><td class="code"><code>                let entry = entry(atRow: row)</code></td></tr>
+<tr id="L687" class="partly"><td class="number"><a href="#L687">687</a></td><td class="count">185</td><td class="code"><code>            else <span class="unrun">{ return }</span></code></td></tr>
+<tr id="L688" class="covered"><td class="number"><a href="#L688">688</a></td><td class="count">185</td><td class="code"><code>            cell.icon = icon(for: entry)</code></td></tr>
+<tr id="L689" class="covered"><td class="number"><a href="#L689">689</a></td><td class="count">185</td><td class="code"><code>        }</code></td></tr>
+<tr id="L690" class="covered"><td class="number"><a href="#L690">690</a></td><td class="count">168</td><td class="code"><code>    }</code></td></tr>
+<tr id="L691" class="plain"><td class="number"><a href="#L691">691</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L692" class="plain"><td class="number"><a href="#L692">692</a></td><td class="count"></td><td class="code"><code>    /// Locale or time zone changed: update the visible Size and Date Modified cells.</code></td></tr>
+<tr id="L693" class="missed"><td class="number"><a href="#L693">693</a></td><td class="count">0</td><td class="code"><code>    func refreshFormatting() {</code></td></tr>
+<tr id="L694" class="missed"><td class="number"><a href="#L694">694</a></td><td class="count">0</td><td class="code"><code>        let columns: [(Int, Column)] = [Column.size, .modified].compactMap { column in</code></td></tr>
+<tr id="L695" class="missed"><td class="number"><a href="#L695">695</a></td><td class="count">0</td><td class="code"><code>            let index = tableView.column(withIdentifier: .init(column.rawValue))</code></td></tr>
+<tr id="L696" class="missed"><td class="number"><a href="#L696">696</a></td><td class="count">0</td><td class="code"><code>            return index &gt;= 0 ? (index, column) : nil</code></td></tr>
+<tr id="L697" class="missed"><td class="number"><a href="#L697">697</a></td><td class="count">0</td><td class="code"><code>        }</code></td></tr>
+<tr id="L698" class="missed"><td class="number"><a href="#L698">698</a></td><td class="count">0</td><td class="code"><code>        guard !columns.isEmpty else { return }</code></td></tr>
+<tr id="L699" class="missed"><td class="number"><a href="#L699">699</a></td><td class="count">0</td><td class="code"><code>        tableView.enumerateAvailableRowViews { rowView, row in</code></td></tr>
+<tr id="L700" class="missed"><td class="number"><a href="#L700">700</a></td><td class="count">0</td><td class="code"><code>            guard let entry = entry(atRow: row) else { return }</code></td></tr>
+<tr id="L701" class="missed"><td class="number"><a href="#L701">701</a></td><td class="count">0</td><td class="code"><code>            for (index, column) in columns {</code></td></tr>
+<tr id="L702" class="missed"><td class="number"><a href="#L702">702</a></td><td class="count">0</td><td class="code"><code>                guard let cell = rowView.view(atColumn: index) as? FileCell else { continue }</code></td></tr>
+<tr id="L703" class="missed"><td class="number"><a href="#L703">703</a></td><td class="count">0</td><td class="code"><code>                cell.text = text(for: entry, column)</code></td></tr>
+<tr id="L704" class="missed"><td class="number"><a href="#L704">704</a></td><td class="count">0</td><td class="code"><code>            }</code></td></tr>
+<tr id="L705" class="missed"><td class="number"><a href="#L705">705</a></td><td class="count">0</td><td class="code"><code>        }</code></td></tr>
+<tr id="L706" class="missed"><td class="number"><a href="#L706">706</a></td><td class="count">0</td><td class="code"><code>    }</code></td></tr>
+<tr id="L707" class="plain"><td class="number"><a href="#L707">707</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L708" class="plain"><td class="number"><a href="#L708">708</a></td><td class="count"></td><td class="code"><code>    /// The icon in the name cell of the row on screen for `name`. For the smoke test.</code></td></tr>
+<tr id="L709" class="missed"><td class="number"><a href="#L709">709</a></td><td class="count">0</td><td class="code"><code>    func shownIcon(named name: String) -&gt; NSImage? {</code></td></tr>
+<tr id="L710" class="missed"><td class="number"><a href="#L710">710</a></td><td class="count">0</td><td class="code"><code>        guard let row = row(named: name), nameColumn &gt;= 0 else { return nil }</code></td></tr>
+<tr id="L711" class="missed"><td class="number"><a href="#L711">711</a></td><td class="count">0</td><td class="code"><code>        return</code></td></tr>
+<tr id="L712" class="missed"><td class="number"><a href="#L712">712</a></td><td class="count">0</td><td class="code"><code>            (tableView.view(atColumn: nameColumn, row: row, makeIfNecessary: false) as? FileCell)?</code></td></tr>
+<tr id="L713" class="missed"><td class="number"><a href="#L713">713</a></td><td class="count">0</td><td class="code"><code>            .icon</code></td></tr>
+<tr id="L714" class="missed"><td class="number"><a href="#L714">714</a></td><td class="count">0</td><td class="code"><code>    }</code></td></tr>
+<tr id="L715" class="plain"><td class="number"><a href="#L715">715</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L716" class="plain"><td class="number"><a href="#L716">716</a></td><td class="count"></td><td class="code"><code>    /// True when at least one name cell is on screen and every one shows the cached icon</code></td></tr>
+<tr id="L717" class="plain"><td class="number"><a href="#L717">717</a></td><td class="count"></td><td class="code"><code>    /// for the table's current scale and appearance, without triggering a load. For tests</code></td></tr>
+<tr id="L718" class="plain"><td class="number"><a href="#L718">718</a></td><td class="count"></td><td class="code"><code>    /// and the smoke test.</code></td></tr>
+<tr id="L719" class="covered"><td class="number"><a href="#L719">719</a></td><td class="count">5</td><td class="code"><code>    var shownIconsAreCurrent: Bool {</code></td></tr>
+<tr id="L720" class="covered"><td class="number"><a href="#L720">720</a></td><td class="count">5</td><td class="code"><code>        let column = nameColumn</code></td></tr>
+<tr id="L721" class="partly"><td class="number"><a href="#L721">721</a></td><td class="count">5</td><td class="code"><code>        guard column &gt;= 0 else <span class="unrun">{ return false }</span></code></td></tr>
+<tr id="L722" class="partly"><td class="number"><a href="#L722">722</a></td><td class="count">5</td><td class="code"><code>        let scale = tableView.window?.backingScaleFactor ?? <span class="unrun">NSScreen.main?.backingScaleFactor ?? 2</span></code></td></tr>
+<tr id="L723" class="covered"><td class="number"><a href="#L723">723</a></td><td class="count">5</td><td class="code"><code>        let appearance = tableView.effectiveAppearance.name</code></td></tr>
+<tr id="L724" class="covered"><td class="number"><a href="#L724">724</a></td><td class="count">5</td><td class="code"><code>        var checked = 0</code></td></tr>
+<tr id="L725" class="covered"><td class="number"><a href="#L725">725</a></td><td class="count">5</td><td class="code"><code>        var current = true</code></td></tr>
+<tr id="L726" class="covered"><td class="number"><a href="#L726">726</a></td><td class="count">10</td><td class="code"><code>        tableView.enumerateAvailableRowViews { rowView, row in</code></td></tr>
+<tr id="L727" class="covered"><td class="number"><a href="#L727">727</a></td><td class="count">10</td><td class="code"><code>            guard let cell = rowView.view(atColumn: column) as? FileCell,</code></td></tr>
+<tr id="L728" class="covered"><td class="number"><a href="#L728">728</a></td><td class="count">10</td><td class="code"><code>                let entry = entry(atRow: row)</code></td></tr>
+<tr id="L729" class="covered"><td class="number"><a href="#L729">729</a></td><td class="count">10</td><td class="code"><code>            else { return }</code></td></tr>
+<tr id="L730" class="covered"><td class="number"><a href="#L730">730</a></td><td class="count">5</td><td class="code"><code>            checked += 1</code></td></tr>
+<tr id="L731" class="covered"><td class="number"><a href="#L731">731</a></td><td class="count">5</td><td class="code"><code>            let wanted = IconCache.shared.cachedIcon(</code></td></tr>
+<tr id="L732" class="covered"><td class="number"><a href="#L732">732</a></td><td class="count">5</td><td class="code"><code>                for: entry, scale: scale, appearance: appearance)</code></td></tr>
+<tr id="L733" class="covered"><td class="number"><a href="#L733">733</a></td><td class="count">5</td><td class="code"><code>            if wanted == nil || cell.icon !== wanted { current = false }</code></td></tr>
+<tr id="L734" class="covered"><td class="number"><a href="#L734">734</a></td><td class="count">5</td><td class="code"><code>        }</code></td></tr>
+<tr id="L735" class="covered"><td class="number"><a href="#L735">735</a></td><td class="count">5</td><td class="code"><code>        return checked &gt; 0 &amp;&amp; current</code></td></tr>
+<tr id="L736" class="covered"><td class="number"><a href="#L736">736</a></td><td class="count">5</td><td class="code"><code>    }</code></td></tr>
+<tr id="L737" class="plain"><td class="number"><a href="#L737">737</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L738" class="plain"><td class="number"><a href="#L738">738</a></td><td class="count"></td><td class="code"><code>    /// A cell from the table's reuse queue, or a new one.</code></td></tr>
+<tr id="L739" class="covered"><td class="number"><a href="#L739">739</a></td><td class="count">840</td><td class="code"><code>    private func reusableCell(_ id: String) -&gt; FileCell {</code></td></tr>
+<tr id="L740" class="covered"><td class="number"><a href="#L740">740</a></td><td class="count">840</td><td class="code"><code>        let identifier = NSUserInterfaceItemIdentifier(id)</code></td></tr>
+<tr id="L741" class="covered"><td class="number"><a href="#L741">741</a></td><td class="count">840</td><td class="code"><code>        if let cell = tableView.makeView(withIdentifier: identifier, owner: self) as? FileCell {</code></td></tr>
+<tr id="L742" class="covered"><td class="number"><a href="#L742">742</a></td><td class="count">184</td><td class="code"><code>            return cell</code></td></tr>
+<tr id="L743" class="covered"><td class="number"><a href="#L743">743</a></td><td class="count">656</td><td class="code"><code>        }</code></td></tr>
+<tr id="L744" class="covered"><td class="number"><a href="#L744">744</a></td><td class="count">656</td><td class="code"><code>        let cell = FileCell(secondary: id == &quot;detail&quot;)</code></td></tr>
+<tr id="L745" class="covered"><td class="number"><a href="#L745">745</a></td><td class="count">656</td><td class="code"><code>        cell.identifier = identifier</code></td></tr>
+<tr id="L746" class="covered"><td class="number"><a href="#L746">746</a></td><td class="count">656</td><td class="code"><code>        return cell</code></td></tr>
+<tr id="L747" class="covered"><td class="number"><a href="#L747">747</a></td><td class="count">840</td><td class="code"><code>    }</code></td></tr>
+<tr id="L748" class="plain"><td class="number"><a href="#L748">748</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L749" class="covered"><td class="number"><a href="#L749">749</a></td><td class="count">1468</td><td class="code"><code>    private func text(for entry: DirectoryEntry, _ column: Column) -&gt; String {</code></td></tr>
+<tr id="L750" class="covered"><td class="number"><a href="#L750">750</a></td><td class="count">1468</td><td class="code"><code>        switch column {</code></td></tr>
+<tr id="L751" class="covered"><td class="number"><a href="#L751">751</a></td><td class="count">1468</td><td class="code"><code>        case .name: return entry.name</code></td></tr>
+<tr id="L752" class="covered"><td class="number"><a href="#L752">752</a></td><td class="count">1468</td><td class="code"><code>        case .size:</code></td></tr>
+<tr id="L753" class="covered"><td class="number"><a href="#L753">753</a></td><td class="count">367</td><td class="code"><code>            return entry.size.map {</code></td></tr>
+<tr id="L754" class="covered"><td class="number"><a href="#L754">754</a></td><td class="count">189</td><td class="code"><code>                ByteCountFormatter.string(fromByteCount: Int64($0), countStyle: .file)</code></td></tr>
+<tr id="L755" class="covered"><td class="number"><a href="#L755">755</a></td><td class="count">189</td><td class="code"><code>            } ?? &quot;--&quot;</code></td></tr>
+<tr id="L756" class="covered"><td class="number"><a href="#L756">756</a></td><td class="count">1468</td><td class="code"><code>        case .modified:</code></td></tr>
+<tr id="L757" class="covered"><td class="number"><a href="#L757">757</a></td><td class="count">367</td><td class="code"><code>            return entry.modified?.formatted(date: .abbreviated, time: .shortened) ?? &quot;--&quot;</code></td></tr>
+<tr id="L758" class="covered"><td class="number"><a href="#L758">758</a></td><td class="count">1468</td><td class="code"><code>        case .kind: return entry.kind</code></td></tr>
+<tr id="L759" class="covered"><td class="number"><a href="#L759">759</a></td><td class="count">1468</td><td class="code"><code>        }</code></td></tr>
+<tr id="L760" class="covered"><td class="number"><a href="#L760">760</a></td><td class="count">1468</td><td class="code"><code>    }</code></td></tr>
+<tr id="L761" class="plain"><td class="number"><a href="#L761">761</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L762" class="plain"><td class="number"><a href="#L762">762</a></td><td class="count"></td><td class="code"><code>    func tableView(</code></td></tr>
+<tr id="L763" class="plain"><td class="number"><a href="#L763">763</a></td><td class="count"></td><td class="code"><code>        _ tableView: NSTableView, typeSelectStringFor tableColumn: NSTableColumn?, row: Int</code></td></tr>
+<tr id="L764" class="plain"><td class="number"><a href="#L764">764</a></td><td class="count"></td><td class="code"><code>    )</code></td></tr>
+<tr id="L765" class="plain"><td class="number"><a href="#L765">765</a></td><td class="count"></td><td class="code"><code>        -&gt; String?</code></td></tr>
+<tr id="L766" class="covered"><td class="number"><a href="#L766">766</a></td><td class="count">2</td><td class="code"><code>    {</code></td></tr>
+<tr id="L767" class="covered"><td class="number"><a href="#L767">767</a></td><td class="count">2</td><td class="code"><code>        entry(atRow: row)?.name</code></td></tr>
+<tr id="L768" class="covered"><td class="number"><a href="#L768">768</a></td><td class="count">2</td><td class="code"><code>    }</code></td></tr>
+<tr id="L769" class="plain"><td class="number"><a href="#L769">769</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L770" class="plain"><td class="number"><a href="#L770">770</a></td><td class="count"></td><td class="code"><code>    /// &quot;..&quot; goes up a folder; it's never one of several rows F5–F8 act on.</code></td></tr>
+<tr id="L771" class="plain"><td class="number"><a href="#L771">771</a></td><td class="count"></td><td class="code"><code>    func tableView(</code></td></tr>
+<tr id="L772" class="plain"><td class="number"><a href="#L772">772</a></td><td class="count"></td><td class="code"><code>        _ tableView: NSTableView,</code></td></tr>
+<tr id="L773" class="plain"><td class="number"><a href="#L773">773</a></td><td class="count"></td><td class="code"><code>        selectionIndexesForProposedSelection proposed: IndexSet</code></td></tr>
+<tr id="L774" class="covered"><td class="number"><a href="#L774">774</a></td><td class="count">6</td><td class="code"><code>    ) -&gt; IndexSet {</code></td></tr>
+<tr id="L775" class="partly"><td class="number"><a href="#L775">775</a></td><td class="count">6</td><td class="code"><code>        guard showsParentRow, proposed.count &gt; 1, proposed.contains(0) else <span class="unrun">{ return proposed }</span></code></td></tr>
+<tr id="L776" class="covered"><td class="number"><a href="#L776">776</a></td><td class="count">6</td><td class="code"><code>        var rows = proposed</code></td></tr>
+<tr id="L777" class="covered"><td class="number"><a href="#L777">777</a></td><td class="count">6</td><td class="code"><code>        rows.remove(0)</code></td></tr>
+<tr id="L778" class="covered"><td class="number"><a href="#L778">778</a></td><td class="count">6</td><td class="code"><code>        return rows</code></td></tr>
+<tr id="L779" class="covered"><td class="number"><a href="#L779">779</a></td><td class="count">6</td><td class="code"><code>    }</code></td></tr>
+<tr id="L780" class="plain"><td class="number"><a href="#L780">780</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L781" class="covered"><td class="number"><a href="#L781">781</a></td><td class="count">408</td><td class="code"><code>    func tableViewSelectionDidChange(_ notification: Notification) {</code></td></tr>
+<tr id="L782" class="partly"><td class="number"><a href="#L782">782</a></td><td class="count">408</td><td class="code"><code>        guard let item else <span class="unrun">{ return }</span></code></td></tr>
+<tr id="L783" class="covered"><td class="number"><a href="#L783">783</a></td><td class="count">408</td><td class="code"><code>        selectionChanged()</code></td></tr>
+<tr id="L784" class="covered"><td class="number"><a href="#L784">784</a></td><td class="count">408</td><td class="code"><code>        item.updateStatus()</code></td></tr>
+<tr id="L785" class="covered"><td class="number"><a href="#L785">785</a></td><td class="count">408</td><td class="code"><code>    }</code></td></tr>
+<tr id="L786" class="plain"><td class="number"><a href="#L786">786</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L787" class="plain"><td class="number"><a href="#L787">787</a></td><td class="count"></td><td class="code"><code>    /// Formats a byte count for the status bar: exact bytes below 1 KB, and a rounded</code></td></tr>
+<tr id="L788" class="plain"><td class="number"><a href="#L788">788</a></td><td class="count"></td><td class="code"><code>    /// decimal size with the exact byte count in parentheses from 1 KB up</code></td></tr>
+<tr id="L789" class="plain"><td class="number"><a href="#L789">789</a></td><td class="count"></td><td class="code"><code>    /// (e.g. &quot;12.6 MB (12,623,229 bytes)&quot;).</code></td></tr>
+<tr id="L790" class="covered"><td class="number"><a href="#L790">790</a></td><td class="count">79</td><td class="code"><code>    nonisolated static func formatStatusBytes(_ bytes: UInt64) -&gt; String {</code></td></tr>
+<tr id="L791" class="covered"><td class="number"><a href="#L791">791</a></td><td class="count">79</td><td class="code"><code>        let exact = &quot;\(bytes.formatted()) bytes&quot;</code></td></tr>
+<tr id="L792" class="covered"><td class="number"><a href="#L792">792</a></td><td class="count">79</td><td class="code"><code>        guard bytes &gt;= 1_000 else { return exact }</code></td></tr>
+<tr id="L793" class="covered"><td class="number"><a href="#L793">793</a></td><td class="count">6</td><td class="code"><code>        let rounded = ByteCountFormatter.string(</code></td></tr>
+<tr id="L794" class="covered"><td class="number"><a href="#L794">794</a></td><td class="count">6</td><td class="code"><code>            fromByteCount: Int64(clamping: bytes), countStyle: .file)</code></td></tr>
+<tr id="L795" class="covered"><td class="number"><a href="#L795">795</a></td><td class="count">6</td><td class="code"><code>        return &quot;\(rounded) (\(exact))&quot;</code></td></tr>
+<tr id="L796" class="covered"><td class="number"><a href="#L796">796</a></td><td class="count">79</td><td class="code"><code>    }</code></td></tr>
+<tr id="L797" class="plain"><td class="number"><a href="#L797">797</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L798" class="plain"><td class="number"><a href="#L798">798</a></td><td class="count"></td><td class="code"><code>    /// Shows &quot;3 selected · 1 KB (1,234 bytes)&quot; alongside the folder summary; folders' sizes</code></td></tr>
+<tr id="L799" class="plain"><td class="number"><a href="#L799">799</a></td><td class="count"></td><td class="code"><code>    /// aren't counted (D-a). A big selection is added up off the main actor.</code></td></tr>
+<tr id="L800" class="covered"><td class="number"><a href="#L800">800</a></td><td class="count">32</td><td class="code"><code>    func showSelectionSummary(of item: BrowserItem) {</code></td></tr>
+<tr id="L801" class="covered"><td class="number"><a href="#L801">801</a></td><td class="count">32</td><td class="code"><code>        selectionSummaryGeneration &amp;+= 1</code></td></tr>
+<tr id="L802" class="covered"><td class="number"><a href="#L802">802</a></td><td class="count">32</td><td class="code"><code>        let generation = selectionSummaryGeneration</code></td></tr>
+<tr id="L803" class="covered"><td class="number"><a href="#L803">803</a></td><td class="count">32</td><td class="code"><code>        let selection = selection</code></td></tr>
+<tr id="L804" class="covered"><td class="number"><a href="#L804">804</a></td><td class="count">32</td><td class="code"><code>        let path = item.folder.path</code></td></tr>
+<tr id="L805" class="covered"><td class="number"><a href="#L805">805</a></td><td class="count">32</td><td class="code"><code>        let summary: @Sendable () -&gt; String = {</code></td></tr>
+<tr id="L806" class="covered"><td class="number"><a href="#L806">806</a></td><td class="count">5549</td><td class="code"><code>            let bytes = selection.rows.reduce(UInt64(0)) {</code></td></tr>
+<tr id="L807" class="covered"><td class="number"><a href="#L807">807</a></td><td class="count">5549</td><td class="code"><code>                $0 + (selection.listing.rows[$1].size ?? 0)</code></td></tr>
+<tr id="L808" class="covered"><td class="number"><a href="#L808">808</a></td><td class="count">5549</td><td class="code"><code>            }</code></td></tr>
+<tr id="L809" class="covered"><td class="number"><a href="#L809">809</a></td><td class="count">15</td><td class="code"><code>            return &quot;\(selection.count.formatted()) selected · \(Self.formatStatusBytes(bytes))&quot;</code></td></tr>
+<tr id="L810" class="covered"><td class="number"><a href="#L810">810</a></td><td class="count">15</td><td class="code"><code>        }</code></td></tr>
+<tr id="L811" class="covered"><td class="number"><a href="#L811">811</a></td><td class="count">32</td><td class="code"><code>        guard selection.count &gt; FolderListing.mainActorLimit else {</code></td></tr>
+<tr id="L812" class="covered"><td class="number"><a href="#L812">812</a></td><td class="count">25</td><td class="code"><code>            return item.host?.showStatus(summary(), trailing: item.folderSummary) ?? ()</code></td></tr>
+<tr id="L813" class="covered"><td class="number"><a href="#L813">813</a></td><td class="count">25</td><td class="code"><code>        }</code></td></tr>
+<tr id="L814" class="covered"><td class="number"><a href="#L814">814</a></td><td class="count">7</td><td class="code"><code>        selectionSummaryTask = Task { [weak self, weak item] in</code></td></tr>
+<tr id="L815" class="covered"><td class="number"><a href="#L815">815</a></td><td class="count">7</td><td class="code"><code>            let text = await Task.detached(priority: .userInitiated) { summary() }.value</code></td></tr>
+<tr id="L816" class="covered"><td class="number"><a href="#L816">816</a></td><td class="count">7</td><td class="code"><code>            guard let self, let item,</code></td></tr>
+<tr id="L817" class="covered"><td class="number"><a href="#L817">817</a></td><td class="count">7</td><td class="code"><code>                self.selectionSummaryGeneration == generation,</code></td></tr>
+<tr id="L818" class="covered"><td class="number"><a href="#L818">818</a></td><td class="count">7</td><td class="code"><code>                item.folder.path == path,</code></td></tr>
+<tr id="L819" class="covered"><td class="number"><a href="#L819">819</a></td><td class="count">7</td><td class="code"><code>                self.selection.rows == selection.rows</code></td></tr>
+<tr id="L820" class="covered"><td class="number"><a href="#L820">820</a></td><td class="count">7</td><td class="code"><code>            else { return }</code></td></tr>
+<tr id="L821" class="covered"><td class="number"><a href="#L821">821</a></td><td class="count">1</td><td class="code"><code>            item.host?.showStatus(text, trailing: item.folderSummary)</code></td></tr>
+<tr id="L822" class="covered"><td class="number"><a href="#L822">822</a></td><td class="count">1</td><td class="code"><code>        }</code></td></tr>
+<tr id="L823" class="covered"><td class="number"><a href="#L823">823</a></td><td class="count">7</td><td class="code"><code>    }</code></td></tr>
+<tr id="L824" class="plain"><td class="number"><a href="#L824">824</a></td><td class="count"></td><td class="code"><code>}</code></td></tr>
+</tbody>
+</table>
+</main>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title></title>
+<link rel="stylesheet" href="">
+</head>
+<body class="">
+<header class="page-header">
+
+</header>
+<main>
+<nav class="minimap" aria-label="Missed lines"><a class="mark missed" href="#L9" style="top: 0.97%; height: 0.12%"></a><a class="mark missed" href="#L37" style="top: 4.37%; height: 0.36%"></a><a class="mark partly" href="#L135" style="top: 16.26%; height: 0.12%"></a><a class="mark partly" href="#L140" style="top: 16.87%; height: 0.12%"></a><a class="mark missed" href="#L144" style="top: 17.35%; height: 0.49%"></a><a class="mark partly" href="#L218" style="top: 26.33%; height: 0.12%"></a><a class="mark missed" href="#L260" style="top: 31.43%; height: 0.36%"></a><a class="mark missed" href="#L339" style="top: 41.02%; height: 0.36%"></a><a class="mark partly" href="#L378" style="top: 45.75%; height: 0.12%"></a><a class="mark partly" href="#L416" style="top: 50.36%; height: 0.12%"></a><a class="mark partly" href="#L419" style="top: 50.73%; height: 0.12%"></a><a class="mark partly" href="#L469" style="top: 56.80%; height: 0.12%"></a><a class="mark missed" href="#L472" style="top: 57.16%; height: 0.36%"></a><a class="mark partly" href="#L477" style="top: 57.77%; height: 0.12%"></a><a class="mark partly" href="#L541" style="top: 65.53%; height: 0.24%"></a><a class="mark partly" href="#L560" style="top: 67.84%; height: 0.12%"></a><a class="mark partly" href="#L598" style="top: 72.45%; height: 0.12%"></a><a class="mark partly" href="#L600" style="top: 72.69%; height: 0.12%"></a><a class="mark partly" href="#L618" style="top: 74.88%; height: 0.12%"></a><a class="mark partly" href="#L622" style="top: 75.36%; height: 0.12%"></a><a class="mark missed" href="#L633" style="top: 76.70%; height: 0.36%"></a><a class="mark partly" href="#L667" style="top: 80.83%; height: 0.12%"></a><a class="mark partly" href="#L678" style="top: 82.16%; height: 0.12%"></a><a class="mark partly" href="#L687" style="top: 83.25%; height: 0.12%"></a><a class="mark missed" href="#L693" style="top: 83.98%; height: 1.70%"></a><a class="mark missed" href="#L709" style="top: 85.92%; height: 0.73%"></a><a class="mark partly" href="#L721" style="top: 87.38%; height: 0.24%"></a><a class="mark partly" href="#L775" style="top: 93.93%; height: 0.12%"></a><a class="mark partly" href="#L782" style="top: 94.78%; height: 0.12%"></a></nav>
+</main>
+</body>
+</html>
+
+<script>(() => {
+  const header = document.querySelector(".page-header");
+  const measureHeader = () =>
+    document.documentElement.style.setProperty("--header-height", header.offsetHeight + "px");
+  measureHeader();
+  addEventListener("resize", measureHeader);
+  if (location.hash) document.querySelector(location.hash)?.scrollIntoView();
+  const isMiss = row => row && (row.classList.contains("missed") || row.classList.contains("partly"));
+  const runs = [...document.querySelectorAll("tr.missed, tr.partly")]
+    .filter(row => !isMiss(row.previousElementSibling));
+  document.addEventListener("keydown", event => {
+    if (event.metaKey || event.ctrlKey || event.altKey || (event.key !== "n" && event.key !== "p")) return;
+    // Rows land a little below the sticky header, and "next" means below that spot,
+    // so pressing n again moves on instead of finding the same row.
+    const spot = header.getBoundingClientRect().bottom + 24;
+    const target = event.key === "n"
+      ? runs.find(row => row.getBoundingClientRect().top > spot + 2)
+      : runs.findLast(row => row.getBoundingClientRect().top < spot - 2);
+    if (!target) return;
+    event.preventDefault();
+    window.scrollBy(0, target.getBoundingClientRect().top - spot);
+    history.replaceState(null, "", "#" + target.id);
+  });
+})();</script>
+</body>
+</html>
