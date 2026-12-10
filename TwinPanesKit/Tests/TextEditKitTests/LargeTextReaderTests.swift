@@ -206,6 +206,22 @@ private let lines = Data("one\r\ntwo\r\nthree\n".utf8)
         #expect(reader.isComplete)
     }
 
+    @Test func anotherReadingForgetsTheLastOnesFailureAtOnce() async throws {
+        let failing = Mutex(true)
+        let reader = makeReader { _, _ in
+            if failing.withLock({ $0 }) { throw ByteSourceError.readFailed(offset: 0, errno: EIO) }
+            return EncodingDetection(encoding: .utf8, byteOrderMarkLength: 0)
+        }
+        let version = try version(lines)
+        reader.read(version, as: nil)
+        await settle()
+        failing.withLock { $0 = false }
+        preparing.suspend()
+        reader.read(version, as: nil)
+        #expect(reader.failure == nil)
+        preparing.resume()
+    }
+
     @Test func anIndexingFailureIsReported() async throws {
         let url = try file(lines)
         let buffer = EditBuffer(original: try ByteSource(url: url))

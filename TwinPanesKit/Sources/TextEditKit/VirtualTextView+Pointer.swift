@@ -33,6 +33,7 @@ extension VirtualTextView {
     override func mouseUp(with event: NSEvent) { pointerUp() }
 
     func pointerDown(at point: CGPoint, clickCount: Int, extendsSelection: Bool) {
+        onUserNavigation?()
         let granularity: VirtualTextGranularity =
             point.x < gutterWidth ? .row : VirtualTextGranularity(clickCount: clickCount)
         guard let target = bytes(at: point, granularity: granularity) else { return }

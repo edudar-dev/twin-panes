@@ -50,6 +50,7 @@ public final class LargeTextViewController: NSViewController {
             return LargeTextPlace(selectedBytes: current.selection.range, topByte: current.topByte)
         }
         set {
+            cancelLineJump()
             let selection = VirtualTextSelection(
                 anchor: newValue.selectedBytes.lowerBound,
                 head: newValue.selectedBytes.upperBound)
@@ -70,6 +71,7 @@ public final class LargeTextViewController: NSViewController {
     let textView: VirtualTextView
     private let reader: LargeTextReader
     private let caretLookup = LargeTextCaretLookup()
+    private let lineJump = LargeTextLineJump()
     /// The reading the surface shows; nil while another is being made.
     private var content: LargeTextContent? { textView.content as? LargeTextContent }
     /// Where the next content opens; while one is shown, the view holds the place.
@@ -87,6 +89,8 @@ public final class LargeTextViewController: NSViewController {
         reader.onContentChange = { [weak self] in self?.showContent() }
         reader.onProgressChange = { [weak self] in self?.showProgress() }
         caretLookup.onAnswer = { [weak self] in self?.show($0) }
+        lineJump.onEnd = { [weak self] in self?.finishLineJump($0) }
+        textView.onUserNavigation = { [weak self] in self?.cancelLineJump() }
         textView.onSelectionChange = { [weak self] _ in self?.selectionDidChange() }
         textView.onCopyRefusal = { [weak self] in self?.status.copyRefusal = $0 }
         textView.onReadFailure = { [weak self] in
@@ -122,13 +126,63 @@ public final class LargeTextViewController: NSViewController {
         kept = currentPlace
         textView.content = nil
         caretLookup.cancel()
+        lineJump.cancel()
         status = LargeTextStatus()
         reader.read(version, as: encoding)
     }
 
     /// Ends the reading and indexing, for when the viewer is left. `read` takes it up again.
     public func stop() {
+        cancelLineJump()
         reader.stop()
+    }
+
+    /// Puts the caret at `target`, clamped to the text and to its line, scrolls to it and
+    /// gives the surface the keyboard at once. A line not indexed yet is jumped to when it
+    /// is (`status.awaitedLine`), unless a click, scroll, key, Escape, `read`, `stop` or
+    /// setting `place` comes first, or indexing fails short of it.
+    public func goToLine(_ target: LineColumn) {
+        // Now and not on arrival, so that Escape reaches the surface and a late jump takes
+        // the keyboard from nothing.
+        view.window?.makeFirstResponder(textView)
+        lineJump.start(to: target)
+        advanceLineJump()
+    }
+
+    /// Looks for the awaited line in what there is of the text by now.
+    private func advanceLineJump() {
+        if let content {
+            lineJump.look(in: content, isIndexingOver: reader.failure != nil)
+        } else if reader.failure != nil {
+            lineJump.cancel()
+        }
+        status.awaitedLine = awaitedLine
+    }
+
+    /// Of the jump's line, while the index has not found it.
+    private var awaitedLine: Int? {
+        guard let line = lineJump.target?.line else { return nil }
+        guard let extent = content?.extent else { return line }
+        return extent.isComplete || extent.lineCount >= line ? nil : line
+    }
+
+    private func finishLineJump(_ result: Result<UInt64?, any Error>) {
+        status.awaitedLine = nil
+        switch result {
+        case .success(let caret?):
+            textView.selection = .caret(at: caret)
+            textView.reveal(caret)
+        case .success(nil):
+            // Indexing failed short of the line, which `status.readFailure` already says.
+            break
+        case .failure(let error):
+            status.readFailure = error.localizedDescription
+        }
+    }
+
+    private func cancelLineJump() {
+        lineJump.cancel()
+        status.awaitedLine = nil
     }
 
     private var currentPlace: Place {
@@ -149,6 +203,7 @@ public final class LargeTextViewController: NSViewController {
 
     private func showProgress() {
         if let failure = reader.failure { status.readFailure = failure.localizedDescription }
+        advanceLineJump()
         guard content != nil else { return }
         status.encoding = reader.encoding
         // No ending found yet says nothing of the file's; a whole text without one is LF.

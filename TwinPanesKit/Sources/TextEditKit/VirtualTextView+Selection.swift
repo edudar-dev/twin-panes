@@ -18,6 +18,7 @@ extension VirtualTextView {
 
     /// The whole text, without reading any of it.
     override func selectAll(_ sender: Any?) {
+        onUserNavigation?()
         selection = VirtualTextSelection(anchor: textBounds.lowerBound, head: textBounds.upperBound)
     }
 

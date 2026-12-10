@@ -1,7 +1,7 @@
 import TwinPanesCore
 
 /// What the large-text viewer has for the status line (`docs/plans/M9b.md`, D-g), as values
-/// for the host to word. All nil until the text has been read.
+/// for the host to word. All but `awaitedLine` are nil until the text has been read.
 public struct LargeTextStatus: Equatable, Sendable {
     /// Where the caret is, or where the selection begins.
     public enum Position: Equatable, Sendable {
@@ -33,6 +33,9 @@ public struct LargeTextStatus: Equatable, Sendable {
     public var selection: Selection?
     /// The share of the text indexed, 0 to 1; nil once indexing has ended.
     public var indexingFraction: Double?
+    /// The line Go to Line waits for the index to find, to be worded with
+    /// `indexingFraction`, which is nil while the text is still being opened.
+    public var awaitedLine: Int?
     public var encoding: TextEncoding?
     /// Of the lines indexed so far; nil while none has shown an ending.
     public var lineEndings: LineEndingCounts?
