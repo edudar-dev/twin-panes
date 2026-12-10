@@ -105,7 +105,8 @@ private struct RowBlocks<Source: ByteReading> {
             var rowStart = start
             while rowStart < limit ?? .max {
                 guard let rowBreak = walker.next() else {
-                    rows.append(rowStart..<textEnd)
+                    // The text's last row, which a segment longer than a block lets run on.
+                    rows.append(rowStart..<(limit ?? textEnd))
                     break
                 }
                 let following = start + UInt64(rowBreak.nextRowStart)

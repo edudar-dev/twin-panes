@@ -23,7 +23,8 @@ private struct ShortenedBytes: ByteReading {
 
 extension SparseLineIndexTests {
     private static func unscanned(
-        _ encoding: TextEncoding = .utf8, mark: Int = 0, spacing: Int
+        _ encoding: TextEncoding = .utf8, mark: Int = 0,
+        segment: Int = SparseLineIndexTests.segment, spacing: Int
     ) -> SparseLineIndex {
         SparseLineScanner(
             EncodingDetection(encoding: encoding, byteOrderMarkLength: mark),
@@ -59,7 +60,15 @@ extension SparseLineIndexTests {
         }
     }
 
+    @Test func aLastRowLongerThanABlockEndsAtTheNextAnchor() throws {
+        let source = MemoryBytes(Data("xxxx\nxxxxxxxxxxxxxx".utf8))
+        let rows = try Self.unscanned(segment: 16, spacing: 8)
+            .rows(around: 0, before: 0, after: 5, in: source)
+        #expect(rows == [0..<5, 5..<8, 8..<19])
+    }
+
     private static let largestBlock = 48
+    private static let largestSegment = 40
     private static let mostRuns = 4
     private static let longestFiller = 60
 
@@ -94,8 +103,14 @@ extension SparseLineIndexTests {
                 + Self.textWithLongLines(encoding, using: &rng)
             let source = MemoryBytes(Data(bytes))
             let block = Int.random(in: 1...Self.largestBlock, using: &rng)
-            let index = Self.unscanned(encoding, mark: mark, spacing: block)
-            let context: Comment = "\(bytes), mark \(mark), block \(block)"
+            // Larger than the block in some runs; a whole number of units, as the rule's.
+            let unit = CodeUnitLayout(encoding).size
+            let segment =
+                Int.random(
+                    in: VisualRowRule.minimumSegmentByteCount...Self.largestSegment, using: &rng)
+                / unit * unit
+            let index = Self.unscanned(encoding, mark: mark, segment: segment, spacing: block)
+            let context: Comment = "\(bytes), mark \(mark), block \(block), segment \(segment)"
             let whole = try index.rows(
                 around: 0, before: 0, after: bytes.count + 1, in: source)
 
@@ -107,7 +122,7 @@ extension SparseLineIndexTests {
                 }, context)
 
             // Every line short enough has the index's rows, and no cut splits a character.
-            let exact = Self.referenceRows(bytes, encoding, mark: mark).rows
+            let exact = Self.referenceRows(bytes, encoding, mark: mark, segment: segment).rows
             let lines = Dictionary(grouping: exact, by: \.lineStartByte)
             let lineStarts = lines.keys.sorted() + [source.length]
             for (start, end) in zip(lineStarts, lineStarts.dropFirst()) where end - start <= block {
@@ -119,7 +134,7 @@ extension SparseLineIndexTests {
                 for row in whole where row.lowerBound < source.length {
                     let at = Int(row.lowerBound) - mark
                     #expect(index.rowRule.characterStart(atOrBefore: at, in: text) == at, context)
-                    #expect(row.count <= Self.segment + 2 * CodeUnitLayout(encoding).size, context)
+                    #expect(row.count <= segment + 2 * unit, context)
                 }
             }
 

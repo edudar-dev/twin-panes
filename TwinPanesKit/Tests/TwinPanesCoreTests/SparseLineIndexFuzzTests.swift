@@ -11,7 +11,8 @@ extension SparseLineIndexTests {
 
     /// Every row, found the plain way: the lines first, then each long one cut up.
     static func referenceRows(
-        _ bytes: [UInt8], _ encoding: TextEncoding, mark: Int
+        _ bytes: [UInt8], _ encoding: TextEncoding, mark: Int,
+        segment: Int = SparseLineIndexTests.segment
     ) -> (rows: [SparseLineIndex.Checkpoint], endings: LineEndingCounts) {
         let size = encoding == .utf16LittleEndian || encoding == .utf16BigEndian ? 2 : 1
         func unit(_ at: Int) -> Int? {
