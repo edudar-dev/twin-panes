@@ -431,6 +431,11 @@ interface → failing tests → implementation, verified with `scripts/verify.sh
       deferred to M7b follow-up).
       Deferred from step 8: an already indexed text must open on exact rows, so that `~`
       never appears (now it shows for one locate-and-fetch round trip).
+      Step 10, part a as built: `VirtualTextRow(decoding:from:as:label:)` makes a row from
+      one segment's bytes, line ending included, with `TextDecoder`'s placeholders as spans
+      and `byteOffsets` from `TextByteMap.boundaryByteOffsets(in:)`. Its `id` is the start
+      shifted 16 bits over the byte count; highlights are left to the content. A 4 KiB row
+      takes 0.05 to 0.09 ms in Release and up to 4 ms in Debug.
 
 ### Part C: editor integration, Find & verification (`EditorKit`, `TwinPanes`)
 
