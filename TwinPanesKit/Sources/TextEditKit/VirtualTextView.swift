@@ -27,6 +27,9 @@ final class VirtualTextView: NSView {
         didSet { selectionDidChange(from: oldValue) }
     }
     var onSelectionChange: (@MainActor (VirtualTextSelection) -> Void)?
+    /// Called when the user takes the view somewhere, by clicking, scrolling or a key, or
+    /// presses Escape: what was still to move it no longer should.
+    var onUserNavigation: (@MainActor () -> Void)?
     /// Called when Copy is refused or fails, to say so in the status line.
     var onCopyRefusal: (@MainActor (VirtualTextCopyRefusal) -> Void)?
     /// Where Copy writes; tests swap in a uniquely named pasteboard.
@@ -204,6 +207,7 @@ final class VirtualTextView: NSView {
     @objc private func scrollerMoved(_ sender: NSScroller) {
         let part = sender.hitPart
         let value = sender.doubleValue
+        onUserNavigation?()
         pendingRevealByte = nil
         viewport?.move { scroll in
             switch part {
@@ -215,6 +219,7 @@ final class VirtualTextView: NSView {
     }
 
     @objc private func horizontalScrollerMoved(_ sender: NSScroller) {
+        onUserNavigation?()
         switch sender.hitPart {
         case .decrementPage: scrollHorizontally(to: horizontalOffset - viewportWidth)
         case .incrementPage: scrollHorizontally(to: horizontalOffset + viewportWidth)
@@ -227,6 +232,7 @@ final class VirtualTextView: NSView {
         let dx = Double(event.scrollingDeltaX) * step
         let dy = Double(event.scrollingDeltaY) * step
         guard dx != 0 || dy != 0 else { return super.scrollWheel(with: event) }
+        onUserNavigation?()
         if dx != 0 { scrollHorizontally(to: horizontalOffset - dx) }
         pendingRevealByte = nil
         if dy != 0 { viewport?.move { $0.scroll(by: -dy) } }

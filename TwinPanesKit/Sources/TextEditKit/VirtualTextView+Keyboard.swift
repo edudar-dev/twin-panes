@@ -40,6 +40,7 @@ extension VirtualTextView {
 
     func move(_ motion: VirtualTextMotion, extending: Bool) {
         guard let viewport else { return }
+        onUserNavigation?()
         let rows = viewport.loadedRows
         let pageRows = max(1, viewport.scroll.visibleRowCapacity - 1)
         var from = selection.head
@@ -254,6 +255,12 @@ extension VirtualTextView {
     }
 
     // MARK: Standard commands
+
+    /// Escape, which goes on up the responder chain as if the view did not take it.
+    override func cancelOperation(_ sender: Any?) {
+        onUserNavigation?()
+        nextResponder?.doCommand(by: #selector(cancelOperation(_:)))
+    }
 
     override func moveLeft(_ sender: Any?) { move(.left, extending: false) }
     override func moveRight(_ sender: Any?) { move(.right, extending: false) }
