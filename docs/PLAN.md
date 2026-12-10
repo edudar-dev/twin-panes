@@ -177,7 +177,7 @@ opening an editor from the browser) goes through a protocol or factory defined i
 | `TextByteMap`, `TextTreeDiff`, `TextModeLimits` | M9a | UTF-16 offsets to file bytes, the changed lines between two versions, and the text mode's size limits (D69, D71) |
 | `TextLineScanner` | M9b | the longest line in code units, without decoding (docs/plans/M9b.md, D-b) |
 | `TextSearch`, `LineEndings`, `SpanRewrite`, `UTF8Converter` | M9a | text find and replacement, line-ending counts and rewrite, and big rewrites as one piece (D72) |
-| `SparseLineIndex`, `VisualRows`, `LargeTextLimits` | M9b | line and visual-row checkpoints scanned in code units, the one rule that cuts long lines into rows, row and line lookups within one checkpoint span, and resuming after an edit (docs/plans/M9b.md, D-c, D-d, D-e) |
+| `SparseLineIndex`, `VisualRows`, `LargeTextLimits` | M9b | line and visual-row checkpoints scanned in code units, the one rule that cuts long lines into rows, row and line lookups reading one checkpoint span (a range of rows, the spans holding it), rows cut around a byte past the frontier, and resuming after an edit (docs/plans/M9b.md, D-c, D-d, D-e) |
 | `BackgroundLineIndexer` | M9b | one cancellable `SparseLineScanner` run per owner, two at once app-wide, publishing index snapshots, progress and read errors to the main actor at most every 100 ms (docs/plans/M9b.md, D-d) |
 | `FileMetadata` | M7 | O(1) POSIX stat, permissions, BSD flags, symlink target and capped xattrs without reading bytes (D58) |
 | `PreviewClassifier` | M7 | picks Quick Look vs. hex vs. placeholder; dirty sessions always select hex (D58) |
