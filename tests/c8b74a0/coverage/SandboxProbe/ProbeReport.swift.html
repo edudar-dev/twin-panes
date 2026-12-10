@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SandboxProbe/ProbeReport.swift · Twin Panes</title>
+<link rel="stylesheet" href="../../report.css">
+</head>
+<body class="source-page">
+<header class="page-header">
+<div class="site-heading"><h1 class="site-title">Twin Panes</h1><span class="run">c8b74a0 · TextEditKit: navigate the virtual text view from the keyboard (#89)</span></div>
+<nav class="tabs" aria-label="Report"><a href="../../index.html" aria-current="page">Coverage</a><a href="../../tests.html">Tests</a><a href="../../../index.html">History</a></nav>
+<p class="path">SandboxProbe/ProbeReport.swift</p>
+<p class="totals"><span class="percent high">95.2%</span> 40 of 42 lines · 2 missed · 5 partly covered · <span class="percent low">63.6%</span> 14 of 22 regions · 8 missed</p>
+</header>
+<main>
+<table class="source">
+<tbody>
+<tr id="L1" class="plain"><td class="number"><a href="#L1">1</a></td><td class="count"></td><td class="code"><code>import Foundation</code></td></tr>
+<tr id="L2" class="plain"><td class="number"><a href="#L2">2</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L3" class="plain"><td class="number"><a href="#L3">3</a></td><td class="count"></td><td class="code"><code>/// What the user granted for this run.</code></td></tr>
+<tr id="L4" class="plain"><td class="number"><a href="#L4">4</a></td><td class="count"></td><td class="code"><code>public enum GrantKind: String, Sendable {</code></td></tr>
+<tr id="L5" class="plain"><td class="number"><a href="#L5">5</a></td><td class="count"></td><td class="code"><code>    /// An open panel on one file: the file only, nothing next to it.</code></td></tr>
+<tr id="L6" class="plain"><td class="number"><a href="#L6">6</a></td><td class="count"></td><td class="code"><code>    case file</code></td></tr>
+<tr id="L7" class="plain"><td class="number"><a href="#L7">7</a></td><td class="count"></td><td class="code"><code>    /// An open panel on a folder: everything inside it.</code></td></tr>
+<tr id="L8" class="plain"><td class="number"><a href="#L8">8</a></td><td class="count"></td><td class="code"><code>    case folder</code></td></tr>
+<tr id="L9" class="plain"><td class="number"><a href="#L9">9</a></td><td class="count"></td><td class="code"><code>}</code></td></tr>
+<tr id="L10" class="plain"><td class="number"><a href="#L10">10</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L11" class="plain"><td class="number"><a href="#L11">11</a></td><td class="count"></td><td class="code"><code>/// Facts about the volume a probed item lives on.</code></td></tr>
+<tr id="L12" class="plain"><td class="number"><a href="#L12">12</a></td><td class="count"></td><td class="code"><code>public struct VolumeInfo: Sendable, Equatable {</code></td></tr>
+<tr id="L13" class="covered"><td class="number"><a href="#L13">13</a></td><td class="count">3</td><td class="code"><code>    public var name = &quot;?&quot;</code></td></tr>
+<tr id="L14" class="covered"><td class="number"><a href="#L14">14</a></td><td class="count">3</td><td class="code"><code>    public var format = &quot;?&quot;</code></td></tr>
+<tr id="L15" class="plain"><td class="number"><a href="#L15">15</a></td><td class="count"></td><td class="code"><code>    public var isLocal: Bool?</code></td></tr>
+<tr id="L16" class="plain"><td class="number"><a href="#L16">16</a></td><td class="count"></td><td class="code"><code>    public var isRemovable: Bool?</code></td></tr>
+<tr id="L17" class="plain"><td class="number"><a href="#L17">17</a></td><td class="count"></td><td class="code"><code>    public var isInternal: Bool?</code></td></tr>
+<tr id="L18" class="plain"><td class="number"><a href="#L18">18</a></td><td class="count"></td><td class="code"><code>    public var supportsCloning: Bool?</code></td></tr>
+<tr id="L19" class="plain"><td class="number"><a href="#L19">19</a></td><td class="count"></td><td class="code"><code>    public var isBootVolume: Bool?</code></td></tr>
+<tr id="L20" class="plain"><td class="number"><a href="#L20">20</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L21" class="missed"><td class="number"><a href="#L21">21</a></td><td class="count">0</td><td class="code"><code>    public init() {}</code></td></tr>
+<tr id="L22" class="plain"><td class="number"><a href="#L22">22</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L23" class="covered"><td class="number"><a href="#L23">23</a></td><td class="count">3</td><td class="code"><code>    public init(for url: URL) {</code></td></tr>
+<tr id="L24" class="covered"><td class="number"><a href="#L24">24</a></td><td class="count">3</td><td class="code"><code>        let keys: Set&lt;URLResourceKey&gt; = [</code></td></tr>
+<tr id="L25" class="covered"><td class="number"><a href="#L25">25</a></td><td class="count">3</td><td class="code"><code>            .volumeNameKey, .volumeLocalizedFormatDescriptionKey, .volumeIsLocalKey,</code></td></tr>
+<tr id="L26" class="covered"><td class="number"><a href="#L26">26</a></td><td class="count">3</td><td class="code"><code>            .volumeIsRemovableKey, .volumeIsInternalKey, .volumeSupportsFileCloningKey,</code></td></tr>
+<tr id="L27" class="covered"><td class="number"><a href="#L27">27</a></td><td class="count">3</td><td class="code"><code>            .volumeIsRootFileSystemKey,</code></td></tr>
+<tr id="L28" class="covered"><td class="number"><a href="#L28">28</a></td><td class="count">3</td><td class="code"><code>        ]</code></td></tr>
+<tr id="L29" class="partly"><td class="number"><a href="#L29">29</a></td><td class="count">3</td><td class="code"><code>        guard let values = try? url.resourceValues(forKeys: keys) else <span class="unrun">{ return }</span></code></td></tr>
+<tr id="L30" class="partly"><td class="number"><a href="#L30">30</a></td><td class="count">3</td><td class="code"><code>        name = values.volumeName ?? <span class="unrun">&quot;?&quot;</span></code></td></tr>
+<tr id="L31" class="partly"><td class="number"><a href="#L31">31</a></td><td class="count">3</td><td class="code"><code>        format = values.volumeLocalizedFormatDescription ?? <span class="unrun">&quot;?&quot;</span></code></td></tr>
+<tr id="L32" class="covered"><td class="number"><a href="#L32">32</a></td><td class="count">3</td><td class="code"><code>        isLocal = values.volumeIsLocal</code></td></tr>
+<tr id="L33" class="covered"><td class="number"><a href="#L33">33</a></td><td class="count">3</td><td class="code"><code>        isRemovable = values.volumeIsRemovable</code></td></tr>
+<tr id="L34" class="covered"><td class="number"><a href="#L34">34</a></td><td class="count">3</td><td class="code"><code>        isInternal = values.volumeIsInternal</code></td></tr>
+<tr id="L35" class="covered"><td class="number"><a href="#L35">35</a></td><td class="count">3</td><td class="code"><code>        supportsCloning = values.volumeSupportsFileCloning</code></td></tr>
+<tr id="L36" class="covered"><td class="number"><a href="#L36">36</a></td><td class="count">3</td><td class="code"><code>        isBootVolume = values.volumeIsRootFileSystem</code></td></tr>
+<tr id="L37" class="covered"><td class="number"><a href="#L37">37</a></td><td class="count">3</td><td class="code"><code>    }</code></td></tr>
+<tr id="L38" class="plain"><td class="number"><a href="#L38">38</a></td><td class="count"></td><td class="code"><code>}</code></td></tr>
+<tr id="L39" class="plain"><td class="number"><a href="#L39">39</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L40" class="plain"><td class="number"><a href="#L40">40</a></td><td class="count"></td><td class="code"><code>/// One probe run: a grant on one item, the volume it's on, and every step's outcome.</code></td></tr>
+<tr id="L41" class="plain"><td class="number"><a href="#L41">41</a></td><td class="count"></td><td class="code"><code>public struct ProbeReport: Sendable {</code></td></tr>
+<tr id="L42" class="plain"><td class="number"><a href="#L42">42</a></td><td class="count"></td><td class="code"><code>    public let date: Date</code></td></tr>
+<tr id="L43" class="plain"><td class="number"><a href="#L43">43</a></td><td class="count"></td><td class="code"><code>    public let path: String</code></td></tr>
+<tr id="L44" class="plain"><td class="number"><a href="#L44">44</a></td><td class="count"></td><td class="code"><code>    public let grant: GrantKind</code></td></tr>
+<tr id="L45" class="plain"><td class="number"><a href="#L45">45</a></td><td class="count"></td><td class="code"><code>    public let volume: VolumeInfo</code></td></tr>
+<tr id="L46" class="plain"><td class="number"><a href="#L46">46</a></td><td class="count"></td><td class="code"><code>    public let isSandboxed: Bool</code></td></tr>
+<tr id="L47" class="plain"><td class="number"><a href="#L47">47</a></td><td class="count"></td><td class="code"><code>    public let results: [ProbeResult]</code></td></tr>
+<tr id="L48" class="plain"><td class="number"><a href="#L48">48</a></td><td class="count"></td><td class="code"><code>    /// App-scoped bookmark created during the run, for the relaunch check.</code></td></tr>
+<tr id="L49" class="plain"><td class="number"><a href="#L49">49</a></td><td class="count"></td><td class="code"><code>    public let bookmark: Data?</code></td></tr>
+<tr id="L50" class="plain"><td class="number"><a href="#L50">50</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L51" class="missed"><td class="number"><a href="#L51">51</a></td><td class="count">0</td><td class="code"><code>    public var failureCount: Int { results.filter(\.outcome.isFailure).count }</code></td></tr>
+<tr id="L52" class="plain"><td class="number"><a href="#L52">52</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L53" class="covered"><td class="number"><a href="#L53">53</a></td><td class="count">17</td><td class="code"><code>    public func outcome(of name: String) -&gt; ProbeOutcome? {</code></td></tr>
+<tr id="L54" class="covered"><td class="number"><a href="#L54">54</a></td><td class="count">137</td><td class="code"><code>        results.first { $0.name == name }?.outcome</code></td></tr>
+<tr id="L55" class="covered"><td class="number"><a href="#L55">55</a></td><td class="count">17</td><td class="code"><code>    }</code></td></tr>
+<tr id="L56" class="plain"><td class="number"><a href="#L56">56</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L57" class="plain"><td class="number"><a href="#L57">57</a></td><td class="count"></td><td class="code"><code>    /// One Markdown section, ready to paste into the spike write-up.</code></td></tr>
+<tr id="L58" class="covered"><td class="number"><a href="#L58">58</a></td><td class="count">1</td><td class="code"><code>    public var markdown: String {</code></td></tr>
+<tr id="L59" class="partly"><td class="number"><a href="#L59">59</a></td><td class="count">5</td><td class="code"><code>        func flag(_ value: Bool?) -&gt; String { value.map { $0 ? &quot;yes&quot; : &quot;no&quot; } ?? <span class="unrun">&quot;?&quot;</span> }</code></td></tr>
+<tr id="L60" class="covered"><td class="number"><a href="#L60">60</a></td><td class="count">1</td><td class="code"><code>        let os = ProcessInfo.processInfo.operatingSystemVersionString</code></td></tr>
+<tr id="L61" class="covered"><td class="number"><a href="#L61">61</a></td><td class="count">1</td><td class="code"><code>        var lines = [</code></td></tr>
+<tr id="L62" class="covered"><td class="number"><a href="#L62">62</a></td><td class="count">1</td><td class="code"><code>            &quot;### \(grant.rawValue) grant — `\(path)`&quot;,</code></td></tr>
+<tr id="L63" class="covered"><td class="number"><a href="#L63">63</a></td><td class="count">1</td><td class="code"><code>            &quot;&quot;,</code></td></tr>
+<tr id="L64" class="partly"><td class="number"><a href="#L64">64</a></td><td class="count">1</td><td class="code"><code>            &quot;- Date: \(ISO8601DateFormatter().string(from: date)) · macOS \(os) · sandboxed: \(isSandboxed ? <span class="unrun">&quot;yes&quot;</span> : &quot;no&quot;)&quot;,</code></td></tr>
+<tr id="L65" class="covered"><td class="number"><a href="#L65">65</a></td><td class="count">1</td><td class="code"><code>            &quot;- Volume: \(volume.name) (\(volume.format)); local \(flag(volume.isLocal)), &quot;</code></td></tr>
+<tr id="L66" class="covered"><td class="number"><a href="#L66">66</a></td><td class="count">1</td><td class="code"><code>                + &quot;internal \(flag(volume.isInternal)), removable \(flag(volume.isRemovable)), &quot;</code></td></tr>
+<tr id="L67" class="covered"><td class="number"><a href="#L67">67</a></td><td class="count">1</td><td class="code"><code>                + &quot;boot \(flag(volume.isBootVolume)), cloning \(flag(volume.supportsCloning))&quot;,</code></td></tr>
+<tr id="L68" class="covered"><td class="number"><a href="#L68">68</a></td><td class="count">1</td><td class="code"><code>            &quot;&quot;,</code></td></tr>
+<tr id="L69" class="covered"><td class="number"><a href="#L69">69</a></td><td class="count">1</td><td class="code"><code>            &quot;| Probe | Result | Detail |&quot;,</code></td></tr>
+<tr id="L70" class="covered"><td class="number"><a href="#L70">70</a></td><td class="count">1</td><td class="code"><code>            &quot;|---|---|---|&quot;,</code></td></tr>
+<tr id="L71" class="covered"><td class="number"><a href="#L71">71</a></td><td class="count">1</td><td class="code"><code>        ]</code></td></tr>
+<tr id="L72" class="covered"><td class="number"><a href="#L72">72</a></td><td class="count">16</td><td class="code"><code>        for result in results {</code></td></tr>
+<tr id="L73" class="covered"><td class="number"><a href="#L73">73</a></td><td class="count">16</td><td class="code"><code>            let detail = result.outcome.detail.replacingOccurrences(of: &quot;|&quot;, with: &quot;\\|&quot;)</code></td></tr>
+<tr id="L74" class="covered"><td class="number"><a href="#L74">74</a></td><td class="count">16</td><td class="code"><code>            lines.append(&quot;| \(result.name) | \(result.outcome.symbol) | \(detail) |&quot;)</code></td></tr>
+<tr id="L75" class="covered"><td class="number"><a href="#L75">75</a></td><td class="count">16</td><td class="code"><code>        }</code></td></tr>
+<tr id="L76" class="covered"><td class="number"><a href="#L76">76</a></td><td class="count">1</td><td class="code"><code>        return lines.joined(separator: &quot;\n&quot;) + &quot;\n&quot;</code></td></tr>
+<tr id="L77" class="covered"><td class="number"><a href="#L77">77</a></td><td class="count">1</td><td class="code"><code>    }</code></td></tr>
+<tr id="L78" class="plain"><td class="number"><a href="#L78">78</a></td><td class="count"></td><td class="code"><code>}</code></td></tr>
+</tbody>
+</table>
+</main>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title></title>
+<link rel="stylesheet" href="">
+</head>
+<body class="">
+<header class="page-header">
+
+</header>
+<main>
+<nav class="minimap" aria-label="Missed lines"><a class="mark missed" href="#L21" style="top: 25.64%; height: 1.28%"></a><a class="mark partly" href="#L29" style="top: 35.90%; height: 3.85%"></a><a class="mark missed" href="#L51" style="top: 64.10%; height: 1.28%"></a><a class="mark partly" href="#L59" style="top: 74.36%; height: 1.28%"></a><a class="mark partly" href="#L64" style="top: 80.77%; height: 1.28%"></a></nav>
+</main>
+</body>
+</html>
+
+<script>(() => {
+  const header = document.querySelector(".page-header");
+  const measureHeader = () =>
+    document.documentElement.style.setProperty("--header-height", header.offsetHeight + "px");
+  measureHeader();
+  addEventListener("resize", measureHeader);
+  if (location.hash) document.querySelector(location.hash)?.scrollIntoView();
+  const isMiss = row => row && (row.classList.contains("missed") || row.classList.contains("partly"));
+  const runs = [...document.querySelectorAll("tr.missed, tr.partly")]
+    .filter(row => !isMiss(row.previousElementSibling));
+  document.addEventListener("keydown", event => {
+    if (event.metaKey || event.ctrlKey || event.altKey || (event.key !== "n" && event.key !== "p")) return;
+    // Rows land a little below the sticky header, and "next" means below that spot,
+    // so pressing n again moves on instead of finding the same row.
+    const spot = header.getBoundingClientRect().bottom + 24;
+    const target = event.key === "n"
+      ? runs.find(row => row.getBoundingClientRect().top > spot + 2)
+      : runs.findLast(row => row.getBoundingClientRect().top < spot - 2);
+    if (!target) return;
+    event.preventDefault();
+    window.scrollBy(0, target.getBoundingClientRect().top - spot);
+    history.replaceState(null, "", "#" + target.id);
+  });
+})();</script>
+</body>
+</html>

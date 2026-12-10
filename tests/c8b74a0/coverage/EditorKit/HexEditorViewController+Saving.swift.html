@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EditorKit/HexEditorViewController+Saving.swift · Twin Panes</title>
+<link rel="stylesheet" href="../../report.css">
+</head>
+<body class="source-page">
+<header class="page-header">
+<div class="site-heading"><h1 class="site-title">Twin Panes</h1><span class="run">c8b74a0 · TextEditKit: navigate the virtual text view from the keyboard (#89)</span></div>
+<nav class="tabs" aria-label="Report"><a href="../../index.html" aria-current="page">Coverage</a><a href="../../tests.html">Tests</a><a href="../../../index.html">History</a></nav>
+<p class="path">EditorKit/HexEditorViewController+Saving.swift</p>
+<p class="totals"><span class="percent low">51.5%</span> 50 of 97 lines · 47 missed · 9 partly covered · <span class="percent low">54.2%</span> 32 of 59 regions · 27 missed</p>
+</header>
+<main>
+<table class="source">
+<tbody>
+<tr id="L1" class="plain"><td class="number"><a href="#L1">1</a></td><td class="count"></td><td class="code"><code>import AppKit</code></td></tr>
+<tr id="L2" class="plain"><td class="number"><a href="#L2">2</a></td><td class="count"></td><td class="code"><code>import TwinPanesCore</code></td></tr>
+<tr id="L3" class="plain"><td class="number"><a href="#L3">3</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L4" class="plain"><td class="number"><a href="#L4">4</a></td><td class="count"></td><td class="code"><code>/// File › Save and Revert to Saved for the editor tab (docs/plans/M3b.md, step 8).</code></td></tr>
+<tr id="L5" class="plain"><td class="number"><a href="#L5">5</a></td><td class="count"></td><td class="code"><code>extension HexEditorViewController {</code></td></tr>
+<tr id="L6" class="plain"><td class="number"><a href="#L6">6</a></td><td class="count"></td><td class="code"><code>    /// Saves the session; a failure is shown as a sheet and in the status line, and the</code></td></tr>
+<tr id="L7" class="plain"><td class="number"><a href="#L7">7</a></td><td class="count"></td><td class="code"><code>    /// tab stays modified. Asked for again while a save runs, it queues one more.</code></td></tr>
+<tr id="L8" class="missed"><td class="number"><a href="#L8">8</a></td><td class="count">0</td><td class="code"><code>    @objc func editorSave(_ sender: Any?) {</code></td></tr>
+<tr id="L9" class="missed"><td class="number"><a href="#L9">9</a></td><td class="count">0</td><td class="code"><code>        Task { await saveShowingErrors() }</code></td></tr>
+<tr id="L10" class="missed"><td class="number"><a href="#L10">10</a></td><td class="count">0</td><td class="code"><code>    }</code></td></tr>
+<tr id="L11" class="plain"><td class="number"><a href="#L11">11</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L12" class="plain"><td class="number"><a href="#L12">12</a></td><td class="count"></td><td class="code"><code>    /// Asks where in a save panel, then saves there and keeps editing the new file.</code></td></tr>
+<tr id="L13" class="missed"><td class="number"><a href="#L13">13</a></td><td class="count">0</td><td class="code"><code>    @objc func editorSaveAs(_ sender: Any?) {</code></td></tr>
+<tr id="L14" class="missed"><td class="number"><a href="#L14">14</a></td><td class="count">0</td><td class="code"><code>        guard let item, let window = view.window else { return NSSound.beep() }</code></td></tr>
+<tr id="L15" class="missed"><td class="number"><a href="#L15">15</a></td><td class="count">0</td><td class="code"><code>        let panel = NSSavePanel()</code></td></tr>
+<tr id="L16" class="missed"><td class="number"><a href="#L16">16</a></td><td class="count">0</td><td class="code"><code>        panel.nameFieldStringValue = item.title</code></td></tr>
+<tr id="L17" class="missed"><td class="number"><a href="#L17">17</a></td><td class="count">0</td><td class="code"><code>        panel.directoryURL = item.url.deletingLastPathComponent()</code></td></tr>
+<tr id="L18" class="missed"><td class="number"><a href="#L18">18</a></td><td class="count">0</td><td class="code"><code>        panel.canCreateDirectories = true</code></td></tr>
+<tr id="L19" class="missed"><td class="number"><a href="#L19">19</a></td><td class="count">0</td><td class="code"><code>        panel.beginSheetModal(for: window) { [weak self] response in</code></td></tr>
+<tr id="L20" class="missed"><td class="number"><a href="#L20">20</a></td><td class="count">0</td><td class="code"><code>            guard response == .OK, let url = panel.url else { return }</code></td></tr>
+<tr id="L21" class="missed"><td class="number"><a href="#L21">21</a></td><td class="count">0</td><td class="code"><code>            Task { await self?.saveAsShowingErrors(to: url) }</code></td></tr>
+<tr id="L22" class="missed"><td class="number"><a href="#L22">22</a></td><td class="count">0</td><td class="code"><code>        }</code></td></tr>
+<tr id="L23" class="missed"><td class="number"><a href="#L23">23</a></td><td class="count">0</td><td class="code"><code>    }</code></td></tr>
+<tr id="L24" class="plain"><td class="number"><a href="#L24">24</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L25" class="plain"><td class="number"><a href="#L25">25</a></td><td class="count"></td><td class="code"><code>    /// Saves as `url` and reports a failure; for the panel and its tests. The panel's URL</code></td></tr>
+<tr id="L26" class="plain"><td class="number"><a href="#L26">26</a></td><td class="count"></td><td class="code"><code>    /// carries sandbox access for this run; the scope token keeps it while the tab lives.</code></td></tr>
+<tr id="L27" class="covered"><td class="number"><a href="#L27">27</a></td><td class="count">2</td><td class="code"><code>    func saveAsShowingErrors(to url: URL) async {</code></td></tr>
+<tr id="L28" class="partly"><td class="number"><a href="#L28">28</a></td><td class="count">2</td><td class="code"><code>        guard let item else <span class="unrun">{ return }</span></code></td></tr>
+<tr id="L29" class="covered"><td class="number"><a href="#L29">29</a></td><td class="count">2</td><td class="code"><code>        do {</code></td></tr>
+<tr id="L30" class="covered"><td class="number"><a href="#L30">30</a></td><td class="count">2</td><td class="code"><code>            try await item.saveAs(to: url, scope: SecurityScope(url: url))</code></td></tr>
+<tr id="L31" class="covered"><td class="number"><a href="#L31">31</a></td><td class="count">1</td><td class="code"><code>        } catch {</code></td></tr>
+<tr id="L32" class="covered"><td class="number"><a href="#L32">32</a></td><td class="count">1</td><td class="code"><code>            await report(error, saving: url.lastPathComponent)</code></td></tr>
+<tr id="L33" class="covered"><td class="number"><a href="#L33">33</a></td><td class="count">2</td><td class="code"><code>        }</code></td></tr>
+<tr id="L34" class="covered"><td class="number"><a href="#L34">34</a></td><td class="count">2</td><td class="code"><code>    }</code></td></tr>
+<tr id="L35" class="plain"><td class="number"><a href="#L35">35</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L36" class="plain"><td class="number"><a href="#L36">36</a></td><td class="count"></td><td class="code"><code>    /// Asks first (`confirmRevert`), then drops every unsaved edit and the undo history.</code></td></tr>
+<tr id="L37" class="missed"><td class="number"><a href="#L37">37</a></td><td class="count">0</td><td class="code"><code>    @objc func editorRevertToSaved(_ sender: Any?) {</code></td></tr>
+<tr id="L38" class="missed"><td class="number"><a href="#L38">38</a></td><td class="count">0</td><td class="code"><code>        Task { await revertToSaved() }</code></td></tr>
+<tr id="L39" class="missed"><td class="number"><a href="#L39">39</a></td><td class="count">0</td><td class="code"><code>    }</code></td></tr>
+<tr id="L40" class="plain"><td class="number"><a href="#L40">40</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L41" class="plain"><td class="number"><a href="#L41">41</a></td><td class="count"></td><td class="code"><code>    /// Asks, then reverts; for the menu action and its tests.</code></td></tr>
+<tr id="L42" class="covered"><td class="number"><a href="#L42">42</a></td><td class="count">2</td><td class="code"><code>    func revertToSaved() async {</code></td></tr>
+<tr id="L43" class="covered"><td class="number"><a href="#L43">43</a></td><td class="count">2</td><td class="code"><code>        guard let item, item.isDirty, !item.isSaving, await confirmRevert(self, item.title),</code></td></tr>
+<tr id="L44" class="covered"><td class="number"><a href="#L44">44</a></td><td class="count">2</td><td class="code"><code>            item.isDirty, !item.isSaving</code></td></tr>
+<tr id="L45" class="covered"><td class="number"><a href="#L45">45</a></td><td class="count">2</td><td class="code"><code>        else { return }</code></td></tr>
+<tr id="L46" class="covered"><td class="number"><a href="#L46">46</a></td><td class="count">1</td><td class="code"><code>        item.discardChanges()</code></td></tr>
+<tr id="L47" class="covered"><td class="number"><a href="#L47">47</a></td><td class="count">1</td><td class="code"><code>    }</code></td></tr>
+<tr id="L48" class="plain"><td class="number"><a href="#L48">48</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L49" class="plain"><td class="number"><a href="#L49">49</a></td><td class="count"></td><td class="code"><code>    /// Saves and reports a failure; for the menu action and its tests.</code></td></tr>
+<tr id="L50" class="covered"><td class="number"><a href="#L50">50</a></td><td class="count">2</td><td class="code"><code>    func saveShowingErrors() async {</code></td></tr>
+<tr id="L51" class="partly"><td class="number"><a href="#L51">51</a></td><td class="count">2</td><td class="code"><code>        guard let item else <span class="unrun">{ return }</span></code></td></tr>
+<tr id="L52" class="covered"><td class="number"><a href="#L52">52</a></td><td class="count">2</td><td class="code"><code>        do {</code></td></tr>
+<tr id="L53" class="covered"><td class="number"><a href="#L53">53</a></td><td class="count">2</td><td class="code"><code>            try await item.save()</code></td></tr>
+<tr id="L54" class="covered"><td class="number"><a href="#L54">54</a></td><td class="count">1</td><td class="code"><code>        } catch {</code></td></tr>
+<tr id="L55" class="covered"><td class="number"><a href="#L55">55</a></td><td class="count">1</td><td class="code"><code>            await report(error, saving: item.title)</code></td></tr>
+<tr id="L56" class="covered"><td class="number"><a href="#L56">56</a></td><td class="count">2</td><td class="code"><code>        }</code></td></tr>
+<tr id="L57" class="covered"><td class="number"><a href="#L57">57</a></td><td class="count">2</td><td class="code"><code>    }</code></td></tr>
+<tr id="L58" class="plain"><td class="number"><a href="#L58">58</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L59" class="plain"><td class="number"><a href="#L59">59</a></td><td class="count"></td><td class="code"><code>    /// A failed save: the reason in the status line and in a sheet.</code></td></tr>
+<tr id="L60" class="covered"><td class="number"><a href="#L60">60</a></td><td class="count">2</td><td class="code"><code>    private func report(_ error: Error, saving name: String) async {</code></td></tr>
+<tr id="L61" class="covered"><td class="number"><a href="#L61">61</a></td><td class="count">2</td><td class="code"><code>        let reason = Self.describe(error)</code></td></tr>
+<tr id="L62" class="covered"><td class="number"><a href="#L62">62</a></td><td class="count">2</td><td class="code"><code>        item?.host?.showStatus(&quot;Couldn't save “\(name)”: \(reason)&quot;)</code></td></tr>
+<tr id="L63" class="partly"><td class="number"><a href="#L63">63</a></td><td class="count">2</td><td class="code"><code>        guard let window = view.window else { return }<span class="unrun"></span></code></td></tr>
+<tr id="L64" class="missed"><td class="number"><a href="#L64">64</a></td><td class="count">0</td><td class="code"><code>        let alert = NSAlert()</code></td></tr>
+<tr id="L65" class="missed"><td class="number"><a href="#L65">65</a></td><td class="count">0</td><td class="code"><code>        alert.messageText = &quot;Couldn't save “\(name)”.&quot;</code></td></tr>
+<tr id="L66" class="missed"><td class="number"><a href="#L66">66</a></td><td class="count">0</td><td class="code"><code>        alert.informativeText = reason + &quot;. Your changes are still here.&quot;</code></td></tr>
+<tr id="L67" class="missed"><td class="number"><a href="#L67">67</a></td><td class="count">0</td><td class="code"><code>        await alert.beginSheetModal(for: window)</code></td></tr>
+<tr id="L68" class="missed"><td class="number"><a href="#L68">68</a></td><td class="count">0</td><td class="code"><code>    }</code></td></tr>
+<tr id="L69" class="plain"><td class="number"><a href="#L69">69</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L70" class="plain"><td class="number"><a href="#L70">70</a></td><td class="count"></td><td class="code"><code>    /// The Revert to Saved sheet.</code></td></tr>
+<tr id="L71" class="missed"><td class="number"><a href="#L71">71</a></td><td class="count">0</td><td class="code"><code>    static func askToRevert(_ controller: HexEditorViewController, _ title: String) async -&gt; Bool {</code></td></tr>
+<tr id="L72" class="missed"><td class="number"><a href="#L72">72</a></td><td class="count">0</td><td class="code"><code>        guard let window = controller.view.window else { return false }</code></td></tr>
+<tr id="L73" class="missed"><td class="number"><a href="#L73">73</a></td><td class="count">0</td><td class="code"><code>        let alert = NSAlert()</code></td></tr>
+<tr id="L74" class="missed"><td class="number"><a href="#L74">74</a></td><td class="count">0</td><td class="code"><code>        alert.messageText = &quot;Revert to the saved version of “\(title)”?&quot;</code></td></tr>
+<tr id="L75" class="missed"><td class="number"><a href="#L75">75</a></td><td class="count">0</td><td class="code"><code>        alert.informativeText = &quot;Your unsaved changes and their undo history will be lost.&quot;</code></td></tr>
+<tr id="L76" class="missed"><td class="number"><a href="#L76">76</a></td><td class="count">0</td><td class="code"><code>        alert.addButton(withTitle: &quot;Revert&quot;).hasDestructiveAction = true</code></td></tr>
+<tr id="L77" class="missed"><td class="number"><a href="#L77">77</a></td><td class="count">0</td><td class="code"><code>        alert.addButton(withTitle: &quot;Cancel&quot;)</code></td></tr>
+<tr id="L78" class="missed"><td class="number"><a href="#L78">78</a></td><td class="count">0</td><td class="code"><code>        return await alert.beginSheetModal(for: window) == .alertFirstButtonReturn</code></td></tr>
+<tr id="L79" class="missed"><td class="number"><a href="#L79">79</a></td><td class="count">0</td><td class="code"><code>    }</code></td></tr>
+<tr id="L80" class="plain"><td class="number"><a href="#L80">80</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L81" class="plain"><td class="number"><a href="#L81">81</a></td><td class="count"></td><td class="code"><code>    /// The file changed on disk under unsaved edits: Keep Mine leaves them (the next save</code></td></tr>
+<tr id="L82" class="plain"><td class="number"><a href="#L82">82</a></td><td class="count"></td><td class="code"><code>    /// writes the whole file), Reload drops them for the file on disk, Save As keeps both.</code></td></tr>
+<tr id="L83" class="covered"><td class="number"><a href="#L83">83</a></td><td class="count">7</td><td class="code"><code>    func outsideChange() async {</code></td></tr>
+<tr id="L84" class="covered"><td class="number"><a href="#L84">84</a></td><td class="count">7</td><td class="code"><code>        guard let item, item.isDirty, item.session.fileState == .changed else { return }</code></td></tr>
+<tr id="L85" class="covered"><td class="number"><a href="#L85">85</a></td><td class="count">4</td><td class="code"><code>        switch await askAboutOutsideChange(self, item.title) {</code></td></tr>
+<tr id="L86" class="covered"><td class="number"><a href="#L86">86</a></td><td class="count">4</td><td class="code"><code>        case .keepMine: break</code></td></tr>
+<tr id="L87" class="partly"><td class="number"><a href="#L87">87</a></td><td class="count">4</td><td class="code"><code>        <span class="unrun">case .saveAs: editorSaveAs(nil)</span></code></td></tr>
+<tr id="L88" class="covered"><td class="number"><a href="#L88">88</a></td><td class="count">4</td><td class="code"><code>        case .reload:</code></td></tr>
+<tr id="L89" class="covered"><td class="number"><a href="#L89">89</a></td><td class="count">1</td><td class="code"><code>            do {</code></td></tr>
+<tr id="L90" class="covered"><td class="number"><a href="#L90">90</a></td><td class="count">1</td><td class="code"><code>                try item.session.reloadDiscardingEdits()</code></td></tr>
+<tr id="L91" class="partly"><td class="number"><a href="#L91">91</a></td><td class="count">1</td><td class="code"><code>            } catch <span class="unrun">{</span></code></td></tr>
+<tr id="L92" class="missed"><td class="number"><a href="#L92">92</a></td><td class="count">0</td><td class="code"><code>                item.host?.showStatus(&quot;Couldn't reload “\(item.title)”: \(Self.describe(error))&quot;)</code></td></tr>
+<tr id="L93" class="missed"><td class="number"><a href="#L93">93</a></td><td class="count">0</td><td class="code"><code>            }</code></td></tr>
+<tr id="L94" class="covered"><td class="number"><a href="#L94">94</a></td><td class="count">4</td><td class="code"><code>        }</code></td></tr>
+<tr id="L95" class="covered"><td class="number"><a href="#L95">95</a></td><td class="count">4</td><td class="code"><code>    }</code></td></tr>
+<tr id="L96" class="plain"><td class="number"><a href="#L96">96</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L97" class="plain"><td class="number"><a href="#L97">97</a></td><td class="count"></td><td class="code"><code>    /// The sheet for `outsideChange()`.</code></td></tr>
+<tr id="L98" class="plain"><td class="number"><a href="#L98">98</a></td><td class="count"></td><td class="code"><code>    static func askAboutOutsideChange(</code></td></tr>
+<tr id="L99" class="plain"><td class="number"><a href="#L99">99</a></td><td class="count"></td><td class="code"><code>        _ controller: HexEditorViewController, _ title: String</code></td></tr>
+<tr id="L100" class="plain"><td class="number"><a href="#L100">100</a></td><td class="count"></td><td class="code"><code>    )</code></td></tr>
+<tr id="L101" class="plain"><td class="number"><a href="#L101">101</a></td><td class="count"></td><td class="code"><code>        async -&gt; OutsideChangeChoice</code></td></tr>
+<tr id="L102" class="covered"><td class="number"><a href="#L102">102</a></td><td class="count">2</td><td class="code"><code>    {</code></td></tr>
+<tr id="L103" class="covered"><td class="number"><a href="#L103">103</a></td><td class="count">2</td><td class="code"><code>        guard let window = controller.view.window, window.attachedSheet == nil else {</code></td></tr>
+<tr id="L104" class="covered"><td class="number"><a href="#L104">104</a></td><td class="count">2</td><td class="code"><code>            return .keepMine</code></td></tr>
+<tr id="L105" class="partly"><td class="number"><a href="#L105">105</a></td><td class="count">2</td><td class="code"><code>        }<span class="unrun"></span></code></td></tr>
+<tr id="L106" class="missed"><td class="number"><a href="#L106">106</a></td><td class="count">0</td><td class="code"><code>        let alert = NSAlert()</code></td></tr>
+<tr id="L107" class="missed"><td class="number"><a href="#L107">107</a></td><td class="count">0</td><td class="code"><code>        alert.messageText = &quot;“\(title)” was changed by another app.&quot;</code></td></tr>
+<tr id="L108" class="missed"><td class="number"><a href="#L108">108</a></td><td class="count">0</td><td class="code"><code>        alert.informativeText =</code></td></tr>
+<tr id="L109" class="missed"><td class="number"><a href="#L109">109</a></td><td class="count">0</td><td class="code"><code>            &quot;Your unsaved changes are safe. Keep them (saving then writes the whole file), &quot;</code></td></tr>
+<tr id="L110" class="missed"><td class="number"><a href="#L110">110</a></td><td class="count">0</td><td class="code"><code>            + &quot;reload the file and lose them, or save them as a new file.&quot;</code></td></tr>
+<tr id="L111" class="missed"><td class="number"><a href="#L111">111</a></td><td class="count">0</td><td class="code"><code>        alert.addButton(withTitle: &quot;Keep Mine&quot;)</code></td></tr>
+<tr id="L112" class="missed"><td class="number"><a href="#L112">112</a></td><td class="count">0</td><td class="code"><code>        alert.addButton(withTitle: &quot;Reload&quot;).hasDestructiveAction = true</code></td></tr>
+<tr id="L113" class="missed"><td class="number"><a href="#L113">113</a></td><td class="count">0</td><td class="code"><code>        alert.addButton(withTitle: &quot;Save As…&quot;)</code></td></tr>
+<tr id="L114" class="missed"><td class="number"><a href="#L114">114</a></td><td class="count">0</td><td class="code"><code>        switch await alert.beginSheetModal(for: window) {</code></td></tr>
+<tr id="L115" class="missed"><td class="number"><a href="#L115">115</a></td><td class="count">0</td><td class="code"><code>        case .alertSecondButtonReturn: return .reload</code></td></tr>
+<tr id="L116" class="missed"><td class="number"><a href="#L116">116</a></td><td class="count">0</td><td class="code"><code>        case .alertThirdButtonReturn: return .saveAs</code></td></tr>
+<tr id="L117" class="missed"><td class="number"><a href="#L117">117</a></td><td class="count">0</td><td class="code"><code>        default: return .keepMine</code></td></tr>
+<tr id="L118" class="missed"><td class="number"><a href="#L118">118</a></td><td class="count">0</td><td class="code"><code>        }</code></td></tr>
+<tr id="L119" class="missed"><td class="number"><a href="#L119">119</a></td><td class="count">0</td><td class="code"><code>    }</code></td></tr>
+<tr id="L120" class="plain"><td class="number"><a href="#L120">120</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L121" class="plain"><td class="number"><a href="#L121">121</a></td><td class="count"></td><td class="code"><code>    /// Our own errors read well as they are; others (Cocoa's) have a localized text.</code></td></tr>
+<tr id="L122" class="covered"><td class="number"><a href="#L122">122</a></td><td class="count">2</td><td class="code"><code>    static func describe(_ error: Error) -&gt; String {</code></td></tr>
+<tr id="L123" class="covered"><td class="number"><a href="#L123">123</a></td><td class="count">2</td><td class="code"><code>        switch error {</code></td></tr>
+<tr id="L124" class="covered"><td class="number"><a href="#L124">124</a></td><td class="count">2</td><td class="code"><code>        case let error as Saver.SaveError: return error.description</code></td></tr>
+<tr id="L125" class="covered"><td class="number"><a href="#L125">125</a></td><td class="count">2</td><td class="code"><code>        case let error as FileSystemError: return error.description</code></td></tr>
+<tr id="L126" class="partly"><td class="number"><a href="#L126">126</a></td><td class="count">2</td><td class="code"><code>        <span class="unrun">case let error as ByteSourceError: return error.description</span></code></td></tr>
+<tr id="L127" class="partly"><td class="number"><a href="#L127">127</a></td><td class="count">2</td><td class="code"><code>        <span class="unrun">case let error as EditorSessionError: return error.description</span></code></td></tr>
+<tr id="L128" class="partly"><td class="number"><a href="#L128">128</a></td><td class="count">2</td><td class="code"><code>        <span class="unrun">default: return error.localizedDescription</span></code></td></tr>
+<tr id="L129" class="covered"><td class="number"><a href="#L129">129</a></td><td class="count">2</td><td class="code"><code>        }</code></td></tr>
+<tr id="L130" class="covered"><td class="number"><a href="#L130">130</a></td><td class="count">2</td><td class="code"><code>    }</code></td></tr>
+<tr id="L131" class="plain"><td class="number"><a href="#L131">131</a></td><td class="count"></td><td class="code"><code>}</code></td></tr>
+</tbody>
+</table>
+</main>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title></title>
+<link rel="stylesheet" href="">
+</head>
+<body class="">
+<header class="page-header">
+
+</header>
+<main>
+<nav class="minimap" aria-label="Missed lines"><a class="mark missed" href="#L8" style="top: 5.34%; height: 2.29%"></a><a class="mark missed" href="#L13" style="top: 9.16%; height: 8.40%"></a><a class="mark partly" href="#L28" style="top: 20.61%; height: 0.76%"></a><a class="mark missed" href="#L37" style="top: 27.48%; height: 2.29%"></a><a class="mark partly" href="#L51" style="top: 38.17%; height: 0.76%"></a><a class="mark missed" href="#L63" style="top: 47.33%; height: 4.58%"></a><a class="mark missed" href="#L71" style="top: 53.44%; height: 6.87%"></a><a class="mark partly" href="#L87" style="top: 65.65%; height: 0.76%"></a><a class="mark missed" href="#L91" style="top: 68.70%; height: 2.29%"></a><a class="mark missed" href="#L105" style="top: 79.39%; height: 11.45%"></a><a class="mark partly" href="#L126" style="top: 95.42%; height: 2.29%"></a></nav>
+</main>
+</body>
+</html>
+
+<script>(() => {
+  const header = document.querySelector(".page-header");
+  const measureHeader = () =>
+    document.documentElement.style.setProperty("--header-height", header.offsetHeight + "px");
+  measureHeader();
+  addEventListener("resize", measureHeader);
+  if (location.hash) document.querySelector(location.hash)?.scrollIntoView();
+  const isMiss = row => row && (row.classList.contains("missed") || row.classList.contains("partly"));
+  const runs = [...document.querySelectorAll("tr.missed, tr.partly")]
+    .filter(row => !isMiss(row.previousElementSibling));
+  document.addEventListener("keydown", event => {
+    if (event.metaKey || event.ctrlKey || event.altKey || (event.key !== "n" && event.key !== "p")) return;
+    // Rows land a little below the sticky header, and "next" means below that spot,
+    // so pressing n again moves on instead of finding the same row.
+    const spot = header.getBoundingClientRect().bottom + 24;
+    const target = event.key === "n"
+      ? runs.find(row => row.getBoundingClientRect().top > spot + 2)
+      : runs.findLast(row => row.getBoundingClientRect().top < spot - 2);
+    if (!target) return;
+    event.preventDefault();
+    window.scrollBy(0, target.getBoundingClientRect().top - spot);
+    history.replaceState(null, "", "#" + target.id);
+  });
+})();</script>
+</body>
+</html>
