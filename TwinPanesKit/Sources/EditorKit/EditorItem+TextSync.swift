@@ -91,6 +91,7 @@ extension EditorItem {
             textRevision = revision
         } while textRevision != contentRevision && mode == .text
         guard mode == .text else { return }
+        routeText(nil)
         applyPendingTextSelection()
     }
 
