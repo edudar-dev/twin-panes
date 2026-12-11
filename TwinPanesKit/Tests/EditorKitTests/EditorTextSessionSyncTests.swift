@@ -42,6 +42,20 @@ import WorkspaceKit
         return item
     }
 
+    @Test func aPreflightReadFailureRemainsInTheStatus() async throws {
+        defer { try? FileManager.default.removeItem(at: url) }
+        try Data("hello\n".utf8).write(to: url)
+        let item = try EditorItem(url: url)
+        item.host = host
+        let handle = try FileHandle(forWritingTo: url)
+        try handle.truncate(atOffset: 0)
+        try handle.close()
+        item.setMode(.text)
+        await item.finishTextLoad()
+        #expect(host.messages.last?.hasPrefix("Couldn't read:") == true)
+        #expect(item.controller.textController == nil)
+    }
+
     func textController(_ item: EditorItem) throws -> TextModeViewController {
         try #require(item.controller.textController)
     }

@@ -25,30 +25,8 @@ extension EditorItem {
     /// Picks the mode a newly opened tab starts in (D-f). Call once, right after creating
     /// a tab that isn't a restored one.
     public func openInDefaultMode() {
-        guard mode == .hex, defaultModeLoad == nil, isTextType,
-            EditorMode.mayLoadText(byteCount: length)
-        else { return }
-        _ = controller.view
-        let text = controller.prepareText()
-        let switchesAtStart = modeSwitchCount
-        let revisionAtStart = contentRevision
-        textRevision = revisionAtStart
-        let opened = currentVersion
-        let load = Task { [weak self, weak text] in
-            guard let self, let text else { return }
-            await text.load(opened.snapshot)
-            // A tab the user switched or edited meanwhile stays as they left it.
-            guard modeSwitchCount == switchesAtStart, contentRevision == revisionAtStart,
-                case .loaded(let loaded) = text.loadState,
-                EditorMode.defaultMode(
-                    isTextType: true, byteCount: length,
-                    longestLineByteCount: loaded.longestLineByteCount) == .text
-            else { return }
-            shownText = opened
-            setMode(.text)
-        }
-        defaultModeLoad = load
-        textLoad = load
+        guard mode == .hex, EditorMode.defaultMode(isTextType: isTextType) == .text else { return }
+        setMode(.text)
     }
 
     /// Whether the file's name says it holds text (D-f). Files without a known type
@@ -70,9 +48,14 @@ extension EditorItem {
 
     private func switchToText() {
         pendingTextSelection = hexView.selection.range
-        routeText()
         mode = .text
-        controller.showText()
+        if EditorMode.mayLoadText(byteCount: length) {
+            isTextPreflight = true
+            controller.showTextLoading()
+        } else {
+            routeText(.fileTooLarge)
+            controller.showText()
+        }
         syncTextWithSession()
     }
 

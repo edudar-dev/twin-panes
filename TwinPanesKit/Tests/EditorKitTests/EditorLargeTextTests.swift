@@ -66,6 +66,51 @@ import TwinPanesCore
         #expect(item.hexView.isHidden && !viewer.view.isHidden)
     }
 
+    @Test func aLongLineSwitchesToViewerWithoutCreatingAnEditor() async throws {
+        defer { cleanUp() }
+        let url = folder.appendingPathComponent("long.bin")
+        try Data(repeating: UInt8(ascii: "a"), count: TextModeLimits.lineByteCount + 1).write(
+            to: url)
+        let item = try EditorItem(url: url)
+        item.setMode(.text)
+        await item.finishTextLoad()
+        #expect(item.largeText != nil)
+        #expect(item.controller.textController == nil)
+    }
+
+    @Test func aHexEditMakingALongLineRoutesToTheViewer() async throws {
+        defer { cleanUp() }
+        let url = folder.appendingPathComponent("short.bin")
+        try Data("short\n".utf8).write(to: url)
+        let item = try EditorItem(url: url)
+        item.setMode(.text)
+        await item.finishTextLoad()
+        #expect(item.textView?.string == "short\n")
+        item.setMode(.hex)
+        let line = Data(repeating: UInt8(ascii: "a"), count: TextModeLimits.lineByteCount + 1)
+        #expect(item.replace(0..<item.length, with: line, selecting: 0..<0))
+        item.setMode(.text)
+        await item.finishTextLoad()
+        #expect(item.largeText != nil)
+        #expect(item.textEditor == nil)
+    }
+
+    @Test func splittingALongLineInHexReturnsToEditableText() async throws {
+        defer { cleanUp() }
+        let url = folder.appendingPathComponent("long.bin")
+        let line = Data(repeating: UInt8(ascii: "a"), count: TextModeLimits.lineByteCount + 1)
+        try line.write(to: url)
+        let item = try EditorItem(url: url)
+        item.setMode(.text)
+        await item.finishTextLoad()
+        #expect(item.largeText != nil && item.textView == nil)
+        item.setMode(.hex)
+        #expect(item.replace(1..<1, with: Data("\n".utf8), selecting: 0..<0))
+        item.setMode(.text)
+        await item.finishTextLoad()
+        #expect(item.largeText == nil && item.textView?.isEditable == true)
+    }
+
     @Test func theSelectionCarriesFromHexAndBack() async throws {
         defer { cleanUp() }
         let item = try makeItem()

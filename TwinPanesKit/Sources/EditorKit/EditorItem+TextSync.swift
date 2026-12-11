@@ -23,6 +23,8 @@ struct ShownText {
 /// D-e): the text is decoded again over the lines that changed, not over the whole file.
 extension EditorItem {
     static let loadingNotice = "Loading…"
+    private nonisolated static let lineScanQueue = DispatchQueue(
+        label: "TwinPanes.EditorItem.lineScan", qos: .userInitiated)
 
     /// Starts bringing what shows the text up to date with the session, unless it is
     /// current or that is under way. The viewer takes a new version at once. For the
@@ -32,10 +34,9 @@ extension EditorItem {
     /// the view is not editable, so no typing falls between two versions.
     func syncTextWithSession() {
         guard textSync == nil else { return }
-        routeText()
-        if largeText != nil { return showInViewer(currentVersion) }
-        if textRevision == contentRevision, case .loaded = textEditor?.loadState {
-            return applyPendingTextSelection()
+        if !EditorMode.mayLoadText(byteCount: length) {
+            routeText(.fileTooLarge)
+            return showInViewer(currentVersion)
         }
         textSync = Task { [weak self] in await self?.runTextSync() }
     }
@@ -53,28 +54,70 @@ extension EditorItem {
     }
 
     func runTextSync() async {
-        defer { textSync = nil }
+        var readFailure: String?
+        defer {
+            textSync = nil
+            if mode == .text && !Task.isCancelled {
+                updateStatus()
+                if let readFailure { host?.showStatus(readFailure) }
+            }
+        }
         repeat {
             let revision = contentRevision
             let target = currentVersion
-            routeText()
-            guard largeText == nil else { return showInViewer(target) }
+            if !EditorMode.mayLoadText(byteCount: target.snapshot.length) {
+                routeText(.fileTooLarge)
+                return showInViewer(target)
+            }
+            let recorded = recordedEncodings.detection(of: target.snapshot.tree, in: target.buffer)
+            let encoding = recorded?.encoding ?? encodingOverride
+            let reason: LargeTextReadOnlyReason?
+            do {
+                reason = try await Self.textReason(target.snapshot, encoding: encoding)
+            } catch {
+                guard mode == .text, !Task.isCancelled else { return }
+                if revision != contentRevision { continue }
+                readFailure = "Couldn't read: \(error.localizedDescription)"
+                return
+            }
+            guard mode == .text, !Task.isCancelled else { return }
+            if revision != contentRevision { continue }
+            routeText(reason)
+            if largeText != nil { return showInViewer(target) }
             let text = controller.prepareText()
             await bringText(text, to: target)
+            guard mode == .text, !Task.isCancelled else { return }
             shownText = target
             textRevision = revision
-        } while textRevision != contentRevision
+        } while textRevision != contentRevision && mode == .text
+        guard mode == .text else { return }
         applyPendingTextSelection()
-        updateStatus()
     }
 
-    /// Gives Text the surface the file's length calls for (docs/plans/M9b.md, D-b).
-    func routeText() {
-        let reason: LargeTextReadOnlyReason? =
-            EditorMode.mayLoadText(byteCount: length) ? nil : .fileTooLarge
-        guard reason != viewerReason else { return }
+    /// Picks a surface only after scanning the current version off the main actor.
+    private nonisolated static func textReason(
+        _ snapshot: EditSnapshot, encoding: TextEncoding?
+    ) async throws -> LargeTextReadOnlyReason? {
+        try await withCheckedThrowingContinuation { continuation in
+            lineScanQueue.async {
+                continuation.resume(
+                    with: Result {
+                        let detection =
+                            try encoding.map { try EncodingDetector.detect(snapshot, as: $0) }
+                            ?? EncodingDetector.detect(snapshot)
+                        let longest = try TextLineScanner.longestLineUnitCount(
+                            of: snapshot, as: detection)
+                        return longest > TextModeLimits.lineByteCount ? .lineTooLong : nil
+                    })
+            }
+        }
+    }
+
+    func routeText(_ reason: LargeTextReadOnlyReason?) {
+        guard reason != viewerReason || isTextPreflight else { return }
+        isTextPreflight = false
+        if viewerReason != nil && reason == nil { stopViewer() }
         viewerReason = reason
-        if reason == nil { stopViewer() }
         if mode == .text { controller.showTextSurface() }
     }
 

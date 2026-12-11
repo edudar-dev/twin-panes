@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 import Testing
 import TwinPanesCore
@@ -11,39 +12,12 @@ import WorkspaceKit
     static let lineLimit = TextModeLimits.lineByteCount
     static let smallFile: UInt64 = 100
 
-    func mode(
-        isTextType: Bool = true, byteCount: UInt64 = smallFile, longestLine: Int = 80
-    ) -> EditorMode {
-        EditorMode.defaultMode(
-            isTextType: isTextType, byteCount: byteCount, longestLineByteCount: longestLine)
+    @Test func aTextTypeDefaultsToText() {
+        #expect(EditorMode.defaultMode(isTextType: true) == .text)
     }
 
-    @Test func aTextTypeWithinTheLimitsIsText() {
-        #expect(mode() == .text)
-    }
-
-    @Test func aNonTextTypeIsHex() {
-        #expect(mode(isTextType: false) == .hex)
-    }
-
-    @Test func anEmptyTextFileIsText() {
-        #expect(mode(byteCount: 0, longestLine: 0) == .text)
-    }
-
-    @Test func aFileOfExactlyTheSizeLimitIsText() {
-        #expect(mode(byteCount: Self.byteLimit) == .text)
-    }
-
-    @Test func aFileOverTheSizeLimitIsHex() {
-        #expect(mode(byteCount: Self.byteLimit + 1) == .hex)
-    }
-
-    @Test func aLineOfExactlyTheLineLimitIsText() {
-        #expect(mode(longestLine: Self.lineLimit) == .text)
-    }
-
-    @Test func aLineOverTheLineLimitIsHex() {
-        #expect(mode(longestLine: Self.lineLimit + 1) == .hex)
+    @Test func aNonTextTypeDefaultsToHex() {
+        #expect(EditorMode.defaultMode(isTextType: false) == .hex)
     }
 
     @Test func textIsLoadedOnlyUpToTheSizeLimit() {
@@ -84,6 +58,24 @@ import WorkspaceKit
         #expect(item.textView?.string == "hello\n")
     }
 
+    @Test func aTextFileFocusesTheEditorAfterPreflight() async throws {
+        defer { cleanUp() }
+        let item = try makeItem("focus.txt", Data("hello\n".utf8))
+        let window = NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: 600, height: 400),
+            styleMask: [.titled], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.level = NSWindow.Level(rawValue: NSWindow.Level.normal.rawValue - 1)
+        window.contentViewController = item.controller
+        window.makeKeyAndOrderFront(nil)
+        defer { window.close() }
+        item.openInDefaultMode()
+        await item.finishTextLoad()
+        #expect(window.firstResponder === item.textView)
+        #expect(item.controller.encodingPopUp.isEnabled)
+        #expect(item.controller.lineEndingPopUp.isEnabled)
+    }
+
     @Test func aBinaryTypeOpensInHex() async throws {
         defer { cleanUp() }
         let item = await openedInDefaultMode(try makeItem("a.bin", Data("hello\n".utf8)))
@@ -110,11 +102,13 @@ import WorkspaceKit
         #expect(item.mode == .text)
     }
 
-    @Test func aLineOverTheLimitOpensInHex() async throws {
+    @Test func aLineOverTheLimitOpensInViewer() async throws {
         defer { cleanUp() }
         let line = Data(repeating: UInt8(ascii: "a"), count: TextModeLimits.lineByteCount + 1)
         let item = await openedInDefaultMode(try makeItem("long.txt", line))
-        #expect(item.mode == .hex)
+        #expect(item.mode == .text)
+        #expect(item.largeText != nil)
+        #expect(item.controller.textController == nil)
     }
 
     @Test func aFileOverTheSizeLimitNeverStartsTheTextLoad() async throws {
@@ -125,7 +119,7 @@ import WorkspaceKit
         try handle.close()
         let reopened = try EditorItem(url: item.url)
         let opened = await openedInDefaultMode(reopened)
-        #expect(opened.mode == .hex)
+        #expect(opened.mode == .text)
         #expect(opened.textLoad == nil)
         #expect(opened.controller.textController == nil)
     }

@@ -92,6 +92,7 @@ In progress now:
 
 - **Large-text viewer:** A read-only view for multi-gigabyte text and log files that
   opens at once, indexes lines in the background and scrolls smoothly, also for UTF-16.
+  Text files over 16 MiB or with a line over 64 KiB open in this viewer.
 
 After that, in rough order:
 
