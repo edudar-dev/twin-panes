@@ -59,6 +59,7 @@ public final class BrowserItem: WorkspaceItem {
     /// without asking the tab bar to rebuild.
     public var onSelectionChange: ((BrowserItem) -> Void)?
 
+    public var home = DirectoryReader.realHomeDirectory
     public let grants: FolderGrants
     /// Opens a file in an editor tab; supplied by the app so BrowserKit doesn't
     /// import EditorKit (§4). The scope covers the file's folder, if one was needed.

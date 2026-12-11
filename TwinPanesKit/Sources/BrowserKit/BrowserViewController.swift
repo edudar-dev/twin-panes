@@ -562,7 +562,7 @@ final class BrowserViewController: NSViewController, CommandScopeProviding, NSMe
         var text = pathField.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else { return nil }
         if text == "~" || text.hasPrefix("~/") {
-            text = DirectoryReader.realHomeDirectory.path + text.dropFirst()
+            text = item.home.path + text.dropFirst()
         }
         return text.hasPrefix("/")
             ? URL(fileURLWithPath: text, isDirectory: true)
@@ -607,7 +607,7 @@ final class BrowserViewController: NSViewController, CommandScopeProviding, NSMe
         }
         return AccessRequest.for(
             folder: item.folder, lost: item.grants.lostGrant(covering: item.folder),
-            home: DirectoryReader.realHomeDirectory,
+            home: item.home,
             volume: Self.volumeURL(for: item.folder),
             coveringGrant: item.grants.grant(covering: item.folder))
     }
