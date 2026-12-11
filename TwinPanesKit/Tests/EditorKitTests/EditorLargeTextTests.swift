@@ -12,6 +12,15 @@ import TwinPanesCore
 @Suite(.serialized) struct EditorLargeTextTests {
     static let fileByteCount = TextModeLimits.fileByteCount + 1
     static let selection: Range<UInt64> = 2..<5
+    private static let windowBounds = NSRect(x: 0, y: 0, width: 600, height: 400)
+
+    private final class RestorationWindow: NSWindow {
+        var invalidations = 0
+        override func invalidateRestorableState() {
+            invalidations += 1
+            super.invalidateRestorableState()
+        }
+    }
 
     let folder = FileManager.default.temporaryDirectory
         .appendingPathComponent("EditorLargeTextTests-\(UUID().uuidString)")
@@ -187,6 +196,154 @@ import TwinPanesCore
         item.setMode(.hex)
         #expect(isEnabled(#selector(HexEditorViewController.undo(_:)), in: item))
         #expect(isEnabled(#selector(HexEditorViewController.editorFind(_:)), in: item))
+    }
+
+    @Test func viewerStatusShowsPositionSelectionAndProgress() {
+        var status = LargeTextStatus()
+        status.position = .known(line: 2, column: 3, isColumnTruncated: false)
+        status.selection = .init(byteCount: 5, characterCount: 4)
+        status.encoding = .utf8
+        status.indexingFraction = 0.5
+        let parts = EditorItem.statusParts(of: status).joined(separator: " | ")
+        #expect(parts.contains("Line 2, Column 3"))
+        #expect(parts.contains("5 bytes"))
+        #expect(parts.contains("4 characters"))
+        #expect(parts.contains("UTF-8"))
+        #expect(parts.contains("50%"))
+    }
+
+    @Test func selectingInViewerInvalidatesSavedWindowState() async throws {
+        defer { cleanUp() }
+        let item = try makeItem()
+        let window = RestorationWindow(
+            contentRect: Self.windowBounds, styleMask: [.titled],
+            backing: .buffered, defer: true)
+        window.isReleasedWhenClosed = false
+        defer { window.close() }
+        window.contentViewController = item.viewController
+        item.setMode(.text)
+        let viewer = try await read(item)
+        window.invalidations = 0
+        viewer.textSurface.selectAll(nil)
+        #expect(window.invalidations > 0)
+    }
+
+    @Test func scrollingViewerInvalidatesSavedWindowState() async throws {
+        defer { cleanUp() }
+        let item = try makeItem()
+        let window = RestorationWindow(
+            contentRect: Self.windowBounds, styleMask: [.titled],
+            backing: .buffered, defer: true)
+        window.isReleasedWhenClosed = false
+        defer { window.close() }
+        window.contentViewController = item.viewController
+        item.setMode(.text)
+        let viewer = try await read(item)
+        let scrollDelta: Int32 = -100
+        let wheel = try #require(
+            CGEvent(
+                scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 1,
+                wheel1: scrollDelta, wheel2: 0, wheel3: 0))
+        let event = try #require(NSEvent(cgEvent: wheel))
+        window.invalidations = 0
+        viewer.textSurface.scrollWheel(with: event)
+        #expect(window.invalidations > 0)
+    }
+
+    @Test func viewerStatusShowsPendingAndFailures() {
+        var status = LargeTextStatus()
+        status.position = .pending
+        status.selection = .init(byteCount: 12, characterCount: 4, isCharacterCountTruncated: true)
+        status.readFailure = "read error"
+        status.copyRefusal = .failed(message: "copy error")
+        let parts = EditorItem.statusParts(of: status).joined(separator: " | ")
+        #expect(parts.contains("~"))
+        #expect(parts.contains("at least 4 characters"))
+        #expect(parts.contains("read error"))
+        #expect(parts.contains("copy error"))
+    }
+
+    @Test func viewerStatusShowsAwaitedLineAndProgress() {
+        var status = LargeTextStatus()
+        status.awaitedLine = 42
+        status.indexingFraction = 0.5
+        let parts = EditorItem.statusParts(of: status).joined(separator: " | ")
+        #expect(parts.contains("Going to line 42"))
+        #expect(parts.contains("indexing 50%"))
+    }
+
+    @Test func viewerStatusShowsTruncatedColumnAndLineEndings() {
+        var status = LargeTextStatus()
+        status.position = .known(line: 1, column: 10, isColumnTruncated: true)
+        status.lineEndings = LineEndingCounts()
+        let parts = EditorItem.statusParts(of: status).joined(separator: " | ")
+        #expect(parts.contains("Column at least 10"))
+        #expect(parts.contains("LF"))
+    }
+
+    @Test func viewerRestoresSelectionAndIndependentViewport() async throws {
+        defer { cleanUp() }
+        let item = try makeItem()
+        item.setMode(.text)
+        let viewer = try await read(item)
+        let place = LargeTextPlace(selectedBytes: 2..<5, topByte: 4)
+        viewer.place = place
+        let actualPlace = viewer.place
+        #expect(actualPlace.topByte != actualPlace.selectedBytes.lowerBound)
+        let saved = try #require(item.restorableState)
+        let state = try #require(EditorItem.editorState(from: saved))
+        let restored = try EditorItem(url: item.url)
+        restored.restoreView(state)
+        let restoredViewer = try await read(restored)
+        #expect(restored.mode == .text)
+        #expect(restoredViewer.place == actualPlace)
+    }
+
+    @Test func longLineRestoresSelectionAndViewportAfterPreflight() async throws {
+        defer { cleanUp() }
+        let url = folder.appendingPathComponent("long.txt")
+        var bytes = Data("first\nsecond\n".utf8)
+        bytes.append(Data(repeating: UInt8(ascii: "a"), count: TextModeLimits.lineByteCount + 1))
+        try bytes.write(to: url)
+        let item = try EditorItem(url: url)
+        item.setMode(.text)
+        await item.finishTextLoad()
+        let viewer = try #require(item.largeText)
+        viewer.place = LargeTextPlace(selectedBytes: 1..<3, topByte: 6)
+        let actualPlace = viewer.place
+        let state = try #require(item.restorableState.flatMap(EditorItem.editorState(from:)))
+        let restored = try EditorItem(url: url)
+        restored.restoreView(state)
+        await restored.finishTextLoad()
+        #expect(restored.largeText?.place == actualPlace)
+    }
+
+    @Test func restoredViewerUsesSavedEncodingOverride() async throws {
+        defer { cleanUp() }
+        let item = try makeItem()
+        var state = try #require(item.restorableState.flatMap(EditorItem.editorState(from:)))
+        state.mode = EditorMode.text.rawValue
+        state.encodingOverride = TextEncoding.macRoman.rawValue
+        let restored = try EditorItem(url: item.url)
+        restored.restoreView(state)
+        let viewer = try await read(restored)
+        #expect(viewer.status.encoding == .macRoman)
+    }
+
+    @Test func restoredViewerClampsOutOfRangePlace() async throws {
+        defer { cleanUp() }
+        let item = try makeItem()
+        item.setMode(.text)
+        _ = try await read(item)
+        var state = try #require(item.restorableState.flatMap(EditorItem.editorState(from:)))
+        state.selectionStart = item.length + 10
+        state.selectionEnd = item.length + 20
+        state.topOffset = item.length + 10
+        let restored = try EditorItem(url: item.url)
+        restored.restoreView(state)
+        let viewer = try await read(restored)
+        #expect(viewer.place.selectedBytes == item.length..<item.length)
+        #expect(viewer.place.topByte <= item.length)
     }
 
     @Test func aRefusedCopyShowsInTheStatusLine() async throws {

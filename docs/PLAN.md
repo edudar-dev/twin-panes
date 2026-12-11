@@ -1147,7 +1147,8 @@ one undo step. The hex text column follows the rules in §4.4.
   header, find bar and status line. Restored tabs keep their mode, encoding pick and
   wrapping (`EditorState` version 3; version 2 comes back in Hex). New File opens in Text;
   every other new tab takes the default mode. Text-typed files default to Text, with the
-  large-text viewer used over the file or line limit.
+  large-text viewer used over the file or line limit. The viewer reports its position,
+  selection and indexing progress; restoration keeps its byte selection and top byte.
 - **Text system.** TextKit 2 `NSTextView`, as the spike chose, with substitutions,
   checking and the system find bar off. The ruler reads layout fragments and an
   incremental `LineStarts` index. One storage per tab; sharing it is M11's.

@@ -63,7 +63,7 @@ import WorkspaceKit
         #expect(tab.mode == .hex)
     }
 
-    @Test func aSavedTextModeComesBackInHexForAFileNowOverTheSizeLimit() throws {
+    @Test func aSavedTextModeComesBackInViewerForAFileNowOverTheSizeLimit() async throws {
         defer { cleanUp() }
         var state = try savedState()
         state.mode = EditorMode.text.rawValue
@@ -72,8 +72,9 @@ import WorkspaceKit
         try growing.close()
         let tab = try EditorItem(url: url)
         tab.restoreView(state)
-        #expect(tab.mode == .hex)
-        #expect(tab.textLoad == nil)
+        await tab.finishTextLoad()
+        #expect(tab.mode == .text)
+        #expect(tab.largeText != nil && tab.textView == nil)
     }
 
     @Test func aFutureVersionIsRefused() throws {

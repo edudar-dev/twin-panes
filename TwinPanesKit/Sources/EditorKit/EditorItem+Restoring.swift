@@ -1,5 +1,6 @@
 import Foundation
 import HexViewKit
+import TextEditKit
 import TwinPanesCore
 import WorkspaceKit
 
@@ -42,7 +43,8 @@ extension EditorItem {
             return nil
         }
         let options = hexView.options
-        let selection = hexView.selection.range
+        let place = mode == .text ? (largeText?.place ?? pendingViewerPlace) : nil
+        let selection = place?.selectedBytes ?? hexView.selection.range
         let bytesPerRow: Int
         if case .fixed(let count) = options.bytesPerRow {
             bytesPerRow = count
@@ -51,7 +53,8 @@ extension EditorItem {
         }
         let layoutBytesPerRow = hexView.layout.bytesPerRow
         let topOffset: UInt64? =
-            layoutBytesPerRow > 0 ? hexView.topRow * UInt64(layoutBytesPerRow) : nil
+            place?.topByte
+            ?? (layoutBytesPerRow > 0 ? hexView.topRow * UInt64(layoutBytesPerRow) : nil)
         let state = EditorState(
             fileBookmark: bookmark, selectionStart: selection.lowerBound,
             selectionEnd: selection.upperBound, topRow: hexView.topRow, topOffset: topOffset,
@@ -103,13 +106,24 @@ extension EditorItem {
             topOffset: state.topOffset, topRow: state.topRow)
     }
 
-    /// Text comes back only if the file may still be decoded: it can have grown past the
-    /// size limit since it was saved. Version 2 states have no mode and stay in Hex.
+    /// Version 2 states have no mode and stay in Hex.
     private func restoreMode(_ state: EditorState) {
-        guard state.mode.flatMap(EditorMode.init(rawValue:)) == .text,
-            EditorMode.mayLoadText(byteCount: length)
-        else { return }
-        setMode(.text)
+        guard state.mode.flatMap(EditorMode.init(rawValue:)) == .text else { return }
+        let start = min(state.selectionStart, length)
+        let end = min(max(state.selectionEnd, start), length)
+        pendingViewerPlace = LargeTextPlace(
+            selectedBytes: start..<end, topByte: min(state.topOffset ?? 0, length))
+        if mode == .text {
+            pendingTextSelection = start..<end
+            applyPendingTextSelection()
+        } else {
+            setMode(.text)
+        }
+        if let largeText, let place = pendingViewerPlace {
+            pendingViewerPlace = nil
+            pendingTextSelection = nil
+            largeText.place = place
+        }
     }
 
     private static func options(from state: EditorState) -> HexViewOptions {

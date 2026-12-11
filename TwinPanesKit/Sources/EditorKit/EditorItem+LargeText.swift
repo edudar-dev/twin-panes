@@ -22,7 +22,13 @@ extension EditorItem {
             largeText.read(version, as: recorded?.encoding ?? encodingOverride)
             viewerText = target
         }
-        applyPendingViewerSelection()
+        if let place = pendingViewerPlace {
+            pendingViewerPlace = nil
+            pendingTextSelection = nil
+            largeText.place = place
+        } else {
+            applyPendingViewerSelection()
+        }
     }
 
     /// A selection that differs from the viewer's, made in Hex, is brought to the top.
@@ -44,9 +50,36 @@ extension EditorItem {
         viewerText = nil
     }
 
-    /// The viewer's failures. Position, selection and indexing progress are not worded yet.
+    /// The viewer status, including failures, in display order.
     static func statusParts(of status: LargeTextStatus) -> [String] {
         var parts: [String] = []
+        switch status.position {
+        case .pending: parts.append("Line ~, Column ~")
+        case .known(let line, let column, let truncated):
+            let qualifier = truncated ? "at least " : ""
+            parts.append("Line \(line.formatted()), Column \(qualifier)\(column.formatted())")
+        case nil: break
+        }
+        if let selection = status.selection {
+            var description = "Selected \(selection.byteCount.formatted()) bytes"
+            if let count = selection.characterCount {
+                let qualifier = selection.isCharacterCountTruncated ? "at least " : ""
+                let noun = count == 1 ? "character" : "characters"
+                description += " (\(qualifier)\(count.formatted()) \(noun))"
+            }
+            parts.append(description)
+        }
+        if let encoding = status.encoding { parts.append(TextStatus.name(of: encoding)) }
+        if let endings = status.lineEndings { parts.append(TextStatus.name(of: endings)) }
+        if let line = status.awaitedLine {
+            let progress =
+                status.indexingFraction.map {
+                    " (indexing \(Int(($0 * 100).rounded()))%)"
+                } ?? ""
+            parts.append("Going to line \(line.formatted())…\(progress)")
+        } else if let fraction = status.indexingFraction {
+            parts.append("Indexing lines… \(Int((fraction * 100).rounded()))%")
+        }
         if let failure = status.readFailure { parts.append("Couldn't read: \(failure)") }
         switch status.copyRefusal {
         case .tooLarge(let selected, let limit):
