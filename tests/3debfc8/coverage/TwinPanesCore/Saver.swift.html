@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TwinPanesCore/Saver.swift · Twin Panes</title>
+<link rel="stylesheet" href="../../report.css">
+</head>
+<body class="source-page">
+<header class="page-header">
+<div class="site-heading"><h1 class="site-title">Twin Panes</h1><span class="run">3debfc8 · EditorKit: route long lines and default text opens to the viewer (#108)</span></div>
+<nav class="tabs" aria-label="Report"><a href="../../index.html" aria-current="page">Coverage</a><a href="../../tests.html">Tests</a><a href="../../../index.html">History</a></nav>
+<p class="path">TwinPanesCore/Saver.swift</p>
+<p class="totals"><span class="percent high">97.2%</span> 141 of 145 lines · 4 missed · 5 partly covered · <span class="percent high">96.4%</span> 80 of 83 regions · 3 missed</p>
+</header>
+<main>
+<table class="source">
+<tbody>
+<tr id="L1" class="plain"><td class="number"><a href="#L1">1</a></td><td class="count"></td><td class="code"><code>import Foundation</code></td></tr>
+<tr id="L2" class="plain"><td class="number"><a href="#L2">2</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L3" class="plain"><td class="number"><a href="#L3">3</a></td><td class="count"></td><td class="code"><code>/// Saves a version over its file with strategy A (docs/plans/M3b.md, D-d; PLAN.md §4.3):</code></td></tr>
+<tr id="L4" class="plain"><td class="number"><a href="#L4">4</a></td><td class="count"></td><td class="code"><code>/// clone the file into a staging folder on its volume, patch the planned ranges, flush</code></td></tr>
+<tr id="L5" class="plain"><td class="number"><a href="#L5">5</a></td><td class="count"></td><td class="code"><code>/// with `F_FULLFSYNC`, then swap it in with a coordinated replace. Until the swap the</code></td></tr>
+<tr id="L6" class="plain"><td class="number"><a href="#L6">6</a></td><td class="count"></td><td class="code"><code>/// file is untouched, so a failure at any step leaves the old contents.</code></td></tr>
+<tr id="L7" class="plain"><td class="number"><a href="#L7">7</a></td><td class="count"></td><td class="code"><code>///</code></td></tr>
+<tr id="L8" class="plain"><td class="number"><a href="#L8">8</a></td><td class="count"></td><td class="code"><code>/// Runs on any thread; it only reads the snapshot it's given.</code></td></tr>
+<tr id="L9" class="plain"><td class="number"><a href="#L9">9</a></td><td class="count"></td><td class="code"><code>public struct Saver: Sendable {</code></td></tr>
+<tr id="L10" class="plain"><td class="number"><a href="#L10">10</a></td><td class="count"></td><td class="code"><code>    public enum SaveError: Error, Equatable, CustomStringConvertible {</code></td></tr>
+<tr id="L11" class="plain"><td class="number"><a href="#L11">11</a></td><td class="count"></td><td class="code"><code>        /// The file has other hard links; a replace would break them (and the sandbox</code></td></tr>
+<tr id="L12" class="plain"><td class="number"><a href="#L12">12</a></td><td class="count"></td><td class="code"><code>        /// refuses it), and writing in place (strategy B) needs the session's clone and a</code></td></tr>
+<tr id="L13" class="plain"><td class="number"><a href="#L13">13</a></td><td class="count"></td><td class="code"><code>        /// ranged plan.</code></td></tr>
+<tr id="L14" class="plain"><td class="number"><a href="#L14">14</a></td><td class="count"></td><td class="code"><code>        case hardLinked</code></td></tr>
+<tr id="L15" class="plain"><td class="number"><a href="#L15">15</a></td><td class="count"></td><td class="code"><code>        /// The volume can't clone and has no room for a full copy.</code></td></tr>
+<tr id="L16" class="plain"><td class="number"><a href="#L16">16</a></td><td class="count"></td><td class="code"><code>        case notEnoughSpace(needed: UInt64, available: UInt64)</code></td></tr>
+<tr id="L17" class="plain"><td class="number"><a href="#L17">17</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L18" class="covered"><td class="number"><a href="#L18">18</a></td><td class="count">13</td><td class="code"><code>        public var description: String {</code></td></tr>
+<tr id="L19" class="covered"><td class="number"><a href="#L19">19</a></td><td class="count">13</td><td class="code"><code>            switch self {</code></td></tr>
+<tr id="L20" class="covered"><td class="number"><a href="#L20">20</a></td><td class="count">13</td><td class="code"><code>            case .hardLinked:</code></td></tr>
+<tr id="L21" class="covered"><td class="number"><a href="#L21">21</a></td><td class="count">5</td><td class="code"><code>                return &quot;The file has hard links and can’t be saved in place here; use Save As&quot;</code></td></tr>
+<tr id="L22" class="covered"><td class="number"><a href="#L22">22</a></td><td class="count">13</td><td class="code"><code>            case .notEnoughSpace(let needed, let available):</code></td></tr>
+<tr id="L23" class="covered"><td class="number"><a href="#L23">23</a></td><td class="count">16</td><td class="code"><code>                let format = { (bytes: UInt64) in</code></td></tr>
+<tr id="L24" class="covered"><td class="number"><a href="#L24">24</a></td><td class="count">16</td><td class="code"><code>                    ByteCountFormatter.string(fromByteCount: Int64(bytes), countStyle: .file)</code></td></tr>
+<tr id="L25" class="covered"><td class="number"><a href="#L25">25</a></td><td class="count">16</td><td class="code"><code>                }</code></td></tr>
+<tr id="L26" class="covered"><td class="number"><a href="#L26">26</a></td><td class="count">8</td><td class="code"><code>                return</code></td></tr>
+<tr id="L27" class="covered"><td class="number"><a href="#L27">27</a></td><td class="count">8</td><td class="code"><code>                    &quot;Not enough space to save: needs \(format(needed)), \(format(available)) free&quot;</code></td></tr>
+<tr id="L28" class="covered"><td class="number"><a href="#L28">28</a></td><td class="count">13</td><td class="code"><code>            }</code></td></tr>
+<tr id="L29" class="covered"><td class="number"><a href="#L29">29</a></td><td class="count">13</td><td class="code"><code>        }</code></td></tr>
+<tr id="L30" class="plain"><td class="number"><a href="#L30">30</a></td><td class="count"></td><td class="code"><code>    }</code></td></tr>
+<tr id="L31" class="plain"><td class="number"><a href="#L31">31</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L32" class="plain"><td class="number"><a href="#L32">32</a></td><td class="count"></td><td class="code"><code>    /// How much of a save is done, from 0 to 1 (docs/plans/M8.md, D-f). Called on the</code></td></tr>
+<tr id="L33" class="plain"><td class="number"><a href="#L33">33</a></td><td class="count"></td><td class="code"><code>    /// saving thread after each chunk, and with 1 once every byte is written.</code></td></tr>
+<tr id="L34" class="plain"><td class="number"><a href="#L34">34</a></td><td class="count"></td><td class="code"><code>    public typealias Progress = @Sendable (Double) -&gt; Void</code></td></tr>
+<tr id="L35" class="plain"><td class="number"><a href="#L35">35</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L36" class="plain"><td class="number"><a href="#L36">36</a></td><td class="count"></td><td class="code"><code>    /// Bytes read from the snapshot and written per step.</code></td></tr>
+<tr id="L37" class="plain"><td class="number"><a href="#L37">37</a></td><td class="count"></td><td class="code"><code>    public static let chunkSize = 1 &lt;&lt; 20</code></td></tr>
+<tr id="L38" class="plain"><td class="number"><a href="#L38">38</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L39" class="plain"><td class="number"><a href="#L39">39</a></td><td class="count"></td><td class="code"><code>    public let fileSystem: any FileSystem</code></td></tr>
+<tr id="L40" class="plain"><td class="number"><a href="#L40">40</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L41" class="covered"><td class="number"><a href="#L41">41</a></td><td class="count">937</td><td class="code"><code>    public init(fileSystem: any FileSystem = RealFileSystem()) {</code></td></tr>
+<tr id="L42" class="covered"><td class="number"><a href="#L42">42</a></td><td class="count">937</td><td class="code"><code>        self.fileSystem = fileSystem</code></td></tr>
+<tr id="L43" class="covered"><td class="number"><a href="#L43">43</a></td><td class="count">937</td><td class="code"><code>    }</code></td></tr>
+<tr id="L44" class="plain"><td class="number"><a href="#L44">44</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L45" class="plain"><td class="number"><a href="#L45">45</a></td><td class="count"></td><td class="code"><code>    /// Writes `plan`'s ranges of `version` over the file at `url` and returns the file's</code></td></tr>
+<tr id="L46" class="plain"><td class="number"><a href="#L46">46</a></td><td class="count"></td><td class="code"><code>    /// new identity (a replace gives it a new inode). A hard-linked file is written in</code></td></tr>
+<tr id="L47" class="plain"><td class="number"><a href="#L47">47</a></td><td class="count"></td><td class="code"><code>    /// place (strategy B) when `inPlaceJournal` says where its save journal goes and the</code></td></tr>
+<tr id="L48" class="plain"><td class="number"><a href="#L48">48</a></td><td class="count"></td><td class="code"><code>    /// plan isn't the whole file; otherwise it's refused. In place, `version` must not</code></td></tr>
+<tr id="L49" class="plain"><td class="number"><a href="#L49">49</a></td><td class="count"></td><td class="code"><code>    /// read `url` itself (the session reads its clone): a write would change bytes it has</code></td></tr>
+<tr id="L50" class="plain"><td class="number"><a href="#L50">50</a></td><td class="count"></td><td class="code"><code>    /// yet to read, which a change of length moves.</code></td></tr>
+<tr id="L51" class="plain"><td class="number"><a href="#L51">51</a></td><td class="count"></td><td class="code"><code>    public func save(</code></td></tr>
+<tr id="L52" class="plain"><td class="number"><a href="#L52">52</a></td><td class="count"></td><td class="code"><code>        _ version: some ByteReading, plan: SavePlan, to url: URL, inPlaceJournal: URL? = nil,</code></td></tr>
+<tr id="L53" class="plain"><td class="number"><a href="#L53">53</a></td><td class="count"></td><td class="code"><code>        progress: Progress? = nil</code></td></tr>
+<tr id="L54" class="plain"><td class="number"><a href="#L54">54</a></td><td class="count"></td><td class="code"><code>    ) throws</code></td></tr>
+<tr id="L55" class="plain"><td class="number"><a href="#L55">55</a></td><td class="count"></td><td class="code"><code>        -&gt; FileIdentity</code></td></tr>
+<tr id="L56" class="covered"><td class="number"><a href="#L56">56</a></td><td class="count">756</td><td class="code"><code>    {</code></td></tr>
+<tr id="L57" class="covered"><td class="number"><a href="#L57">57</a></td><td class="count">756</td><td class="code"><code>        let identity = try FileIdentity(url: url)</code></td></tr>
+<tr id="L58" class="covered"><td class="number"><a href="#L58">58</a></td><td class="count">756</td><td class="code"><code>        guard identity.linkCount &lt;= 1 else {</code></td></tr>
+<tr id="L59" class="covered"><td class="number"><a href="#L59">59</a></td><td class="count">225</td><td class="code"><code>            guard let journal = inPlaceJournal, !plan.writesWholeFile else {</code></td></tr>
+<tr id="L60" class="covered"><td class="number"><a href="#L60">60</a></td><td class="count">3</td><td class="code"><code>                throw SaveError.hardLinked</code></td></tr>
+<tr id="L61" class="covered"><td class="number"><a href="#L61">61</a></td><td class="count">222</td><td class="code"><code>            }</code></td></tr>
+<tr id="L62" class="covered"><td class="number"><a href="#L62">62</a></td><td class="count">222</td><td class="code"><code>            return try saveInPlace(</code></td></tr>
+<tr id="L63" class="covered"><td class="number"><a href="#L63">63</a></td><td class="count">222</td><td class="code"><code>                version, plan: plan, to: url, as: identity,</code></td></tr>
+<tr id="L64" class="covered"><td class="number"><a href="#L64">64</a></td><td class="count">222</td><td class="code"><code>                journal: journal, progress: progress)</code></td></tr>
+<tr id="L65" class="covered"><td class="number"><a href="#L65">65</a></td><td class="count">531</td><td class="code"><code>        }</code></td></tr>
+<tr id="L66" class="covered"><td class="number"><a href="#L66">66</a></td><td class="count">531</td><td class="code"><code>        let folder = try fileSystem.replacementDirectory(for: url)</code></td></tr>
+<tr id="L67" class="covered"><td class="number"><a href="#L67">67</a></td><td class="count">519</td><td class="code"><code>        defer { fileSystem.removeItem(at: folder) }</code></td></tr>
+<tr id="L68" class="covered"><td class="number"><a href="#L68">68</a></td><td class="count">519</td><td class="code"><code>        let staged = folder.appendingPathComponent(url.lastPathComponent)</code></td></tr>
+<tr id="L69" class="covered"><td class="number"><a href="#L69">69</a></td><td class="count">519</td><td class="code"><code>        // Any volume that can't clone gets a copy instead. A clone shares blocks until</code></td></tr>
+<tr id="L70" class="covered"><td class="number"><a href="#L70">70</a></td><td class="count">519</td><td class="code"><code>        // they're written, so it needs room for the bytes written; a copy needs room for</code></td></tr>
+<tr id="L71" class="covered"><td class="number"><a href="#L71">71</a></td><td class="count">519</td><td class="code"><code>        // all of the file (docs/plans/M8.md, D-e).</code></td></tr>
+<tr id="L72" class="covered"><td class="number"><a href="#L72">72</a></td><td class="count">519</td><td class="code"><code>        let cloned = (try? fileSystem.clone(url, to: staged)) != nil</code></td></tr>
+<tr id="L73" class="covered"><td class="number"><a href="#L73">73</a></td><td class="count">519</td><td class="code"><code>        try requireSpace(cloned ? plan.byteCount : max(identity.size, plan.length), on: url)</code></td></tr>
+<tr id="L74" class="covered"><td class="number"><a href="#L74">74</a></td><td class="count">517</td><td class="code"><code>        if !cloned { try fileSystem.copy(url, to: staged) }</code></td></tr>
+<tr id="L75" class="covered"><td class="number"><a href="#L75">75</a></td><td class="count">505</td><td class="code"><code>        let descriptor = try fileSystem.openForWriting(staged)</code></td></tr>
+<tr id="L76" class="covered"><td class="number"><a href="#L76">76</a></td><td class="count">493</td><td class="code"><code>        do {</code></td></tr>
+<tr id="L77" class="covered"><td class="number"><a href="#L77">77</a></td><td class="count">493</td><td class="code"><code>            try write(</code></td></tr>
+<tr id="L78" class="covered"><td class="number"><a href="#L78">78</a></td><td class="count">493</td><td class="code"><code>                plan.ranges, of: version, length: plan.length, to: descriptor, staged.path,</code></td></tr>
+<tr id="L79" class="covered"><td class="number"><a href="#L79">79</a></td><td class="count">493</td><td class="code"><code>                counting: SaveWork(total: plan.byteCount, report: progress))</code></td></tr>
+<tr id="L80" class="covered"><td class="number"><a href="#L80">80</a></td><td class="count">443</td><td class="code"><code>        } catch {</code></td></tr>
+<tr id="L81" class="covered"><td class="number"><a href="#L81">81</a></td><td class="count">50</td><td class="code"><code>            fileSystem.close(descriptor)</code></td></tr>
+<tr id="L82" class="covered"><td class="number"><a href="#L82">82</a></td><td class="count">50</td><td class="code"><code>            throw error</code></td></tr>
+<tr id="L83" class="covered"><td class="number"><a href="#L83">83</a></td><td class="count">443</td><td class="code"><code>        }</code></td></tr>
+<tr id="L84" class="covered"><td class="number"><a href="#L84">84</a></td><td class="count">443</td><td class="code"><code>        fileSystem.close(descriptor)</code></td></tr>
+<tr id="L85" class="covered"><td class="number"><a href="#L85">85</a></td><td class="count">443</td><td class="code"><code>        try fileSystem.replaceItem(at: url, with: staged)</code></td></tr>
+<tr id="L86" class="covered"><td class="number"><a href="#L86">86</a></td><td class="count">431</td><td class="code"><code>        return try FileIdentity(url: url)</code></td></tr>
+<tr id="L87" class="covered"><td class="number"><a href="#L87">87</a></td><td class="count">756</td><td class="code"><code>    }</code></td></tr>
+<tr id="L88" class="plain"><td class="number"><a href="#L88">88</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L89" class="plain"><td class="number"><a href="#L89">89</a></td><td class="count"></td><td class="code"><code>    /// Strategy B: journal the old bytes, write the ranges into the file itself, commit.</code></td></tr>
+<tr id="L90" class="plain"><td class="number"><a href="#L90">90</a></td><td class="count"></td><td class="code"><code>    /// A failure rolls the file back at once; a crash leaves the journal for recovery.</code></td></tr>
+<tr id="L91" class="plain"><td class="number"><a href="#L91">91</a></td><td class="count"></td><td class="code"><code>    private func saveInPlace(</code></td></tr>
+<tr id="L92" class="plain"><td class="number"><a href="#L92">92</a></td><td class="count"></td><td class="code"><code>        _ version: some ByteReading, plan: SavePlan, to url: URL, as identity: FileIdentity,</code></td></tr>
+<tr id="L93" class="plain"><td class="number"><a href="#L93">93</a></td><td class="count"></td><td class="code"><code>        journal: URL, progress: Progress?</code></td></tr>
+<tr id="L94" class="covered"><td class="number"><a href="#L94">94</a></td><td class="count">222</td><td class="code"><code>    ) throws -&gt; FileIdentity {</code></td></tr>
+<tr id="L95" class="covered"><td class="number"><a href="#L95">95</a></td><td class="count">222</td><td class="code"><code>        // The journal is in the session folder, beside the clone, so on the file's volume.</code></td></tr>
+<tr id="L96" class="covered"><td class="number"><a href="#L96">96</a></td><td class="count">222</td><td class="code"><code>        let kept = SaveJournal.keptRanges(</code></td></tr>
+<tr id="L97" class="covered"><td class="number"><a href="#L97">97</a></td><td class="count">222</td><td class="code"><code>            plan.ranges, oldLength: identity.size, newLength: plan.length)</code></td></tr>
+<tr id="L98" class="covered"><td class="number"><a href="#L98">98</a></td><td class="count">222</td><td class="code"><code>        let growth = plan.length &gt; identity.size ? plan.length - identity.size : 0</code></td></tr>
+<tr id="L99" class="covered"><td class="number"><a href="#L99">99</a></td><td class="count">485</td><td class="code"><code>        let keptBytes = kept.reduce(0) { $0 + UInt64($1.count) }</code></td></tr>
+<tr id="L100" class="covered"><td class="number"><a href="#L100">100</a></td><td class="count">222</td><td class="code"><code>        try requireSpace(keptBytes + growth, on: url)</code></td></tr>
+<tr id="L101" class="covered"><td class="number"><a href="#L101">101</a></td><td class="count">220</td><td class="code"><code>        let work = SaveWork(total: keptBytes + plan.byteCount, report: progress)</code></td></tr>
+<tr id="L102" class="covered"><td class="number"><a href="#L102">102</a></td><td class="count">220</td><td class="code"><code>        try SaveJournal.begin(</code></td></tr>
+<tr id="L103" class="covered"><td class="number"><a href="#L103">103</a></td><td class="count">220</td><td class="code"><code>            journal, file: url, identity: identity, ranges: plan.ranges,</code></td></tr>
+<tr id="L104" class="covered"><td class="number"><a href="#L104">104</a></td><td class="count">220</td><td class="code"><code>            newLength: plan.length, fileSystem: fileSystem, counting: work)</code></td></tr>
+<tr id="L105" class="covered"><td class="number"><a href="#L105">105</a></td><td class="count">126</td><td class="code"><code>        var writesFlushed = false</code></td></tr>
+<tr id="L106" class="covered"><td class="number"><a href="#L106">106</a></td><td class="count">126</td><td class="code"><code>        do {</code></td></tr>
+<tr id="L107" class="covered"><td class="number"><a href="#L107">107</a></td><td class="count">126</td><td class="code"><code>            let descriptor = try fileSystem.openForWriting(url)</code></td></tr>
+<tr id="L108" class="covered"><td class="number"><a href="#L108">108</a></td><td class="count">116</td><td class="code"><code>            do {</code></td></tr>
+<tr id="L109" class="covered"><td class="number"><a href="#L109">109</a></td><td class="count">116</td><td class="code"><code>                try write(</code></td></tr>
+<tr id="L110" class="covered"><td class="number"><a href="#L110">110</a></td><td class="count">116</td><td class="code"><code>                    plan.ranges, of: version, length: plan.length, to: descriptor, url.path,</code></td></tr>
+<tr id="L111" class="covered"><td class="number"><a href="#L111">111</a></td><td class="count">116</td><td class="code"><code>                    counting: work)</code></td></tr>
+<tr id="L112" class="covered"><td class="number"><a href="#L112">112</a></td><td class="count">75</td><td class="code"><code>            } catch {</code></td></tr>
+<tr id="L113" class="covered"><td class="number"><a href="#L113">113</a></td><td class="count">41</td><td class="code"><code>                fileSystem.close(descriptor)</code></td></tr>
+<tr id="L114" class="covered"><td class="number"><a href="#L114">114</a></td><td class="count">41</td><td class="code"><code>                throw error</code></td></tr>
+<tr id="L115" class="covered"><td class="number"><a href="#L115">115</a></td><td class="count">75</td><td class="code"><code>            }</code></td></tr>
+<tr id="L116" class="covered"><td class="number"><a href="#L116">116</a></td><td class="count">75</td><td class="code"><code>            fileSystem.close(descriptor)</code></td></tr>
+<tr id="L117" class="covered"><td class="number"><a href="#L117">117</a></td><td class="count">75</td><td class="code"><code>            writesFlushed = true</code></td></tr>
+<tr id="L118" class="covered"><td class="number"><a href="#L118">118</a></td><td class="count">75</td><td class="code"><code>            try SaveJournal.commit(journal, fileSystem: fileSystem)</code></td></tr>
+<tr id="L119" class="covered"><td class="number"><a href="#L119">119</a></td><td class="count">81</td><td class="code"><code>        } catch {</code></td></tr>
+<tr id="L120" class="covered"><td class="number"><a href="#L120">120</a></td><td class="count">81</td><td class="code"><code>            let rolled = try? SaveJournal.rollBackIfNeeded(</code></td></tr>
+<tr id="L121" class="covered"><td class="number"><a href="#L121">121</a></td><td class="count">81</td><td class="code"><code>                journal, targetURL: url, fileSystem: fileSystem)</code></td></tr>
+<tr id="L122" class="covered"><td class="number"><a href="#L122">122</a></td><td class="count">81</td><td class="code"><code>            if rolled == false, writesFlushed, let id = try? FileIdentity(url: url),</code></td></tr>
+<tr id="L123" class="covered"><td class="number"><a href="#L123">123</a></td><td class="count">81</td><td class="code"><code>                id.key == identity.key</code></td></tr>
+<tr id="L124" class="covered"><td class="number"><a href="#L124">124</a></td><td class="count">81</td><td class="code"><code>            {</code></td></tr>
+<tr id="L125" class="covered"><td class="number"><a href="#L125">125</a></td><td class="count">10</td><td class="code"><code>                return id</code></td></tr>
+<tr id="L126" class="covered"><td class="number"><a href="#L126">126</a></td><td class="count">71</td><td class="code"><code>            }</code></td></tr>
+<tr id="L127" class="covered"><td class="number"><a href="#L127">127</a></td><td class="count">71</td><td class="code"><code>            throw error</code></td></tr>
+<tr id="L128" class="covered"><td class="number"><a href="#L128">128</a></td><td class="count">81</td><td class="code"><code>        }</code></td></tr>
+<tr id="L129" class="covered"><td class="number"><a href="#L129">129</a></td><td class="count">45</td><td class="code"><code>        return try FileIdentity(url: url)</code></td></tr>
+<tr id="L130" class="covered"><td class="number"><a href="#L130">130</a></td><td class="count">222</td><td class="code"><code>    }</code></td></tr>
+<tr id="L131" class="plain"><td class="number"><a href="#L131">131</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L132" class="plain"><td class="number"><a href="#L132">132</a></td><td class="count"></td><td class="code"><code>    /// Writes all of `version` to `url` (Save As): staged in a new file next to it, then</code></td></tr>
+<tr id="L133" class="plain"><td class="number"><a href="#L133">133</a></td><td class="count"></td><td class="code"><code>    /// moved in, or swapped in for a file already there. Returns the file's identity.</code></td></tr>
+<tr id="L134" class="plain"><td class="number"><a href="#L134">134</a></td><td class="count"></td><td class="code"><code>    public func write(</code></td></tr>
+<tr id="L135" class="plain"><td class="number"><a href="#L135">135</a></td><td class="count"></td><td class="code"><code>        _ version: some ByteReading, to url: URL, progress: Progress? = nil</code></td></tr>
+<tr id="L136" class="covered"><td class="number"><a href="#L136">136</a></td><td class="count">12</td><td class="code"><code>    ) throws -&gt; FileIdentity {</code></td></tr>
+<tr id="L137" class="covered"><td class="number"><a href="#L137">137</a></td><td class="count">12</td><td class="code"><code>        let folder = try fileSystem.replacementDirectory(for: url.deletingLastPathComponent())</code></td></tr>
+<tr id="L138" class="covered"><td class="number"><a href="#L138">138</a></td><td class="count">11</td><td class="code"><code>        defer { fileSystem.removeItem(at: folder) }</code></td></tr>
+<tr id="L139" class="covered"><td class="number"><a href="#L139">139</a></td><td class="count">11</td><td class="code"><code>        let staged = folder.appendingPathComponent(url.lastPathComponent)</code></td></tr>
+<tr id="L140" class="covered"><td class="number"><a href="#L140">140</a></td><td class="count">11</td><td class="code"><code>        let descriptor = try fileSystem.create(staged)</code></td></tr>
+<tr id="L141" class="covered"><td class="number"><a href="#L141">141</a></td><td class="count">11</td><td class="code"><code>        let length = version.length</code></td></tr>
+<tr id="L142" class="covered"><td class="number"><a href="#L142">142</a></td><td class="count">11</td><td class="code"><code>        do {</code></td></tr>
+<tr id="L143" class="covered"><td class="number"><a href="#L143">143</a></td><td class="count">11</td><td class="code"><code>            try write(</code></td></tr>
+<tr id="L144" class="partly"><td class="number"><a href="#L144">144</a></td><td class="count">11</td><td class="code"><code>                length &gt; 0 ? [0..&lt;length] : <span class="unrun">[]</span>, of: version, length: length, to: descriptor,</code></td></tr>
+<tr id="L145" class="covered"><td class="number"><a href="#L145">145</a></td><td class="count">11</td><td class="code"><code>                staged.path, counting: SaveWork(total: length, report: progress))</code></td></tr>
+<tr id="L146" class="partly"><td class="number"><a href="#L146">146</a></td><td class="count">11</td><td class="code"><code>        } catch <span class="unrun">{</span></code></td></tr>
+<tr id="L147" class="missed"><td class="number"><a href="#L147">147</a></td><td class="count">0</td><td class="code"><code>            fileSystem.close(descriptor)</code></td></tr>
+<tr id="L148" class="missed"><td class="number"><a href="#L148">148</a></td><td class="count">0</td><td class="code"><code>            throw error</code></td></tr>
+<tr id="L149" class="partly"><td class="number"><a href="#L149">149</a></td><td class="count">11</td><td class="code"><code><span class="unrun">        }</span></code></td></tr>
+<tr id="L150" class="covered"><td class="number"><a href="#L150">150</a></td><td class="count">11</td><td class="code"><code>        fileSystem.close(descriptor)</code></td></tr>
+<tr id="L151" class="covered"><td class="number"><a href="#L151">151</a></td><td class="count">11</td><td class="code"><code>        if FileManager.default.fileExists(atPath: url.path) {</code></td></tr>
+<tr id="L152" class="covered"><td class="number"><a href="#L152">152</a></td><td class="count">1</td><td class="code"><code>            try fileSystem.replaceItem(at: url, with: staged)</code></td></tr>
+<tr id="L153" class="covered"><td class="number"><a href="#L153">153</a></td><td class="count">10</td><td class="code"><code>        } else {</code></td></tr>
+<tr id="L154" class="covered"><td class="number"><a href="#L154">154</a></td><td class="count">10</td><td class="code"><code>            try fileSystem.move(staged, to: url)</code></td></tr>
+<tr id="L155" class="covered"><td class="number"><a href="#L155">155</a></td><td class="count">10</td><td class="code"><code>        }</code></td></tr>
+<tr id="L156" class="covered"><td class="number"><a href="#L156">156</a></td><td class="count">10</td><td class="code"><code>        return try FileIdentity(url: url)</code></td></tr>
+<tr id="L157" class="covered"><td class="number"><a href="#L157">157</a></td><td class="count">12</td><td class="code"><code>    }</code></td></tr>
+<tr id="L158" class="plain"><td class="number"><a href="#L158">158</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L159" class="plain"><td class="number"><a href="#L159">159</a></td><td class="count"></td><td class="code"><code>    /// Throws `notEnoughSpace` when `url`'s volume has less than `needed` bytes free (and</code></td></tr>
+<tr id="L160" class="plain"><td class="number"><a href="#L160">160</a></td><td class="count"></td><td class="code"><code>    /// says how much it has); a volume that won't say is let through.</code></td></tr>
+<tr id="L161" class="covered"><td class="number"><a href="#L161">161</a></td><td class="count">741</td><td class="code"><code>    private func requireSpace(_ needed: UInt64, on url: URL) throws {</code></td></tr>
+<tr id="L162" class="covered"><td class="number"><a href="#L162">162</a></td><td class="count">741</td><td class="code"><code>        if let free = fileSystem.availableCapacity(for: url), free &lt; needed {</code></td></tr>
+<tr id="L163" class="covered"><td class="number"><a href="#L163">163</a></td><td class="count">4</td><td class="code"><code>            throw SaveError.notEnoughSpace(needed: needed, available: free)</code></td></tr>
+<tr id="L164" class="covered"><td class="number"><a href="#L164">164</a></td><td class="count">737</td><td class="code"><code>        }</code></td></tr>
+<tr id="L165" class="covered"><td class="number"><a href="#L165">165</a></td><td class="count">737</td><td class="code"><code>    }</code></td></tr>
+<tr id="L166" class="plain"><td class="number"><a href="#L166">166</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L167" class="plain"><td class="number"><a href="#L167">167</a></td><td class="count"></td><td class="code"><code>    /// Writes `ranges` of `version` in chunks, sets the length and flushes, counting each</code></td></tr>
+<tr id="L168" class="plain"><td class="number"><a href="#L168">168</a></td><td class="count"></td><td class="code"><code>    /// chunk in `work`.</code></td></tr>
+<tr id="L169" class="plain"><td class="number"><a href="#L169">169</a></td><td class="count"></td><td class="code"><code>    private func write(</code></td></tr>
+<tr id="L170" class="plain"><td class="number"><a href="#L170">170</a></td><td class="count"></td><td class="code"><code>        _ ranges: [Range&lt;UInt64&gt;], of version: some ByteReading, length: UInt64,</code></td></tr>
+<tr id="L171" class="plain"><td class="number"><a href="#L171">171</a></td><td class="count"></td><td class="code"><code>        to descriptor: Int32, _ path: String, counting work: SaveWork</code></td></tr>
+<tr id="L172" class="covered"><td class="number"><a href="#L172">172</a></td><td class="count">620</td><td class="code"><code>    ) throws {</code></td></tr>
+<tr id="L173" class="covered"><td class="number"><a href="#L173">173</a></td><td class="count">1158</td><td class="code"><code>        for range in ranges {</code></td></tr>
+<tr id="L174" class="covered"><td class="number"><a href="#L174">174</a></td><td class="count">1158</td><td class="code"><code>            var at = range.lowerBound</code></td></tr>
+<tr id="L175" class="covered"><td class="number"><a href="#L175">175</a></td><td class="count">2284</td><td class="code"><code>            while at &lt; range.upperBound {</code></td></tr>
+<tr id="L176" class="covered"><td class="number"><a href="#L176">176</a></td><td class="count">1168</td><td class="code"><code>                let end = min(range.upperBound, at + UInt64(Self.chunkSize))</code></td></tr>
+<tr id="L177" class="covered"><td class="number"><a href="#L177">177</a></td><td class="count">1168</td><td class="code"><code>                let data = try version.readSequential(at..&lt;end)</code></td></tr>
+<tr id="L178" class="partly"><td class="number"><a href="#L178">178</a></td><td class="count">1168</td><td class="code"><code>                guard UInt64(data.count) == end - at else <span class="unrun">{</span></code></td></tr>
+<tr id="L179" class="missed"><td class="number"><a href="#L179">179</a></td><td class="count">0</td><td class="code"><code>                    throw ByteSourceError.truncated(</code></td></tr>
+<tr id="L180" class="missed"><td class="number"><a href="#L180">180</a></td><td class="count">0</td><td class="code"><code>                        expected: end, available: at + UInt64(data.count))</code></td></tr>
+<tr id="L181" class="partly"><td class="number"><a href="#L181">181</a></td><td class="count">1168</td><td class="code"><code><span class="unrun">                }</span></code></td></tr>
+<tr id="L182" class="covered"><td class="number"><a href="#L182">182</a></td><td class="count">1168</td><td class="code"><code>                try fileSystem.write(data, to: descriptor, at: at, path: path)</code></td></tr>
+<tr id="L183" class="covered"><td class="number"><a href="#L183">183</a></td><td class="count">1126</td><td class="code"><code>                work.didWrite(end - at)</code></td></tr>
+<tr id="L184" class="covered"><td class="number"><a href="#L184">184</a></td><td class="count">1126</td><td class="code"><code>                at = end</code></td></tr>
+<tr id="L185" class="covered"><td class="number"><a href="#L185">185</a></td><td class="count">1126</td><td class="code"><code>            }</code></td></tr>
+<tr id="L186" class="covered"><td class="number"><a href="#L186">186</a></td><td class="count">1116</td><td class="code"><code>        }</code></td></tr>
+<tr id="L187" class="covered"><td class="number"><a href="#L187">187</a></td><td class="count">578</td><td class="code"><code>        try fileSystem.truncate(descriptor, to: length, path: path)</code></td></tr>
+<tr id="L188" class="covered"><td class="number"><a href="#L188">188</a></td><td class="count">556</td><td class="code"><code>        work.finish()</code></td></tr>
+<tr id="L189" class="covered"><td class="number"><a href="#L189">189</a></td><td class="count">556</td><td class="code"><code>        try fileSystem.fullSync(descriptor, path: path)</code></td></tr>
+<tr id="L190" class="covered"><td class="number"><a href="#L190">190</a></td><td class="count">529</td><td class="code"><code>    }</code></td></tr>
+<tr id="L191" class="plain"><td class="number"><a href="#L191">191</a></td><td class="count"></td><td class="code"><code>}</code></td></tr>
+<tr id="L192" class="plain"><td class="number"><a href="#L192">192</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L193" class="plain"><td class="number"><a href="#L193">193</a></td><td class="count"></td><td class="code"><code>/// The bytes a save has written out of all it will, reported as `Saver.Progress`. Lives</code></td></tr>
+<tr id="L194" class="plain"><td class="number"><a href="#L194">194</a></td><td class="count"></td><td class="code"><code>/// on the saving thread for one save.</code></td></tr>
+<tr id="L195" class="plain"><td class="number"><a href="#L195">195</a></td><td class="count"></td><td class="code"><code>final class SaveWork {</code></td></tr>
+<tr id="L196" class="plain"><td class="number"><a href="#L196">196</a></td><td class="count"></td><td class="code"><code>    private let total: UInt64</code></td></tr>
+<tr id="L197" class="plain"><td class="number"><a href="#L197">197</a></td><td class="count"></td><td class="code"><code>    private let report: Saver.Progress?</code></td></tr>
+<tr id="L198" class="covered"><td class="number"><a href="#L198">198</a></td><td class="count">723</td><td class="code"><code>    private var done: UInt64 = 0</code></td></tr>
+<tr id="L199" class="covered"><td class="number"><a href="#L199">199</a></td><td class="count">723</td><td class="code"><code>    private var reportedAll = false</code></td></tr>
+<tr id="L200" class="plain"><td class="number"><a href="#L200">200</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L201" class="covered"><td class="number"><a href="#L201">201</a></td><td class="count">723</td><td class="code"><code>    init(total: UInt64, report: Saver.Progress?) {</code></td></tr>
+<tr id="L202" class="covered"><td class="number"><a href="#L202">202</a></td><td class="count">723</td><td class="code"><code>        (self.total, self.report) = (total, report)</code></td></tr>
+<tr id="L203" class="covered"><td class="number"><a href="#L203">203</a></td><td class="count">723</td><td class="code"><code>    }</code></td></tr>
+<tr id="L204" class="plain"><td class="number"><a href="#L204">204</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L205" class="covered"><td class="number"><a href="#L205">205</a></td><td class="count">1475</td><td class="code"><code>    func didWrite(_ count: UInt64) {</code></td></tr>
+<tr id="L206" class="covered"><td class="number"><a href="#L206">206</a></td><td class="count">1475</td><td class="code"><code>        done += count</code></td></tr>
+<tr id="L207" class="covered"><td class="number"><a href="#L207">207</a></td><td class="count">1475</td><td class="code"><code>        reportedAll = done &gt;= total</code></td></tr>
+<tr id="L208" class="covered"><td class="number"><a href="#L208">208</a></td><td class="count">1475</td><td class="code"><code>        report?(total &gt; 0 ? Double(min(done, total)) / Double(total) : 1)</code></td></tr>
+<tr id="L209" class="covered"><td class="number"><a href="#L209">209</a></td><td class="count">1475</td><td class="code"><code>    }</code></td></tr>
+<tr id="L210" class="plain"><td class="number"><a href="#L210">210</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L211" class="plain"><td class="number"><a href="#L211">211</a></td><td class="count"></td><td class="code"><code>    /// Reports 1 if the writes haven't already, as when there was nothing to write.</code></td></tr>
+<tr id="L212" class="covered"><td class="number"><a href="#L212">212</a></td><td class="count">556</td><td class="code"><code>    func finish() {</code></td></tr>
+<tr id="L213" class="covered"><td class="number"><a href="#L213">213</a></td><td class="count">556</td><td class="code"><code>        guard !reportedAll else { return }</code></td></tr>
+<tr id="L214" class="covered"><td class="number"><a href="#L214">214</a></td><td class="count">1</td><td class="code"><code>        reportedAll = true</code></td></tr>
+<tr id="L215" class="covered"><td class="number"><a href="#L215">215</a></td><td class="count">1</td><td class="code"><code>        report?(1)</code></td></tr>
+<tr id="L216" class="covered"><td class="number"><a href="#L216">216</a></td><td class="count">1</td><td class="code"><code>    }</code></td></tr>
+<tr id="L217" class="plain"><td class="number"><a href="#L217">217</a></td><td class="count"></td><td class="code"><code>}</code></td></tr>
+</tbody>
+</table>
+</main>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title></title>
+<link rel="stylesheet" href="">
+</head>
+<body class="">
+<header class="page-header">
+
+</header>
+<main>
+<nav class="minimap" aria-label="Missed lines"><a class="mark partly" href="#L144" style="top: 65.90%; height: 0.46%"></a><a class="mark missed" href="#L146" style="top: 66.82%; height: 1.84%"></a><a class="mark missed" href="#L178" style="top: 81.57%; height: 1.84%"></a></nav>
+</main>
+</body>
+</html>
+
+<script>(() => {
+  const header = document.querySelector(".page-header");
+  const measureHeader = () =>
+    document.documentElement.style.setProperty("--header-height", header.offsetHeight + "px");
+  measureHeader();
+  addEventListener("resize", measureHeader);
+  if (location.hash) document.querySelector(location.hash)?.scrollIntoView();
+  const isMiss = row => row && (row.classList.contains("missed") || row.classList.contains("partly"));
+  const runs = [...document.querySelectorAll("tr.missed, tr.partly")]
+    .filter(row => !isMiss(row.previousElementSibling));
+  document.addEventListener("keydown", event => {
+    if (event.metaKey || event.ctrlKey || event.altKey || (event.key !== "n" && event.key !== "p")) return;
+    // Rows land a little below the sticky header, and "next" means below that spot,
+    // so pressing n again moves on instead of finding the same row.
+    const spot = header.getBoundingClientRect().bottom + 24;
+    const target = event.key === "n"
+      ? runs.find(row => row.getBoundingClientRect().top > spot + 2)
+      : runs.findLast(row => row.getBoundingClientRect().top < spot - 2);
+    if (!target) return;
+    event.preventDefault();
+    window.scrollBy(0, target.getBoundingClientRect().top - spot);
+    history.replaceState(null, "", "#" + target.id);
+  });
+})();</script>
+</body>
+</html>

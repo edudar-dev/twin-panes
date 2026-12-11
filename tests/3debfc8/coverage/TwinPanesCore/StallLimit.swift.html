@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TwinPanesCore/StallLimit.swift · Twin Panes</title>
+<link rel="stylesheet" href="../../report.css">
+</head>
+<body class="source-page">
+<header class="page-header">
+<div class="site-heading"><h1 class="site-title">Twin Panes</h1><span class="run">3debfc8 · EditorKit: route long lines and default text opens to the viewer (#108)</span></div>
+<nav class="tabs" aria-label="Report"><a href="../../index.html" aria-current="page">Coverage</a><a href="../../tests.html">Tests</a><a href="../../../index.html">History</a></nav>
+<p class="path">TwinPanesCore/StallLimit.swift</p>
+<p class="totals"><span class="percent high">100.0%</span> 22 of 22 lines · 0 missed · 4 partly covered · <span class="percent low">73.3%</span> 11 of 15 regions · 4 missed</p>
+</header>
+<main>
+<table class="source">
+<tbody>
+<tr id="L1" class="plain"><td class="number"><a href="#L1">1</a></td><td class="count"></td><td class="code"><code>import Foundation</code></td></tr>
+<tr id="L2" class="plain"><td class="number"><a href="#L2">2</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L3" class="plain"><td class="number"><a href="#L3">3</a></td><td class="count"></td><td class="code"><code>/// A main-thread stall limit scaled to the machine it runs on (docs/plans/M4.md,</code></td></tr>
+<tr id="L4" class="plain"><td class="number"><a href="#L4">4</a></td><td class="count"></td><td class="code"><code>/// performance pass): the same work stalls a slower Mac for longer. The limit is the</code></td></tr>
+<tr id="L5" class="plain"><td class="number"><a href="#L5">5</a></td><td class="count"></td><td class="code"><code>/// one set on the reference machine (the dev Mac), times how much slower this machine</code></td></tr>
+<tr id="L6" class="plain"><td class="number"><a href="#L6">6</a></td><td class="count"></td><td class="code"><code>/// runs a fixed reference workload: never below it, and at most `maxFactor` times it,</code></td></tr>
+<tr id="L7" class="plain"><td class="number"><a href="#L7">7</a></td><td class="count"></td><td class="code"><code>/// past which a machine is too slow for the limit to say anything.</code></td></tr>
+<tr id="L8" class="plain"><td class="number"><a href="#L8">8</a></td><td class="count"></td><td class="code"><code>public struct StallLimit: Sendable, Equatable {</code></td></tr>
+<tr id="L9" class="plain"><td class="number"><a href="#L9">9</a></td><td class="count"></td><td class="code"><code>    /// The limit on the reference machine.</code></td></tr>
+<tr id="L10" class="plain"><td class="number"><a href="#L10">10</a></td><td class="count"></td><td class="code"><code>    public let base: Duration</code></td></tr>
+<tr id="L11" class="plain"><td class="number"><a href="#L11">11</a></td><td class="count"></td><td class="code"><code>    /// How much slower this machine is, from 1 to the cap.</code></td></tr>
+<tr id="L12" class="plain"><td class="number"><a href="#L12">12</a></td><td class="count"></td><td class="code"><code>    public let factor: Double</code></td></tr>
+<tr id="L13" class="plain"><td class="number"><a href="#L13">13</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L14" class="covered"><td class="number"><a href="#L14">14</a></td><td class="count">5</td><td class="code"><code>    public init(base: Duration, measured: Duration, reference: Duration, maxFactor: Double = 4) {</code></td></tr>
+<tr id="L15" class="covered"><td class="number"><a href="#L15">15</a></td><td class="count">5</td><td class="code"><code>        self.init(base: base, measured: [measured], reference: [reference], maxFactor: maxFactor)</code></td></tr>
+<tr id="L16" class="covered"><td class="number"><a href="#L16">16</a></td><td class="count">5</td><td class="code"><code>    }</code></td></tr>
+<tr id="L17" class="plain"><td class="number"><a href="#L17">17</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L18" class="plain"><td class="number"><a href="#L18">18</a></td><td class="count"></td><td class="code"><code>    /// Several workloads, each timed here and on the reference machine: the machine is as</code></td></tr>
+<tr id="L19" class="plain"><td class="number"><a href="#L19">19</a></td><td class="count"></td><td class="code"><code>    /// slow as its slowest kind of work.</code></td></tr>
+<tr id="L20" class="plain"><td class="number"><a href="#L20">20</a></td><td class="count"></td><td class="code"><code>    public init(</code></td></tr>
+<tr id="L21" class="plain"><td class="number"><a href="#L21">21</a></td><td class="count"></td><td class="code"><code>        base: Duration, measured: [Duration], reference: [Duration], maxFactor: Double = 4</code></td></tr>
+<tr id="L22" class="covered"><td class="number"><a href="#L22">22</a></td><td class="count">7</td><td class="code"><code>    ) {</code></td></tr>
+<tr id="L23" class="covered"><td class="number"><a href="#L23">23</a></td><td class="count">7</td><td class="code"><code>        self.base = base</code></td></tr>
+<tr id="L24" class="covered"><td class="number"><a href="#L24">24</a></td><td class="count">8</td><td class="code"><code>        let ratios = zip(measured, reference).map { $1 &gt; .zero ? $0 / $1 : 1 }</code></td></tr>
+<tr id="L25" class="partly"><td class="number"><a href="#L25">25</a></td><td class="count">7</td><td class="code"><code>        factor = max(1, min(maxFactor, ratios.max() ?? <span class="unrun">1</span>))</code></td></tr>
+<tr id="L26" class="covered"><td class="number"><a href="#L26">26</a></td><td class="count">7</td><td class="code"><code>    }</code></td></tr>
+<tr id="L27" class="plain"><td class="number"><a href="#L27">27</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L28" class="covered"><td class="number"><a href="#L28">28</a></td><td class="count">4</td><td class="code"><code>    public var limit: Duration { base * factor }</code></td></tr>
+<tr id="L29" class="plain"><td class="number"><a href="#L29">29</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L30" class="plain"><td class="number"><a href="#L30">30</a></td><td class="count"></td><td class="code"><code>    /// The fastest of `runs` runs of `body` in this thread's CPU time: what the machine</code></td></tr>
+<tr id="L31" class="plain"><td class="number"><a href="#L31">31</a></td><td class="count"></td><td class="code"><code>    /// can do, not how busy it happened to be during one of them, nor how long the</code></td></tr>
+<tr id="L32" class="plain"><td class="number"><a href="#L32">32</a></td><td class="count"></td><td class="code"><code>    /// thread waited for a core.</code></td></tr>
+<tr id="L33" class="covered"><td class="number"><a href="#L33">33</a></td><td class="count">2</td><td class="code"><code>    public static func fastestOnCPU(of runs: Int, _ body: () -&gt; Void) -&gt; Duration {</code></td></tr>
+<tr id="L34" class="covered"><td class="number"><a href="#L34">34</a></td><td class="count">4</td><td class="code"><code>        (0..&lt;max(1, runs)).compactMap { _ in</code></td></tr>
+<tr id="L35" class="covered"><td class="number"><a href="#L35">35</a></td><td class="count">4</td><td class="code"><code>            let start = GapMeter.threadCPU()</code></td></tr>
+<tr id="L36" class="covered"><td class="number"><a href="#L36">36</a></td><td class="count">4</td><td class="code"><code>            body()</code></td></tr>
+<tr id="L37" class="covered"><td class="number"><a href="#L37">37</a></td><td class="count">4</td><td class="code"><code>            let end = GapMeter.threadCPU()</code></td></tr>
+<tr id="L38" class="partly"><td class="number"><a href="#L38">38</a></td><td class="count">4</td><td class="code"><code>            guard end &gt; .zero, end &gt;= start else <span class="unrun">{ return nil }</span></code></td></tr>
+<tr id="L39" class="covered"><td class="number"><a href="#L39">39</a></td><td class="count">4</td><td class="code"><code>            return end - start</code></td></tr>
+<tr id="L40" class="partly"><td class="number"><a href="#L40">40</a></td><td class="count">4</td><td class="code"><code>        }.min() ?? <span class="unrun">.zero</span></code></td></tr>
+<tr id="L41" class="covered"><td class="number"><a href="#L41">41</a></td><td class="count">2</td><td class="code"><code>    }</code></td></tr>
+<tr id="L42" class="plain"><td class="number"><a href="#L42">42</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L43" class="plain"><td class="number"><a href="#L43">43</a></td><td class="count"></td><td class="code"><code>    /// The fastest of `runs` runs of `body` on the clock.</code></td></tr>
+<tr id="L44" class="covered"><td class="number"><a href="#L44">44</a></td><td class="count">1</td><td class="code"><code>    public static func fastest(of runs: Int, _ body: () -&gt; Void) -&gt; Duration {</code></td></tr>
+<tr id="L45" class="covered"><td class="number"><a href="#L45">45</a></td><td class="count">1</td><td class="code"><code>        let clock = ContinuousClock()</code></td></tr>
+<tr id="L46" class="partly"><td class="number"><a href="#L46">46</a></td><td class="count">3</td><td class="code"><code>        return (0..&lt;max(1, runs)).map { _ in clock.measure(body) }.min() ?? <span class="unrun">.zero</span></code></td></tr>
+<tr id="L47" class="covered"><td class="number"><a href="#L47">47</a></td><td class="count">1</td><td class="code"><code>    }</code></td></tr>
+<tr id="L48" class="plain"><td class="number"><a href="#L48">48</a></td><td class="count"></td><td class="code"><code>}</code></td></tr>
+</tbody>
+</table>
+</main>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title></title>
+<link rel="stylesheet" href="">
+</head>
+<body class="">
+<header class="page-header">
+
+</header>
+<main>
+<nav class="minimap" aria-label="Missed lines"><a class="mark partly" href="#L25" style="top: 50.00%; height: 2.08%"></a><a class="mark partly" href="#L38" style="top: 77.08%; height: 2.08%"></a><a class="mark partly" href="#L40" style="top: 81.25%; height: 2.08%"></a><a class="mark partly" href="#L46" style="top: 93.75%; height: 2.08%"></a></nav>
+</main>
+</body>
+</html>
+
+<script>(() => {
+  const header = document.querySelector(".page-header");
+  const measureHeader = () =>
+    document.documentElement.style.setProperty("--header-height", header.offsetHeight + "px");
+  measureHeader();
+  addEventListener("resize", measureHeader);
+  if (location.hash) document.querySelector(location.hash)?.scrollIntoView();
+  const isMiss = row => row && (row.classList.contains("missed") || row.classList.contains("partly"));
+  const runs = [...document.querySelectorAll("tr.missed, tr.partly")]
+    .filter(row => !isMiss(row.previousElementSibling));
+  document.addEventListener("keydown", event => {
+    if (event.metaKey || event.ctrlKey || event.altKey || (event.key !== "n" && event.key !== "p")) return;
+    // Rows land a little below the sticky header, and "next" means below that spot,
+    // so pressing n again moves on instead of finding the same row.
+    const spot = header.getBoundingClientRect().bottom + 24;
+    const target = event.key === "n"
+      ? runs.find(row => row.getBoundingClientRect().top > spot + 2)
+      : runs.findLast(row => row.getBoundingClientRect().top < spot - 2);
+    if (!target) return;
+    event.preventDefault();
+    window.scrollBy(0, target.getBoundingClientRect().top - spot);
+    history.replaceState(null, "", "#" + target.id);
+  });
+})();</script>
+</body>
+</html>

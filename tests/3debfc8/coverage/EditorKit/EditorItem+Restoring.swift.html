@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EditorKit/EditorItem+Restoring.swift · Twin Panes</title>
+<link rel="stylesheet" href="../../report.css">
+</head>
+<body class="source-page">
+<header class="page-header">
+<div class="site-heading"><h1 class="site-title">Twin Panes</h1><span class="run">3debfc8 · EditorKit: route long lines and default text opens to the viewer (#108)</span></div>
+<nav class="tabs" aria-label="Report"><a href="../../index.html" aria-current="page">Coverage</a><a href="../../tests.html">Tests</a><a href="../../../index.html">History</a></nav>
+<p class="path">EditorKit/EditorItem+Restoring.swift</p>
+<p class="totals"><span class="percent high">97.8%</span> 88 of 90 lines · 2 missed · 6 partly covered · <span class="percent medium">88.1%</span> 37 of 42 regions · 5 missed</p>
+</header>
+<main>
+<table class="source">
+<tbody>
+<tr id="L1" class="plain"><td class="number"><a href="#L1">1</a></td><td class="count"></td><td class="code"><code>import Foundation</code></td></tr>
+<tr id="L2" class="plain"><td class="number"><a href="#L2">2</a></td><td class="count"></td><td class="code"><code>import HexViewKit</code></td></tr>
+<tr id="L3" class="plain"><td class="number"><a href="#L3">3</a></td><td class="count"></td><td class="code"><code>import TwinPanesCore</code></td></tr>
+<tr id="L4" class="plain"><td class="number"><a href="#L4">4</a></td><td class="count"></td><td class="code"><code>import WorkspaceKit</code></td></tr>
+<tr id="L5" class="plain"><td class="number"><a href="#L5">5</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L6" class="plain"><td class="number"><a href="#L6">6</a></td><td class="count"></td><td class="code"><code>/// What an editor tab saves to come back after a relaunch (docs/plans/M5.md, D-c). The</code></td></tr>
+<tr id="L7" class="plain"><td class="number"><a href="#L7">7</a></td><td class="count"></td><td class="code"><code>/// file is a security-scoped bookmark, so the sandbox lets the app open it again.</code></td></tr>
+<tr id="L8" class="plain"><td class="number"><a href="#L8">8</a></td><td class="count"></td><td class="code"><code>/// Restored editors are clean: unsaved edits come back through crash recovery.</code></td></tr>
+<tr id="L9" class="plain"><td class="number"><a href="#L9">9</a></td><td class="count"></td><td class="code"><code>public struct EditorState: Codable, Equatable, Sendable {</code></td></tr>
+<tr id="L10" class="plain"><td class="number"><a href="#L10">10</a></td><td class="count"></td><td class="code"><code>    public var fileBookmark: Data</code></td></tr>
+<tr id="L11" class="plain"><td class="number"><a href="#L11">11</a></td><td class="count"></td><td class="code"><code>    var selectionStart: UInt64</code></td></tr>
+<tr id="L12" class="plain"><td class="number"><a href="#L12">12</a></td><td class="count"></td><td class="code"><code>    var selectionEnd: UInt64</code></td></tr>
+<tr id="L13" class="plain"><td class="number"><a href="#L13">13</a></td><td class="count"></td><td class="code"><code>    var topRow: UInt64</code></td></tr>
+<tr id="L14" class="plain"><td class="number"><a href="#L14">14</a></td><td class="count"></td><td class="code"><code>    /// Byte offset of `topRow` when saved, so `.autoFit` can keep the same bytes in view</code></td></tr>
+<tr id="L15" class="plain"><td class="number"><a href="#L15">15</a></td><td class="count"></td><td class="code"><code>    /// after the window width changes. Optional for v1 compatibility.</code></td></tr>
+<tr id="L16" class="plain"><td class="number"><a href="#L16">16</a></td><td class="count"></td><td class="code"><code>    var topOffset: UInt64?</code></td></tr>
+<tr id="L17" class="plain"><td class="number"><a href="#L17">17</a></td><td class="count"></td><td class="code"><code>    /// 8, 16 or 32; 0 fits the view's width.</code></td></tr>
+<tr id="L18" class="plain"><td class="number"><a href="#L18">18</a></td><td class="count"></td><td class="code"><code>    var bytesPerRow: Int</code></td></tr>
+<tr id="L19" class="plain"><td class="number"><a href="#L19">19</a></td><td class="count"></td><td class="code"><code>    var grouping: Int</code></td></tr>
+<tr id="L20" class="plain"><td class="number"><a href="#L20">20</a></td><td class="count"></td><td class="code"><code>    var offsetBase: String</code></td></tr>
+<tr id="L21" class="plain"><td class="number"><a href="#L21">21</a></td><td class="count"></td><td class="code"><code>    var textEncoding: String</code></td></tr>
+<tr id="L22" class="covered"><td class="number"><a href="#L22">22</a></td><td class="count">29</td><td class="code"><code>    var isInsertMode: Bool? = nil</code></td></tr>
+<tr id="L23" class="plain"><td class="number"><a href="#L23">23</a></td><td class="count"></td><td class="code"><code>    /// An `EditorMode` raw value; nil in version 2 states, which were saved in Hex.</code></td></tr>
+<tr id="L24" class="covered"><td class="number"><a href="#L24">24</a></td><td class="count">29</td><td class="code"><code>    var mode: String? = nil</code></td></tr>
+<tr id="L25" class="plain"><td class="number"><a href="#L25">25</a></td><td class="count"></td><td class="code"><code>    /// Nil in version 3 states written before Wrap Lines existed: wrapped.</code></td></tr>
+<tr id="L26" class="covered"><td class="number"><a href="#L26">26</a></td><td class="count">29</td><td class="code"><code>    var wrapsLines: Bool? = nil</code></td></tr>
+<tr id="L27" class="plain"><td class="number"><a href="#L27">27</a></td><td class="count"></td><td class="code"><code>    /// A `TextEncoding` raw value picked in Text › Encoding; nil reads by detection.</code></td></tr>
+<tr id="L28" class="covered"><td class="number"><a href="#L28">28</a></td><td class="count">29</td><td class="code"><code>    var encodingOverride: String? = nil</code></td></tr>
+<tr id="L29" class="plain"><td class="number"><a href="#L29">29</a></td><td class="count"></td><td class="code"><code>}</code></td></tr>
+<tr id="L30" class="plain"><td class="number"><a href="#L30">30</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L31" class="plain"><td class="number"><a href="#L31">31</a></td><td class="count"></td><td class="code"><code>extension EditorItem {</code></td></tr>
+<tr id="L32" class="plain"><td class="number"><a href="#L32">32</a></td><td class="count"></td><td class="code"><code>    /// The `EditorState` format this build writes and reads.</code></td></tr>
+<tr id="L33" class="plain"><td class="number"><a href="#L33">33</a></td><td class="count"></td><td class="code"><code>    public static let stateVersion = 3</code></td></tr>
+<tr id="L34" class="plain"><td class="number"><a href="#L34">34</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L35" class="plain"><td class="number"><a href="#L35">35</a></td><td class="count"></td><td class="code"><code>    /// Nil when no bookmark can be made for the file: the tab is then left out.</code></td></tr>
+<tr id="L36" class="covered"><td class="number"><a href="#L36">36</a></td><td class="count">30</td><td class="code"><code>    public var restorableState: ItemState? {</code></td></tr>
+<tr id="L37" class="covered"><td class="number"><a href="#L37">37</a></td><td class="count">30</td><td class="code"><code>        let bookmark =</code></td></tr>
+<tr id="L38" class="covered"><td class="number"><a href="#L38">38</a></td><td class="count">30</td><td class="code"><code>            (try? url.bookmarkData(options: .withSecurityScope))</code></td></tr>
+<tr id="L39" class="partly"><td class="number"><a href="#L39">39</a></td><td class="count">30</td><td class="code"><code>            ?? <span class="unrun">(try? url.bookmarkData(</span></code></td></tr>
+<tr id="L40" class="missed"><td class="number"><a href="#L40">40</a></td><td class="count">0</td><td class="code"><code>                options: [.withSecurityScope, .securityScopeAllowOnlyReadAccess]))</code></td></tr>
+<tr id="L41" class="partly"><td class="number"><a href="#L41">41</a></td><td class="count">30</td><td class="code"><code>        guard let bookmark else <span class="unrun">{</span></code></td></tr>
+<tr id="L42" class="missed"><td class="number"><a href="#L42">42</a></td><td class="count">0</td><td class="code"><code>            return nil</code></td></tr>
+<tr id="L43" class="partly"><td class="number"><a href="#L43">43</a></td><td class="count">30</td><td class="code"><code><span class="unrun">        }</span></code></td></tr>
+<tr id="L44" class="covered"><td class="number"><a href="#L44">44</a></td><td class="count">30</td><td class="code"><code>        let options = hexView.options</code></td></tr>
+<tr id="L45" class="covered"><td class="number"><a href="#L45">45</a></td><td class="count">30</td><td class="code"><code>        let selection = hexView.selection.range</code></td></tr>
+<tr id="L46" class="covered"><td class="number"><a href="#L46">46</a></td><td class="count">30</td><td class="code"><code>        let bytesPerRow: Int</code></td></tr>
+<tr id="L47" class="covered"><td class="number"><a href="#L47">47</a></td><td class="count">30</td><td class="code"><code>        if case .fixed(let count) = options.bytesPerRow {</code></td></tr>
+<tr id="L48" class="covered"><td class="number"><a href="#L48">48</a></td><td class="count">29</td><td class="code"><code>            bytesPerRow = count</code></td></tr>
+<tr id="L49" class="covered"><td class="number"><a href="#L49">49</a></td><td class="count">29</td><td class="code"><code>        } else {</code></td></tr>
+<tr id="L50" class="covered"><td class="number"><a href="#L50">50</a></td><td class="count">1</td><td class="code"><code>            bytesPerRow = 0</code></td></tr>
+<tr id="L51" class="covered"><td class="number"><a href="#L51">51</a></td><td class="count">1</td><td class="code"><code>        }</code></td></tr>
+<tr id="L52" class="covered"><td class="number"><a href="#L52">52</a></td><td class="count">30</td><td class="code"><code>        let layoutBytesPerRow = hexView.layout.bytesPerRow</code></td></tr>
+<tr id="L53" class="covered"><td class="number"><a href="#L53">53</a></td><td class="count">30</td><td class="code"><code>        let topOffset: UInt64? =</code></td></tr>
+<tr id="L54" class="partly"><td class="number"><a href="#L54">54</a></td><td class="count">30</td><td class="code"><code>            layoutBytesPerRow &gt; 0 ? hexView.topRow * UInt64(layoutBytesPerRow) : <span class="unrun">nil</span></code></td></tr>
+<tr id="L55" class="covered"><td class="number"><a href="#L55">55</a></td><td class="count">30</td><td class="code"><code>        let state = EditorState(</code></td></tr>
+<tr id="L56" class="covered"><td class="number"><a href="#L56">56</a></td><td class="count">30</td><td class="code"><code>            fileBookmark: bookmark, selectionStart: selection.lowerBound,</code></td></tr>
+<tr id="L57" class="covered"><td class="number"><a href="#L57">57</a></td><td class="count">30</td><td class="code"><code>            selectionEnd: selection.upperBound, topRow: hexView.topRow, topOffset: topOffset,</code></td></tr>
+<tr id="L58" class="covered"><td class="number"><a href="#L58">58</a></td><td class="count">30</td><td class="code"><code>            bytesPerRow: bytesPerRow, grouping: options.grouping,</code></td></tr>
+<tr id="L59" class="covered"><td class="number"><a href="#L59">59</a></td><td class="count">30</td><td class="code"><code>            offsetBase: options.offsetBase.rawValue, textEncoding: options.textEncoding.rawValue,</code></td></tr>
+<tr id="L60" class="covered"><td class="number"><a href="#L60">60</a></td><td class="count">30</td><td class="code"><code>            isInsertMode: isInsertMode, mode: mode.rawValue, wrapsLines: wrapsLines,</code></td></tr>
+<tr id="L61" class="covered"><td class="number"><a href="#L61">61</a></td><td class="count">30</td><td class="code"><code>            encodingOverride: encodingOverride?.rawValue)</code></td></tr>
+<tr id="L62" class="covered"><td class="number"><a href="#L62">62</a></td><td class="count">30</td><td class="code"><code>        // Encoding numbers, strings and data doesn't fail; if it did, the tab would only</code></td></tr>
+<tr id="L63" class="covered"><td class="number"><a href="#L63">63</a></td><td class="count">30</td><td class="code"><code>        // be left out of the saved window.</code></td></tr>
+<tr id="L64" class="partly"><td class="number"><a href="#L64">64</a></td><td class="count">30</td><td class="code"><code>        guard let payload = try? JSONEncoder().encode(state) else <span class="unrun">{ return nil }</span></code></td></tr>
+<tr id="L65" class="covered"><td class="number"><a href="#L65">65</a></td><td class="count">30</td><td class="code"><code>        return ItemState(kind: .editor, version: Self.stateVersion, payload: payload)</code></td></tr>
+<tr id="L66" class="covered"><td class="number"><a href="#L66">66</a></td><td class="count">30</td><td class="code"><code>    }</code></td></tr>
+<tr id="L67" class="plain"><td class="number"><a href="#L67">67</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L68" class="plain"><td class="number"><a href="#L68">68</a></td><td class="count"></td><td class="code"><code>    /// The editor state saved in `state`, or nil when it isn't an editor's.</code></td></tr>
+<tr id="L69" class="covered"><td class="number"><a href="#L69">69</a></td><td class="count">34</td><td class="code"><code>    public static func editorState(from state: ItemState) -&gt; EditorState? {</code></td></tr>
+<tr id="L70" class="covered"><td class="number"><a href="#L70">70</a></td><td class="count">34</td><td class="code"><code>        guard state.kind == .editor, (1...Self.stateVersion).contains(state.version) else {</code></td></tr>
+<tr id="L71" class="covered"><td class="number"><a href="#L71">71</a></td><td class="count">4</td><td class="code"><code>            return nil</code></td></tr>
+<tr id="L72" class="covered"><td class="number"><a href="#L72">72</a></td><td class="count">30</td><td class="code"><code>        }</code></td></tr>
+<tr id="L73" class="covered"><td class="number"><a href="#L73">73</a></td><td class="count">30</td><td class="code"><code>        // Nil is the restorer's &quot;can't use this state&quot;: the tab is skipped.</code></td></tr>
+<tr id="L74" class="covered"><td class="number"><a href="#L74">74</a></td><td class="count">30</td><td class="code"><code>        return try? JSONDecoder().decode(EditorState.self, from: state.payload)</code></td></tr>
+<tr id="L75" class="covered"><td class="number"><a href="#L75">75</a></td><td class="count">34</td><td class="code"><code>    }</code></td></tr>
+<tr id="L76" class="plain"><td class="number"><a href="#L76">76</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L77" class="plain"><td class="number"><a href="#L77">77</a></td><td class="count"></td><td class="code"><code>    /// Puts back the saved view options, selection and scroll position, clamped to the</code></td></tr>
+<tr id="L78" class="plain"><td class="number"><a href="#L78">78</a></td><td class="count"></td><td class="code"><code>    /// file as it is now; values this build doesn't know keep their defaults.</code></td></tr>
+<tr id="L79" class="covered"><td class="number"><a href="#L79">79</a></td><td class="count">25</td><td class="code"><code>    public func restoreView(_ state: EditorState) {</code></td></tr>
+<tr id="L80" class="covered"><td class="number"><a href="#L80">80</a></td><td class="count">25</td><td class="code"><code>        // The app restores a tab before showing it. Until the view loads, the hex view</code></td></tr>
+<tr id="L81" class="covered"><td class="number"><a href="#L81">81</a></td><td class="count">25</td><td class="code"><code>        // has no data source and takes the file as empty, clamping the selection to 0.</code></td></tr>
+<tr id="L82" class="covered"><td class="number"><a href="#L82">82</a></td><td class="count">25</td><td class="code"><code>        _ = controller.view</code></td></tr>
+<tr id="L83" class="covered"><td class="number"><a href="#L83">83</a></td><td class="count">25</td><td class="code"><code>        isInsertMode = state.isInsertMode ?? true</code></td></tr>
+<tr id="L84" class="covered"><td class="number"><a href="#L84">84</a></td><td class="count">25</td><td class="code"><code>        wrapsLines = state.wrapsLines ?? true</code></td></tr>
+<tr id="L85" class="covered"><td class="number"><a href="#L85">85</a></td><td class="count">25</td><td class="code"><code>        encodingOverride = state.encodingOverride.flatMap(TextEncoding.init(rawValue:))</code></td></tr>
+<tr id="L86" class="covered"><td class="number"><a href="#L86">86</a></td><td class="count">25</td><td class="code"><code>        hexView.options = Self.options(from: state)</code></td></tr>
+<tr id="L87" class="covered"><td class="number"><a href="#L87">87</a></td><td class="count">25</td><td class="code"><code>        defer { restoreMode(state) }</code></td></tr>
+<tr id="L88" class="covered"><td class="number"><a href="#L88">88</a></td><td class="count">25</td><td class="code"><code>        guard length &gt; 0 else {</code></td></tr>
+<tr id="L89" class="covered"><td class="number"><a href="#L89">89</a></td><td class="count">1</td><td class="code"><code>            controller.pendingScroll = nil</code></td></tr>
+<tr id="L90" class="covered"><td class="number"><a href="#L90">90</a></td><td class="count">1</td><td class="code"><code>            return</code></td></tr>
+<tr id="L91" class="covered"><td class="number"><a href="#L91">91</a></td><td class="count">24</td><td class="code"><code>        }</code></td></tr>
+<tr id="L92" class="covered"><td class="number"><a href="#L92">92</a></td><td class="count">24</td><td class="code"><code>        let lastPosition = isInsertMode ? length : length - 1</code></td></tr>
+<tr id="L93" class="covered"><td class="number"><a href="#L93">93</a></td><td class="count">24</td><td class="code"><code>        let start = min(state.selectionStart, lastPosition)</code></td></tr>
+<tr id="L94" class="covered"><td class="number"><a href="#L94">94</a></td><td class="count">24</td><td class="code"><code>        // A lone insert-mode bar selects nothing; an overwrite box selects its byte.</code></td></tr>
+<tr id="L95" class="covered"><td class="number"><a href="#L95">95</a></td><td class="count">24</td><td class="code"><code>        let minimumEnd = isInsertMode ? start : start + 1</code></td></tr>
+<tr id="L96" class="covered"><td class="number"><a href="#L96">96</a></td><td class="count">24</td><td class="code"><code>        let end = min(max(state.selectionEnd, minimumEnd), length)</code></td></tr>
+<tr id="L97" class="covered"><td class="number"><a href="#L97">97</a></td><td class="count">24</td><td class="code"><code>        hexView.select(start..&lt;end)</code></td></tr>
+<tr id="L98" class="covered"><td class="number"><a href="#L98">98</a></td><td class="count">24</td><td class="code"><code>        let targetRow =</code></td></tr>
+<tr id="L99" class="covered"><td class="number"><a href="#L99">99</a></td><td class="count">24</td><td class="code"><code>            state.topOffset.map { $0 / UInt64(max(hexView.layout.bytesPerRow, 1)) }</code></td></tr>
+<tr id="L100" class="partly"><td class="number"><a href="#L100">100</a></td><td class="count">24</td><td class="code"><code>            ?? <span class="unrun">state.topRow</span></code></td></tr>
+<tr id="L101" class="covered"><td class="number"><a href="#L101">101</a></td><td class="count">24</td><td class="code"><code>        hexView.scroll(toTopRow: targetRow)</code></td></tr>
+<tr id="L102" class="covered"><td class="number"><a href="#L102">102</a></td><td class="count">24</td><td class="code"><code>        controller.pendingScroll = HexEditorViewController.PendingScroll(</code></td></tr>
+<tr id="L103" class="covered"><td class="number"><a href="#L103">103</a></td><td class="count">24</td><td class="code"><code>            topOffset: state.topOffset, topRow: state.topRow)</code></td></tr>
+<tr id="L104" class="covered"><td class="number"><a href="#L104">104</a></td><td class="count">24</td><td class="code"><code>    }</code></td></tr>
+<tr id="L105" class="plain"><td class="number"><a href="#L105">105</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L106" class="plain"><td class="number"><a href="#L106">106</a></td><td class="count"></td><td class="code"><code>    /// Text comes back only if the file may still be decoded: it can have grown past the</code></td></tr>
+<tr id="L107" class="plain"><td class="number"><a href="#L107">107</a></td><td class="count"></td><td class="code"><code>    /// size limit since it was saved. Version 2 states have no mode and stay in Hex.</code></td></tr>
+<tr id="L108" class="covered"><td class="number"><a href="#L108">108</a></td><td class="count">25</td><td class="code"><code>    private func restoreMode(_ state: EditorState) {</code></td></tr>
+<tr id="L109" class="covered"><td class="number"><a href="#L109">109</a></td><td class="count">25</td><td class="code"><code>        guard state.mode.flatMap(EditorMode.init(rawValue:)) == .text,</code></td></tr>
+<tr id="L110" class="covered"><td class="number"><a href="#L110">110</a></td><td class="count">25</td><td class="code"><code>            EditorMode.mayLoadText(byteCount: length)</code></td></tr>
+<tr id="L111" class="covered"><td class="number"><a href="#L111">111</a></td><td class="count">25</td><td class="code"><code>        else { return }</code></td></tr>
+<tr id="L112" class="covered"><td class="number"><a href="#L112">112</a></td><td class="count">4</td><td class="code"><code>        setMode(.text)</code></td></tr>
+<tr id="L113" class="covered"><td class="number"><a href="#L113">113</a></td><td class="count">4</td><td class="code"><code>    }</code></td></tr>
+<tr id="L114" class="plain"><td class="number"><a href="#L114">114</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L115" class="covered"><td class="number"><a href="#L115">115</a></td><td class="count">25</td><td class="code"><code>    private static func options(from state: EditorState) -&gt; HexViewOptions {</code></td></tr>
+<tr id="L116" class="covered"><td class="number"><a href="#L116">116</a></td><td class="count">25</td><td class="code"><code>        var options = HexViewOptions()</code></td></tr>
+<tr id="L117" class="covered"><td class="number"><a href="#L117">117</a></td><td class="count">25</td><td class="code"><code>        if state.bytesPerRow == 0 {</code></td></tr>
+<tr id="L118" class="covered"><td class="number"><a href="#L118">118</a></td><td class="count">1</td><td class="code"><code>            options.bytesPerRow = .autoFit</code></td></tr>
+<tr id="L119" class="covered"><td class="number"><a href="#L119">119</a></td><td class="count">24</td><td class="code"><code>        } else if HexViewOptions.allowedBytesPerRow.contains(state.bytesPerRow) {</code></td></tr>
+<tr id="L120" class="covered"><td class="number"><a href="#L120">120</a></td><td class="count">23</td><td class="code"><code>            options.bytesPerRow = .fixed(state.bytesPerRow)</code></td></tr>
+<tr id="L121" class="covered"><td class="number"><a href="#L121">121</a></td><td class="count">23</td><td class="code"><code>        }</code></td></tr>
+<tr id="L122" class="covered"><td class="number"><a href="#L122">122</a></td><td class="count">25</td><td class="code"><code>        if HexViewOptions.allowedGrouping.contains(state.grouping) {</code></td></tr>
+<tr id="L123" class="covered"><td class="number"><a href="#L123">123</a></td><td class="count">24</td><td class="code"><code>            options.grouping = state.grouping</code></td></tr>
+<tr id="L124" class="covered"><td class="number"><a href="#L124">124</a></td><td class="count">24</td><td class="code"><code>        }</code></td></tr>
+<tr id="L125" class="covered"><td class="number"><a href="#L125">125</a></td><td class="count">25</td><td class="code"><code>        options.offsetBase =</code></td></tr>
+<tr id="L126" class="covered"><td class="number"><a href="#L126">126</a></td><td class="count">25</td><td class="code"><code>            HexViewOptions.OffsetBase(rawValue: state.offsetBase) ?? options.offsetBase</code></td></tr>
+<tr id="L127" class="covered"><td class="number"><a href="#L127">127</a></td><td class="count">25</td><td class="code"><code>        options.textEncoding =</code></td></tr>
+<tr id="L128" class="covered"><td class="number"><a href="#L128">128</a></td><td class="count">25</td><td class="code"><code>            HexViewOptions.TextEncoding(rawValue: state.textEncoding) ?? options.textEncoding</code></td></tr>
+<tr id="L129" class="covered"><td class="number"><a href="#L129">129</a></td><td class="count">25</td><td class="code"><code>        return options</code></td></tr>
+<tr id="L130" class="covered"><td class="number"><a href="#L130">130</a></td><td class="count">25</td><td class="code"><code>    }</code></td></tr>
+<tr id="L131" class="plain"><td class="number"><a href="#L131">131</a></td><td class="count"></td><td class="code"><code>}</code></td></tr>
+</tbody>
+</table>
+</main>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title></title>
+<link rel="stylesheet" href="">
+</head>
+<body class="">
+<header class="page-header">
+
+</header>
+<main>
+<nav class="minimap" aria-label="Missed lines"><a class="mark missed" href="#L39" style="top: 29.01%; height: 3.82%"></a><a class="mark partly" href="#L54" style="top: 40.46%; height: 0.76%"></a><a class="mark partly" href="#L64" style="top: 48.09%; height: 0.76%"></a><a class="mark partly" href="#L100" style="top: 75.57%; height: 0.76%"></a></nav>
+</main>
+</body>
+</html>
+
+<script>(() => {
+  const header = document.querySelector(".page-header");
+  const measureHeader = () =>
+    document.documentElement.style.setProperty("--header-height", header.offsetHeight + "px");
+  measureHeader();
+  addEventListener("resize", measureHeader);
+  if (location.hash) document.querySelector(location.hash)?.scrollIntoView();
+  const isMiss = row => row && (row.classList.contains("missed") || row.classList.contains("partly"));
+  const runs = [...document.querySelectorAll("tr.missed, tr.partly")]
+    .filter(row => !isMiss(row.previousElementSibling));
+  document.addEventListener("keydown", event => {
+    if (event.metaKey || event.ctrlKey || event.altKey || (event.key !== "n" && event.key !== "p")) return;
+    // Rows land a little below the sticky header, and "next" means below that spot,
+    // so pressing n again moves on instead of finding the same row.
+    const spot = header.getBoundingClientRect().bottom + 24;
+    const target = event.key === "n"
+      ? runs.find(row => row.getBoundingClientRect().top > spot + 2)
+      : runs.findLast(row => row.getBoundingClientRect().top < spot - 2);
+    if (!target) return;
+    event.preventDefault();
+    window.scrollBy(0, target.getBoundingClientRect().top - spot);
+    history.replaceState(null, "", "#" + target.id);
+  });
+})();</script>
+</body>
+</html>
