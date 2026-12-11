@@ -1,5 +1,6 @@
 import AppKit
 import EditorKit
+import TwinPanesCore
 
 /// The large-text viewer in the running app (docs/plans/M9b.md, D-b, D-g): ⌃⌘T on a file
 /// over the size limit shows it, laid out and drawn, and the banner's button leads back.
@@ -23,6 +24,9 @@ extension SmokeTest {
             return check(false, "write and open a file over the text-editing limit")
         }
         defer { discardLargeText(item) }
+        await item.finishTextLoad()
+        check(item.mode == .text && item.textView == nil, "a large text file opens in the viewer")
+        item.setMode(.hex)
         window.layoutIfNeeded()
         item.hexView.select(selected)
         let controlCommand: NSEvent.ModifierFlags = [.control, .command]
@@ -62,6 +66,26 @@ extension SmokeTest {
         await item.finishTextLoad()
         let edited = await copiedText(from: surface, expecting: "!" + line(shownLine).dropLast())
         check(edited, "the viewer shows a byte typed in Hex")
+        await longLineViewer(check)
+    }
+
+    private func longLineViewer(_ check: (Bool, String) -> Void) async {
+        let url = FileManager.default.temporaryDirectory
+            .appendingPathComponent("smoke-long-line-\(UUID().uuidString).txt")
+        defer { try? FileManager.default.removeItem(at: url) }
+        guard
+            (try? Data(repeating: UInt8(ascii: "a"), count: TextModeLimits.lineByteCount + 1).write(
+                to: url)) != nil,
+            let item = app.openFile(url)
+        else { return check(false, "write and open a long-line file") }
+        defer { discardLargeText(item) }
+        await item.finishTextLoad()
+        check(
+            item.mode == .text && item.textView == nil
+                && Self.label(
+                    "Read-only viewer (line exceeds 64 KiB text-editing limit)",
+                    in: item.viewController.view),
+            "a long-line text file opens in the viewer")
     }
 
     /// Whether Copy puts `expected` on the pasteboard, asked until the viewer has the text.

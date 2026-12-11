@@ -52,12 +52,13 @@ public final class EditorItem: WorkspaceItem {
     public internal(set) var mode = EditorMode.hex
     /// Why the large-text viewer shows the text; nil while the editable view does.
     var viewerReason: LargeTextReadOnlyReason?
+    var isTextPreflight = false
     /// The version the large-text viewer reads; nil while it reads none.
     var viewerText: ShownText?
     /// The editable view, unless the large-text viewer has taken its place: what it holds
     /// then is not what is shown, so no command may act on it.
     var textEditor: TextModeViewController? {
-        viewerReason == nil ? controller.textController : nil
+        viewerReason == nil && !isTextPreflight ? controller.textController : nil
     }
     /// `contentRevision` of the version the text view shows, nil before the first load.
     var textRevision: UInt64?
@@ -228,6 +229,7 @@ public final class EditorItem: WorkspaceItem {
     public func willClose() {
         controller.cancelSearch()
         textRewrite?.cancel()
+        textSync?.cancel()
         stopViewer()
         // One tab per session for now (the registry brings an open file's tab forward),
         // so this tab closing ends the session: its folder goes (docs/plans/M3c.md).

@@ -83,7 +83,7 @@ viewer/editor that opens, inspects, searches and edits files up to 4 GB. Offsets
 | D66 | **Zero pieces and bounded clipboard work** (M8) | Overwrite-mode deletion uses implicit zero pieces, never a selection-sized add buffer. Clipboard parsing/formatting runs on one background queue, with a 16 MiB decoded limit and refusal of stale destinations. Zero-source journal records prevent safe downgrade with open sessions. |
 | D67 | **Save progress without cancellation** (M8) | Sessions throttle saver progress notifications; the status line shows whole percentages. Saves cannot be cancelled; undo remains available afterward. |
 | D68 | **The coverage report tool is its own project, Covane** | Nothing in it is specific to Twin Panes, so it moved to https://github.com/edudar/covane with its history and is released there. CI runs `edudar/covane/setup@v0.7.0` and `covane publish`; Twin Panes no longer builds, lints or tests the tool (§7). |
-| D69 | **One editor item with Text and Hex modes** (M9a) | `HexEditorItem` is now `EditorItem`, one tab over one `EditorSession`; switching keeps edits, undo history and selection. View › Text / Hex are ⌃⌘T / ⌃⌘H (⌘1–⌘4 unused, ⌃⌘M left for Markdown). A newly opened file starts in Text when its type is text, it is at most 16 MiB and its longest line at most 64 KiB; the text view is TextKit 2. See §4.10 and docs/plans/M9a.md, D-a, D-f, D-g. |
+| D69 | **One editor item with Text and Hex modes** (M9a) | `HexEditorItem` is now `EditorItem`, one tab over one `EditorSession`; switching keeps edits, undo history and selection. View › Text / Hex are ⌃⌘T / ⌃⌘H (⌘1–⌘4 unused, ⌃⌘M left for Markdown). M9b supersedes the original size and line limits for the default mode; see §4.10. See §4.10 and docs/plans/M9a.md, D-a, D-f, D-g. |
 | D70 | **Text decodes losslessly; only typed text is encoded** (M9a) | UTF-8, UTF-16 LE/BE, Windows-1252, ISO Latin-1 and Mac Roman; detection is BOM, valid UTF-8, BOM-less UTF-16, mostly-valid UTF-8, a Foundation guess, then Windows-1252. Undecodable bytes are tinted `U+FFFD` placeholders mapped back to their bytes. Text › Encoding reads the same bytes another way; Convert to UTF-8 rewrites them. |
 | D71 | **The piece table stays the source of truth for text** (M9a) | Text-view edits become `session.replace` calls (marked text once, on commit); undo, redo, hex edits and reloads reach the view as a decoded window of changed lines from a tree diff, or a full decode off the main actor. The view keeps no undo manager. |
 | D72 | **Replace and whole-text rewrites are one undo step** (M9a) | Up to 5,000 matches are one multi-range edit; more, and Convert to UTF-8 and line-ending conversion, are a span rewrite off the main actor into the add buffer (§4.2). Text Replace refuses matches holding invalid bytes; Convert to UTF-8 refuses a UTF-16 file holding placeholders. |
@@ -119,7 +119,7 @@ content; the `M0` rows exist now.
 | HexViewKit | `TwinPanesKit/Sources/HexViewKit` | M1, M7 | virtualized hex/text view, selection, inspector UI, `ReadOnlyHexViewController` and `SessionHexViewerFactory` (M7) |
 | EditorKit | `TwinPanesKit/Sources/EditorKit` | M1, M5 | the editor item: mode switcher, find bar, editor state restoration (M5); hosts the mode views, the large-text viewer among them, over one `EditorSession` |
 | BrowserKit | `TwinPanesKit/Sources/BrowserKit` | M1b, M4–M7 | the browser tab: async listing, sorting, hidden files, history, live updates, path bar, folder access (M1b, M4); the sidebar, path completion and the tab's saved state (M5); file operations commands, sheets and toolbar activity popover (M6); `PreviewPaneViewController`, `PreviewMetadataView`, `QuickLookHostView` and `QuickViewItem` (M7) |
-| TextEditKit | `TwinPanesKit/Sources/TextEditKit` | M9 | the text mode (M9a): text view, byte-edit translation, line numbers, marked text, file drops; the large-text viewer's content protocol, line shaping, cache, scroll state, viewport that loads rows and the view that scrolls and draws them (M9b; hosted for files over 16 MiB) and Markdown mode (M9c) |
+| TextEditKit | `TwinPanesKit/Sources/TextEditKit` | M9 | the text mode (M9a): text view, byte-edit translation, line numbers, marked text, file drops; the large-text viewer's content protocol, line shaping, cache, scroll state, viewport that loads rows and the view that scrolls and draws them (M9b; hosted for files over 16 MiB or with lines over 64 KiB) and Markdown mode (M9c) |
 | SandboxProbe | `TwinPanesKit/Sources/SandboxProbe` | M0, M3c | Foundation-only probes for the sandbox spike (§5); only the app's Debug menu uses it. Stays until the M3c volume checks (external drives) are done, then goes away with that menu |
 
 `EditorKit`, `HexViewKit` and `TextEditKit` are empty modules in M0; they exist so
@@ -1146,9 +1146,8 @@ one undo step. The hex text column follows the rules in §4.4.
 - **Modes.** `EditorItem` hosts `TextModeViewController` over the hex view and keeps the
   header, find bar and status line. Restored tabs keep their mode, encoding pick and
   wrapping (`EditorState` version 3; version 2 comes back in Hex). New File opens in Text;
-  every other new tab takes the default mode. Over 16 MiB, switching to Text returns to
-  Hex with "Too large for text editing"; the Text segment isn't disabled. The planned
-  warning before showing a file over the line limit in Text isn't built (§9).
+  every other new tab takes the default mode. Text-typed files default to Text, with the
+  large-text viewer used over the file or line limit.
 - **Text system.** TextKit 2 `NSTextView`, as the spike chose, with substitutions,
   checking and the system find bar off. The ruler reads layout fragments and an
   incremental `LineStarts` index. One storage per tab; sharing it is M11's.
@@ -1633,8 +1632,6 @@ byte histogram.
     validating decoders of our own; converting to encodings other than UTF-8; untitled
     editor tabs (New Editor Tab is still the M0 placeholder); one text storage shared by
     several views of a session (M11).
-  - *Long-line warning* (M9a D-a): switching a file whose longest line is over 64 KiB to
-    Text asks nothing; only the default mode honours the limit.
   - *Text Replace All with very many matches:* about 210,000 in a 16 MiB file did not
     finish in 60 s in Debug. Planning calls `TextByteMap.byteOffset(forUnit:)` for each
     match, which measures from a checkpoint every time; one incremental walk over the

@@ -13,15 +13,8 @@ extension EditorMode {
         byteCount <= TextModeLimits.fileByteCount
     }
 
-    /// The mode a newly opened file starts in (D-f): Text when its type is text, it is
-    /// within the size limit and its longest line, known once decoded, is within the line
-    /// limit; Hex otherwise.
-    static func defaultMode(
-        isTextType: Bool, byteCount: UInt64, longestLineByteCount: Int
-    ) -> EditorMode {
-        let isWithinLimits =
-            mayLoadText(byteCount: byteCount)
-            && longestLineByteCount <= TextModeLimits.lineByteCount
-        return isTextType && isWithinLimits ? .text : .hex
+    /// Text-typed files open in Text; other files start in Hex.
+    static func defaultMode(isTextType: Bool) -> EditorMode {
+        isTextType ? .text : .hex
     }
 }

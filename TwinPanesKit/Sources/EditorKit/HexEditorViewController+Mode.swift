@@ -27,6 +27,17 @@ extension HexEditorViewController {
         finishModeSwitch(focus: unhideTextSurface())
     }
 
+    /// Keeps both surfaces hidden while the file is checked off the main actor.
+    func showTextLoading() {
+        inspectorWasShown = !inspector.isHidden
+        inspector.isHidden = true
+        hexView.isHidden = true
+        textController?.view.isHidden = true
+        largeTextController?.view.isHidden = true
+        applyVisibility()
+        finishModeSwitch(focus: view)
+    }
+
     /// Swaps the text view and the large-text viewer while Text is shown.
     func showTextSurface() {
         // Asked before hiding, which moves the keyboard to the window.
@@ -36,7 +47,7 @@ extension HexEditorViewController {
         }
         let surface = unhideTextSurface()
         syncFindBarMode()
-        if hadFocus { view.window?.makeFirstResponder(surface) }
+        if hadFocus || responder === view { view.window?.makeFirstResponder(surface) }
     }
 
     /// Unhides what shows the text, building it the first time, and returns what takes the
