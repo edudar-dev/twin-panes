@@ -1,7 +1,7 @@
-# CI (PLAN.md §7): three parallel jobs on GitHub's macOS 27 image (`xcode-27`, arm64)
-# for pull requests and `main` — package tests + lint + coverage, sandboxed app build +
-# smoke test, and Thread Sanitizer tests. `main` always builds from scratch and seeds
-# baseline caches for pull requests; pushes to `main` publish the report to GitHub Pages.
+# Three parallel jobs on GitHub's macOS 27 image (`xcode-27`, arm64) for pull requests and `main` — 
+# package tests + lint + coverage, sandboxed app build + smoke test, and Thread Sanitizer tests. 
+# `main` always builds from scratch and seeds baseline caches for pull requests; pushes to `main` 
+# publish the report to GitHub Pages.
 
 name: CI
 
@@ -26,7 +26,7 @@ concurrency:
 
 jobs:
   package-tests:
-    name: macOS 27 — Package tests
+    name: Package tests
     runs-on: xcode-27
     timeout-minutes: 20
     outputs:
@@ -134,7 +134,7 @@ jobs:
           key: pkg-${{ env.CACHE_SCOPE }}-${{ env.XCODE_BUILD }}-${{ github.sha }}
 
   app-smoke:
-    name: macOS 27 — App & smoke
+    name: App & smoke
     runs-on: xcode-27
     timeout-minutes: 20
     env:
@@ -219,7 +219,7 @@ jobs:
         run: exit 1
 
   tsan-tests:
-    name: macOS 27 — Thread Sanitizer
+    name: Thread Sanitizer
     runs-on: xcode-27
     timeout-minutes: 25
     steps:
