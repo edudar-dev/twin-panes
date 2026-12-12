@@ -37,9 +37,34 @@ extension SmokeTest {
         check(dispatch(toggle, in: window) && !frame.isSidebarShown, "⌃⌘S hides the sidebar")
         check(dispatch(toggle, in: window) && frame.isSidebarShown, "and shows it again")
 
+        let desktop = app.home.appendingPathComponent("Desktop", isDirectory: true)
+        let sample = desktop.appendingPathComponent("fixture.txt")
+        do {
+            try Data("fixture".utf8).write(to: sample)
+        } catch {
+            return check(false, "create a fixture file: \(error)")
+        }
+        defer { try? FileManager.default.removeItem(at: sample) }
+        let goBrowser = app.activeController?.layout.focusedPanelItem as? BrowserItem
+        app.goDesktop(nil)
+        await goBrowser?.listed()
+        check(
+            goBrowser?.folder == desktop
+                && goBrowser?.entries.contains { $0.name == sample.lastPathComponent } == true,
+            "Go to Desktop lists a real fixture file")
+
         let title = { (row: Int) in
             (outline.view(atColumn: 0, row: row, makeIfNecessary: true) as? NSTableCellView)?
                 .textField?.stringValue
+        }
+        if let desktopRow = (0..<outline.numberOfRows).first(where: { title($0) == "Desktop" }) {
+            outline.selectRowIndexes([desktopRow], byExtendingSelection: false)
+            await browser.listed()
+            check(
+                browser.folder == desktop && outline.selectedRow == desktopRow,
+                "the sidebar opens and highlights the fixture Desktop")
+        } else {
+            check(false, "the sidebar lists the fixture Desktop")
         }
         guard let row = (0..<outline.numberOfRows).first(where: { title($0) == "Applications" })
         else {
@@ -89,7 +114,7 @@ extension SmokeTest {
         guard let locations = titles.firstIndex(of: "Locations"),
             let trash = titles.lastIndex(of: "Trash")
         else { return check(false, "Locations lists the Trash") }
-        let home = DirectoryReader.realHomeDirectory
+        let home = app.home
         check(
             titles[locations + 1] == FileManager.default.displayName(atPath: home.path),
             "Locations starts with Home")

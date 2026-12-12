@@ -358,7 +358,7 @@ final class FileOperationCommands: FileCommandHandling {
             }
             guard
                 let destination = DestinationPath.resolve(
-                    typed, from: browser.folder, home: DirectoryReader.realHomeDirectory)
+                    typed, from: browser.folder, home: browser.home)
             else { return again("Type the folder to \(isMove ? "move" : "copy") to.") }
             let checkScopes = self.scopes(forItems: sources, folders: [destination])
             let fileSystem = self.fileSystem

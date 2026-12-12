@@ -54,6 +54,10 @@ swift test --sanitize=thread --package-path TwinPanesKit
 swift build --package-path TwinPanesKit --triple x86_64-apple-macosx15.0
 ```
 
+Smoke, benchmark and relaunch-child runs use a disposable home under the app’s temporary
+directory, including Desktop, Documents and Downloads. They do not use personal folders;
+protected-folder permission checks remain in the [sandbox runbook](SANDBOX-SPIKE.md).
+
 The smoke test drives the built app. It opens two windows, browses a real
 folder, and opens a 4 GiB sparse file to check open time, frame time and memory.
 It clicks, tabs and moves tabs between both panels, uses the sidebar and Tab
