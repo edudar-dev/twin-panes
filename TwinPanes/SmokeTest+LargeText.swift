@@ -52,7 +52,14 @@ extension SmokeTest {
         if let state = item.restorableState, let saved = EditorItem.editorState(from: state) {
             let restored = EditorItem(session: item.session)
             restored.restoreView(saved)
+            guard let layout = app.controller(containing: item.id)?.layout else {
+                restored.willClose()
+                return check(false, "find the window for the restored tab")
+            }
+            layout.insert(restored)
             await restored.finishTextLoad()
+            window.layoutIfNeeded()
+            await settle()
             check(
                 restored.mode == .text && restored.textView == nil,
                 "a large-text tab restores in the viewer")
@@ -73,6 +80,9 @@ extension SmokeTest {
                 restored.hexView.selection.range == selected,
                 "a restored large-text selection carries to Hex")
             restored.willClose()
+            layout.remove(restored.id)
+            layout.select(item.id)
+            window.makeFirstResponder(surface)
         } else {
             check(false, "capture the large-text tab for restoration")
         }
@@ -161,6 +171,62 @@ extension SmokeTest {
                     "Read-only viewer (line exceeds 64 KiB text-editing limit)",
                     in: item.viewController.view),
             "a long-line text file opens in the viewer")
+        item.setMode(.hex)
+        let stalls = StallGate(smoke: self)
+        defer { stalls.close() }
+        await stalls.check("showing a long line in Text", check) {
+            item.setMode(.text)
+            await item.finishTextLoad()
+            item.viewController.view.window?.layoutIfNeeded()
+        }
+        guard let surface = item.viewController.view.window?.firstResponder as? NSView else {
+            return check(false, "the long-line viewer takes focus")
+        }
+        var marksDrawn = false
+        for _ in 0..<200 where !marksDrawn {
+            await settle(milliseconds: 20)
+            marksDrawn = Self.hasContinuationMarks(surface)
+        }
+        check(
+            marksDrawn, "continuation rows draw repeated gutter marks distinct from the line number"
+        )
+    }
+
+    /// Consecutive continuation rows have the same visible mark, unlike the first row's
+    /// line number. Compare the rendered gutter, excluding its separator and background.
+    private static func hasContinuationMarks(_ view: NSView) -> Bool {
+        guard let image = view.bitmapImageRepForCachingDisplay(in: view.bounds) else {
+            return false
+        }
+        view.cacheDisplay(in: view.bounds, to: image)
+        let scale = CGFloat(image.pixelsWide) / view.bounds.width
+        let textFontSize: CGFloat = 13
+        let gutterFontSize: CGFloat = 10
+        let gutterPadding: CGFloat = 6
+        let reservedDigits: CGFloat = 3
+        let topInset: CGFloat = 4
+        let rowSpacing: CGFloat = 3
+        let font = NSFont.monospacedSystemFont(ofSize: textFontSize, weight: .regular)
+        let rowHeight = (font.ascender - font.descender + font.leading).rounded(.up) + rowSpacing
+        let gutterFont = NSFont.monospacedDigitSystemFont(ofSize: gutterFontSize, weight: .regular)
+        let digitWidth = ("0" as NSString).size(withAttributes: [.font: gutterFont]).width
+        let width = Int((reservedDigits * digitWidth + gutterPadding * 2 - 2) * scale)
+        let height = Int(rowHeight * scale)
+        guard width > 0, height > 0, image.pixelsHigh >= Int((topInset + rowHeight * 3) * scale)
+        else { return false }
+        func pixels(row: Int, flipped: Bool) -> [NSColor] {
+            let start = Int((topInset + CGFloat(row) * rowHeight) * scale)
+            return (0..<height).flatMap { dy in
+                let y = flipped ? image.pixelsHigh - 1 - start - dy : start + dy
+                return (0..<width).compactMap { image.colorAt(x: $0, y: y) }
+            }
+        }
+        return [false, true].contains { flipped in
+            let first = pixels(row: 0, flipped: flipped)
+            let second = pixels(row: 1, flipped: flipped)
+            let third = pixels(row: 2, flipped: flipped)
+            return second == third && first != second && Set(second).count > 1
+        }
     }
 
     private func sparseLargeText(_ check: (Bool, String) -> Void, window: NSWindow) async {
@@ -232,9 +298,11 @@ extension SmokeTest {
             let payload = try? JSONSerialization.jsonObject(with: locked.payload) as? [String: Any],
             let lockedTop = payload["topOffset"] as? UInt64
         {
+            let displacement = lockedTop > top ? lockedTop - top : top - lockedTop
+            let checkpointSpan: UInt64 = 64 * 1024
             check(
-                !item.statusText.contains("Indexing lines") && lockedTop > size / 2,
-                "the tail stays visible when indexing locks in")
+                !item.statusText.contains("Indexing lines") && displacement <= checkpointSpan,
+                "the visible bytes stay in place when indexing locks in")
         } else {
             check(false, "capture the locked-in sparse viewer position")
         }
