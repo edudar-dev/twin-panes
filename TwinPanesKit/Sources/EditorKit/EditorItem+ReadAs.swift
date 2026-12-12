@@ -12,6 +12,7 @@ import TwinPanesCore
 extension EditorItem {
     /// The encoding the text view reads the version it shows in, nil before it has loaded.
     public var textEncoding: TextEncoding? {
+        if let largeText { return largeText.status.encoding }
         guard case .loaded(let loaded) = textEditor?.loadState else { return nil }
         return loaded.detection.encoding
     }
@@ -19,8 +20,11 @@ extension EditorItem {
     /// Whether Text › Encoding applies now: in Text, with the current text loaded, while
     /// nothing else is rewriting or reloading it.
     public var canReadTextAsAnotherEncoding: Bool {
-        mode == .text && textEncoding != nil && textRevision == contentRevision
-            && textSync == nil && textRewrite == nil
+        guard mode == .text, textEncoding != nil, textSync == nil, textRewrite == nil else {
+            return false
+        }
+        if largeText != nil { return viewerText?.holdsSameBytes(as: currentVersion) == true }
+        return textRevision == contentRevision
     }
 
     /// Reads the file as `encoding`, or by detection when nil (Automatic), and keeps the
@@ -29,6 +33,16 @@ extension EditorItem {
     public func readText(as encoding: TextEncoding?) {
         guard canReadTextAsAnotherEncoding else { return }
         encodingOverride = encoding
+        if let largeText {
+            pendingViewerPlace = largeText.place
+            pendingTextSelection = largeText.place.selectedBytes
+            recordedEncodings.remove(snapshot.tree, in: session.buffer)
+            viewerText = nil
+            shownText = nil
+            textSync = Task { [weak self] in await self?.runTextSync() }
+            controller.view.window?.invalidateRestorableState()
+            return
+        }
         pendingTextSelection = selectedBytesInText()
         textSync = Task { [weak self] in await self?.runReinterpretation() }
         controller.view.window?.invalidateRestorableState()

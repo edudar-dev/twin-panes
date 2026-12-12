@@ -9,6 +9,7 @@ import TwinPanesCore
 extension EditorItem {
     /// The line endings the text view's text has, nil before it has loaded.
     public var textLineEndings: LineEndingCounts? {
+        if let largeText { return largeText.status.lineEndings }
         guard case .loaded(let loaded) = textEditor?.loadState else { return nil }
         return loaded.lineEndings
     }
@@ -16,7 +17,7 @@ extension EditorItem {
     /// Whether converting to `target` applies now: in Text, editable, with the current text
     /// loaded and nothing else rewriting it, and the text has an ending of another kind.
     public func canConvertLineEndings(to target: LineEnding) -> Bool {
-        guard mode == .text, canSave, textRewrite == nil, textSync == nil,
+        guard largeText == nil, mode == .text, canSave, textRewrite == nil, textSync == nil,
             textRevision == contentRevision, let counts = textLineEndings
         else { return false }
         let hasEndings = counts.lf + counts.crlf + counts.cr > 0

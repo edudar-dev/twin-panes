@@ -94,6 +94,7 @@ In progress now:
   opens at once, indexes lines in the background and scrolls smoothly, also for UTF-16.
   Text files over 16 MiB or with a line over 64 KiB open in this viewer. Its status
   shows position, selection and indexing progress; restored tabs retain their place.
+  The Encoding menu and header control reinterpret the bytes without editing the file.
 
 After that, in rough order:
 
