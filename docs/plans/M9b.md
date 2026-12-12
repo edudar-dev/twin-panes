@@ -1,8 +1,7 @@
 # M9b plan: large-text viewer
 
-_Status: draft (2026-12-07), settled through design review. Step 0 spike done (see "Step 0
-results"), which revised the segment size, checkpoint contents and drawing approach in D-c,
-D-d and D-f. Steps 1 to 10 done._
+_Status: complete. The measurements and decisions below are the historical record;
+[PLAN.md §4.10](../PLAN.md) describes the viewer as built._
 
 M9 is three milestones (PLAN.md §6): M9a (editable text mode and find/replace, done), M9b
 (this plan: virtualized read-only large-text viewer) and M9c (Markdown mode).
@@ -488,7 +487,7 @@ interface → failing tests → implementation, verified with `scripts/verify.sh
 
 ### Part C: editor integration, Find & verification (`EditorKit`, `TwinPanes`)
 
-- [ ] 11. **EditorKit: route large & long-line files to `LargeTextViewController` in
+- [x] 11. **EditorKit: route large & long-line files to `LargeTextViewController` in
       Text mode** (D-b, D-g): wire `EditorItem` / `HexEditorViewController` to choose
       large-text vs. TextKit 2 transparently under `.text` (default mode, manual mode
       switch, state restoration, Hex-edit sync with prefix reuse, menu validation
@@ -509,13 +508,13 @@ interface → failing tests → implementation, verified with `scripts/verify.sh
       and the status line reports only a read failure or a refused Copy. Until part 2,
       long-line files are treated as before and files over 16 MiB still open in Hex; a saved
       tab of one comes back in Hex.
-- [ ] 12. **EditorKit: `Searcher`-based Find, Find All & `⌘L` Go to Line in large-text
+- [x] 12. **EditorKit: `Searcher`-based Find, Find All & `⌘L` Go to Line in large-text
       mode** (D-h, D-i): `FindBarView` large-text mode state (hiding Whole Word / Regex /
       Replace), `Searcher` dispatch in active `TextEncoding` with UTF-16 alignment,
       `Find All` visible-line highlighting, `⌘E` selection-to-find, and `⌘L` queued jump.
       Integration tests covering UTF-8, UTF-16, CP1252, wrap-around, cancel and stale
       results after Hex edits.
-- [ ] 13. **Smoke: real-app large-text verification** (PLAN.md §6, §7): sandboxed smoke
+- [x] 13. **Smoke: real-app large-text verification** (PLAN.md §6, §7): sandboxed smoke
       checks on:
       - a sparse 4 GiB log file (O(1) open in Text by default, immediate beyond-frontier
         jump to tail before/during indexing, lock-in, smooth scrolling under the stall
@@ -528,7 +527,7 @@ interface → failing tests → implementation, verified with `scripts/verify.sh
       - Copy cap refusal (> 16 MiB selection) and valid copy across uncached lines;
       - Hex edit + return to Text verifying incremental re-index and updated text;
       - state restoration returning a large-text tab in `.text` at its saved position.
-- [ ] 14. **Docs:** update `docs/PLAN.md` (new decisions D74+, §4 architecture tables,
+- [x] 14. **Docs:** update `docs/PLAN.md` (new decisions D74+, §4 architecture tables,
       §4.10 As built, §6 M9b row, §9 resolved long-line warning and any new deferred
       items), `README.md`, `docs/DEVELOPMENT.md` if layout changed, and freeze this plan's
       status.

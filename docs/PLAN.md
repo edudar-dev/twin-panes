@@ -1375,7 +1375,7 @@ starts; this table stays the summary.
 | M7 | Preview pane + hex integration | Collapsible right pane with Quick Look + O(1) metadata, viewer factory injected by TwinPanes, QuickView item (F3/`⇧F3` with Quick Look \| Hex toggle, `Keep`, read-only `ByteSource`, unsaved-edits banner), F4 editor tab (opposite panel from browser, QuickView's panel from QuickView) | Hex editor reachable entirely from the file manager; moving the cursor through 1,000 files in quick view creates no sessions |
 | M8 | Insert/delete (complete) | Insert mode by default, per-tab toggle, hex/text typing and bounded clipboard edits, implicit zero pieces for overwrite deletion, length-changing saves under both strategies, free-space checks and progress (D62–D67) | Random save round-trips, metadata preservation, grow/shrink crash sweeps, real-app editing and large-file save smoke |
 | M9a | Text mode + find/replace | Mode switcher, Text menu, New File, encoding detection, lossless invalid-byte mapping, TextKit sync layer, TextKit 2 text mode (after the spike in §4.10 passes; 16 MB threshold profiled separately), unencodable-input handling + Convert to UTF-8, line endings, inline find/replace in hex (any length) and text modes | Switch modes mid-edit with no data loss; replace-all on a 15 MB text file is one undo step; text-mode memory stays within its budget at the threshold |
-| M9b | Large-text viewer | Virtualized read-only text view over snapshots, sparse background line index scanning in code units (UTF-8/Latin-1/UTF-16), `Searcher`-based find | Open and scroll a 4 GB log file (and a UTF-16 file) smoothly; line index stays within tens of MB |
+| M9b | Large-text viewer (complete) | Virtualized read-only text view over snapshots, sparse background line index scanning in code units (UTF-8/Latin-1/UTF-16), `Searcher`-based find | Open and scroll a 4 GB log file (and a UTF-16 file) smoothly; line index stays within tens of MB |
 | M9c | Markdown mode | Source highlighting, preview (renderer per §4.10), split/toggle, find/replace | Edit a few-MB README with live preview, no stalls |
 | M10 | Polish | Preferences (font, bytes/row, colors, text-size threshold), **user-editable key bindings** (incl. the deferred conflicts in §9), more text-column encodings (UTF-8, UTF-16, EBCDIC), bookmarks within a file, light/dark, selection checksums | Daily-driver quality for editor + browser |
 | M11 | Multiple windows | ⌘N, drag tabs between windows, Move Tab to New Window, Merge All Windows, multi-window restoration, several text-mode views of one session (shared `NSTextContentStorage`, §4.9) | Merge of 3 windows keeps every tab on its original side |
@@ -1669,6 +1669,11 @@ byte histogram.
   - *By hand, not yet done:* Japanese and Pinyin input methods, typing over a ⌘-drag
     multi-selection, and undo of a drag-move (nothing groups it, and the spike saw two
     undo steps).
+- **From M9b:**
+  - *Large-text measurements by hand:* the smoke checks footprint growth after allocator
+    pressure relief, but reused allocations can hide growth. Measure a fresh process on a
+    real 4 GiB log, and check ProMotion scrolling, a slow volume and mixed-script selection
+    as specified in [M9b verification](plans/M9b.md#verification).
 - **From CI (2026-12-03):**
   - *Opening an editor tab keeps the main thread busy about 95 ms* on the dev Mac (Debug),
     and a 4 KB file takes as long as one at the text threshold. About 70 ms of it is there
