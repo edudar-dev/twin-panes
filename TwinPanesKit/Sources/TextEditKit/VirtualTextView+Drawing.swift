@@ -13,7 +13,7 @@ extension VirtualTextView {
         NSColor.textBackgroundColor.setFill()
         dirtyRect.intersection(bounds).fill()
         guard let viewport, let context = NSGraphicsContext.current?.cgContext else { return }
-        drawGutter(in: context)
+        if showsGutter { drawGutter(in: context) }
         context.saveGState()
         defer { context.restoreGState() }
         context.clip(to: textRect)

@@ -10,7 +10,9 @@ public final class StructuredVirtualTextViewerFactory: VirtualTextViewerFactory 
     public init() {}
 
     public func makeVirtualTextViewer() -> any VirtualTextPreviewing {
-        StructuredVirtualTextAdapter()
+        StructuredVirtualTextAdapter(
+            preparationQueue: DispatchQueue(
+                label: "TwinPanes.StructuredPreparation", qos: .userInitiated))
     }
 }
 
@@ -19,18 +21,24 @@ public final class StructuredVirtualTextViewerFactory: VirtualTextViewerFactory 
 final class StructuredVirtualTextAdapter: NSViewController, VirtualTextPreviewing {
     let textView: VirtualTextView
     private let queue: DispatchQueue
+    private let preparationQueue: DispatchQueue
     private let requests = ShowRequests()
+    private var document: StructuredDocument?
+    private var wrapping = false
+    private var measuredWidth: CGFloat?
 
-    /// `queue` is serial and prepares documents and their rows; tests pass their own, and
-    /// one to shape on.
     init(
         queue: DispatchQueue = DispatchQueue(
             label: "TwinPanes.StructuredVirtualText", qos: .userInitiated),
-        shapingQueue: DispatchQueue? = nil
+        shapingQueue: DispatchQueue? = nil,
+        preparationQueue: DispatchQueue? = nil
     ) {
         self.queue = queue
+        self.preparationQueue = preparationQueue ?? queue
         textView = VirtualTextView(shapingQueue: shapingQueue)
         super.init(nibName: nil, bundle: nil)
+        textView.showsGutter = false
+        textView.onTextWidthChange = { [weak self] width in self?.reflow(width) }
     }
 
     @available(*, unavailable)
@@ -40,34 +48,79 @@ final class StructuredVirtualTextAdapter: NSViewController, VirtualTextPreviewin
 
     var viewController: NSViewController { self }
 
-    /// The surface is blank until `document` is indexed, off the main actor. A later call
-    /// supersedes an earlier one.
-    func show(_ document: StructuredDocument?) {
-        let request = requests.next()
+    func show(_ document: StructuredDocument?) { show(document, wrapping: false) }
+
+    func show(_ document: StructuredDocument?, wrapping: Bool) {
+        self.document = document
+        self.wrapping = wrapping
+        measuredWidth = nil
+        textView.wraps = wrapping
         textView.content = nil
-        guard let document else { return }
-        // Only the main actor loads `self`, so it is never released on the queue.
-        let display: @MainActor @Sendable (StructuredVirtualTextContent) -> Void = {
-            [weak self] content in
+        guard let document else { _ = requests.next(); return }
+        let width = max(1, textView.viewportWidth - textView.inset.left - textView.inset.right)
+        prepare(document, width: width, preservingPosition: false)
+    }
+
+    private func reflow(_ width: CGFloat) {
+        guard wrapping, let document, width != measuredWidth else { return }
+        prepare(document, width: width, preservingPosition: true)
+    }
+
+    private func prepare(_ document: StructuredDocument, width: CGFloat, preservingPosition: Bool) {
+        measuredWidth = width
+        let request = requests.next()
+        let font = ImmutableFont(VirtualTextView.font)
+        let wrapping = wrapping
+        let display: @MainActor @Sendable (PreparedContent) -> Void = { [weak self] prepared in
             guard let self, requests.isLatest(request) else { return }
-            textView.content = content
+            if preservingPosition, textView.content != nil {
+                textView.replaceContentPreservingPosition(prepared.content)
+            } else {
+                textView.content = prepared.content
+            }
         }
-        queue.async { [requests, queue] in
-            // Documents passed over while another was being prepared are not indexed.
+        preparationQueue.async { [requests, queue] in
             guard requests.isLatest(request) else { return }
             do {
-                let content = try StructuredVirtualTextContent(document, queue: queue)
-                DispatchQueue.main.async { MainActor.assumeIsolated { display(content) } }
+                let prepared: PreparedContent
+                if wrapping {
+                    let index = try WrappedTextIndex(
+                        text: document.text, font: font.value, width: width
+                    ) {
+                        !requests.isLatest(request)
+                    }
+                    prepared = .wrapped(
+                        WrappedStructuredTextContent(document, index: index, queue: queue))
+                } else {
+                    prepared = .unwrapped(try StructuredVirtualTextContent(document, queue: queue))
+                }
+                DispatchQueue.main.async { MainActor.assumeIsolated { display(prepared) } }
+            } catch is CancellationError {
+                return
             } catch {
-                // Nothing to report to the user: reading text held in memory can't fail.
                 assertionFailure("indexing a document in memory failed: \(error)")
             }
         }
     }
 }
 
-/// Numbers the calls to `show`, so that the queue and the main actor can both tell whether
-/// one has been superseded.
+private struct ImmutableFont: @unchecked Sendable {
+    let value: NSFont
+    init(_ value: NSFont) { self.value = value }
+}
+
+private enum PreparedContent: Sendable {
+    case wrapped(WrappedStructuredTextContent)
+    case unwrapped(StructuredVirtualTextContent)
+
+    @MainActor var content: any VirtualTextContent {
+        switch self {
+        case .wrapped(let content): content
+        case .unwrapped(let content): content
+        }
+    }
+}
+
 private final class ShowRequests: Sendable {
     private let latest = Mutex<UInt64>(0)
 

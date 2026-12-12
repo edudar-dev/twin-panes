@@ -13,6 +13,9 @@ final class VirtualTextView: NSView {
         didSet { showContent() }
     }
     var onReadFailure: (@MainActor (any Error) -> Void)?
+    var onTextWidthChange: (@MainActor (CGFloat) -> Void)?
+    var showsGutter = true { didSet { fitToBounds() } }
+    var wraps = false { didSet { fitToBounds() } }
     private(set) var viewport: VirtualTextViewport?
     private(set) var horizontalOffset = 0.0
     /// Fits the largest line number known of; the text starts after it.
@@ -50,7 +53,7 @@ final class VirtualTextView: NSView {
     var dragState: VirtualTextDragState?
     var autoscrollTimer: Timer?
 
-    private static var font: NSFont {
+    static var font: NSFont {
         .monospacedSystemFont(ofSize: TextModeViewController.fontSize, weight: .regular)
     }
     private static let rowSpacing = 3.0
@@ -112,6 +115,14 @@ final class VirtualTextView: NSView {
         fitToBounds()
     }
 
+    func replaceContentPreservingPosition(_ next: any VirtualTextContent) {
+        let selected = selection
+        let top = viewport?.visibleRows.first.flatMap { $0 }?.bytes?.lowerBound
+        content = next
+        selection = selected.clamped(to: next.extent.textBytes)
+        if let top { viewport?.move { $0.jump(toByte: top) } }
+    }
+
     // MARK: Geometry
 
     private var scrollerWidth: CGFloat {
@@ -127,7 +138,7 @@ final class VirtualTextView: NSView {
     private var maxHorizontalOffset: Double { max(0, contentWidth - viewportWidth) }
 
     private var horizontalScrollerHeight: CGFloat {
-        maxHorizontalOffset > 0 ? scrollerWidth : 0
+        !wraps && maxHorizontalOffset > 0 ? scrollerWidth : 0
     }
 
     /// What the text shows through, between the gutter and the scrollers.
@@ -149,13 +160,16 @@ final class VirtualTextView: NSView {
     override func resizeSubviews(withOldSize oldSize: NSSize) {
         super.resizeSubviews(withOldSize: oldSize)
         fitToBounds()
+        onTextWidthChange?(max(1, viewportWidth - inset.left - inset.right))
     }
 
     /// Sizes the gutter, places the scrollers and tells the viewport how much height is
     /// left for rows.
     private func fitToBounds() {
         let lineCount = viewport.map { Int(clamping: $0.scroll.extent.lineCount) }
-        gutterWidth = lineCount.map { Double(LineNumbering.thickness(forLineCount: $0)) } ?? 0
+        gutterWidth =
+            showsGutter
+            ? lineCount.map { Double(LineNumbering.thickness(forLineCount: $0)) } ?? 0 : 0
         horizontalOffset = min(horizontalOffset, maxHorizontalOffset)
         scroller.frame = NSRect(
             x: bounds.width - scrollerWidth, y: 0, width: scrollerWidth, height: textRect.height)
