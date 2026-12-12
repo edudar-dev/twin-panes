@@ -30,6 +30,8 @@ concurrency:
 jobs:
   analyze:
     name: Analyze (swift)
+    # CodeQL traced extraction does not support macOS 27 / Xcode 27 (missing x86_64 slices used by the tracer) or Swift 6.4
+    # (and Swift has no `build-mode: none`), while Intel Mac support is deprecated.
     runs-on: macos-26
     timeout-minutes: 45
     steps:
