@@ -145,8 +145,10 @@ enum DefaultCommands {
         add(.newEditorView, "New View of This Editor", #selector(AppActions.newEditorView(_:)))
         add(.closeTab, "Close Tab", #selector(MainFrameViewController.closeTab(_:)))
         add(.closeWindow, "Close Window", #selector(NSWindow.performClose(_:)))
-        add(.toggleZoom, "Zoom Item", #selector(MainFrameViewController.toggleZoom(_:)))
-        add(.exitZoom, "Exit Zoom", #selector(MainFrameViewController.exitZoom(_:)))
+        add(
+            .toggleZoom, "Enter Single Pane Mode", #selector(MainFrameViewController.toggleZoom(_:))
+        )
+        add(.exitZoom, "Exit Single Pane Mode", #selector(MainFrameViewController.exitZoom(_:)))
         add(.nextTab, "Show Next Tab", #selector(MainFrameViewController.selectNextTab(_:)))
         add(
             .previousTab, "Show Previous Tab",
