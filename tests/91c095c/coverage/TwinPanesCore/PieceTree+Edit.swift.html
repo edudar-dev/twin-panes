@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TwinPanesCore/PieceTree+Edit.swift · Twin Panes</title>
+<link rel="stylesheet" href="../../report.css">
+</head>
+<body class="source-page">
+<header class="page-header">
+<div class="site-heading"><h1 class="site-title">Twin Panes</h1><span class="run">91c095c · Add Find and Go to Line to the large-text viewer (#117)</span></div>
+<nav class="tabs" aria-label="Report"><a href="../../index.html" aria-current="page">Coverage</a><a href="../../tests.html">Tests</a><a href="../../../index.html">History</a></nav>
+<p class="path">TwinPanesCore/PieceTree+Edit.swift</p>
+<p class="totals"><span class="percent high">100.0%</span> 55 of 55 lines · 0 missed · 1 partly covered · <span class="percent high">96.7%</span> 29 of 30 regions · 1 missed</p>
+</header>
+<main>
+<table class="source">
+<tbody>
+<tr id="L1" class="plain"><td class="number"><a href="#L1">1</a></td><td class="count"></td><td class="code"><code>/// Edits. Each returns a new tree and leaves `self` untouched, so earlier trees stay</code></td></tr>
+<tr id="L2" class="plain"><td class="number"><a href="#L2">2</a></td><td class="count"></td><td class="code"><code>/// valid as snapshots and undo entries. A new piece that continues its neighbour in the</code></td></tr>
+<tr id="L3" class="plain"><td class="number"><a href="#L3">3</a></td><td class="count"></td><td class="code"><code>/// same source merges into it, so typing a run of bytes stays one piece.</code></td></tr>
+<tr id="L4" class="plain"><td class="number"><a href="#L4">4</a></td><td class="count"></td><td class="code"><code>extension PieceTree {</code></td></tr>
+<tr id="L5" class="plain"><td class="number"><a href="#L5">5</a></td><td class="count"></td><td class="code"><code>    /// `range` replaced by `piece` (nil deletes `range`). `range` must lie in the tree.</code></td></tr>
+<tr id="L6" class="covered"><td class="number"><a href="#L6">6</a></td><td class="count">50.4k</td><td class="code"><code>    public func replacing(_ range: Range&lt;UInt64&gt;, with piece: Piece?) -&gt; PieceTree {</code></td></tr>
+<tr id="L7" class="partly"><td class="number"><a href="#L7">7</a></td><td class="count">50.4k</td><td class="code"><code>        precondition(range.upperBound &lt;= length, <span class="unrun">&quot;range \(range) outside the tree (\(length))&quot;</span>)</code></td></tr>
+<tr id="L8" class="covered"><td class="number"><a href="#L8">8</a></td><td class="count">50.4k</td><td class="code"><code>        let (left, rest) = Self.split(root, at: range.lowerBound)</code></td></tr>
+<tr id="L9" class="covered"><td class="number"><a href="#L9">9</a></td><td class="count">50.4k</td><td class="code"><code>        let (_, right) = Self.split(rest, at: range.upperBound - range.lowerBound)</code></td></tr>
+<tr id="L10" class="covered"><td class="number"><a href="#L10">10</a></td><td class="count">50.4k</td><td class="code"><code>        guard let piece, piece.length &gt; 0 else {</code></td></tr>
+<tr id="L11" class="covered"><td class="number"><a href="#L11">11</a></td><td class="count">10.6k</td><td class="code"><code>            return PieceTree(root: Self.concatMerging(left, right))</code></td></tr>
+<tr id="L12" class="covered"><td class="number"><a href="#L12">12</a></td><td class="count">39.7k</td><td class="code"><code>        }</code></td></tr>
+<tr id="L13" class="covered"><td class="number"><a href="#L13">13</a></td><td class="count">39.7k</td><td class="code"><code>        return PieceTree(root: Self.joinMerging(left, piece, right))</code></td></tr>
+<tr id="L14" class="covered"><td class="number"><a href="#L14">14</a></td><td class="count">50.4k</td><td class="code"><code>    }</code></td></tr>
+<tr id="L15" class="plain"><td class="number"><a href="#L15">15</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L16" class="plain"><td class="number"><a href="#L16">16</a></td><td class="count"></td><td class="code"><code>    /// The bytes at `offset` overwritten by `piece`; the length doesn't change.</code></td></tr>
+<tr id="L17" class="covered"><td class="number"><a href="#L17">17</a></td><td class="count">15.8k</td><td class="code"><code>    public func overwriting(at offset: UInt64, with piece: Piece) -&gt; PieceTree {</code></td></tr>
+<tr id="L18" class="covered"><td class="number"><a href="#L18">18</a></td><td class="count">15.8k</td><td class="code"><code>        replacing(offset..&lt;(offset + piece.length), with: piece)</code></td></tr>
+<tr id="L19" class="covered"><td class="number"><a href="#L19">19</a></td><td class="count">15.8k</td><td class="code"><code>    }</code></td></tr>
+<tr id="L20" class="plain"><td class="number"><a href="#L20">20</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L21" class="plain"><td class="number"><a href="#L21">21</a></td><td class="count"></td><td class="code"><code>    /// `piece` inserted before the byte at `offset` (`offset == length` appends).</code></td></tr>
+<tr id="L22" class="covered"><td class="number"><a href="#L22">22</a></td><td class="count">8675</td><td class="code"><code>    public func inserting(_ piece: Piece, at offset: UInt64) -&gt; PieceTree {</code></td></tr>
+<tr id="L23" class="covered"><td class="number"><a href="#L23">23</a></td><td class="count">8675</td><td class="code"><code>        replacing(offset..&lt;offset, with: piece)</code></td></tr>
+<tr id="L24" class="covered"><td class="number"><a href="#L24">24</a></td><td class="count">8675</td><td class="code"><code>    }</code></td></tr>
+<tr id="L25" class="plain"><td class="number"><a href="#L25">25</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L26" class="plain"><td class="number"><a href="#L26">26</a></td><td class="count"></td><td class="code"><code>    /// Whether both trees are the same version (shared root), not just equal bytes.</code></td></tr>
+<tr id="L27" class="covered"><td class="number"><a href="#L27">27</a></td><td class="count">8462</td><td class="code"><code>    public func isSameVersion(as other: PieceTree) -&gt; Bool { root === other.root }</code></td></tr>
+<tr id="L28" class="plain"><td class="number"><a href="#L28">28</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L29" class="plain"><td class="number"><a href="#L29">29</a></td><td class="count"></td><td class="code"><code>    /// The first byte `self` and `earlier` don't take from the same place, nil if all of</code></td></tr>
+<tr id="L30" class="plain"><td class="number"><a href="#L30">30</a></td><td class="count"></td><td class="code"><code>    /// both do. For two versions of one `EditBuffer`; across a new original, such as after</code></td></tr>
+<tr id="L31" class="plain"><td class="number"><a href="#L31">31</a></td><td class="count"></td><td class="code"><code>    /// a save or an outside rewrite, equal places may hold other bytes.</code></td></tr>
+<tr id="L32" class="covered"><td class="number"><a href="#L32">32</a></td><td class="count">4817</td><td class="code"><code>    public func firstChangedByte(since earlier: PieceTree) -&gt; UInt64? {</code></td></tr>
+<tr id="L33" class="covered"><td class="number"><a href="#L33">33</a></td><td class="count">4817</td><td class="code"><code>        let shared = SessionJournal.sharedEnds(earlier, self).prefix</code></td></tr>
+<tr id="L34" class="covered"><td class="number"><a href="#L34">34</a></td><td class="count">4817</td><td class="code"><code>        return shared == length &amp;&amp; shared == earlier.length ? nil : shared</code></td></tr>
+<tr id="L35" class="covered"><td class="number"><a href="#L35">35</a></td><td class="count">4817</td><td class="code"><code>    }</code></td></tr>
+<tr id="L36" class="plain"><td class="number"><a href="#L36">36</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L37" class="plain"><td class="number"><a href="#L37">37</a></td><td class="count"></td><td class="code"><code>    /// The tree without `range`.</code></td></tr>
+<tr id="L38" class="covered"><td class="number"><a href="#L38">38</a></td><td class="count">10.1k</td><td class="code"><code>    public func removing(_ range: Range&lt;UInt64&gt;) -&gt; PieceTree { replacing(range, with: nil) }</code></td></tr>
+<tr id="L39" class="plain"><td class="number"><a href="#L39">39</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L40" class="plain"><td class="number"><a href="#L40">40</a></td><td class="count"></td><td class="code"><code>    // MARK: Merging joins</code></td></tr>
+<tr id="L41" class="plain"><td class="number"><a href="#L41">41</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L42" class="plain"><td class="number"><a href="#L42">42</a></td><td class="count"></td><td class="code"><code>    /// Whether `second` continues `first` in the same source.</code></td></tr>
+<tr id="L43" class="covered"><td class="number"><a href="#L43">43</a></td><td class="count">93.4k</td><td class="code"><code>    static func continues(_ first: Piece, _ second: Piece) -&gt; Bool {</code></td></tr>
+<tr id="L44" class="covered"><td class="number"><a href="#L44">44</a></td><td class="count">93.4k</td><td class="code"><code>        first.source == second.source</code></td></tr>
+<tr id="L45" class="covered"><td class="number"><a href="#L45">45</a></td><td class="count">93.4k</td><td class="code"><code>            &amp;&amp; (first.source == .zeros || first.offset + first.length == second.offset)</code></td></tr>
+<tr id="L46" class="covered"><td class="number"><a href="#L46">46</a></td><td class="count">93.4k</td><td class="code"><code>    }</code></td></tr>
+<tr id="L47" class="plain"><td class="number"><a href="#L47">47</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L48" class="covered"><td class="number"><a href="#L48">48</a></td><td class="count">48.4k</td><td class="code"><code>    static func lastPiece(_ node: PieceNode) -&gt; Piece {</code></td></tr>
+<tr id="L49" class="covered"><td class="number"><a href="#L49">49</a></td><td class="count">48.4k</td><td class="code"><code>        var node = node</code></td></tr>
+<tr id="L50" class="covered"><td class="number"><a href="#L50">50</a></td><td class="count">69.0k</td><td class="code"><code>        while let right = node.right { node = right }</code></td></tr>
+<tr id="L51" class="covered"><td class="number"><a href="#L51">51</a></td><td class="count">48.4k</td><td class="code"><code>        return node.piece</code></td></tr>
+<tr id="L52" class="covered"><td class="number"><a href="#L52">52</a></td><td class="count">48.4k</td><td class="code"><code>    }</code></td></tr>
+<tr id="L53" class="plain"><td class="number"><a href="#L53">53</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L54" class="covered"><td class="number"><a href="#L54">54</a></td><td class="count">45.1k</td><td class="code"><code>    static func firstPiece(_ node: PieceNode) -&gt; Piece {</code></td></tr>
+<tr id="L55" class="covered"><td class="number"><a href="#L55">55</a></td><td class="count">45.1k</td><td class="code"><code>        var node = node</code></td></tr>
+<tr id="L56" class="covered"><td class="number"><a href="#L56">56</a></td><td class="count">80.5k</td><td class="code"><code>        while let left = node.left { node = left }</code></td></tr>
+<tr id="L57" class="covered"><td class="number"><a href="#L57">57</a></td><td class="count">45.1k</td><td class="code"><code>        return node.piece</code></td></tr>
+<tr id="L58" class="covered"><td class="number"><a href="#L58">58</a></td><td class="count">45.1k</td><td class="code"><code>    }</code></td></tr>
+<tr id="L59" class="plain"><td class="number"><a href="#L59">59</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L60" class="plain"><td class="number"><a href="#L60">60</a></td><td class="count"></td><td class="code"><code>    /// `join`, merging `piece` into the neighbours it continues.</code></td></tr>
+<tr id="L61" class="covered"><td class="number"><a href="#L61">61</a></td><td class="count">49.4k</td><td class="code"><code>    static func joinMerging(_ left: PieceNode?, _ piece: Piece, _ right: PieceNode?) -&gt; PieceNode {</code></td></tr>
+<tr id="L62" class="covered"><td class="number"><a href="#L62">62</a></td><td class="count">49.4k</td><td class="code"><code>        var left = left, piece = piece, right = right</code></td></tr>
+<tr id="L63" class="covered"><td class="number"><a href="#L63">63</a></td><td class="count">49.4k</td><td class="code"><code>        if let node = left, continues(lastPiece(node), piece) {</code></td></tr>
+<tr id="L64" class="covered"><td class="number"><a href="#L64">64</a></td><td class="count">1816</td><td class="code"><code>            let (rest, last) = removeLast(node)</code></td></tr>
+<tr id="L65" class="covered"><td class="number"><a href="#L65">65</a></td><td class="count">1816</td><td class="code"><code>            piece = Piece(last.source, offset: last.offset, length: last.length + piece.length)</code></td></tr>
+<tr id="L66" class="covered"><td class="number"><a href="#L66">66</a></td><td class="count">1816</td><td class="code"><code>            left = rest</code></td></tr>
+<tr id="L67" class="covered"><td class="number"><a href="#L67">67</a></td><td class="count">1816</td><td class="code"><code>        }</code></td></tr>
+<tr id="L68" class="covered"><td class="number"><a href="#L68">68</a></td><td class="count">49.4k</td><td class="code"><code>        if let node = right, continues(piece, firstPiece(node)) {</code></td></tr>
+<tr id="L69" class="covered"><td class="number"><a href="#L69">69</a></td><td class="count">22</td><td class="code"><code>            let (rest, first) = removeFirst(node)</code></td></tr>
+<tr id="L70" class="covered"><td class="number"><a href="#L70">70</a></td><td class="count">22</td><td class="code"><code>            piece.length += first.length</code></td></tr>
+<tr id="L71" class="covered"><td class="number"><a href="#L71">71</a></td><td class="count">22</td><td class="code"><code>            right = rest</code></td></tr>
+<tr id="L72" class="covered"><td class="number"><a href="#L72">72</a></td><td class="count">22</td><td class="code"><code>        }</code></td></tr>
+<tr id="L73" class="covered"><td class="number"><a href="#L73">73</a></td><td class="count">49.4k</td><td class="code"><code>        return join(left, piece, right)</code></td></tr>
+<tr id="L74" class="covered"><td class="number"><a href="#L74">74</a></td><td class="count">49.4k</td><td class="code"><code>    }</code></td></tr>
+<tr id="L75" class="plain"><td class="number"><a href="#L75">75</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L76" class="plain"><td class="number"><a href="#L76">76</a></td><td class="count"></td><td class="code"><code>    /// `left` followed by `right`, merging the two pieces where they meet if they continue</code></td></tr>
+<tr id="L77" class="plain"><td class="number"><a href="#L77">77</a></td><td class="count"></td><td class="code"><code>    /// each other.</code></td></tr>
+<tr id="L78" class="covered"><td class="number"><a href="#L78">78</a></td><td class="count">10.6k</td><td class="code"><code>    static func concatMerging(_ left: PieceNode?, _ right: PieceNode?) -&gt; PieceNode? {</code></td></tr>
+<tr id="L79" class="covered"><td class="number"><a href="#L79">79</a></td><td class="count">10.6k</td><td class="code"><code>        guard let right else { return left }</code></td></tr>
+<tr id="L80" class="covered"><td class="number"><a href="#L80">80</a></td><td class="count">9871</td><td class="code"><code>        guard left != nil else { return right }</code></td></tr>
+<tr id="L81" class="covered"><td class="number"><a href="#L81">81</a></td><td class="count">9707</td><td class="code"><code>        let (rest, first) = removeFirst(right)</code></td></tr>
+<tr id="L82" class="covered"><td class="number"><a href="#L82">82</a></td><td class="count">9707</td><td class="code"><code>        return joinMerging(left, first, rest)</code></td></tr>
+<tr id="L83" class="covered"><td class="number"><a href="#L83">83</a></td><td class="count">10.6k</td><td class="code"><code>    }</code></td></tr>
+<tr id="L84" class="plain"><td class="number"><a href="#L84">84</a></td><td class="count"></td><td class="code"><code>}</code></td></tr>
+</tbody>
+</table>
+</main>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title></title>
+<link rel="stylesheet" href="">
+</head>
+<body class="">
+<header class="page-header">
+
+</header>
+<main>
+<nav class="minimap" aria-label="Missed lines"><a class="mark partly" href="#L7" style="top: 7.14%; height: 1.19%"></a></nav>
+</main>
+</body>
+</html>
+
+<script>(() => {
+  const header = document.querySelector(".page-header");
+  const measureHeader = () =>
+    document.documentElement.style.setProperty("--header-height", header.offsetHeight + "px");
+  measureHeader();
+  addEventListener("resize", measureHeader);
+  if (location.hash) document.querySelector(location.hash)?.scrollIntoView();
+  const isMiss = row => row && (row.classList.contains("missed") || row.classList.contains("partly"));
+  const runs = [...document.querySelectorAll("tr.missed, tr.partly")]
+    .filter(row => !isMiss(row.previousElementSibling));
+  document.addEventListener("keydown", event => {
+    if (event.metaKey || event.ctrlKey || event.altKey || (event.key !== "n" && event.key !== "p")) return;
+    // Rows land a little below the sticky header, and "next" means below that spot,
+    // so pressing n again moves on instead of finding the same row.
+    const spot = header.getBoundingClientRect().bottom + 24;
+    const target = event.key === "n"
+      ? runs.find(row => row.getBoundingClientRect().top > spot + 2)
+      : runs.findLast(row => row.getBoundingClientRect().top < spot - 2);
+    if (!target) return;
+    event.preventDefault();
+    window.scrollBy(0, target.getBoundingClientRect().top - spot);
+    history.replaceState(null, "", "#" + target.id);
+  });
+})();</script>
+</body>
+</html>
