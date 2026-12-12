@@ -45,11 +45,11 @@ enum LineJumpEnd: CaseIterable, Sendable {
     private func makeController() -> LargeTextViewController {
         let reader = LargeTextReader(
             indexer: BackgroundLineIndexer(queue: indexing), queue: preparing
-        ) { [failsDetection] _, _ in
+        ) { [failsDetection] _, encoding in
             if failsDetection.isSet.withLock({ $0 }) {
                 throw ByteSourceError.readFailed(offset: 0, errno: EIO)
             }
-            return EncodingDetection(encoding: .utf8, byteOrderMarkLength: 0)
+            return EncodingDetection(encoding: encoding ?? .utf8, byteOrderMarkLength: 0)
         }
         let controller = LargeTextViewController(reader: reader, shapingQueue: shapingQueue)
         controller.view.frame = NSRect(origin: .zero, size: viewSize)
@@ -103,6 +103,23 @@ enum LineJumpEnd: CaseIterable, Sendable {
             await prepared()
         }
         #expect(controller.textView.horizontalOffset > 0)
+    }
+
+    @Test(arguments: [TextEncoding.utf8, .utf16LittleEndian])
+    func selectionForFindEndsAtACompleteCharacter(encoding: TextEncoding) async throws {
+        let unitBytes = encoding == .utf8 ? 1 : 2
+        let prefix = String(repeating: "a", count: SearchPattern.maxLength / unitBytes - 1)
+        let input = prefix + "😀"
+        let bytes = try #require(input.data(using: encoding.foundationEncoding))
+        let controller = makeController()
+        controller.read(try version(bytes), as: encoding)
+        await settle()
+        controller.place = LargeTextPlace(selectedBytes: 0..<UInt64(bytes.count), topByte: 0)
+        let result: String = try await withCheckedThrowingContinuation { done in
+            controller.selectedTextForFind { done.resume(with: $0) }
+        }
+        #expect(result == prefix)
+        _ = try SearchPattern.text(result, encoding: encoding)
     }
 
     @Test func theHostsSettingsReachTheBanner() {

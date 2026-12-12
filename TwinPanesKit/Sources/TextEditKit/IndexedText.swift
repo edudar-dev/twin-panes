@@ -57,6 +57,25 @@ struct IndexedText: Sendable {
         return cutsUnit ? "\u{FFFD}" + text : text
     }
 
+    func searchText(in selection: Range<UInt64>) throws -> String {
+        // Read through the largest encoded scalar beyond the limit to avoid decoding a
+        // partial character at the cutoff.
+        let scalarByteCount: UInt64 = 4
+        let count = min(selection.count, SearchPattern.maxLength + Int(scalarByteCount))
+        let text = try string(in: selection.lowerBound..<(selection.lowerBound + UInt64(count)))
+        var result = String.UnicodeScalarView()
+        var byteCount = 0
+        for scalar in text.unicodeScalars {
+            let length = try SearchPattern.text(
+                String(scalar), encoding: index.encoding
+            ).elements.count
+            guard byteCount + length <= SearchPattern.maxLength else { break }
+            result.append(scalar)
+            byteCount += length
+        }
+        return String(result)
+    }
+
     /// The status line's position and selection for `selected`, which lies in the text.
     /// Counting reads at most `scanByteCount` bytes for each.
     func caretReport(selecting selected: Range<UInt64>) throws -> LargeTextCaretReport {

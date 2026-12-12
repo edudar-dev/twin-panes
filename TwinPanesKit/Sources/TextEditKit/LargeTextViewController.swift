@@ -59,9 +59,8 @@ public final class LargeTextViewController: NSViewController {
     ) {
         guard let content else { return }
         let selected = textView.selectedBytes
-        let end = min(selected.upperBound, selected.lowerBound + UInt64(SearchPattern.maxLength))
-        guard selected.lowerBound < end else { return }
-        content.copyText(of: selected.lowerBound..<end, completion: completion)
+        guard !selected.isEmpty else { return }
+        content.searchText(of: selected, completion: completion)
     }
 
     /// Selects a search match and reveals its position.

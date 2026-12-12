@@ -79,6 +79,13 @@ final class LargeTextContent: VirtualTextContent {
         answer(completion, on: Self.copyQueue) { try $0.string(in: bytes) }
     }
 
+    func searchText(
+        of bytes: Range<UInt64>,
+        completion: @escaping @MainActor (Result<String, any Error>) -> Void
+    ) {
+        answer(completion, on: Self.copyQueue) { try $0.searchText(in: bytes) }
+    }
+
     /// `IndexedText.caretReport(selecting:)`, off the main actor.
     func caretReport(
         selecting selected: Range<UInt64>,
