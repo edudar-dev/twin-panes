@@ -26,12 +26,20 @@ let package = Package(
         .library(name: "BrowserKit", targets: ["BrowserKit"]),
         .library(name: "SandboxProbe", targets: ["SandboxProbe"]),
     ],
+    dependencies: [
+        .package(url: "https://github.com/swiftlang/swift-markdown.git", exact: "0.7.1")
+    ],
     targets: [
         // No UI imports allowed here.
         .target(name: "TwinPanesCore"),
         .target(name: "WorkspaceKit", dependencies: ["TwinPanesCore"]),
         .target(name: "HexViewKit", dependencies: ["WorkspaceKit", "TwinPanesCore"]),
-        .target(name: "TextEditKit", dependencies: ["WorkspaceKit", "TwinPanesCore"]),
+        .target(
+            name: "TextEditKit",
+            dependencies: [
+                "WorkspaceKit", "TwinPanesCore",
+                .product(name: "Markdown", package: "swift-markdown"),
+            ]),
         .target(
             name: "EditorKit",
             dependencies: ["HexViewKit", "TextEditKit", "WorkspaceKit", "TwinPanesCore"]),
