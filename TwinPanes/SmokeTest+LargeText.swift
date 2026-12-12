@@ -49,6 +49,21 @@ extension SmokeTest {
             "the banner says why the file is read-only and offers Edit in Hex")
         let copied = await copiedText(from: surface, expecting: String(line(shownLine).dropLast()))
         check(copied, "the viewer reads the file and Copy takes the selection made in Hex")
+        if let state = item.restorableState, let saved = EditorItem.editorState(from: state) {
+            let restored = EditorItem(session: item.session)
+            restored.restoreView(saved)
+            await restored.finishTextLoad()
+            check(
+                restored.mode == .text && restored.textView == nil,
+                "a large-text tab restores in the viewer")
+            restored.setMode(.hex)
+            check(
+                restored.hexView.selection.range == selected,
+                "a restored large-text selection carries to Hex")
+            restored.willClose()
+        } else {
+            check(false, "capture the large-text tab for restoration")
+        }
         check(drawsText(surface), "the viewer draws glyphs")
         check(
             !press("f", modifiers: .command, in: window)

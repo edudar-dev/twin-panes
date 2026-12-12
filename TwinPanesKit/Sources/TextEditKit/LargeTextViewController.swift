@@ -55,6 +55,7 @@ public final class LargeTextViewController: NSViewController {
                 anchor: newValue.selectedBytes.lowerBound,
                 head: newValue.selectedBytes.upperBound)
             kept = Place(selection: selection, topByte: newValue.topByte)
+            viewIfLoaded?.window?.invalidateRestorableState()
             guard textView.content != nil else { return }
             textView.selection = selection.clamped(to: textView.textBounds)
             scroll(toByte: newValue.topByte)
@@ -90,7 +91,10 @@ public final class LargeTextViewController: NSViewController {
         reader.onProgressChange = { [weak self] in self?.showProgress() }
         caretLookup.onAnswer = { [weak self] in self?.show($0) }
         lineJump.onEnd = { [weak self] in self?.finishLineJump($0) }
-        textView.onUserNavigation = { [weak self] in self?.cancelLineJump() }
+        textView.onUserNavigation = { [weak self] in
+            self?.cancelLineJump()
+            self?.viewIfLoaded?.window?.invalidateRestorableState()
+        }
         textView.onSelectionChange = { [weak self] _ in self?.selectionDidChange() }
         textView.onCopyRefusal = { [weak self] in self?.status.copyRefusal = $0 }
         textView.onReadFailure = { [weak self] in
@@ -215,6 +219,7 @@ public final class LargeTextViewController: NSViewController {
     }
 
     private func selectionDidChange() {
+        viewIfLoaded?.window?.invalidateRestorableState()
         status.copyRefusal = nil
         let selected = textView.selectedBytes
         status.selection =

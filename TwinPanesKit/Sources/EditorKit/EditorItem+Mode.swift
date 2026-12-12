@@ -60,6 +60,7 @@ extension EditorItem {
     }
 
     private func switchToHex() {
+        pendingViewerPlace = nil
         let bytes = largeText == nil ? selectedBytesInText() : selectedBytesInViewer
         stopViewer()
         mode = .hex
@@ -72,6 +73,7 @@ extension EditorItem {
             case .loaded(let loaded) = text.loadState
         else { return }
         pendingTextSelection = nil
+        pendingViewerPlace = nil
         let map = loaded.byteMap
         let characters = text.textView.string as NSString
         let skip = UInt64(loaded.detection.byteOrderMarkLength)
