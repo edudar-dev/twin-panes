@@ -8,7 +8,6 @@ import TwinPanesCore
 final class LargeTextContent: VirtualTextContent {
     private(set) var extent: VirtualTextExtent
     var onExtentChange: (@MainActor () -> Void)?
-    /// Never called: no rows have highlights yet.
     var onHighlightsChange: (@MainActor () -> Void)?
 
     private var text: IndexedText
@@ -30,6 +29,11 @@ final class LargeTextContent: VirtualTextContent {
             ?? DispatchQueue(label: "TwinPanes.LargeTextContent.lookups", qos: .userInitiated)
         text = IndexedText(source: source, index: index)
         extent = text.extent
+    }
+
+    func highlight(_ ranges: [Range<UInt64>]) {
+        text.highlights = ranges
+        onHighlightsChange?()
     }
 
     /// Takes a later scan of the same source in the same encoding; another text or encoding
