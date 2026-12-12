@@ -17,7 +17,7 @@ extension EditorItem {
     /// Whether converting to `target` applies now: in Text, editable, with the current text
     /// loaded and nothing else rewriting it, and the text has an ending of another kind.
     public func canConvertLineEndings(to target: LineEnding) -> Bool {
-        guard largeText == nil, mode == .text, canSave, textRewrite == nil, textSync == nil,
+        guard largeText == nil, mode.usesTextSurface, canSave, textRewrite == nil, textSync == nil,
             textRevision == contentRevision, let counts = textLineEndings
         else { return false }
         let hasEndings = counts.lf + counts.crlf + counts.cr > 0
@@ -81,7 +81,7 @@ extension EditorItem {
         } catch {
             reportLineEndingFailure(error)
         }
-        if mode == .text { syncTextWithSession() }
+        if mode.usesTextSurface { syncTextWithSession() }
     }
 
     private func reportLineEndingFailure(_ error: any Error) {

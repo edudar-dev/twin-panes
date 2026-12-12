@@ -50,6 +50,28 @@ import WorkspaceKit
         return item
     }
 
+    @Test(arguments: ["a.md", "a.MARKDOWN"])
+    func aMarkdownFileOpensInMarkdown(name: String) async throws {
+        defer { cleanUp() }
+        let source = "# Notes\n"
+        let item = await openedInDefaultMode(try makeItem(name, Data(source.utf8)))
+        #expect(item.mode == .markdown)
+        #expect(item.textView?.string == source)
+    }
+
+    @Test func markdownOverTheLimitOpensInTextAndRefusesMarkdown() async throws {
+        defer { cleanUp() }
+        let url = try makeItem("large.md", Data()).url
+        let handle = try FileHandle(forWritingTo: url)
+        try handle.truncate(atOffset: EditorMode.markdownByteLimit + 1)
+        try handle.close()
+        let item = await openedInDefaultMode(try EditorItem(url: url))
+        #expect(item.mode == .text)
+        #expect(item.largeText != nil)
+        item.setMode(.markdown)
+        #expect(item.mode == .text)
+    }
+
     @Test func aTextFileOpensInText() async throws {
         defer { cleanUp() }
         let item = await openedInDefaultMode(try makeItem("a.txt", Data("hello\n".utf8)))

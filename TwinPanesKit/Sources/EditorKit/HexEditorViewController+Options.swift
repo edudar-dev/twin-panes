@@ -69,17 +69,19 @@ extension HexEditorViewController: NSMenuItemValidation {
     ]
 
     func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
-        if item?.mode == .text, item?.largeText != nil, let action = menuItem.action,
+        if item?.mode.usesTextSurface == true, item?.largeText != nil, let action = menuItem.action,
             Self.viewerRefusedActions.contains(action)
         {
             return false
         }
-        if item?.mode != .text, let action = menuItem.action,
+        if item?.mode.usesTextSurface != true, let action = menuItem.action,
             Self.textOnlyActions.contains(action)
         {
             return false
         }
-        if item?.mode == .text, let action = menuItem.action, Self.hexOnlyActions.contains(action) {
+        if item?.mode.usesTextSurface == true, let action = menuItem.action,
+            Self.hexOnlyActions.contains(action)
+        {
             return false
         }
         let options = hexView.options
@@ -87,6 +89,10 @@ extension HexEditorViewController: NSMenuItemValidation {
         switch menuItem.action {
         case #selector(showTextMode(_:)):
             menuItem.state = item?.mode == .text ? .on : .off
+        case #selector(showMarkdownMode(_:)):
+            menuItem.state = item?.mode == .markdown ? .on : .off
+            menuItem.toolTip = item?.markdownUnavailableReason
+            return item != nil && item?.markdownUnavailableReason == nil
         case #selector(showHexMode(_:)):
             menuItem.state = item?.mode == .hex ? .on : .off
         case #selector(toggleWrapLines(_:)):
@@ -100,7 +106,7 @@ extension HexEditorViewController: NSMenuItemValidation {
         case #selector(convertToUTF8(_:)):
             return item?.utf8ConversionOffer != .unavailable
         case #selector(goToOffset(_:)):
-            let isText = item?.mode == .text
+            let isText = item?.mode.usesTextSurface == true
             menuItem.title = isText ? "Go to Line…" : "Go to Offset…"
             return !isText || item?.canGoToLine == true
         case #selector(toggleInsertMode(_:)):
@@ -134,7 +140,8 @@ extension HexEditorViewController: NSMenuItemValidation {
             return item.map { $0.isDirty && !$0.isSaving } ?? false
         case #selector(editorReplace(_:)), #selector(editorReplaceAndFind(_:)),
             #selector(editorReplaceAll(_:)):
-            return item?.mode == .text ? item?.canReplaceInText == true : item?.canSave == true
+            return item?.mode.usesTextSurface == true
+                ? item?.canReplaceInText == true : item?.canSave == true
         case #selector(editorCloseFind(_:)):
             return !findBar.isHidden
         case #selector(toggleInspector(_:)):

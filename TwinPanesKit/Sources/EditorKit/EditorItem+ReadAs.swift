@@ -20,7 +20,7 @@ extension EditorItem {
     /// Whether Text › Encoding applies now: in Text, with the current text loaded, while
     /// nothing else is rewriting or reloading it.
     public var canReadTextAsAnotherEncoding: Bool {
-        guard mode == .text, textEncoding != nil, textSync == nil, textRewrite == nil else {
+        guard mode.usesTextSurface, textEncoding != nil, textSync == nil, textRewrite == nil else {
             return false
         }
         if largeText != nil { return viewerText?.holdsSameBytes(as: currentVersion) == true }
@@ -57,7 +57,8 @@ extension EditorItem {
                 try encoding.map { try EncodingDetector.detect(snapshot, as: $0) }
                     ?? EncodingDetector.detectFromSample(snapshot)
             }.value
-            guard mode == .text, target.holdsSameBytes(as: currentVersion), !Task.isCancelled else {
+            guard mode.usesTextSurface, target.holdsSameBytes(as: currentVersion), !Task.isCancelled
+            else {
                 textSync = nil
                 return
             }

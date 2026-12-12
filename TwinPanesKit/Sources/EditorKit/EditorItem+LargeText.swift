@@ -13,7 +13,7 @@ extension EditorItem {
     /// Has the viewer read `target`, unless it reads those bytes already: a read blanks it.
     func showInViewer(_ target: ShownText) {
         // Indexing a hidden file would be work for nothing; Text asks again.
-        guard mode == .text, let largeText else { return }
+        guard mode.usesTextSurface, let largeText else { return }
         if viewerText?.holdsSameBytes(as: target) != true {
             let version = LargeTextVersion(
                 snapshot: target.snapshot, buffer: target.buffer,

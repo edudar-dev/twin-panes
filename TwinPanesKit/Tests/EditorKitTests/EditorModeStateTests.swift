@@ -35,7 +35,7 @@ import WorkspaceKit
         #expect(EditorItem.stateVersion == 3)
     }
 
-    @Test(arguments: [EditorMode.text, EditorMode.hex])
+    @Test(arguments: [EditorMode.text, .hex, .markdown])
     func theSavedModeComesBack(mode: EditorMode) async throws {
         defer { cleanUp() }
         item.setMode(mode)

@@ -85,6 +85,45 @@ import TextEditKit
                 == Self.placeholderByte..<(Self.placeholderByte + 1))
     }
 
+    @Test func markdownTextAndHexShareSelectionEditsAndSave() async throws {
+        defer { try? FileManager.default.removeItem(at: url) }
+        let item = try makeItem()
+        item.encodingOverride = .utf8
+        item.setMode(.markdown)
+        await item.finishTextLoad()
+        #expect(item.mode == .markdown)
+        let view = try #require(item.textView)
+        view.insertText("H", replacementRange: NSRange(location: 0, length: 1))
+        view.setSelectedRange(Self.eAcuteUnits)
+        item.setMode(.text)
+        #expect(item.textView === view)
+        #expect(view.selectedRange == Self.eAcuteUnits)
+        item.setMode(.hex)
+        #expect(item.hexView.selection.range == Self.eAcuteBytes)
+        #expect(item.replace(Self.eAcuteBytes, with: Data("E".utf8), selecting: 1..<2))
+
+        item.setMode(.markdown)
+        await item.finishTextLoad()
+        #expect(view.string.hasPrefix("HEllo"))
+        item.undoInText()
+        await item.finishTextLoad()
+        #expect(view.string.hasPrefix("Héllo"))
+        item.undoInText()
+        await item.finishTextLoad()
+        #expect(view.string.hasPrefix("héllo"))
+        item.redoInText()
+        await item.finishTextLoad()
+        item.redoInText()
+        await item.finishTextLoad()
+        #expect(view.string.hasPrefix("HEllo"))
+        try await item.save()
+        await item.finishSaving()
+        let expected =
+            Data("HE".utf8) + Data(Self.fileBytes.dropFirst(Int(Self.eAcuteBytes.upperBound)))
+        let onDisk = try Data(contentsOf: url)
+        #expect(Array(onDisk) == Array(expected))
+    }
+
     @Test func switchingKeepsDirtyStateAndUndoHistory() async throws {
         defer { try? FileManager.default.removeItem(at: url) }
         let item = try makeItem()

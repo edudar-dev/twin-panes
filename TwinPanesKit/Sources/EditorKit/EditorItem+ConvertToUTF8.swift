@@ -22,7 +22,7 @@ extension EditorItem {
 
     /// Whether, and how, Convert to UTF-8 applies to the text the view shows now.
     var utf8ConversionOffer: UTF8ConversionOffer {
-        guard mode == .text, canSave, textRewrite == nil, textRevision == contentRevision,
+        guard mode.usesTextSurface, canSave, textRewrite == nil, textRevision == contentRevision,
             case .loaded(let loaded) = textEditor?.loadState,
             loaded.detection.encoding != .utf8
         else { return .unavailable }
@@ -98,7 +98,7 @@ extension EditorItem {
         } catch {
             reportConversionFailure(error)
         }
-        if mode == .text { syncTextWithSession() }
+        if mode.usesTextSurface { syncTextWithSession() }
     }
 
     private func reportConversionFailure(_ error: any Error) {

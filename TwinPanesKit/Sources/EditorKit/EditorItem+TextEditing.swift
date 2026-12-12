@@ -64,7 +64,7 @@ extension EditorItem {
     /// Whether Replace and Replace All can edit the text now: in Text, editable, with the
     /// shown text loaded and the same as the session's, and nothing else rewriting it.
     var canReplaceInText: Bool {
-        guard mode == .text, canSave, textRewrite == nil, textSync == nil,
+        guard mode.usesTextSurface, canSave, textRewrite == nil, textSync == nil,
             textRevision == contentRevision,
             case .loaded = textEditor?.loadState
         else { return false }
