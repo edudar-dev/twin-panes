@@ -108,6 +108,12 @@ public final class LargeTextViewController: NSViewController {
         self.init(reader: LargeTextReader())
     }
 
+    /// Supplies the indexer that scans this viewer's snapshots. Do not share it with another
+    /// viewer: starting another run cancels this viewer's indexing.
+    public convenience init(indexer: BackgroundLineIndexer) {
+        self.init(reader: LargeTextReader(indexer: indexer))
+    }
+
     /// The arguments stand in for the reader and the shaping queue in tests.
     init(reader: LargeTextReader, shapingQueue: DispatchQueue? = nil) {
         self.reader = reader

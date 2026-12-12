@@ -573,7 +573,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     @discardableResult
     func openFile(
         _ url: URL, scope: SecurityScope? = nil, in target: MainWindowController? = nil,
-        slot: SlotID? = nil, startingIn mode: EditorMode? = nil
+        slot: SlotID? = nil, startingIn mode: EditorMode? = nil,
+        largeTextIndexer: BackgroundLineIndexer? = nil
     ) -> EditorItem? {
         do {
             let (session, isNew) = try StepTiming.measure("open session") {
@@ -589,7 +590,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
                 return item
             }
             let item = StepTiming.measure("make editor item") {
-                EditorItem(session: session, preferences: hexViewPreferences)
+                EditorItem(
+                    session: session, preferences: hexViewPreferences,
+                    largeTextIndexer: largeTextIndexer)
             }
             item.didSaveAs = { [weak self] url in self?.recentFiles.note(url) }
             StepTiming.measure("show tab") { show(item, in: target, slot: slot) }

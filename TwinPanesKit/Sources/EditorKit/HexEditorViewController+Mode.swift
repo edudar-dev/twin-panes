@@ -79,7 +79,9 @@ extension HexEditorViewController {
 
     private func prepareLargeText() -> LargeTextViewController {
         if let largeTextController { return largeTextController }
-        let viewer = LargeTextViewController()
+        let viewer =
+            item?.largeTextIndexer.map { LargeTextViewController(indexer: $0) }
+            ?? LargeTextViewController()
         viewer.canSave = item?.canSave ?? false
         viewer.onSwitchToHex = { [weak self] in self?.item?.setMode(.hex) }
         viewer.onStatusChange = { [weak self] in
