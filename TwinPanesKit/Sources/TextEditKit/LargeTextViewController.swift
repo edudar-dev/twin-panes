@@ -42,6 +42,32 @@ public final class LargeTextViewController: NSViewController {
     public var onStatusChange: (@MainActor () -> Void)?
     /// What takes the keyboard.
     public var textSurface: NSView { textView }
+    /// The byte offset after any byte order mark in the current reading.
+    public var textStart: UInt64? { content?.extent.textBytes.lowerBound }
+    /// Sorted byte ranges highlighted by Find All.
+    public private(set) var highlightedBytes: [Range<UInt64>] = []
+
+    /// Highlights the supplied sorted ranges.
+    public func highlight(_ ranges: [Range<UInt64>]) {
+        highlightedBytes = ranges
+        content?.highlight(ranges)
+    }
+
+    /// Reads up to the search pattern limit from the selected bytes off the main actor.
+    public func selectedTextForFind(
+        completion: @escaping @MainActor (Result<String, any Error>) -> Void
+    ) {
+        guard let content else { return }
+        let selected = textView.selectedBytes
+        guard !selected.isEmpty else { return }
+        content.searchText(of: selected, completion: completion)
+    }
+
+    /// Selects a search match and reveals its position.
+    public func selectSearchMatch(_ range: Range<UInt64>) {
+        place = LargeTextPlace(selectedBytes: range, topByte: range.lowerBound)
+        textView.reveal(range.lowerBound)
+    }
 
     /// Setting it before the text has been read says where that opens.
     public var place: LargeTextPlace {
@@ -128,6 +154,7 @@ public final class LargeTextViewController: NSViewController {
     /// file's.
     public func read(_ version: LargeTextVersion, as encoding: TextEncoding?) {
         kept = currentPlace
+        highlightedBytes = []
         textView.content = nil
         caretLookup.cancel()
         lineJump.cancel()

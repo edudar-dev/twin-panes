@@ -65,15 +65,27 @@ extension SmokeTest {
             check(false, "capture the large-text tab for restoration")
         }
         check(drawsText(surface), "the viewer draws glyphs")
-        check(
-            !press("f", modifiers: .command, in: window)
-                && !press("z", modifiers: .command, in: window),
-            "Find and Undo are off in the viewer")
+        check(press("f", modifiers: .command, in: window), "Find opens in the viewer")
+        if let field = Self.view(in: root, id: "findField") as? NSSearchField,
+            let status = Self.view(in: root, id: "findStatus") as? NSTextField
+        {
+            field.stringValue = String(format: "%07d", shownLine)
+            field.sendAction(field.action, to: field.target)
+            for _ in 0..<200 where !status.stringValue.hasPrefix("Found") {
+                await settle(milliseconds: 20)
+            }
+            check(status.stringValue.hasPrefix("Found"), "Find searches the large-text snapshot")
+
+        } else {
+            check(false, "the viewer has a find field and status")
+        }
+        check(press("\u{1b}", modifiers: [], in: window), "Escape closes Find")
+        check(!press("z", modifiers: .command, in: window), "Undo is off in the viewer")
         Self.button("Edit in Hex", in: root)?.performClick(nil)
         check(
             item.mode == .hex && window.firstResponder === item.hexView
-                && item.hexView.selection.range == selected,
-            "Edit in Hex returns to Hex with the selection")
+                && item.hexView.selection.range == start..<(start + 7),
+            "Edit in Hex returns to Hex with the found selection")
         item.hexView.go(to: start)
         item.hexView.insertText("21")
         item.hexView.select(start..<(start + lineByteCount))

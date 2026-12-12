@@ -5,7 +5,9 @@ import TextEditKit
 extension EditorItem {
     /// Whether Go to Line can run: Text is shown and its text has loaded.
     var canGoToLine: Bool {
-        guard mode == .text, case .loaded = textEditor?.loadState else {
+        guard mode == .text else { return false }
+        if largeText != nil { return true }
+        guard case .loaded = textEditor?.loadState else {
             return false
         }
         return true
@@ -15,15 +17,19 @@ extension EditorItem {
     /// it into view by the least distance and focuses the text view. Anything else beeps
     /// and tells the host why.
     func goToLine(typing text: String) {
-        guard let textController = controller.textController,
-            case .loaded(let loaded) = textController.loadState
-        else { return }
-        textController.endComposition()
         switch LineColumn.parse(text) {
         case .failure(let error):
             NSSound.beep()
             host?.showStatus("“\(text)”: \(error.message)")
         case .success(let place):
+            if let largeText {
+                largeText.goToLine(place)
+                return
+            }
+            guard let textController = controller.textController,
+                case .loaded(let loaded) = textController.loadState
+            else { return }
+            textController.endComposition()
             let textView = textController.textView
             let offset = place.offset(
                 in: textView.string as NSString, lineStarts: loaded.lineStarts)

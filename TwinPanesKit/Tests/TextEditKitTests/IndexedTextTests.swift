@@ -45,6 +45,20 @@ private struct ShortenedFile: ByteReading {
         #expect(rows.map(\.bytes) == [0..<3, 3..<11, 11..<14, 14..<14])
     }
 
+    @Test func highlightsIntersectEachVisibleRow() throws {
+        var text = try indexedText(Self.wrapped)
+        text.highlights = [1..<2, 8..<12]
+        let rows = try text.rows(0..<4, pinned: nil)
+        #expect(rows.map(\.highlights) == [[1..<2], [5..<8], [0..<1], []])
+    }
+
+    @Test func aHighlightIncludesBothUnitsOfASurrogatePair() throws {
+        var text = try indexedText(Data("a😀b".utf8))
+        text.highlights = [1..<5]
+        let rows = try text.rows(0..<1, pinned: nil)
+        #expect(rows[0].highlights == [1..<3])
+    }
+
     @Test func anEmptyFileHasOneEmptyRow() throws {
         let rows = try indexedText(Data()).rows(0..<1, pinned: nil)
         #expect(rows.map(\.bytes) == [0..<0])

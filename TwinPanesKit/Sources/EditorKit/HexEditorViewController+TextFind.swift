@@ -21,6 +21,7 @@ extension HexEditorViewController {
         clearFindResults()
         findBar.show("")
         findBar.isTextMode = item?.mode == .text
+        findBar.isLargeTextMode = item?.mode == .text && item?.largeText != nil
     }
 
     func useTextSelectionForFind() {

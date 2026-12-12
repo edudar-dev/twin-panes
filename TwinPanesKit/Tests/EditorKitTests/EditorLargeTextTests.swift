@@ -75,6 +75,159 @@ import TwinPanesCore
         #expect(item.hexView.isHidden && !viewer.view.isHidden)
     }
 
+    @Test func goToLineIsAvailableInTheLargeTextViewer() async throws {
+        defer { cleanUp() }
+        let item = try makeItem()
+        item.setMode(.text)
+        _ = try await read(item)
+        #expect(item.canGoToLine)
+    }
+
+    @Test func findBarShowsOnlyTheLargeTextOptions() async throws {
+        defer { cleanUp() }
+        let item = try makeItem()
+        item.setMode(.text)
+        _ = try await read(item)
+        let bar = item.controller.findBar
+        #expect(isEnabled(#selector(HexEditorViewController.editorFind(_:)), in: item))
+        #expect(bar.kindPopUp.isHidden)
+        #expect(bar.wholeWord.isHidden)
+        #expect(bar.regularExpression.isHidden)
+        #expect(!bar.ignoreCase.isHidden)
+        #expect(!isEnabled(#selector(HexEditorViewController.editorShowReplace(_:)), in: item))
+    }
+
+    @Test func findSelectsAndWrapsInTheLargeTextViewer() async throws {
+        defer { cleanUp() }
+        let item = try makeItem()
+        item.setMode(.text)
+        let viewer = try await read(item)
+        let controller = item.controller
+        controller.findBar.field.stringValue = "two"
+        controller.find(.forward)
+        if controller.isSearching {
+            let finished = AsyncSignal()
+            controller.onSearchFinished = { finished.signal() }
+            await finished.wait()
+            controller.onSearchFinished = nil
+        }
+        #expect(viewer.place.selectedBytes == 4..<7)
+        controller.find(.forward)
+        if controller.isSearching {
+            let finished = AsyncSignal()
+            controller.onSearchFinished = { finished.signal() }
+            await finished.wait()
+            controller.onSearchFinished = nil
+        }
+        #expect(viewer.place.selectedBytes == 4..<7)
+        #expect(controller.findBar.statusLabel.stringValue.contains("wrapped"))
+    }
+
+    @Test func findAllHighlightsMatchesInTheLargeTextViewer() async throws {
+        defer { cleanUp() }
+        let item = try makeItem()
+        item.setMode(.text)
+        let viewer = try await read(item)
+        let controller = item.controller
+        controller.findBar.field.stringValue = "o"
+        controller.findAll()
+        if controller.isSearching {
+            let finished = AsyncSignal()
+            controller.onSearchFinished = { finished.signal() }
+            await finished.wait()
+            controller.onSearchFinished = nil
+        }
+        #expect(viewer.highlightedBytes == [0..<1, 6..<7])
+    }
+
+    @Test(arguments: [TextEncoding.utf8, .utf16LittleEndian, .windowsLatin1])
+    func findUsesTheActiveEncoding(encoding: TextEncoding) async throws {
+        defer { cleanUp() }
+        let url = folder.appendingPathComponent("encoded.txt")
+        let prefix = try #require("café\n".data(using: encoding.foundationEncoding))
+        try prefix.write(to: url)
+        let handle = try FileHandle(forWritingTo: url)
+        try handle.truncate(atOffset: Self.fileByteCount)
+        try handle.close()
+        let item = try EditorItem(url: url)
+        item.encodingOverride = encoding
+        item.setMode(.text)
+        let viewer = try await read(item)
+        let controller = item.controller
+        controller.findBar.field.stringValue = "café"
+        controller.find(.forward)
+        if controller.isSearching {
+            let finished = AsyncSignal()
+            controller.onSearchFinished = { finished.signal() }
+            await finished.wait()
+            controller.onSearchFinished = nil
+        }
+        #expect(
+            viewer.place.selectedBytes
+                == 0..<UInt64(prefix.count - (encoding == .utf16LittleEndian ? 2 : 1)))
+    }
+
+    @Test func escapeCancelsALargeTextSearch() async throws {
+        defer { cleanUp() }
+        let item = try makeItem()
+        item.setMode(.text)
+        let viewer = try await read(item)
+        let controller = item.controller
+        let gated = GatedBytes(Data("one two".utf8))
+        controller.searchSourceOverride = gated
+        controller.findBar.field.stringValue = "two"
+        controller.editorFind(nil)
+        controller.find(.forward)
+        await gated.waitUntilStarted()
+        controller.editorCloseFind(nil)
+        #expect(!controller.isSearching)
+        #expect(controller.findBar.statusLabel.stringValue == "Cancelled")
+        gated.release()
+        await gated.waitUntilFinished()
+        #expect(viewer.place.selectedBytes == 0..<0)
+    }
+
+    @Test func anEditMakesAnInFlightLargeTextResultStale() async throws {
+        defer { cleanUp() }
+        let item = try makeItem()
+        item.setMode(.text)
+        let viewer = try await read(item)
+        let controller = item.controller
+        let gated = GatedBytes(Data("one two".utf8))
+        controller.searchSourceOverride = gated
+        controller.findBar.field.stringValue = "two"
+        controller.find(.forward)
+        await gated.waitUntilStarted()
+        #expect(item.replace(0..<1, with: Data("x".utf8), selecting: 0..<0))
+        let finished = AsyncSignal()
+        controller.onSearchFinished = { finished.signal() }
+        gated.release()
+        await finished.wait()
+        controller.onSearchFinished = nil
+        #expect(viewer.place.selectedBytes == 0..<0)
+        #expect(controller.findBar.statusLabel.stringValue.contains("before edit"))
+    }
+
+    @Test func useSelectionForFindCopiesTheSelectedText() async throws {
+        defer { cleanUp() }
+        let item = try makeItem()
+        item.setMode(.text)
+        let viewer = try await read(item)
+        viewer.place = LargeTextPlace(selectedBytes: 4..<7, topByte: 0)
+        let controller = item.controller
+        let changed = AsyncSignal()
+        let report = controller.findBar.onPatternChange
+        controller.findBar.onPatternChange = {
+            report?()
+            changed.signal()
+        }
+        controller.editorUseSelectionForFind(nil)
+        await changed.wait()
+        controller.findBar.onPatternChange = report
+        #expect(controller.findBar.field.stringValue == "two")
+        #expect(!controller.findBar.isHidden)
+    }
+
     @Test func aLongLineSwitchesToViewerWithoutCreatingAnEditor() async throws {
         defer { cleanUp() }
         let url = folder.appendingPathComponent("long.bin")
@@ -212,19 +365,13 @@ import TwinPanesCore
         #selector(HexEditorViewController.toggleWrapLines(_:)),
         #selector(HexEditorViewController.convertToUTF8(_:)),
         #selector(HexEditorViewController.convertLineEndings(_:)),
-        #selector(HexEditorViewController.editorFind(_:)),
         #selector(HexEditorViewController.editorShowReplace(_:)),
-        #selector(HexEditorViewController.editorFindNext(_:)),
-        #selector(HexEditorViewController.editorFindPrevious(_:)),
-        #selector(HexEditorViewController.editorFindAll(_:)),
-        #selector(HexEditorViewController.editorUseSelectionForFind(_:)),
         #selector(HexEditorViewController.editorReplace(_:)),
         #selector(HexEditorViewController.editorReplaceAndFind(_:)),
         #selector(HexEditorViewController.editorReplaceAll(_:)),
-        #selector(HexEditorViewController.goToOffset(_:)),
     ]
 
-    @Test func editingFindAndGoToCommandsAreOffInTheViewer() async throws {
+    @Test func editingCommandsAreOffInTheViewer() async throws {
         defer { cleanUp() }
         let item = try makeItem()
         _ = item.controller.view

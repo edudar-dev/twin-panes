@@ -13,6 +13,7 @@ struct IndexedText: Sendable {
     let source: any ByteReading
     /// Of `source`, complete or not.
     var index: SparseLineIndex
+    var highlights: [Range<UInt64>] = []
 
     var extent: VirtualTextExtent { VirtualTextExtent(index, textByteCount: source.length) }
 
@@ -54,6 +55,25 @@ struct IndexedText: Sendable {
         let cutsUnit = isUTF16 && !offsetInText.isMultiple(of: 2)
         let text = TextDecoder.decode(read.dropFirst(cutsUnit ? 1 : 0), as: index.encoding).text
         return cutsUnit ? "\u{FFFD}" + text : text
+    }
+
+    func searchText(in selection: Range<UInt64>) throws -> String {
+        // Read through the largest encoded scalar beyond the limit to avoid decoding a
+        // partial character at the cutoff.
+        let scalarByteCount: UInt64 = 4
+        let count = min(selection.count, SearchPattern.maxLength + Int(scalarByteCount))
+        let text = try string(in: selection.lowerBound..<(selection.lowerBound + UInt64(count)))
+        var result = String.UnicodeScalarView()
+        var byteCount = 0
+        for scalar in text.unicodeScalars {
+            let length = try SearchPattern.text(
+                String(scalar), encoding: index.encoding
+            ).elements.count
+            guard byteCount + length <= SearchPattern.maxLength else { break }
+            result.append(scalar)
+            byteCount += length
+        }
+        return String(result)
     }
 
     /// The status line's position and selection for `selected`, which lies in the text.
@@ -136,9 +156,42 @@ struct IndexedText: Sendable {
         let read = try complete(source.read(span), of: span)
         return segments.map { segment in
             let skipped = Int(segment.bytes.lowerBound - span.lowerBound)
-            return VirtualTextRow(
+            var row = VirtualTextRow(
                 decoding: read.dropFirst(skipped).prefix(segment.bytes.count),
                 from: segment.bytes.lowerBound, as: index.encoding, label: segment.label)
+            var low = 0
+            var high = highlights.count
+            while low < high {
+                let middle = (low + high) / 2
+                if highlights[middle].upperBound <= segment.bytes.lowerBound {
+                    low = middle + 1
+                } else {
+                    high = middle
+                }
+            }
+            while low < highlights.count && highlights[low].lowerBound < segment.bytes.upperBound {
+                let match = highlights[low]
+                let offsets = row.byteOffsets
+                func boundary(at byte: UInt64) -> Int {
+                    var first = 0
+                    var end = offsets.count
+                    while first < end {
+                        let middle = (first + end) / 2
+                        if offsets[middle] < byte { first = middle + 1 } else { end = middle }
+                    }
+                    return first
+                }
+                let lower = max(match.lowerBound, segment.bytes.lowerBound)
+                let upper = min(match.upperBound, segment.bytes.upperBound)
+                let boundaryIndex = boundary(at: lower)
+                let first =
+                    boundaryIndex < offsets.count && offsets[boundaryIndex] == lower
+                    ? boundaryIndex : max(0, boundaryIndex - 1)
+                let end = min(boundary(at: upper), offsets.count - 1)
+                if first < end { row.highlights.append(first..<end) }
+                low += 1
+            }
+            return row
         }
     }
 
