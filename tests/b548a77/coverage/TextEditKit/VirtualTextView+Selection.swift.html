@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TextEditKit/VirtualTextView+Selection.swift · Twin Panes</title>
+<link rel="stylesheet" href="../../report.css">
+</head>
+<body class="source-page">
+<header class="page-header">
+<div class="site-heading"><h1 class="site-title">Twin Panes</h1><span class="run">b548a77 · EditorKit: restore large text places and show status (#112)</span></div>
+<nav class="tabs" aria-label="Report"><a href="../../index.html" aria-current="page">Coverage</a><a href="../../tests.html">Tests</a><a href="../../../index.html">History</a></nav>
+<p class="path">TextEditKit/VirtualTextView+Selection.swift</p>
+<p class="totals"><span class="percent medium">77.8%</span> 49 of 63 lines · 14 missed · 5 partly covered · <span class="percent low">66.7%</span> 26 of 39 regions · 13 missed</p>
+</header>
+<main>
+<table class="source">
+<tbody>
+<tr id="L1" class="plain"><td class="number"><a href="#L1">1</a></td><td class="count"></td><td class="code"><code>import AppKit</code></td></tr>
+<tr id="L2" class="plain"><td class="number"><a href="#L2">2</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L3" class="plain"><td class="number"><a href="#L3">3</a></td><td class="count"></td><td class="code"><code>extension VirtualTextView {</code></td></tr>
+<tr id="L4" class="plain"><td class="number"><a href="#L4">4</a></td><td class="count"></td><td class="code"><code>    /// Of the text, after any byte order mark: where the selection may reach.</code></td></tr>
+<tr id="L5" class="covered"><td class="number"><a href="#L5">5</a></td><td class="count">175</td><td class="code"><code>    var textBounds: Range&lt;UInt64&gt; {</code></td></tr>
+<tr id="L6" class="partly"><td class="number"><a href="#L6">6</a></td><td class="count">175</td><td class="code"><code>        viewport?.scroll.extent.textBytes ?? <span class="unrun">0..&lt;0</span></code></td></tr>
+<tr id="L7" class="covered"><td class="number"><a href="#L7">7</a></td><td class="count">175</td><td class="code"><code>    }</code></td></tr>
+<tr id="L8" class="plain"><td class="number"><a href="#L8">8</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L9" class="plain"><td class="number"><a href="#L9">9</a></td><td class="count"></td><td class="code"><code>    /// The selected bytes: what a switch to Hex carries over.</code></td></tr>
+<tr id="L10" class="covered"><td class="number"><a href="#L10">10</a></td><td class="count">145</td><td class="code"><code>    var selectedBytes: Range&lt;UInt64&gt; { selection.range }</code></td></tr>
+<tr id="L11" class="plain"><td class="number"><a href="#L11">11</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L12" class="plain"><td class="number"><a href="#L12">12</a></td><td class="count"></td><td class="code"><code>    /// Selects `range`, as carried over from Hex or found by a search, cut to the text. It</code></td></tr>
+<tr id="L13" class="plain"><td class="number"><a href="#L13">13</a></td><td class="count"></td><td class="code"><code>    /// does not scroll; `reveal(_:)` does.</code></td></tr>
+<tr id="L14" class="covered"><td class="number"><a href="#L14">14</a></td><td class="count">48</td><td class="code"><code>    func select(_ range: Range&lt;UInt64&gt;) {</code></td></tr>
+<tr id="L15" class="covered"><td class="number"><a href="#L15">15</a></td><td class="count">48</td><td class="code"><code>        selection = VirtualTextSelection(anchor: range.lowerBound, head: range.upperBound)</code></td></tr>
+<tr id="L16" class="covered"><td class="number"><a href="#L16">16</a></td><td class="count">48</td><td class="code"><code>            .clamped(to: textBounds)</code></td></tr>
+<tr id="L17" class="covered"><td class="number"><a href="#L17">17</a></td><td class="count">48</td><td class="code"><code>    }</code></td></tr>
+<tr id="L18" class="plain"><td class="number"><a href="#L18">18</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L19" class="plain"><td class="number"><a href="#L19">19</a></td><td class="count"></td><td class="code"><code>    /// The whole text, without reading any of it.</code></td></tr>
+<tr id="L20" class="covered"><td class="number"><a href="#L20">20</a></td><td class="count">4</td><td class="code"><code>    override func selectAll(_ sender: Any?) {</code></td></tr>
+<tr id="L21" class="covered"><td class="number"><a href="#L21">21</a></td><td class="count">4</td><td class="code"><code>        onUserNavigation?()</code></td></tr>
+<tr id="L22" class="covered"><td class="number"><a href="#L22">22</a></td><td class="count">4</td><td class="code"><code>        selection = VirtualTextSelection(anchor: textBounds.lowerBound, head: textBounds.upperBound)</code></td></tr>
+<tr id="L23" class="covered"><td class="number"><a href="#L23">23</a></td><td class="count">4</td><td class="code"><code>    }</code></td></tr>
+<tr id="L24" class="plain"><td class="number"><a href="#L24">24</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L25" class="covered"><td class="number"><a href="#L25">25</a></td><td class="count">2</td><td class="code"><code>    override var acceptsFirstResponder: Bool { true }</code></td></tr>
+<tr id="L26" class="plain"><td class="number"><a href="#L26">26</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L27" class="covered"><td class="number"><a href="#L27">27</a></td><td class="count">4</td><td class="code"><code>    override func becomeFirstResponder() -&gt; Bool {</code></td></tr>
+<tr id="L28" class="covered"><td class="number"><a href="#L28">28</a></td><td class="count">4</td><td class="code"><code>        needsDisplay = true</code></td></tr>
+<tr id="L29" class="covered"><td class="number"><a href="#L29">29</a></td><td class="count">4</td><td class="code"><code>        return super.becomeFirstResponder()</code></td></tr>
+<tr id="L30" class="covered"><td class="number"><a href="#L30">30</a></td><td class="count">4</td><td class="code"><code>    }</code></td></tr>
+<tr id="L31" class="plain"><td class="number"><a href="#L31">31</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L32" class="missed"><td class="number"><a href="#L32">32</a></td><td class="count">0</td><td class="code"><code>    override func resignFirstResponder() -&gt; Bool {</code></td></tr>
+<tr id="L33" class="missed"><td class="number"><a href="#L33">33</a></td><td class="count">0</td><td class="code"><code>        needsDisplay = true</code></td></tr>
+<tr id="L34" class="missed"><td class="number"><a href="#L34">34</a></td><td class="count">0</td><td class="code"><code>        return super.resignFirstResponder()</code></td></tr>
+<tr id="L35" class="missed"><td class="number"><a href="#L35">35</a></td><td class="count">0</td><td class="code"><code>    }</code></td></tr>
+<tr id="L36" class="plain"><td class="number"><a href="#L36">36</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L37" class="covered"><td class="number"><a href="#L37">37</a></td><td class="count">440</td><td class="code"><code>    func selectionDidChange(from previous: VirtualTextSelection) {</code></td></tr>
+<tr id="L38" class="covered"><td class="number"><a href="#L38">38</a></td><td class="count">440</td><td class="code"><code>        desiredCaretX = nil</code></td></tr>
+<tr id="L39" class="covered"><td class="number"><a href="#L39">39</a></td><td class="count">440</td><td class="code"><code>        pendingRevealByte = nil</code></td></tr>
+<tr id="L40" class="covered"><td class="number"><a href="#L40">40</a></td><td class="count">440</td><td class="code"><code>        isCaretAtRowEnd = false</code></td></tr>
+<tr id="L41" class="covered"><td class="number"><a href="#L41">41</a></td><td class="count">440</td><td class="code"><code>        guard selection != previous else { return }</code></td></tr>
+<tr id="L42" class="covered"><td class="number"><a href="#L42">42</a></td><td class="count">155</td><td class="code"><code>        needsDisplay = true</code></td></tr>
+<tr id="L43" class="covered"><td class="number"><a href="#L43">43</a></td><td class="count">155</td><td class="code"><code>        onSelectionChange?(selection)</code></td></tr>
+<tr id="L44" class="covered"><td class="number"><a href="#L44">44</a></td><td class="count">155</td><td class="code"><code>    }</code></td></tr>
+<tr id="L45" class="plain"><td class="number"><a href="#L45">45</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L46" class="partly"><td class="number"><a href="#L46">46</a></td><td class="count">58</td><td class="code"><code>    private var isActive: Bool { window?.firstResponder === self &amp;&amp; <span class="unrun">window?.isKeyWindow == true</span> }</code></td></tr>
+<tr id="L47" class="plain"><td class="number"><a href="#L47">47</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L48" class="plain"><td class="number"><a href="#L48">48</a></td><td class="count"></td><td class="code"><code>    // MARK: Drawing</code></td></tr>
+<tr id="L49" class="plain"><td class="number"><a href="#L49">49</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L50" class="plain"><td class="number"><a href="#L50">50</a></td><td class="count"></td><td class="code"><code>    /// Past a row's last character, a selection that covers its line break shows a little</code></td></tr>
+<tr id="L51" class="plain"><td class="number"><a href="#L51">51</a></td><td class="count"></td><td class="code"><code>    /// more, so that the line break reads as selected.</code></td></tr>
+<tr id="L52" class="plain"><td class="number"><a href="#L52">52</a></td><td class="count"></td><td class="code"><code>    private static let lineBreakWidth: CGFloat = 4</code></td></tr>
+<tr id="L53" class="plain"><td class="number"><a href="#L53">53</a></td><td class="count"></td><td class="code"><code>    private static let caretWidth = 1.0</code></td></tr>
+<tr id="L54" class="plain"><td class="number"><a href="#L54">54</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L55" class="plain"><td class="number"><a href="#L55">55</a></td><td class="count"></td><td class="code"><code>    /// Where `row`'s selected part lies from the line's origin: one rectangle where the row</code></td></tr>
+<tr id="L56" class="plain"><td class="number"><a href="#L56">56</a></td><td class="count"></td><td class="code"><code>    /// is whole, so that a selection of many rows costs no more than its ends. Where the</code></td></tr>
+<tr id="L57" class="plain"><td class="number"><a href="#L57">57</a></td><td class="count"></td><td class="code"><code>    /// selection covers the row's line break, the last rectangle runs a little past the</code></td></tr>
+<tr id="L58" class="plain"><td class="number"><a href="#L58">58</a></td><td class="count"></td><td class="code"><code>    /// text, whether the row is selected whole or in part.</code></td></tr>
+<tr id="L59" class="covered"><td class="number"><a href="#L59">59</a></td><td class="count">65</td><td class="code"><code>    func selectionExtents(of row: VirtualTextRow, in line: ShapedTextLine) -&gt; [Range&lt;CGFloat&gt;] {</code></td></tr>
+<tr id="L60" class="covered"><td class="number"><a href="#L60">60</a></td><td class="count">65</td><td class="code"><code>        let selected = selection.range</code></td></tr>
+<tr id="L61" class="covered"><td class="number"><a href="#L61">61</a></td><td class="count">65</td><td class="code"><code>        guard let bytes = row.bytes, !selected.isEmpty, bytes.overlaps(selected) else {</code></td></tr>
+<tr id="L62" class="covered"><td class="number"><a href="#L62">62</a></td><td class="count">60</td><td class="code"><code>            return []</code></td></tr>
+<tr id="L63" class="covered"><td class="number"><a href="#L63">63</a></td><td class="count">60</td><td class="code"><code>        }</code></td></tr>
+<tr id="L64" class="covered"><td class="number"><a href="#L64">64</a></td><td class="count">5</td><td class="code"><code>        let endsInLineBreak = row.text.last?.isNewline == true</code></td></tr>
+<tr id="L65" class="covered"><td class="number"><a href="#L65">65</a></td><td class="count">5</td><td class="code"><code>        let coversLineBreak =</code></td></tr>
+<tr id="L66" class="covered"><td class="number"><a href="#L66">66</a></td><td class="count">5</td><td class="code"><code>            selected.upperBound &gt; bytes.upperBound</code></td></tr>
+<tr id="L67" class="covered"><td class="number"><a href="#L67">67</a></td><td class="count">5</td><td class="code"><code>            || endsInLineBreak &amp;&amp; selected.upperBound == bytes.upperBound</code></td></tr>
+<tr id="L68" class="covered"><td class="number"><a href="#L68">68</a></td><td class="count">5</td><td class="code"><code>        let tail = coversLineBreak ? line.width..&lt;line.width + Self.lineBreakWidth : nil</code></td></tr>
+<tr id="L69" class="covered"><td class="number"><a href="#L69">69</a></td><td class="count">5</td><td class="code"><code>        if selected.lowerBound &lt;= bytes.lowerBound &amp;&amp; selected.upperBound &gt;= bytes.upperBound {</code></td></tr>
+<tr id="L70" class="partly"><td class="number"><a href="#L70">70</a></td><td class="count">3</td><td class="code"><code>            return [0..&lt;(tail?.upperBound ?? <span class="unrun">line.width</span>)]</code></td></tr>
+<tr id="L71" class="covered"><td class="number"><a href="#L71">71</a></td><td class="count">3</td><td class="code"><code>        }</code></td></tr>
+<tr id="L72" class="covered"><td class="number"><a href="#L72">72</a></td><td class="count">2</td><td class="code"><code>        let units = row.unit(floorOf: selected.lowerBound)..&lt;row.unit(ceilOf: selected.upperBound)</code></td></tr>
+<tr id="L73" class="covered"><td class="number"><a href="#L73">73</a></td><td class="count">2</td><td class="code"><code>        return ShapedTextLine.extents(of: [units], in: line.line, text: row.text)</code></td></tr>
+<tr id="L74" class="covered"><td class="number"><a href="#L74">74</a></td><td class="count">2</td><td class="code"><code>            + [tail].compactMap(\.self)</code></td></tr>
+<tr id="L75" class="covered"><td class="number"><a href="#L75">75</a></td><td class="count">65</td><td class="code"><code>    }</code></td></tr>
+<tr id="L76" class="plain"><td class="number"><a href="#L76">76</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L77" class="plain"><td class="number"><a href="#L77">77</a></td><td class="count"></td><td class="code"><code>    /// The caret's place in `row` from the line's origin; nil where it is not in this row</code></td></tr>
+<tr id="L78" class="plain"><td class="number"><a href="#L78">78</a></td><td class="count"></td><td class="code"><code>    /// or is not to be drawn.</code></td></tr>
+<tr id="L79" class="covered"><td class="number"><a href="#L79">79</a></td><td class="count">62</td><td class="code"><code>    func caretRect(in row: VirtualTextRow, line: ShapedTextLine, top: Double) -&gt; NSRect? {</code></td></tr>
+<tr id="L80" class="partly"><td class="number"><a href="#L80">80</a></td><td class="count">62</td><td class="code"><code>        guard selection.isCaret, isActive, let bytes = row.bytes else { return nil }<span class="unrun"></span></code></td></tr>
+<tr id="L81" class="missed"><td class="number"><a href="#L81">81</a></td><td class="count">0</td><td class="code"><code>        let head = selection.head</code></td></tr>
+<tr id="L82" class="missed"><td class="number"><a href="#L82">82</a></td><td class="count">0</td><td class="code"><code>        let isInside = head &gt;= bytes.lowerBound &amp;&amp; head &lt; bytes.upperBound</code></td></tr>
+<tr id="L83" class="missed"><td class="number"><a href="#L83">83</a></td><td class="count">0</td><td class="code"><code>        let isHere =</code></td></tr>
+<tr id="L84" class="missed"><td class="number"><a href="#L84">84</a></td><td class="count">0</td><td class="code"><code>            isCaretAtRowEnd</code></td></tr>
+<tr id="L85" class="missed"><td class="number"><a href="#L85">85</a></td><td class="count">0</td><td class="code"><code>            ? row.isUnbrokenEnd(head)</code></td></tr>
+<tr id="L86" class="missed"><td class="number"><a href="#L86">86</a></td><td class="count">0</td><td class="code"><code>            : isInside || head == bytes.upperBound &amp;&amp; head == textBounds.upperBound</code></td></tr>
+<tr id="L87" class="missed"><td class="number"><a href="#L87">87</a></td><td class="count">0</td><td class="code"><code>        guard isHere else { return nil }</code></td></tr>
+<tr id="L88" class="missed"><td class="number"><a href="#L88">88</a></td><td class="count">0</td><td class="code"><code>        return NSRect(</code></td></tr>
+<tr id="L89" class="missed"><td class="number"><a href="#L89">89</a></td><td class="count">0</td><td class="code"><code>            x: line.caretX(forUnit: row.unit(floorOf: head)), y: top, width: Self.caretWidth,</code></td></tr>
+<tr id="L90" class="missed"><td class="number"><a href="#L90">90</a></td><td class="count">0</td><td class="code"><code>            height: rowHeight)</code></td></tr>
+<tr id="L91" class="covered"><td class="number"><a href="#L91">91</a></td><td class="count">62</td><td class="code"><code>    }</code></td></tr>
+<tr id="L92" class="plain"><td class="number"><a href="#L92">92</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L93" class="covered"><td class="number"><a href="#L93">93</a></td><td class="count">2</td><td class="code"><code>    var selectionColor: NSColor {</code></td></tr>
+<tr id="L94" class="partly"><td class="number"><a href="#L94">94</a></td><td class="count">2</td><td class="code"><code>        isActive ? <span class="unrun">.selectedTextBackgroundColor</span> : .unemphasizedSelectedTextBackgroundColor</code></td></tr>
+<tr id="L95" class="covered"><td class="number"><a href="#L95">95</a></td><td class="count">2</td><td class="code"><code>    }</code></td></tr>
+<tr id="L96" class="plain"><td class="number"><a href="#L96">96</a></td><td class="count"></td><td class="code"><code>}</code></td></tr>
+</tbody>
+</table>
+</main>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title></title>
+<link rel="stylesheet" href="">
+</head>
+<body class="">
+<header class="page-header">
+
+</header>
+<main>
+<nav class="minimap" aria-label="Missed lines"><a class="mark partly" href="#L6" style="top: 5.21%; height: 1.04%"></a><a class="mark missed" href="#L32" style="top: 32.29%; height: 4.17%"></a><a class="mark partly" href="#L46" style="top: 46.88%; height: 1.04%"></a><a class="mark partly" href="#L70" style="top: 71.88%; height: 1.04%"></a><a class="mark missed" href="#L80" style="top: 82.29%; height: 11.46%"></a><a class="mark partly" href="#L94" style="top: 96.88%; height: 1.04%"></a></nav>
+</main>
+</body>
+</html>
+
+<script>(() => {
+  const header = document.querySelector(".page-header");
+  const measureHeader = () =>
+    document.documentElement.style.setProperty("--header-height", header.offsetHeight + "px");
+  measureHeader();
+  addEventListener("resize", measureHeader);
+  if (location.hash) document.querySelector(location.hash)?.scrollIntoView();
+  const isMiss = row => row && (row.classList.contains("missed") || row.classList.contains("partly"));
+  const runs = [...document.querySelectorAll("tr.missed, tr.partly")]
+    .filter(row => !isMiss(row.previousElementSibling));
+  document.addEventListener("keydown", event => {
+    if (event.metaKey || event.ctrlKey || event.altKey || (event.key !== "n" && event.key !== "p")) return;
+    // Rows land a little below the sticky header, and "next" means below that spot,
+    // so pressing n again moves on instead of finding the same row.
+    const spot = header.getBoundingClientRect().bottom + 24;
+    const target = event.key === "n"
+      ? runs.find(row => row.getBoundingClientRect().top > spot + 2)
+      : runs.findLast(row => row.getBoundingClientRect().top < spot - 2);
+    if (!target) return;
+    event.preventDefault();
+    window.scrollBy(0, target.getBoundingClientRect().top - spot);
+    history.replaceState(null, "", "#" + target.id);
+  });
+})();</script>
+</body>
+</html>

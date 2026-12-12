@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TwinPanesCore/FileMetadata.swift · Twin Panes</title>
+<link rel="stylesheet" href="../../report.css">
+</head>
+<body class="source-page">
+<header class="page-header">
+<div class="site-heading"><h1 class="site-title">Twin Panes</h1><span class="run">b548a77 · EditorKit: restore large text places and show status (#112)</span></div>
+<nav class="tabs" aria-label="Report"><a href="../../index.html" aria-current="page">Coverage</a><a href="../../tests.html">Tests</a><a href="../../../index.html">History</a></nav>
+<p class="path">TwinPanesCore/FileMetadata.swift</p>
+<p class="totals"><span class="percent high">95.9%</span> 141 of 147 lines · 6 missed · 16 partly covered · <span class="percent low">74.4%</span> 64 of 86 regions · 22 missed</p>
+</header>
+<main>
+<table class="source">
+<tbody>
+<tr id="L1" class="plain"><td class="number"><a href="#L1">1</a></td><td class="count"></td><td class="code"><code>import Darwin</code></td></tr>
+<tr id="L2" class="plain"><td class="number"><a href="#L2">2</a></td><td class="count"></td><td class="code"><code>import Foundation</code></td></tr>
+<tr id="L3" class="plain"><td class="number"><a href="#L3">3</a></td><td class="count"></td><td class="code"><code>import UniformTypeIdentifiers</code></td></tr>
+<tr id="L4" class="plain"><td class="number"><a href="#L4">4</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L5" class="plain"><td class="number"><a href="#L5">5</a></td><td class="count"></td><td class="code"><code>/// O(1) file metadata read directly via POSIX and URL type APIs without enumerating folder</code></td></tr>
+<tr id="L6" class="plain"><td class="number"><a href="#L6">6</a></td><td class="count"></td><td class="code"><code>/// contents (docs/plans/M7.md, D-c).</code></td></tr>
+<tr id="L7" class="plain"><td class="number"><a href="#L7">7</a></td><td class="count"></td><td class="code"><code>public struct FileMetadata: Equatable, Sendable {</code></td></tr>
+<tr id="L8" class="plain"><td class="number"><a href="#L8">8</a></td><td class="count"></td><td class="code"><code>    /// Name and byte size of a single POSIX extended attribute.</code></td></tr>
+<tr id="L9" class="plain"><td class="number"><a href="#L9">9</a></td><td class="count"></td><td class="code"><code>    public struct ExtendedAttribute: Equatable, Sendable {</code></td></tr>
+<tr id="L10" class="plain"><td class="number"><a href="#L10">10</a></td><td class="count"></td><td class="code"><code>        public let name: String</code></td></tr>
+<tr id="L11" class="plain"><td class="number"><a href="#L11">11</a></td><td class="count"></td><td class="code"><code>        public let size: Int</code></td></tr>
+<tr id="L12" class="plain"><td class="number"><a href="#L12">12</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L13" class="covered"><td class="number"><a href="#L13">13</a></td><td class="count">261</td><td class="code"><code>        public init(name: String, size: Int) {</code></td></tr>
+<tr id="L14" class="covered"><td class="number"><a href="#L14">14</a></td><td class="count">261</td><td class="code"><code>            self.name = name</code></td></tr>
+<tr id="L15" class="covered"><td class="number"><a href="#L15">15</a></td><td class="count">261</td><td class="code"><code>            self.size = size</code></td></tr>
+<tr id="L16" class="covered"><td class="number"><a href="#L16">16</a></td><td class="count">261</td><td class="code"><code>        }</code></td></tr>
+<tr id="L17" class="plain"><td class="number"><a href="#L17">17</a></td><td class="count"></td><td class="code"><code>    }</code></td></tr>
+<tr id="L18" class="plain"><td class="number"><a href="#L18">18</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L19" class="plain"><td class="number"><a href="#L19">19</a></td><td class="count"></td><td class="code"><code>    private typealias ClassifiedTarget = (</code></td></tr>
+<tr id="L20" class="plain"><td class="number"><a href="#L20">20</a></td><td class="count"></td><td class="code"><code>        isDirectory: Bool, isPackage: Bool, isDataless: Bool, type: UTType,</code></td></tr>
+<tr id="L21" class="plain"><td class="number"><a href="#L21">21</a></td><td class="count"></td><td class="code"><code>        size: UInt64?, allocatedSize: UInt64?, symlinkTarget: String?</code></td></tr>
+<tr id="L22" class="plain"><td class="number"><a href="#L22">22</a></td><td class="count"></td><td class="code"><code>    )</code></td></tr>
+<tr id="L23" class="plain"><td class="number"><a href="#L23">23</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L24" class="plain"><td class="number"><a href="#L24">24</a></td><td class="count"></td><td class="code"><code>    /// Maximum number of extended attributes returned by ``read(url:)``.</code></td></tr>
+<tr id="L25" class="plain"><td class="number"><a href="#L25">25</a></td><td class="count"></td><td class="code"><code>    public static let maxExtendedAttributes = 64</code></td></tr>
+<tr id="L26" class="plain"><td class="number"><a href="#L26">26</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L27" class="plain"><td class="number"><a href="#L27">27</a></td><td class="count"></td><td class="code"><code>    public let url: URL</code></td></tr>
+<tr id="L28" class="plain"><td class="number"><a href="#L28">28</a></td><td class="count"></td><td class="code"><code>    public let name: String</code></td></tr>
+<tr id="L29" class="plain"><td class="number"><a href="#L29">29</a></td><td class="count"></td><td class="code"><code>    public let kind: String</code></td></tr>
+<tr id="L30" class="plain"><td class="number"><a href="#L30">30</a></td><td class="count"></td><td class="code"><code>    public let typeIdentifier: String</code></td></tr>
+<tr id="L31" class="plain"><td class="number"><a href="#L31">31</a></td><td class="count"></td><td class="code"><code>    public let isDirectory: Bool</code></td></tr>
+<tr id="L32" class="plain"><td class="number"><a href="#L32">32</a></td><td class="count"></td><td class="code"><code>    public let isPackage: Bool</code></td></tr>
+<tr id="L33" class="plain"><td class="number"><a href="#L33">33</a></td><td class="count"></td><td class="code"><code>    public let isSymbolicLink: Bool</code></td></tr>
+<tr id="L34" class="plain"><td class="number"><a href="#L34">34</a></td><td class="count"></td><td class="code"><code>    public let isDataless: Bool</code></td></tr>
+<tr id="L35" class="plain"><td class="number"><a href="#L35">35</a></td><td class="count"></td><td class="code"><code>    /// Logical byte size for regular files; `nil` for folders, packages, and broken links.</code></td></tr>
+<tr id="L36" class="plain"><td class="number"><a href="#L36">36</a></td><td class="count"></td><td class="code"><code>    public let size: UInt64?</code></td></tr>
+<tr id="L37" class="plain"><td class="number"><a href="#L37">37</a></td><td class="count"></td><td class="code"><code>    /// Allocated disk bytes (`st_blocks * 512`) for regular files; `nil` for folders, packages,</code></td></tr>
+<tr id="L38" class="plain"><td class="number"><a href="#L38">38</a></td><td class="count"></td><td class="code"><code>    /// and broken links.</code></td></tr>
+<tr id="L39" class="plain"><td class="number"><a href="#L39">39</a></td><td class="count"></td><td class="code"><code>    public let allocatedSize: UInt64?</code></td></tr>
+<tr id="L40" class="plain"><td class="number"><a href="#L40">40</a></td><td class="count"></td><td class="code"><code>    public let created: Date?</code></td></tr>
+<tr id="L41" class="plain"><td class="number"><a href="#L41">41</a></td><td class="count"></td><td class="code"><code>    public let modified: Date?</code></td></tr>
+<tr id="L42" class="plain"><td class="number"><a href="#L42">42</a></td><td class="count"></td><td class="code"><code>    public let accessed: Date?</code></td></tr>
+<tr id="L43" class="plain"><td class="number"><a href="#L43">43</a></td><td class="count"></td><td class="code"><code>    public let posixMode: UInt16</code></td></tr>
+<tr id="L44" class="plain"><td class="number"><a href="#L44">44</a></td><td class="count"></td><td class="code"><code>    public let owner: String</code></td></tr>
+<tr id="L45" class="plain"><td class="number"><a href="#L45">45</a></td><td class="count"></td><td class="code"><code>    public let group: String</code></td></tr>
+<tr id="L46" class="plain"><td class="number"><a href="#L46">46</a></td><td class="count"></td><td class="code"><code>    public let hardLinkCount: UInt32</code></td></tr>
+<tr id="L47" class="plain"><td class="number"><a href="#L47">47</a></td><td class="count"></td><td class="code"><code>    public let flags: [String]</code></td></tr>
+<tr id="L48" class="plain"><td class="number"><a href="#L48">48</a></td><td class="count"></td><td class="code"><code>    public let symlinkTarget: String?</code></td></tr>
+<tr id="L49" class="plain"><td class="number"><a href="#L49">49</a></td><td class="count"></td><td class="code"><code>    public let extendedAttributes: [ExtendedAttribute]</code></td></tr>
+<tr id="L50" class="plain"><td class="number"><a href="#L50">50</a></td><td class="count"></td><td class="code"><code>    public let hasMoreExtendedAttributes: Bool</code></td></tr>
+<tr id="L51" class="plain"><td class="number"><a href="#L51">51</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L52" class="plain"><td class="number"><a href="#L52">52</a></td><td class="count"></td><td class="code"><code>    /// Reads O(1) metadata for `url`, throwing `POSIXError` when `lstat` fails.</code></td></tr>
+<tr id="L53" class="covered"><td class="number"><a href="#L53">53</a></td><td class="count">21</td><td class="code"><code>    public static func read(url: URL) throws -&gt; FileMetadata {</code></td></tr>
+<tr id="L54" class="covered"><td class="number"><a href="#L54">54</a></td><td class="count">21</td><td class="code"><code>        let path = url.path</code></td></tr>
+<tr id="L55" class="covered"><td class="number"><a href="#L55">55</a></td><td class="count">21</td><td class="code"><code>        var info = stat()</code></td></tr>
+<tr id="L56" class="covered"><td class="number"><a href="#L56">56</a></td><td class="count">21</td><td class="code"><code>        guard lstat(path, &amp;info) == 0 else {</code></td></tr>
+<tr id="L57" class="covered"><td class="number"><a href="#L57">57</a></td><td class="count">2</td><td class="code"><code>            throw POSIXErrorCode(rawValue: errno).map { POSIXError($0) }</code></td></tr>
+<tr id="L58" class="partly"><td class="number"><a href="#L58">58</a></td><td class="count">2</td><td class="code"><code>                ?? <span class="unrun">NSError(domain: NSPOSIXErrorDomain, code: Int(errno))</span></code></td></tr>
+<tr id="L59" class="covered"><td class="number"><a href="#L59">59</a></td><td class="count">19</td><td class="code"><code>        }</code></td></tr>
+<tr id="L60" class="covered"><td class="number"><a href="#L60">60</a></td><td class="count">19</td><td class="code"><code>        let isSymlink = (info.st_mode &amp; S_IFMT) == S_IFLNK</code></td></tr>
+<tr id="L61" class="covered"><td class="number"><a href="#L61">61</a></td><td class="count">19</td><td class="code"><code>        let classified = classify(url: url, lstatInfo: info, isLink: isSymlink)</code></td></tr>
+<tr id="L62" class="covered"><td class="number"><a href="#L62">62</a></td><td class="count">19</td><td class="code"><code>        let isDataless = classified.isDataless</code></td></tr>
+<tr id="L63" class="covered"><td class="number"><a href="#L63">63</a></td><td class="count">19</td><td class="code"><code>        let (xattrs, hasMore) = readExtendedAttributes(at: path)</code></td></tr>
+<tr id="L64" class="covered"><td class="number"><a href="#L64">64</a></td><td class="count">19</td><td class="code"><code></code></td></tr>
+<tr id="L65" class="covered"><td class="number"><a href="#L65">65</a></td><td class="count">19</td><td class="code"><code>        return FileMetadata(</code></td></tr>
+<tr id="L66" class="covered"><td class="number"><a href="#L66">66</a></td><td class="count">19</td><td class="code"><code>            url: url, name: url.lastPathComponent,</code></td></tr>
+<tr id="L67" class="covered"><td class="number"><a href="#L67">67</a></td><td class="count">19</td><td class="code"><code>            kind: TypeNames.description(of: classified.type),</code></td></tr>
+<tr id="L68" class="covered"><td class="number"><a href="#L68">68</a></td><td class="count">19</td><td class="code"><code>            typeIdentifier: classified.type.identifier,</code></td></tr>
+<tr id="L69" class="covered"><td class="number"><a href="#L69">69</a></td><td class="count">19</td><td class="code"><code>            isDirectory: classified.isDirectory, isPackage: classified.isPackage,</code></td></tr>
+<tr id="L70" class="covered"><td class="number"><a href="#L70">70</a></td><td class="count">19</td><td class="code"><code>            isSymbolicLink: isSymlink, isDataless: isDataless,</code></td></tr>
+<tr id="L71" class="covered"><td class="number"><a href="#L71">71</a></td><td class="count">19</td><td class="code"><code>            size: classified.size, allocatedSize: classified.allocatedSize,</code></td></tr>
+<tr id="L72" class="covered"><td class="number"><a href="#L72">72</a></td><td class="count">19</td><td class="code"><code>            created: date(from: info.st_birthtimespec), modified: date(from: info.st_mtimespec),</code></td></tr>
+<tr id="L73" class="covered"><td class="number"><a href="#L73">73</a></td><td class="count">19</td><td class="code"><code>            accessed: date(from: info.st_atimespec), posixMode: UInt16(info.st_mode &amp; 0o7777),</code></td></tr>
+<tr id="L74" class="covered"><td class="number"><a href="#L74">74</a></td><td class="count">19</td><td class="code"><code>            owner: resolveName(fallback: String(info.st_uid), hint: sysconf(_SC_GETPW_R_SIZE_MAX)) {</code></td></tr>
+<tr id="L75" class="covered"><td class="number"><a href="#L75">75</a></td><td class="count">19</td><td class="code"><code>                var (pwd, res) = (passwd(), UnsafeMutablePointer&lt;passwd&gt;(nil))</code></td></tr>
+<tr id="L76" class="covered"><td class="number"><a href="#L76">76</a></td><td class="count">19</td><td class="code"><code>                let status = getpwuid_r(info.st_uid, &amp;pwd, $0, $1, &amp;res)</code></td></tr>
+<tr id="L77" class="covered"><td class="number"><a href="#L77">77</a></td><td class="count">19</td><td class="code"><code>                return (status, res?.pointee.pw_name.map { String(cString: $0) })</code></td></tr>
+<tr id="L78" class="covered"><td class="number"><a href="#L78">78</a></td><td class="count">19</td><td class="code"><code>            },</code></td></tr>
+<tr id="L79" class="covered"><td class="number"><a href="#L79">79</a></td><td class="count">19</td><td class="code"><code>            group: resolveName(fallback: String(info.st_gid), hint: sysconf(_SC_GETGR_R_SIZE_MAX)) {</code></td></tr>
+<tr id="L80" class="covered"><td class="number"><a href="#L80">80</a></td><td class="count">19</td><td class="code"><code>                var (grp, res) = (Darwin.group(), UnsafeMutablePointer&lt;Darwin.group&gt;(nil))</code></td></tr>
+<tr id="L81" class="covered"><td class="number"><a href="#L81">81</a></td><td class="count">19</td><td class="code"><code>                let status = getgrgid_r(info.st_gid, &amp;grp, $0, $1, &amp;res)</code></td></tr>
+<tr id="L82" class="covered"><td class="number"><a href="#L82">82</a></td><td class="count">19</td><td class="code"><code>                return (status, res?.pointee.gr_name.map { String(cString: $0) })</code></td></tr>
+<tr id="L83" class="covered"><td class="number"><a href="#L83">83</a></td><td class="count">19</td><td class="code"><code>            },</code></td></tr>
+<tr id="L84" class="covered"><td class="number"><a href="#L84">84</a></td><td class="count">19</td><td class="code"><code>            hardLinkCount: UInt32(info.st_nlink),</code></td></tr>
+<tr id="L85" class="covered"><td class="number"><a href="#L85">85</a></td><td class="count">19</td><td class="code"><code>            flags: bsdFlags(from: info.st_flags, isDataless: isDataless),</code></td></tr>
+<tr id="L86" class="covered"><td class="number"><a href="#L86">86</a></td><td class="count">19</td><td class="code"><code>            symlinkTarget: classified.symlinkTarget,</code></td></tr>
+<tr id="L87" class="covered"><td class="number"><a href="#L87">87</a></td><td class="count">19</td><td class="code"><code>            extendedAttributes: xattrs, hasMoreExtendedAttributes: hasMore)</code></td></tr>
+<tr id="L88" class="covered"><td class="number"><a href="#L88">88</a></td><td class="count">21</td><td class="code"><code>    }</code></td></tr>
+<tr id="L89" class="plain"><td class="number"><a href="#L89">89</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L90" class="plain"><td class="number"><a href="#L90">90</a></td><td class="count"></td><td class="code"><code>    /// Permissions formatted as 9 `rwx` characters followed by the octal mode, e.g.</code></td></tr>
+<tr id="L91" class="plain"><td class="number"><a href="#L91">91</a></td><td class="count"></td><td class="code"><code>    /// `&quot;rw-r--r-- (0644)&quot;`.</code></td></tr>
+<tr id="L92" class="covered"><td class="number"><a href="#L92">92</a></td><td class="count">22</td><td class="code"><code>    public var formattedPermissions: String {</code></td></tr>
+<tr id="L93" class="covered"><td class="number"><a href="#L93">93</a></td><td class="count">22</td><td class="code"><code>        let m = posixMode</code></td></tr>
+<tr id="L94" class="covered"><td class="number"><a href="#L94">94</a></td><td class="count">22</td><td class="code"><code>        let groups: [(UInt16, UInt16, UInt16, UInt16, String, String)] = [</code></td></tr>
+<tr id="L95" class="covered"><td class="number"><a href="#L95">95</a></td><td class="count">22</td><td class="code"><code>            (UInt16(S_IRUSR), UInt16(S_IWUSR), UInt16(S_IXUSR), UInt16(S_ISUID), &quot;s&quot;, &quot;S&quot;),</code></td></tr>
+<tr id="L96" class="covered"><td class="number"><a href="#L96">96</a></td><td class="count">22</td><td class="code"><code>            (UInt16(S_IRGRP), UInt16(S_IWGRP), UInt16(S_IXGRP), UInt16(S_ISGID), &quot;s&quot;, &quot;S&quot;),</code></td></tr>
+<tr id="L97" class="covered"><td class="number"><a href="#L97">97</a></td><td class="count">22</td><td class="code"><code>            (UInt16(S_IROTH), UInt16(S_IWOTH), UInt16(S_IXOTH), UInt16(S_ISVTX), &quot;t&quot;, &quot;T&quot;),</code></td></tr>
+<tr id="L98" class="covered"><td class="number"><a href="#L98">98</a></td><td class="count">22</td><td class="code"><code>        ]</code></td></tr>
+<tr id="L99" class="covered"><td class="number"><a href="#L99">99</a></td><td class="count">66</td><td class="code"><code>        let rwx = groups.map { r, w, x, sp, se, so in</code></td></tr>
+<tr id="L100" class="covered"><td class="number"><a href="#L100">100</a></td><td class="count">66</td><td class="code"><code>            let xc = (m &amp; sp) != 0 ? ((m &amp; x) != 0 ? se : so) : ((m &amp; x) != 0 ? &quot;x&quot; : &quot;-&quot;)</code></td></tr>
+<tr id="L101" class="covered"><td class="number"><a href="#L101">101</a></td><td class="count">66</td><td class="code"><code>            return ((m &amp; r) != 0 ? &quot;r&quot; : &quot;-&quot;) + ((m &amp; w) != 0 ? &quot;w&quot; : &quot;-&quot;) + xc</code></td></tr>
+<tr id="L102" class="covered"><td class="number"><a href="#L102">102</a></td><td class="count">66</td><td class="code"><code>        }.joined()</code></td></tr>
+<tr id="L103" class="covered"><td class="number"><a href="#L103">103</a></td><td class="count">22</td><td class="code"><code>        let oct = String(m, radix: 8)</code></td></tr>
+<tr id="L104" class="covered"><td class="number"><a href="#L104">104</a></td><td class="count">22</td><td class="code"><code>        return &quot;\(rwx) (\(String(repeating: &quot;0&quot;, count: max(0, 4 - oct.count)) + oct))&quot;</code></td></tr>
+<tr id="L105" class="covered"><td class="number"><a href="#L105">105</a></td><td class="count">22</td><td class="code"><code>    }</code></td></tr>
+<tr id="L106" class="plain"><td class="number"><a href="#L106">106</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L107" class="covered"><td class="number"><a href="#L107">107</a></td><td class="count">19</td><td class="code"><code>    private static func classify(url: URL, lstatInfo: stat, isLink: Bool) -&gt; ClassifiedTarget {</code></td></tr>
+<tr id="L108" class="covered"><td class="number"><a href="#L108">108</a></td><td class="count">19</td><td class="code"><code>        guard isLink else {</code></td></tr>
+<tr id="L109" class="covered"><td class="number"><a href="#L109">109</a></td><td class="count">15</td><td class="code"><code>            return classifyTarget(url: url, info: lstatInfo, target: nil)</code></td></tr>
+<tr id="L110" class="covered"><td class="number"><a href="#L110">110</a></td><td class="count">15</td><td class="code"><code>        }</code></td></tr>
+<tr id="L111" class="covered"><td class="number"><a href="#L111">111</a></td><td class="count">4</td><td class="code"><code>        let target = readSymlinkTarget(at: url.path)</code></td></tr>
+<tr id="L112" class="covered"><td class="number"><a href="#L112">112</a></td><td class="count">4</td><td class="code"><code>        var targetInfo = stat()</code></td></tr>
+<tr id="L113" class="covered"><td class="number"><a href="#L113">113</a></td><td class="count">4</td><td class="code"><code>        guard stat(url.path, &amp;targetInfo) == 0 else {</code></td></tr>
+<tr id="L114" class="covered"><td class="number"><a href="#L114">114</a></td><td class="count">1</td><td class="code"><code>            let isDataless = (lstatInfo.st_flags &amp; UInt32(SF_DATALESS)) != 0</code></td></tr>
+<tr id="L115" class="covered"><td class="number"><a href="#L115">115</a></td><td class="count">1</td><td class="code"><code>            return (false, false, isDataless, .symbolicLink, nil, nil, target)</code></td></tr>
+<tr id="L116" class="covered"><td class="number"><a href="#L116">116</a></td><td class="count">3</td><td class="code"><code>        }</code></td></tr>
+<tr id="L117" class="covered"><td class="number"><a href="#L117">117</a></td><td class="count">3</td><td class="code"><code>        return classifyTarget(</code></td></tr>
+<tr id="L118" class="covered"><td class="number"><a href="#L118">118</a></td><td class="count">3</td><td class="code"><code>            url: url.resolvingSymlinksInPath(), info: targetInfo, target: target)</code></td></tr>
+<tr id="L119" class="covered"><td class="number"><a href="#L119">119</a></td><td class="count">19</td><td class="code"><code>    }</code></td></tr>
+<tr id="L120" class="plain"><td class="number"><a href="#L120">120</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L121" class="covered"><td class="number"><a href="#L121">121</a></td><td class="count">18</td><td class="code"><code>    private static func classifyTarget(url: URL, info: stat, target: String?) -&gt; ClassifiedTarget {</code></td></tr>
+<tr id="L122" class="covered"><td class="number"><a href="#L122">122</a></td><td class="count">18</td><td class="code"><code>        let isDataless = (info.st_flags &amp; UInt32(SF_DATALESS)) != 0</code></td></tr>
+<tr id="L123" class="covered"><td class="number"><a href="#L123">123</a></td><td class="count">18</td><td class="code"><code>        let fileType = info.st_mode &amp; S_IFMT</code></td></tr>
+<tr id="L124" class="covered"><td class="number"><a href="#L124">124</a></td><td class="count">18</td><td class="code"><code>        if fileType == S_IFDIR {</code></td></tr>
+<tr id="L125" class="covered"><td class="number"><a href="#L125">125</a></td><td class="count">3</td><td class="code"><code>            var clean = url</code></td></tr>
+<tr id="L126" class="covered"><td class="number"><a href="#L126">126</a></td><td class="count">3</td><td class="code"><code>            clean.removeAllCachedResourceValues()</code></td></tr>
+<tr id="L127" class="partly"><td class="number"><a href="#L127">127</a></td><td class="count">3</td><td class="code"><code>            let isPackage = (try? clean.resourceValues(forKeys: [.isPackageKey]).isPackage) ?? <span class="unrun">false</span></code></td></tr>
+<tr id="L128" class="covered"><td class="number"><a href="#L128">128</a></td><td class="count">3</td><td class="code"><code>            let utType = TypeNames.type(</code></td></tr>
+<tr id="L129" class="covered"><td class="number"><a href="#L129">129</a></td><td class="count">3</td><td class="code"><code>                named: url.lastPathComponent, folder: !isPackage, package: isPackage)</code></td></tr>
+<tr id="L130" class="covered"><td class="number"><a href="#L130">130</a></td><td class="count">3</td><td class="code"><code>            return (!isPackage, isPackage, isDataless, utType, nil, nil, target)</code></td></tr>
+<tr id="L131" class="covered"><td class="number"><a href="#L131">131</a></td><td class="count">15</td><td class="code"><code>        }</code></td></tr>
+<tr id="L132" class="covered"><td class="number"><a href="#L132">132</a></td><td class="count">15</td><td class="code"><code>        let utType = TypeNames.type(named: url.lastPathComponent, folder: false, package: false)</code></td></tr>
+<tr id="L133" class="partly"><td class="number"><a href="#L133">133</a></td><td class="count">15</td><td class="code"><code>        guard fileType == S_IFREG else <span class="unrun">{</span></code></td></tr>
+<tr id="L134" class="missed"><td class="number"><a href="#L134">134</a></td><td class="count">0</td><td class="code"><code>            return (false, false, isDataless, utType, nil, nil, target)</code></td></tr>
+<tr id="L135" class="partly"><td class="number"><a href="#L135">135</a></td><td class="count">15</td><td class="code"><code><span class="unrun">        }</span></code></td></tr>
+<tr id="L136" class="partly"><td class="number"><a href="#L136">136</a></td><td class="count">15</td><td class="code"><code>        let size = info.st_size &gt;= 0 ? UInt64(info.st_size) : <span class="unrun">0</span></code></td></tr>
+<tr id="L137" class="covered"><td class="number"><a href="#L137">137</a></td><td class="count">15</td><td class="code"><code>        let blocks = UInt64(max(0, info.st_blocks)).multipliedReportingOverflow(by: 512)</code></td></tr>
+<tr id="L138" class="partly"><td class="number"><a href="#L138">138</a></td><td class="count">15</td><td class="code"><code>        let allocated: UInt64? = blocks.overflow ? <span class="unrun">nil</span> : blocks.partialValue</code></td></tr>
+<tr id="L139" class="covered"><td class="number"><a href="#L139">139</a></td><td class="count">15</td><td class="code"><code>        return (false, false, isDataless, utType, size, allocated, target)</code></td></tr>
+<tr id="L140" class="covered"><td class="number"><a href="#L140">140</a></td><td class="count">18</td><td class="code"><code>    }</code></td></tr>
+<tr id="L141" class="plain"><td class="number"><a href="#L141">141</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L142" class="covered"><td class="number"><a href="#L142">142</a></td><td class="count">4</td><td class="code"><code>    private static func readSymlinkTarget(at path: String) -&gt; String? {</code></td></tr>
+<tr id="L143" class="covered"><td class="number"><a href="#L143">143</a></td><td class="count">4</td><td class="code"><code>        var buffer = [CChar](repeating: 0, count: Int(PATH_MAX) + 1)</code></td></tr>
+<tr id="L144" class="covered"><td class="number"><a href="#L144">144</a></td><td class="count">4</td><td class="code"><code>        let length = readlink(path, &amp;buffer, buffer.count - 1)</code></td></tr>
+<tr id="L145" class="partly"><td class="number"><a href="#L145">145</a></td><td class="count">4</td><td class="code"><code>        guard length &gt;= 0 else <span class="unrun">{ return nil }</span></code></td></tr>
+<tr id="L146" class="covered"><td class="number"><a href="#L146">146</a></td><td class="count">459</td><td class="code"><code>        return String(decoding: buffer.prefix(length).map { UInt8(bitPattern: $0) }, as: UTF8.self)</code></td></tr>
+<tr id="L147" class="covered"><td class="number"><a href="#L147">147</a></td><td class="count">4</td><td class="code"><code>    }</code></td></tr>
+<tr id="L148" class="plain"><td class="number"><a href="#L148">148</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L149" class="covered"><td class="number"><a href="#L149">149</a></td><td class="count">57</td><td class="code"><code>    private static func date(from spec: timespec) -&gt; Date? {</code></td></tr>
+<tr id="L150" class="partly"><td class="number"><a href="#L150">150</a></td><td class="count">57</td><td class="code"><code>        guard spec.tv_sec != 0 || <span class="unrun">spec.tv_nsec != 0</span> else <span class="unrun">{ return nil }</span></code></td></tr>
+<tr id="L151" class="covered"><td class="number"><a href="#L151">151</a></td><td class="count">57</td><td class="code"><code>        return Date(</code></td></tr>
+<tr id="L152" class="covered"><td class="number"><a href="#L152">152</a></td><td class="count">57</td><td class="code"><code>            timeIntervalSince1970: TimeInterval(spec.tv_sec) + TimeInterval(spec.tv_nsec)</code></td></tr>
+<tr id="L153" class="covered"><td class="number"><a href="#L153">153</a></td><td class="count">57</td><td class="code"><code>                / 1_000_000_000)</code></td></tr>
+<tr id="L154" class="covered"><td class="number"><a href="#L154">154</a></td><td class="count">57</td><td class="code"><code>    }</code></td></tr>
+<tr id="L155" class="plain"><td class="number"><a href="#L155">155</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L156" class="plain"><td class="number"><a href="#L156">156</a></td><td class="count"></td><td class="code"><code>    private static func resolveName(</code></td></tr>
+<tr id="L157" class="plain"><td class="number"><a href="#L157">157</a></td><td class="count"></td><td class="code"><code>        fallback: String, hint: Int,</code></td></tr>
+<tr id="L158" class="plain"><td class="number"><a href="#L158">158</a></td><td class="count"></td><td class="code"><code>        lookup: (UnsafeMutablePointer&lt;CChar&gt;, Int) -&gt; (Int32, String?)</code></td></tr>
+<tr id="L159" class="covered"><td class="number"><a href="#L159">159</a></td><td class="count">38</td><td class="code"><code>    ) -&gt; String {</code></td></tr>
+<tr id="L160" class="covered"><td class="number"><a href="#L160">160</a></td><td class="count">38</td><td class="code"><code>        var size = max(hint, 4096)</code></td></tr>
+<tr id="L161" class="covered"><td class="number"><a href="#L161">161</a></td><td class="count">38</td><td class="code"><code>        for _ in 0..&lt;4 {</code></td></tr>
+<tr id="L162" class="covered"><td class="number"><a href="#L162">162</a></td><td class="count">38</td><td class="code"><code>            var buffer = [CChar](repeating: 0, count: size)</code></td></tr>
+<tr id="L163" class="covered"><td class="number"><a href="#L163">163</a></td><td class="count">38</td><td class="code"><code>            let (status, name) = buffer.withUnsafeMutableBufferPointer { ptr in</code></td></tr>
+<tr id="L164" class="partly"><td class="number"><a href="#L164">164</a></td><td class="count">38</td><td class="code"><code>                ptr.baseAddress.map { lookup($0, size) } ?? <span class="unrun">(EINVAL, nil)</span></code></td></tr>
+<tr id="L165" class="covered"><td class="number"><a href="#L165">165</a></td><td class="count">38</td><td class="code"><code>            }</code></td></tr>
+<tr id="L166" class="partly"><td class="number"><a href="#L166">166</a></td><td class="count">38</td><td class="code"><code>            if status == 0, let name { return name }<span class="unrun"></span></code></td></tr>
+<tr id="L167" class="missed"><td class="number"><a href="#L167">167</a></td><td class="count">0</td><td class="code"><code>            if status != ERANGE { break }</code></td></tr>
+<tr id="L168" class="missed"><td class="number"><a href="#L168">168</a></td><td class="count">0</td><td class="code"><code>            size *= 2</code></td></tr>
+<tr id="L169" class="missed"><td class="number"><a href="#L169">169</a></td><td class="count">0</td><td class="code"><code>        }</code></td></tr>
+<tr id="L170" class="missed"><td class="number"><a href="#L170">170</a></td><td class="count">0</td><td class="code"><code>        return fallback</code></td></tr>
+<tr id="L171" class="covered"><td class="number"><a href="#L171">171</a></td><td class="count">38</td><td class="code"><code>    }</code></td></tr>
+<tr id="L172" class="plain"><td class="number"><a href="#L172">172</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L173" class="covered"><td class="number"><a href="#L173">173</a></td><td class="count">19</td><td class="code"><code>    private static func bsdFlags(from stFlags: UInt32, isDataless: Bool) -&gt; [String] {</code></td></tr>
+<tr id="L174" class="covered"><td class="number"><a href="#L174">174</a></td><td class="count">19</td><td class="code"><code>        var result: [String] = []</code></td></tr>
+<tr id="L175" class="covered"><td class="number"><a href="#L175">175</a></td><td class="count">19</td><td class="code"><code>        if (stFlags &amp; (UInt32(UF_IMMUTABLE) | UInt32(SF_IMMUTABLE))) != 0 {</code></td></tr>
+<tr id="L176" class="covered"><td class="number"><a href="#L176">176</a></td><td class="count">1</td><td class="code"><code>            result.append(&quot;Locked&quot;)</code></td></tr>
+<tr id="L177" class="covered"><td class="number"><a href="#L177">177</a></td><td class="count">1</td><td class="code"><code>        }</code></td></tr>
+<tr id="L178" class="covered"><td class="number"><a href="#L178">178</a></td><td class="count">19</td><td class="code"><code>        if (stFlags &amp; UInt32(UF_HIDDEN)) != 0 { result.append(&quot;Hidden&quot;) }</code></td></tr>
+<tr id="L179" class="partly"><td class="number"><a href="#L179">179</a></td><td class="count">19</td><td class="code"><code>        if isDataless <span class="unrun">{ result.append(&quot;Dataless&quot;) }</span></code></td></tr>
+<tr id="L180" class="covered"><td class="number"><a href="#L180">180</a></td><td class="count">19</td><td class="code"><code>        return result</code></td></tr>
+<tr id="L181" class="covered"><td class="number"><a href="#L181">181</a></td><td class="count">19</td><td class="code"><code>    }</code></td></tr>
+<tr id="L182" class="plain"><td class="number"><a href="#L182">182</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L183" class="covered"><td class="number"><a href="#L183">183</a></td><td class="count">19</td><td class="code"><code>    private static func readExtendedAttributes(at path: String) -&gt; ([ExtendedAttribute], Bool) {</code></td></tr>
+<tr id="L184" class="covered"><td class="number"><a href="#L184">184</a></td><td class="count">19</td><td class="code"><code>        var buffer: [CChar] = []</code></td></tr>
+<tr id="L185" class="covered"><td class="number"><a href="#L185">185</a></td><td class="count">19</td><td class="code"><code>        var bytesRead = 0</code></td></tr>
+<tr id="L186" class="covered"><td class="number"><a href="#L186">186</a></td><td class="count">19</td><td class="code"><code>        for _ in 0..&lt;4 {</code></td></tr>
+<tr id="L187" class="covered"><td class="number"><a href="#L187">187</a></td><td class="count">19</td><td class="code"><code>            let totalBytes = listxattr(path, nil, 0, XATTR_NOFOLLOW)</code></td></tr>
+<tr id="L188" class="covered"><td class="number"><a href="#L188">188</a></td><td class="count">19</td><td class="code"><code>            guard totalBytes &gt; 0 else { return ([], false) }</code></td></tr>
+<tr id="L189" class="covered"><td class="number"><a href="#L189">189</a></td><td class="count">6</td><td class="code"><code>            buffer = [CChar](repeating: 0, count: totalBytes)</code></td></tr>
+<tr id="L190" class="covered"><td class="number"><a href="#L190">190</a></td><td class="count">6</td><td class="code"><code>            bytesRead = listxattr(path, &amp;buffer, totalBytes, XATTR_NOFOLLOW)</code></td></tr>
+<tr id="L191" class="partly"><td class="number"><a href="#L191">191</a></td><td class="count">6</td><td class="code"><code>            if bytesRead &gt;= 0 { break }<span class="unrun"></span></code></td></tr>
+<tr id="L192" class="missed"><td class="number"><a href="#L192">192</a></td><td class="count">0</td><td class="code"><code>            if errno != ERANGE { return ([], false) }</code></td></tr>
+<tr id="L193" class="partly"><td class="number"><a href="#L193">193</a></td><td class="count">6</td><td class="code"><code><span class="unrun">        }</span></code></td></tr>
+<tr id="L194" class="partly"><td class="number"><a href="#L194">194</a></td><td class="count">6</td><td class="code"><code>        guard bytesRead &gt; 0 else <span class="unrun">{ return ([], false) }</span></code></td></tr>
+<tr id="L195" class="covered"><td class="number"><a href="#L195">195</a></td><td class="count">6</td><td class="code"><code></code></td></tr>
+<tr id="L196" class="covered"><td class="number"><a href="#L196">196</a></td><td class="count">264</td><td class="code"><code>        let names = buffer[..&lt;bytesRead].split(separator: 0).compactMap { slice -&gt; String? in</code></td></tr>
+<tr id="L197" class="partly"><td class="number"><a href="#L197">197</a></td><td class="count">264</td><td class="code"><code>            guard !slice.isEmpty else <span class="unrun">{ return nil }</span></code></td></tr>
+<tr id="L198" class="covered"><td class="number"><a href="#L198">198</a></td><td class="count">3625</td><td class="code"><code>            return String(decoding: slice.map { UInt8(bitPattern: $0) }, as: UTF8.self)</code></td></tr>
+<tr id="L199" class="covered"><td class="number"><a href="#L199">199</a></td><td class="count">264</td><td class="code"><code>        }.sorted()</code></td></tr>
+<tr id="L200" class="covered"><td class="number"><a href="#L200">200</a></td><td class="count">6</td><td class="code"><code></code></td></tr>
+<tr id="L201" class="covered"><td class="number"><a href="#L201">201</a></td><td class="count">6</td><td class="code"><code>        let hasMore = names.count &gt; maxExtendedAttributes</code></td></tr>
+<tr id="L202" class="covered"><td class="number"><a href="#L202">202</a></td><td class="count">259</td><td class="code"><code>        let attributes: [ExtendedAttribute] = names.prefix(maxExtendedAttributes).compactMap {</code></td></tr>
+<tr id="L203" class="covered"><td class="number"><a href="#L203">203</a></td><td class="count">259</td><td class="code"><code>            name in</code></td></tr>
+<tr id="L204" class="covered"><td class="number"><a href="#L204">204</a></td><td class="count">259</td><td class="code"><code>            let attrSize = getxattr(path, name, nil, 0, 0, XATTR_NOFOLLOW)</code></td></tr>
+<tr id="L205" class="partly"><td class="number"><a href="#L205">205</a></td><td class="count">259</td><td class="code"><code>            return attrSize &gt;= 0 ? ExtendedAttribute(name: name, size: attrSize) : <span class="unrun">nil</span></code></td></tr>
+<tr id="L206" class="covered"><td class="number"><a href="#L206">206</a></td><td class="count">259</td><td class="code"><code>        }</code></td></tr>
+<tr id="L207" class="covered"><td class="number"><a href="#L207">207</a></td><td class="count">6</td><td class="code"><code>        return (attributes, hasMore)</code></td></tr>
+<tr id="L208" class="covered"><td class="number"><a href="#L208">208</a></td><td class="count">19</td><td class="code"><code>    }</code></td></tr>
+<tr id="L209" class="plain"><td class="number"><a href="#L209">209</a></td><td class="count"></td><td class="code"><code>}</code></td></tr>
+</tbody>
+</table>
+</main>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title></title>
+<link rel="stylesheet" href="">
+</head>
+<body class="">
+<header class="page-header">
+
+</header>
+<main>
+<nav class="minimap" aria-label="Missed lines"><a class="mark partly" href="#L58" style="top: 27.27%; height: 0.48%"></a><a class="mark partly" href="#L127" style="top: 60.29%; height: 0.48%"></a><a class="mark missed" href="#L133" style="top: 63.16%; height: 1.91%"></a><a class="mark partly" href="#L138" style="top: 65.55%; height: 0.48%"></a><a class="mark partly" href="#L145" style="top: 68.90%; height: 0.48%"></a><a class="mark partly" href="#L150" style="top: 71.29%; height: 0.48%"></a><a class="mark partly" href="#L164" style="top: 77.99%; height: 0.48%"></a><a class="mark missed" href="#L166" style="top: 78.95%; height: 2.39%"></a><a class="mark partly" href="#L179" style="top: 85.17%; height: 0.48%"></a><a class="mark missed" href="#L191" style="top: 90.91%; height: 1.91%"></a><a class="mark partly" href="#L197" style="top: 93.78%; height: 0.48%"></a><a class="mark partly" href="#L205" style="top: 97.61%; height: 0.48%"></a></nav>
+</main>
+</body>
+</html>
+
+<script>(() => {
+  const header = document.querySelector(".page-header");
+  const measureHeader = () =>
+    document.documentElement.style.setProperty("--header-height", header.offsetHeight + "px");
+  measureHeader();
+  addEventListener("resize", measureHeader);
+  if (location.hash) document.querySelector(location.hash)?.scrollIntoView();
+  const isMiss = row => row && (row.classList.contains("missed") || row.classList.contains("partly"));
+  const runs = [...document.querySelectorAll("tr.missed, tr.partly")]
+    .filter(row => !isMiss(row.previousElementSibling));
+  document.addEventListener("keydown", event => {
+    if (event.metaKey || event.ctrlKey || event.altKey || (event.key !== "n" && event.key !== "p")) return;
+    // Rows land a little below the sticky header, and "next" means below that spot,
+    // so pressing n again moves on instead of finding the same row.
+    const spot = header.getBoundingClientRect().bottom + 24;
+    const target = event.key === "n"
+      ? runs.find(row => row.getBoundingClientRect().top > spot + 2)
+      : runs.findLast(row => row.getBoundingClientRect().top < spot - 2);
+    if (!target) return;
+    event.preventDefault();
+    window.scrollBy(0, target.getBoundingClientRect().top - spot);
+    history.replaceState(null, "", "#" + target.id);
+  });
+})();</script>
+</body>
+</html>
