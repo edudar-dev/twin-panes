@@ -1,0 +1,44 @@
+import AppKit
+import Testing
+
+@testable import TextEditKit
+
+@Suite struct WrappedTextIndexTests {
+    private let font = NSFont.monospacedSystemFont(ofSize: 12, weight: .regular)
+
+    @Test func wrapsAtTheAvailableWidthWithoutChangingText() throws {
+        let text = "one two three four five"
+        let narrow = try WrappedTextIndex(text: text, font: font, width: 35)
+        let wide = try WrappedTextIndex(text: text, font: font, width: 500)
+        #expect(narrow.starts.count > 1)
+        #expect(wide.starts == [0])
+        #expect(narrow.starts.first == 0)
+        #expect(narrow.starts == narrow.starts.sorted())
+    }
+
+    @Test func retainsLineBreaksAndNeverSplitsACharacter() throws {
+        let text = "😀e\u{301}😀e\u{301}\nlast\n"
+        let index = try WrappedTextIndex(text: text, font: font, width: 12)
+        let source = text as NSString
+        #expect(index.starts.last == source.length)
+        for start in index.starts where start < source.length {
+            #expect(source.rangeOfComposedCharacterSequence(at: start).location == start)
+        }
+        #expect(index.starts.contains((text as NSString).range(of: "last").location))
+    }
+}
+
+extension WrappedTextIndexTests {
+    @Test func cancelledReflowStopsBeforeIndexing() {
+        #expect(throws: CancellationError.self) {
+            try WrappedTextIndex(text: "text", font: font, width: 30, isCancelled: { true })
+        }
+    }
+
+    @Test func aLongCombiningSequenceStillHasBoundedRows() throws {
+        let text = "x" + String(repeating: "\u{301}", count: 40_000)
+        let index = try WrappedTextIndex(text: text, font: font, width: 30)
+        let ends = Array(index.starts.dropFirst()) + [(text as NSString).length]
+        #expect(zip(index.starts, ends).allSatisfy { $1 - $0 <= 2048 })
+    }
+}
