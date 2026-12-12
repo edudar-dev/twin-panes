@@ -89,6 +89,9 @@ viewer/editor that opens, inspects, searches and edits files up to 4 GB. Offsets
 | D72 | **Replace and whole-text rewrites are one undo step** (M9a) | Up to 5,000 matches are one multi-range edit; more, and Convert to UTF-8 and line-ending conversion, are a span rewrite off the main actor into the add buffer (§4.2). Text Replace refuses matches holding invalid bytes; Convert to UTF-8 refuses a UTF-16 file holding placeholders. |
 | D73 | **A Text menu, and New File in the browser** (M9a) | Text, after View: Encoding, Line Endings, Wrap Lines, Convert to UTF-8…, enabled in text mode only; the editor header has encoding and line-ending pop-ups. File › New File… (no default key) creates a file exclusively as an undoable file operation and opens it in Text. |
 | D74 | **Shared working rules and project-specific requirements have separate homes** | User-level rules apply across repositories; [AGENTS.md](../AGENTS.md) owns Twin Panes requirements and documentation ownership. Issues and milestones track active work; repository plans and reviews are historical records. Development commands live in [DEVELOPMENT.md](DEVELOPMENT.md). |
+| D75 | **Large text stays in Text mode** (M9b) | Text files over 16 MiB or with a line over 64 KiB open in a read-only virtual viewer; the banner offers Hex editing. Text and Hex carry byte selections and saved positions (§4.10). |
+| D76 | **Index and display large text incrementally** (M9b) | A background sparse index counts encoding-aligned code units. The viewer jumps by byte beyond the frontier, then locks to indexed rows; long lines split into 4 KiB continuation rows. |
+| D77 | **Bound large-text commands** (M9b) | Copy refuses selections over 16 MiB. Find uses the active encoding and Searcher, and Go to Line waits for indexing; regular expressions, replacement and Text edits are unavailable in the viewer. |
 
 ## 3. Constraints that drive the design
 
@@ -119,7 +122,7 @@ content; the `M0` rows exist now.
 | HexViewKit | `TwinPanesKit/Sources/HexViewKit` | M1, M7 | virtualized hex/text view, selection, inspector UI, `ReadOnlyHexViewController` and `SessionHexViewerFactory` (M7) |
 | EditorKit | `TwinPanesKit/Sources/EditorKit` | M1, M5 | the editor item: mode switcher, find bar, editor state restoration (M5); hosts the mode views, the large-text viewer among them, over one `EditorSession` |
 | BrowserKit | `TwinPanesKit/Sources/BrowserKit` | M1b, M4–M7 | the browser tab: async listing, sorting, hidden files, history, live updates, path bar, folder access (M1b, M4); the sidebar, path completion and the tab's saved state (M5); file operations commands, sheets and toolbar activity popover (M6); `PreviewPaneViewController`, `PreviewMetadataView`, `QuickLookHostView` and `QuickViewItem` (M7) |
-| TextEditKit | `TwinPanesKit/Sources/TextEditKit` | M9 | the text mode (M9a): text view, byte-edit translation, line numbers, marked text, file drops; the large-text viewer's content protocol, line shaping, cache, scroll state, viewport that loads rows and the view that scrolls and draws them (M9b; hosted for files over 16 MiB or with lines over 64 KiB) and Markdown mode (M9c) |
+| TextEditKit | `TwinPanesKit/Sources/TextEditKit` | M9 | the text mode (M9a): text view, byte-edit translation, line numbers, marked text, file drops; the large-text viewer, its reader, content, line shaping, cache, scroll state and viewport (M9b; hosted for files over 16 MiB or with lines over 64 KiB) and Markdown mode (M9c) |
 | SandboxProbe | `TwinPanesKit/Sources/SandboxProbe` | M0, M3c | Foundation-only probes for the sandbox spike (§5); only the app's Debug menu uses it. Stays until the M3c volume checks (external drives) are done, then goes away with that menu |
 
 `EditorKit`, `HexViewKit` and `TextEditKit` are empty modules in M0; they exist so
@@ -1141,6 +1144,15 @@ one undo step. The hex text column follows the rules in §4.4.
   and highlight-all. Regex is limited to files under the text-mode threshold;
   large-text viewer uses `Searcher` (plain text, no regex).
 - Replace All is one undo step, and respects the piece-count bound (§4.2).
+
+**As built (M9b, docs/plans/M9b.md; D75–D77):**
+- `LargeTextViewController` reads snapshots through `LargeTextReader` and presents a
+  read-only `VirtualTextView`. The index scans in the background and reuses an unchanged
+  prefix after a Hex edit. Long lines split into continuation rows; the gutter distinguishes
+  those rows and positions beyond the indexing frontier.
+- Text and Hex preserve byte selections. Copy reads off the main actor and refuses selections
+  over 16 MiB. Find and Find All use `Searcher` in the chosen encoding; Go to Line can queue
+  until the index reaches its target. Saved tabs retain their mode, selection and top byte.
 
 **As built (M9a, docs/plans/M9a.md; D69–D73):**
 - **Modes.** `EditorItem` hosts `TextModeViewController` over the hex view and keeps the

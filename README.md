@@ -86,18 +86,13 @@ menus, and find and replace:
 ![Text editor showing a dictation transcript with a find and replace bar searching for
 cherry pie](docs/assets/screenshot-text-editor.png)
 
+Text files over 16 MiB or with a line over 64 KiB open in a read-only large-text viewer.
+It indexes in the background, supports UTF-16, Find and Go to Line, and carries selections
+and saved positions between Text and Hex. Encoding choices reinterpret the same bytes.
+
 ## Where it's going
 
-In progress now:
-
-- **Large-text viewer:** A read-only view for multi-gigabyte text and log files that
-  opens at once, indexes lines in the background and scrolls smoothly, also for UTF-16.
-  Text files over 16 MiB or with a line over 64 KiB open in this viewer. Its status
-  shows position, selection and indexing progress; restored tabs retain their place.
-  The Encoding menu and header control reinterpret the bytes without editing the file.
-  Find and Find All search the active encoding; Go to Line can wait for indexing.
-
-After that, in rough order:
+In rough order:
 
 1. **Markdown:** A Markdown mode with source highlighting and a live preview.
 2. **Polish:** Preferences, customizable key bindings, more text encodings in the hex

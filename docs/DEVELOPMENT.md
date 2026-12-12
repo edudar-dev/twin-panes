@@ -82,6 +82,10 @@ Convert to UTF-8, line endings, find and replace, Go to Line, a file dropped on 
 view, New File, a file at the 16 MiB limit (footprint, stall gate, Replace All) and a hex
 Replace All over 256 MiB.
 
+M9b smoke opens a sparse 4 GiB text file and UTF-16 LE and BE files in the large-text
+viewer. It checks scrolling, search, line navigation, selection transfer, Copy, encoding
+picks, Hex edits and restoration through the running app.
+
 It also creates a 100,000-file folder and fails if listing, sorting, filtering,
 scrolling, live-updating, completing a name or permanently deleting a shown
 100,000-file folder ever keeps the main thread busy for longer than its limit
@@ -155,7 +159,7 @@ point one way only, enforced by `Package.swift`:
 | `TwinPanesCore` | Byte source and page cache, search, the edit model (piece tree, add buffer, undo), editor sessions and saving, crash recovery at launch, directory listing, folder grants, security scopes, favorites and mounted volumes, path completion, file operations (copy, move, trash, delete, rename, conflicts, the queue and undo history), O(1) file metadata and preview classification, stall/gap timing. Foundation only. | none |
 | `WorkspaceKit` | The main window, both panels, tabs and tab dragging, window state for restoration, the hosted sidebar, trailing preview pane host, hex-viewer and text-viewer boundaries, syntax colors, bottom strip, function-key bar, command registry and close workflow. | TwinPanesCore |
 | `HexViewKit` | The virtualized hex view, layout, selection, copy, and the read-only hex preview controller and factory. | WorkspaceKit, TwinPanesCore |
-| `TextEditKit` | The text mode: text view, line numbers, byte-edit translation and input methods; line shaping, its cache, the scroll state, row loading and the view of the large-text viewer, not yet hosted; Markdown mode comes later. | WorkspaceKit, TwinPanesCore |
+| `TextEditKit` | The text mode: text view, line numbers, byte-edit translation and input methods; the hosted large-text viewer, its reader, line shaping, cache, scroll state and row loading; Markdown mode comes later. | WorkspaceKit, TwinPanesCore |
 | `BrowserKit` | The folder browser tab and file list, path completion, the sidebar, file operations' commands, sheets and progress strip, the preview pane and Quick View. | WorkspaceKit, TwinPanesCore |
 | `EditorKit` | The editor tab that hosts the hex and text modes. | HexViewKit, TextEditKit, WorkspaceKit, TwinPanesCore |
 | `SandboxProbe` | The sandbox capability spike (M0). | none |
