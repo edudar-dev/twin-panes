@@ -42,3 +42,25 @@ private let bytesPerKiB: UInt64 = 1024
     banner.button.performClick(nil)
     #expect(asked == 1)
 }
+
+@Test @MainActor func bannerDoesNotPaintOutsideItsBounds() throws {
+    let bannerSize = 20
+    let canvasSize = 40
+    let banner = LargeTextBanner()
+    banner.frame = NSRect(x: 0, y: 0, width: bannerSize, height: bannerSize)
+    let image = try #require(
+        NSBitmapImageRep(
+            bitmapDataPlanes: nil, pixelsWide: canvasSize, pixelsHigh: canvasSize,
+            bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
+            colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0))
+    let context = try #require(NSGraphicsContext(bitmapImageRep: image))
+    NSGraphicsContext.saveGraphicsState()
+    NSGraphicsContext.current = context
+    NSColor.red.setFill()
+    NSRect(x: 0, y: 0, width: canvasSize, height: canvasSize).fill()
+    banner.draw(NSRect(x: 0, y: 0, width: canvasSize, height: canvasSize))
+    NSGraphicsContext.restoreGraphicsState()
+    #expect(
+        image.colorAt(x: canvasSize - 1, y: canvasSize - 1)
+            == NSColor.red.usingColorSpace(.deviceRGB))
+}

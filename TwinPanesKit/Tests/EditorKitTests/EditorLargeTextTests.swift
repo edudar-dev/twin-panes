@@ -136,6 +136,52 @@ import TwinPanesCore
         #expect(!item.hexView.isHidden && viewer.view.isHidden)
     }
 
+    @Test func choosingAnEncodingRereadsTheViewerWithoutChangingBytes() async throws {
+        defer { cleanUp() }
+        let item = try makeItem()
+        item.setMode(.text)
+        let viewer = try await read(item)
+        let before = item.snapshot
+        let place = LargeTextPlace(selectedBytes: 2..<5, topByte: 4)
+        viewer.place = place
+        item.readText(as: .macRoman)
+        _ = try await read(item)
+        #expect(item.textEncoding == .macRoman)
+        #expect(viewer.status.encoding == .macRoman)
+        #expect(viewer.place.selectedBytes == place.selectedBytes)
+        #expect(try before.read(0..<8) == item.snapshot.read(0..<8))
+        item.readText(as: nil)
+        _ = try await read(item)
+        #expect(item.textEncoding == .utf8)
+    }
+
+    @Test func viewerEncodingFollowsItsVersionThroughConversionUndoAndRedo() async throws {
+        defer { cleanUp() }
+        let url = folder.appendingPathComponent("conversion.txt")
+        let characterCount = 40_000
+        try Data(repeating: 0x8E, count: characterCount).write(to: url)
+        let item = try EditorItem(url: url)
+        item.setMode(.text)
+        await item.finishTextLoad()
+        item.readText(as: .macRoman)
+        await item.finishTextLoad()
+        item.convertToUTF8()
+        _ = try await read(item)
+        item.readText(as: .macRoman)
+        _ = try await read(item)
+        item.setMode(.hex)
+        item.controller.undo(nil)
+        item.setMode(.text)
+        await item.finishTextLoad()
+        item.readText(as: .windowsLatin1)
+        await item.finishTextLoad()
+        item.setMode(.hex)
+        item.controller.redo(nil)
+        item.setMode(.text)
+        _ = try await read(item)
+        #expect(item.textEncoding == .macRoman)
+    }
+
     @Test func aHexEditIsReadAgainByTheViewer() async throws {
         defer { cleanUp() }
         let item = try makeItem()
@@ -165,7 +211,6 @@ import TwinPanesCore
         #selector(HexEditorViewController.redo(_:)),
         #selector(HexEditorViewController.toggleWrapLines(_:)),
         #selector(HexEditorViewController.convertToUTF8(_:)),
-        #selector(HexEditorViewController.readTextAsEncoding(_:)),
         #selector(HexEditorViewController.convertLineEndings(_:)),
         #selector(HexEditorViewController.editorFind(_:)),
         #selector(HexEditorViewController.editorShowReplace(_:)),
@@ -190,7 +235,8 @@ import TwinPanesCore
         #expect(item.controller.findBar.isHidden)
         let enabled = Self.refusedActions.filter { isEnabled($0, in: item) }
         #expect(enabled.isEmpty, "\(enabled)")
-        #expect(!item.controller.encodingPopUp.isEnabled)
+        #expect(item.controller.encodingPopUp.isEnabled)
+        #expect(isEnabled(#selector(HexEditorViewController.readTextAsEncoding(_:)), in: item))
         #expect(!item.controller.lineEndingPopUp.isEnabled)
         #expect(isEnabled(#selector(HexEditorViewController.editorSave(_:)), in: item))
         item.setMode(.hex)

@@ -76,7 +76,7 @@ final class LargeTextBanner: NSView {
 
     override func draw(_ dirtyRect: NSRect) {
         NSColor.windowBackgroundColor.setFill()
-        dirtyRect.fill()
+        dirtyRect.intersection(bounds).fill()
     }
 
     private static func buttonTitle(canSave: Bool) -> String {

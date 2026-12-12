@@ -1149,6 +1149,8 @@ one undo step. The hex text column follows the rules in §4.4.
   every other new tab takes the default mode. Text-typed files default to Text, with the
   large-text viewer used over the file or line limit. The viewer reports its position,
   selection and indexing progress; restoration keeps its byte selection and top byte.
+  Encoding picks re-read the viewer and reclassify long lines without changing the file;
+  line-ending conversion and other text edits stay disabled.
 - **Text system.** TextKit 2 `NSTextView`, as the spike chose, with substitutions,
   checking and the system find bar off. The ruler reads layout fragments and an
   incremental `LineStarts` index. One storage per tab; sharing it is M11's.
