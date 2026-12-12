@@ -75,6 +75,14 @@ import TwinPanesCore
         #expect(item.hexView.isHidden && !viewer.view.isHidden)
     }
 
+    @Test func goToLineIsAvailableInTheLargeTextViewer() async throws {
+        defer { cleanUp() }
+        let item = try makeItem()
+        item.setMode(.text)
+        _ = try await read(item)
+        #expect(item.canGoToLine)
+    }
+
     @Test func aLongLineSwitchesToViewerWithoutCreatingAnEditor() async throws {
         defer { cleanUp() }
         let url = folder.appendingPathComponent("long.bin")
@@ -221,10 +229,9 @@ import TwinPanesCore
         #selector(HexEditorViewController.editorReplace(_:)),
         #selector(HexEditorViewController.editorReplaceAndFind(_:)),
         #selector(HexEditorViewController.editorReplaceAll(_:)),
-        #selector(HexEditorViewController.goToOffset(_:)),
     ]
 
-    @Test func editingFindAndGoToCommandsAreOffInTheViewer() async throws {
+    @Test func editingAndFindCommandsAreOffInTheViewer() async throws {
         defer { cleanUp() }
         let item = try makeItem()
         _ = item.controller.view
