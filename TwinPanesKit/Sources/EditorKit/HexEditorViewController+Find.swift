@@ -303,7 +303,7 @@ extension HexEditorViewController {
     private func select(_ range: Range<UInt64>) {
         lastMatch = range
         if item?.mode == .text, let viewer = item?.largeText {
-            viewer.place = LargeTextPlace(selectedBytes: range, topByte: range.lowerBound)
+            viewer.selectSearchMatch(range)
         } else {
             hexView.select(range)
         }
