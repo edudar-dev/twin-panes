@@ -95,6 +95,7 @@ In progress now:
   Text files over 16 MiB or with a line over 64 KiB open in this viewer. Its status
   shows position, selection and indexing progress; restored tabs retain their place.
   The Encoding menu and header control reinterpret the bytes without editing the file.
+  Find and Find All search the active encoding; Go to Line can wait for indexing.
 
 After that, in rough order:
 
