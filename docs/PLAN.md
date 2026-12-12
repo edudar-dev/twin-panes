@@ -931,7 +931,7 @@ QuickView, Terminal, later Compare/Search results. An item can be hosted in any
 | Panel tabs (left/right) | Any item; Browser is the default | Tab bar shows item type icon and dirty dot. Tabs drag between panels. |
 | Preview pane (right) | Read-only, follows the selection | Compact Quick Look above O(1) file metadata (no hex view or pinning; those live in QuickView). |
 | Bottom drawer | Terminal (later: operations queue, log, search results) | Toggle ⌃\`. Follows the active panel's directory unless detached. |
-| Zoom | Any item, full frame | Like Far's Ctrl+O / hiding panels. Toggle and Esc return to the previous layout. |
+| Single Pane Mode (zoom) | Any item, full frame | The View menu toggle and Esc return to the previous layout. |
 
 **Proposed default behaviours** (all configurable later):
 - **F3 View** → quick view in the *opposite* panel as a new tab (Far Ctrl+Q style):

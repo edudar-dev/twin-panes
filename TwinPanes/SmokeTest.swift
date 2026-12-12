@@ -257,8 +257,23 @@ struct SmokeTest {
         await settle()
         check(window.attachedSheet == nil, "the sheet is gone")
 
-        // Zoom.
+        // Single pane mode menu and keyboard actions.
+        let paneMenu = NSApp.mainMenu?.item(withTitle: "View")?.submenu
+        let paneItems =
+            paneMenu?.items.filter {
+                $0.action == #selector(MainFrameViewController.toggleZoom(_:))
+                    || $0.action == #selector(MainFrameViewController.exitZoom(_:))
+            } ?? []
+        check(paneItems.count == 1, "View has one single pane mode item")
+        if let item = paneItems.first {
+            _ = first.frameController.validateMenuItem(item)
+            check(item.title == "Enter Single Pane Mode", "menu offers entry")
+        }
         check(dispatch(KeyChord("\r", [.command, .shift]), in: window), "⇧⌘↩ dispatched")
+        if let item = paneItems.first {
+            _ = first.frameController.validateMenuItem(item)
+            check(item.title == "Exit Single Pane Mode", "menu offers exit")
+        }
         check(first.layout.zoomedItemID == editor.id, "editor zoomed")
         check(dispatch(.escape, in: window), "Esc dispatched while zoomed")
         check(first.layout.zoomedItemID == nil, "zoom cleared")

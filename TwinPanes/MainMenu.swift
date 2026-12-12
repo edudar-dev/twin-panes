@@ -92,7 +92,7 @@ enum MainMenu {
             [
                 command(.toggleSidebar), command(.togglePreviewPane), command(.toggleFunctionKeys),
                 .separator(),
-                command(.toggleZoom), command(.exitZoom), .separator(),
+                command(.toggleZoom), .separator(),
                 command(.nextTab), command(.previousTab), command(.switchPanel), .separator(),
                 command(.browserOpen), command(.browserShowPackageContents),
                 command(.browserView), command(.browserViewInSamePanel), command(.browserEdit),

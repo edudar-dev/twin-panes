@@ -74,7 +74,7 @@ moves:
 ![Quick View showing a room-service order as pretty-printed, colored JSON beside the
 folder that holds it](docs/assets/screenshot-quick-view.png)
 
-The hex editor zoomed to the whole window, with 32 bytes per row, a text search for a WAV
+The hex editor in Single Pane Mode, filling the whole window, with 32 bytes per row, a text search for a WAV
 file's `data` chunk and the data inspector decoding the bytes after it:
 
 ![Hex editor showing a WAV file with the data chunk found and the data inspector
