@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BrowserKit/BrowserViewController+Completion.swift · Twin Panes</title>
+<link rel="stylesheet" href="../../report.css">
+</head>
+<body class="source-page">
+<header class="page-header">
+<div class="site-heading"><h1 class="site-title">Twin Panes</h1><span class="run">17b3059 · Show one single pane mode menu toggle (#116)</span></div>
+<nav class="tabs" aria-label="Report"><a href="../../index.html" aria-current="page">Coverage</a><a href="../../tests.html">Tests</a><a href="../../../index.html">History</a></nav>
+<p class="path">BrowserKit/BrowserViewController+Completion.swift</p>
+<p class="totals"><span class="percent high">95.7%</span> 44 of 46 lines · 2 missed · 1 partly covered · <span class="percent high">95.2%</span> 20 of 21 regions · 1 missed</p>
+</header>
+<main>
+<table class="source">
+<tbody>
+<tr id="L1" class="plain"><td class="number"><a href="#L1">1</a></td><td class="count"></td><td class="code"><code>import AppKit</code></td></tr>
+<tr id="L2" class="plain"><td class="number"><a href="#L2">2</a></td><td class="count"></td><td class="code"><code>import TwinPanesCore</code></td></tr>
+<tr id="L3" class="plain"><td class="number"><a href="#L3">3</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L4" class="plain"><td class="number"><a href="#L4">4</a></td><td class="count"></td><td class="code"><code>/// Tab in the path field completes the path the way a shell does (PLAN.md §4.7;</code></td></tr>
+<tr id="L5" class="plain"><td class="number"><a href="#L5">5</a></td><td class="count"></td><td class="code"><code>/// docs/plans/M5.md, D-e).</code></td></tr>
+<tr id="L6" class="plain"><td class="number"><a href="#L6">6</a></td><td class="count"></td><td class="code"><code>extension BrowserViewController {</code></td></tr>
+<tr id="L7" class="plain"><td class="number"><a href="#L7">7</a></td><td class="count"></td><td class="code"><code>    /// Completes as far as the folder's matching names agree: at once when the names are</code></td></tr>
+<tr id="L8" class="plain"><td class="number"><a href="#L8">8</a></td><td class="count"></td><td class="code"><code>    /// read, else when they arrive, provided the text hasn't changed meanwhile. A Tab that</code></td></tr>
+<tr id="L9" class="plain"><td class="number"><a href="#L9">9</a></td><td class="count"></td><td class="code"><code>    /// completes nothing more lists the first 500 matches. Returns true: Tab never moves</code></td></tr>
+<tr id="L10" class="plain"><td class="number"><a href="#L10">10</a></td><td class="count"></td><td class="code"><code>    /// focus out of the field.</code></td></tr>
+<tr id="L11" class="covered"><td class="number"><a href="#L11">11</a></td><td class="count">18</td><td class="code"><code>    func completePath(in textView: NSTextView) -&gt; Bool {</code></td></tr>
+<tr id="L12" class="covered"><td class="number"><a href="#L12">12</a></td><td class="count">18</td><td class="code"><code>        pendingCompletion?.cancel()</code></td></tr>
+<tr id="L13" class="covered"><td class="number"><a href="#L13">13</a></td><td class="count">18</td><td class="code"><code>        pendingCompletion = nil</code></td></tr>
+<tr id="L14" class="covered"><td class="number"><a href="#L14">14</a></td><td class="count">18</td><td class="code"><code>        let text = textView.string</code></td></tr>
+<tr id="L15" class="covered"><td class="number"><a href="#L15">15</a></td><td class="count">18</td><td class="code"><code>        guard let item, let names = completionNames,</code></td></tr>
+<tr id="L16" class="covered"><td class="number"><a href="#L16">16</a></td><td class="count">18</td><td class="code"><code>            let query = PathCompletion.query(for: text, home: item.home)</code></td></tr>
+<tr id="L17" class="covered"><td class="number"><a href="#L17">17</a></td><td class="count">18</td><td class="code"><code>        else {</code></td></tr>
+<tr id="L18" class="covered"><td class="number"><a href="#L18">18</a></td><td class="count">1</td><td class="code"><code>            NSSound.beep()</code></td></tr>
+<tr id="L19" class="covered"><td class="number"><a href="#L19">19</a></td><td class="count">1</td><td class="code"><code>            return true</code></td></tr>
+<tr id="L20" class="covered"><td class="number"><a href="#L20">20</a></td><td class="count">17</td><td class="code"><code>        }</code></td></tr>
+<tr id="L21" class="covered"><td class="number"><a href="#L21">21</a></td><td class="count">17</td><td class="code"><code>        pendingCompletion = Task { [weak self, weak textView] in</code></td></tr>
+<tr id="L22" class="covered"><td class="number"><a href="#L22">22</a></td><td class="count">17</td><td class="code"><code>            let completion = await Self.complete(query, among: names)</code></td></tr>
+<tr id="L23" class="covered"><td class="number"><a href="#L23">23</a></td><td class="count">17</td><td class="code"><code>            guard !Task.isCancelled, let completion, let self, self.isEditingPath, let textView,</code></td></tr>
+<tr id="L24" class="covered"><td class="number"><a href="#L24">24</a></td><td class="count">17</td><td class="code"><code>                self.pathField.currentEditor() === textView, textView.string == text</code></td></tr>
+<tr id="L25" class="covered"><td class="number"><a href="#L25">25</a></td><td class="count">17</td><td class="code"><code>            else {</code></td></tr>
+<tr id="L26" class="covered"><td class="number"><a href="#L26">26</a></td><td class="count">3</td><td class="code"><code>                if !Task.isCancelled { self?.pendingCompletion = nil }</code></td></tr>
+<tr id="L27" class="covered"><td class="number"><a href="#L27">27</a></td><td class="count">3</td><td class="code"><code>                return</code></td></tr>
+<tr id="L28" class="covered"><td class="number"><a href="#L28">28</a></td><td class="count">14</td><td class="code"><code>            }</code></td></tr>
+<tr id="L29" class="covered"><td class="number"><a href="#L29">29</a></td><td class="count">14</td><td class="code"><code>            self.pendingCompletion = nil</code></td></tr>
+<tr id="L30" class="covered"><td class="number"><a href="#L30">30</a></td><td class="count">14</td><td class="code"><code>            apply(completion, to: textView, typed: text)</code></td></tr>
+<tr id="L31" class="covered"><td class="number"><a href="#L31">31</a></td><td class="count">14</td><td class="code"><code>        }</code></td></tr>
+<tr id="L32" class="covered"><td class="number"><a href="#L32">32</a></td><td class="count">17</td><td class="code"><code>        return true</code></td></tr>
+<tr id="L33" class="covered"><td class="number"><a href="#L33">33</a></td><td class="count">18</td><td class="code"><code>    }</code></td></tr>
+<tr id="L34" class="plain"><td class="number"><a href="#L34">34</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L35" class="covered"><td class="number"><a href="#L35">35</a></td><td class="count">14</td><td class="code"><code>    private func apply(_ completion: PathCompletion, to textView: NSTextView, typed: String) {</code></td></tr>
+<tr id="L36" class="covered"><td class="number"><a href="#L36">36</a></td><td class="count">14</td><td class="code"><code>        if completion.completedText != typed {</code></td></tr>
+<tr id="L37" class="covered"><td class="number"><a href="#L37">37</a></td><td class="count">7</td><td class="code"><code>            let whole = NSRange(location: 0, length: (typed as NSString).length)</code></td></tr>
+<tr id="L38" class="covered"><td class="number"><a href="#L38">38</a></td><td class="count">7</td><td class="code"><code>            textView.insertText(completion.completedText, replacementRange: whole)</code></td></tr>
+<tr id="L39" class="covered"><td class="number"><a href="#L39">39</a></td><td class="count">7</td><td class="code"><code>        } else if completion.matches.count &gt; 1 {</code></td></tr>
+<tr id="L40" class="covered"><td class="number"><a href="#L40">40</a></td><td class="count">7</td><td class="code"><code>            showCompletionList(Array(completion.matchTexts.prefix(Self.listedMatchLimit)), textView)</code></td></tr>
+<tr id="L41" class="partly"><td class="number"><a href="#L41">41</a></td><td class="count">7</td><td class="code"><code>        } else <span class="unrun">{</span></code></td></tr>
+<tr id="L42" class="missed"><td class="number"><a href="#L42">42</a></td><td class="count">0</td><td class="code"><code>            NSSound.beep()</code></td></tr>
+<tr id="L43" class="missed"><td class="number"><a href="#L43">43</a></td><td class="count">0</td><td class="code"><code>        }</code></td></tr>
+<tr id="L44" class="covered"><td class="number"><a href="#L44">44</a></td><td class="count">14</td><td class="code"><code>    }</code></td></tr>
+<tr id="L45" class="plain"><td class="number"><a href="#L45">45</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L46" class="plain"><td class="number"><a href="#L46">46</a></td><td class="count"></td><td class="code"><code>    /// The whole texts `typed`'s matches complete to, as the second Tab lists them; empty</code></td></tr>
+<tr id="L47" class="plain"><td class="number"><a href="#L47">47</a></td><td class="count"></td><td class="code"><code>    /// when it isn't a path to complete or its folder can't be read.</code></td></tr>
+<tr id="L48" class="covered"><td class="number"><a href="#L48">48</a></td><td class="count">3</td><td class="code"><code>    func listedMatchTexts(for typed: String) async -&gt; [String] {</code></td></tr>
+<tr id="L49" class="covered"><td class="number"><a href="#L49">49</a></td><td class="count">3</td><td class="code"><code>        guard let item, let names = completionNames,</code></td></tr>
+<tr id="L50" class="covered"><td class="number"><a href="#L50">50</a></td><td class="count">3</td><td class="code"><code>            let query = PathCompletion.query(for: typed, home: item.home),</code></td></tr>
+<tr id="L51" class="covered"><td class="number"><a href="#L51">51</a></td><td class="count">3</td><td class="code"><code>            let completion = await Self.complete(query, among: names)</code></td></tr>
+<tr id="L52" class="covered"><td class="number"><a href="#L52">52</a></td><td class="count">3</td><td class="code"><code>        else { return [] }</code></td></tr>
+<tr id="L53" class="covered"><td class="number"><a href="#L53">53</a></td><td class="count">2</td><td class="code"><code>        return Array(completion.matchTexts.prefix(Self.listedMatchLimit))</code></td></tr>
+<tr id="L54" class="covered"><td class="number"><a href="#L54">54</a></td><td class="count">3</td><td class="code"><code>    }</code></td></tr>
+<tr id="L55" class="plain"><td class="number"><a href="#L55">55</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L56" class="plain"><td class="number"><a href="#L56">56</a></td><td class="count"></td><td class="code"><code>    /// Reads `query`'s folder and matches its names; nil when the folder can't be read or</code></td></tr>
+<tr id="L57" class="plain"><td class="number"><a href="#L57">57</a></td><td class="count"></td><td class="code"><code>    /// the task was cancelled first. Matching 100k names takes tens of milliseconds: off</code></td></tr>
+<tr id="L58" class="plain"><td class="number"><a href="#L58">58</a></td><td class="count"></td><td class="code"><code>    /// the main actor too.</code></td></tr>
+<tr id="L59" class="plain"><td class="number"><a href="#L59">59</a></td><td class="count"></td><td class="code"><code>    private static func complete(</code></td></tr>
+<tr id="L60" class="plain"><td class="number"><a href="#L60">60</a></td><td class="count"></td><td class="code"><code>        _ query: PathCompletion.Query, among names: CompletionNames</code></td></tr>
+<tr id="L61" class="covered"><td class="number"><a href="#L61">61</a></td><td class="count">19</td><td class="code"><code>    ) async -&gt; PathCompletion? {</code></td></tr>
+<tr id="L62" class="covered"><td class="number"><a href="#L62">62</a></td><td class="count">19</td><td class="code"><code>        guard let found = await names.names(in: query.folder), !Task.isCancelled else {</code></td></tr>
+<tr id="L63" class="covered"><td class="number"><a href="#L63">63</a></td><td class="count">2</td><td class="code"><code>            return nil</code></td></tr>
+<tr id="L64" class="covered"><td class="number"><a href="#L64">64</a></td><td class="count">17</td><td class="code"><code>        }</code></td></tr>
+<tr id="L65" class="covered"><td class="number"><a href="#L65">65</a></td><td class="count">17</td><td class="code"><code>        return await Task.detached { PathCompletion(query: query, names: found) }.value</code></td></tr>
+<tr id="L66" class="covered"><td class="number"><a href="#L66">66</a></td><td class="count">19</td><td class="code"><code>    }</code></td></tr>
+<tr id="L67" class="plain"><td class="number"><a href="#L67">67</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L68" class="plain"><td class="number"><a href="#L68">68</a></td><td class="count"></td><td class="code"><code>    /// More would only make a list nobody scrolls, built on every second Tab.</code></td></tr>
+<tr id="L69" class="plain"><td class="number"><a href="#L69">69</a></td><td class="count"></td><td class="code"><code>    private static let listedMatchLimit = 500</code></td></tr>
+<tr id="L70" class="plain"><td class="number"><a href="#L70">70</a></td><td class="count"></td><td class="code"><code>}</code></td></tr>
+</tbody>
+</table>
+</main>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title></title>
+<link rel="stylesheet" href="">
+</head>
+<body class="">
+<header class="page-header">
+
+</header>
+<main>
+<nav class="minimap" aria-label="Missed lines"><a class="mark missed" href="#L41" style="top: 57.14%; height: 4.29%"></a></nav>
+</main>
+</body>
+</html>
+
+<script>(() => {
+  const header = document.querySelector(".page-header");
+  const measureHeader = () =>
+    document.documentElement.style.setProperty("--header-height", header.offsetHeight + "px");
+  measureHeader();
+  addEventListener("resize", measureHeader);
+  if (location.hash) document.querySelector(location.hash)?.scrollIntoView();
+  const isMiss = row => row && (row.classList.contains("missed") || row.classList.contains("partly"));
+  const runs = [...document.querySelectorAll("tr.missed, tr.partly")]
+    .filter(row => !isMiss(row.previousElementSibling));
+  document.addEventListener("keydown", event => {
+    if (event.metaKey || event.ctrlKey || event.altKey || (event.key !== "n" && event.key !== "p")) return;
+    // Rows land a little below the sticky header, and "next" means below that spot,
+    // so pressing n again moves on instead of finding the same row.
+    const spot = header.getBoundingClientRect().bottom + 24;
+    const target = event.key === "n"
+      ? runs.find(row => row.getBoundingClientRect().top > spot + 2)
+      : runs.findLast(row => row.getBoundingClientRect().top < spot - 2);
+    if (!target) return;
+    event.preventDefault();
+    window.scrollBy(0, target.getBoundingClientRect().top - spot);
+    history.replaceState(null, "", "#" + target.id);
+  });
+})();</script>
+</body>
+</html>
