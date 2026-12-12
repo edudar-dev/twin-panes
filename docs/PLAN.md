@@ -1120,16 +1120,45 @@ one undo step. The hex text column follows the rules in §4.4.
   `NSString.stringEncoding(for:…)` heuristics, Windows-1252 as the last resort (D70).
 
 **Markdown mode**
-- Source editing (same TextKit 2 view) with syntax highlighting, plus a rendered
-  preview: split side-by-side or toggle (⌘⇧P). Parsed with Apple's `swift-markdown`;
-  preview rendered in the same item, never a separate window (D7).
-- **To decide:** preview renderer (`WKWebView` with generated HTML vs.
-  `AttributedString` in a text view) and source highlighter (from the
-  `swift-markdown` AST vs. a dedicated highlighter). Relative image links need
-  sandbox access to sibling files (ask for the parent folder); remote images need the
-  `com.apple.security.network.client` entitlement or are blocked by default.
-- Size limit lower than plain text (a few MB) since preview re-renders on edits
-  (debounced, incremental where possible).
+- Source editing uses the TextKit 2 view, with a rendered preview in the same item
+  (D7), split side-by-side or toggled with ⌘⇧P. Use `swift-markdown` to parse a
+  snapshot and generate escaped HTML for a `WKWebView`. A few-MiB spike favored WebKit's
+  HTML layout over an attributed-text view; M9c must validate the complete pipeline and
+  budgets below on representative documents before shipping.
+- Highlight source from the same AST's source ranges, with a small lexical pass for
+  delimiters and other syntax the AST does not expose. Convert parser source coordinates
+  to TextKit UTF-16 ranges against the exact snapshot; discard results after a newer edit.
+  Parsing and range construction run off the main actor on bounded work, with one pending
+  latest snapshot per document. Debounce edits and never queue an unbounded series of
+  renders. Preserve the last complete preview until a newer one is ready.
+- Treat Markdown as untrusted. Escape text and attributes during HTML generation; omit
+  raw embedded HTML, scripts, forms, frames and active content. Disable JavaScript and
+  use a restrictive content security policy. Intercept navigation: preview links never
+  navigate the web view; explicit external opening is a user action. Block remote images
+  and all network loads by default, without a network entitlement. Do not load arbitrary
+  `file:` URLs or give the web view directory access.
+- Relative images are optional: ask the user to grant the document's parent folder before
+  loading them, and keep the security scope alive only while needed (§5). Resolve and
+  validate each path within that grant, including symlinks and traversal, and reject
+  absolute paths, escapes and unsupported schemes. Read approved image bytes through the
+  app on bounded background I/O and provide only those bytes to the preview via a
+  controlled resource handler. Denied or missing grants and blocked images show a
+  placeholder; they do not prevent editing. Enforce per-image and aggregate byte limits
+  and reject oversized or undecodable images before display.
+- Initially cap Markdown mode at 3 MiB of source bytes; larger files use the existing
+  Text/large-text or Hex path with an explanation. Target a debounced preview within
+  1 second for a 2 MiB representative document, no main-thread stall over the calibrated
+  smoke limit (§7), and at most 512 MiB additional combined app and web-process footprint
+  during rendering. These are acceptance budgets, not measurements established by the
+  spike. If they fail, reduce the cap or defer live preview rather than silently exceeding
+  them. Cap each image at 8 MiB and all decoded image pixels at 64 megapixels per preview;
+  avoid retaining superseded render and image buffers.
+- Sequence M9c as independently verifiable increments: obtain approval for the parser
+  dependency; add bounded snapshot parsing and source highlighting with the mode control;
+  add the local-only preview and split/toggle; then add explicit parent-folder image grants
+  and resource limits. Exercise edits, stale results, blocked resources and grants in the
+  sandboxed app, and measure the complete pipeline and memory before enabling the mode at
+  its size cap. Any dependency or entitlement change still needs maintainer approval.
 
 **Find & replace inside the edited file (all modes)**
 - ⌘F opens an inline find bar at the top of the editor item (not a window/panel);
