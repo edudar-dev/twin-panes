@@ -64,6 +64,12 @@ public final class LargeTextViewController: NSViewController {
         content.copyText(of: selected.lowerBound..<end, completion: completion)
     }
 
+    /// Selects a search match and reveals its position.
+    public func selectSearchMatch(_ range: Range<UInt64>) {
+        place = LargeTextPlace(selectedBytes: range, topByte: range.lowerBound)
+        textView.reveal(range.lowerBound)
+    }
+
     /// Setting it before the text has been read says where that opens.
     public var place: LargeTextPlace {
         get {

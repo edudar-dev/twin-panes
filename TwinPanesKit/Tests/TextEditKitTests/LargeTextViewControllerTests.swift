@@ -89,6 +89,22 @@ enum LineJumpEnd: CaseIterable, Sendable {
         }
     }
 
+    @Test func selectingASearchMatchRevealsItsColumn() async throws {
+        let prefixLength = 2_000
+        let prefix = String(repeating: "a", count: prefixLength)
+        let controller = makeController()
+        controller.read(try version(Data((prefix + "needle").utf8)), as: nil)
+        await settle()
+        let start = UInt64(prefixLength)
+        controller.selectSearchMatch(start..<(start + UInt64("needle".utf8.count)))
+        for _ in 0..<lockInRoundTrips {
+            try await answered(controller)
+            shapingQueue.sync {}
+            await prepared()
+        }
+        #expect(controller.textView.horizontalOffset > 0)
+    }
+
     @Test func theHostsSettingsReachTheBanner() {
         let controller = makeController()
         var asked = 0

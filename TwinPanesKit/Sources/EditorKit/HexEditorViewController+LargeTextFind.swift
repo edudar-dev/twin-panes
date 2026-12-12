@@ -69,8 +69,7 @@ extension HexEditorViewController {
             }
             guard !stale else { return self.reportFind("Found before edit; search again") }
             self.lastMatch = match.range
-            viewer.place = LargeTextPlace(
-                selectedBytes: match.range, topByte: match.range.lowerBound)
+            viewer.selectSearchMatch(match.range)
             let wrap = direction == .forward ? " (wrapped to the start)" : " (wrapped to the end)"
             self.reportFind("Found\(match.wrapped ? wrap : "")")
         }
