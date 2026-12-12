@@ -196,9 +196,17 @@ final class FindBarView: NSView, CommandScopeProviding, NSSearchFieldDelegate {
                 ignoreCase.state = hexIgnoresCase ? .on : .off
             }
             kindPopUp.isHidden = isTextMode
-            wholeWord.isHidden = !isTextMode
-            regularExpression.isHidden = !isTextMode
+            wholeWord.isHidden = !isTextMode || isLargeTextMode
+            regularExpression.isHidden = !isTextMode || isLargeTextMode
             optionsChanged(nil)
+        }
+    }
+
+    var isLargeTextMode = false {
+        didSet {
+            wholeWord.isHidden = !isTextMode || isLargeTextMode
+            regularExpression.isHidden = !isTextMode || isLargeTextMode
+            if isLargeTextMode { showsReplace = false }
         }
     }
 

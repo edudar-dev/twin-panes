@@ -1,5 +1,6 @@
 import AppKit
 import HexViewKit
+import TextEditKit
 import TwinPanesCore
 
 /// Find in the hex editor (PLAN.md §4.5, §4.10): next/previous with wrap-around and
@@ -28,6 +29,7 @@ extension HexEditorViewController {
 
     /// ⌥⌘F: the find bar with its replace row.
     @objc func editorShowReplace(_ sender: Any?) {
+        guard item?.largeText == nil || item?.mode != .text else { return NSSound.beep() }
         findBar.showsReplace = true
         findBar.canReplace = item?.canSave == true
         editorFind(sender)
@@ -71,7 +73,34 @@ extension HexEditorViewController {
 
     /// Puts the selected bytes in the find bar as hex.
     @objc func editorUseSelectionForFind(_ sender: Any?) {
-        guard item?.mode != .text else { return useTextSelectionForFind() }
+        if item?.mode == .text {
+            if let viewer = item?.largeText {
+                let selected = viewer.place.selectedBytes
+                guard !selected.isEmpty else { return NSSound.beep() }
+                let version = item?.buffer.tree
+                let encoding = viewer.status.encoding
+                viewer.selectedTextForFind { [weak self, weak viewer] result in
+                    guard let self, self.item?.mode == .text, self.item?.largeText === viewer,
+                        viewer?.place.selectedBytes == selected,
+                        viewer?.status.encoding == encoding,
+                        version.map({ self.item?.buffer.tree.isSameVersion(as: $0) == true })
+                            == true
+                    else {
+                        return
+                    }
+                    switch result {
+                    case .success(let text):
+                        self.findBar.field.stringValue = text
+                        self.findBar.onPatternChange?()
+                        self.findBar.isHidden = false
+                        self.applyVisibility()
+                    case .failure(let error): self.findBar.show("\(error)", isError: true)
+                    }
+                }
+                return
+            }
+            return useTextSelectionForFind()
+        }
         let range = hexView.selection.range
         let limit = range.lowerBound + UInt64(SearchPattern.maxLength)
         let capped = range.lowerBound..<min(range.upperBound, limit)
@@ -111,7 +140,10 @@ extension HexEditorViewController {
 
     /// Finds from `selected` (the view's selection by default) in `direction`.
     func find(_ direction: Searcher.Direction, from selected: Range<UInt64>? = nil) {
-        guard item?.mode != .text else { return findInText(direction) }
+        if item?.mode == .text {
+            if item?.largeText != nil { return findInLargeText(direction) }
+            return findInText(direction)
+        }
         findNote = nil
         guard !findBar.field.stringValue.isEmpty else { return editorFind(nil) }
         guard let pattern = currentPattern() else { return }
@@ -145,7 +177,10 @@ extension HexEditorViewController {
     }
 
     func findAll() {
-        guard item?.mode != .text else { return findAllInText() }
+        if item?.mode == .text {
+            if item?.largeText != nil { return findAllInLargeText() }
+            return findAllInText()
+        }
         guard !findBar.field.stringValue.isEmpty else { return editorFind(nil) }
         if findBar.isHidden {
             findBar.isHidden = false
@@ -197,7 +232,7 @@ extension HexEditorViewController {
     }
 
     /// Moves to the next or previous range in `ranges` (sorted) relative to `selected`.
-    private func step(
+    func step(
         through ranges: [Range<UInt64>], _ direction: Searcher.Direction,
         from selected: Range<UInt64>, quiet: Bool = false
     ) {
@@ -267,7 +302,11 @@ extension HexEditorViewController {
 
     private func select(_ range: Range<UInt64>) {
         lastMatch = range
-        hexView.select(range)
+        if item?.mode == .text, let viewer = item?.largeText {
+            viewer.place = LargeTextPlace(selectedBytes: range, topByte: range.lowerBound)
+        } else {
+            hexView.select(range)
+        }
     }
 
     func patternChanged() {

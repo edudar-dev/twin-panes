@@ -63,9 +63,7 @@ extension HexEditorViewController: NSMenuItemValidation {
     /// off because there is no `textEditor`. The menu and the dispatcher both ask here.
     private static let viewerRefusedActions: Set<Selector> = [
         #selector(undo(_:)), #selector(redo(_:)), #selector(toggleWrapLines(_:)),
-        #selector(editorFind(_:)), #selector(editorShowReplace(_:)),
-        #selector(editorFindNext(_:)), #selector(editorFindPrevious(_:)),
-        #selector(editorFindAll(_:)), #selector(editorUseSelectionForFind(_:)),
+        #selector(editorShowReplace(_:)),
         #selector(editorReplace(_:)), #selector(editorReplaceAndFind(_:)),
         #selector(editorReplaceAll(_:)),
     ]

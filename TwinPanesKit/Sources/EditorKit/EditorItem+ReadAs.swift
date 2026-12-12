@@ -34,6 +34,8 @@ extension EditorItem {
         guard canReadTextAsAnotherEncoding else { return }
         encodingOverride = encoding
         if let largeText {
+            controller.cancelSearch()
+            controller.clearFindResults()
             pendingViewerPlace = largeText.place
             pendingTextSelection = largeText.place.selectedBytes
             let target = currentVersion
