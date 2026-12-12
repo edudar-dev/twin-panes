@@ -1,8 +1,7 @@
-# CI (PLAN.md §7): one job on GitHub's macOS 27 image (`xcode-27`, arm64) for pull
-# requests and `main`. It lints, runs the package tests, builds the sandboxed app with
-# ad-hoc signing ("Sign to Run Locally", no secrets), runs the app's own smoke test and
-# the tests under Thread Sanitizer, and builds the HTML test and coverage report; pushes
-# to main publish it to GitHub Pages.
+# CI (PLAN.md §7): three parallel jobs on GitHub's macOS 27 image (`xcode-27`, arm64)
+# for pull requests and `main` — package tests + lint + coverage, sandboxed app build +
+# smoke test, and Thread Sanitizer tests. `main` always builds from scratch and seeds
+# baseline caches for pull requests; pushes to `main` publish the report to GitHub Pages.
 
 name: CI
 
@@ -26,15 +25,13 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  test-macos-27:
-    name: macOS 27
+  package-tests:
+    name: macOS 27 — Package tests
     runs-on: xcode-27
-    timeout-minutes: 30
+    timeout-minutes: 20
     outputs:
       tests: ${{ steps.tests.outcome }}
       report: ${{ steps.report.outcome }}
-    env:
-      APP: build/DerivedData/Build/Products/Debug/Twin Panes.app
     steps:
       - uses: actions/checkout@v7
       - uses: edudar/covane/setup@v0.7.0
@@ -45,29 +42,31 @@ jobs:
           xcodebuild -version
           swift --version
           echo "XCODE_BUILD=$(xcodebuild -version | awk '/Build version/ {print $3}')" >> "$GITHUB_ENV"
+          if [[ "${{ github.event_name }}" == "push" ]]; then
+            echo "CACHE_SCOPE=main" >> "$GITHUB_ENV"
+          else
+            echo "CACHE_SCOPE=pr${{ github.event.number }}" >> "$GITHUB_ENV"
+          fi
 
-      # Pull requests only reuse their own earlier builds; `main` always builds from scratch.
       - name: Timestamps from file contents
         # A fresh checkout gives every file a new modification time, which would rebuild
-        # all of it. Deriving the time from the content keeps unchanged files unchanged.
-        if: ${{ github.event_name == 'pull_request' }}
+        # all of it. Running this on both `main` and PRs keeps mtimes aligned across caches.
         run: |
           git ls-files -s TwinPanes TwinPanesKit TwinPanes.xcodeproj Config |
             perl -ne '($hash, $path) = /^\d+ (\w{7})\w* \d\t(.*)/ or next;
               utime hex($hash), hex($hash), $path'
-          defaults write com.apple.dt.XCBuild IgnoreFileSystemDeviceInodeChanges -bool YES
 
-      - name: Restore this pull request's build
+      # Pull requests reuse their own earlier builds or fall back to `main`; `main` builds from scratch.
+      - name: Restore package build cache
         id: cache
         if: ${{ github.event_name == 'pull_request' }}
         uses: actions/cache/restore@v6
         with:
-          path: |
-            TwinPanesKit/.build
-            TwinPanesKit/.build-tsan
-            build/DerivedData
-          key: build-pr${{ github.event.number }}-${{ env.XCODE_BUILD }}-${{ github.sha }}
-          restore-keys: build-pr${{ github.event.number }}-${{ env.XCODE_BUILD }}-
+          path: TwinPanesKit/.build
+          key: pkg-${{ env.CACHE_SCOPE }}-${{ env.XCODE_BUILD }}-${{ github.sha }}
+          restore-keys: |
+            pkg-${{ env.CACHE_SCOPE }}-${{ env.XCODE_BUILD }}-
+            pkg-main-${{ env.XCODE_BUILD }}-
 
       - name: Lint (swift-format)
         # Only on the newest image, so formatting rules come from one swift-format version.
@@ -94,11 +93,88 @@ jobs:
             --package-path TwinPanesKit 2>&1 | tee package-tests.log
           scripts/check-test-runs.sh package-tests.log
 
+      - name: Test report
+        id: report
+        if: ${{ !cancelled() && steps.tests.outcome == 'success' }}
+        run: |
+          covane --package-path TwinPanesKit --output build/report/site \
+            --junit unit=build/junit/unit --junit smoke=build/junit/smoke \
+            --title "Twin Panes" --pages-branch gh-pages --summary "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload test report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-report
+          path: build/report/site
+          if-no-files-found: ignore
+
+      - name: Upload test results
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-results-package
+          path: build/junit
+          if-no-files-found: ignore
+
+      - name: Upload test results page
+        # Unzipped, so the run page links straight to the single HTML file.
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          path: build/report/site/tests.html
+          archive: false
+          if-no-files-found: ignore
+
+      - name: Save package build cache
+        if: ${{ steps.tests.outcome == 'success' && steps.cache.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@v6
+        with:
+          path: TwinPanesKit/.build
+          key: pkg-${{ env.CACHE_SCOPE }}-${{ env.XCODE_BUILD }}-${{ github.sha }}
+
+  app-smoke:
+    name: macOS 27 — App & smoke
+    runs-on: xcode-27
+    timeout-minutes: 20
+    env:
+      APP: build/DerivedData/Build/Products/Debug/Twin Panes.app
+    steps:
+      - uses: actions/checkout@v7
+      - uses: edudar/covane/setup@v0.7.0
+
+      - name: Toolchain
+        run: |
+          echo "XCODE_BUILD=$(xcodebuild -version | awk '/Build version/ {print $3}')" >> "$GITHUB_ENV"
+          if [[ "${{ github.event_name }}" == "push" ]]; then
+            echo "CACHE_SCOPE=main" >> "$GITHUB_ENV"
+          else
+            echo "CACHE_SCOPE=pr${{ github.event.number }}" >> "$GITHUB_ENV"
+          fi
+
+      - name: Timestamps from file contents
+        run: |
+          git ls-files -s TwinPanes TwinPanesKit TwinPanes.xcodeproj Config |
+            perl -ne '($hash, $path) = /^\d+ (\w{7})\w* \d\t(.*)/ or next;
+              utime hex($hash), hex($hash), $path'
+          defaults write com.apple.dt.XCBuild IgnoreFileSystemDeviceInodeChanges -bool YES
+
+      - name: Restore app build cache
+        id: cache
+        if: ${{ github.event_name == 'pull_request' }}
+        uses: actions/cache/restore@v6
+        with:
+          path: build/DerivedData
+          key: app-${{ env.CACHE_SCOPE }}-${{ env.XCODE_BUILD }}-${{ github.sha }}
+          restore-keys: |
+            app-${{ env.CACHE_SCOPE }}-${{ env.XCODE_BUILD }}-
+            app-main-${{ env.XCODE_BUILD }}-
+
       - name: Build app (sandboxed, ad-hoc signed)
         run: |
           xcodebuild -project TwinPanes.xcodeproj -scheme TwinPanes -configuration Debug \
             -destination 'platform=macOS,arch=arm64' -derivedDataPath build/DerivedData \
-            CODE_SIGN_IDENTITY=- build
+            CODE_SIGN_IDENTITY=- COMPILER_INDEX_STORE_ENABLE=NO ENABLE_PREVIEWS=NO build
 
       - name: Check entitlements
         run: |
@@ -119,39 +195,61 @@ jobs:
             -- "$APP/Contents/MacOS/Twin Panes" --smoke-test | tee smoke.log
           grep -q "SMOKE OK" smoke.log
 
-      - name: Test report
-        id: report
-        # Before the Thread Sanitizer run, which rebuilds the test bundles llvm-cov reads.
-        if: ${{ !cancelled() && steps.tests.outcome == 'success' }}
-        run: |
-          covane --package-path TwinPanesKit --output build/report/site \
-            --junit unit=build/junit/unit --junit smoke=build/junit/smoke \
-            --title "Twin Panes" --pages-branch gh-pages --summary "$GITHUB_STEP_SUMMARY"
-
-      - name: Upload test report
+      - name: Upload smoke test results
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
         with:
-          name: test-report
-          path: build/report/site
-          if-no-files-found: ignore
-
-      - name: Upload test results
-        if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@v7
-        with:
-          name: test-results
+          name: test-results-smoke
           path: build/junit
           if-no-files-found: ignore
 
-      - name: Upload test results page
-        # Unzipped, so the run page links straight to the single HTML file.
-        if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@v7
+      - name: Prune DerivedData logs
+        if: ${{ steps.cache.outputs.cache-hit != 'true' }}
+        run: rm -rf build/DerivedData/Logs
+
+      - name: Save app build cache
+        if: ${{ steps.cache.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@v6
         with:
-          path: build/report/site/tests.html
-          archive: false
-          if-no-files-found: ignore
+          path: build/DerivedData
+          key: app-${{ env.CACHE_SCOPE }}-${{ env.XCODE_BUILD }}-${{ github.sha }}
+
+      - name: Enforce smoke test result
+        if: ${{ steps.smoke.outcome == 'failure' }}
+        run: exit 1
+
+  tsan-tests:
+    name: macOS 27 — Thread Sanitizer
+    runs-on: xcode-27
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Toolchain
+        run: |
+          echo "XCODE_BUILD=$(xcodebuild -version | awk '/Build version/ {print $3}')" >> "$GITHUB_ENV"
+          if [[ "${{ github.event_name }}" == "push" ]]; then
+            echo "CACHE_SCOPE=main" >> "$GITHUB_ENV"
+          else
+            echo "CACHE_SCOPE=pr${{ github.event.number }}" >> "$GITHUB_ENV"
+          fi
+
+      - name: Timestamps from file contents
+        run: |
+          git ls-files -s TwinPanes TwinPanesKit TwinPanes.xcodeproj Config |
+            perl -ne '($hash, $path) = /^\d+ (\w{7})\w* \d\t(.*)/ or next;
+              utime hex($hash), hex($hash), $path'
+
+      - name: Restore TSan build cache
+        id: cache
+        if: ${{ github.event_name == 'pull_request' }}
+        uses: actions/cache/restore@v6
+        with:
+          path: TwinPanesKit/.build-tsan
+          key: tsan-${{ env.CACHE_SCOPE }}-${{ env.XCODE_BUILD }}-${{ github.sha }}
+          restore-keys: |
+            tsan-${{ env.CACHE_SCOPE }}-${{ env.XCODE_BUILD }}-
+            tsan-main-${{ env.XCODE_BUILD }}-
 
       - name: Package tests (Thread Sanitizer)
         # PLAN.md 7: ByteSource and the search run on several threads.
@@ -161,30 +259,23 @@ jobs:
         shell: bash
         run: |
           perl scripts/run-with-timeout.pl "$TEST_TIMEOUT_SECONDS" \
-            swift test --sanitize=thread --package-path TwinPanesKit \
+            swift test --parallel --sanitize=thread --package-path TwinPanesKit \
             --scratch-path TwinPanesKit/.build-tsan 2>&1 | tee tsan-tests.log
           scripts/check-test-runs.sh tsan-tests.log
 
-      - name: Save this pull request's build
-        if: ${{ github.event_name == 'pull_request' && steps.tests.outcome == 'success' }}
+      - name: Save TSan build cache
+        if: ${{ steps.cache.outputs.cache-hit != 'true' }}
         uses: actions/cache/save@v6
         with:
-          path: |
-            TwinPanesKit/.build
-            TwinPanesKit/.build-tsan
-            build/DerivedData
-          key: ${{ steps.cache.outputs.cache-primary-key }}
-
-      - name: Enforce smoke test result
-        if: ${{ steps.smoke.outcome == 'failure' }}
-        run: exit 1
+          path: TwinPanesKit/.build-tsan
+          key: tsan-${{ env.CACHE_SCOPE }}-${{ env.XCODE_BUILD }}-${{ github.sha }}
 
   publish:
     # Adds the commit's report, or a page saying why there is none, to the gh-pages
     # branch. Only pushes to main run it, so pull requests, including those from forks,
     # never write. It runs when the tests failed too: that is when the page is needed.
     name: Publish to gh-pages
-    needs: test-macos-27
+    needs: [package-tests, app-smoke, tsan-tests]
     if: ${{ !cancelled() && github.event_name == 'push' }}
     runs-on: xcode-27
     timeout-minutes: 15
@@ -204,18 +295,25 @@ jobs:
           name: test-report
           path: build/report/site
 
-      - name: Download test results
+      - name: Download package test results
         continue-on-error: true
         uses: actions/download-artifact@v8
         with:
-          name: test-results
+          name: test-results-package
+          path: build/junit
+
+      - name: Download smoke test results
+        continue-on-error: true
+        uses: actions/download-artifact@v8
+        with:
+          name: test-results-smoke
           path: build/junit
 
       - name: Publish
         shell: bash
         env:
-          TESTS_OUTCOME: ${{ needs.test-macos-27.outputs.tests || 'skipped' }}
-          REPORT_OUTCOME: ${{ needs.test-macos-27.outputs.report || 'skipped' }}
+          TESTS_OUTCOME: ${{ needs.package-tests.outputs.tests || 'skipped' }}
+          REPORT_OUTCOME: ${{ needs.package-tests.outputs.report || 'skipped' }}
         run: |
           JUNIT_ARGS=()
           if compgen -G "build/junit/unit/*.xml" > /dev/null; then
