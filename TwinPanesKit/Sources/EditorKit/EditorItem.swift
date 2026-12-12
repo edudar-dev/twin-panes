@@ -93,6 +93,7 @@ public final class EditorItem: WorkspaceItem {
     var modeSwitchCount = 0
 
     let preferences: HexViewPreferences?
+    let largeTextIndexer: BackgroundLineIndexer?
     lazy var controller = StepTiming.measure("build editor controller") {
         HexEditorViewController(item: self, preferences: preferences)
     }
@@ -105,10 +106,15 @@ public final class EditorItem: WorkspaceItem {
         self.init(session: try EditorSession(url: url, scope: scope), preferences: preferences)
     }
 
-    /// A tab showing `session`, optionally syncing display options with `preferences`.
-    public init(session: EditorSession, preferences: HexViewPreferences? = nil) {
+    /// A tab showing `session`, optionally syncing display options and supplying its indexer.
+    /// An indexer belongs to one tab: starting another run on it cancels the first.
+    public init(
+        session: EditorSession, preferences: HexViewPreferences? = nil,
+        largeTextIndexer: BackgroundLineIndexer? = nil
+    ) {
         self.session = session
         self.preferences = preferences
+        self.largeTextIndexer = largeTextIndexer
         session.observe(self) { [weak self] change in self?.sessionChanged(change) }
     }
 

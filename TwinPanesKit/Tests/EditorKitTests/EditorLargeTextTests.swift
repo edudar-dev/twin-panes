@@ -64,6 +64,26 @@ import TwinPanesCore
             NSMenuItem(title: "", action: action, keyEquivalent: ""))
     }
 
+    @Test func viewerUsesTheSuppliedIndexer() async throws {
+        defer { cleanUp() }
+        let queue = OperationQueue()
+        queue.isSuspended = true
+        defer { queue.isSuspended = false }
+        let source = try makeItem()
+        let item = EditorItem(
+            session: source.session, largeTextIndexer: BackgroundLineIndexer(queue: queue))
+        item.setMode(.text)
+        await item.finishTextLoad()
+        let viewer = try #require(item.largeText)
+        let deadline = ContinuousClock.now + .seconds(5)
+        while viewer.status.encoding == nil && ContinuousClock.now < deadline {
+            await Task.yield()
+        }
+        #expect(viewer.status.encoding != nil)
+        #expect(queue.operationCount == 1)
+        #expect(viewer.status.indexingFraction == 0)
+    }
+
     @Test func switchingToTextShowsAFileOverTheSizeLimitWithoutAnEditor() async throws {
         defer { cleanUp() }
         let item = try makeItem()

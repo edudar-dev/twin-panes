@@ -252,8 +252,12 @@ extension SmokeTest {
         malloc_zone_pressure_relief(nil, 0)
         let before = Self.footprint()
         let clock = ContinuousClock()
+        let indexingQueue = OperationQueue()
+        indexingQueue.isSuspended = true
+        defer { indexingQueue.isSuspended = false }
+        let indexer = BackgroundLineIndexer(queue: indexingQueue)
         var opened: EditorItem?
-        let opening = clock.measure { opened = app.openFile(url) }
+        let opening = clock.measure { opened = app.openFile(url, largeTextIndexer: indexer) }
         print("  info opening 4 GiB text in a tab took \(opening)")
         guard let item = opened else {
             return check(false, "open sparse text fixture")
@@ -291,6 +295,7 @@ extension SmokeTest {
         } else {
             check(false, "read indexing progress at the sparse jump")
         }
+        indexingQueue.isSuspended = false
         for _ in 0..<3000 where item.statusText.contains("Indexing lines") {
             await settle(milliseconds: 20)
         }
