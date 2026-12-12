@@ -20,11 +20,21 @@ extension SmokeTest {
             (try? Data((0..<lineCount).map(line).joined().utf8).write(to: url)) != nil
         }.value
         defer { try? FileManager.default.removeItem(at: url) }
-        guard written, let item = app.openFile(url) else {
+        let indexingQueue = OperationQueue()
+        defer { indexingQueue.isSuspended = false }
+        let indexer = BackgroundLineIndexer(queue: indexingQueue)
+        guard written, let item = app.openFile(url, largeTextIndexer: indexer) else {
             return check(false, "write and open a file over the text-editing limit")
         }
         defer { discardLargeText(item) }
         await item.finishTextLoad()
+        for _ in 0..<200 where item.textEncoding == nil { await settle(milliseconds: 20) }
+        for _ in 0..<500 where item.statusText.contains("Indexing lines") {
+            await settle(milliseconds: 20)
+        }
+        check(
+            item.textEncoding != nil && !item.statusText.contains("Indexing lines"),
+            "the large text file is indexed before editing")
         check(item.mode == .text && item.textView == nil, "a large text file opens in the viewer")
         item.setMode(.hex)
         window.layoutIfNeeded()
@@ -135,8 +145,14 @@ extension SmokeTest {
         item.hexView.go(to: start)
         item.hexView.insertText("21")
         item.hexView.select(start..<(start + lineByteCount))
+        indexingQueue.isSuspended = true
         check(press("t", modifiers: controlCommand, in: window), "⌃⌘T returns to the viewer")
         await item.finishTextLoad()
+        for _ in 0..<200 where item.textEncoding == nil { await settle(milliseconds: 20) }
+        let progress = item.statusText.components(separatedBy: "Indexing lines… ")
+            .last?.split(separator: "%").first.flatMap { Int($0) }
+        check((progress ?? 0) > 0, "the Hex edit retains an indexed prefix")
+        indexingQueue.isSuspended = false
         let edited = await copiedText(from: surface, expecting: "!" + line(shownLine).dropLast())
         check(edited, "the viewer shows a byte typed in Hex")
         item.setMode(.hex)
