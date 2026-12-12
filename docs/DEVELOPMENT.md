@@ -3,7 +3,7 @@
 ## Requirements
 
 - macOS 15 or later on Apple silicon
-- Xcode 16 or later (CI also builds with Xcode 26 and 27)
+- Xcode 16 or later (CI builds with Xcode 27)
 
 ## Build and run
 
@@ -53,6 +53,10 @@ swift test --sanitize=thread --package-path TwinPanesKit
 ```bash
 swift build --package-path TwinPanesKit --triple x86_64-apple-macosx15.0
 ```
+
+Smoke, benchmark and relaunch-child runs use a disposable home under the app’s temporary
+directory, including Desktop, Documents and Downloads. They do not use personal folders;
+protected-folder permission checks remain in the [sandbox runbook](SANDBOX-SPIKE.md).
 
 The smoke test drives the built app. It opens two windows, browses a real
 folder, and opens a 4 GiB sparse file to check open time, frame time and memory.
@@ -111,6 +115,25 @@ swift format lint --strict --recursive TwinPanesKit TwinPanes
 Manual checks, such as the sandbox spike, are in
 [SANDBOX-SPIKE.md](SANDBOX-SPIKE.md). The Debug menu runs the spike.
 
+## Verifying in a sandboxed worker
+
+For worker restrictions and required checks, see
+[AGENTS.md](../AGENTS.md#verifying-in-a-sandboxed-worker).
+Seatbelt blocks services such as `ScopedBookmarksAgent` and the pasteboard server, and
+writes outside the workspace. Use a tool timeout on each build/test command: `swift test`
+has no timeout flag. On timeout, stop the process, report the log tail, and do not rerun
+unchanged. The reduced commands are:
+
+```bash
+swift format lint --strict --recursive TwinPanesKit TwinPanes
+swift build --package-path TwinPanesKit --triple x86_64-apple-macosx15.0
+mkdir -p build/tmp && TMPDIR="$PWD/build/tmp" CLANG_MODULE_CACHE_PATH="$PWD/build/tmp/ModuleCache" swift test --disable-sandbox --filter TwinPanesCoreTests --package-path TwinPanesKit
+```
+
+Replace the filter with each changed module's test target; add `--sanitize=thread` for
+the sanitizer run. `--disable-sandbox` is required because SwiftPM's sandbox can't nest
+inside Seatbelt.
+
 ## Source layout
 
 | Path | What's there |
@@ -122,7 +145,7 @@ Manual checks, such as the sandbox spike, are in
 | `Config/` | Build settings (`.xcconfig`), `Info.plist` additions and entitlements. |
 | `TwinPanesKit/` | One Swift package with every library module (`Sources/`) and its test target (`Tests/`). |
 | `scripts/` | `check-test-runs.sh`: checks that every Swift Testing run in a `swift test` log finished. |
-| `docs/` | The plan, runbooks and images. `docs/plans/` holds one plan per milestone, written and reviewed before the work starts; `docs/reviews/` holds one fix plan per code review. |
+| `docs/` | Design, runbooks, images, historical delivery plans and review evidence. |
 
 Modules in `TwinPanesKit/Sources/` are sibling folders, and their dependencies
 point one way only, enforced by `Package.swift`:
@@ -141,16 +164,19 @@ Architecture, decisions and milestones are in [PLAN.md](PLAN.md).
 
 ## Quiet local verification
 
-Before implementation, follow `AGENTS.md`'s targeted failing-check workflow. An app
-build plus smoke test exercises the running app but does not run SwiftPM unit tests.
-Use `./scripts/verify.sh --tests REGEX` for explicit package tests, or `--app` for
-an app build, signed-entitlement check and smoke test. After implementation,
-use `--affected BASE` with a commit preceding the entire task, including local commits.
-Selection includes downstream module tests and app checks as applicable;
-unmapped paths and infrastructure changes fall back to full verification. Concurrency
-changes also need `--tests-tsan REGEX`. See `AGENTS.md` for the policy.
-Before pushing `main`, run `./scripts/verify.sh --full` (also the default without
-arguments); development branches rely on CI on the pull request instead.
+[AGENTS.md](../AGENTS.md#verifying) selects the required checks. The wrapper accepts:
+
+```bash
+./scripts/verify.sh [--full | --app | --tests REGEX | --tests-tsan REGEX | --affected BASE]
+```
+
+For a baseline, use `--tests REGEX` for package tests or `--app` for running-app
+behavior. `--app` builds the app, checks signed entitlements and runs smoke; it does not
+run SwiftPM unit tests. `--affected BASE` selects affected modules and their dependents,
+with app checks where applicable; unmapped paths and infrastructure changes fall back
+to full verification. `--tests-tsan REGEX` runs selected tests under Thread Sanitizer.
+With no arguments the wrapper runs `--full`.
+
 Lint runs first, followed by package tests. Thread Sanitizer,
 the Intel build and the app build then run concurrently, with separate build
 folders. All three must finish successfully before signed-entitlement and smoke
@@ -165,9 +191,12 @@ output (`NSUnbufferedIO`), so a hung test run names itself in the job log. Full
 verification first runs `python3 scripts/test-run-with-timeout.py`.
 Tests don't set `.timeLimit`: it counts the time a test waits behind the rest of the
 parallel run, over a minute on a slow runner, so these script limits guard against hangs.
-Logs remain under unique `build/verification/run.*` folders. Build products and module
-caches persist under `build/verification/cache`, guarded by a per-worktree lock.
-Verification in the same worktree queues; separate worktrees can build concurrently.
+The wrapper prints a PASS line per check and, on failure, a log path and diagnostic tail.
+Logs and temporary directories remain under unique `build/verification/run.*` folders.
+Build products and module caches persist under `build/verification/cache`, guarded by a
+per-worktree lock. Verification in the same worktree queues; separate worktrees can build
+concurrently, using more disk and potentially contending for CPU and memory. Smoke runs
+queue behind a per-user lock across worktrees.
 Python 3 is required for affected-path selection. Run its regression tests with
 `python3 scripts/test-verification-selection.py`.
 Perl's core POSIX and Fcntl modules provide timeouts and the per-user smoke lock.
@@ -176,11 +205,12 @@ Sandboxed workers still use the reduced workflow in `AGENTS.md`.
 
 ## Continuous integration
 
-`.github/workflows/ci.yml` runs on macOS 15, 26 and 27. Each job runs the
-package tests, builds the app, checks the signed entitlements and runs the smoke
-test. The package suite includes the editor fuzz tests and reload regressions.
-Lint and a second package run under Thread Sanitizer run on
-macOS 27. Package runs fail if a test process ends without its summary line
+`.github/workflows/ci.yml` runs one job, on macOS 27, for pull requests and `main`. It
+lints, runs the package tests, builds the app, checks the signed entitlements, runs the
+smoke test and runs the package tests again under Thread Sanitizer. There the editor
+round-trip fuzz test uses one seed, except on `main` (`ALL_FUZZ_SEEDS=1`). A pull request
+reuses the build from its own earlier commits; `main` builds from scratch. Package runs
+fail if a test process ends without its summary line
 (`scripts/check-test-runs.sh`). A failed smoke check shows as an annotation on the
 run page.
 
@@ -209,6 +239,4 @@ file is shorter than its coverage reaches.
 
 ## Commits
 
-Commit size, approval and verification rules are in [AGENTS.md](../AGENTS.md), along
-with the rest of the working rules (test-first order, bug fixes, code design,
-documentation). Coding agents read it automatically.
+Project-specific verification gates are in [AGENTS.md](../AGENTS.md#verifying).

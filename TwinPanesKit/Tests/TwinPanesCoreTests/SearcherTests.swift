@@ -85,6 +85,85 @@ final class SearchSignal: Sendable {
         #expect(try searcher.all(aa, limit: 0) == .init(ranges: [], isTruncated: true))
     }
 
+    /// Little-endian UTF-16 after a two-byte byte order mark: "xaby", then units whose
+    /// bytes also spell "ab" starting at an odd distance from the mark. Returns the data,
+    /// the offset of the genuine "ab" and that of the misaligned trap.
+    private func utf16TrapFile() -> (data: Data, genuine: UInt64, trap: UInt64) {
+        let bom: [UInt8] = [0xFF, 0xFE]
+        let units: [UInt8] = [0x78, 0x00, 0x61, 0x00, 0x62, 0x00, 0x79, 0x00]
+        let trap: [UInt8] = [0x00, 0x61, 0x00, 0x62, 0x00, 0x7A]
+        let data = Data(bom + units + trap + [0x00])
+        return (data, 4, 11)
+    }
+
+    @Test(arguments: 1...9)
+    func alignmentSkipsMisalignedUTF16Matches(chunkSize: Int) throws {
+        let (data, genuine, trap) = utf16TrapFile()
+        let pattern = try SearchPattern.text("ab", encoding: .utf16LittleEndian)
+        let aligned = Searcher(
+            source: MemoryBytes(data), chunkSize: chunkSize, alignment: 2, alignmentOffset: 2)
+        let unaligned = Searcher(source: MemoryBytes(data), chunkSize: chunkSize)
+        #expect(
+            try unaligned.all(pattern).ranges == [genuine..<genuine + 4, trap..<trap + 4])
+        #expect(try aligned.all(pattern).ranges == [genuine..<genuine + 4])
+        #expect(
+            try aligned.next(pattern, from: genuine + 1, direction: .forward)?.range
+                == genuine..<genuine + 4)
+        #expect(
+            try aligned.next(pattern, from: genuine + 1, direction: .forward, wraps: false)
+                == nil)
+        #expect(
+            try aligned.next(pattern, from: UInt64(data.count), direction: .backward)?.range
+                == genuine..<genuine + 4)
+        #expect(
+            try unaligned.next(pattern, from: UInt64(data.count), direction: .backward)?.range
+                == trap..<trap + 4)
+    }
+
+    @Test func alignmentOffsetFollowsTheByteOrderMark() throws {
+        let pattern = try SearchPattern.text("ab", encoding: .utf16BigEndian)
+        let withoutMark = Data([0x00, 0x61, 0x00, 0x62])
+        let atEven = Searcher(source: MemoryBytes(withoutMark), alignment: 2)
+        #expect(try atEven.all(pattern).ranges == [0..<4])
+        let shifted = Searcher(source: MemoryBytes(withoutMark), alignment: 2, alignmentOffset: 1)
+        #expect(try shifted.all(pattern).ranges.isEmpty)
+        let afterOddMark = Data([0xEF] + withoutMark)
+        let matched = Searcher(source: MemoryBytes(afterOddMark), alignment: 2, alignmentOffset: 1)
+        #expect(try matched.all(pattern).ranges == [1..<5])
+    }
+
+    /// Every chunk size and start offset gives the same answers as a naive aligned search.
+    @Test func alignedSearchMatchesANaiveSearch() throws {
+        let pattern = try SearchPattern.text("ab", encoding: .utf16LittleEndian)
+        let mark: [UInt8] = [0xFF, 0xFE]
+        let pieces: [[UInt8]] = [
+            [0x61, 0x00], [0x62, 0x00], [0x00, 0x61], [0x00, 0x62], [0x20, 0x00],
+        ]
+        var rng = SplitMix64(seed: 0xA11C_ED42)
+        let data = Data(mark + (0..<150).flatMap { _ in pieces.randomElement(using: &rng)! })
+        let starts = (0...data.count - pattern.count).filter { start in
+            (start - mark.count).isMultiple(of: 2)
+                && zip(pattern.elements, data[start..<start + pattern.count]).allSatisfy {
+                    $0.matches($1)
+                }
+        }.map(UInt64.init)
+        #expect(starts.count > 1)
+        for chunkSize in 1...9 {
+            let searcher = Searcher(
+                source: MemoryBytes(data), chunkSize: chunkSize, alignment: 2, alignmentOffset: 2)
+            let width = UInt64(pattern.count)
+            #expect(try searcher.all(pattern).ranges == starts.map { $0..<$0 + width })
+            for offset in 0...UInt64(data.count) {
+                let forward = try searcher.next(
+                    pattern, from: offset, direction: .forward, wraps: false)
+                #expect(forward?.range.lowerBound == starts.first { $0 >= offset })
+                let backward = try searcher.next(
+                    pattern, from: offset, direction: .backward, wraps: false)
+                #expect(backward?.range.lowerBound == starts.last { $0 < offset })
+            }
+        }
+    }
+
     @Test func edgeCasesAndReadErrors() throws {
         let empty = Searcher(source: MemoryBytes(Data()), chunkSize: 4)
         #expect(try empty.next(try text("a"), from: 0, direction: .forward) == nil)

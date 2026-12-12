@@ -99,6 +99,13 @@ struct SmokeTest {
         let second = app.openMainWindow()
         check(app.workspace.allLayouts.count == 2, "two main windows registered")
         check(first.layout !== second.layout, "each window has its own layout")
+        let initialBrowser = first.layout.focusedPanelItem as? BrowserItem
+        check(
+            initialBrowser?.folder == app.home
+                && ["Desktop", "Documents", "Downloads"].allSatisfy {
+                    FileManager.default.fileExists(atPath: app.home.appendingPathComponent($0).path)
+                },
+            "browser starts in the isolated home fixture")
         // Restoration (docs/plans/M5.md, D-c): windows name the restoration class, but
         // the smoke test's are neither saved nor restored, so it never touches the
         // user's saved windows.
@@ -122,13 +129,6 @@ struct SmokeTest {
             check(false, "first window shows a browser")
             return
         }
-        print(
-            "  info browser starts at \(browser.folder.path), needs access: \(browser.needsAccess)")
-        // Sandboxed, FileManager's home is the container; the browser must not start there.
-        check(
-            NSHomeDirectory().contains("/Library/Containers/")
-                && !browser.folder.path.contains("/Library/Containers/"),
-            "browser starts in the real home folder, not the app's container")
         guard let folder = makeSampleFolder() else {
             check(false, "create a sample folder")
             return
@@ -257,8 +257,23 @@ struct SmokeTest {
         await settle()
         check(window.attachedSheet == nil, "the sheet is gone")
 
-        // Zoom.
+        // Single pane mode menu and keyboard actions.
+        let paneMenu = NSApp.mainMenu?.item(withTitle: "View")?.submenu
+        let paneItems =
+            paneMenu?.items.filter {
+                $0.action == #selector(MainFrameViewController.toggleZoom(_:))
+                    || $0.action == #selector(MainFrameViewController.exitZoom(_:))
+            } ?? []
+        check(paneItems.count == 1, "View has one single pane mode item")
+        if let item = paneItems.first {
+            _ = first.frameController.validateMenuItem(item)
+            check(item.title == "Enter Single Pane Mode", "menu offers entry")
+        }
         check(dispatch(KeyChord("\r", [.command, .shift]), in: window), "⇧⌘↩ dispatched")
+        if let item = paneItems.first {
+            _ = first.frameController.validateMenuItem(item)
+            check(item.title == "Exit Single Pane Mode", "menu offers exit")
+        }
         check(first.layout.zoomedItemID == editor.id, "editor zoomed")
         check(dispatch(.escape, in: window), "Esc dispatched while zoomed")
         check(first.layout.zoomedItemID == nil, "zoom cleared")
@@ -603,6 +618,7 @@ struct SmokeTest {
         await replaceInText(check, window: window)
         await composingAndPastingInText(check, window: window)
         await undoAcrossModesAndSave(check, window: window)
+        await largeTextViewer(check, window: window)
         await readOnlyFile(check, window: window)
         await saving(check, window: window)
         await saveProgress(check, window: window)

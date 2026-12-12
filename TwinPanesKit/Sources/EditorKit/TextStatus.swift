@@ -106,16 +106,7 @@ struct TextStatus: Equatable {
         return "“\(character)”"
     }
 
-    static func name(of encoding: TextEncoding) -> String {
-        switch encoding {
-        case .utf8: "UTF-8"
-        case .utf16LittleEndian: "UTF-16 LE"
-        case .utf16BigEndian: "UTF-16 BE"
-        case .windowsLatin1: "Windows-1252"
-        case .isoLatin1: "ISO-8859-1"
-        case .macRoman: "Mac Roman"
-        }
-    }
+    static func name(of encoding: TextEncoding) -> String { encoding.displayName }
 
     /// The kind of line ending the file has, or Mixed when it has several (D-j).
     static func name(of lineEndings: LineEndingCounts) -> String {

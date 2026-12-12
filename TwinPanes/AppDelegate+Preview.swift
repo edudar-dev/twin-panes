@@ -27,6 +27,7 @@ extension AppDelegate {
     }
 
     func configureBrowser(_ browser: BrowserItem) {
+        browser.home = home
         browser.fileCommands = fileOperations
         browser.onSelectionChange = { [weak self] browser in
             self?.browserSelectionChanged(browser)

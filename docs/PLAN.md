@@ -15,7 +15,7 @@ viewer/editor that opens, inspects, searches and edits files up to 4 GB. Offsets
 | # | Decision | Implication |
 |---|---|---|
 | D1 | Twin Panes is a file manager; the hex editor is its first module | Engine and viewer are separate frameworks the file-manager shell embeds. The hex editor ships first, as a tab in the main frame (D7). |
-| D2 | Support current macOS + 2 previous → **macOS 15 Sequoia minimum** (macOS 27 is current; supported: 15, 26, 27). Raised from macOS 14 on 2026-11-20 because GitHub retired its hosted macOS 14 runners on 2026-11-02 | `@Observable`, modern Swift concurrency, SwiftUI 6 and `Synchronization.Mutex` are available. CI runs on GitHub-hosted runners for the oldest and newest supported releases, no self-hosted machine (§7). Raise the target as new releases ship and as hosted runners retire. |
+| D2 | Support current macOS + 2 previous → **macOS 15 Sequoia minimum** (macOS 27 is current; supported: 15, 26, 27). Raised from macOS 14 on 2026-11-20 because GitHub retired its hosted macOS 14 runners on 2026-11-02 | `@Observable`, modern Swift concurrency, SwiftUI 6 and `Synchronization.Mutex` are available. CI runs on a GitHub-hosted macOS 27 runner (§7), where the compiler checks API availability against the target. Raise the target as new releases ship. |
 | D3 | App Store is a possible future target | Build **sandbox-compatible from day one** (see §5). Anything that can't ship sandboxed is marked "Direct only". The M0 sandbox spike covers both browsing and the editor's write path, and its capability matrix drives the save policy and the App Store decision. |
 | D4 | Overwrite-only editing is enough for the first usable version | Insert/delete stays a later milestone; the piece table still supports it so nothing is redesigned later. |
 | D5 | Write our own engine (no Hex Fiend dependency) | Hex Fiend remains a design reference only. |
@@ -60,7 +60,7 @@ viewer/editor that opens, inspects, searches and edits files up to 4 GB. Offsets
 | D44 | **Row drawing is cached; icon lookups never run on the main actor** (M4 performance pass) | Each icon is drawn once into a bitmap per type (or app path), screen scale and appearance, on the cache's own queue; until it's ready a cell has none. Each cell keeps its laid-out text line until its text, width or style changes, and takes its colour when drawn. The rows on screen are refreshed in place, and each row draws its cells into one layer. Kind is stored with each entry. See docs/plans/M4.md, "Performance pass". |
 | D45 | **Two panels, always** (M5) | Every window shows a browser in each panel, as halves at first. A panel's only browser tab can't be closed or moved out; any other last tab leaves a browser at the other panel's folder. The status line takes only the messages of the item in front. See docs/plans/M5.md, D-a. |
 | D46 | **The active panel follows focus** (M5) | Clicking or tabbing into a panel activates it. Tab and ⇧Tab switch panels while a file list has focus; tabs move by dragging or Window › Move Tab to Other Panel, as the same item. See docs/plans/M5.md, D-b. |
-| D47 | **Restoration: versioned state through AppKit** (M5) | Each window keeps a `WindowState` (tabs, selection, active panel, zoom, divider, sidebar) as one JSON value in its restorable state; items save versioned `ItemState`, and kinds or versions a build doesn't know are skipped. Crash recovery runs before restoration, so a restored editor tab claims its recovered session (`LaunchRecovery`). Smoke and bench runs never read or write saved windows. See docs/plans/M5.md, D-c. |
+| D47 | **Restoration: versioned state through AppKit** (M5) | Each window keeps a `WindowState` (tabs, selection, active panel, zoom, divider, sidebar) as one JSON value in its restorable state; items save versioned `ItemState`, and kinds or versions a build doesn't know are skipped. Crash recovery runs before restoration, so a restored editor tab claims its recovered session (`LaunchRecovery`). Smoke and bench runs never read or write saved windows; they and relaunch children use a disposable home fixture for startup and navigation. See docs/plans/M5.md, D-c. |
 | D48 | **The sidebar** (M5) | Favorites as paths in user defaults (access from folder grants, D42) and Locations: Home, the mounted volumes (kept current by NSWorkspace's notifications) and the Trash, greyed out unless the app can list `~/.Trash` (Full Disk Access), checked again whenever the app becomes active; ejectable volumes get an eject button, which the sandbox allows. ⌃⌘S toggles it; edits show in every window. See docs/plans/M5.md, D-d. |
 | D49 | **Path completion** (M5) | Tab in the path field completes as a shell does (§4.7). Names are read and matched off the main actor and cached while the field is open; a second Tab lists the matches in AppKit's suggestions menu (`NSTextSuggestionsDelegate`), not `NSTextView.complete(_:)`, whose list can't take the field's font or line up with its text. See docs/plans/M5.md, D-e, and §4.7. |
 | D50 | **Several rows selected** (M6) | The file list selects as macOS does (⇧, ⌘, ⌘A); ".." never joins other rows. The selection is `ListingSelection`, rows of the listing they were made in, found again by name off the main actor when the rows change (D39). See docs/plans/M6.md, D-a. |
@@ -83,11 +83,12 @@ viewer/editor that opens, inspects, searches and edits files up to 4 GB. Offsets
 | D66 | **Zero pieces and bounded clipboard work** (M8) | Overwrite-mode deletion uses implicit zero pieces, never a selection-sized add buffer. Clipboard parsing/formatting runs on one background queue, with a 16 MiB decoded limit and refusal of stale destinations. Zero-source journal records prevent safe downgrade with open sessions. |
 | D67 | **Save progress without cancellation** (M8) | Sessions throttle saver progress notifications; the status line shows whole percentages. Saves cannot be cancelled; undo remains available afterward. |
 | D68 | **The coverage report tool is its own project, Covane** | Nothing in it is specific to Twin Panes, so it moved to https://github.com/edudar/covane with its history and is released there. CI runs `edudar/covane/setup@v0.7.0` and `covane publish`; Twin Panes no longer builds, lints or tests the tool (§7). |
-| D69 | **One editor item with Text and Hex modes** (M9a) | `HexEditorItem` is now `EditorItem`, one tab over one `EditorSession`; switching keeps edits, undo history and selection. View › Text / Hex are ⌃⌘T / ⌃⌘H (⌘1–⌘4 unused, ⌃⌘M left for Markdown). A newly opened file starts in Text when its type is text, it is at most 16 MiB and its longest line at most 64 KiB; the text view is TextKit 2. See §4.10 and docs/plans/M9a.md, D-a, D-f, D-g. |
+| D69 | **One editor item with Text and Hex modes** (M9a) | `HexEditorItem` is now `EditorItem`, one tab over one `EditorSession`; switching keeps edits, undo history and selection. View › Text / Hex are ⌃⌘T / ⌃⌘H (⌘1–⌘4 unused, ⌃⌘M left for Markdown). M9b supersedes the original size and line limits for the default mode; see §4.10. See §4.10 and docs/plans/M9a.md, D-a, D-f, D-g. |
 | D70 | **Text decodes losslessly; only typed text is encoded** (M9a) | UTF-8, UTF-16 LE/BE, Windows-1252, ISO Latin-1 and Mac Roman; detection is BOM, valid UTF-8, BOM-less UTF-16, mostly-valid UTF-8, a Foundation guess, then Windows-1252. Undecodable bytes are tinted `U+FFFD` placeholders mapped back to their bytes. Text › Encoding reads the same bytes another way; Convert to UTF-8 rewrites them. |
 | D71 | **The piece table stays the source of truth for text** (M9a) | Text-view edits become `session.replace` calls (marked text once, on commit); undo, redo, hex edits and reloads reach the view as a decoded window of changed lines from a tree diff, or a full decode off the main actor. The view keeps no undo manager. |
 | D72 | **Replace and whole-text rewrites are one undo step** (M9a) | Up to 5,000 matches are one multi-range edit; more, and Convert to UTF-8 and line-ending conversion, are a span rewrite off the main actor into the add buffer (§4.2). Text Replace refuses matches holding invalid bytes; Convert to UTF-8 refuses a UTF-16 file holding placeholders. |
 | D73 | **A Text menu, and New File in the browser** (M9a) | Text, after View: Encoding, Line Endings, Wrap Lines, Convert to UTF-8…, enabled in text mode only; the editor header has encoding and line-ending pop-ups. File › New File… (no default key) creates a file exclusively as an undoable file operation and opens it in Text. |
+| D74 | **Shared working rules and project-specific requirements have separate homes** | User-level rules apply across repositories; [AGENTS.md](../AGENTS.md) owns Twin Panes requirements and documentation ownership. Issues and milestones track active work; repository plans and reviews are historical records. Development commands live in [DEVELOPMENT.md](DEVELOPMENT.md). |
 
 ## 3. Constraints that drive the design
 
@@ -116,9 +117,9 @@ content; the `M0` rows exist now.
 | TwinPanesCore | `TwinPanesKit/Sources/TwinPanesCore` | M0: module only | the UI-free engine, no AppKit imports (components below, plus `FileMetadata` and `PreviewClassifier` in M7) |
 | WorkspaceKit | `TwinPanesKit/Sources/WorkspaceKit` | M0, M5, M7 | the single main frame, independent of item types: `WorkspaceItem`, `MainFrameLayout` and its view controller, main window and controller, tab bar (with tab dragging, M5), `WindowState` and `ItemRestorer` (M5), the hosted sidebar (M5), trailing preview pane host and `HexPreviewing` / `HexViewerFactory` boundary (M7), `VirtualTextPreviewing` / `VirtualTextViewerFactory` boundary and `StructuredSyntaxPalette` (M9b), close workflow, workspace registry, command registry and dispatcher, focus chain, menu bindings (§4.8, §4.11) |
 | HexViewKit | `TwinPanesKit/Sources/HexViewKit` | M1, M7 | virtualized hex/text view, selection, inspector UI, `ReadOnlyHexViewController` and `SessionHexViewerFactory` (M7) |
-| EditorKit | `TwinPanesKit/Sources/EditorKit` | M1, M5 | the editor item: mode switcher, find bar, editor state restoration (M5); hosts the mode views over one `EditorSession` |
+| EditorKit | `TwinPanesKit/Sources/EditorKit` | M1, M5 | the editor item: mode switcher, find bar, editor state restoration (M5); hosts the mode views, the large-text viewer among them, over one `EditorSession` |
 | BrowserKit | `TwinPanesKit/Sources/BrowserKit` | M1b, M4–M7 | the browser tab: async listing, sorting, hidden files, history, live updates, path bar, folder access (M1b, M4); the sidebar, path completion and the tab's saved state (M5); file operations commands, sheets and toolbar activity popover (M6); `PreviewPaneViewController`, `PreviewMetadataView`, `QuickLookHostView` and `QuickViewItem` (M7) |
-| TextEditKit | `TwinPanesKit/Sources/TextEditKit` | M9 | the text mode (M9a): text view, byte-edit translation, line numbers, marked text, file drops; the large-text viewer's content protocol, line shaping, cache, scroll state, viewport that loads rows and the view that scrolls and draws them (M9b; not yet hosted) and Markdown mode (M9c) |
+| TextEditKit | `TwinPanesKit/Sources/TextEditKit` | M9 | the text mode (M9a): text view, byte-edit translation, line numbers, marked text, file drops; the large-text viewer's content protocol, line shaping, cache, scroll state, viewport that loads rows and the view that scrolls and draws them (M9b; hosted for files over 16 MiB or with lines over 64 KiB) and Markdown mode (M9c) |
 | SandboxProbe | `TwinPanesKit/Sources/SandboxProbe` | M0, M3c | Foundation-only probes for the sandbox spike (§5); only the app's Debug menu uses it. Stays until the M3c volume checks (external drives) are done, then goes away with that menu |
 
 `EditorKit`, `HexViewKit` and `TextEditKit` are empty modules in M0; they exist so
@@ -177,7 +178,7 @@ opening an editor from the browser) goes through a protocol or factory defined i
 | `TextByteMap`, `TextTreeDiff`, `TextModeLimits` | M9a | UTF-16 offsets to file bytes, the changed lines between two versions, and the text mode's size limits (D69, D71) |
 | `TextLineScanner` | M9b | the longest line in code units, without decoding (docs/plans/M9b.md, D-b) |
 | `TextSearch`, `LineEndings`, `SpanRewrite`, `UTF8Converter` | M9a | text find and replacement, line-ending counts and rewrite, and big rewrites as one piece (D72) |
-| `SparseLineIndex`, `VisualRows`, `LargeTextLimits` | M9b | line and visual-row checkpoints scanned in code units, the one rule that cuts long lines into rows, row and line lookups within one checkpoint span, and resuming after an edit (docs/plans/M9b.md, D-c, D-d, D-e) |
+| `SparseLineIndex`, `VisualRows`, `LargeTextLimits` | M9b | line and visual-row checkpoints scanned in code units, the one rule that cuts long lines into rows, row and line lookups reading one checkpoint span (a range of rows, the spans holding it), rows cut around a byte past the frontier, and resuming after an edit (docs/plans/M9b.md, D-c, D-d, D-e) |
 | `BackgroundLineIndexer` | M9b | one cancellable `SparseLineScanner` run per owner, two at once app-wide, publishing index snapshots, progress and read errors to the main actor at most every 100 ms (docs/plans/M9b.md, D-d) |
 | `FileMetadata` | M7 | O(1) POSIX stat, permissions, BSD flags, symlink target and capped xattrs without reading bytes (D58) |
 | `PreviewClassifier` | M7 | picks Quick Look vs. hex vs. placeholder; dirty sessions always select hex (D58) |
@@ -930,7 +931,7 @@ QuickView, Terminal, later Compare/Search results. An item can be hosted in any
 | Panel tabs (left/right) | Any item; Browser is the default | Tab bar shows item type icon and dirty dot. Tabs drag between panels. |
 | Preview pane (right) | Read-only, follows the selection | Compact Quick Look above O(1) file metadata (no hex view or pinning; those live in QuickView). |
 | Bottom drawer | Terminal (later: operations queue, log, search results) | Toggle ⌃\`. Follows the active panel's directory unless detached. |
-| Zoom | Any item, full frame | Like Far's Ctrl+O / hiding panels. Toggle and Esc return to the previous layout. |
+| Single Pane Mode (zoom) | Any item, full frame | The View menu toggle and Esc return to the previous layout. |
 
 **Proposed default behaviours** (all configurable later):
 - **F3 View** → quick view in the *opposite* panel as a new tab (Far Ctrl+Q style):
@@ -1145,9 +1146,9 @@ one undo step. The hex text column follows the rules in §4.4.
 - **Modes.** `EditorItem` hosts `TextModeViewController` over the hex view and keeps the
   header, find bar and status line. Restored tabs keep their mode, encoding pick and
   wrapping (`EditorState` version 3; version 2 comes back in Hex). New File opens in Text;
-  every other new tab takes the default mode. Over 16 MiB, switching to Text returns to
-  Hex with "Too large for text editing"; the Text segment isn't disabled. The planned
-  warning before showing a file over the line limit in Text isn't built (§9).
+  every other new tab takes the default mode. Text-typed files default to Text, with the
+  large-text viewer used over the file or line limit. The viewer reports its position,
+  selection and indexing progress; restoration keeps its byte selection and top byte.
 - **Text system.** TextKit 2 `NSTextView`, as the spike chose, with substitutions,
   checking and the system find bar off. The ruler reads layout fragments and an
   incremental `LineStarts` index. One storage per tab; sharing it is M11's.
@@ -1372,14 +1373,8 @@ byte histogram.
 - Asynchronous clipboard-edit tests share one serialized suite. Editor unit tests
   apply clipboard requests synchronously; the sandboxed smoke test covers parsed paste
   at EOF. This avoids cross-target clipboard contention in older single-process runners.
-- Local verification: `scripts/verify.sh` selects explicit tests or affected modules
-  and their dependents for local work; infrastructure and unmapped changes fall back
-  to full checks. Full verification is required before push and in CI (AGENTS.md).
-  It retains per-run logs and reuses build caches under a per-worktree lock,
-  fails fast on lint, then runs package tests. Thread Sanitizer,
-  the Intel build and the app build run concurrently before entitlements and smoke.
-  Each step has a configurable 480-second process-group timeout; smoke runs retain
-  the per-user lock across worktrees. See `DEVELOPMENT.md` for invocation.
+- Verification gates are in [AGENTS.md](../AGENTS.md#verifying); commands and runner
+  behavior are in [DEVELOPMENT.md](DEVELOPMENT.md#quiet-local-verification).
 - **Isolated runs stay out of the way** (docs/reviews/SmokeFocus.md): `--smoke-test`,
   `--bench` and `--smoke-child` set the accessory policy in `main.swift` before
   `run()`, and `TwinPanesApplication` (the principal class) ignores `activate` calls,
@@ -1388,8 +1383,8 @@ byte histogram.
   below `.normal`; sheets, alerts and popovers follow their parent. The smoke test
   fails if the app ever became active or a visible window is at or above `.normal`.
   Unit tests that show sheets or popovers put their host window at the same level.
-- **Frameworks (D22):** swift-testing for logic tests; XCTest for `measure`-based
-  performance tests and XCUITest UI tests.
+- **Frameworks:** D22 records the choice; [AGENTS.md](../AGENTS.md#verifying) specifies
+  their use.
 - `TwinPanesCore` unit tests: PieceTable fuzzing (including snapshots and undo across
   saves), Saver round-trips for both strategies (commit-record rollback, metadata preservation, inode
   re-keying), crash-recovery journal replay (kill at random points, replay, compare
@@ -1414,15 +1409,12 @@ byte histogram.
   disk space.
 - Performance tests: open time, scroll frame time (including a throttled/slow-volume
   read source), search throughput, save time.
-- CI matrix:
-  - **GitHub-hosted arm64 runners only, one job per supported macOS (D2):**
-    `macos-15`, `macos-26`, and `xcode-27` (GitHub's macOS 27 image, which comes with
-    Xcode 27; there is no `macos-27` label). Each job uses its image's default Xcode
-    and the macOS 15 deployment target. Build, `swift test`, and the signed app's
-    smoke tests run on all three: launch, sandboxed file access, AppKit/TextKit
-    behaviour. The relaunch checks (window restoration, bookmarks resolving after a
-    relaunch, crash recovery) run on macOS 26 and 27 only (§9, "From M5").
-    Lint runs only on the newest image, so its rules match the current swift-format.
+- CI:
+  - **One job on a GitHub-hosted arm64 runner**, `xcode-27` (GitHub's macOS 27 image,
+    which comes with Xcode 27; there is no `macos-27` label), with the macOS 15
+    deployment target (D2). It lints, builds, runs `swift test` (again under Thread
+    Sanitizer) and the signed app's smoke tests: launch, sandboxed file access,
+    AppKit/TextKit behaviour and the relaunch checks.
   - Test report: the macOS 27 job also records coverage and JUnit XML, and runs
     [Covane](https://github.com/edudar/covane) (D68; `edudar/covane/setup@v0.7.0` in
     CI), which exports
@@ -1432,10 +1424,6 @@ byte histogram.
     the report as artifacts; pushes to `main` publish to the `gh-pages` branch via
     `covane publish` (https://edudar.github.io/twin-panes/), including unavailable
     pages when tests fail.
-  - Background: GitHub retired hosted macOS 14 runners on 2026-11-02
-    (actions/runner-images#13518), which is why the minimum moved to macOS 15. Watch
-    for the macOS 15 image's retirement notice; when it comes, raise the minimum
-    again rather than adding a self-hosted machine.
   - Sandboxed UI tests run with ad-hoc signing (§5).
 - Instruments pass (Time Profiler, Allocations) before closing each milestone.
 
@@ -1582,8 +1570,8 @@ byte histogram.
     SIGTRAP (macOS 26 and later allow it). They run on 26 and later only, so restoring
     windows and recovering after a crash aren't proven on 15. If that coverage is
     needed, run the two launches as steps of the CI workflow instead (D-f's fallback):
-    the workflow's shell starts each child and kills the crash one. Revisit with M6's
-    CI work or the first restore bug reported on 15.
+    the workflow's shell starts each child and kills the crash one. Revisit with the
+    first restore bug reported on 15.
   - *By hand only*: dragging tabs and favorites (a synthesized drag session isn't
     reliable; the drop logic is unit-tested and the smoke test calls the real drop
     methods), and ejecting a real USB drive (a disk image was ejected in testing).
@@ -1645,8 +1633,6 @@ byte histogram.
     validating decoders of our own; converting to encodings other than UTF-8; untitled
     editor tabs (New Editor Tab is still the M0 placeholder); one text storage shared by
     several views of a session (M11).
-  - *Long-line warning* (M9a D-a): switching a file whose longest line is over 64 KiB to
-    Text asks nothing; only the default mode honours the limit.
   - *Text Replace All with very many matches:* about 210,000 in a 16 MiB file did not
     finish in 60 s in Debug. Planning calls `TextByteMap.byteOffset(forUnit:)` for each
     match, which measures from a checkpoint every time; one incremental walk over the

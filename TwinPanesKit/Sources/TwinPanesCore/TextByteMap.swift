@@ -75,6 +75,25 @@ public struct TextByteMap: Sendable {
         preconditionFailure("the checkpoints don't match the text")
     }
 
+    /// The byte offset of every unit boundary of `text`, `unitCount + 1` of them, in one
+    /// pass over it: what `byteOffset(forUnit:in:)` would answer for each, except that a
+    /// boundary inside a surrogate pair holds the pair's start.
+    public func boundaryByteOffsets(in text: NSString) -> [Int] {
+        let codeUnits = units(of: text, 0..<unitCount)
+        var offsets = [0]
+        offsets.reserveCapacity(unitCount + 1)
+        var byte = 0
+        for length in byteLengths(of: codeUnits, from: 0) {
+            byte += length
+            offsets.append(byte)
+        }
+        for (unit, codeUnit) in codeUnits.enumerated().dropFirst()
+        where UTF16.isTrailSurrogate(codeUnit) && UTF16.isLeadSurrogate(codeUnits[unit - 1]) {
+            offsets[unit] = offsets[unit - 1]
+        }
+        return offsets
+    }
+
     /// The bytes the placeholder at `unit` stands for; nil when `unit` isn't a placeholder
     /// (or is outside the text).
     public func placeholderByteCount(atUnit unit: Int) -> Int? {

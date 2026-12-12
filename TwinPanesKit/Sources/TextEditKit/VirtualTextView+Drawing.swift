@@ -33,7 +33,8 @@ extension VirtualTextView {
                         ? line.visibleHighlights(in: visibleX) : []
                     return (
                         top: rowTop(index), glyphs: line.visibleGlyphs(in: visibleX),
-                        highlights: highlights
+                        highlights: highlights, selection: selectionExtents(of: row, in: line),
+                        caret: caretRect(in: row, line: line, top: rowTop(index))
                     )
                 }
             }
@@ -59,8 +60,15 @@ extension VirtualTextView {
             for extent in row.highlights {
                 fill(extent, highlight)
             }
+            for extent in row.selection {
+                fill(extent, selectionColor)
+            }
         }
         for row in rows {
+            if let caret = row.caret {
+                NSColor.textColor.setFill()
+                caret.offsetBy(dx: originX, dy: 0).fill(using: .sourceOver)
+            }
             for (run, glyphs) in row.glyphs {
                 context.saveGState()
                 // The view is flipped: flip back around the baseline and keep the text

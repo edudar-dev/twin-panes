@@ -29,7 +29,17 @@ struct RoundTripCase: CustomTestStringConvertible, Sendable {
 /// steps, so the history doesn't depend on timing.
 @MainActor
 @Suite(.serialized) struct EditorRoundTripFuzzTests {
-    nonisolated static let seeds: [UInt64] = [1, 2, 3, 4]
+    /// One seed under Thread Sanitizer, where each session is many times slower: it looks
+    /// for races, and the other seeds mostly repeat the same threads' work. CI asks for all
+    /// of them on `main`.
+    nonisolated static let seeds: [UInt64] =
+        isThreadSanitized && ProcessInfo.processInfo.environment["ALL_FUZZ_SEEDS"] != "1"
+        ? [1] : [1, 2, 3, 4]
+    /// The sanitizer's runtime is loaded only into builds made with it.
+    private nonisolated static var isThreadSanitized: Bool {
+        let anyLoadedImage = UnsafeMutableRawPointer(bitPattern: -2)
+        return dlsym(anyLoadedImage, "__tsan_init") != nil
+    }
     nonisolated static let operationCount = 80
 
     @Test(arguments: RoundTripCase.all, seeds)

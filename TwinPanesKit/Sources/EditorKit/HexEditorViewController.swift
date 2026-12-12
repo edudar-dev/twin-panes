@@ -56,6 +56,8 @@ final class HexEditorViewController: NSViewController, CommandScopeProviding, He
     let lineEndingPopUp = NSPopUpButton(frame: .zero, pullsDown: false)
     /// Built when Text is first shown, then kept while the tab lives.
     var textController: TextModeViewController?
+    /// Built when a file past the editing limits is first shown, then kept likewise.
+    var largeTextController: LargeTextViewController?
     /// Whether the inspector was open when Text hid it.
     var inspectorWasShown = false
     static let textSegment = 0

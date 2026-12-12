@@ -58,6 +58,7 @@ extension EditorItem {
     /// view's `canEdit` once it is built.
     func updateTextEditability() {
         controller.textController?.canEdit = isTextEditable
+        controller.largeTextController?.canSave = canSave
     }
 
     /// Whether Replace and Replace All can edit the text now: in Text, editable, with the
@@ -65,7 +66,7 @@ extension EditorItem {
     var canReplaceInText: Bool {
         guard mode == .text, canSave, textRewrite == nil, textSync == nil,
             textRevision == contentRevision,
-            case .loaded = controller.textController?.loadState
+            case .loaded = textEditor?.loadState
         else { return false }
         return true
     }

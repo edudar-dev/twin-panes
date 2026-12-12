@@ -31,10 +31,16 @@ struct VirtualTextRow: Equatable, Sendable {
     let id: UInt64
     let text: String
     /// Where two overlap the later one wins.
-    let spans: [VirtualTextSpan]
+    var spans: [VirtualTextSpan]
     /// Not part of the shaped line: rows of one `id` may differ in it.
     let label: VirtualTextRowLabel
     /// What to mark behind the text, such as Find All's matches, in UTF-16 units of it, in
     /// any order. Rows of one `id` may differ in it too.
     var highlights: [Range<Int>] = []
+    /// The file byte each UTF-16 boundary of `text` lies at: one more entry than it has
+    /// units, ascending, the last being where the row ends. A boundary inside a surrogate
+    /// pair holds the pair's start, and a placeholder's one `U+FFFD` spans all the bytes it
+    /// stands for. Empty where the content cannot say, which leaves the row unselectable
+    /// (`docs/plans/M9b.md`, D-h). Like `highlights`, not part of the shaped line.
+    var byteOffsets: [UInt64] = []
 }

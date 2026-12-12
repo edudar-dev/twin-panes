@@ -27,6 +27,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     /// level (docs/reviews/SmokeFocus.md, finding 2).
     static let isolatedWindowLevel = NSWindow.Level(rawValue: NSWindow.Level.normal.rawValue - 1)
 
+    let home: URL
     let recentFiles: RecentFiles
     /// One session per open file (docs/plans/M3b.md, D-a).
     let sessions: SessionRegistry
@@ -80,10 +81,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
             guard let defaults = UserDefaults(suiteName: suite) else {
                 preconditionFailure("Unable to create isolated UserDefaults suite \(suite)")
             }
+            let sharedHome = CommandLine.arguments.firstIndex(of: "--smoke-home").flatMap { index in
+                CommandLine.arguments.indices.contains(index + 1)
+                    ? URL(fileURLWithPath: CommandLine.arguments[index + 1], isDirectory: true)
+                    : nil
+            }
+            do {
+                home = try sharedHome ?? VerificationHome.create(in: baseFolder)
+            } catch {
+                fputs("Unable to create verification home: \(error)\n", stderr)
+                exit(1)
+            }
             isolatedGrantsFolder = grantsDir
             isolatedGrantsSuite = suite
             folderGrants = FolderGrants(defaults: defaults)
-            favorites = Favorites(defaults: defaults, home: DirectoryReader.realHomeDirectory)
+            favorites = Favorites(defaults: defaults, home: home)
             preferences = defaults
 
             let recentsDir = baseFolder.appendingPathComponent("recents", isDirectory: true)
@@ -104,6 +116,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
                 ?? baseFolder.appendingPathComponent("Sessions", isDirectory: true)
             sessions = SessionRegistry(sessionsRoot: sessionsRoot)
         } else {
+            home = DirectoryReader.realHomeDirectory
             isolatedGrantsFolder = nil
             isolatedGrantsSuite = nil
             folderGrants = FolderGrants()
@@ -473,7 +486,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         let current = activeController?.layout.focusedPanelItem as? BrowserItem
         weak var created: BrowserItem?
         let browser = BrowserItem(
-            folder: folder ?? current?.folder ?? DirectoryReader.realHomeDirectory,
+            folder: folder ?? current?.folder ?? home,
             grants: folderGrants
         ) { [weak self] url, scope in
             if let created {

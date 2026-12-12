@@ -58,7 +58,24 @@ extension HexEditorViewController: NSMenuItemValidation {
         #selector(readTextAsEncoding(_:)), #selector(convertLineEndings(_:)),
     ]
 
+    /// What the read-only large-text viewer does not have (docs/plans/M9b.md, D-g): what
+    /// changes the text, and Find until it has its own. The other commands on the text are
+    /// off because there is no `textEditor`. The menu and the dispatcher both ask here.
+    private static let viewerRefusedActions: Set<Selector> = [
+        #selector(undo(_:)), #selector(redo(_:)), #selector(toggleWrapLines(_:)),
+        #selector(editorFind(_:)), #selector(editorShowReplace(_:)),
+        #selector(editorFindNext(_:)), #selector(editorFindPrevious(_:)),
+        #selector(editorFindAll(_:)), #selector(editorUseSelectionForFind(_:)),
+        #selector(editorReplace(_:)), #selector(editorReplaceAndFind(_:)),
+        #selector(editorReplaceAll(_:)),
+    ]
+
     func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
+        if item?.mode == .text, item?.largeText != nil, let action = menuItem.action,
+            Self.viewerRefusedActions.contains(action)
+        {
+            return false
+        }
         if item?.mode != .text, let action = menuItem.action,
             Self.textOnlyActions.contains(action)
         {

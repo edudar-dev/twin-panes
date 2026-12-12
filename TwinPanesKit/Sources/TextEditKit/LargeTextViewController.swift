@@ -1,0 +1,253 @@
+import AppKit
+import TwinPanesCore
+
+/// Where the large-text viewer is in a text, in file bytes: what a switch to or from Hex and
+/// a saved tab carry (`docs/plans/M9b.md`, D-b, D-h).
+public struct LargeTextPlace: Equatable, Sendable {
+    public var selectedBytes: Range<UInt64>
+    /// Where the top row starts.
+    public var topByte: UInt64
+
+    public init(selectedBytes: Range<UInt64>, topByte: UInt64) {
+        self.selectedBytes = selectedBytes
+        self.topByte = topByte
+    }
+}
+
+/// The read-only viewer Text mode shows for a text too large to edit (D-b, D-g): a banner
+/// saying why, over the virtualized surface of what a `LargeTextReader` reads. Releasing it
+/// ends the reading.
+@MainActor
+public final class LargeTextViewController: NSViewController {
+    public var readOnlyReason: LargeTextReadOnlyReason {
+        get { banner.reason }
+        set { banner.reason = newValue }
+    }
+    /// Whether the file can be written, which names the banner's button.
+    public var canSave: Bool {
+        get { banner.canSave }
+        set { banner.canSave = newValue }
+    }
+    /// The banner's button.
+    public var onSwitchToHex: (@MainActor () -> Void)? {
+        get { banner.onSwitchToHex }
+        set { banner.onSwitchToHex = newValue }
+    }
+    /// What to show in the status line, which the host words.
+    public private(set) var status = LargeTextStatus() {
+        didSet {
+            if status != oldValue { onStatusChange?() }
+        }
+    }
+    public var onStatusChange: (@MainActor () -> Void)?
+    /// What takes the keyboard.
+    public var textSurface: NSView { textView }
+
+    /// Setting it before the text has been read says where that opens.
+    public var place: LargeTextPlace {
+        get {
+            let current = currentPlace
+            return LargeTextPlace(selectedBytes: current.selection.range, topByte: current.topByte)
+        }
+        set {
+            cancelLineJump()
+            let selection = VirtualTextSelection(
+                anchor: newValue.selectedBytes.lowerBound,
+                head: newValue.selectedBytes.upperBound)
+            kept = Place(selection: selection, topByte: newValue.topByte)
+            viewIfLoaded?.window?.invalidateRestorableState()
+            guard textView.content != nil else { return }
+            textView.selection = selection.clamped(to: textView.textBounds)
+            scroll(toByte: newValue.topByte)
+        }
+    }
+
+    /// As `LargeTextPlace`, but knowing which end of the selection moves.
+    private struct Place {
+        let selection: VirtualTextSelection
+        let topByte: UInt64
+    }
+
+    let banner = LargeTextBanner()
+    let textView: VirtualTextView
+    private let reader: LargeTextReader
+    private let caretLookup = LargeTextCaretLookup()
+    private let lineJump = LargeTextLineJump()
+    /// The reading the surface shows; nil while another is being made.
+    private var content: LargeTextContent? { textView.content as? LargeTextContent }
+    /// Where the next content opens; while one is shown, the view holds the place.
+    private var kept = Place(selection: .caret(at: 0), topByte: 0)
+
+    public convenience init() {
+        self.init(reader: LargeTextReader())
+    }
+
+    /// The arguments stand in for the reader and the shaping queue in tests.
+    init(reader: LargeTextReader, shapingQueue: DispatchQueue? = nil) {
+        self.reader = reader
+        textView = VirtualTextView(shapingQueue: shapingQueue)
+        super.init(nibName: nil, bundle: nil)
+        reader.onContentChange = { [weak self] in self?.showContent() }
+        reader.onProgressChange = { [weak self] in self?.showProgress() }
+        caretLookup.onAnswer = { [weak self] in self?.show($0) }
+        lineJump.onEnd = { [weak self] in self?.finishLineJump($0) }
+        textView.onUserNavigation = { [weak self] in
+            self?.cancelLineJump()
+            self?.viewIfLoaded?.window?.invalidateRestorableState()
+        }
+        textView.onSelectionChange = { [weak self] _ in self?.selectionDidChange() }
+        textView.onCopyRefusal = { [weak self] in self?.status.copyRefusal = $0 }
+        textView.onReadFailure = { [weak self] in
+            self?.status.readFailure = $0.localizedDescription
+        }
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
+
+    override public func loadView() {
+        let container = NSView()
+        for subview in [banner, textView] {
+            subview.translatesAutoresizingMaskIntoConstraints = false
+            container.addSubview(subview)
+            NSLayoutConstraint.activate([
+                subview.leadingAnchor.constraint(equalTo: container.leadingAnchor),
+                subview.trailingAnchor.constraint(equalTo: container.trailingAnchor),
+            ])
+        }
+        NSLayoutConstraint.activate([
+            banner.topAnchor.constraint(equalTo: container.topAnchor),
+            textView.topAnchor.constraint(equalTo: banner.bottomAnchor),
+            textView.bottomAnchor.constraint(equalTo: container.bottomAnchor),
+        ])
+        view = container
+    }
+
+    /// Shows `version` read as `encoding`, or as its start suggests when nil, at the current
+    /// place. The surface is blank until that text is made: the last one is no longer the
+    /// file's.
+    public func read(_ version: LargeTextVersion, as encoding: TextEncoding?) {
+        kept = currentPlace
+        textView.content = nil
+        caretLookup.cancel()
+        lineJump.cancel()
+        status = LargeTextStatus()
+        reader.read(version, as: encoding)
+    }
+
+    /// Ends the reading and indexing, for when the viewer is left. `read` takes it up again.
+    public func stop() {
+        cancelLineJump()
+        reader.stop()
+    }
+
+    /// Puts the caret at `target`, clamped to the text and to its line, scrolls to it and
+    /// gives the surface the keyboard at once. A line not indexed yet is jumped to when it
+    /// is (`status.awaitedLine`), unless a click, scroll, key, Escape, `read`, `stop` or
+    /// setting `place` comes first, or indexing fails short of it.
+    public func goToLine(_ target: LineColumn) {
+        // Now and not on arrival, so that Escape reaches the surface and a late jump takes
+        // the keyboard from nothing.
+        view.window?.makeFirstResponder(textView)
+        lineJump.start(to: target)
+        advanceLineJump()
+    }
+
+    /// Looks for the awaited line in what there is of the text by now.
+    private func advanceLineJump() {
+        if let content {
+            lineJump.look(in: content, isIndexingOver: reader.failure != nil)
+        } else if reader.failure != nil {
+            lineJump.cancel()
+        }
+        status.awaitedLine = awaitedLine
+    }
+
+    /// Of the jump's line, while the index has not found it.
+    private var awaitedLine: Int? {
+        guard let line = lineJump.target?.line else { return nil }
+        guard let extent = content?.extent else { return line }
+        return extent.isComplete || extent.lineCount >= line ? nil : line
+    }
+
+    private func finishLineJump(_ result: Result<UInt64?, any Error>) {
+        status.awaitedLine = nil
+        switch result {
+        case .success(let caret?):
+            textView.selection = .caret(at: caret)
+            textView.reveal(caret)
+        case .success(nil):
+            // Indexing failed short of the line, which `status.readFailure` already says.
+            break
+        case .failure(let error):
+            status.readFailure = error.localizedDescription
+        }
+    }
+
+    private func cancelLineJump() {
+        lineJump.cancel()
+        status.awaitedLine = nil
+    }
+
+    private var currentPlace: Place {
+        guard let viewport = textView.viewport else { return kept }
+        let shownTop = viewport.visibleRows.first.flatMap(\.self)?.bytes?.lowerBound
+        return Place(
+            selection: textView.selection,
+            topByte: shownTop ?? viewport.scroll.anchoredStart ?? kept.topByte)
+    }
+
+    private func showContent() {
+        textView.content = reader.content
+        guard reader.content != nil else { return }
+        textView.selection = kept.selection.clamped(to: textView.textBounds)
+        // A new content is at the start already, on exact rows if it is indexed.
+        if kept.topByte > textView.textBounds.lowerBound { scroll(toByte: kept.topByte) }
+    }
+
+    private func showProgress() {
+        if let failure = reader.failure { status.readFailure = failure.localizedDescription }
+        advanceLineJump()
+        guard content != nil else { return }
+        status.encoding = reader.encoding
+        // No ending found yet says nothing of the file's; a whole text without one is LF.
+        let endings = reader.lineEndings
+        status.lineEndings = reader.isComplete || endings != LineEndingCounts() ? endings : nil
+        let hasEnded = reader.isComplete || reader.failure != nil
+        status.indexingFraction = hasEnded ? nil : reader.scannedFraction
+        describeSelection()
+    }
+
+    private func selectionDidChange() {
+        viewIfLoaded?.window?.invalidateRestorableState()
+        status.copyRefusal = nil
+        let selected = textView.selectedBytes
+        status.selection =
+            selected.isEmpty ? nil : LargeTextStatus.Selection(byteCount: UInt64(selected.count))
+        // Asked afresh even for the same bytes, as their count has just been dropped.
+        caretLookup.cancel()
+        describeSelection()
+    }
+
+    private func describeSelection() {
+        guard let content else { return }
+        let selected = textView.selectedBytes
+        if !content.extent.isNumbered(selected.lowerBound) { status.position = .pending }
+        caretLookup.look(at: selected, in: content)
+    }
+
+    private func show(_ report: Result<LargeTextCaretReport, any Error>) {
+        switch report {
+        case .success(let report):
+            status.position = report.position
+            status.selection = report.selection
+        case .failure(let error):
+            status.position = nil
+            status.readFailure = error.localizedDescription
+        }
+    }
+
+    private func scroll(toByte byte: UInt64) {
+        textView.viewport?.move { $0.jump(toByte: byte) }
+    }
+}

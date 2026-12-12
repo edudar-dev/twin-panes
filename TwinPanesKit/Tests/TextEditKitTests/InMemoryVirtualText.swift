@@ -7,6 +7,7 @@ final class InMemoryVirtualText: VirtualTextContent {
         case rows(Range<UInt64>, pinned: VirtualTextRowPosition?)
         case around(UInt64)
         case locate(UInt64)
+        case copy(Range<UInt64>)
     }
 
     static let bytesPerRow: UInt64 = 10
@@ -36,6 +37,12 @@ final class InMemoryVirtualText: VirtualTextContent {
     var isWaiting: Bool { !unanswered.isEmpty }
 
     func answerNext() { unanswered.removeFirst()() }
+
+    /// Out of turn, ahead of any older request.
+    func answerNewest() { unanswered.popLast()?() }
+
+    /// What `copyText` answers for `bytes`.
+    static func copied(_ bytes: Range<UInt64>) -> String { "bytes \(bytes)" }
 
     /// Answers until nothing more is asked for.
     func answerAll() {
@@ -93,6 +100,14 @@ final class InMemoryVirtualText: VirtualTextContent {
         }
     }
 
+    func copyText(
+        of bytes: Range<UInt64>,
+        completion: @escaping @MainActor (Result<String, any Error>) -> Void
+    ) {
+        requests.append(.copy(bytes))
+        answerLater(completion) { Self.copied(bytes) }
+    }
+
     private func exactLabel(_ number: UInt64) -> VirtualTextRowLabel {
         guard !continuationRows.contains(number) else { return .continuation }
         let continuationsBefore = continuationRows.filter { $0 < number }.count
@@ -102,7 +117,18 @@ final class InMemoryVirtualText: VirtualTextContent {
     private func row(_ number: UInt64, label: VirtualTextRowLabel) -> VirtualTextRow {
         VirtualTextRow(
             id: number * Self.bytesPerRow, text: text(number), spans: spans, label: label,
-            highlights: highlights)
+            highlights: highlights,
+            byteOffsets: Self.offsets(of: text(number), row: number))
+    }
+
+    private static func offsets(of text: String, row number: UInt64) -> [UInt64] {
+        var byte = number * bytesPerRow
+        var offsets: [UInt64] = []
+        for scalar in text.unicodeScalars {
+            offsets += [UInt64](repeating: byte, count: scalar.utf16.count)
+            byte += UInt64(String(scalar).utf8.count)
+        }
+        return offsets + [(number + 1) * bytesPerRow]
     }
 
     private func answerLater<Value>(

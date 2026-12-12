@@ -1,8 +1,6 @@
 # Shared way-of-work rules
 
-Status: items 1 and 2 completed in shared repository commits `31feb3b` and `8c3ecc9`,
-respectively. Adoption and later items have not started. This document does not change the
-active rules in [AGENTS.md](../../AGENTS.md).
+Status: approved design record. Items 1 and 2 were completed in shared repository commits `31feb3b` and `8c3ecc9`, respectively; adoption and later items have not started. Active implementation and progress are tracked in issues. This document does not change the active rules in [AGENTS.md](../../AGENTS.md).
 Runs before the [documentation restructuring](plan-documentation.md), which then edits
 only the project part of AGENTS.md and dogfoods the new issue-based planning workflow.
 

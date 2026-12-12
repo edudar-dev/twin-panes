@@ -158,7 +158,8 @@ public final class BackgroundLineIndexer {
         }
     }
 
-    private nonisolated static func scannedFraction(
+    /// `LineIndexUpdate.scannedFraction` for `index`, also for a caller about to resume it.
+    public nonisolated static func scannedFraction(
         of index: SparseLineIndex, textByteCount: UInt64
     ) -> Double {
         // A complete index's last row starts before the end it has reached.

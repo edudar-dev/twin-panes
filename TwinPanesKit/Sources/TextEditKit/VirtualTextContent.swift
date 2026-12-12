@@ -46,4 +46,11 @@ protocol VirtualTextContent: AnyObject {
     func locate(
         _ byte: UInt64,
         completion: @escaping @MainActor (Result<VirtualTextRowPosition?, any Error>) -> Void)
+
+    /// The text of the source `bytes`, a non-empty range inside `extent.textBytes` of at
+    /// most `VirtualTextView.maxCopyBytes`, for Copy. What does not decode, a character cut
+    /// by either end included, becomes a plain `U+FFFD`, as in Hex's Copy.
+    func copyText(
+        of bytes: Range<UInt64>,
+        completion: @escaping @MainActor (Result<String, any Error>) -> Void)
 }

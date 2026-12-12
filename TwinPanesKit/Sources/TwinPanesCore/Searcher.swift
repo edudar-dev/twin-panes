@@ -30,10 +30,21 @@ public struct Searcher: Sendable {
 
     public let source: any ByteReading
     let chunkSize: UInt64
+    let alignment: Int
+    let alignmentOffset: UInt64
 
-    public init(source: any ByteReading, chunkSize: Int = Searcher.defaultChunkSize) {
+    /// With `alignment` above 1, a match must start at an offset where
+    /// `(offset - alignmentOffset) % alignment == 0`, so UTF-16 text (stride 2, from the
+    /// byte order mark's length) never matches across two code units. The default accepts
+    /// every offset.
+    public init(
+        source: any ByteReading, chunkSize: Int = Searcher.defaultChunkSize,
+        alignment: Int = 1, alignmentOffset: UInt64 = 0
+    ) {
         self.source = source
         self.chunkSize = UInt64(max(1, chunkSize))
+        self.alignment = max(1, alignment)
+        self.alignmentOffset = alignmentOffset
     }
 
     /// Forward: the first match starting at or after `offset`. Backward: the last match
@@ -46,8 +57,8 @@ public struct Searcher: Sendable {
         let split = min(offset, source.length)
         let length = source.length
         var scan = SearchScan(
-            source, chunkSize: chunkSize, pattern: pattern, cancellation: cancellation,
-            progress: progress)
+            source, chunkSize: chunkSize, pattern: pattern, alignment: alignment,
+            alignmentOffset: alignmentOffset, cancellation: cancellation, progress: progress)
         let (first, second) =
             direction == .forward ? (split..<length, 0..<split) : (0..<split, split..<length)
         func find(_ starts: Range<UInt64>) throws -> UInt64? {
@@ -65,8 +76,8 @@ public struct Searcher: Sendable {
         cancellation: SearchCancellation = .init(), progress: Progress? = nil
     ) throws -> AllMatches {
         var scan = SearchScan(
-            source, chunkSize: chunkSize, pattern: pattern, cancellation: cancellation,
-            progress: progress)
+            source, chunkSize: chunkSize, pattern: pattern, alignment: alignment,
+            alignmentOffset: alignmentOffset, cancellation: cancellation, progress: progress)
         let m = UInt64(pattern.count)
         var ranges: [Range<UInt64>] = []
         var truncated = false

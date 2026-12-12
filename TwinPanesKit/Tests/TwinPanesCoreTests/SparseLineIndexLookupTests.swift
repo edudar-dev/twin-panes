@@ -4,14 +4,16 @@ import Testing
 
 @testable import TwinPanesCore
 
-/// Records the longest range asked for.
+/// Records the reads and the longest range asked for.
 private final class MeasuredBytes: ByteReading {
     let data: Data
     let longestRead = Mutex<Int>(0)
+    let readCount = Mutex<Int>(0)
     init(_ data: Data) { self.data = data }
     var length: UInt64 { UInt64(data.count) }
     func read(_ range: Range<UInt64>) throws -> Data {
         longestRead.withLock { $0 = max($0, range.count) }
+        readCount.withLock { $0 += 1 }
         return data[Int(range.lowerBound)..<Int(range.upperBound)]
     }
 }
@@ -30,6 +32,15 @@ extension SparseLineIndexTests {
         #expect(last.byteRange == 45..<46)
         #expect(last.ending == nil)
         #expect(try index.row(index.visualRowCount, in: source) == nil)
+    }
+
+    @Test func aRangeOfRowsAcrossCheckpointsIsReadOnce() throws {
+        let index = try Self.index(Self.longLineText, spacing: Self.segment)
+        let source = MeasuredBytes(Self.longLineText)
+        let rows = try index.rows(1..<6, in: source)
+        #expect(rows.map(\.start.visualRow) == [1, 2, 3, 4, 5])
+        #expect(rows.map(\.start.logicalLine) == [1, 1, 1, 1, 1])
+        #expect(source.readCount.withLock { $0 } == 1)
     }
 
     @Test func anOffsetFarIntoALongLineKnowsWhereTheLineBegan() throws {
@@ -72,6 +83,7 @@ extension SparseLineIndexTests {
         let index = try Self.index(Self.longLineText, spacing: Self.spacing)
         let shrunk = MemoryBytes(Self.longLineText.prefix(10))
         #expect(throws: ByteSourceError.self) { try index.row(2, in: shrunk) }
+        #expect(throws: ByteSourceError.self) { try index.rows(0..<3, in: shrunk) }
         #expect(throws: ByteSourceError.self) { _ = try index.row(containing: 50, in: shrunk) }
     }
 
@@ -158,6 +170,13 @@ extension SparseLineIndexTests {
                     number < known ? Self.referenceRow(rows, number, length: bytes.count) : nil
                 #expect(try index.row(UInt64(number), in: source) == expected, context)
             }
+            let lower = Int.random(in: 0...rows.count, using: &rng)
+            let upper = Int.random(in: lower...(rows.count + 1), using: &rng)
+            let ranged = (min(lower, known)..<min(upper, known)).map {
+                Self.referenceRow(rows, $0, length: bytes.count)
+            }
+            #expect(
+                try index.rows(UInt64(lower)..<UInt64(upper), in: source) == ranged, context)
             for offset in 0...(bytes.count + 1) {
                 let number = rows.lastIndex { $0.byteOffset <= offset } ?? 0
                 let expected =

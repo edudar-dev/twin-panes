@@ -224,8 +224,8 @@ final class FindBarView: NSView, CommandScopeProviding, NSSearchFieldDelegate {
         switch kind {
         case .hex: return try .hex(text)
         case .utf8: return try .text(text, encoding: .utf8, ignoringCase: fold)
-        case .utf16LE: return try .text(text, encoding: .utf16LE, ignoringCase: fold)
-        case .utf16BE: return try .text(text, encoding: .utf16BE, ignoringCase: fold)
+        case .utf16LE: return try .text(text, encoding: .utf16LittleEndian, ignoringCase: fold)
+        case .utf16BE: return try .text(text, encoding: .utf16BigEndian, ignoringCase: fold)
         }
     }
 
@@ -257,8 +257,8 @@ final class FindBarView: NSView, CommandScopeProviding, NSSearchFieldDelegate {
         switch kind {
         case .hex: parsed = try .hex(text)
         case .utf8: parsed = try .text(text, encoding: .utf8)
-        case .utf16LE: parsed = try .text(text, encoding: .utf16LE)
-        case .utf16BE: parsed = try .text(text, encoding: .utf16BE)
+        case .utf16LE: parsed = try .text(text, encoding: .utf16LittleEndian)
+        case .utf16BE: parsed = try .text(text, encoding: .utf16BigEndian)
         }
         return Data(parsed.elements.map(\.byte))
     }

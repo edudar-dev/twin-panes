@@ -47,7 +47,7 @@ private func wheel(_ view: NSView, x: Int32 = 0, y: Int32 = 0) throws {
 }
 
 @Test @MainActor func nothingIsAskedForUntilTheViewHasAHeight() {
-    let content = InMemoryVirtualText(rowCount: rows)
+    let content = InMemoryVirtualText(rowCount: rows, indexed: 0)
     let view = VirtualTextView(shapingQueue: shapingQueue)
     view.content = content
     #expect(content.requests.isEmpty)
@@ -58,7 +58,7 @@ private func wheel(_ view: NSView, x: Int32 = 0, y: Int32 = 0) throws {
 }
 
 @Test @MainActor func contentGivenToASizedViewIsAskedForAtOnce() {
-    let content = InMemoryVirtualText(rowCount: rows)
+    let content = InMemoryVirtualText(rowCount: rows, indexed: 0)
     let view = VirtualTextView(frame: NSRect(origin: .zero, size: size))
 
     view.content = content

@@ -48,7 +48,7 @@ final class MemoryBytes: ByteReading {
                         "aAbB1".randomElement(using: &rng)!
                     })
                 pattern = try .text(
-                    text, encoding: SearchPattern.TextEncoding.allCases.randomElement(using: &rng)!,
+                    text, encoding: TextEncoding.allCases.randomElement(using: &rng)!,
                     ignoringCase: Bool.random(using: &rng))
             }
             let data = (0..<Int.random(in: 0...60, using: &rng)).map { _ in

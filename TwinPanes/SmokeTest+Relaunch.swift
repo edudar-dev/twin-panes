@@ -78,7 +78,7 @@ extension SmokeTest {
     ) async -> (SmokeChildReport?, String) {
         let process = Process()
         process.executableURL = Bundle.main.executableURL
-        process.arguments = [SmokeChild.flag, step, folder.path]
+        process.arguments = [SmokeChild.flag, step, folder.path, "--smoke-home", app.home.path]
         do { try process.run() } catch { return (nil, "can't start: \(error)") }
         childTracker.process = process
         var didReport = false

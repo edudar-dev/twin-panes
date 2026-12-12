@@ -12,8 +12,8 @@ extension BrowserViewController {
         pendingCompletion?.cancel()
         pendingCompletion = nil
         let text = textView.string
-        guard let names = completionNames,
-            let query = PathCompletion.query(for: text, home: DirectoryReader.realHomeDirectory)
+        guard let item, let names = completionNames,
+            let query = PathCompletion.query(for: text, home: item.home)
         else {
             NSSound.beep()
             return true
@@ -46,8 +46,8 @@ extension BrowserViewController {
     /// The whole texts `typed`'s matches complete to, as the second Tab lists them; empty
     /// when it isn't a path to complete or its folder can't be read.
     func listedMatchTexts(for typed: String) async -> [String] {
-        guard let names = completionNames,
-            let query = PathCompletion.query(for: typed, home: DirectoryReader.realHomeDirectory),
+        guard let item, let names = completionNames,
+            let query = PathCompletion.query(for: typed, home: item.home),
             let completion = await Self.complete(query, among: names)
         else { return [] }
         return Array(completion.matchTexts.prefix(Self.listedMatchLimit))

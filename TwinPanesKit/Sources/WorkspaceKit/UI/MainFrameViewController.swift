@@ -804,12 +804,12 @@ public final class MainFrameViewController: NSViewController, WorkspaceHost,
 
     @objc public func toggleZoom(_ sender: Any?) {
         layout.toggleZoom()
-        showStatus(layout.zoomedItem.map { "Zoomed: \($0.title)" } ?? "Zoom off")
+        showStatus(layout.zoomedItem.map { "Single pane: \($0.title)" } ?? "Single pane mode off")
     }
 
     @objc public func exitZoom(_ sender: Any?) {
         layout.exitZoom()
-        showStatus("Zoom off")
+        showStatus("Single pane mode off")
     }
 
     /// Makes the other panel active and focuses its tab (`panel.switch`, docs/plans/M5.md,
@@ -867,7 +867,8 @@ public final class MainFrameViewController: NSViewController, WorkspaceHost,
             return (layout.zoomedItem ?? layout.focusedPanelItem).map { layout.canRemove($0.id) }
                 ?? false
         case #selector(toggleZoom(_:)):
-            menuItem.title = layout.zoomedItem == nil ? "Zoom Item" : "Exit Zoom"
+            menuItem.title =
+                layout.zoomedItem == nil ? "Enter Single Pane Mode" : "Exit Single Pane Mode"
             return layout.focusedPanelItem != nil || layout.zoomedItem != nil
         case #selector(switchPanel(_:)):
             return canSwitchPanel
