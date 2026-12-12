@@ -56,6 +56,18 @@ extension SmokeTest {
             check(
                 restored.mode == .text && restored.textView == nil,
                 "a large-text tab restores in the viewer")
+            if let restoredState = restored.restorableState,
+                let original = try? JSONSerialization.jsonObject(with: state.payload)
+                    as? [String: Any],
+                let returned = try? JSONSerialization.jsonObject(with: restoredState.payload)
+                    as? [String: Any]
+            {
+                check(
+                    original["topOffset"] as? UInt64 == returned["topOffset"] as? UInt64,
+                    "a restored large-text tab keeps its top byte")
+            } else {
+                check(false, "capture the restored large-text position")
+            }
             restored.setMode(.hex)
             check(
                 restored.hexView.selection.range == selected,
@@ -75,17 +87,41 @@ extension SmokeTest {
                 await settle(milliseconds: 20)
             }
             check(status.stringValue.hasPrefix("Found"), "Find searches the large-text snapshot")
+            if let findAll = app.registry.command(.editorFindAll) {
+                check(app.dispatcher.perform(findAll, in: window), "Find All runs in the viewer")
+                for _ in 0..<200 where !status.stringValue.contains("of") {
+                    await settle(milliseconds: 20)
+                }
+                check(
+                    status.stringValue.contains("of 1"),
+                    "Find All counts the match: \(status.stringValue)")
+            } else {
+                check(false, "Find All is registered")
+            }
 
         } else {
             check(false, "the viewer has a find field and status")
         }
         check(press("\u{1b}", modifiers: [], in: window), "Escape closes Find")
         check(!press("z", modifiers: .command, in: window), "Undo is off in the viewer")
+        check(
+            NSApp.sendAction(#selector(NSText.selectAll(_:)), to: surface, from: nil),
+            "Select All works in the viewer")
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString("copy sentinel", forType: .string)
+        NSApp.sendAction(#selector(NSText.copy(_:)), to: surface, from: nil)
+        for _ in 0..<200 where !item.statusText.contains("Selection too large to copy") {
+            await settle(milliseconds: 20)
+        }
+        check(
+            item.statusText.contains("Selection too large to copy")
+                && NSPasteboard.general.string(forType: .string) == "copy sentinel",
+            "Copy refuses the oversized selection without changing the pasteboard")
         Self.button("Edit in Hex", in: root)?.performClick(nil)
         check(
             item.mode == .hex && window.firstResponder === item.hexView
-                && item.hexView.selection.range == start..<(start + 7),
-            "Edit in Hex returns to Hex with the found selection")
+                && item.hexView.selection.range == 0..<item.length,
+            "Edit in Hex returns with the Select All selection")
         item.hexView.go(to: start)
         item.hexView.insertText("21")
         item.hexView.select(start..<(start + lineByteCount))
@@ -93,7 +129,19 @@ extension SmokeTest {
         await item.finishTextLoad()
         let edited = await copiedText(from: surface, expecting: "!" + line(shownLine).dropLast())
         check(edited, "the viewer shows a byte typed in Hex")
+        item.setMode(.hex)
+        let distantLine = 190_000
+        let distantStart = UInt64(distantLine) * lineByteCount + 1
+        item.hexView.select(distantStart..<(distantStart + lineByteCount * 2))
+        item.setMode(.text)
+        await item.finishTextLoad()
+        let distantText = line(distantLine) + line(distantLine + 1)
+        check(
+            await copiedText(from: surface, expecting: distantText),
+            "Copy reads across uncached lines")
         await longLineViewer(check)
+        await sparseLargeText(check, window: window)
+        await utf16LargeText(check, window: window)
     }
 
     private func longLineViewer(_ check: (Bool, String) -> Void) async {
@@ -113,6 +161,252 @@ extension SmokeTest {
                     "Read-only viewer (line exceeds 64 KiB text-editing limit)",
                     in: item.viewController.view),
             "a long-line text file opens in the viewer")
+    }
+
+    private func sparseLargeText(_ check: (Bool, String) -> Void, window: NSWindow) async {
+        let size: UInt64 = 4 << 30
+        let tail = "tail marker\n"
+        let header = String(repeating: "a log line\n", count: 6000)
+        let url = FileManager.default.temporaryDirectory
+            .appendingPathComponent("smoke-sparse-text-\(UUID().uuidString).log")
+        defer { try? FileManager.default.removeItem(at: url) }
+        do {
+            guard FileManager.default.createFile(atPath: url.path, contents: nil) else {
+                return check(false, "create sparse text fixture")
+            }
+            let file = try FileHandle(forWritingTo: url)
+            defer { try? file.close() }
+            try file.truncate(atOffset: size)
+            try file.write(contentsOf: Data(header.utf8))
+            try file.seek(toOffset: size - UInt64(tail.utf8.count))
+            try file.write(contentsOf: Data(tail.utf8))
+        } catch {
+            return check(false, "write sparse text fixture: \(error)")
+        }
+        malloc_zone_pressure_relief(nil, 0)
+        let before = Self.footprint()
+        let clock = ContinuousClock()
+        var opened: EditorItem?
+        let opening = clock.measure { opened = app.openFile(url) }
+        print("  info opening 4 GiB text in a tab took \(opening)")
+        guard let item = opened else {
+            return check(false, "open sparse text fixture")
+        }
+        defer { discardLargeText(item) }
+        await item.finishTextLoad()
+        window.layoutIfNeeded()
+        guard item.mode == .text, item.textView == nil,
+            let surface = window.firstResponder as? NSView,
+            let scroller = surface.subviews.compactMap({ $0 as? NSScroller }).first(where: {
+                $0.frame.height > $0.frame.width
+            })
+        else { return check(false, "4 GiB text opens in the viewer with a scroller") }
+        for _ in 0..<200 where item.textEncoding == nil { await settle(milliseconds: 20) }
+        let stalls = StallGate(smoke: self)
+        defer { stalls.close() }
+        await stalls.check("jumping and scrolling in 4 GiB text", check) {
+            let steps = 20
+            for step in 0...steps {
+                scroller.doubleValue = Double(step) / Double(steps)
+                _ = scroller.target?.perform(scroller.action, with: scroller)
+                surface.display()
+                await settle(milliseconds: 5)
+            }
+        }
+        let progress = item.statusText.components(separatedBy: "Indexing lines… ")
+            .last?.split(separator: "%").first.flatMap { UInt64($0) }
+        guard let state = item.restorableState,
+            let payload = try? JSONSerialization.jsonObject(with: state.payload) as? [String: Any],
+            let top = payload["topOffset"] as? UInt64
+        else { return check(false, "save the sparse viewer position") }
+        if let progress {
+            let roundedFrontier = size * min(progress + 1, 100) / 100
+            check(top > roundedFrontier, "the scroller jumps past the indexing frontier")
+        } else {
+            check(false, "read indexing progress at the sparse jump")
+        }
+        for _ in 0..<3000 where item.statusText.contains("Indexing lines") {
+            await settle(milliseconds: 20)
+        }
+        if let locked = item.restorableState,
+            let payload = try? JSONSerialization.jsonObject(with: locked.payload) as? [String: Any],
+            let lockedTop = payload["topOffset"] as? UInt64
+        {
+            check(
+                !item.statusText.contains("Indexing lines") && lockedTop > size / 2,
+                "the tail stays visible when indexing locks in")
+        } else {
+            check(false, "capture the locked-in sparse viewer position")
+        }
+        if let before, let after = Self.footprint() {
+            let growth = after > before ? after - before : 0
+            let budget: UInt64 = 96 * 1024 * 1024
+            check(
+                growth <= budget,
+                "4 GiB viewer footprint growth stays below 96 MiB (\(growth) bytes)")
+        } else {
+            check(false, "read the 4 GiB viewer footprint")
+        }
+        check(press("f", modifiers: .command, in: window), "Find opens on 4 GiB text")
+        guard
+            let field = Self.view(in: item.viewController.view, id: "findField") as? NSSearchField,
+            let status = Self.view(in: item.viewController.view, id: "findStatus") as? NSTextField
+        else { return check(false, "4 GiB text has a find field") }
+        field.stringValue = tail.trimmingCharacters(in: .newlines)
+        field.sendAction(field.action, to: field.target)
+        for _ in 0..<3000 where !status.stringValue.hasPrefix("Found") {
+            await settle(milliseconds: 20)
+        }
+        check(status.stringValue.hasPrefix("Found"), "Find reaches the sparse file tail")
+        if let findAll = app.registry.command(.editorFindAll) {
+            check(app.dispatcher.perform(findAll, in: window), "Find All runs on 4 GiB text")
+            for _ in 0..<3000 where !status.stringValue.contains("of") {
+                await settle(milliseconds: 20)
+            }
+            check(status.stringValue.contains("of 1"), "Find All counts the sparse tail match")
+        } else {
+            check(false, "Find All is registered for 4 GiB text")
+        }
+        check(press("\u{1b}", modifiers: [], in: window), "Escape closes sparse Find")
+        item.setMode(.hex)
+        let start = size - UInt64(tail.utf8.count)
+        check(item.hexView.selection.range == start..<(size - 1), "tail selection carries to Hex")
+        item.setMode(.text)
+        await item.finishTextLoad()
+        check(press("l", modifiers: .command, in: window), "Go to Line opens on 4 GiB text")
+        for _ in 0..<50 where window.attachedSheet == nil { await settle(milliseconds: 20) }
+        guard let sheet = window.attachedSheet,
+            let line = Self.editableField(in: sheet.contentView)
+        else { return check(false, "4 GiB Go to Line has a field") }
+        line.stringValue = "2"
+        Self.button("Go", in: sheet.contentView)?.performClick(nil)
+        for _ in 0..<200 where window.attachedSheet != nil { await settle(milliseconds: 20) }
+        for _ in 0..<500 where !item.statusText.contains("Line 2, Column 1") {
+            await settle(milliseconds: 20)
+        }
+        check(
+            item.statusText.contains("Line 2, Column 1"), "Go to Line reaches line 2 in 4 GiB text")
+    }
+
+    private func utf16LargeText(_ check: (Bool, String) -> Void, window: NSWindow) async {
+        let line = String(repeating: "a", count: 1024) + " needle\n"
+        let lineCount = 8192
+        let samples: [(String, String.Encoding, [UInt8])] = [
+            ("UTF-16 LE", .utf16LittleEndian, [0xff, 0xfe]),
+            ("UTF-16 BE", .utf16BigEndian, [0xfe, 0xff]),
+        ]
+        for (name, encoding, bom) in samples {
+            let url = FileManager.default.temporaryDirectory
+                .appendingPathComponent("smoke-utf16-\(UUID().uuidString).txt")
+            defer { try? FileManager.default.removeItem(at: url) }
+            let written = await Task.detached {
+                guard let encoded = String(repeating: line, count: lineCount).data(using: encoding)
+                else { return false }
+                var bytes = Data(bom)
+                bytes.append(encoded)
+                return (try? bytes.write(to: url)) != nil
+            }.value
+            guard written, let item = app.openFile(url) else {
+                check(false, "write and open \(name) fixture")
+                continue
+            }
+            defer { discardLargeText(item) }
+            await item.finishTextLoad()
+            guard item.mode == .text, item.textView == nil,
+                let surface = window.firstResponder as? NSView
+            else {
+                check(false, "\(name) opens in the large-text viewer")
+                continue
+            }
+            for _ in 0..<200 where !item.statusText.contains(name) {
+                await settle(milliseconds: 20)
+            }
+            check(item.statusText.contains(name), "the BOM selects \(name)")
+            check(press("l", modifiers: .command, in: window), "Go to Line opens in \(name)")
+            for _ in 0..<50 where window.attachedSheet == nil { await settle(milliseconds: 20) }
+            guard let sheet = window.attachedSheet,
+                let field = Self.editableField(in: sheet.contentView)
+            else {
+                check(false, "Go to Line has a field for \(name)")
+                continue
+            }
+            field.stringValue = "2"
+            Self.button("Go", in: sheet.contentView)?.performClick(nil)
+            for _ in 0..<200 where window.attachedSheet != nil { await settle(milliseconds: 20) }
+            for _ in 0..<500 where !item.statusText.contains("Line 2, Column 1") {
+                await settle(milliseconds: 20)
+            }
+            check(
+                item.statusText.contains("Line 2, Column 1"), "Go to Line counts \(name) code units"
+            )
+            item.setMode(.hex)
+            let lineStart = UInt64(bom.count + line.utf16.count * 2)
+            check(
+                item.hexView.selection.range == lineStart..<lineStart,
+                "the second line starts at the aligned byte")
+            item.setMode(.text)
+            await item.finishTextLoad()
+            for _ in 0..<200 where !item.statusText.contains(name) {
+                await settle(milliseconds: 20)
+            }
+            check(press("f", modifiers: .command, in: window), "Find opens in \(name)")
+            guard
+                let find = Self.view(in: item.viewController.view, id: "findField")
+                    as? NSSearchField,
+                let status = Self.view(in: item.viewController.view, id: "findStatus")
+                    as? NSTextField
+            else { check(false, "\(name) has a find field"); continue }
+            find.stringValue = "needle"
+            find.sendAction(find.action, to: find.target)
+            for _ in 0..<200 where !status.stringValue.hasPrefix("Found") {
+                await settle(milliseconds: 20)
+            }
+            check(
+                status.stringValue.hasPrefix("Found"),
+                "Find searches aligned \(name) text: \(status.stringValue)")
+            _ = press("\u{1b}", modifiers: [], in: window)
+            item.setMode(.hex)
+            let matchStart = lineStart + UInt64((line.utf16.count - "needle\n".utf16.count) * 2)
+            check(
+                item.hexView.selection.range
+                    == matchStart..<(matchStart + UInt64("needle".utf16.count * 2)),
+                "Find selects the aligned \(name) match")
+            item.hexView.select(2..<4)
+            item.setMode(.text)
+            await item.finishTextLoad()
+            for _ in 0..<200 where !item.statusText.contains(name) {
+                await settle(milliseconds: 20)
+            }
+            guard
+                let popUp = Self.view(in: item.viewController.view, id: "editorEncoding")
+                    as? NSPopUpButton
+            else { check(false, "\(name) has an encoding picker"); continue }
+            let opposite = name == "UTF-16 LE" ? "UTF-16 BE" : "UTF-16 LE"
+            popUp.selectItem(withTitle: opposite)
+            _ = popUp.target?.perform(popUp.action, with: popUp)
+            await item.finishTextLoad()
+            for _ in 0..<200 where !item.statusText.contains(opposite) {
+                await settle(milliseconds: 20)
+            }
+            check(
+                await copiedText(from: surface, expecting: "\u{6100}"),
+                "reinterpreting \(name) changes the decoded text")
+            popUp.selectItem(withTitle: "Automatic")
+            _ = popUp.target?.perform(popUp.action, with: popUp)
+            await item.finishTextLoad()
+            for _ in 0..<200 where !item.statusText.contains(name) {
+                await settle(milliseconds: 20)
+            }
+            check(
+                await copiedText(from: surface, expecting: "a"),
+                "Automatic restores \(name) decoding")
+        }
+    }
+
+    private static func editableField(in view: NSView?) -> NSTextField? {
+        guard let view else { return nil }
+        if let field = view as? NSTextField, field.isEditable { return field }
+        return view.subviews.lazy.compactMap { editableField(in: $0) }.first
     }
 
     /// Whether Copy puts `expected` on the pasteboard, asked until the viewer has the text.
