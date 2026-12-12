@@ -49,6 +49,10 @@ struct ShapedTextLine: @unchecked Sendable {
         for span in row.spans {
             let units = span.units.clamped(to: 0..<text.length)
             text.addAttribute(.virtualTextColorRole, value: span.role, range: NSRange(units))
+            if span.role == .syntax(.header) {
+                let bold = NSFont.monospacedSystemFont(ofSize: font.pointSize, weight: .bold)
+                text.addAttribute(.font, value: bold, range: NSRange(units))
+            }
         }
         let line = CTLineCreateWithAttributedString(text)
         let runs = (CTLineGetGlyphRuns(line) as? [CTRun] ?? []).map(Run.init)
