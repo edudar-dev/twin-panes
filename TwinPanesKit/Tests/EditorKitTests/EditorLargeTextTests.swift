@@ -155,6 +155,33 @@ import TwinPanesCore
         #expect(item.textEncoding == .utf8)
     }
 
+    @Test func viewerEncodingFollowsItsVersionThroughConversionUndoAndRedo() async throws {
+        defer { cleanUp() }
+        let url = folder.appendingPathComponent("conversion.txt")
+        let characterCount = 40_000
+        try Data(repeating: 0x8E, count: characterCount).write(to: url)
+        let item = try EditorItem(url: url)
+        item.setMode(.text)
+        await item.finishTextLoad()
+        item.readText(as: .macRoman)
+        await item.finishTextLoad()
+        item.convertToUTF8()
+        _ = try await read(item)
+        item.readText(as: .macRoman)
+        _ = try await read(item)
+        item.setMode(.hex)
+        item.controller.undo(nil)
+        item.setMode(.text)
+        await item.finishTextLoad()
+        item.readText(as: .windowsLatin1)
+        await item.finishTextLoad()
+        item.setMode(.hex)
+        item.controller.redo(nil)
+        item.setMode(.text)
+        _ = try await read(item)
+        #expect(item.textEncoding == .macRoman)
+    }
+
     @Test func aHexEditIsReadAgainByTheViewer() async throws {
         defer { cleanUp() }
         let item = try makeItem()

@@ -36,16 +36,35 @@ extension EditorItem {
         if let largeText {
             pendingViewerPlace = largeText.place
             pendingTextSelection = largeText.place.selectedBytes
-            recordedEncodings.remove(snapshot.tree, in: session.buffer)
+            let target = currentVersion
             viewerText = nil
             shownText = nil
-            textSync = Task { [weak self] in await self?.runTextSync() }
+            textSync = Task { [weak self] in await self?.reinterpretViewer(target, as: encoding) }
             controller.view.window?.invalidateRestorableState()
             return
         }
         pendingTextSelection = selectedBytesInText()
         textSync = Task { [weak self] in await self?.runReinterpretation() }
         controller.view.window?.invalidateRestorableState()
+    }
+
+    private func reinterpretViewer(_ target: ShownText, as encoding: TextEncoding?) async {
+        do {
+            let snapshot = target.snapshot
+            let detection = try await Task.detached {
+                try encoding.map { try EncodingDetector.detect(snapshot, as: $0) }
+                    ?? EncodingDetector.detectFromSample(snapshot)
+            }.value
+            guard mode == .text, target.holdsSameBytes(as: currentVersion), !Task.isCancelled else {
+                textSync = nil
+                return
+            }
+            recordedEncodings.record(target.snapshot.tree, as: detection, in: target.buffer)
+            await runTextSync()
+        } catch {
+            textSync = nil
+            host?.showStatus("Couldn't read: \(error.localizedDescription)")
+        }
     }
 
     private func runReinterpretation() async {

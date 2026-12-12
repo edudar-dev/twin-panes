@@ -26,11 +26,6 @@ struct RecordedEncodings {
         versions.append(Version(tree: tree, detection: detection))
     }
 
-    mutating func remove(_ tree: PieceTree, in buffer: EditBuffer) {
-        guard self.buffer === buffer else { return }
-        versions.removeAll { $0.tree.isSameVersion(as: tree) }
-    }
-
     /// How `tree` reads, if it was recorded for `buffer`.
     func detection(of tree: PieceTree, in buffer: EditBuffer) -> EncodingDetection? {
         guard self.buffer === buffer else { return nil }
