@@ -1148,7 +1148,7 @@ one undo step. The hex text column follows the rules in §4.4.
 - Initially cap Markdown mode at 3 MiB of source bytes; larger files use the existing
   Text/large-text or Hex path with an explanation. Target a debounced preview within
   1 second for a 2 MiB representative document, no main-thread stall over the calibrated
-  smoke limit (§7), and at most 512 MiB additional combined app and web-process footprint
+  smoke limit (§9), and at most 512 MiB additional combined app and web-process footprint
   during rendering. These are acceptance budgets, not measurements established by the
   spike. If they fail, reduce the cap or defer live preview rather than silently exceeding
   them. Cap each image at 8 MiB and all decoded image pixels at 64 megapixels per preview;
