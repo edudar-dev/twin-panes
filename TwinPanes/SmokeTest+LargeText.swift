@@ -68,8 +68,17 @@ extension SmokeTest {
             }
             layout.insert(restored)
             await restored.finishTextLoad()
+            for _ in 0..<200 where restored.textEncoding == nil { await settle(milliseconds: 20) }
             window.layoutIfNeeded()
             await settle()
+            if let restoredSurface = restored.preferredFirstResponder {
+                check(
+                    await copiedText(
+                        from: restoredSurface, expecting: String(line(shownLine).dropLast())),
+                    "the shown restored tab reads its saved selection")
+            } else {
+                check(false, "the restored tab has a text surface")
+            }
             check(
                 restored.mode == .text && restored.textView == nil,
                 "a large-text tab restores in the viewer")
@@ -124,6 +133,15 @@ extension SmokeTest {
         }
         check(press("\u{1b}", modifiers: [], in: window), "Escape closes Find")
         check(!press("z", modifiers: .command, in: window), "Undo is off in the viewer")
+        Self.button("Edit in Hex", in: root)?.performClick(nil)
+        check(
+            item.mode == .hex && window.firstResponder === item.hexView
+                && item.hexView.selection.range == start..<(start + 7),
+            "Edit in Hex returns to Hex with the found selection")
+        item.setMode(.text)
+        await item.finishTextLoad()
+        for _ in 0..<200 where item.textEncoding == nil { await settle(milliseconds: 20) }
+        window.makeFirstResponder(surface)
         check(
             NSApp.sendAction(#selector(NSText.selectAll(_:)), to: surface, from: nil),
             "Select All works in the viewer")
@@ -142,6 +160,7 @@ extension SmokeTest {
             item.mode == .hex && window.firstResponder === item.hexView
                 && item.hexView.selection.range == 0..<item.length,
             "Edit in Hex returns with the Select All selection")
+
         item.hexView.go(to: start)
         item.hexView.insertText("21")
         item.hexView.select(start..<(start + lineByteCount))
