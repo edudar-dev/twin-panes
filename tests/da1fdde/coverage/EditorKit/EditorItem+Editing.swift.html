@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EditorKit/EditorItem+Editing.swift · Twin Panes</title>
+<link rel="stylesheet" href="../../report.css">
+</head>
+<body class="source-page">
+<header class="page-header">
+<div class="site-heading"><h1 class="site-title">Twin Panes</h1><span class="run">da1fdde · Merge branch 'main' of https://github.com/edudar-dev/twin-panes</span></div>
+<nav class="tabs" aria-label="Report"><a href="../../index.html" aria-current="page">Coverage</a><a href="../../tests.html">Tests</a><a href="../../../index.html">History</a></nav>
+<p class="path">EditorKit/EditorItem+Editing.swift</p>
+<p class="totals"><span class="percent high">92.9%</span> 118 of 127 lines · 9 missed · 3 partly covered · <span class="percent high">94.0%</span> 78 of 83 regions · 5 missed</p>
+</header>
+<main>
+<table class="source">
+<tbody>
+<tr id="L1" class="plain"><td class="number"><a href="#L1">1</a></td><td class="count"></td><td class="code"><code>import Foundation</code></td></tr>
+<tr id="L2" class="plain"><td class="number"><a href="#L2">2</a></td><td class="count"></td><td class="code"><code>import HexViewKit</code></td></tr>
+<tr id="L3" class="plain"><td class="number"><a href="#L3">3</a></td><td class="count"></td><td class="code"><code>import TwinPanesCore</code></td></tr>
+<tr id="L4" class="plain"><td class="number"><a href="#L4">4</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L5" class="plain"><td class="number"><a href="#L5">5</a></td><td class="count"></td><td class="code"><code>/// Editing and undo for the tab (docs/plans/M3a.md), through its session</code></td></tr>
+<tr id="L6" class="plain"><td class="number"><a href="#L6">6</a></td><td class="count"></td><td class="code"><code>/// (docs/plans/M3b.md).</code></td></tr>
+<tr id="L7" class="plain"><td class="number"><a href="#L7">7</a></td><td class="count"></td><td class="code"><code>extension EditorItem {</code></td></tr>
+<tr id="L8" class="plain"><td class="number"><a href="#L8">8</a></td><td class="count"></td><td class="code"><code>    /// Typing within this long of the last keystroke, right where it left the cursor and</code></td></tr>
+<tr id="L9" class="plain"><td class="number"><a href="#L9">9</a></td><td class="count"></td><td class="code"><code>    /// in the same column, joins the same undo step.</code></td></tr>
+<tr id="L10" class="plain"><td class="number"><a href="#L10">10</a></td><td class="count"></td><td class="code"><code>    static let typingPause: Duration = .seconds(2)</code></td></tr>
+<tr id="L11" class="plain"><td class="number"><a href="#L11">11</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L12" class="covered"><td class="number"><a href="#L12">12</a></td><td class="count">559</td><td class="code"><code>    public var isDirty: Bool { session.isDirty }</code></td></tr>
+<tr id="L13" class="plain"><td class="number"><a href="#L13">13</a></td><td class="count"></td><td class="code"><code>    /// A read-only file can't be saved; its close sheet offers only Discard.</code></td></tr>
+<tr id="L14" class="covered"><td class="number"><a href="#L14">14</a></td><td class="count">28.9k</td><td class="code"><code>    public var canSave: Bool { session.access.isWritable }</code></td></tr>
+<tr id="L15" class="covered"><td class="number"><a href="#L15">15</a></td><td class="count">4</td><td class="code"><code>    public var isSaving: Bool { session.isSaving }</code></td></tr>
+<tr id="L16" class="covered"><td class="number"><a href="#L16">16</a></td><td class="count">375</td><td class="code"><code>    public func finishSaving() async { await session.finishSaving() }</code></td></tr>
+<tr id="L17" class="plain"><td class="number"><a href="#L17">17</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L18" class="plain"><td class="number"><a href="#L18">18</a></td><td class="count"></td><td class="code"><code>    /// Saves the session (File › Save, and Save in the close sheet).</code></td></tr>
+<tr id="L19" class="covered"><td class="number"><a href="#L19">19</a></td><td class="count">378</td><td class="code"><code>    public func save() async throws { try await session.save() }</code></td></tr>
+<tr id="L20" class="plain"><td class="number"><a href="#L20">20</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L21" class="plain"><td class="number"><a href="#L21">21</a></td><td class="count"></td><td class="code"><code>    /// Saves the session to `url` and keeps editing that file (File › Save As…).</code></td></tr>
+<tr id="L22" class="covered"><td class="number"><a href="#L22">22</a></td><td class="count">2</td><td class="code"><code>    public func saveAs(to url: URL, scope: SecurityScope? = nil) async throws {</code></td></tr>
+<tr id="L23" class="covered"><td class="number"><a href="#L23">23</a></td><td class="count">2</td><td class="code"><code>        try await session.saveAs(to: url, scope: scope)</code></td></tr>
+<tr id="L24" class="covered"><td class="number"><a href="#L24">24</a></td><td class="count">1</td><td class="code"><code>        didSaveAs?(url)</code></td></tr>
+<tr id="L25" class="covered"><td class="number"><a href="#L25">25</a></td><td class="count">1</td><td class="code"><code>    }</code></td></tr>
+<tr id="L26" class="covered"><td class="number"><a href="#L26">26</a></td><td class="count">3192</td><td class="code"><code>    public var canUndo: Bool { session.canUndo }</code></td></tr>
+<tr id="L27" class="covered"><td class="number"><a href="#L27">27</a></td><td class="count">3035</td><td class="code"><code>    public var canRedo: Bool { session.canRedo }</code></td></tr>
+<tr id="L28" class="plain"><td class="number"><a href="#L28">28</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L29" class="plain"><td class="number"><a href="#L29">29</a></td><td class="count"></td><td class="code"><code>    /// Drops every edit and its history (the close prompt's Discard).</code></td></tr>
+<tr id="L30" class="covered"><td class="number"><a href="#L30">30</a></td><td class="count">2</td><td class="code"><code>    public func discardChanges() { session.revert() }</code></td></tr>
+<tr id="L31" class="plain"><td class="number"><a href="#L31">31</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L32" class="plain"><td class="number"><a href="#L32">32</a></td><td class="count"></td><td class="code"><code>    /// Starts a new undo step on the next keystroke (after a cursor move or column switch).</code></td></tr>
+<tr id="L33" class="covered"><td class="number"><a href="#L33">33</a></td><td class="count">7982</td><td class="code"><code>    func breakTypingBurst() { lastTyping = nil }</code></td></tr>
+<tr id="L34" class="plain"><td class="number"><a href="#L34">34</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L35" class="plain"><td class="number"><a href="#L35">35</a></td><td class="count"></td><td class="code"><code>    /// Checks readiness before an edit reads uncached bytes, surfacing the same status</code></td></tr>
+<tr id="L36" class="plain"><td class="number"><a href="#L36">36</a></td><td class="count"></td><td class="code"><code>    /// messages as `apply` and returning false if the edit must wait or fail.</code></td></tr>
+<tr id="L37" class="covered"><td class="number"><a href="#L37">37</a></td><td class="count">1993</td><td class="code"><code>    func prepareForEdit() -&gt; Bool {</code></td></tr>
+<tr id="L38" class="covered"><td class="number"><a href="#L38">38</a></td><td class="count">1993</td><td class="code"><code>        do {</code></td></tr>
+<tr id="L39" class="covered"><td class="number"><a href="#L39">39</a></td><td class="count">1993</td><td class="code"><code>            try session.prepareForFirstEdit()</code></td></tr>
+<tr id="L40" class="covered"><td class="number"><a href="#L40">40</a></td><td class="count">1993</td><td class="code"><code>            return true</code></td></tr>
+<tr id="L41" class="partly"><td class="number"><a href="#L41">41</a></td><td class="count">1993</td><td class="code"><code>        } catch <span class="unrun">{</span></code></td></tr>
+<tr id="L42" class="missed"><td class="number"><a href="#L42">42</a></td><td class="count">0</td><td class="code"><code>            reportEditError(error, at: nil)</code></td></tr>
+<tr id="L43" class="missed"><td class="number"><a href="#L43">43</a></td><td class="count">0</td><td class="code"><code>            return false</code></td></tr>
+<tr id="L44" class="missed"><td class="number"><a href="#L44">44</a></td><td class="count">0</td><td class="code"><code>        }</code></td></tr>
+<tr id="L45" class="covered"><td class="number"><a href="#L45">45</a></td><td class="count">1993</td><td class="code"><code>    }</code></td></tr>
+<tr id="L46" class="plain"><td class="number"><a href="#L46">46</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L47" class="plain"><td class="number"><a href="#L47">47</a></td><td class="count"></td><td class="code"><code>    /// Applies a view edit with undo and burst coalescing; false reports a refusal.</code></td></tr>
+<tr id="L48" class="plain"><td class="number"><a href="#L48">48</a></td><td class="count"></td><td class="code"><code>    func apply(</code></td></tr>
+<tr id="L49" class="plain"><td class="number"><a href="#L49">49</a></td><td class="count"></td><td class="code"><code>        _ request: HexEditRequest, selectionBefore: Range&lt;UInt64&gt;,</code></td></tr>
+<tr id="L50" class="plain"><td class="number"><a href="#L50">50</a></td><td class="count"></td><td class="code"><code>        now: ContinuousClock.Instant = .now</code></td></tr>
+<tr id="L51" class="covered"><td class="number"><a href="#L51">51</a></td><td class="count">1898</td><td class="code"><code>    ) -&gt; Bool {</code></td></tr>
+<tr id="L52" class="covered"><td class="number"><a href="#L52">52</a></td><td class="count">1898</td><td class="code"><code>        let continues =</code></td></tr>
+<tr id="L53" class="covered"><td class="number"><a href="#L53">53</a></td><td class="count">1898</td><td class="code"><code>            lastTyping.map {</code></td></tr>
+<tr id="L54" class="covered"><td class="number"><a href="#L54">54</a></td><td class="count">413</td><td class="code"><code>                request.kind != .selectionDeletion &amp;&amp; request.kind != .clipboard</code></td></tr>
+<tr id="L55" class="covered"><td class="number"><a href="#L55">55</a></td><td class="count">413</td><td class="code"><code>                    &amp;&amp; $0.kind == request.kind</code></td></tr>
+<tr id="L56" class="covered"><td class="number"><a href="#L56">56</a></td><td class="count">413</td><td class="code"><code>                    &amp;&amp; $0.column == request.column &amp;&amp; now - $0.time &lt; Self.typingPause</code></td></tr>
+<tr id="L57" class="covered"><td class="number"><a href="#L57">57</a></td><td class="count">413</td><td class="code"><code>                    &amp;&amp; selectionBefore.count &lt;= 1 &amp;&amp; selectionBefore.lowerBound == $0.cursorAfter</code></td></tr>
+<tr id="L58" class="covered"><td class="number"><a href="#L58">58</a></td><td class="count">1485</td><td class="code"><code>            } ?? false</code></td></tr>
+<tr id="L59" class="covered"><td class="number"><a href="#L59">59</a></td><td class="count">1898</td><td class="code"><code>        let newLength: UInt64</code></td></tr>
+<tr id="L60" class="covered"><td class="number"><a href="#L60">60</a></td><td class="count">1898</td><td class="code"><code>        switch request.replacement {</code></td></tr>
+<tr id="L61" class="covered"><td class="number"><a href="#L61">61</a></td><td class="count">1898</td><td class="code"><code>        case .bytes(let bytes):</code></td></tr>
+<tr id="L62" class="covered"><td class="number"><a href="#L62">62</a></td><td class="count">1345</td><td class="code"><code>            newLength = length - UInt64(request.range.count) + UInt64(bytes.count)</code></td></tr>
+<tr id="L63" class="covered"><td class="number"><a href="#L63">63</a></td><td class="count">1898</td><td class="code"><code>        case .zeros: newLength = length</code></td></tr>
+<tr id="L64" class="covered"><td class="number"><a href="#L64">64</a></td><td class="count">1898</td><td class="code"><code>        }</code></td></tr>
+<tr id="L65" class="covered"><td class="number"><a href="#L65">65</a></td><td class="count">1898</td><td class="code"><code>        // The selection a lone cursor makes: its byte in overwrite mode, none in insert.</code></td></tr>
+<tr id="L66" class="covered"><td class="number"><a href="#L66">66</a></td><td class="count">1898</td><td class="code"><code>        let after =</code></td></tr>
+<tr id="L67" class="covered"><td class="number"><a href="#L67">67</a></td><td class="count">1898</td><td class="code"><code>            isInsertMode</code></td></tr>
+<tr id="L68" class="covered"><td class="number"><a href="#L68">68</a></td><td class="count">1898</td><td class="code"><code>            ? request.cursorAfter..&lt;request.cursorAfter</code></td></tr>
+<tr id="L69" class="covered"><td class="number"><a href="#L69">69</a></td><td class="count">1898</td><td class="code"><code>            : request.cursorAfter..&lt;min(request.cursorAfter + 1, newLength)</code></td></tr>
+<tr id="L70" class="covered"><td class="number"><a href="#L70">70</a></td><td class="count">1898</td><td class="code"><code>        do {</code></td></tr>
+<tr id="L71" class="covered"><td class="number"><a href="#L71">71</a></td><td class="count">1898</td><td class="code"><code>            switch request.replacement {</code></td></tr>
+<tr id="L72" class="covered"><td class="number"><a href="#L72">72</a></td><td class="count">1898</td><td class="code"><code>            case .bytes(let bytes):</code></td></tr>
+<tr id="L73" class="covered"><td class="number"><a href="#L73">73</a></td><td class="count">1345</td><td class="code"><code>                try session.replace(</code></td></tr>
+<tr id="L74" class="covered"><td class="number"><a href="#L74">74</a></td><td class="count">1345</td><td class="code"><code>                    request.range, with: bytes,</code></td></tr>
+<tr id="L75" class="covered"><td class="number"><a href="#L75">75</a></td><td class="count">1345</td><td class="code"><code>                    selectionBefore: selectionBefore, selectionAfter: after, coalescing: continues)</code></td></tr>
+<tr id="L76" class="covered"><td class="number"><a href="#L76">76</a></td><td class="count">1898</td><td class="code"><code>            case .zeros:</code></td></tr>
+<tr id="L77" class="covered"><td class="number"><a href="#L77">77</a></td><td class="count">553</td><td class="code"><code>                try session.zero(</code></td></tr>
+<tr id="L78" class="covered"><td class="number"><a href="#L78">78</a></td><td class="count">553</td><td class="code"><code>                    request.range, selectionBefore: selectionBefore,</code></td></tr>
+<tr id="L79" class="covered"><td class="number"><a href="#L79">79</a></td><td class="count">553</td><td class="code"><code>                    selectionAfter: after, coalescing: continues)</code></td></tr>
+<tr id="L80" class="covered"><td class="number"><a href="#L80">80</a></td><td class="count">1898</td><td class="code"><code>            }</code></td></tr>
+<tr id="L81" class="covered"><td class="number"><a href="#L81">81</a></td><td class="count">1894</td><td class="code"><code>        } catch {</code></td></tr>
+<tr id="L82" class="covered"><td class="number"><a href="#L82">82</a></td><td class="count">4</td><td class="code"><code>            reportEditError(error, at: request.range.lowerBound)</code></td></tr>
+<tr id="L83" class="covered"><td class="number"><a href="#L83">83</a></td><td class="count">4</td><td class="code"><code>            return false</code></td></tr>
+<tr id="L84" class="covered"><td class="number"><a href="#L84">84</a></td><td class="count">1894</td><td class="code"><code>        }</code></td></tr>
+<tr id="L85" class="covered"><td class="number"><a href="#L85">85</a></td><td class="count">1894</td><td class="code"><code>        lastTyping = Typing(</code></td></tr>
+<tr id="L86" class="covered"><td class="number"><a href="#L86">86</a></td><td class="count">1894</td><td class="code"><code>            kind: request.kind, column: request.column,</code></td></tr>
+<tr id="L87" class="covered"><td class="number"><a href="#L87">87</a></td><td class="count">1894</td><td class="code"><code>            cursorAfter: request.cursorAfter, time: now)</code></td></tr>
+<tr id="L88" class="covered"><td class="number"><a href="#L88">88</a></td><td class="count">1894</td><td class="code"><code>        return true</code></td></tr>
+<tr id="L89" class="covered"><td class="number"><a href="#L89">89</a></td><td class="count">1898</td><td class="code"><code>    }</code></td></tr>
+<tr id="L90" class="plain"><td class="number"><a href="#L90">90</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L91" class="plain"><td class="number"><a href="#L91">91</a></td><td class="count"></td><td class="code"><code>    /// Replaces `range` with `bytes` as its own undo step ending with `selecting` (Replace</code></td></tr>
+<tr id="L92" class="plain"><td class="number"><a href="#L92">92</a></td><td class="count"></td><td class="code"><code>    /// in the find bar, docs/plans/M9a.md, D-k); false reports a refusal.</code></td></tr>
+<tr id="L93" class="covered"><td class="number"><a href="#L93">93</a></td><td class="count">14</td><td class="code"><code>    func replace(_ range: Range&lt;UInt64&gt;, with bytes: Data, selecting: Range&lt;UInt64&gt;) -&gt; Bool {</code></td></tr>
+<tr id="L94" class="covered"><td class="number"><a href="#L94">94</a></td><td class="count">14</td><td class="code"><code>        do {</code></td></tr>
+<tr id="L95" class="covered"><td class="number"><a href="#L95">95</a></td><td class="count">14</td><td class="code"><code>            try session.replace(</code></td></tr>
+<tr id="L96" class="covered"><td class="number"><a href="#L96">96</a></td><td class="count">14</td><td class="code"><code>                range, with: bytes, selectionBefore: range, selectionAfter: selecting)</code></td></tr>
+<tr id="L97" class="covered"><td class="number"><a href="#L97">97</a></td><td class="count">14</td><td class="code"><code>            return true</code></td></tr>
+<tr id="L98" class="partly"><td class="number"><a href="#L98">98</a></td><td class="count">14</td><td class="code"><code>        } catch <span class="unrun">{</span></code></td></tr>
+<tr id="L99" class="missed"><td class="number"><a href="#L99">99</a></td><td class="count">0</td><td class="code"><code>            reportEditError(error, at: range.lowerBound)</code></td></tr>
+<tr id="L100" class="missed"><td class="number"><a href="#L100">100</a></td><td class="count">0</td><td class="code"><code>            return false</code></td></tr>
+<tr id="L101" class="missed"><td class="number"><a href="#L101">101</a></td><td class="count">0</td><td class="code"><code>        }</code></td></tr>
+<tr id="L102" class="covered"><td class="number"><a href="#L102">102</a></td><td class="count">14</td><td class="code"><code>    }</code></td></tr>
+<tr id="L103" class="plain"><td class="number"><a href="#L103">103</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L104" class="covered"><td class="number"><a href="#L104">104</a></td><td class="count">4</td><td class="code"><code>    func reportEditError(_ error: Error, at offset: UInt64?) {</code></td></tr>
+<tr id="L105" class="covered"><td class="number"><a href="#L105">105</a></td><td class="count">4</td><td class="code"><code>        switch error {</code></td></tr>
+<tr id="L106" class="covered"><td class="number"><a href="#L106">106</a></td><td class="count">4</td><td class="code"><code>        case EditorSessionError.readOnly(let reason):</code></td></tr>
+<tr id="L107" class="covered"><td class="number"><a href="#L107">107</a></td><td class="count">1</td><td class="code"><code>            host?.showStatus(&quot;“\(title)” is read-only: \(reason)&quot;)</code></td></tr>
+<tr id="L108" class="covered"><td class="number"><a href="#L108">108</a></td><td class="count">4</td><td class="code"><code>        case EditorSessionError.reloadedBeforeEdit:</code></td></tr>
+<tr id="L109" class="covered"><td class="number"><a href="#L109">109</a></td><td class="count">1</td><td class="code"><code>            controller.bytesChanged()</code></td></tr>
+<tr id="L110" class="covered"><td class="number"><a href="#L110">110</a></td><td class="count">1</td><td class="code"><code>            host?.showStatus(&quot;“\(title)” changed on disk and was reloaded&quot;)</code></td></tr>
+<tr id="L111" class="covered"><td class="number"><a href="#L111">111</a></td><td class="count">4</td><td class="code"><code>        case EditorSessionError.downloadingBeforeEdit:</code></td></tr>
+<tr id="L112" class="covered"><td class="number"><a href="#L112">112</a></td><td class="count">2</td><td class="code"><code>            host?.showStatus(&quot;“\(title)” is downloading from iCloud. Edit again once it’s here.&quot;)</code></td></tr>
+<tr id="L113" class="partly"><td class="number"><a href="#L113">113</a></td><td class="count">4</td><td class="code"><code>        <span class="unrun">default:</span></code></td></tr>
+<tr id="L114" class="missed"><td class="number"><a href="#L114">114</a></td><td class="count">0</td><td class="code"><code>            let action =</code></td></tr>
+<tr id="L115" class="missed"><td class="number"><a href="#L115">115</a></td><td class="count">0</td><td class="code"><code>                offset.map { &quot;Can't change the byte at \(Self.hex($0))&quot; } ?? &quot;Can't edit “\(title)”&quot;</code></td></tr>
+<tr id="L116" class="missed"><td class="number"><a href="#L116">116</a></td><td class="count">0</td><td class="code"><code>            host?.showStatus(&quot;\(action): \(error)&quot;)</code></td></tr>
+<tr id="L117" class="covered"><td class="number"><a href="#L117">117</a></td><td class="count">4</td><td class="code"><code>        }</code></td></tr>
+<tr id="L118" class="covered"><td class="number"><a href="#L118">118</a></td><td class="count">4</td><td class="code"><code>    }</code></td></tr>
+<tr id="L119" class="plain"><td class="number"><a href="#L119">119</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L120" class="plain"><td class="number"><a href="#L120">120</a></td><td class="count"></td><td class="code"><code>    /// Goes back one undo step; returns the state to show, or nil if there's none.</code></td></tr>
+<tr id="L121" class="covered"><td class="number"><a href="#L121">121</a></td><td class="count">667</td><td class="code"><code>    func undo() -&gt; UndoStack.State? { session.undo() }</code></td></tr>
+<tr id="L122" class="plain"><td class="number"><a href="#L122">122</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L123" class="plain"><td class="number"><a href="#L123">123</a></td><td class="count"></td><td class="code"><code>    /// Goes forward one step; returns the state to show, or nil if there's none.</code></td></tr>
+<tr id="L124" class="covered"><td class="number"><a href="#L124">124</a></td><td class="count">53</td><td class="code"><code>    func redo() -&gt; UndoStack.State? { session.redo() }</code></td></tr>
+<tr id="L125" class="plain"><td class="number"><a href="#L125">125</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L126" class="plain"><td class="number"><a href="#L126">126</a></td><td class="count"></td><td class="code"><code>    /// The session changed, from this tab or elsewhere (a revert, later another view).</code></td></tr>
+<tr id="L127" class="plain"><td class="number"><a href="#L127">127</a></td><td class="count"></td><td class="code"><code>    /// This tab's own keystroke only needs the old find results gone and a redraw; the</code></td></tr>
+<tr id="L128" class="plain"><td class="number"><a href="#L128">128</a></td><td class="count"></td><td class="code"><code>    /// hex view then moves the cursor, which refreshes the status line and inspector</code></td></tr>
+<tr id="L129" class="plain"><td class="number"><a href="#L129">129</a></td><td class="count"></td><td class="code"><code>    /// once. Anything else also ends the typing burst and drops a half-typed byte.</code></td></tr>
+<tr id="L130" class="covered"><td class="number"><a href="#L130">130</a></td><td class="count">6862</td><td class="code"><code>    func sessionChanged(_ change: EditorSession.Change) {</code></td></tr>
+<tr id="L131" class="covered"><td class="number"><a href="#L131">131</a></td><td class="count">6862</td><td class="code"><code>        let wasTextCurrent = textRevision == contentRevision</code></td></tr>
+<tr id="L132" class="covered"><td class="number"><a href="#L132">132</a></td><td class="count">6862</td><td class="code"><code>        if change != .saving { contentRevision &amp;+= 1 }</code></td></tr>
+<tr id="L133" class="covered"><td class="number"><a href="#L133">133</a></td><td class="count">6862</td><td class="code"><code>        if change == .edited { dropUnreachableEncodings() }</code></td></tr>
+<tr id="L134" class="covered"><td class="number"><a href="#L134">134</a></td><td class="count">6862</td><td class="code"><code>        guard change == .edited else {  // a save, or the file changing on disk</code></td></tr>
+<tr id="L135" class="covered"><td class="number"><a href="#L135">135</a></td><td class="count">1605</td><td class="code"><code>            updateTextEditability()  // the file's access may have changed</code></td></tr>
+<tr id="L136" class="covered"><td class="number"><a href="#L136">136</a></td><td class="count">1605</td><td class="code"><code>            if change == .fileChanged, session.fileState == .changed, session.readsLiveFile {</code></td></tr>
+<tr id="L137" class="covered"><td class="number"><a href="#L137">137</a></td><td class="count">1</td><td class="code"><code>                outsideRewrites &amp;+= 1</code></td></tr>
+<tr id="L138" class="covered"><td class="number"><a href="#L138">138</a></td><td class="count">1</td><td class="code"><code>                if mode == .text { syncTextWithSession() }</code></td></tr>
+<tr id="L139" class="covered"><td class="number"><a href="#L139">139</a></td><td class="count">1604</td><td class="code"><code>            } else if wasTextCurrent {</code></td></tr>
+<tr id="L140" class="covered"><td class="number"><a href="#L140">140</a></td><td class="count">962</td><td class="code"><code>                markTextShown()  // the bytes are the same, only the revision moved on</code></td></tr>
+<tr id="L141" class="covered"><td class="number"><a href="#L141">141</a></td><td class="count">962</td><td class="code"><code>            }</code></td></tr>
+<tr id="L142" class="covered"><td class="number"><a href="#L142">142</a></td><td class="count">1605</td><td class="code"><code>            updateStatus()</code></td></tr>
+<tr id="L143" class="covered"><td class="number"><a href="#L143">143</a></td><td class="count">1605</td><td class="code"><code>            onChange?()</code></td></tr>
+<tr id="L144" class="covered"><td class="number"><a href="#L144">144</a></td><td class="count">1605</td><td class="code"><code>            if change == .fileChanged { Task { await controller.outsideChange() } }</code></td></tr>
+<tr id="L145" class="covered"><td class="number"><a href="#L145">145</a></td><td class="count">1605</td><td class="code"><code>            return</code></td></tr>
+<tr id="L146" class="covered"><td class="number"><a href="#L146">146</a></td><td class="count">5257</td><td class="code"><code>        }</code></td></tr>
+<tr id="L147" class="covered"><td class="number"><a href="#L147">147</a></td><td class="count">5257</td><td class="code"><code>        if applyingTextEdit {</code></td></tr>
+<tr id="L148" class="covered"><td class="number"><a href="#L148">148</a></td><td class="count">1978</td><td class="code"><code>            // The text view already shows this edit: bring the revision and the hex view</code></td></tr>
+<tr id="L149" class="covered"><td class="number"><a href="#L149">149</a></td><td class="count">1978</td><td class="code"><code>            // along without reloading the text.</code></td></tr>
+<tr id="L150" class="covered"><td class="number"><a href="#L150">150</a></td><td class="count">1978</td><td class="code"><code>            if textSync == nil { markTextShown() }</code></td></tr>
+<tr id="L151" class="covered"><td class="number"><a href="#L151">151</a></td><td class="count">1978</td><td class="code"><code>            controller.syncHexWithSession()</code></td></tr>
+<tr id="L152" class="covered"><td class="number"><a href="#L152">152</a></td><td class="count">1978</td><td class="code"><code>            onChange?()</code></td></tr>
+<tr id="L153" class="covered"><td class="number"><a href="#L153">153</a></td><td class="count">1978</td><td class="code"><code>            return</code></td></tr>
+<tr id="L154" class="covered"><td class="number"><a href="#L154">154</a></td><td class="count">3279</td><td class="code"><code>        }</code></td></tr>
+<tr id="L155" class="covered"><td class="number"><a href="#L155">155</a></td><td class="count">3279</td><td class="code"><code>        if mode == .text { syncTextWithSession() }</code></td></tr>
+<tr id="L156" class="covered"><td class="number"><a href="#L156">156</a></td><td class="count">3279</td><td class="code"><code>        let ownTyping = controller.applyingTypingEdit</code></td></tr>
+<tr id="L157" class="covered"><td class="number"><a href="#L157">157</a></td><td class="count">3279</td><td class="code"><code>        if !ownTyping { lastTyping = nil }</code></td></tr>
+<tr id="L158" class="covered"><td class="number"><a href="#L158">158</a></td><td class="count">3279</td><td class="code"><code>        if controller.isViewLoaded {</code></td></tr>
+<tr id="L159" class="covered"><td class="number"><a href="#L159">159</a></td><td class="count">3278</td><td class="code"><code>            if ownTyping {</code></td></tr>
+<tr id="L160" class="covered"><td class="number"><a href="#L160">160</a></td><td class="count">1884</td><td class="code"><code>                controller.clearFindResults()</code></td></tr>
+<tr id="L161" class="covered"><td class="number"><a href="#L161">161</a></td><td class="count">1884</td><td class="code"><code>                hexView.needsDisplay = true</code></td></tr>
+<tr id="L162" class="covered"><td class="number"><a href="#L162">162</a></td><td class="count">1884</td><td class="code"><code>            } else {</code></td></tr>
+<tr id="L163" class="covered"><td class="number"><a href="#L163">163</a></td><td class="count">1394</td><td class="code"><code>                hexView.clearPendingNibble()</code></td></tr>
+<tr id="L164" class="covered"><td class="number"><a href="#L164">164</a></td><td class="count">1394</td><td class="code"><code>                controller.bytesChanged()</code></td></tr>
+<tr id="L165" class="covered"><td class="number"><a href="#L165">165</a></td><td class="count">1394</td><td class="code"><code>            }</code></td></tr>
+<tr id="L166" class="covered"><td class="number"><a href="#L166">166</a></td><td class="count">3278</td><td class="code"><code>        }</code></td></tr>
+<tr id="L167" class="covered"><td class="number"><a href="#L167">167</a></td><td class="count">3279</td><td class="code"><code>        onChange?()</code></td></tr>
+<tr id="L168" class="covered"><td class="number"><a href="#L168">168</a></td><td class="count">3279</td><td class="code"><code>    }</code></td></tr>
+<tr id="L169" class="plain"><td class="number"><a href="#L169">169</a></td><td class="count"></td><td class="code"><code>}</code></td></tr>
+</tbody>
+</table>
+</main>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title></title>
+<link rel="stylesheet" href="">
+</head>
+<body class="">
+<header class="page-header">
+
+</header>
+<main>
+<nav class="minimap" aria-label="Missed lines"><a class="mark missed" href="#L41" style="top: 23.67%; height: 2.37%"></a><a class="mark missed" href="#L98" style="top: 57.40%; height: 2.37%"></a><a class="mark missed" href="#L113" style="top: 66.27%; height: 2.37%"></a></nav>
+</main>
+</body>
+</html>
+
+<script>(() => {
+  const header = document.querySelector(".page-header");
+  const measureHeader = () =>
+    document.documentElement.style.setProperty("--header-height", header.offsetHeight + "px");
+  measureHeader();
+  addEventListener("resize", measureHeader);
+  if (location.hash) document.querySelector(location.hash)?.scrollIntoView();
+  const isMiss = row => row && (row.classList.contains("missed") || row.classList.contains("partly"));
+  const runs = [...document.querySelectorAll("tr.missed, tr.partly")]
+    .filter(row => !isMiss(row.previousElementSibling));
+  document.addEventListener("keydown", event => {
+    if (event.metaKey || event.ctrlKey || event.altKey || (event.key !== "n" && event.key !== "p")) return;
+    // Rows land a little below the sticky header, and "next" means below that spot,
+    // so pressing n again moves on instead of finding the same row.
+    const spot = header.getBoundingClientRect().bottom + 24;
+    const target = event.key === "n"
+      ? runs.find(row => row.getBoundingClientRect().top > spot + 2)
+      : runs.findLast(row => row.getBoundingClientRect().top < spot - 2);
+    if (!target) return;
+    event.preventDefault();
+    window.scrollBy(0, target.getBoundingClientRect().top - spot);
+    history.replaceState(null, "", "#" + target.id);
+  });
+})();</script>
+</body>
+</html>
