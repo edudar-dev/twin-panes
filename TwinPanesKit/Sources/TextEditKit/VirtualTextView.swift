@@ -21,7 +21,12 @@ final class VirtualTextView: NSView {
     var onReadFailure: (@MainActor (any Error) -> Void)?
     var onTextWidthChange: (@MainActor (CGFloat) -> Void)?
     var showsGutter = true { didSet { fitToBounds() } }
-    var wraps = false { didSet { fitToBounds() } }
+    var wraps = false {
+        didSet {
+            if wraps { horizontalOffset = 0 }
+            fitToBounds()
+        }
+    }
     private(set) var viewport: VirtualTextViewport?
     private(set) var horizontalOffset = 0.0
     /// Fits the largest line number known of; the text starts after it.
@@ -221,6 +226,7 @@ final class VirtualTextView: NSView {
     }
 
     func scrollHorizontally(to offset: Double) {
+        guard !wraps else { return }
         pendingRevealByte = nil
         horizontalOffset = min(max(0, offset), maxHorizontalOffset)
         updateScrollers()

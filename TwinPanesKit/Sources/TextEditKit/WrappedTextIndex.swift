@@ -38,7 +38,10 @@ struct WrappedTextIndex: Sendable {
             var offset = 0
             while offset < end - start {
                 if isCancelled() { throw CancellationError() }
-                let suggested = CTTypesetterSuggestLineBreak(typesetter, offset, max(width, 1))
+                let available = max(width, 1)
+                let lineBreak = CTTypesetterSuggestLineBreak(typesetter, offset, available)
+                let clusterBreak = CTTypesetterSuggestClusterBreak(typesetter, offset, available)
+                let suggested = min(lineBreak, clusterBreak)
                 var next = min(end, start + offset + max(1, suggested))
                 if next < source.length {
                     let character = source.rangeOfComposedCharacterSequence(at: next)

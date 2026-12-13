@@ -212,3 +212,12 @@ private func wheel(_ view: NSView, x: Int32 = 0, y: Int32 = 0) throws {
     view.replaceContentPreservingPosition(InMemoryVirtualText(rowCount: rows))
     #expect(view.viewport?.scroll.anchoredStart == top * InMemoryVirtualText.bytesPerRow)
 }
+
+@Test @MainActor func wrappedTextCannotScrollHorizontally() async {
+    let content = InMemoryVirtualText(rowCount: rows)
+    content.text = { _ in longRow }
+    let view = await shown(content)
+    view.wraps = true
+    view.scrollHorizontally(to: 100)
+    #expect(view.horizontalOffset == 0)
+}

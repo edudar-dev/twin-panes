@@ -35,6 +35,19 @@ extension WrappedTextIndexTests {
         #expect(index.starts == Array(stride(from: 0, through: text.utf16.count, by: 10)))
     }
 
+    @Test func trailingWhitespaceFitsTheViewport() throws {
+        let text = "ab" + String(repeating: " ", count: 100) + "\nnext"
+        let width: CGFloat = 120
+        let index = try WrappedTextIndex(text: text, font: font, width: width)
+        let source = text as NSString
+        let ends = Array(index.starts.dropFirst()) + [source.length]
+        for (start, end) in zip(index.starts, ends) {
+            let value = source.substring(with: NSRange(location: start, length: end - start))
+            let row = VirtualTextRow(id: 0, text: value, spans: [], label: .pending)
+            #expect(ShapedTextLine(row, font: font).width <= width)
+        }
+    }
+
     @Test func cancelledReflowStopsBeforeIndexing() {
         #expect(throws: CancellationError.self) {
             try WrappedTextIndex(text: "text", font: font, width: 30, isCancelled: { true })
