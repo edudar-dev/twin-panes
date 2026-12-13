@@ -35,6 +35,8 @@ Twin Panes is early and changing quickly. Right now it offers:
   editing. It pretty-prints JSON, XML and property lists, aligns CSV and TSV columns, and
   colors YAML, TOML and `.properties` with a muted palette for light and dark appearances;
   other text shows as text, other documents in Quick Look, and anything as read-only hex.
+  Text wraps to the pane; Pretty scrolls horizontally. Text previews show files up to
+  2 MiB in full and a bounded prefix of larger files.
   A format menu reads a file as another format, once or for every file with its
   extension. `F4` (or Return / double-click) opens a file in the editor in the opposite
   panel.
