@@ -1,0 +1,40 @@
+{
+  "commit" : "ba6a922",
+  "date" : "2026-12-13T06:04:19Z",
+  "formatVersion" : 1,
+  "hasTestsPage" : true,
+  "lines" : {
+    "covered" : 0,
+    "total" : 0
+  },
+  "modules" : [
+
+  ],
+  "subject" : "Verify and document Markdown source highlighting (#129)",
+  "testGroups" : [
+    {
+      "counts" : {
+        "failed" : 1,
+        "skipped" : 0,
+        "total" : 2105
+      },
+      "label" : "unit",
+      "seconds" : 12061.774649024006
+    },
+    {
+      "counts" : {
+        "failed" : 0,
+        "skipped" : 0,
+        "total" : 3
+      },
+      "label" : "smoke",
+      "seconds" : 259.893
+    }
+  ],
+  "tests" : {
+    "failed" : 1,
+    "skipped" : 0,
+    "total" : 2108
+  },
+  "unavailable" : "The package tests failed"
+}
