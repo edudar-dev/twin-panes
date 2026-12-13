@@ -76,6 +76,7 @@ extension EditorItem {
         mode = destination
         if alreadyShowsText {
             controller.syncMode()
+            controller.view.window?.invalidateRestorableState()
             return
         }
         pendingTextSelection = hexView.selection.range
