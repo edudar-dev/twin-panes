@@ -4,11 +4,13 @@ import Foundation
 struct StructuredWordRanges: Sendable {
     private let starts: [Int]
     private let kinds: [VirtualTextWords.Kind]
+    private let nonSpace: [Int]
     private let length: Int
 
     init(_ text: String, isCancelled: () -> Bool) throws {
         var starts: [Int] = []
         var kinds: [VirtualTextWords.Kind] = []
+        var nonSpace: [Int] = []
         var previous: VirtualTextWords.Kind?
         var offset = 0
         for character in text {
@@ -17,12 +19,14 @@ struct StructuredWordRanges: Sendable {
             if kind != previous || character.isNewline {
                 starts.append(offset)
                 kinds.append(kind)
+                if kind != .space { nonSpace.append(starts.count - 1) }
             }
             previous = character.isNewline ? nil : kind
             offset += character.utf16.count
         }
         self.starts = starts
         self.kinds = kinds
+        self.nonSpace = nonSpace
         length = offset
     }
 
@@ -32,20 +36,29 @@ struct StructuredWordRanges: Sendable {
     }
 
     func end(after byte: UInt64) -> UInt64 {
-        guard byte < UInt64(length * 2), var index = index(at: byte) else {
+        guard byte < UInt64(length * 2), let index = index(at: byte) else {
             return UInt64(length * 2)
         }
-        while index < kinds.count && kinds[index] == .space { index += 1 }
-        return index < kinds.count ? UInt64(end(of: index) * 2) : UInt64(length * 2)
+        if kinds[index] != .space { return UInt64(end(of: index) * 2) }
+        let next = nonSpaceInsertion(at: index)
+        return next < nonSpace.count ? UInt64(end(of: nonSpace[next]) * 2) : UInt64(length * 2)
     }
 
     func start(before byte: UInt64) -> UInt64 {
-        guard byte > 0, var index = index(at: byte - 1) else { return 0 }
-        while kinds[index] == .space {
-            guard index > 0 else { return 0 }
-            index -= 1
+        guard byte > 0, let index = index(at: byte - 1) else { return 0 }
+        if kinds[index] != .space { return UInt64(starts[index] * 2) }
+        let next = nonSpaceInsertion(at: index)
+        return next > 0 ? UInt64(starts[nonSpace[next - 1]] * 2) : 0
+    }
+
+    private func nonSpaceInsertion(at index: Int) -> Int {
+        var low = 0
+        var high = nonSpace.count
+        while low < high {
+            let middle = (low + high) / 2
+            if nonSpace[middle] < index { low = middle + 1 } else { high = middle }
         }
-        return UInt64(starts[index] * 2)
+        return low
     }
 
     private func end(of index: Int) -> Int {
