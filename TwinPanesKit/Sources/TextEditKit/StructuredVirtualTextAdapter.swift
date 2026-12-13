@@ -23,6 +23,7 @@ final class StructuredVirtualTextAdapter: NSViewController, VirtualTextPreviewin
     private let queue: DispatchQueue
     private let preparationQueue: DispatchQueue
     private let requests = ShowRequests()
+    private static let unwrappedWidth: CGFloat = 1_000_000
     private var document: StructuredDocument?
     private var wrapping = false
     private var measuredWidth: CGFloat?
@@ -82,18 +83,12 @@ final class StructuredVirtualTextAdapter: NSViewController, VirtualTextPreviewin
         preparationQueue.async { [requests, queue] in
             guard requests.isLatest(request) else { return }
             do {
-                let prepared: PreparedContent
-                if wrapping {
-                    let index = try WrappedTextIndex(
-                        text: document.text, font: font.value, width: width
-                    ) {
-                        !requests.isLatest(request)
-                    }
-                    prepared = .wrapped(
-                        WrappedStructuredTextContent(document, index: index, queue: queue))
-                } else {
-                    prepared = .unwrapped(try StructuredVirtualTextContent(document, queue: queue))
-                }
+                let index = try WrappedTextIndex(
+                    text: document.text, font: font.value,
+                    width: wrapping ? width : Self.unwrappedWidth
+                ) { !requests.isLatest(request) }
+                let prepared = PreparedContent.wrapped(
+                    WrappedStructuredTextContent(document, index: index, queue: queue))
                 DispatchQueue.main.async { MainActor.assumeIsolated { display(prepared) } }
             } catch is CancellationError {
                 return
@@ -111,12 +106,10 @@ private struct ImmutableFont: @unchecked Sendable {
 
 private enum PreparedContent: Sendable {
     case wrapped(WrappedStructuredTextContent)
-    case unwrapped(StructuredVirtualTextContent)
 
     @MainActor var content: any VirtualTextContent {
         switch self {
         case .wrapped(let content): content
-        case .unwrapped(let content): content
         }
     }
 }
