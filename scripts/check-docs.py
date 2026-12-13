@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import bisect
 import os
 import pathlib
 import re
@@ -11,11 +12,11 @@ import sys
 import urllib.parse
 
 SCHEME_RE = re.compile(r"^[a-zA-Z][a-zA-Z0-9+.-]*:")
-FENCE_RE = re.compile(r"^([`~]{3,})(.*)$")
+FENCE_RE = re.compile(r"^(`{3,}|~{3,})(.*)$")
 HEADING_RE = re.compile(r"^(#{1,6})\s+(.+?)\s*#*\s*$")
 HTML_ANCHOR_RE = re.compile(r'<a\s+(?:[^>]*?\s+)?(?:id|name)=["\']([^"\']+)["\']', re.IGNORECASE)
 INLINE_LINK_RE = re.compile(r"!?\[[^\]]*\]\(([^)\n]+)\)")
-REF_LINK_RE = re.compile(r"^\s*\[[^\]]+\]:\s+(\S+)")
+REF_LINK_RE = re.compile(r"^[ \t]*\[[^\]]+\]:[ \t]+(\S+)", re.MULTILINE)
 LEGACY_URL_RE = re.compile(r"github\.com/edudar/twin-panes\b", re.IGNORECASE)
 SPEC_AS_BUILT_RE = re.compile(r"\bAs built\b", re.IGNORECASE)
 SPEC_TO_COME_RE = re.compile(r"\bTo come in M", re.IGNORECASE)
@@ -37,22 +38,23 @@ STATUS_SUPERSEDED_RE = re.compile(
 )
 
 
-def strip_inline_code(line: str) -> str:
-    """Replace inline code spans (`...`) with spaces to avoid false positives."""
+def strip_inline_code(text: str) -> str:
+    """Replace inline code spans (`...`) with spaces (preserving newlines) to avoid false positives."""
     out: list[str] = []
     i = 0
-    n = len(line)
+    n = len(text)
     while i < n:
-        if line[i] == "`":
+        if text[i] == "`":
             ticks = 1
-            while i + ticks < n and line[i + ticks] == "`":
+            while i + ticks < n and text[i + ticks] == "`":
                 ticks += 1
-            end = line.find("`" * ticks, i + ticks)
+            end = text.find("`" * ticks, i + ticks)
             if end != -1:
-                out.append(" ")
+                span = text[i : end + ticks]
+                out.append("".join("\n" if ch == "\n" else " " for ch in span))
                 i = end + ticks
                 continue
-        out.append(line[i])
+        out.append(text[i])
         i += 1
     return "".join(out)
 
@@ -65,17 +67,37 @@ def iter_prose_lines(text: str):
         stripped = line.lstrip()
         match = FENCE_RE.match(stripped)
         if match:
-            marker = match.group(1)
+            marker, info = match.group(1), match.group(2)
             if fence_char is None:
-                fence_char = marker[0]
-                fence_len = len(marker)
-                continue
-            if marker[0] == fence_char and len(marker) >= fence_len and not match.group(2).strip():
+                # CommonMark forbids backticks in the info string of a backtick fence;
+                # lines like ```foo``` are inline code spans, not fenced code blocks.
+                if not (marker[0] == "`" and "`" in info):
+                    fence_char = marker[0]
+                    fence_len = len(marker)
+                    continue
+            elif marker[0] == fence_char and len(marker) >= fence_len and not info.strip():
                 fence_char = None
                 fence_len = 0
                 continue
         if fence_char is None:
             yield lineno, line
+
+
+def iter_prose_blocks(text: str):
+    """Yield lists of (1-based line number, raw line) for contiguous non-blank prose blocks."""
+    block: list[tuple[int, str]] = []
+    for lineno, line in iter_prose_lines(text):
+        if not line.strip():
+            if block:
+                yield block
+                block = []
+            continue
+        if block and lineno != block[-1][0] + 1:
+            yield block
+            block = []
+        block.append((lineno, line))
+    if block:
+        yield block
 
 
 def github_heading_slug(raw_heading: str) -> str:
@@ -145,14 +167,25 @@ def check_markdown_links(root: pathlib.Path, files: list[pathlib.Path]) -> list[
     for doc_path in files:
         rel_doc = doc_path.relative_to(root)
         text = doc_path.read_text(encoding="utf-8")
-        for lineno, line in iter_prose_lines(text):
-            cleaned = strip_inline_code(line)
-            targets = [parse_link_target(m) for m in INLINE_LINK_RE.findall(cleaned)]
-            ref_match = REF_LINK_RE.match(cleaned)
-            if ref_match:
-                targets.append(parse_link_target(ref_match.group(1)))
+        for block in iter_prose_blocks(text):
+            block_text = "\n".join(line for _, line in block)
+            line_starts: list[int] = []
+            offset = 0
+            for _, line in block:
+                line_starts.append(offset)
+                offset += len(line) + 1
+            cleaned = strip_inline_code(block_text)
 
-            for target in targets:
+            targets: list[tuple[int, str]] = []
+            for match in INLINE_LINK_RE.finditer(cleaned):
+                idx = bisect.bisect_right(line_starts, match.start(1)) - 1
+                targets.append((block[idx][0], parse_link_target(match.group(1))))
+            for match in REF_LINK_RE.finditer(cleaned):
+                idx = bisect.bisect_right(line_starts, match.start(1)) - 1
+                targets.append((block[idx][0], parse_link_target(match.group(1))))
+            targets.sort(key=lambda item: item[0])
+
+            for lineno, target in targets:
                 if not target or target.startswith("//") or SCHEME_RE.match(target):
                     continue
                 if "#" in target:
@@ -272,30 +305,36 @@ def check_frozen_archive(
         return [str(exc)]
 
     if resolved_base is not None:
-        diff = _git(root, "diff", "--name-status", "-M100%", resolved_base, "--")
+        diff = _git(root, "-c", "core.quotepath=false", "diff", "--name-status", "-z", "-M100%", resolved_base, "--")
         if diff.returncode != 0:
             return [f"git diff failed: {diff.stderr.strip()}"]
-        for raw_line in diff.stdout.splitlines():
-            if not raw_line.strip():
-                continue
-            parts = raw_line.split("\t")
-            status = parts[0]
-            if status.startswith("R") and len(parts) == 3:
-                old_path, new_path = parts[1], parts[2]
+        tokens = diff.stdout.rstrip("\0").split("\0") if diff.stdout else []
+        idx = 0
+        while idx < len(tokens):
+            status = tokens[idx]
+            if status.startswith(("R", "C")) and idx + 2 < len(tokens):
+                old_path, new_path = tokens[idx + 1], tokens[idx + 2]
+                idx += 3
                 if status == "R100" and _is_retired_source_path(old_path) and _is_frozen_archive_path(new_path):
                     continue
                 if _is_frozen_archive_path(old_path) or _is_frozen_archive_path(new_path):
                     errors.append(
                         f"{new_path}: unauthorized archive change ({status} from {old_path})"
                     )
-            elif len(parts) >= 2:
-                path = parts[-1]
+            elif idx + 1 < len(tokens):
+                path = tokens[idx + 1]
+                idx += 2
                 if _is_frozen_archive_path(path):
                     errors.append(f"{path}: unauthorized modification to frozen archive ({status})")
+            else:
+                break
 
     untracked = _git(
         root,
+        "-c",
+        "core.quotepath=false",
         "ls-files",
+        "-z",
         "--others",
         "--exclude-standard",
         "--",
@@ -303,8 +342,8 @@ def check_frozen_archive(
         "docs/archive/reviews",
     )
     if untracked.returncode == 0:
-        for path in untracked.stdout.splitlines():
-            if path.strip():
+        for path in untracked.stdout.split("\0"):
+            if path:
                 errors.append(f"{path}: untracked file in frozen archive")
 
     return errors
@@ -383,11 +422,33 @@ def _parse_decisions_from_headings(text: str) -> list[tuple[str, int, str | None
 
 def _split_markdown_row(line: str) -> list[str]:
     stripped = line.strip()
-    if stripped.startswith("|"):
-        stripped = stripped[1:]
-    if stripped.endswith("|"):
-        stripped = stripped[:-1]
-    return [cell.strip() for cell in stripped.split("|")]
+    cells: list[str] = []
+    current: list[str] = []
+    i = 0
+    n = len(stripped)
+    ended_with_pipe = False
+    while i < n:
+        ch = stripped[i]
+        if ch == "\\" and i + 1 < n and stripped[i + 1] in ("|", "\\"):
+            current.append("|" if stripped[i + 1] == "|" else "\\\\")
+            ended_with_pipe = False
+            i += 2
+            continue
+        if ch == "|":
+            cells.append("".join(current).strip())
+            current = []
+            ended_with_pipe = True
+            i += 1
+            continue
+        current.append(ch)
+        ended_with_pipe = False
+        i += 1
+    cells.append("".join(current).strip())
+    if stripped.startswith("|") and cells:
+        cells = cells[1:]
+    if ended_with_pipe and cells:
+        cells = cells[:-1]
+    return cells
 
 
 def _parse_decisions_from_tables(text: str) -> list[tuple[str, int, str | None]]:
