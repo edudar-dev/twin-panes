@@ -21,8 +21,7 @@ weakening the sandbox, or changing behaviour not settled in [docs/PLAN.md](docs/
   [milestones](https://github.com/edudar-dev/twin-panes/milestones) own active scope,
   acceptance criteria, priority and progress.
 - [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) owns development commands and operations.
-- [docs/plans/](docs/plans/) and [docs/reviews/](docs/reviews/) hold historical delivery
-  plans and review evidence.
+- [docs/archive/](docs/archive/) holds frozen historical delivery plans ([plans/](docs/archive/plans/)) and review evidence ([reviews/](docs/archive/reviews/)).
 
 ## Running-app verification
 
