@@ -76,9 +76,10 @@ extension EditorItem {
         mode = destination
         if alreadyShowsText {
             controller.syncMode()
+            controller.view.window?.invalidateRestorableState()
             return
         }
-        pendingTextSelection = hexView.selection.range
+        pendingTextSelection = pendingViewerPlace?.selectedBytes ?? hexView.selection.range
         if EditorMode.mayLoadText(byteCount: length) {
             isTextPreflight = true
             controller.showTextLoading()
@@ -126,11 +127,11 @@ extension EditorItem {
         text.textView.scrollRangeToVisible(text.textView.selectedRange)
     }
 
-    /// The bytes of the characters the text view selects, or nil while it doesn't show
-    /// the session's current text (its map would describe other bytes).
+    /// The bytes of the selected characters, or nil while the text differs from the
+    /// session's bytes, including during input method composition.
     func selectedBytesInText() -> Range<UInt64>? {
         guard let text = textEditor, textRevision == contentRevision,
-            case .loaded(let loaded) = text.loadState
+            !text.textView.hasMarkedText(), case .loaded(let loaded) = text.loadState
         else { return nil }
         let characters = text.textView.string as NSString
         let selection = text.textView.selectedRange

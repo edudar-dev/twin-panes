@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 import Testing
 import TwinPanesCore
@@ -8,6 +9,15 @@ import WorkspaceKit
 /// The mode an editor tab comes back in after a relaunch (docs/plans/M9a.md, D-f).
 @MainActor
 @Suite(.serialized) struct EditorModeStateTests {
+    private final class RestorationWindow: NSWindow {
+        var invalidations = 0
+
+        override func invalidateRestorableState() {
+            invalidations += 1
+            super.invalidateRestorableState()
+        }
+    }
+
     let url = FileManager.default.temporaryDirectory
         .appendingPathComponent("EditorModeStateTests-\(UUID().uuidString).txt")
     let item: EditorItem
@@ -42,6 +52,38 @@ import WorkspaceKit
         await item.finishTextLoad()
         let tab = await restoredTab(try savedState())
         #expect(tab.mode == mode)
+    }
+
+    @Test func switchingTextModesInvalidatesSavedWindowState() async throws {
+        defer { cleanUp() }
+        let window = RestorationWindow(
+            contentRect: .zero, styleMask: [.titled], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        defer { window.close() }
+        window.contentViewController = item.viewController
+        item.setMode(.text)
+        await item.finishTextLoad()
+        window.invalidations = 0
+
+        item.setMode(.markdown)
+
+        #expect(window.invalidations > 0)
+    }
+
+    @Test(arguments: [EditorMode.text, .markdown])
+    func aSavedCaretStaysEmptyWhenHexUsesOverwrite(mode: EditorMode) async throws {
+        defer { cleanUp() }
+        item.isInsertMode = false
+        item.setMode(mode)
+        await item.finishTextLoad()
+        let caret = NSRange(location: 2, length: 0)
+        let textView = try #require(item.textView)
+        textView.setSelectedRange(caret)
+
+        let tab = await restoredTab(try savedState())
+
+        #expect(!tab.isInsertMode)
+        #expect(tab.textView?.selectedRange == caret)
     }
 
     @Test func aVersionTwoStateComesBackInHex() async throws {
