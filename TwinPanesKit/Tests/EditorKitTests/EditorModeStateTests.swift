@@ -70,6 +70,22 @@ import WorkspaceKit
         #expect(window.invalidations > 0)
     }
 
+    @Test(arguments: [EditorMode.text, .markdown])
+    func aSavedCaretStaysEmptyWhenHexUsesOverwrite(mode: EditorMode) async throws {
+        defer { cleanUp() }
+        item.isInsertMode = false
+        item.setMode(mode)
+        await item.finishTextLoad()
+        let caret = NSRange(location: 2, length: 0)
+        let textView = try #require(item.textView)
+        textView.setSelectedRange(caret)
+
+        let tab = await restoredTab(try savedState())
+
+        #expect(!tab.isInsertMode)
+        #expect(tab.textView?.selectedRange == caret)
+    }
+
     @Test func aVersionTwoStateComesBackInHex() async throws {
         defer { cleanUp() }
         var state = try savedState()

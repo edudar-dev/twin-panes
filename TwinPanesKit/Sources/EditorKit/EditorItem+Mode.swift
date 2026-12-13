@@ -79,7 +79,7 @@ extension EditorItem {
             controller.view.window?.invalidateRestorableState()
             return
         }
-        pendingTextSelection = hexView.selection.range
+        pendingTextSelection = pendingViewerPlace?.selectedBytes ?? hexView.selection.range
         if EditorMode.mayLoadText(byteCount: length) {
             isTextPreflight = true
             controller.showTextLoading()
