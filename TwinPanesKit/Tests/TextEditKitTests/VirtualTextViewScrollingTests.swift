@@ -192,3 +192,23 @@ private func wheel(_ view: NSView, x: Int32 = 0, y: Int32 = 0) throws {
 
     #expect(([view] + view.subviews).allSatisfy { $0.registeredDraggedTypes.isEmpty })
 }
+
+@Test @MainActor func successiveReflowsKeepAnUnloadedByteAnchor() async {
+    let original = InMemoryVirtualText(rowCount: rows)
+    let view = await shown(original)
+    let byte = farRow * InMemoryVirtualText.bytesPerRow
+    view.viewport?.move { $0.jump(toByte: byte) }
+    await settle(original, shaping: shapingQueue)
+    view.replaceContentPreservingPosition(InMemoryVirtualText(rowCount: rows))
+    view.replaceContentPreservingPosition(InMemoryVirtualText(rowCount: rows))
+    #expect(view.viewport?.scroll.anchoredStart == byte)
+}
+
+@Test @MainActor func reflowKeepsAnUnloadedExactRow() async throws {
+    let original = InMemoryVirtualText(rowCount: rows)
+    let view = await shown(original)
+    view.viewport?.move { $0.setKnobValue(0.5) }
+    let top = try #require(view.viewport?.scroll.topRow)
+    view.replaceContentPreservingPosition(InMemoryVirtualText(rowCount: rows))
+    #expect(view.viewport?.scroll.anchoredStart == top * InMemoryVirtualText.bytesPerRow)
+}

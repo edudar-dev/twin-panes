@@ -46,6 +46,11 @@ final class WrappedStructuredTextContent: VirtualTextContent {
         }
     }
 
+    func byteStart(of row: UInt64) -> UInt64? {
+        guard row < document.starts.count else { return nil }
+        return UInt64(document.starts[Int(row)] * 2)
+    }
+
     func locate(
         _ byte: UInt64,
         completion: @escaping @MainActor (Result<VirtualTextRowPosition?, any Error>) -> Void

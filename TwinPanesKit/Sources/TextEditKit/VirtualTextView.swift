@@ -117,7 +117,10 @@ final class VirtualTextView: NSView {
 
     func replaceContentPreservingPosition(_ next: any VirtualTextContent) {
         let selected = selection
-        let top = viewport?.visibleRows.first.flatMap { $0 }?.bytes?.lowerBound
+        let top =
+            viewport?.visibleRows.first.flatMap { $0 }?.bytes?.lowerBound
+            ?? viewport?.scroll.anchoredStart
+            ?? viewport?.scroll.topRow.flatMap { content?.byteStart(of: $0) }
         content = next
         selection = selected.clamped(to: next.extent.textBytes)
         if let top { viewport?.move { $0.jump(toByte: top) } }
