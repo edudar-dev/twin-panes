@@ -102,6 +102,20 @@ private let shapingQueue = DispatchQueue(label: "StructuredVirtualTextAdapterTes
         #expect(adapter.textView.pasteboard.string(forType: .string) == word)
     }
 
+    @Test func formattedContentCanBeCopiedBeyondTheLargeFileLimit() async {
+        let adapter = makeAdapter()
+        let count = Int(VirtualTextView.maxCopyBytes / 2) + 1
+        let text = String(repeating: "a", count: count)
+        adapter.show(StructuredDocument(text: text))
+        await settle()
+        adapter.textView.pasteboard = NSPasteboard.withUniqueName()
+        defer { adapter.textView.pasteboard.releaseGlobally() }
+        adapter.textView.selectAll(nil)
+        adapter.textView.copy(nil)
+        await settle()
+        #expect(adapter.textView.pasteboard.string(forType: .string) == text)
+    }
+
     @Test func anotherDocumentReplacesTheOneShown() async {
         let adapter = makeAdapter()
         adapter.show(StructuredDocument(text: "first"))

@@ -62,6 +62,16 @@ extension InMemoryVirtualText {
     #expect(content.copyRequests == [0..<VirtualTextView.maxCopyBytes])
 }
 
+@Test @MainActor func aConfiguredLimitAllowsLargerSelections() async {
+    let (view, content) = await shown()
+    defer { view.pasteboard.releaseGlobally() }
+    let larger = VirtualTextView.maxCopyBytes + 1
+    view.copyLimit = larger
+    view.select(0..<larger)
+    view.copy(nil)
+    #expect(content.copyRequests == [0..<larger])
+}
+
 @Test @MainActor func aSelectionOverTheLimitIsRefusedAndNeverRead() async {
     let (view, content) = await shown()
     defer { view.pasteboard.releaseGlobally() }

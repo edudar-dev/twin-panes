@@ -18,8 +18,8 @@ extension VirtualTextView: NSMenuItemValidation {
         // Even a refused Copy is the user's latest: an older one must not land after it.
         latestCopy += 1
         let size = range.upperBound - range.lowerBound
-        guard size <= Self.maxCopyBytes else {
-            return refuseCopy(.tooLarge(selectedBytes: size, limit: Self.maxCopyBytes))
+        guard size <= copyLimit else {
+            return refuseCopy(.tooLarge(selectedBytes: size, limit: copyLimit))
         }
         let request = latestCopy
         content.copyText(of: range) { [weak self] result in

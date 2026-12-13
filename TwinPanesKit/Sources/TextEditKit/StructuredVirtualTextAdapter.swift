@@ -74,6 +74,7 @@ final class StructuredVirtualTextAdapter: NSViewController, VirtualTextPreviewin
         let wrapping = wrapping
         let display: @MainActor @Sendable (PreparedContent) -> Void = { [weak self] prepared in
             guard let self, requests.isLatest(request) else { return }
+            textView.copyLimit = UInt64(prepared.content.extent.textBytes.count)
             if preservingPosition, textView.content != nil {
                 textView.replaceContentPreservingPosition(prepared.content)
             } else {

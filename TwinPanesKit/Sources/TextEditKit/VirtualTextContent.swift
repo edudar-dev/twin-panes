@@ -54,7 +54,7 @@ protocol VirtualTextContent: AnyObject {
         completion: @escaping @MainActor (Result<VirtualTextRowPosition?, any Error>) -> Void)
 
     /// The text of the source `bytes`, a non-empty range inside `extent.textBytes` of at
-    /// most `VirtualTextView.maxCopyBytes`, for Copy. What does not decode, a character cut
+    /// most the view’s copy limit, for Copy. What does not decode, a character cut
     /// by either end included, becomes a plain `U+FFFD`, as in Hex's Copy.
     func copyText(
         of bytes: Range<UInt64>,
