@@ -18,6 +18,7 @@ final class InMemoryVirtualText: VirtualTextContent {
     private(set) var highlights: [Range<Int>] = []
     private(set) var requests: [Request] = []
     var failure: (any Error)?
+    var copiedText: String?
     /// Rows around a byte come back empty, as of a text that got shorter.
     var answersShort = false
     var text: @MainActor (UInt64) -> String = { "row \($0)" }
@@ -107,7 +108,7 @@ final class InMemoryVirtualText: VirtualTextContent {
         completion: @escaping @MainActor (Result<String, any Error>) -> Void
     ) {
         requests.append(.copy(bytes))
-        answerLater(completion) { Self.copied(bytes) }
+        answerLater(completion) { self.copiedText ?? Self.copied(bytes) }
     }
 
     private func exactLabel(_ number: UInt64) -> VirtualTextRowLabel {
