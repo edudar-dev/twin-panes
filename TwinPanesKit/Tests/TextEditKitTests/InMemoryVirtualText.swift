@@ -108,7 +108,7 @@ final class InMemoryVirtualText: VirtualTextContent {
         completion: @escaping @MainActor (Result<String, any Error>) -> Void
     ) {
         requests.append(.copy(bytes))
-        answerLater(completion) { self.copiedText ?? Self.copied(bytes) }
+        answerLater(completion) { [copiedText] in copiedText ?? Self.copied(bytes) }
     }
 
     private func exactLabel(_ number: UInt64) -> VirtualTextRowLabel {
