@@ -5,8 +5,9 @@ and the limits). Step 23 records what was built in PLAN.md (D69–D73, §4.10 As
 Fixes found by the step 15d fuzz: [M9a-text-sync](../reviews/M9a-text-sync.md)._
 
 M9 is three milestones (PLAN.md §6): M9a (this plan), M9b (large-text viewer) and M9c
-(Markdown mode). M9b and M9c get their own plans once step 0 has settled which text
-system the editor uses; M9c builds on this plan's text view, M9b does not.
+(Markdown mode). M9b gets its own plan once step 0 has settled which text system the
+editor uses. M9c's plan is a draft ([M9c.md](M9c.md)) whose items that depend on step 0
+stay open until it reports; M9c builds on this plan's text view, M9b does not.
 
 ## Context
 
