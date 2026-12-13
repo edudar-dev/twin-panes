@@ -48,6 +48,7 @@ public final class QuickViewItem: WorkspaceItem {
             || (activeMode == .hex && (loadedController?.hexShowsUnsavedEdits ?? false))
     }
 
+    let virtualTextFactory: any VirtualTextViewerFactory
     let viewerFactory: any HexViewerFactory
     let makeQuickLook: () -> QuickLookHostView
     let onEdit: (URL, SecurityScope?) -> Void
@@ -72,19 +73,22 @@ public final class QuickViewItem: WorkspaceItem {
     }
 
     public convenience init(
-        viewerFactory: any HexViewerFactory, sessions: SessionRegistry? = nil,
+        viewerFactory: any HexViewerFactory, virtualTextFactory: any VirtualTextViewerFactory,
+        sessions: SessionRegistry? = nil,
         isFollowing: Bool = true, debounce: Duration = .milliseconds(40),
         formatOverrides: PreviewFormatOverrides = PreviewFormatOverrides(),
         onEdit: @escaping (URL, SecurityScope?) -> Void
     ) {
         self.init(
-            viewerFactory: viewerFactory, sessions: sessions, isFollowing: isFollowing,
+            viewerFactory: viewerFactory, virtualTextFactory: virtualTextFactory,
+            sessions: sessions, isFollowing: isFollowing,
             debounce: debounce, formatOverrides: formatOverrides, onEdit: onEdit,
             makeQuickLook: { QuickLookHostView(style: .normal) })
     }
 
     init(
-        viewerFactory: any HexViewerFactory, sessions: SessionRegistry? = nil,
+        viewerFactory: any HexViewerFactory, virtualTextFactory: any VirtualTextViewerFactory,
+        sessions: SessionRegistry? = nil,
         isFollowing: Bool = true, debounce: Duration = .milliseconds(40),
         cloudDownloads: any CloudDownloads = RealCloudDownloads(),
         formatOverrides: PreviewFormatOverrides = PreviewFormatOverrides(),
@@ -92,6 +96,7 @@ public final class QuickViewItem: WorkspaceItem {
         makeQuickLook: @escaping () -> QuickLookHostView
     ) {
         self.viewerFactory = viewerFactory
+        self.virtualTextFactory = virtualTextFactory
         self.sessions = sessions
         self.isFollowing = isFollowing
         self.isPinned = !isFollowing

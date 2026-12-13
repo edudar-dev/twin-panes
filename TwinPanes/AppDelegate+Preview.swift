@@ -120,7 +120,8 @@ extension AppDelegate {
     ) -> QuickViewItem {
         weak var created: QuickViewItem?
         let item = QuickViewItem(
-            viewerFactory: viewerFactory, sessions: sessions, isFollowing: isFollowing
+            viewerFactory: viewerFactory, virtualTextFactory: virtualTextFactory,
+            sessions: sessions, isFollowing: isFollowing
         ) { [weak self, weak controller] url, scope in
             let slot = created.flatMap { controller?.layout.slot(of: $0.id) }
             self?.openFile(url, scope: scope, in: controller, slot: slot)

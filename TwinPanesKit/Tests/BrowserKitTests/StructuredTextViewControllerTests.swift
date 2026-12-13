@@ -26,12 +26,29 @@ import TwinPanesCore
         }
     }
 
+    @Test func loadedDocumentIsSentToTheVirtualViewerWithTheRequestedWrapping() async throws {
+        let surface = FakeVirtualTextViewer()
+        let viewer = StructuredTextViewController(
+            viewer: surface, loadQueue: DispatchQueue(label: "virtual-viewer")
+        ) { _, _, _ in
+            StructuredDocument(text: "hello")
+        }
+        _ = viewer.view
+        await withCheckedContinuation { finished in
+            viewer.onLoadFinished = { finished.resume() }
+            viewer.show(URL(fileURLWithPath: "/text.txt"), format: nil, pretty: false, scope: nil)
+        }
+        #expect(surface.document?.text == "hello")
+        #expect(surface.wrapping)
+    }
+
     @Test func supersededQueuedLoadsAreSkippedAndReleaseTheirScopes() async {
         let queue = DispatchQueue(label: "StructuredTextTests.superseded")
         let gate = DispatchSemaphore(value: 0)
         await block(queue, until: gate)
         let loads = Loads()
-        let viewer = StructuredTextViewController(loadQueue: queue) { url, _, _ in
+        let viewer = StructuredTextViewController(viewer: FakeVirtualTextViewer(), loadQueue: queue)
+        { url, _, _ in
             loads.urls.withLock { $0.append(url) }
             return StructuredDocument(text: url.lastPathComponent)
         }
@@ -58,7 +75,8 @@ import TwinPanesCore
         let gate = DispatchSemaphore(value: 0)
         await block(queue, until: gate)
         let loads = Loads()
-        let viewer = StructuredTextViewController(loadQueue: queue) { url, _, _ in
+        let viewer = StructuredTextViewController(viewer: FakeVirtualTextViewer(), loadQueue: queue)
+        { url, _, _ in
             loads.urls.withLock { $0.append(url) }
             return StructuredDocument(text: "superseded")
         }
@@ -78,7 +96,8 @@ import TwinPanesCore
 
     @Test func retargetingClearsPreviousTextAndNoticeBeforeTheNextLoadFinishes() async {
         let queue = DispatchQueue(label: "StructuredTextTests.loading")
-        let viewer = StructuredTextViewController(loadQueue: queue) { url, _, _ in
+        let viewer = StructuredTextViewController(viewer: FakeVirtualTextViewer(), loadQueue: queue)
+        { url, _, _ in
             StructuredDocument(text: url.lastPathComponent, notice: "previous notice")
         }
         _ = viewer.view
@@ -100,7 +119,8 @@ import TwinPanesCore
     @Test func readErrorsClearTextAndPresentTheUnderlyingFailure() async {
         let queue = DispatchQueue(label: "StructuredTextTests.error")
         let failure = POSIXError(.EACCES)
-        let viewer = StructuredTextViewController(loadQueue: queue) { _, _, _ in throw failure }
+        let viewer = StructuredTextViewController(viewer: FakeVirtualTextViewer(), loadQueue: queue)
+        { _, _, _ in throw failure }
         _ = viewer.view
         await withCheckedContinuation { finished in
             viewer.onLoadFinished = { finished.resume() }
@@ -112,12 +132,34 @@ import TwinPanesCore
         #expect(viewer.displayedNotice?.contains(failure.localizedDescription) == true)
     }
 
+    @Test func appearanceChangesDoNotReloadTheDocument() async throws {
+        let queue = DispatchQueue(label: "StructuredTextTests.appearance")
+        let loads = Loads()
+        let surface = FakeVirtualTextViewer()
+        let viewer = StructuredTextViewController(viewer: surface, loadQueue: queue) { url, _, _ in
+            loads.urls.withLock { $0.append(url) }
+            return StructuredDocument(text: "key")
+        }
+        let url = URL(fileURLWithPath: "/appearance.json")
+        await withCheckedContinuation { finished in
+            viewer.onLoadFinished = { finished.resume() }
+            viewer.show(url, format: .json, pretty: true, scope: nil)
+        }
+        viewer.onLoadFinished = nil
+        viewer.view.appearance = try #require(NSAppearance(named: .darkAqua))
+        await drain(queue)
+        #expect(surface.document?.text == "key")
+        #expect(loads.urls.withLock { $0 } == [url])
+    }
+
     @Test func deallocatedViewersSkipTheirQueuedLoads() async {
         let queue = DispatchQueue(label: "StructuredTextTests.deallocated")
         let gate = DispatchSemaphore(value: 0)
         await block(queue, until: gate)
         let loads = Loads()
-        var viewer: StructuredTextViewController? = StructuredTextViewController(loadQueue: queue) {
+        var viewer: StructuredTextViewController? = StructuredTextViewController(
+            viewer: FakeVirtualTextViewer(), loadQueue: queue
+        ) {
             url, _, _ in
             loads.urls.withLock { $0.append(url) }
             return StructuredDocument(text: "superseded")
@@ -140,7 +182,8 @@ import TwinPanesCore
         weak var releasedScope = scope
         var viewer: StructuredTextViewController?
         await withCheckedContinuation { entered in
-            viewer = StructuredTextViewController(loadQueue: queue) { url, _, _ in
+            viewer = StructuredTextViewController(viewer: FakeVirtualTextViewer(), loadQueue: queue)
+            { url, _, _ in
                 if url == first {
                     entered.resume()
                     gate.wait()

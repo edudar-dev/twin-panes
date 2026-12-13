@@ -438,10 +438,6 @@ extension SmokeTest {
 
         func overflowsHorizontally(_ view: NSView?) -> Bool {
             guard let view else { return false }
-            if let textView = view as? NSTextView, let scroll = textView.enclosingScrollView {
-                return textView.frame.width > scroll.contentSize.width
-                    && scroll.hasHorizontalScroller
-            }
             return view.subviews.compactMap { $0 as? NSScroller }.contains {
                 $0.frame.width > $0.frame.height && !$0.isHidden && $0.isEnabled
             }
@@ -528,7 +524,8 @@ extension SmokeTest {
         defer { defaults.removePersistentDomain(forName: suitePath) }
         let overrides = PreviewFormatOverrides(defaults: defaults)
         let item = QuickViewItem(
-            viewerFactory: app.viewerFactory, sessions: app.sessions, isFollowing: false,
+            viewerFactory: app.viewerFactory, virtualTextFactory: app.virtualTextFactory,
+            sessions: app.sessions, isFollowing: false,
             debounce: .zero, formatOverrides: overrides
         ) { _, _ in }
         defer { item.willClose() }
