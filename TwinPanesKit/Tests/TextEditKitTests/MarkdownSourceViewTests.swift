@@ -15,22 +15,9 @@ struct MarkdownSourceViewTests {
         fixture.controller.highlight([2..<4])
         await fixture.controller.finishMarkdownHighlighting()
 
-        let layout = try #require(view.textLayoutManager)
-        draw(view)
-        var colored = IndexSet()
-        var found = IndexSet()
-        layout.enumerateRenderingAttributes(from: layout.documentRange.location, reverse: false) {
-            _, attributes, range in
-            if let content = layout.textContentManager {
-                let start = content.offset(from: layout.documentRange.location, to: range.location)
-                let end = content.offset(from: layout.documentRange.location, to: range.endLocation)
-                if attributes[.foregroundColor] != nil { colored.insert(integersIn: start..<end) }
-                if attributes[.backgroundColor] != nil { found.insert(integersIn: start..<end) }
-            }
-            return true
-        }
-        #expect(colored.contains(integersIn: heading.location..<NSMaxRange(heading)))
-        #expect(found.contains(integersIn: selection.location..<NSMaxRange(selection)))
+        let rendered = try renderedAttributes(in: view)
+        #expect(rendered.colored.contains(integersIn: heading.location..<NSMaxRange(heading)))
+        #expect(rendered.found.contains(integersIn: selection.location..<NSMaxRange(selection)))
         #expect(view.selectedRange == selection)
         #expect(
             view.textStorage?.attribute(.foregroundColor, at: 0, effectiveRange: nil) as? NSColor
@@ -59,20 +46,57 @@ struct MarkdownSourceViewTests {
         highlighting.schedule()
         gate.signal()
         await highlighting.finish()
-        draw(fixture.textView)
+        let rendered = try renderedAttributes(in: fixture.textView)
+        let code = (latest as NSString).range(of: "`x`")
+        #expect(rendered.colored == IndexSet(integersIn: code.location..<NSMaxRange(code)))
+    }
 
-        let layout = try #require(fixture.textView.textLayoutManager)
+    @Test func scrollingPaintsAClippedCodeBlockAndLaterHeading() async throws {
+        let codeLine = "let value = 1\n"
+        let halfBlock = String(repeating: codeLine, count: 70)
+        let heading = "# Later heading"
+        let source = "```\n" + halfBlock + halfBlock + "```\n\n" + heading + "\n"
+        let fixture = try await WindowFixture(utf8(source))
+        fixture.controller.setMarkdownSourceHighlighting(true)
+        await fixture.controller.finishMarkdownHighlighting()
+        let view = fixture.textView
+
+        let middle = ("```\n" + halfBlock).utf16.count
+        view.scrollRangeToVisible(NSRange(location: middle, length: codeLine.utf16.count))
+        let code = try renderedAttributes(in: view)
+        #expect(code.viewport.contains(middle))
+        #expect(code.colored.contains(integersIn: middle..<(middle + codeLine.utf16.count - 1)))
+
+        let later = (source as NSString).range(of: heading)
+        view.scrollRangeToVisible(later)
+        let end = try renderedAttributes(in: view)
+        #expect(end.viewport.contains(later.location))
+        #expect(end.colored.contains(integersIn: later.location..<NSMaxRange(later)))
+    }
+
+    private func renderedAttributes(
+        in view: NSTextView
+    ) throws -> (
+        colored: IndexSet, found: IndexSet, viewport: Range<Int>
+    ) {
+        draw(view)
+        let layout = try #require(view.textLayoutManager)
         let content = try #require(layout.textContentManager)
-        var colorStarts: [Int] = []
-        layout.enumerateRenderingAttributes(from: layout.documentRange.location, reverse: false) {
+        let viewport = try #require(layout.textViewportLayoutController.viewportRange)
+        func units(_ range: NSTextRange) -> Range<Int> {
+            let start = content.offset(from: layout.documentRange.location, to: range.location)
+            let end = content.offset(from: layout.documentRange.location, to: range.endLocation)
+            return start..<end
+        }
+        var colored = IndexSet()
+        var found = IndexSet()
+        layout.enumerateRenderingAttributes(from: viewport.location, reverse: false) {
             _, attributes, range in
-            if attributes[.foregroundColor] != nil {
-                colorStarts.append(
-                    content.offset(from: layout.documentRange.location, to: range.location))
-            }
+            if attributes[.foregroundColor] != nil { colored.insert(integersIn: units(range)) }
+            if attributes[.backgroundColor] != nil { found.insert(integersIn: units(range)) }
             return true
         }
-        #expect(colorStarts == ["Text ".utf16.count])
+        return (colored, found, units(viewport))
     }
 
     private func draw(_ view: NSTextView) {
