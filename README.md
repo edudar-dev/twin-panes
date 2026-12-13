@@ -62,7 +62,7 @@ Twin Panes is early and changing quickly. Right now it offers:
   line with `⌘L`.
 - **Markdown source editing:** Recognized Markdown files up to 3 MiB open in Markdown
   when their lines fit the editable text view. Use the editor switcher or `⌃⌘M` to open
-  Markdown. Headings, links, code and other syntax are colored in the source. Markdown, Text and Hex share the file's edits, selection and undo history.
+  Markdown. Markdown, Text and Hex share the file's edits, selection and undo history.
 - **Find and replace in the editor:** Replace, Replace & Find and Replace All (one undo
   step) in Hex and Text, with whole word and regular expression searches in Text.
 - **Native and sandboxed:** Built in AppKit with light/dark appearance support,
@@ -97,7 +97,7 @@ and saved positions between Text and Hex. Encoding choices reinterpret the same 
 
 In rough order:
 
-1. **Markdown preview:** Render Markdown beside its source in the editor.
+1. **Markdown:** A Markdown mode with source highlighting and a live preview.
 2. **Polish:** Preferences, customizable key bindings, more text encodings in the hex
    view, and bookmarks within a file.
 3. **Power-user workspace:** Multiple windows and a built-in terminal.

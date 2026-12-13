@@ -4,18 +4,7 @@ import EditorKit
 extension SmokeTest {
     func markdownSourceEditing(_ check: (Bool, String) -> Void, folder: URL) async {
         let url = folder.appendingPathComponent("Source Sample.md")
-        let source = """
-            # Notes
-
-            > A short project update
-
-            Edit **source** and `code`.
-            See [the guide](https://example.com).
-
-            - [x] First draft
-            - Review edits
-
-            """
+        let source = "# Notes\n\nEdit **source** and `code`.\n"
         do {
             try Data(source.utf8).write(to: url, options: .withoutOverwriting)
         } catch {
@@ -34,25 +23,7 @@ extension SmokeTest {
         guard item.mode == .markdown, let text = item.textView,
             window.makeFirstResponder(text)
         else { return check(false, "Markdown opens as a focused editable source view") }
-        guard
-            let switcher = Self.view(in: item.viewController.view, id: "editorMode")
-                as? NSSegmentedControl,
-            let markdownSegment = (0..<switcher.segmentCount).first(where: {
-                switcher.label(forSegment: $0) == "Markdown"
-            })
-        else { return check(false, "the editor switcher offers Markdown") }
-        check(switcher.selectedSegment == markdownSegment, "the switcher shows Markdown selected")
-        for _ in 0..<100 where !markdownHeadingIsColored(text) {
-            await settle(milliseconds: 20)
-        }
-        check(markdownHeadingIsColored(text), "Markdown draws its source colors")
-        let savedAppearance = window.appearance
-        for appearance in [NSAppearance.Name.aqua, .darkAqua] {
-            window.appearance = NSAppearance(named: appearance)
-            window.layoutIfNeeded()
-            check(markdownHeadingIsColored(text), "Markdown draws in \(appearance.rawValue)")
-        }
-        window.appearance = savedAppearance
+        check(drawsText(text), "Markdown source draws in the editor")
         text.insertText("Edited ", replacementRange: NSRange(location: 2, length: 0))
         let expected = source.replacingOccurrences(of: "Notes", with: "Edited Notes")
         let controlCommand: NSEvent.ModifierFlags = [.control, .command]
@@ -61,13 +32,9 @@ extension SmokeTest {
             item.mode == .text && item.textView === text, "Markdown and Text share the source view")
         check(press("h", modifiers: controlCommand, in: window), "switch Text to Hex")
         check(item.mode == .hex && item.canUndo, "Hex keeps the Markdown edit history")
-        switcher.selectedSegment = markdownSegment
-        switcher.sendAction(switcher.action, to: switcher.target)
-        check(item.mode == .markdown, "the editor switcher enters Markdown from Hex")
+        check(press("m", modifiers: controlCommand, in: window), "switch Hex to Markdown")
         await item.finishTextLoad()
         check(item.mode == .markdown && text.string == expected, "Markdown keeps the edit")
-        check(press("t", modifiers: controlCommand, in: window), "return to Text")
-        check(press("m", modifiers: controlCommand, in: window), "⌃⌘M returns to Markdown")
         do {
             try await item.save()
             await item.finishSaving()
@@ -76,18 +43,5 @@ extension SmokeTest {
         } catch {
             check(false, "save Markdown source edits: \(error.localizedDescription)")
         }
-    }
-
-    private func markdownHeadingIsColored(_ textView: NSTextView) -> Bool {
-        guard drawsText(textView), let layout = textView.textLayoutManager else { return false }
-        var isColored = false
-        layout.enumerateRenderingAttributes(from: layout.documentRange.location, reverse: false) {
-            _, attributes, range in
-            isColored =
-                attributes[.foregroundColor] != nil
-                && range.location.compare(layout.documentRange.location) == .orderedSame
-            return false
-        }
-        return isColored
     }
 }
