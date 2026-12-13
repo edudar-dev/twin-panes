@@ -3,7 +3,7 @@ import Foundation
 /// Word boundaries within one row, in UTF-16 units: a word is a run of letters, digits and
 /// underscores, a run of other characters is one too, and spaces are runs of their own.
 enum VirtualTextWords {
-    enum Kind { case word, space, other }
+    enum Kind: Sendable { case word, space, other }
     private typealias Cluster = (kind: Kind, units: Range<Int>)
 
     /// The run holding the character at `unit`, or the last one when `unit` is the end.

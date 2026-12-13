@@ -9,3 +9,11 @@ import Testing
     #expect(words.range(at: 28) == 28..<32)
     #expect(words.range(at: 32) == 32..<40)
 }
+
+@Test func sourceWordMovementSkipsWhitespaceInBothDirections() throws {
+    let words = try StructuredWordRanges("one  two\nend", isCancelled: { false })
+    #expect(words.end(after: 6) == 16)
+    #expect(words.start(before: 10) == 0)
+    #expect(words.end(after: 16) == 24)
+    #expect(words.start(before: 18) == 10)
+}

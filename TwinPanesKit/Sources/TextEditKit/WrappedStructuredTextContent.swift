@@ -49,6 +49,9 @@ final class WrappedStructuredTextContent: VirtualTextContent {
 
     func wordRange(at byte: UInt64) -> Range<UInt64>? { document.words.range(at: byte) }
 
+    func wordStart(before byte: UInt64) -> UInt64? { document.words.start(before: byte) }
+    func wordEnd(after byte: UInt64) -> UInt64? { document.words.end(after: byte) }
+
     func byteStart(of row: UInt64) -> UInt64? {
         guard row < document.starts.count else { return nil }
         return UInt64(document.starts[Int(row)] * 2)

@@ -45,6 +45,10 @@ protocol VirtualTextContent: AnyObject {
     /// Returns a preindexed source word range, when the content has one.
     func wordRange(at byte: UInt64) -> Range<UInt64>?
 
+    /// Source-word movement when preindexed, including whitespace skipping.
+    func wordStart(before byte: UInt64) -> UInt64?
+    func wordEnd(after byte: UInt64) -> UInt64?
+
     /// Returns a known row start without I/O, when the content has an in-memory index.
     func byteStart(of row: UInt64) -> UInt64?
 
@@ -63,5 +67,7 @@ protocol VirtualTextContent: AnyObject {
 
 extension VirtualTextContent {
     func wordRange(at byte: UInt64) -> Range<UInt64>? { nil }
+    func wordStart(before byte: UInt64) -> UInt64? { nil }
+    func wordEnd(after byte: UInt64) -> UInt64? { nil }
     func byteStart(of row: UInt64) -> UInt64? { nil }
 }

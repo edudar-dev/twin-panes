@@ -116,6 +116,19 @@ private let shapingQueue = DispatchQueue(label: "StructuredVirtualTextAdapterTes
         #expect(adapter.textView.pasteboard.string(forType: .string) == text)
     }
 
+    @Test func keyboardWordSelectionCrossesWrappedRowsInBothDirections() async {
+        let adapter = makeAdapter()
+        adapter.view.setFrameSize(NSSize(width: 200, height: viewSize.height))
+        let word = String(repeating: "a", count: 100)
+        adapter.show(StructuredDocument(text: word), wrapping: true)
+        await settle()
+        adapter.textView.move(.wordRight, extending: true)
+        #expect(adapter.textView.selectedBytes == 0..<200)
+        adapter.textView.selection = .caret(at: 200)
+        adapter.textView.move(.wordLeft, extending: true)
+        #expect(adapter.textView.selectedBytes == 0..<200)
+    }
+
     @Test func anotherDocumentReplacesTheOneShown() async {
         let adapter = makeAdapter()
         adapter.show(StructuredDocument(text: "first"))
