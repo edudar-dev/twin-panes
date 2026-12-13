@@ -5,6 +5,8 @@ extension SmokeTest {
     func markdownSourceEditing(_ check: (Bool, String) -> Void, folder: URL) async {
         let url = folder.appendingPathComponent("Source Sample.md")
         let itemCount = 80
+        let numberedList = (1...itemCount).map { "\($0). **Task**\n" }.joined()
+        let codeBlock = String(repeating: "let my_long_test_variable_name = 0\n", count: itemCount)
         let source = """
             # Notes
 
@@ -16,7 +18,7 @@ extension SmokeTest {
             - [x] First draft
             - Review edits
 
-            """ + String(repeating: "- **Task**\n", count: itemCount)
+            """ + "\n" + numberedList + "\n```\n" + codeBlock + "```\n"
         do {
             try Data(source.utf8).write(to: url, options: .withoutOverwriting)
         } catch {
