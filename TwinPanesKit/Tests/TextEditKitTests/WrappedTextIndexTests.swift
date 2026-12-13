@@ -35,6 +35,20 @@ extension WrappedTextIndexTests {
         #expect(index.starts == Array(stride(from: 0, through: text.utf16.count, by: 10)))
     }
 
+    @Test func carriageReturnLineFeedIsOneBreak() throws {
+        let text = "a\r\nb\r\nc"
+        let index = try WrappedTextIndex(text: text, font: font, width: 500)
+        #expect(index.starts == [0, 3, 6])
+    }
+
+    @Test func carriageReturnLineFeedAcrossAChunkIsOneBreak() throws {
+        let prefix = String(repeating: "123456789\n", count: 204) + "1234567"
+        let text = prefix + "\r\nend"
+        let index = try WrappedTextIndex(text: text, font: font, width: 500)
+        #expect(!index.starts.contains(prefix.utf16.count + 1))
+        #expect(index.starts.contains(prefix.utf16.count + 2))
+    }
+
     @Test func trailingWhitespaceFitsTheViewport() throws {
         let text = "ab" + String(repeating: " ", count: 100) + "\nnext"
         let width: CGFloat = 120

@@ -22,6 +22,9 @@ struct WrappedTextIndex: Sendable {
             let proposedEnd = min(source.length, start + Self.maxChunkUnits)
             var end = proposedEnd
             if end < source.length {
+                if source.character(at: end - 1) == 13 && source.character(at: end) == 10 {
+                    end -= 1
+                }
                 let character = source.rangeOfComposedCharacterSequence(at: end)
                 if character.location < end {
                     if character.location > start {
@@ -50,6 +53,11 @@ struct WrappedTextIndex: Sendable {
                             character.location > start + offset
                             ? character.location : min(end, NSMaxRange(character))
                     }
+                }
+                if next < source.length && source.character(at: next - 1) == 13
+                    && source.character(at: next) == 10
+                {
+                    next += 1
                 }
                 let lastUnit = source.character(at: end - 1)
                 let endsLine = lastUnit == 10 || lastUnit == 13
