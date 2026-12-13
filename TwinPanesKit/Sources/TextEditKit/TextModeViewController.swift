@@ -95,6 +95,33 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
     /// Counts what changes the text under a window being read: a load, an accepted edit,
     /// a composition, another window. A window read for an older count is dropped.
     private var contentGeneration = 0
+    private var markdownHighlighting: MarkdownHighlighting?
+    private var highlightsMarkdown = false
+
+    /// Shares the loaded TextKit surface with Markdown without changing its editing state.
+    package func setMarkdownSourceHighlighting(_ enabled: Bool) {
+        guard enabled != highlightsMarkdown else { return }
+        highlightsMarkdown = enabled
+        if enabled {
+            if markdownHighlighting == nil {
+                markdownHighlighting = MarkdownHighlighting(textView: textView)
+            }
+            scheduleMarkdownHighlighting()
+        } else {
+            markdownHighlighting?.invalidate()
+        }
+    }
+
+    func finishMarkdownHighlighting() async {
+        await markdownHighlighting?.finish()
+    }
+
+    private func scheduleMarkdownHighlighting() {
+        guard highlightsMarkdown, case .loaded = loadState, composition == nil,
+            pendingMapEdit == nil
+        else { return }
+        markdownHighlighting?.schedule()
+    }
     /// Set while `apply` changes the storage: the selection moves then are not announced
     /// until the indexes match.
     private var isReplacingShownText = false
@@ -363,6 +390,7 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
         }
         isReplacingShownText = false
         fitWidthToLaidOutLines()
+        scheduleMarkdownHighlighting()
         onSelectionChange?()
         return true
     }
@@ -494,8 +522,14 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
         textView.setFrameSize(NSSize(width: width, height: textView.frame.height))
     }
 
+    override public func viewDidLayout() {
+        super.viewDidLayout()
+        markdownHighlighting?.viewportChanged()
+    }
+
     @objc private func viewportMoved(_ notification: Notification) {
         fitWidthToLaidOutLines()
+        markdownHighlighting?.viewportChanged()
     }
 
     // MARK: Find (docs/plans/M9a.md, D-k)
@@ -662,6 +696,7 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
             let storage = textView.textStorage
         else { return }
         composition = nil
+        defer { scheduleMarkdownHighlighting() }
         let committedLength = started.units.length + storage.length - started.storageLength
         let committedRange = NSRange(location: started.units.location, length: committedLength)
         guard committedLength >= 0, NSMaxRange(committedRange) <= storage.length else {
@@ -802,6 +837,7 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
         }
         pendingMapEdit = nil
         fitWidthToLaidOutLines()
+        scheduleMarkdownHighlighting()
         onSelectionChange?()
     }
 
@@ -949,6 +985,7 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
 
     private func noteContentChange() {
         contentGeneration += 1
+        markdownHighlighting?.invalidate()
         clearHighlights()
         onContentChange?()
     }
@@ -991,6 +1028,7 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
         updateEditability()
         lineNumberRuler?.lineStarts = file.loaded.lineStarts
         fitWidthToLaidOutLines()
+        scheduleMarkdownHighlighting()
     }
 
     private func showFailure(_ error: any Error) {

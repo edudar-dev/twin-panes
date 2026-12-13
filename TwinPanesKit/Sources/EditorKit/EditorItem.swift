@@ -158,6 +158,7 @@ public final class EditorItem: WorkspaceItem {
         }
         var parts = mode.usesTextSurface ? textStatusParts : hexStatusParts
         parts.append("Size \(Self.byteCount(length))")
+        if let reason = markdownUnavailableReason, isMarkdownType { parts.append(reason) }
         parts += fileStateParts
         return parts.joined(separator: " · ")
     }
@@ -237,6 +238,7 @@ public final class EditorItem: WorkspaceItem {
     /// open) after the tab is gone, and closes the session.
     public func willClose() {
         controller.cancelSearch()
+        controller.textController?.setMarkdownSourceHighlighting(false)
         textRewrite?.cancel()
         textSync?.cancel()
         stopViewer()

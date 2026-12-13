@@ -73,6 +73,21 @@ struct TextModeCompositionTests {
 
     // MARK: Commit
 
+    @Test func markdownDoesNotConsumeOrRewriteMarkedText() async throws {
+        await load("# note\n")
+        controller.setMarkdownSourceHighlighting(true)
+        select("# ".utf16.count)
+        mark("你")
+        await controller.finishMarkdownHighlighting()
+        #expect(textView.hasMarkedText())
+        #expect(recorder.edits.isEmpty)
+        controller.endComposition()
+        await controller.finishMarkdownHighlighting()
+        #expect(insertedTexts == ["你"])
+        #expect(storageText == "# 你note\n")
+        try expectIndexesMatchStorage()
+    }
+
     @Test func committingWithInsertTextSendsTheCommittedStringOnce() async throws {
         await load("abc\n")
         select(1)
