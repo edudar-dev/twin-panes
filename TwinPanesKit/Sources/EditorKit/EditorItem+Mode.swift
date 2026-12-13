@@ -16,12 +16,17 @@ extension EditorItem {
     /// Shows `newMode`, keeping the session, its undo history and dirty state, and
     /// carrying the selection across.
     public func setMode(_ newMode: EditorMode) {
-        let destination =
-            newMode == .markdown && markdownUnavailableReason != nil ? EditorMode.text : newMode
-        guard destination != mode else { return }
+        guard newMode != mode else { return }
         let step = StepTiming.start("set mode")
         defer { step?.end() }
         controller.textController?.endComposition()
+        // Committing marked text can cross the Markdown size limit.
+        let destination =
+            newMode == .markdown && markdownUnavailableReason != nil ? EditorMode.text : newMode
+        guard destination != mode else {
+            controller.syncMode()
+            return
+        }
         modeSwitchCount += 1
         lastTyping = nil
         _ = controller.view
