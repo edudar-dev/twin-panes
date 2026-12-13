@@ -48,10 +48,13 @@ struct WrappedTextIndex: Sendable {
                             ? character.location : min(end, NSMaxRange(character))
                     }
                 }
+                let lastUnit = source.character(at: end - 1)
+                let endsLine = lastUnit == 10 || lastUnit == 13
+                if next == end && end < source.length && offset > 0 && !endsLine { break }
                 offset = next - start
                 if next < source.length { offsets.append(next) }
             }
-            start = end
+            start += offset
         }
         if source.length > 0 {
             let last = source.character(at: source.length - 1)

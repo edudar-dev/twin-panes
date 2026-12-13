@@ -29,6 +29,12 @@ import Testing
 }
 
 extension WrappedTextIndexTests {
+    @Test func measurementChunksDoNotAddBreaksInsideShortLines() throws {
+        let text = String(repeating: "123456789\n", count: 210)
+        let index = try WrappedTextIndex(text: text, font: font, width: 500)
+        #expect(index.starts == Array(stride(from: 0, through: text.utf16.count, by: 10)))
+    }
+
     @Test func cancelledReflowStopsBeforeIndexing() {
         #expect(throws: CancellationError.self) {
             try WrappedTextIndex(text: "text", font: font, width: 30, isCancelled: { true })
