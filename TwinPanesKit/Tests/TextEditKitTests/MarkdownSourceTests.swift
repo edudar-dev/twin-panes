@@ -43,6 +43,15 @@ struct MarkdownSourceTests {
         expectTokens(in: source, [("**bold**", .keyword), ("`code`", .string)])
     }
 
+    @Test(arguments: ["-", "+", "*", "1.", "1)"])
+    func flatListItemsHaveIndependentInlineBudgets(marker: String) {
+        let itemCount = 80
+        let source = "# Heading\n\n" + String(repeating: "\(marker) **Task**\n", count: itemCount)
+        let tokens = MarkdownSource.tokens(in: source)
+        #expect(tokens.first?.kind == .key)
+        #expect(tokens.count(where: { $0.kind == .keyword }) == itemCount)
+    }
+
     @Test func unusuallyDeepQuoteSyntaxFallsBackToUncoloredSource() {
         let deepQuoteCount = 257
         let source = String(repeating: "> ", count: deepQuoteCount) + "*content*\n"

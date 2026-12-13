@@ -43,7 +43,10 @@ private struct SourceWalker: MarkupWalker {
                 prefix = 0
                 continue
             }
-            if byte != UInt8(ascii: " "), byte != UInt8(ascii: "\t") { lineIsBlank = false }
+            if index == lineStarts.last, Self.startsIndependentListItem(bytes[index...]) {
+                delimiters = 0
+            }
+            if !Self.isIndent(byte) { lineIsBlank = false }
             if atBlockPrefix {
                 switch byte {
                 case UInt8(ascii: "\t"): prefix += Self.tabWidth
@@ -63,6 +66,30 @@ private struct SourceWalker: MarkupWalker {
             guard prefix <= Self.blockPrefixBudget, delimiters <= Self.inlineDelimiterBudget
             else { return nil }
         }
+    }
+
+    // At the left margin, a nonempty marker that can interrupt a paragraph
+    // starts a fresh inline context. Keep counting across lazy continuations.
+    private static func startsIndependentListItem(_ line: ArraySlice<UInt8>) -> Bool {
+        let markerLength: Int
+        switch line.first {
+        case UInt8(ascii: "-"), UInt8(ascii: "+"), UInt8(ascii: "*"): markerLength = 1
+        case UInt8(ascii: "1"):
+            let separator = line.dropFirst().first
+            guard separator == UInt8(ascii: ".") || separator == UInt8(ascii: ")")
+            else { return false }
+            markerLength = 2
+        default: return false
+        }
+        let tail = line.dropFirst(markerLength)
+        guard let separator = tail.first, isIndent(separator),
+            let content = tail.drop(while: isIndent).first
+        else { return false }
+        return content != UInt8(ascii: "\r") && content != UInt8(ascii: "\n")
+    }
+
+    private static func isIndent(_ byte: UInt8) -> Bool {
+        byte == UInt8(ascii: " ") || byte == UInt8(ascii: "\t")
     }
 
     mutating func defaultVisit(_ markup: any Markup) {
@@ -134,9 +161,7 @@ private struct SourceWalker: MarkupWalker {
         }
         guard checkbox != nil else { return start..<end }
         var box = end
-        while box < range.upperBound,
-            bytes[box] == UInt8(ascii: " ") || bytes[box] == UInt8(ascii: "\t")
-        {
+        while box < range.upperBound, Self.isIndent(bytes[box]) {
             box += 1
         }
         if box + 3 <= range.upperBound,
