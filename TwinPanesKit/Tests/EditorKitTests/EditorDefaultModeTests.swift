@@ -50,6 +50,48 @@ import WorkspaceKit
         return item
     }
 
+    @Test(arguments: ["a.md", "a.MARKDOWN"])
+    func aMarkdownFileOpensInMarkdown(name: String) async throws {
+        defer { cleanUp() }
+        let source = "# Notes\n"
+        let item = await openedInDefaultMode(try makeItem(name, Data(source.utf8)))
+        #expect(item.mode == .markdown)
+        #expect(item.textView?.string == source)
+    }
+
+    @Test func markdownOverTheLimitOpensInTextAndRefusesMarkdown() async throws {
+        defer { cleanUp() }
+        let url = try makeItem("large.md", Data()).url
+        let handle = try FileHandle(forWritingTo: url)
+        try handle.truncate(atOffset: EditorMode.markdownByteLimit + 1)
+        try handle.close()
+        let item = await openedInDefaultMode(try EditorItem(url: url))
+        #expect(item.mode == .text)
+        #expect(item.largeText != nil)
+        item.setMode(.markdown)
+        #expect(item.mode == .text)
+    }
+
+    @Test func committingMarkedTextBeforeSwitchingHonorsTheMarkdownLimit() async throws {
+        defer { cleanUp() }
+        let rowByteCount = 1024
+        let row = String(repeating: "a", count: rowByteCount - 1) + "\n"
+        let source = String(repeating: row, count: Int(EditorMode.markdownByteLimit) / rowByteCount)
+        let item = await openedInDefaultMode(try makeItem("limit.txt", Data(source.utf8)))
+        let view = try #require(item.textView)
+        view.setSelectedRange(NSRange(location: 0, length: 0))
+        view.setMarkedText(
+            "字", selectedRange: NSRange(location: 1, length: 0),
+            replacementRange: NSRange(location: NSNotFound, length: 0))
+        #expect(view.hasMarkedText())
+        let switcher = item.controller.modeControl
+        switcher.selectedSegment = HexEditorViewController.markdownSegment
+        item.controller.selectMode(switcher)
+        #expect(item.length > EditorMode.markdownByteLimit)
+        #expect(item.mode == .text)
+        #expect(switcher.selectedSegment == HexEditorViewController.textSegment)
+    }
+
     @Test func aTextFileOpensInText() async throws {
         defer { cleanUp() }
         let item = await openedInDefaultMode(try makeItem("a.txt", Data("hello\n".utf8)))

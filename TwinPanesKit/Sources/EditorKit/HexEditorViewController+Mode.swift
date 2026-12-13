@@ -6,15 +6,33 @@ import TwinPanesCore
 /// the hex view's frame and keeps the header, find bar and status line for both modes.
 extension HexEditorViewController {
     @objc func selectMode(_ sender: NSSegmentedControl) {
-        item?.setMode(sender.selectedSegment == Self.textSegment ? .text : .hex)
+        switch sender.selectedSegment {
+        case Self.textSegment: item?.setMode(.text)
+        case Self.markdownSegment: item?.setMode(.markdown)
+        default: item?.setMode(.hex)
+        }
     }
 
     @objc func showTextMode(_ sender: Any?) { item?.setMode(.text) }
+    @objc func showMarkdownMode(_ sender: Any?) { item?.setMode(.markdown) }
     @objc func showHexMode(_ sender: Any?) { item?.setMode(.hex) }
 
     func syncMode() {
-        modeControl.selectedSegment =
-            item?.mode == .text ? Self.textSegment : Self.hexSegment
+        switch item?.mode {
+        case .text: modeControl.selectedSegment = Self.textSegment
+        case .markdown: modeControl.selectedSegment = Self.markdownSegment
+        default: modeControl.selectedSegment = Self.hexSegment
+        }
+        syncMarkdownAvailability()
+    }
+
+    func syncMarkdownAvailability() {
+        let reason = item?.markdownUnavailableReason
+        let isEnabled = reason == nil
+        if modeControl.isEnabled(forSegment: Self.markdownSegment) != isEnabled {
+            modeControl.setEnabled(isEnabled, forSegment: Self.markdownSegment)
+            modeControl.setToolTip(reason, forSegment: Self.markdownSegment)
+        }
     }
 
     /// Shows the text in place of the hex view. The inspector is a hex control, so it hides
@@ -85,7 +103,7 @@ extension HexEditorViewController {
         viewer.canSave = item?.canSave ?? false
         viewer.onSwitchToHex = { [weak self] in self?.item?.setMode(.hex) }
         viewer.onStatusChange = { [weak self] in
-            if self?.item?.mode == .text { self?.item?.updateStatus() }
+            if self?.item?.mode.usesTextSurface == true { self?.item?.updateStatus() }
         }
         addOverHexView(viewer)
         largeTextController = viewer
@@ -114,9 +132,12 @@ extension HexEditorViewController {
         text.onRedo = { [weak self] in self?.item?.redoInText() }
         text.canUndo = { [weak self] in self?.item?.canUndo ?? false }
         text.canRedo = { [weak self] in self?.item?.canRedo ?? false }
-        text.onContentChange = { [weak self] in self?.clearFindResults() }
+        text.onContentChange = { [weak self] in
+            self?.clearFindResults()
+            self?.item?.enforceMarkdownBudget()
+        }
         text.onSelectionChange = { [weak self] in
-            if self?.item?.mode == .text { self?.item?.updateStatus() }
+            if self?.item?.mode.usesTextSurface == true { self?.item?.updateStatus() }
         }
         addOverHexView(text)
         textController = text

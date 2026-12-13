@@ -33,6 +33,7 @@ extension EditorItem {
     /// changes that come in quick succession end as one diff to the last. While it runs
     /// the view is not editable, so no typing falls between two versions.
     func syncTextWithSession() {
+        enforceMarkdownBudget()
         guard textSync == nil else { return }
         if !EditorMode.mayLoadText(byteCount: length) {
             routeText(.fileTooLarge)
@@ -57,7 +58,7 @@ extension EditorItem {
         var readFailure: String?
         defer {
             textSync = nil
-            if mode == .text && !Task.isCancelled {
+            if mode.usesTextSurface && !Task.isCancelled {
                 updateStatus()
                 if let readFailure { host?.showStatus(readFailure) }
             }
@@ -65,6 +66,7 @@ extension EditorItem {
         repeat {
             let revision = contentRevision
             let target = currentVersion
+            enforceMarkdownBudget()
             if !EditorMode.mayLoadText(byteCount: target.snapshot.length) {
                 routeText(.fileTooLarge)
                 return showInViewer(target)
@@ -75,22 +77,22 @@ extension EditorItem {
             do {
                 reason = try await Self.textReason(target.snapshot, encoding: encoding)
             } catch {
-                guard mode == .text, !Task.isCancelled else { return }
+                guard mode.usesTextSurface, !Task.isCancelled else { return }
                 if revision != contentRevision { continue }
                 readFailure = "Couldn't read: \(error.localizedDescription)"
                 return
             }
-            guard mode == .text, !Task.isCancelled else { return }
+            guard mode.usesTextSurface, !Task.isCancelled else { return }
             if revision != contentRevision { continue }
             routeText(reason)
             if largeText != nil { return showInViewer(target) }
             let text = controller.prepareText()
             await bringText(text, to: target)
-            guard mode == .text, !Task.isCancelled else { return }
+            guard mode.usesTextSurface, !Task.isCancelled else { return }
             shownText = target
             textRevision = revision
-        } while textRevision != contentRevision && mode == .text
-        guard mode == .text else { return }
+        } while textRevision != contentRevision && mode.usesTextSurface
+        guard mode.usesTextSurface else { return }
         routeText(nil)
         applyPendingTextSelection()
     }
@@ -119,7 +121,12 @@ extension EditorItem {
         isTextPreflight = false
         if viewerReason != nil && reason == nil { stopViewer() }
         viewerReason = reason
-        if mode == .text { controller.showTextSurface() }
+        if reason != nil, mode == .markdown { setMode(.text) }
+        if mode.usesTextSurface { controller.showTextSurface() }
+    }
+
+    func enforceMarkdownBudget() {
+        if mode == .markdown, length > EditorMode.markdownByteLimit { setMode(.text) }
     }
 
     private func bringText(_ text: TextModeViewController, to target: ShownText) async {

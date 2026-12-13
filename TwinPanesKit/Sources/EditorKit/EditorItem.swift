@@ -128,7 +128,7 @@ public final class EditorItem: WorkspaceItem {
     }
     public var viewController: NSViewController { controller }
     public var preferredFirstResponder: NSView? {
-        guard mode == .text else { return controller.hexView }
+        guard mode.usesTextSurface else { return controller.hexView }
         return largeText?.textSurface ?? textEditor?.textView
     }
     public var hexView: HexView { controller.hexView }
@@ -156,7 +156,7 @@ public final class EditorItem: WorkspaceItem {
                 session.isSaving ? " · " + Self.savingStatus(progress: session.saveProgress) : ""
             return "\(title) · empty file" + saving
         }
-        var parts = mode == .text ? textStatusParts : hexStatusParts
+        var parts = mode.usesTextSurface ? textStatusParts : hexStatusParts
         parts.append("Size \(Self.byteCount(length))")
         parts += fileStateParts
         return parts.joined(separator: " · ")
@@ -227,6 +227,7 @@ public final class EditorItem: WorkspaceItem {
         let step = StepTiming.start("editor status")
         defer { step?.end() }
         controller.syncInsertMode()
+        controller.syncMarkdownAvailability()
         controller.syncEncodingPopUp()
         controller.syncLineEndingPopUp()
         host?.showStatus(statusText)

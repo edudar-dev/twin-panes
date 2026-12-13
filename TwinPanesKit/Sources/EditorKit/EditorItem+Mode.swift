@@ -5,6 +5,14 @@ import UniformTypeIdentifiers
 
 /// Switching between the text and hex views of one session (docs/plans/M9a.md, D-f).
 extension EditorItem {
+    var markdownUnavailableReason: String? {
+        if length > EditorMode.markdownByteLimit { return "Markdown is limited to 3 MiB" }
+        if mode == .text, viewerReason == .lineTooLong {
+            return "This file has a line too long for Markdown editing"
+        }
+        return nil
+    }
+
     /// Shows `newMode`, keeping the session, its undo history and dirty state, and
     /// carrying the selection across.
     public func setMode(_ newMode: EditorMode) {
@@ -12,11 +20,18 @@ extension EditorItem {
         let step = StepTiming.start("set mode")
         defer { step?.end() }
         controller.textController?.endComposition()
+        // Committing marked text can cross the Markdown size limit.
+        let destination =
+            newMode == .markdown && markdownUnavailableReason != nil ? EditorMode.text : newMode
+        guard destination != mode else {
+            controller.syncMode()
+            return
+        }
         modeSwitchCount += 1
         lastTyping = nil
         _ = controller.view
-        switch newMode {
-        case .text: switchToText()
+        switch destination {
+        case .text, .markdown: switchToText(destination)
         case .hex: switchToHex()
         }
         updateStatus()
@@ -25,14 +40,24 @@ extension EditorItem {
     /// Picks the mode a newly opened tab starts in (D-f). Call once, right after creating
     /// a tab that isn't a restored one.
     public func openInDefaultMode() {
-        guard mode == .hex, EditorMode.defaultMode(isTextType: isTextType) == .text else { return }
-        setMode(.text)
+        guard mode == .hex else { return }
+        setMode(
+            EditorMode.defaultMode(
+                isTextType: fileType?.conforms(to: .text) == true,
+                isMarkdownType: isMarkdownType, byteCount: length))
+    }
+
+    var isMarkdownType: Bool {
+        let fileExtension = url.pathExtension.lowercased()
+        if fileExtension == "md" || fileExtension == "markdown" { return true }
+        guard let markdown = UTType("net.daringfireball.markdown") else { return false }
+        return fileType?.conforms(to: markdown) == true
     }
 
     /// Whether the file's name says it holds text (D-f). Files without a known type
     /// aren't assumed to.
-    var isTextType: Bool {
-        UTType(filenameExtension: url.pathExtension)?.conforms(to: .text) ?? false
+    private var fileType: UTType? {
+        UTType(filenameExtension: url.pathExtension)
     }
 
     /// The text view, once Text has been shown.
@@ -46,9 +71,15 @@ extension EditorItem {
         await textSync?.value
     }
 
-    private func switchToText() {
-        pendingTextSelection = hexView.selection.range
-        mode = .text
+    private func switchToText(_ destination: EditorMode) {
+        let alreadyShowsText = mode.usesTextSurface
+        mode = destination
+        if alreadyShowsText {
+            controller.syncMode()
+            controller.view.window?.invalidateRestorableState()
+            return
+        }
+        pendingTextSelection = pendingViewerPlace?.selectedBytes ?? hexView.selection.range
         if EditorMode.mayLoadText(byteCount: length) {
             isTextPreflight = true
             controller.showTextLoading()
@@ -96,11 +127,11 @@ extension EditorItem {
         text.textView.scrollRangeToVisible(text.textView.selectedRange)
     }
 
-    /// The bytes of the characters the text view selects, or nil while it doesn't show
-    /// the session's current text (its map would describe other bytes).
+    /// The bytes of the selected characters, or nil while the text differs from the
+    /// session's bytes, including during input method composition.
     func selectedBytesInText() -> Range<UInt64>? {
         guard let text = textEditor, textRevision == contentRevision,
-            case .loaded(let loaded) = text.loadState
+            !text.textView.hasMarkedText(), case .loaded(let loaded) = text.loadState
         else { return nil }
         let characters = text.textView.string as NSString
         let selection = text.textView.selectedRange

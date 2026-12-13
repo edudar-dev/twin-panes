@@ -288,6 +288,7 @@ extension SmokeTest {
     func defaultModes(_ check: (Bool, String) -> Void) async {
         let folder = FileManager.default.temporaryDirectory
         let suffix = UUID().uuidString
+        await markdownSourceEditing(check, folder: folder)
         let textURL = folder.appendingPathComponent("smoke-mode-\(suffix).txt")
         let binaryURL = folder.appendingPathComponent("smoke-mode-\(suffix).bin")
         let sample = Data("hello\n".utf8)

@@ -135,7 +135,7 @@ extension EditorItem {
             updateTextEditability()  // the file's access may have changed
             if change == .fileChanged, session.fileState == .changed, session.readsLiveFile {
                 outsideRewrites &+= 1
-                if mode == .text { syncTextWithSession() }
+                if mode.usesTextSurface { syncTextWithSession() }
             } else if wasTextCurrent {
                 markTextShown()  // the bytes are the same, only the revision moved on
             }
@@ -152,7 +152,7 @@ extension EditorItem {
             onChange?()
             return
         }
-        if mode == .text { syncTextWithSession() }
+        if mode.usesTextSurface { syncTextWithSession() }
         let ownTyping = controller.applyingTypingEdit
         if !ownTyping { lastTyping = nil }
         if controller.isViewLoaded {

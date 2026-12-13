@@ -52,6 +52,22 @@ import WorkspaceKit
         #expect(!item.canUndo)
     }
 
+    @Test(arguments: [EditorMode.text, .markdown])
+    func savingWindowStateDuringCompositionKeepsBytesUncommitted(mode: EditorMode) async throws {
+        defer { try? FileManager.default.removeItem(at: url) }
+        let item = try makeItem()
+        item.setMode(mode)
+        await item.finishTextLoad()
+        let textView = try #require(item.textView)
+        compose("你", at: Self.fileBytes.count, in: textView)
+        try #require(textView.hasMarkedText())
+
+        #expect(item.restorableState != nil)
+        #expect(textView.hasMarkedText())
+        #expect(try item.read(0..<item.length) == Self.fileBytes)
+        #expect(!item.isDirty)
+    }
+
     @Test func aCancelledCompositionLeavesTheTabClean() async throws {
         defer { try? FileManager.default.removeItem(at: url) }
         let item = try makeItem()

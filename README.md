@@ -60,6 +60,9 @@ Twin Panes is early and changing quickly. Right now it offers:
   Windows-1252, ISO Latin-1 and Mac Roman, keeps bytes that aren't valid text exactly as
   they were, converts to UTF-8 and between LF, CRLF and CR line endings, and goes to a
   line with `⌘L`.
+- **Markdown source editing:** Recognized Markdown files up to 3 MiB open in Markdown
+  when their lines fit the editable text view. Use the editor switcher or `⌃⌘M` to open
+  Markdown. Markdown, Text and Hex share the file's edits, selection and undo history.
 - **Find and replace in the editor:** Replace, Replace & Find and Replace All (one undo
   step) in Hex and Text, with whole word and regular expression searches in Text.
 - **Native and sandboxed:** Built in AppKit with light/dark appearance support,

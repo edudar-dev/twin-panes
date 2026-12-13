@@ -20,8 +20,8 @@ extension HexEditorViewController {
         if isSearching { cancelSearch() }
         clearFindResults()
         findBar.show("")
-        findBar.isTextMode = item?.mode == .text
-        findBar.isLargeTextMode = item?.mode == .text && item?.largeText != nil
+        findBar.isTextMode = item?.mode.usesTextSurface == true
+        findBar.isLargeTextMode = item?.mode.usesTextSurface == true && item?.largeText != nil
     }
 
     func useTextSelectionForFind() {

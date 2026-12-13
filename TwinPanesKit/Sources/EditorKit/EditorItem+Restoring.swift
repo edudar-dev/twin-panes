@@ -43,8 +43,11 @@ extension EditorItem {
             return nil
         }
         let options = hexView.options
-        let place = mode == .text ? (largeText?.place ?? pendingViewerPlace) : nil
-        let selection = place?.selectedBytes ?? hexView.selection.range
+        let place = mode.usesTextSurface ? (largeText?.place ?? pendingViewerPlace) : nil
+        let selection =
+            place?.selectedBytes
+            ?? (mode.usesTextSurface ? selectedBytesInText() ?? pendingTextSelection : nil)
+            ?? hexView.selection.range
         let bytesPerRow: Int
         if case .fixed(let count) = options.bytesPerRow {
             bytesPerRow = count
@@ -108,16 +111,19 @@ extension EditorItem {
 
     /// Version 2 states have no mode and stay in Hex.
     private func restoreMode(_ state: EditorState) {
-        guard state.mode.flatMap(EditorMode.init(rawValue:)) == .text else { return }
+        guard let savedMode = state.mode.flatMap(EditorMode.init(rawValue:)),
+            savedMode.usesTextSurface
+        else { return }
         let start = min(state.selectionStart, length)
         let end = min(max(state.selectionEnd, start), length)
         pendingViewerPlace = LargeTextPlace(
             selectedBytes: start..<end, topByte: min(state.topOffset ?? 0, length))
-        if mode == .text {
+        if mode.usesTextSurface {
+            setMode(savedMode)
             pendingTextSelection = start..<end
             applyPendingTextSelection()
         } else {
-            setMode(.text)
+            setMode(savedMode)
         }
         if let largeText, let place = pendingViewerPlace {
             pendingViewerPlace = nil

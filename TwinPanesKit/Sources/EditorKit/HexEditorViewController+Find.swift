@@ -29,7 +29,9 @@ extension HexEditorViewController {
 
     /// ⌥⌘F: the find bar with its replace row.
     @objc func editorShowReplace(_ sender: Any?) {
-        guard item?.largeText == nil || item?.mode != .text else { return NSSound.beep() }
+        guard item?.largeText == nil || item?.mode.usesTextSurface != true else {
+            return NSSound.beep()
+        }
         findBar.showsReplace = true
         findBar.canReplace = item?.canSave == true
         editorFind(sender)
@@ -38,7 +40,7 @@ extension HexEditorViewController {
     /// Replaces the selection if it is still a match of the pattern, else finds the next
     /// match for the user to see first (docs/plans/M9a.md, D-k).
     @objc func editorReplace(_ sender: Any?) {
-        guard item?.mode != .text else { return replaceInText() }
+        guard item?.mode.usesTextSurface != true else { return replaceInText() }
         switch nextReplaceStep() {
         case .replace(let range, let bytes)?:
             guard replaceMatch(range, with: bytes) else { return }
@@ -53,7 +55,7 @@ extension HexEditorViewController {
 
     /// Replace, then find the next match after the replacement.
     @objc func editorReplaceAndFind(_ sender: Any?) {
-        guard item?.mode != .text else { return replaceAndFindInText() }
+        guard item?.mode.usesTextSurface != true else { return replaceAndFindInText() }
         switch nextReplaceStep() {
         case .replace(let range, let bytes)?:
             guard replaceMatch(range, with: bytes) else { return }
@@ -73,14 +75,15 @@ extension HexEditorViewController {
 
     /// Puts the selected bytes in the find bar as hex.
     @objc func editorUseSelectionForFind(_ sender: Any?) {
-        if item?.mode == .text {
+        if item?.mode.usesTextSurface == true {
             if let viewer = item?.largeText {
                 let selected = viewer.place.selectedBytes
                 guard !selected.isEmpty else { return NSSound.beep() }
                 let version = item?.buffer.tree
                 let encoding = viewer.status.encoding
                 viewer.selectedTextForFind { [weak self, weak viewer] result in
-                    guard let self, self.item?.mode == .text, self.item?.largeText === viewer,
+                    guard let self, self.item?.mode.usesTextSurface == true,
+                        self.item?.largeText === viewer,
                         viewer?.place.selectedBytes == selected,
                         viewer?.status.encoding == encoding,
                         version.map({ self.item?.buffer.tree.isSameVersion(as: $0) == true })
@@ -140,7 +143,7 @@ extension HexEditorViewController {
 
     /// Finds from `selected` (the view's selection by default) in `direction`.
     func find(_ direction: Searcher.Direction, from selected: Range<UInt64>? = nil) {
-        if item?.mode == .text {
+        if item?.mode.usesTextSurface == true {
             if item?.largeText != nil { return findInLargeText(direction) }
             return findInText(direction)
         }
@@ -177,7 +180,7 @@ extension HexEditorViewController {
     }
 
     func findAll() {
-        if item?.mode == .text {
+        if item?.mode.usesTextSurface == true {
             if item?.largeText != nil { return findAllInLargeText() }
             return findAllInText()
         }
@@ -302,7 +305,7 @@ extension HexEditorViewController {
 
     private func select(_ range: Range<UInt64>) {
         lastMatch = range
-        if item?.mode == .text, let viewer = item?.largeText {
+        if item?.mode.usesTextSurface == true, let viewer = item?.largeText {
             viewer.selectSearchMatch(range)
         } else {
             hexView.select(range)
