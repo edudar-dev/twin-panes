@@ -34,6 +34,9 @@ jobs:
       report: ${{ steps.report.outcome }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          # Preserve HEAD^1/HEAD^2 on pull_request merge commits so check-docs.py diffs against the target base.
+          fetch-depth: 2
       - uses: edudar/covane/setup@v0.7.0
 
       - name: Toolchain
@@ -81,6 +84,12 @@ jobs:
           covane record --output build/junit/smoke/run-with-timeout.xml \
             --suite smoke --name "Run-with-timeout script" \
             -- /usr/bin/python3 scripts/test-run-with-timeout.py
+          covane record --output build/junit/smoke/check-docs.xml \
+            --suite smoke --name "Documentation check" \
+            -- /usr/bin/python3 scripts/check-docs.py
+          covane record --output build/junit/smoke/test-check-docs.xml \
+            --suite smoke --name "Documentation check tests" \
+            -- /usr/bin/python3 scripts/test-check-docs.py
 
       - name: Package tests
         id: tests
@@ -286,6 +295,9 @@ jobs:
       cancel-in-progress: false
     steps:
       - uses: actions/checkout@v7
+        with:
+          # Preserve HEAD^1/HEAD^2 on pull_request merge commits so check-docs.py diffs against the target base.
+          fetch-depth: 2
       - uses: edudar/covane/setup@v0.7.0
 
       - name: Download the report
