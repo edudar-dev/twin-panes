@@ -81,6 +81,22 @@ class CheckDocsTests(unittest.TestCase):
         self.assertIn("#fake-heading", errors[0])
         self.assertIn("#does-not-exist", errors[1])
 
+    def test_multiline_links_and_inline_fence_spans(self) -> None:
+        (self.root / "README.md").write_text(
+            "# Twin Panes\n\n"
+            "![Wrapped\nmissing image](docs/assets/missing.png)\n\n"
+            "[Wrapped\nvalid link](docs/DEVELOPMENT.md#quiet-local-verification)\n\n"
+            "`[Wrapped\nignored](docs/NOPE.md)`\n\n"
+            "```foo``` inline code\n"
+            "``~ not a fence\n"
+            "[After inline backticks](docs/ALSO_MISSING.md)\n",
+            encoding="utf-8",
+        )
+        errors = check_docs.run_checks(self.root)
+        self.assertEqual(len(errors), 2)
+        self.assertIn("README.md:4: broken link target 'docs/assets/missing.png'", errors[0])
+        self.assertIn("README.md:14: broken link target 'docs/ALSO_MISSING.md'", errors[1])
+
     def test_retired_plans_dir_rejected(self) -> None:
         retired = self.root / "docs" / "plans"
         retired.mkdir(parents=True)
@@ -113,6 +129,26 @@ class CheckDocsTests(unittest.TestCase):
         (self.root / "docs" / "archive" / "plans" / "sneaky.md").write_text("# Sneaky\n", encoding="utf-8")
         errors = check_docs.run_checks(self.root, base=base)
         self.assertTrue(any("docs/archive/plans/sneaky.md" in e for e in errors))
+
+    def test_frozen_archive_non_ascii_paths(self) -> None:
+        plans_dir = self.root / "docs" / "plans"
+        plans_dir.mkdir(parents=True)
+        (plans_dir / "M9—draft.md").write_text("# M9\n", encoding="utf-8")
+        base = self._init_git_repo()
+
+        subprocess.check_call(
+            ["git", "-C", str(self.root), "mv", "docs/plans/M9—draft.md", "docs/archive/plans/M9—draft.md"],
+            stdout=subprocess.DEVNULL,
+        )
+        self.assertEqual(check_docs.run_checks(self.root, base=base), [])
+
+        (self.root / "docs" / "archive" / "plans" / "M9—draft.md").write_text("# Edited\n", encoding="utf-8")
+        errors = check_docs.run_checks(self.root, base=base)
+        self.assertTrue(any("docs/archive/plans/M9—draft.md" in e for e in errors))
+
+        (self.root / "docs" / "archive" / "plans" / "new—untracked.md").write_text("# Untracked\n", encoding="utf-8")
+        errors = check_docs.run_checks(self.root, base=base)
+        self.assertTrue(any("docs/archive/plans/new—untracked.md" in e for e in errors))
 
     def test_pull_request_merge_commit_resolves_first_parent(self) -> None:
         (self.root / "docs" / "archive" / "reviews" / "M2.md").write_text("# M2\n", encoding="utf-8")
@@ -165,7 +201,9 @@ class CheckDocsTests(unittest.TestCase):
             "|---|---|---|\n"
             "| D1 | Use AppKit | Active |\n"
             "| D2 | Old choice | Superseded by D1 |\n"
-            "| D3 | Future choice | Accepted (unimplemented — #145) |\n",
+            "| D3 | Future choice | Accepted (unimplemented — #145) |\n"
+            "| D61 | `Pretty \\| Text \\| Hex` | Active |\n"
+            "| D62 | `Escaped backslash \\\\` | Superseded by D61 |\n",
             encoding="utf-8",
         )
         self.assertEqual(check_docs.run_checks(self.root), [])
