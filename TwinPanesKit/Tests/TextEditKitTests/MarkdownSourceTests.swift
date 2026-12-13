@@ -43,6 +43,12 @@ struct MarkdownSourceTests {
         expectTokens(in: source, [("**bold**", .keyword), ("`code`", .string)])
     }
 
+    @Test func unusuallyDeepQuoteSyntaxFallsBackToUncoloredSource() {
+        let deepQuoteCount = 257
+        let source = String(repeating: "> ", count: deepQuoteCount) + "*content*\n"
+        #expect(MarkdownSource.tokens(in: source).isEmpty)
+    }
+
     private func expectTokens(in source: String, _ expected: [(String, SyntaxTokenKind)]) {
         let text = source as NSString
         let tokens = MarkdownSource.tokens(in: source)
