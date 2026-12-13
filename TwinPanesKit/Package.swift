@@ -26,12 +26,23 @@ let package = Package(
         .library(name: "BrowserKit", targets: ["BrowserKit"]),
         .library(name: "SandboxProbe", targets: ["SandboxProbe"]),
     ],
+    dependencies: [
+        .package(url: "https://github.com/swiftlang/swift-markdown.git", exact: "0.7.1"),
+        .package(url: "https://github.com/swiftlang/swift-cmark.git", exact: "0.9.0"),
+    ],
     targets: [
         // No UI imports allowed here.
         .target(name: "TwinPanesCore"),
         .target(name: "WorkspaceKit", dependencies: ["TwinPanesCore"]),
         .target(name: "HexViewKit", dependencies: ["WorkspaceKit", "TwinPanesCore"]),
-        .target(name: "TextEditKit", dependencies: ["WorkspaceKit", "TwinPanesCore"]),
+        .target(
+            name: "TextEditKit",
+            dependencies: [
+                "WorkspaceKit", "TwinPanesCore",
+                .product(name: "Markdown", package: "swift-markdown"),
+                .product(name: "cmark-gfm", package: "swift-cmark"),
+                .product(name: "cmark-gfm-extensions", package: "swift-cmark"),
+            ]),
         .target(
             name: "EditorKit",
             dependencies: ["HexViewKit", "TextEditKit", "WorkspaceKit", "TwinPanesCore"]),
