@@ -43,19 +43,42 @@ struct MarkdownSourceTests {
         expectTokens(in: source, [("**bold**", .keyword), ("`code`", .string)])
     }
 
-    @Test(arguments: ["-", "+", "*", "1.", "1)"])
-    func flatListItemsHaveIndependentInlineBudgets(marker: String) {
+    @Test(arguments: ["-", "+", "*", ".", ")"])
+    func flatListsRemainColored(marker: String) {
         let itemCount = 80
-        let source = "# Heading\n\n" + String(repeating: "\(marker) **Task**\n", count: itemCount)
-        let tokens = MarkdownSource.tokens(in: source)
+        let list = (1...itemCount).map { item in
+            let prefix = marker == "." || marker == ")" ? "\(item)\(marker)" : marker
+            return "\(prefix) **Task**\n"
+        }.joined()
+        let tokens = MarkdownSource.tokens(in: "# Heading\n\n" + list)
         #expect(tokens.first?.kind == .key)
         #expect(tokens.count(where: { $0.kind == .keyword }) == itemCount)
+    }
+
+    @Test func delimiterRichFencedCodeRemainsColored() {
+        let lineCount = 80
+        let code =
+            "```\n"
+            + String(repeating: "let my_long_test_variable_name = 0\n", count: lineCount) + "```"
+        expectTokens(in: "# Heading\n\n" + code, [("# Heading", .key), (code, .string)])
     }
 
     @Test func unusuallyDeepQuoteSyntaxFallsBackToUncoloredSource() {
         let deepQuoteCount = 257
         let source = String(repeating: "> ", count: deepQuoteCount) + "*content*\n"
         #expect(MarkdownSource.tokens(in: source).isEmpty)
+    }
+
+    @Test func deepInlineNestingAcrossSoftBreaksFallsBackToUncoloredSource() {
+        let shallowDepth = 4
+        let deepDepth = 257
+        func nestedEmphasis(depth: Int) -> String {
+            String(repeating: "*open\n", count: depth)
+                + "middle" + String(repeating: "\nclose*", count: depth)
+        }
+        #expect(
+            MarkdownSource.tokens(in: nestedEmphasis(depth: shallowDepth)).first?.kind == .keyword)
+        #expect(MarkdownSource.tokens(in: nestedEmphasis(depth: deepDepth)).isEmpty)
     }
 
     private func expectTokens(in source: String, _ expected: [(String, SyntaxTokenKind)]) {

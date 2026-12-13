@@ -1,95 +1,67 @@
 import Foundation
 import Markdown
 import TwinPanesCore
+import cmark_gfm
+import cmark_gfm_extensions
 
 enum MarkdownSource {
+    private static let maximumSyntaxDepth = 128
+
     /// Sorted, disjoint spans in the UTF-16 coordinates of the supplied source.
     static func tokens(in source: String) -> [SyntaxToken] {
-        // CMark expands NUL to the replacement character before counting UTF-8
-        // columns. Both characters occupy one UTF-16 unit in the editor.
+        // CMark replaces NUL before counting UTF-8 columns, preserving UTF-16 offsets.
         let parserSource = source.replacingOccurrences(of: "\0", with: "\u{FFFD}")
-        guard var highlighter = SourceWalker(parserSource) else { return [] }
+        guard hasBoundedNesting(parserSource) else { return [] }
+        var highlighter = SourceWalker(parserSource)
         highlighter.visit(Document(parsing: parserSource))
         return highlighter.tokens()
+    }
+
+    private static func hasBoundedNesting(_ source: String) -> Bool {
+        // Match Swift Markdown's GFM grammar and walk it iteratively before its
+        // recursive conversion. Both packages are pinned in Package.swift.
+        cmark_gfm_core_extensions_ensure_registered()
+        let options = CMARK_OPT_TABLE_SPANS | CMARK_OPT_SMART | CMARK_OPT_SOURCEPOS
+        guard let parser = cmark_parser_new(options) else { return false }
+        defer { cmark_parser_free(parser) }
+        for name in ["table", "strikethrough", "tasklist"] {
+            guard let syntax = cmark_find_syntax_extension(name),
+                cmark_parser_attach_syntax_extension(parser, syntax) != 0
+            else { return false }
+        }
+        cmark_parser_feed(parser, source, source.utf8.count)
+        guard let document = cmark_parser_finish(parser) else { return false }
+        defer { cmark_node_free(document) }
+        guard let iterator = cmark_iter_new(document) else { return false }
+        defer { cmark_iter_free(iterator) }
+
+        var ancestorCount = 0
+        while case let event = cmark_iter_next(iterator), event != CMARK_EVENT_DONE {
+            let hasChildren = cmark_node_first_child(cmark_iter_get_node(iterator)) != nil
+            if event == CMARK_EVENT_ENTER {
+                guard ancestorCount < maximumSyntaxDepth else { return false }
+                if hasChildren { ancestorCount += 1 }
+            } else if hasChildren {
+                ancestorCount -= 1
+            }
+        }
+        return true
     }
 }
 
 private struct SourceWalker: MarkupWalker {
-    // Swift Markdown builds its AST recursively. Bound possible nesting before
-    // handing source to the parser, including nesting formed across soft line breaks.
-    private static let blockPrefixBudget = 128
-    private static let inlineDelimiterBudget = 256
-    private static let tabWidth = 4
-
     private let bytes: [UInt8]
     private var lineStarts = [0]
     private var spans: [(Range<Int>, SyntaxTokenKind)] = []
 
-    init?(_ source: String) {
+    init(_ source: String) {
         bytes = Array(source.utf8)
-        var prefix = 0
-        var delimiters = 0
-        var atBlockPrefix = true
-        var lineIsBlank = true
-        for (index, byte) in bytes.enumerated() {
-            if byte == UInt8(ascii: "\r"), bytes.dropFirst(index + 1).first == UInt8(ascii: "\n") {
-                continue
-            }
-            if byte == UInt8(ascii: "\n") || byte == UInt8(ascii: "\r") {
-                lineStarts.append(index + 1)
-                if lineIsBlank { delimiters = 0 }
-                lineIsBlank = true
-                atBlockPrefix = true
-                prefix = 0
-                continue
-            }
-            if index == lineStarts.last, Self.startsIndependentListItem(bytes[index...]) {
-                delimiters = 0
-            }
-            if !Self.isIndent(byte) { lineIsBlank = false }
-            if atBlockPrefix {
-                switch byte {
-                case UInt8(ascii: "\t"): prefix += Self.tabWidth
-                case UInt8(ascii: ">"): prefix += 2
-                case UInt8(ascii: " "), UInt8(ascii: "-"), UInt8(ascii: "+"), UInt8(ascii: "*"),
-                    UInt8(ascii: "."), UInt8(ascii: ")"),
-                    UInt8(ascii: "0")...UInt8(ascii: "9"):
-                    prefix += 1
-                default: atBlockPrefix = false
-                }
-            }
-            switch byte {
-            case UInt8(ascii: "*"), UInt8(ascii: "_"), UInt8(ascii: "~"), UInt8(ascii: "["):
-                delimiters += 1
-            default: break
-            }
-            guard prefix <= Self.blockPrefixBudget, delimiters <= Self.inlineDelimiterBudget
-            else { return nil }
+        let lf = UInt8(ascii: "\n")
+        let cr = UInt8(ascii: "\r")
+        for (index, byte) in bytes.enumerated()
+        where byte == lf || (byte == cr && bytes.dropFirst(index + 1).first != lf) {
+            lineStarts.append(index + 1)
         }
-    }
-
-    // At the left margin, a nonempty marker that can interrupt a paragraph
-    // starts a fresh inline context. Keep counting across lazy continuations.
-    private static func startsIndependentListItem(_ line: ArraySlice<UInt8>) -> Bool {
-        let markerLength: Int
-        switch line.first {
-        case UInt8(ascii: "-"), UInt8(ascii: "+"), UInt8(ascii: "*"): markerLength = 1
-        case UInt8(ascii: "1"):
-            let separator = line.dropFirst().first
-            guard separator == UInt8(ascii: ".") || separator == UInt8(ascii: ")")
-            else { return false }
-            markerLength = 2
-        default: return false
-        }
-        let tail = line.dropFirst(markerLength)
-        guard let separator = tail.first, isIndent(separator),
-            let content = tail.drop(while: isIndent).first
-        else { return false }
-        return content != UInt8(ascii: "\r") && content != UInt8(ascii: "\n")
-    }
-
-    private static func isIndent(_ byte: UInt8) -> Bool {
-        byte == UInt8(ascii: " ") || byte == UInt8(ascii: "\t")
     }
 
     mutating func defaultVisit(_ markup: any Markup) {
@@ -161,7 +133,9 @@ private struct SourceWalker: MarkupWalker {
         }
         guard checkbox != nil else { return start..<end }
         var box = end
-        while box < range.upperBound, Self.isIndent(bytes[box]) {
+        while box < range.upperBound,
+            bytes[box] == UInt8(ascii: " ") || bytes[box] == UInt8(ascii: "\t")
+        {
             box += 1
         }
         if box + 3 <= range.upperBound,
