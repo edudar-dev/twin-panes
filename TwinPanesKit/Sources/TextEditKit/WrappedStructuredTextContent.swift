@@ -14,7 +14,8 @@ final class WrappedStructuredTextContent: VirtualTextContent {
     {
         let bytes = document.text.utf16.map(\.littleEndian).withUnsafeBytes { Data($0) }
         self.document = WrappedDocument(
-            bytes: bytes, starts: index.starts, colors: SyntaxSpans(document.tokens))
+            bytes: bytes, starts: index.starts, colors: SyntaxSpans(document.tokens),
+            words: index.words)
         self.queue = queue
         extent = VirtualTextExtent(
             rowCount: UInt64(index.starts.count), textBytes: 0..<UInt64(bytes.count),
@@ -45,6 +46,8 @@ final class WrappedStructuredTextContent: VirtualTextContent {
                     rowStarts: starts, end: rows.last?.bytes?.upperBound ?? byte), rows: rows)
         }
     }
+
+    func wordRange(at byte: UInt64) -> Range<UInt64>? { document.words.range(at: byte) }
 
     func byteStart(of row: UInt64) -> UInt64? {
         guard row < document.starts.count else { return nil }
@@ -89,6 +92,7 @@ private struct WrappedDocument: Sendable {
     let bytes: Data
     let starts: [Int]
     let colors: SyntaxSpans
+    let words: StructuredWordRanges
 
     func position(_ byte: UInt64) -> Int {
         let unit = Int(byte / 2)

@@ -117,6 +117,7 @@ extension VirtualTextView {
         case .character:
             return offsets[hit.caretUnit]..<offsets[hit.caretUnit]
         case .word:
+            if let range = content?.wordRange(at: offsets[hit.characterUnit]) { return range }
             let units = VirtualTextWords.range(around: hit.characterUnit, in: hit.row.text)
             return offsets[units.lowerBound]..<offsets[units.upperBound]
         case .row:

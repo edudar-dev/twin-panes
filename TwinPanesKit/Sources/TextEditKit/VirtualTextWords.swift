@@ -3,7 +3,7 @@ import Foundation
 /// Word boundaries within one row, in UTF-16 units: a word is a run of letters, digits and
 /// underscores, a run of other characters is one too, and spaces are runs of their own.
 enum VirtualTextWords {
-    private enum Kind { case word, space, other }
+    enum Kind { case word, space, other }
     private typealias Cluster = (kind: Kind, units: Range<Int>)
 
     /// The run holding the character at `unit`, or the last one when `unit` is the end.
@@ -55,7 +55,7 @@ enum VirtualTextWords {
         return clusters
     }
 
-    private static func kind(of character: Character) -> Kind {
+    static func kind(of character: Character) -> Kind {
         if character.isWhitespace { return .space }
         guard let scalar = character.unicodeScalars.first else { return .other }
         let isWordCharacter =

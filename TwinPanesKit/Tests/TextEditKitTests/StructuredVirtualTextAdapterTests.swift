@@ -81,6 +81,27 @@ private let shapingQueue = DispatchQueue(label: "StructuredVirtualTextAdapterTes
         #expect(rows.dropFirst().first?.hasPrefix(character) == true)
     }
 
+    @Test func doubleClickCopiesAWordAcrossWrappedRows() async throws {
+        let adapter = makeAdapter()
+        adapter.view.setFrameSize(NSSize(width: 200, height: viewSize.height))
+        let word = String(repeating: "a", count: 100)
+        adapter.show(StructuredDocument(text: word), wrapping: true)
+        await settle()
+        shapingQueue.sync {}
+        let row = try #require(adapter.textView.viewport?.visibleRows[1])
+        let line = try #require(adapter.textView.viewport?.lines.line(for: row.id))
+        let point = CGPoint(
+            x: adapter.textView.textRect.minX + adapter.textView.inset.left
+                + line.caretX(forUnit: 2),
+            y: adapter.textView.rowTop(1) + adapter.textView.rowHeight / 2)
+        adapter.textView.pasteboard = NSPasteboard.withUniqueName()
+        defer { adapter.textView.pasteboard.releaseGlobally() }
+        adapter.textView.pointerDown(at: point, clickCount: 2, extendsSelection: false)
+        adapter.textView.copy(nil)
+        await settle()
+        #expect(adapter.textView.pasteboard.string(forType: .string) == word)
+    }
+
     @Test func anotherDocumentReplacesTheOneShown() async {
         let adapter = makeAdapter()
         adapter.show(StructuredDocument(text: "first"))
