@@ -10,8 +10,14 @@ import AppKit
 final class VirtualTextView: NSView {
     /// Another content starts again from the top, in a viewport of its own.
     var content: (any VirtualTextContent)? {
-        didSet { showContent() }
+        get { installedContent }
+        set {
+            latestCopy += 1
+            installedContent = newValue
+            showContent()
+        }
     }
+    private var installedContent: (any VirtualTextContent)?
     var onReadFailure: (@MainActor (any Error) -> Void)?
     var onTextWidthChange: (@MainActor (CGFloat) -> Void)?
     var showsGutter = true { didSet { fitToBounds() } }
@@ -99,7 +105,6 @@ final class VirtualTextView: NSView {
     }
 
     private func showContent() {
-        latestCopy += 1
         horizontalOffset = 0
         widestRow = 0
         dragState = nil
@@ -121,7 +126,8 @@ final class VirtualTextView: NSView {
             viewport?.visibleRows.first.flatMap { $0 }?.bytes?.lowerBound
             ?? viewport?.scroll.anchoredStart
             ?? viewport?.scroll.topRow.flatMap { content?.byteStart(of: $0) }
-        content = next
+        installedContent = next
+        showContent()
         selection = selected.clamped(to: next.extent.textBytes)
         if let top { viewport?.move { $0.jump(toByte: top) } }
     }
