@@ -154,13 +154,8 @@ struct VirtualTextScrollState: Equatable, Sendable {
     /// the track; 1 is the end of the text.
     mutating func setKnobValue(_ value: Double) {
         let fraction = min(max(0, value), 1)
-        if wrapsRows {
-            let bytesIn = UInt64(fraction * Double(extent.textBytes.count))
-            jump(toByte: extent.textBytes.lowerBound + bytesIn)
-            return
-        }
         let offset = (fraction * maxEstimatedOffset).rounded()
-        if offset <= maxOffset || extent.isComplete {
+        if !wrapsRows && (offset <= maxOffset || extent.isComplete) {
             setExactOffset(offset)
         } else {
             let bytesIn = UInt64(fraction * Double(extent.textBytes.count))

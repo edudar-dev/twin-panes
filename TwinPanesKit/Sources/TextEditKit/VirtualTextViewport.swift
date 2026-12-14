@@ -30,7 +30,7 @@ final class VirtualTextViewport {
     private let content: any VirtualTextContent
     private let shaper: VirtualTextLineShaper
     private let wrapping: VirtualTextRowWrapper
-    private var wrapWidth: CGFloat?
+    private(set) var wrapWidth: CGFloat?
     private var layoutGeneration = 0
     private var loaded: LoadedRows?
     /// One request at a time, so a slow volume never has more than one to catch up on.
@@ -130,13 +130,12 @@ final class VirtualTextViewport {
     }
 
     private func refreshLabels(in rows: [VirtualTextRow], extent: VirtualTextExtent) {
-        if wrapWidth != nil,
+        guard wrapWidth != nil,
             rows.contains(where: {
                 $0.label == .pending && $0.bytes.map { extent.isNumbered($0.lowerBound) } == true
             })
-        {
-            rowRevisions += 1
-        }
+        else { return }
+        rowRevisions += 1
     }
 
     private func loadMissingRows() {

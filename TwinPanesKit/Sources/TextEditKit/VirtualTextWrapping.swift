@@ -28,7 +28,6 @@ enum VirtualTextWrapping {
             if boundary >= textEnd { boundary = source.length }
             let range = start..<boundary
             let bytes = Array(row.byteOffsets[start...boundary])
-            let byteRange = row.byteOffsets[start]..<row.byteOffsets[boundary]
             let spans = row.spans.compactMap { span -> VirtualTextSpan? in
                 let part = span.units.clamped(to: range)
                 guard !part.isEmpty else { return nil }
@@ -42,7 +41,7 @@ enum VirtualTextWrapping {
             }
             result.append(
                 VirtualTextRow(
-                    id: VirtualTextRow.id(for: byteRange),
+                    id: VirtualTextRow.id(for: row.byteOffsets[start]..<row.byteOffsets[boundary]),
                     text: source.substring(with: NSRange(range)),
                     spans: spans, label: start == 0 ? row.label : .continuation,
                     highlights: highlights, byteOffsets: bytes))
@@ -69,24 +68,22 @@ final class VirtualTextRowWrapper: Sendable {
         width: CGFloat, completion: @escaping @MainActor @Sendable (VirtualTextWindowRows) -> Void
     ) {
         queue.async { [self] in
-            var previous: [VirtualTextRow] = []
-            var following: [VirtualTextRow] = []
-            var found = false
-            for row in source.rows {
+            var rows: [VirtualTextRow] = []
+            var following = 0
+            segments: for row in source.rows {
                 for fragment in VirtualTextWrapping.rows(row, width: width, font: font) {
                     guard let bytes = fragment.bytes else { continue }
-                    if !found && bytes.upperBound <= byte && bytes.upperBound < source.window.end {
-                        previous.append(fragment)
-                        if previous.count > before { previous.removeFirst() }
+                    rows.append(fragment)
+                    if following == 0 && bytes.upperBound <= byte
+                        && bytes.upperBound < source.window.end
+                    {
+                        if rows.count > before { rows.removeFirst() }
                     } else {
-                        found = true
-                        following.append(fragment)
-                        if following.count >= after { break }
+                        following += 1
+                        if following >= after { break segments }
                     }
                 }
-                if following.count >= after { break }
             }
-            let rows = previous + following
             let window = VirtualTextRowWindow(
                 rowStarts: rows.compactMap { $0.bytes?.lowerBound },
                 end: rows.last?.bytes?.upperBound ?? source.window.end)

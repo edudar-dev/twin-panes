@@ -33,10 +33,7 @@ final class VirtualTextView: NSView {
         didSet {
             guard wrapsLines != oldValue else { return }
             let anchor = leadingByte
-            horizontalOffset = 0
             pendingRevealByte = wrapsLines ? nil : anchor
-            desiredCaretX = nil
-            isCaretAtRowEnd = false
             fitToBounds(anchoredAt: anchor)
         }
     }
@@ -170,11 +167,9 @@ final class VirtualTextView: NSView {
         max(0, Double(bounds.width - scrollerWidth) - gutterWidth)
     }
 
-    private var contentWidth: Double { widestRow + inset.left + inset.right }
+    private var contentWidth: Double { isWrapping ? 0 : widestRow + inset.left + inset.right }
 
-    private var maxHorizontalOffset: Double {
-        isWrapping ? 0 : max(0, contentWidth - viewportWidth)
-    }
+    private var maxHorizontalOffset: Double { max(0, contentWidth - viewportWidth) }
 
     private var horizontalScrollerHeight: CGFloat {
         maxHorizontalOffset > 0 ? scrollerWidth : 0
@@ -218,7 +213,11 @@ final class VirtualTextView: NSView {
             height: scrollerWidth)
         let height = textHeight
         let width: CGFloat? = wrapsLines ? max(1, viewportWidth - inset.left - inset.right) : nil
-        viewport?.setWrapWidth(width, anchoredAt: byte)
+        if width != viewport?.wrapWidth {
+            desiredCaretX = nil
+            isCaretAtRowEnd = false
+            viewport?.setWrapWidth(width, anchoredAt: byte)
+        }
         if let viewport, viewport.scroll.viewHeight != height {
             // Comes back here through `onChange`, with the heights then equal.
             viewport.move { $0.setViewHeight(height) }

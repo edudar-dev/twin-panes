@@ -240,6 +240,13 @@ private func wheel(_ view: NSView, x: Int32 = 0, y: Int32 = 0) throws {
     view.wrapsLines = false
     await settle(content, shaping: shapingQueue)
     #expect(view.horizontalOffset > 0)
+    view.wrapsLines = true
+    await settle(content, shaping: shapingQueue)
+    view.move(.rowEnd, extending: false)
+    #expect(view.isCaretAtRowEnd)
+    view.setFrameSize(size)
+    await settle(content, shaping: shapingQueue)
+    #expect(!view.isCaretAtRowEnd)
 }
 
 @Test @MainActor func wrappedScrollingContinuesAcrossLoadedWindows() async {
