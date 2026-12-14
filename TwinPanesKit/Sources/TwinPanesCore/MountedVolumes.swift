@@ -1,6 +1,6 @@
 import Foundation
 
-/// A mounted volume as the sidebar lists it (docs/plans/M5.md, D-d).
+/// A mounted volume as the sidebar lists it (D48, docs/spec/browser.md#sidebar).
 public struct Volume: Equatable, Sendable {
     public let url: URL
     public let name: String

@@ -1,7 +1,7 @@
 import Foundation
 
 /// Main-actor work timed by name, so the smoke test can say what filled a stall
-/// (docs/plans/M4.md, performance pass, step 1). Off unless a recorder is set: then
+/// (docs/spec/README.md#system-constraints). Off unless a recorder is set: then
 /// `measure` costs one nil check.
 @MainActor
 public enum StepTiming {

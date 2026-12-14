@@ -3,7 +3,8 @@ import Foundation
 import Synchronization
 
 /// Something that can hand out bytes by 64-bit offset. `ByteSource` reads a file;
-/// later a piece-table snapshot reads the edited content (PLAN.md §4.5).
+/// later a piece-table snapshot reads the edited content
+/// (docs/spec/storage.md#byte-access-and-caching).
 public protocol ByteReading: Sendable {
     var length: UInt64 { get }
     /// Reads `range`, blocking on I/O if needed. Throws if the file can't deliver it.
@@ -39,7 +40,7 @@ public enum ByteSourceError: Error, Equatable, CustomStringConvertible {
     }
 }
 
-/// Read-only access to one regular file (PLAN.md §4.1).
+/// Read-only access to one regular file (docs/spec/storage.md#byte-access-and-caching).
 ///
 /// - Random access goes through an LRU page cache (64 KB pages, 256 of them = 16 MB),
 ///   guarded by a `Mutex` so drawing on the main thread and readers on background

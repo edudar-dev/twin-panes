@@ -1,8 +1,9 @@
 import Foundation
 
 /// Where the lines and visual rows of a large text begin, kept as one checkpoint about
-/// every `checkpointByteSpacing` bytes instead of an offset per line (docs/plans/M9b.md,
-/// D-d). A value: a copy taken during the scan stays as it was. Byte offsets count from the
+/// every `checkpointByteSpacing` bytes instead of an offset per line (D76,
+/// docs/spec/editors.md#read-only-large-text-viewer). A value: a copy taken during the
+/// scan stays as it was. Byte offsets count from the
 /// start of the file; lines and rows count from 0.
 public struct SparseLineIndex: Equatable, Sendable {
     /// The start of a visual row, where a scan can pick up with no other state.

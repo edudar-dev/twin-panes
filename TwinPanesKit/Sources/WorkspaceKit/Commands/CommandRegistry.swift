@@ -1,6 +1,7 @@
 import AppKit
 
-/// The command catalog plus key bindings per scope (D21, PLAN.md §4.11).
+/// The command catalog plus key bindings per scope (D21,
+/// docs/spec/workspace.md#command-registry-and-responder-chain).
 ///
 /// The registry answers two questions: "which commands could this key mean, given the
 /// focus chain?" (for `CommandDispatcher`) and "which key should this menu item show,

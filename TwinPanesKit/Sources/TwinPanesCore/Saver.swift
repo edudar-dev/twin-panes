@@ -1,6 +1,7 @@
 import Foundation
 
-/// Saves a version over its file with strategy A (docs/plans/M3b.md, D-d; PLAN.md §4.3):
+/// Saves a version over its file with Strategy A (D17, D32,
+/// docs/spec/storage.md#saving-strategies-and-concurrency):
 /// clone the file into a staging folder on its volume, patch the planned ranges, flush
 /// with `F_FULLFSYNC`, then swap it in with a coordinated replace. Until the swap the
 /// file is untouched, so a failure at any step leaves the old contents.
@@ -29,7 +30,7 @@ public struct Saver: Sendable {
         }
     }
 
-    /// How much of a save is done, from 0 to 1 (docs/plans/M8.md, D-f). Called on the
+    /// How much of a save is done, from 0 to 1 (D67). Called on the
     /// saving thread after each chunk, and with 1 once every byte is written.
     public typealias Progress = @Sendable (Double) -> Void
 
@@ -68,7 +69,7 @@ public struct Saver: Sendable {
         let staged = folder.appendingPathComponent(url.lastPathComponent)
         // Any volume that can't clone gets a copy instead. A clone shares blocks until
         // they're written, so it needs room for the bytes written; a copy needs room for
-        // all of the file (docs/plans/M8.md, D-e).
+        // all of the file (D64, docs/spec/storage.md#saving-strategies-and-concurrency).
         let cloned = (try? fileSystem.clone(url, to: staged)) != nil
         try requireSpace(cloned ? plan.byteCount : max(identity.size, plan.length), on: url)
         if !cloned { try fileSystem.copy(url, to: staged) }

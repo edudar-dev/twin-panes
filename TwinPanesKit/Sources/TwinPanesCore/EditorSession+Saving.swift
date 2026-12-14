@@ -1,7 +1,7 @@
 import Foundation
 import Synchronization
 
-/// Saving a session (docs/plans/M3b.md, D-c and D-d).
+/// Saving a session (D31, D32, docs/spec/storage.md#saving-strategies-and-concurrency).
 extension EditorSession {
     /// A save is running or queued.
     public var isSaving: Bool { savesPending > 0 }

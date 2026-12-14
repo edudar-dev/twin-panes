@@ -3,7 +3,8 @@ import TwinPanesCore
 
 /// Shows one item's view controller at a time. Used for each slot's content and for
 /// the zoom overlay. Attaching an item that another host is showing moves it here
-/// without recreating it (re-parenting, PLAN.md §4.8).
+/// without recreating it (re-parenting, D7,
+/// docs/spec/workspace.md#focus-item-hosting-and-multi-window-behavior).
 @MainActor
 final class ItemHostViewController: NSViewController {
     private(set) var current: (any WorkspaceItem)?

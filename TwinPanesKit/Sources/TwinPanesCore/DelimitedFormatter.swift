@@ -1,7 +1,7 @@
 import Foundation
 
 /// RFC 4180 CSV/TSV parser, width-capped monospaced column aligner, and UTF-16 syntax tokenizer
-/// (`docs/plans/M7b.md`, D-c).
+/// (D61, docs/spec/browser.md#preview-pane-and-quick-view).
 enum DelimitedFormatter {
     static let maxColumnWidth = 48
 

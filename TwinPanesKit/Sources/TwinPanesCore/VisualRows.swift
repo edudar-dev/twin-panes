@@ -3,7 +3,8 @@ import Darwin
 private let lineFeedUnit: UInt16 = 0x0A
 private let carriageReturnUnit: UInt16 = 0x0D
 
-/// Where the large-text viewer's visual rows begin (docs/plans/M9b.md, D-c): after LF, CR
+/// Where the large-text viewer's visual rows begin (D76,
+/// docs/spec/editors.md#read-only-large-text-viewer): after LF, CR
 /// or CR LF, and inside a line longer than `segmentByteCount` at the last character
 /// boundary within that many bytes. A line ending doesn't count towards them, so it never
 /// makes a row of its own. The index scan and every lookup from its checkpoints go through
@@ -162,7 +163,7 @@ struct VisualRowWalker {
 }
 
 /// Finds LF or CR as one code unit of an encoding with `memchr`: a loop over the units is
-/// several times slower in Debug builds (docs/plans/M9b.md, D-d).
+/// several times slower in Debug builds (D76).
 private struct LineEndingFinder {
     private let unitSize: Int
     private let searchedByte: Int32

@@ -1,6 +1,7 @@
 import Foundation
 
-/// Strategy B's journal (PLAN.md §4.3; docs/plans/M3c.md, D-b): before a save writes
+/// Strategy B's journal (D35, docs/spec/storage.md#saving-strategies-and-concurrency):
+/// before a save writes
 /// ranges of a file in place, the old bytes of those ranges and the file's identity go to
 /// this journal, flushed; after the writes are flushed, a commit mark is appended and the
 /// journal deleted. A journal found without its mark means a save stopped half way, and
@@ -19,7 +20,7 @@ public enum SaveJournal {
 
     /// Writes the journal for writing `ranges` of `url` (as `identity`) in place and
     /// leaving it `newLength` long: the old bytes of each range inside the file, those a
-    /// shorter file loses at its end, and the old length (docs/plans/M8.md, D-d). Each
+    /// shorter file loses at its end, and the old length (D65). Each
     /// chunk of old bytes counts in `work`.
     static func begin(
         _ journal: URL, file url: URL, identity: FileIdentity, ranges: [Range<UInt64>],

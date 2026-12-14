@@ -1,6 +1,7 @@
 import Foundation
 
-/// The encodings the text mode decodes and encodes losslessly (`docs/plans/M9a.md`, D-b).
+/// The encodings the text mode decodes and encodes losslessly (D70,
+/// docs/spec/editors.md#editable-text-mode).
 public enum TextEncoding: String, CaseIterable, Sendable {
     case utf8, utf16LittleEndian, utf16BigEndian, windowsLatin1, isoLatin1, macRoman
 

@@ -1,6 +1,7 @@
 import Foundation
 
-/// User-chosen classification override for a file or extension (`docs/plans/M7b.md`, D-b).
+/// User-chosen classification override for a file or extension (D61,
+/// docs/spec/browser.md#preview-pane-and-quick-view).
 public enum PreviewFormatOverride: Equatable, Sendable, RawRepresentable, Codable {
     case structured(StructuredFormat)
     case plainText
@@ -29,7 +30,7 @@ public enum PreviewFormatOverride: Equatable, Sendable, RawRepresentable, Codabl
 }
 
 /// Persists per-extension `PreviewFormatOverride` values in `UserDefaults`, keyed by
-/// lowercased extension without a leading dot (`docs/plans/M7b.md`, D-b).
+/// lowercased extension without a leading dot (D61).
 @MainActor
 public final class PreviewFormatOverrides {
     private let defaults: UserDefaults

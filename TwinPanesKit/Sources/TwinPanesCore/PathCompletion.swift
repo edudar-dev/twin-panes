@@ -1,7 +1,8 @@
 import Foundation
 
-/// Shell-style completion of the path typed in the path field (PLAN.md §4.7;
-/// docs/plans/M5.md, D-e). Pure: the folder's names come from the caller.
+/// Shell-style completion of the path typed in the path field (D49,
+/// docs/spec/browser.md#path-bar-completion-and-navigation). Pure: the folder's names
+/// come from the caller.
 public struct PathCompletion: Equatable, Sendable {
     /// One name in the folder being completed.
     public struct Candidate: Equatable, Sendable {

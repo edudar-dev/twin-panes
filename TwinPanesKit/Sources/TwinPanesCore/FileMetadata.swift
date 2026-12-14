@@ -3,7 +3,7 @@ import Foundation
 import UniformTypeIdentifiers
 
 /// O(1) file metadata read directly via POSIX and URL type APIs without enumerating folder
-/// contents (docs/plans/M7.md, D-c).
+/// contents (D58, docs/spec/browser.md#preview-pane-and-quick-view).
 public struct FileMetadata: Equatable, Sendable {
     /// Name and byte size of a single POSIX extended attribute.
     public struct ExtendedAttribute: Equatable, Sendable {

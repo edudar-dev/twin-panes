@@ -15,8 +15,9 @@ public enum AddBufferError: Error, Equatable, CustomStringConvertible {
     }
 }
 
-/// The append-only file holding every byte typed or pasted into an edit (decision D-b,
-/// docs/plans/M3a.md). Bytes never change once written, so snapshots on any thread can
+/// The append-only file holding every byte typed or pasted into an edit (D27,
+/// docs/spec/storage.md#piece-tree-and-edit-buffer). Bytes never change once written, so
+/// snapshots on any thread can
 /// read earlier ranges while new bytes are appended. Recently written pages stay in
 /// memory, so drawing what was just typed never blocks. The file and its folder are
 /// deleted when the buffer goes away.
@@ -64,8 +65,9 @@ public final class AddBuffer: Sendable {
         state = Mutex(State(cache: PageCache(capacity: max(1, pageCapacity))))
     }
 
-    /// Reopens the add buffer at `url` as a crash left it (recovery, docs/plans/M3c.md
-    /// D-f); appends go on after its end, and its folder goes with it as usual.
+    /// Reopens the add buffer at `url` as a crash left it (D15,
+    /// docs/spec/storage.md#crash-recovery-and-external-change-detection); appends go on after
+    /// its end, and its folder goes with it as usual.
     public init(reopening url: URL, pageCapacity: Int = 64) throws {
         self.url = url
         folder = url.deletingLastPathComponent()

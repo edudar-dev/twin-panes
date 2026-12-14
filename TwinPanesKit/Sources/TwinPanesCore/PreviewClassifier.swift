@@ -1,16 +1,16 @@
 import UniformTypeIdentifiers
 
-/// How a Quick View tab displays an item (`docs/plans/M7b.md`, D-a).
+/// How a Quick View tab displays an item (D61, docs/spec/browser.md#preview-pane-and-quick-view).
 public enum PreviewMode: String, Equatable, Sendable {
     case pretty, text, preview, hex
 }
 
-/// Structured text or data formats supported natively by Quick View (`docs/plans/M7b.md`, D-a).
+/// Structured text or data formats supported natively by Quick View (D61).
 public enum StructuredFormat: String, CaseIterable, Equatable, Sendable {
     case json, xml, plist, yaml, toml, csv, tsv, properties
 }
 
-/// Available modes, default mode, and optional structured format for an item (`docs/plans/M7b.md`, D-a).
+/// Available modes, default mode, and optional structured format for an item (D61).
 public struct PreviewClassification: Equatable, Sendable {
     public let availableModes: [PreviewMode]
     public let defaultMode: PreviewMode
@@ -28,7 +28,7 @@ public struct PreviewClassification: Equatable, Sendable {
 }
 
 /// Pure, O(1) classifier choosing available and default `PreviewMode`s without touching disk
-/// (`docs/plans/M7b.md`, D-a).
+/// (D61, docs/spec/browser.md#preview-pane-and-quick-view).
 public enum PreviewClassifier {
     private static let quickLookTypes: [UTType] = [
         .image, .pdf, .audiovisualContent, .rtf, .rtfd, .html,

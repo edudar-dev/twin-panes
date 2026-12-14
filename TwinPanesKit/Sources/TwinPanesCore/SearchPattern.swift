@@ -1,6 +1,7 @@
 import Foundation
 
-/// What `Searcher` looks for (PLAN.md §4.5): a run of byte positions, each matching
+/// What `Searcher` looks for (docs/spec/editors.md#in-file-find-and-replace): a run of
+/// byte positions, each matching
 /// one byte, or either of two for a letter searched without regard to case.
 public struct SearchPattern: Equatable, Sendable {
     /// One position of the pattern.

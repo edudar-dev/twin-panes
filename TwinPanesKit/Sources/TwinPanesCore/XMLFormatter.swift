@@ -1,7 +1,7 @@
 import Foundation
 
 /// XML and binary/XML `.plist` pretty-printer and UTF-16 syntax tokenizer
-/// (`docs/plans/M7b.md`, D-c).
+/// (D61, docs/spec/browser.md#preview-pane-and-quick-view).
 enum XMLFormatter {
     private static let binaryPlistMagic: [UInt8] = Array("bplist00".utf8)
     private static let commentStart = Array("<!--".utf16)

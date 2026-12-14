@@ -1,5 +1,5 @@
-/// The sizes past which the text mode isn't offered or isn't the default (D-a in
-/// `docs/plans/M9a.md`, set from the spike's measurements).
+/// The sizes past which the text mode isn't offered or isn't the default
+/// (docs/spec/editors.md#editable-text-mode, docs/spec/README.md#system-constraints).
 public enum TextModeLimits {
     /// The largest file the text mode opens (16 MiB): its decoded storage and layout cost
     /// about 6.5 times the file's size. Above it the file stays in Hex.

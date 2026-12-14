@@ -84,7 +84,8 @@ public final class MainFrameViewController: NSViewController, WorkspaceHost,
     /// Each item's own host; items hold theirs weakly.
     private var itemHosts: [ItemID: ItemStatusHost] = [:]
 
-    /// With a `dispatcher`, the frame shows the function-key bar (docs/plans/M6.md, D-b).
+    /// With a `dispatcher`, the frame shows the function-key bar (D51,
+    /// docs/spec/workspace.md#single-main-frame-and-layout).
     public init(
         layout: MainFrameLayout, closeCoordinator: CloseCoordinator,
         dispatcher: CommandDispatcher? = nil
@@ -292,7 +293,8 @@ public final class MainFrameViewController: NSViewController, WorkspaceHost,
 
     public override func viewDidAppear() {
         super.viewDidAppear()
-        // The panels start as two equal halves (docs/plans/M5.md, D-a), or where a
+        // The panels start as two equal halves (D6,
+        // docs/spec/workspace.md#single-main-frame-and-layout), or where a
         // restored window had them. Earlier layouts run before the window has its size,
         // and the split gives later growth to one side.
         if !hasPlacedDivider {
@@ -308,7 +310,7 @@ public final class MainFrameViewController: NSViewController, WorkspaceHost,
         updateOperationsToolbarItem()
     }
 
-    // MARK: Restoration (docs/plans/M5.md, D-c)
+    // MARK: Restoration (D47, docs/spec/workspace.md#state-restoration-vs-crash-recovery)
 
     /// The window's tabs, panel divider, sidebar, and preview state, to save.
     public var windowState: WindowState {
@@ -409,14 +411,15 @@ public final class MainFrameViewController: NSViewController, WorkspaceHost,
         }
     }
 
-    // MARK: The sidebar (docs/plans/M5.md, D-d)
+    // MARK: The sidebar (D48, docs/spec/browser.md#sidebar)
 
     private let accessoryHolder = NSView()
     private lazy var emptyAccessoryHeight = accessoryHolder.heightAnchor.constraint(
         equalToConstant: 0)
 
     /// A view controller shown under the panels, above the function-key bar, as tall as
-    /// it needs: the file operations' progress strip (docs/plans/M6.md, D-e). The app
+    /// it needs: the file operations' progress strip (D53,
+    /// docs/spec/browser.md#file-operations-queue-and-undo). The app
     /// supplies it, so WorkspaceKit doesn't know what it shows.
     public var bottomAccessory: NSViewController? {
         didSet {
@@ -768,7 +771,9 @@ public final class MainFrameViewController: NSViewController, WorkspaceHost,
     }
 
     /// Makes the panel that holds `responder` the active one, so clicking or tabbing into
-    /// a panel activates it (docs/plans/M5.md, D-b). Focus outside both panels, such as
+    /// a panel activates it (D46,
+    /// docs/spec/workspace.md#focus-item-hosting-and-multi-window-behavior). Focus outside
+    /// both panels, such as
     /// in the zoomed item or on the window itself, leaves the active panel as it is.
     public func followFocus(to responder: NSResponder?) {
         guard let view = responder as? NSView,
@@ -812,8 +817,9 @@ public final class MainFrameViewController: NSViewController, WorkspaceHost,
         showStatus("Single pane mode off")
     }
 
-    /// Makes the other panel active and focuses its tab (`panel.switch`, docs/plans/M5.md,
-    /// D-b). Does nothing while an item is zoomed.
+    /// Makes the other panel active and focuses its tab (`panel.switch`, D46,
+    /// docs/spec/workspace.md#focus-item-hosting-and-multi-window-behavior). Does nothing while
+    /// an item is zoomed.
     @objc public func switchPanel(_ sender: Any?) {
         guard canSwitchPanel, let other = layout.activePanel.otherPanel else { return }
         layout.activate(other)

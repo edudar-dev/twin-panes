@@ -2,7 +2,7 @@ import Foundation
 
 /// The bytes of two versions of a file that differ, widened to whole lines. Both ranges
 /// start at the same file offset; the bytes before it and the bytes after each end are the
-/// same in both versions (`docs/plans/M9a.md`, D-e).
+/// same in both versions (D71, docs/spec/editors.md#editable-text-mode).
 public struct TextWindow: Equatable, Sendable {
     /// In the old version, in file offsets (after any byte order mark).
     public let oldBytes: Range<UInt64>

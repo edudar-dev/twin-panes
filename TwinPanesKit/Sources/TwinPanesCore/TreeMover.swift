@@ -15,7 +15,8 @@ public struct MoveOutcome: Sendable {
     public var wasCancelled = false
 }
 
-/// Moves items into a folder (docs/plans/M6.md, D-c), off the main actor. On one volume
+/// Moves items into a folder (D52, docs/spec/browser.md#file-operations-queue-and-undo),
+/// off the main actor. On one volume
 /// each item is renamed, atomically. An item on another volume, or whose name is taken
 /// (the copier settles the conflict), is copied; then each source item whose copy is
 /// complete and the right size is removed, deepest first. Whatever was skipped, failed

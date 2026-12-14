@@ -1,6 +1,7 @@
 import Foundation
 
-/// Semantic token categories emitted by structured format tokenizers (`docs/plans/M7b.md`, D-c).
+/// Semantic token categories emitted by structured format tokenizers (D61,
+/// docs/spec/browser.md#preview-pane-and-quick-view).
 public enum SyntaxTokenKind: Equatable, Sendable {
     case key, string, number, keyword, comment, tag, attribute, punctuation, header, columnAlt
 }
@@ -16,7 +17,7 @@ public struct SyntaxToken: Equatable, Sendable {
     }
 }
 
-/// Decoded and optionally formatted/tokenized content for Quick View (`docs/plans/M7b.md`, D-c).
+/// Decoded and optionally formatted/tokenized content for Quick View (D61).
 public struct StructuredDocument: Equatable, Sendable {
     public let text: String
     public let tokens: [SyntaxToken]
@@ -37,7 +38,7 @@ public struct StructuredDocument: Equatable, Sendable {
 }
 
 /// Bounded, O(1)-size-checked loader for structured and plain-text Quick View files
-/// (`docs/plans/M7b.md`, D-c, D-d).
+/// (D61, docs/spec/browser.md#preview-pane-and-quick-view).
 public enum StructuredPreviewLoader {
     public static let maxPrettyBytes = 2 * 1024 * 1024
     public static let maxPrefixBytes = 128 * 1024

@@ -8,7 +8,8 @@ public struct DirectoryEntry: Hashable, Sendable {
     public let url: URL
     public let name: String
     /// A folder, or a symbolic link to one. Packages (`.app`, `.bundle`) are not: they
-    /// list as files, as in Finder (PLAN.md §9, open question 2).
+    /// list as files, as in Finder (D43,
+    /// docs/spec/browser.md#folder-listing-sorting-and-live-updates).
     public let isDirectory: Bool
     public let isPackage: Bool
     public let isSymbolicLink: Bool
@@ -16,12 +17,13 @@ public struct DirectoryEntry: Hashable, Sendable {
     /// Bytes for files; nil for folders.
     public let size: UInt64?
     public let modified: Date?
-    /// The entry's type, from its name (docs/plans/M4.md, D-b): reading each file's own
+    /// The entry's type, from its name (D38): reading each file's own
     /// type description is what made listing a big folder slow. Also picks the icon.
     public let type: UTType
 
     /// The Kind column, e.g. "Folder", "Plain text". Stored, not looked up on each use
-    /// (docs/plans/M4.md, performance pass, step 2): a Kind sort of 100k entries looked
+    /// (D38, docs/spec/browser.md#folder-listing-sorting-and-live-updates): a Kind sort of
+    /// 100k entries looked
     /// it up millions of times under a lock the main actor's cells also take.
     public let kind: String
     /// An app, whose icon is its own rather than its type's.

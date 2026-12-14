@@ -1,4 +1,5 @@
-/// What a save has to write (docs/plans/M3b.md, D-c; docs/plans/M8.md, D-b): the ranges
+/// What a save has to write (D31, D64, docs/spec/storage.md#saving-strategies-and-concurrency):
+/// the ranges
 /// of the current version that differ from the version on disk, or the whole file when
 /// the disk can't be trusted to hold the saved version any more.
 public struct SavePlan: Equatable, Sendable {

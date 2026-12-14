@@ -13,7 +13,8 @@ public final class SearchCancellation: Sendable {
 /// Called after each chunk with bytes scanned so far and the total to scan.
 public typealias SearchProgress = @Sendable (_ scanned: UInt64, _ total: UInt64) -> Void
 
-/// One search pass over `source` (PLAN.md §4.5): reads chunks of `chunkSize` through
+/// One search pass over `source` (docs/spec/editors.md#in-file-find-and-replace): reads
+/// chunks of `chunkSize` through
 /// `readSequential`, each overlapping the next by the pattern length − 1 so matches
 /// across a boundary count; checks for cancellation and reports progress per chunk.
 struct SearchScan {

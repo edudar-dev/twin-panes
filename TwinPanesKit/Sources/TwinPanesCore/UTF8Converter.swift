@@ -8,7 +8,7 @@ public enum UTF8ConversionError: Error, Equatable, CustomStringConvertible {
 }
 
 /// Re-encodes text as UTF-8 from chunks of another encoding, keeping every byte the
-/// encoding can't decode as it was (docs/plans/M9a.md, D-h and review decision 8). It
+/// encoding can't decode as it was (D70, docs/spec/editors.md#editable-text-mode). It
 /// follows `TextDecoder`'s reading of the bytes, one chunk at a time: a UTF-16 unit or
 /// surrogate pair split across chunks is carried over.
 ///

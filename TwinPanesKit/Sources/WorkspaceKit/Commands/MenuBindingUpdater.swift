@@ -6,7 +6,8 @@ extension NSUserInterfaceItemIdentifier {
 }
 
 /// Keeps menu items' key equivalents in sync with the bindings that apply to the
-/// current focus (PLAN.md §4.11). Menu items still send their action through the
+/// current focus (D21, docs/spec/workspace.md#command-registry-and-responder-chain). Menu
+/// items still send their action through the
 /// responder chain and validate as usual; this only changes what they display.
 @MainActor
 public final class MenuBindingUpdater: NSObject, NSMenuDelegate {
