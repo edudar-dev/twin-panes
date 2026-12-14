@@ -124,3 +124,31 @@ in Desktop/Documents/Downloads, ~/Library and iCloud Drive (a USB volume with M3
 share with M13+).
 Record which prompts appear and what fails. (The browser itself is M4; for M0 this is a
 Finder-like check with the open panel and the probes above.)
+
+## WebKit sandbox spike (M9c Step 0)
+
+Step 0 qualified `WKWebView` inside the signed, sandboxed Debug build on macOS 27 (Apple
+silicon) for Markdown preview ([#13](https://github.com/edudar-dev/twin-panes/issues/13), `D78`):
+
+- **Entitlement gate:** Sandboxed `WKWebView` failed to launch its WebContent XPC service
+  without `com.apple.security.network.client`. With `com.apple.security.network.client`
+  approved and enabled in `Config/TwinPanes.entitlements`, `WKWebView` launched and enforced
+  CSP (`default-src 'none'; img-src tp-md:; style-src tp-md:; form-action 'none'`),
+  `allowsContentJavaScript = false` (page `<script>` did not execute), `.nonPersistent()`
+  data store, `tp-md:` local scheme serving under `FolderGrants`, `.defaultClient`
+  `callAsyncJavaScript` + `WKScriptMessageHandler`, and single-block DOM patching preserving
+  scroll position (`window.scrollY == 450` before and after patch).
+- **Measured Debug (`-Onone`) budgets on representative 1, 2, and 3 MiB READMEs:**
+
+| Size | Blocks | `loadHTMLString` | Single-block patch | Stall gate (`busy / limit`) | Combined `phys_footprint` (`TwinPanes` + WebKit) |
+|---|---|---|---|---|---|
+| 1 MiB (`1,048,614` B) | 14,326 | 0.125 s | 7.0 ms | 0.2 ms / 130.0 ms | 221.5 MiB (`65.0` + `156.5` MiB) |
+| 2 MiB (`2,097,204` B) | 28,651 | 0.216 s | 16.2 ms | 0.2 ms / 130.0 ms | 339.4 MiB (`99.0` + `240.4` MiB) |
+| 3 MiB (`3,145,794` B) | 42,976 | 0.338 s | 16.5 ms | 0.2 ms / 130.0 ms | 426.8 MiB (`108.0` + `318.8` MiB) |
+
+- **Parse/HTML finding:** Double-parsing (`cmark-gfm` depth check + `swift-markdown`
+  `Document(parsing:)` + `.format()`) took `2.695 s` in Debug on 2 MiB (`cmark-gfm` C parse
+  + depth check took `0.143 s`, vs `1.091 s` for `Document(parsing:)` + `1.398 s` for
+  `.format()`). Rendering HTML directly from the single `cmark-gfm` AST pass keeps 2 MiB
+  preview updates well inside the `<= 1 s` budget in both Debug and Release with a `200 ms`
+  debounce and `3 MiB` source cap (`<= 512 MiB` combined footprint).

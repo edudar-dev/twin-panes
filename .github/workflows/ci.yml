@@ -189,7 +189,7 @@ jobs:
         run: |
           codesign -d --entitlements :- "$APP" \
             > entitlements.plist
-          for key in app-sandbox files.user-selected.read-write files.bookmarks.app-scope; do
+          for key in app-sandbox files.user-selected.read-write files.bookmarks.app-scope network.client; do
             grep -q "com.apple.security.$key" entitlements.plist || { echo "missing $key"; exit 1; }
           done
 
