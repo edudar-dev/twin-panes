@@ -13,16 +13,20 @@ extension VirtualTextRow {
         decoding bytes: Data, from start: UInt64, as encoding: TextEncoding,
         label: VirtualTextRowLabel
     ) {
-        precondition(bytes.count < 1 << Self.idByteCountBits, "too long for a row's id")
         let decoded = TextDecoder.decode(bytes, as: encoding)
         let offsets = TextByteMap(decoded, encoding: encoding)
             .boundaryByteOffsets(in: decoded.text as NSString)
         self.init(
-            id: start << Self.idByteCountBits | UInt64(bytes.count), text: decoded.text,
+            id: Self.id(for: start..<(start + UInt64(bytes.count))), text: decoded.text,
             spans: decoded.placeholders.map {
                 VirtualTextSpan(units: $0.unitOffset..<$0.unitOffset + 1, role: .placeholder)
             },
             label: label, byteOffsets: offsets.map { start + UInt64($0) })
+    }
+
+    static func id(for bytes: Range<UInt64>) -> UInt64 {
+        precondition(bytes.count < 1 << idByteCountBits, "too long for a row's id")
+        return bytes.lowerBound << idByteCountBits | UInt64(bytes.count)
     }
 
     /// The low bits of an `id`, holding the row's byte count.
