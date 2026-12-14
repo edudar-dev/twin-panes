@@ -32,11 +32,12 @@ final class VirtualTextView: NSView {
     var wrapsLines = false {
         didSet {
             guard wrapsLines != oldValue else { return }
+            let anchor = leadingByte
             horizontalOffset = 0
-            pendingRevealByte = wrapsLines ? nil : viewport?.topByte
+            pendingRevealByte = wrapsLines ? nil : anchor
             desiredCaretX = nil
             isCaretAtRowEnd = false
-            fitToBounds()
+            fitToBounds(anchoredAt: anchor)
         }
     }
     var isWrapping: Bool { wraps || wrapsLines }
@@ -138,13 +139,25 @@ final class VirtualTextView: NSView {
         fitToBounds()
     }
 
-    func replaceContentPreservingPosition(_ next: any VirtualTextContent) {
+    func replaceContentPreservingPosition(_ next: any VirtualTextContent, wrapping: Bool? = nil) {
         let selected = selection
-        let top = viewport?.topByte
+        let top = leadingByte
+        if let wrapping { wraps = wrapping }
         installedContent = next
         showContent()
         selection = selected.clamped(to: next.extent.textBytes)
+        pendingRevealByte = isWrapping ? nil : top
         if let top { viewport?.move { $0.jump(toByte: top) } }
+    }
+
+    private var leadingByte: UInt64? {
+        guard horizontalOffset > 0, let viewport,
+            let row = viewport.visibleRows.first.flatMap({ $0 }),
+            let line = viewport.lines.line(for: row.id)
+        else { return viewport?.topByte }
+        let unit = line.characterUnit(
+            atX: horizontalOffset, in: row.text, limit: row.contentUnitCount)
+        return row.byteOffsets.indices.contains(unit) ? row.byteOffsets[unit] : viewport.topByte
     }
 
     // MARK: Geometry
@@ -191,7 +204,7 @@ final class VirtualTextView: NSView {
 
     /// Sizes the gutter, places the scrollers and tells the viewport how much height is
     /// left for rows.
-    private func fitToBounds() {
+    private func fitToBounds(anchoredAt byte: UInt64? = nil) {
         let lineCount = viewport.map { Int(clamping: $0.scroll.extent.lineCount) }
         gutterWidth =
             showsGutter
@@ -204,7 +217,8 @@ final class VirtualTextView: NSView {
             x: textRect.minX, y: bounds.height - scrollerWidth, width: viewportWidth,
             height: scrollerWidth)
         let height = textHeight
-        viewport?.setWrapWidth(wrapsLines ? max(1, viewportWidth - inset.left - inset.right) : nil)
+        let width: CGFloat? = wrapsLines ? max(1, viewportWidth - inset.left - inset.right) : nil
+        viewport?.setWrapWidth(width, anchoredAt: byte)
         if let viewport, viewport.scroll.viewHeight != height {
             // Comes back here through `onChange`, with the heights then equal.
             viewport.move { $0.setViewHeight(height) }

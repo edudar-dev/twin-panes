@@ -54,11 +54,12 @@ enum VirtualTextWrapping {
 
 /// Breaks only the requested source window, away from the main actor.
 final class VirtualTextRowWrapper: Sendable {
-    private let font: ImmutableFont
+    // NSFont is immutable and is shared with the background shaper.
+    nonisolated(unsafe) private let font: NSFont
     private let queue: DispatchQueue
 
     init(font: NSFont, queue: DispatchQueue?) {
-        self.font = ImmutableFont(font)
+        self.font = font
         self.queue =
             queue ?? DispatchQueue(label: "TwinPanes.VirtualTextWrapping", qos: .userInitiated)
     }
@@ -72,7 +73,7 @@ final class VirtualTextRowWrapper: Sendable {
             var following: [VirtualTextRow] = []
             var found = false
             for row in source.rows {
-                for fragment in VirtualTextWrapping.rows(row, width: width, font: font.value) {
+                for fragment in VirtualTextWrapping.rows(row, width: width, font: font) {
                     guard let bytes = fragment.bytes else { continue }
                     if !found && bytes.upperBound <= byte && bytes.upperBound < source.window.end {
                         previous.append(fragment)

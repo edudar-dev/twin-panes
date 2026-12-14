@@ -85,15 +85,9 @@ struct VirtualTextScrollState: Equatable, Sendable {
         return estimatedHeight > 0 ? min(1, viewHeight / estimatedHeight) : 1
     }
 
-    /// Uses estimated global positions while keeping local rows anchored at a byte.
-    mutating func useWrappedRows(anchoredAt byte: UInt64) {
-        wrapsRows = true
-        jump(toByte: byte)
-    }
-
-    /// Resumes indexed rows at the byte shown before unwrapping.
-    mutating func useUnwrappedRows(anchoredAt byte: UInt64) {
-        wrapsRows = false
+    /// Switches the global scroll model while holding the current position in source bytes.
+    mutating func setWrapping(_ enabled: Bool, anchoredAt byte: UInt64) {
+        wrapsRows = enabled
         jump(toByte: byte)
     }
 

@@ -222,18 +222,24 @@ private func wheel(_ view: NSView, x: Int32 = 0, y: Int32 = 0) throws {
     #expect(view.horizontalOffset == 0)
 }
 
-@Test @MainActor func wrappingAndResizingPreserveSelection() async {
+@Test @MainActor func wrappingAndResizingPreserveSelectionAndColumn() async {
     let content = InMemoryVirtualText(rowCount: rows)
     content.text = { _ in "abcdefghi" }
     let view = await shown(content)
+    view.setFrameSize(NSSize(width: 75, height: size.height))
     view.selection = VirtualTextSelection(anchor: 2, head: 6)
+    view.scrollHorizontally(to: size.width)
     view.wrapsLines = true
+    await settle(content, shaping: shapingQueue)
+    #expect(view.viewport?.topByte ?? 0 > 0)
     view.setFrameSize(NSSize(width: 90, height: size.height))
     await settle(content, shaping: shapingQueue)
     #expect(view.selection == VirtualTextSelection(anchor: 2, head: 6))
     #expect(view.horizontalScroller.isHidden)
-    #expect(view.viewport?.scroll.anchoredStart == 0)
     #expect(view.viewport?.visibleRows.first??.text != "abcdefghi")
+    view.wrapsLines = false
+    await settle(content, shaping: shapingQueue)
+    #expect(view.horizontalOffset > 0)
 }
 
 @Test @MainActor func wrappedScrollingContinuesAcrossLoadedWindows() async {
