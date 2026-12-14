@@ -34,7 +34,7 @@ html, body {
     overflow-wrap: break-word;
 }
 
-main#content {
+main#tp-md-content {
     max-width: 820px;
     margin: 0 auto;
     padding: 20px 28px 40px;

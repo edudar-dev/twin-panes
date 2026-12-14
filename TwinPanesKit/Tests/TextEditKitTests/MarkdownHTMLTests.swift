@@ -5,22 +5,15 @@ import Testing
 
 struct MarkdownHTMLTests {
     @Test func blocksCarryStableIDsDataLineAndEscaping() {
-        let source = """
-            # Title & 1 < 2
-
-            Paragraph with **bold**, *italic*, `code <tag>`, and \\"quotes\\".
-            """
-        let result = MarkdownHTML.render(source)
-        #expect(!result.exceededNestingLimit)
-        #expect(!result.hasRelativeImages)
+        let result = MarkdownHTML.render(
+            "# Title & 1 < 2\n\n"
+                + "Paragraph with **bold**, *italic*, `code <tag>`, and \\\"quotes\\\".")
+        #expect(!result.exceededNestingLimit && !result.hasRelativeImages)
         #expect(result.blocks.count == 2)
-        #expect(result.blocks[0].id == "b0")
-        #expect(result.blocks[0].startLine == 1)
+        #expect(result.blocks[0].id == "tp-md-b0" && result.blocks[0].startLine == 1)
         #expect(result.blocks[0].html.contains("data-line=\"1\""))
-        #expect(
-            result.blocks[0].html.contains("<h1 id=\"title--1--2\">Title &amp; 1 &lt; 2</h1>"))
-        #expect(result.blocks[1].id == "b1")
-        #expect(result.blocks[1].startLine == 3)
+        #expect(result.blocks[0].html.contains("<h1 id=\"title--1--2\">Title &amp; 1 &lt; 2</h1>"))
+        #expect(result.blocks[1].id == "tp-md-b1" && result.blocks[1].startLine == 3)
         #expect(result.blocks[1].html.contains("&lt;tag&gt;"))
         #expect(result.blocks[1].html.contains("&quot;quotes&quot;"))
     }
@@ -32,54 +25,74 @@ struct MarkdownHTMLTests {
 
             ~~old~~ https://example.com/path
 
+            - [x] First loose
+
+            - [ ] Second loose
+
             | Left | Center | Right |
             | :--- | :---: | ---: |
             | a | b | c |
+            | ^ | XOR | d |
             """
         let html = MarkdownHTML.render(source).bodyHTML
-        #expect(html.contains("<input type=\"checkbox\" disabled checked>"))
-        #expect(html.contains("<input type=\"checkbox\" disabled>"))
+        #expect(
+            html.contains(
+                "<li class=\"tp-task-item\"><input type=\"checkbox\" disabled checked> Done item"))
+        #expect(
+            html.contains(
+                "<li class=\"tp-task-item\"><input type=\"checkbox\" disabled> Open item"))
+        #expect(html.contains("<p><input type=\"checkbox\" disabled checked> First loose</p>"))
+        #expect(html.contains("<p><input type=\"checkbox\" disabled> Second loose</p>"))
         #expect(html.contains("<del>old</del>"))
         #expect(html.contains("href=\"https://example.com/path\""))
         #expect(html.contains("title=\"https://example.com/path\""))
         #expect(html.contains("<th class=\"tp-align-left\">Left</th>"))
         #expect(html.contains("<th class=\"tp-align-center\">Center</th>"))
         #expect(html.contains("<th class=\"tp-align-right\">Right</th>"))
+        #expect(html.contains("<td class=\"tp-align-left\">^</td>"))
         #expect(!html.contains("style="))
     }
 
-    @Test func duplicateHeadingSlugsDeduplicateLikeGitHub() {
-        let source = """
-            ## Setup Guide
-            ## Setup Guide
-            ## Setup Guide
-            """
-        let html = MarkdownHTML.render(source).bodyHTML
-        #expect(html.contains("<h2 id=\"setup-guide\">"))
-        #expect(html.contains("<h2 id=\"setup-guide-1\">"))
-        #expect(html.contains("<h2 id=\"setup-guide-2\">"))
+    @Test func headingSlugsDeduplicateAndAvoidCollisions() {
+        let setupHTML = MarkdownHTML.render("## Setup Guide\n## Setup Guide\n## Setup Guide")
+            .bodyHTML
+        #expect(setupHTML.contains("<h2 id=\"setup-guide\">"))
+        #expect(setupHTML.contains("<h2 id=\"setup-guide-1\">"))
+        #expect(setupHTML.contains("<h2 id=\"setup-guide-2\">"))
+
+        let forwardHTML = MarkdownHTML.render("## Foo\n## Foo\n## Foo 1").bodyHTML
+        #expect(forwardHTML.contains("<h2 id=\"foo\">"))
+        #expect(forwardHTML.contains("<h2 id=\"foo-1\">"))
+        #expect(forwardHTML.contains("<h2 id=\"foo-1-1\">"))
+
+        let reverseHTML = MarkdownHTML.render("## Foo 1\n## Foo\n## Foo").bodyHTML
+        #expect(reverseHTML.contains("<h2 id=\"foo-1\">"))
+        #expect(reverseHTML.contains("<h2 id=\"foo\">"))
+        #expect(reverseHTML.contains("<h2 id=\"foo-2\">"))
+
+        let result = MarkdownHTML.render("# Content\n## B1\n## tp-md-content\n## tp-md-b0")
+        #expect(result.blocks[0].id == "tp-md-b0")
+        #expect(result.blocks[1].id == "tp-md-b1")
+        #expect(result.bodyHTML.contains("<h1 id=\"content\">"))
+        #expect(result.bodyHTML.contains("<h2 id=\"b1\">"))
+        #expect(result.bodyHTML.contains("<h2 id=\"tp-md-content-1\">"))
+        #expect(result.bodyHTML.contains("<h2 id=\"tp-md-b0-1\">"))
     }
 
     @Test func fencedCodeBlocksEscapeContentAndCarryLanguageClass() {
-        let source = """
-            ```swift
-            let x = "<script>alert(1)</script>"
-            ```
-            """
-        let html = MarkdownHTML.render(source).bodyHTML
+        let html = MarkdownHTML.render(
+            "```swift\nlet x = \"<script>alert(1)</script>\"\n```"
+        ).bodyHTML
         #expect(html.contains("<pre><code class=\"language-swift\">"))
         #expect(html.contains("&lt;script&gt;alert(1)&lt;/script&gt;"))
         #expect(!html.contains("<script>"))
     }
 
     @Test func rawHTMLBlocksAndInlinesAreOmitted() {
-        let source = """
-            <div onclick="alert(1)">raw block</div>
-
-            Before <script>evil()</script> <b>bold</b> after.
-            """
-        let result = MarkdownHTML.render(source)
-        let html = result.bodyHTML
+        let source =
+            "<div onclick=\"alert(1)\">raw block</div>\n\n"
+            + "Before <script>evil()</script> <b>bold</b> after."
+        let html = MarkdownHTML.render(source).bodyHTML
         #expect(!html.contains("<script>"))
         #expect(!html.contains("onclick"))
         #expect(!html.contains("raw block"))
@@ -88,10 +101,9 @@ struct MarkdownHTMLTests {
     }
 
     @Test func imagesRenderBlockedPlaceholdersForRemoteAndDataURIs() {
-        let source = """
-            ![Remote](https://cdn.example.com/a.png)
-            ![Inline](data:image/png;base64,AAAA)
-            """
+        let source =
+            "![Remote](https://cdn.example.com/a.png)\n"
+            + "![Inline](data:image/png;base64,AAAA)"
         let html = MarkdownHTML.render(source).bodyHTML
         #expect(html.contains("Remote (remote image blocked: cdn.example.com)"))
         #expect(html.contains("Inline (data URI blocked)"))
@@ -100,13 +112,9 @@ struct MarkdownHTMLTests {
     }
 
     @Test func linksRouteAnchorsExternalAndBlockUnsafeSchemes() {
-        let source = """
-            [Jump](#setup-guide)
-            [Docs](https://example.com/docs)
-            [Mail](mailto:hi@example.com)
-            [JS](javascript:alert(1))
-            [File](file:///etc/hosts)
-            """
+        let source =
+            "[Jump](#setup-guide) [Docs](https://example.com/docs) "
+            + "[Mail](mailto:hi@example.com) [JS](javascript:alert(1)) [File](file:///etc/hosts)"
         let html = MarkdownHTML.render(source).bodyHTML
         #expect(html.contains("<a href=\"#setup-guide\">Jump</a>"))
         #expect(
@@ -129,15 +137,11 @@ struct MarkdownHTMLTests {
         #expect(result.blocks[0].html.contains(MarkdownHTML.deepNestingMessage))
     }
 
-    @Test func bundledStylesheetResourceExists() {
-        let url = Bundle.module.url(forResource: "markdown-preview", withExtension: "css")
-        #expect(url != nil)
-    }
-
-    @Test func fullPageHTMLIncludesHardenedCSPAndStylesheet() {
-        let page = MarkdownHTML.fullPageHTML(bodyHTML: "<div id=\"b0\"><p>Hi</p></div>")
+    @Test func fullPageHTMLIncludesHardenedCSPAndBundledStylesheet() {
+        #expect(Bundle.module.url(forResource: "markdown-preview", withExtension: "css") != nil)
+        let page = MarkdownHTML.fullPageHTML(bodyHTML: "<div id=\"tp-md-b0\"><p>Hi</p></div>")
         #expect(page.contains(MarkdownHTML.contentSecurityPolicy))
         #expect(page.contains("href=\"tp-md://style/preview.css\""))
-        #expect(page.contains("<main id=\"content\">"))
+        #expect(page.contains("<main id=\"tp-md-content\">"))
     }
 }

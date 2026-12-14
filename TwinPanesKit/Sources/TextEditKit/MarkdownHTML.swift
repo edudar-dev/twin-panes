@@ -15,7 +15,7 @@ public enum MarkdownHTML {
     public static let deepNestingMessage =
         "Markdown nesting is too deep to preview — edit in Source mode."
 
-    /// One top-level HTML block inside `<main id="content">`.
+    /// One top-level HTML block inside `<main id="tp-md-content">`.
     public struct Block: Equatable, Sendable {
         public let id: String
         public let startLine: Int
@@ -24,6 +24,8 @@ public enum MarkdownHTML {
 
     /// The rendered blocks and metadata for a Markdown document.
     public struct DocumentResult: Equatable, Sendable {
+        static let empty = DocumentResult(
+            blocks: [], exceededNestingLimit: false, hasRelativeImages: false)
         public let blocks: [Block]
         public let exceededNestingLimit: Bool
         public let hasRelativeImages: Bool
@@ -35,10 +37,8 @@ public enum MarkdownHTML {
     public static func render(_ source: String) -> DocumentResult {
         let parserSource = source.replacingOccurrences(of: "\0", with: "\u{FFFD}")
         cmark_gfm_core_extensions_ensure_registered()
-        let options = CMARK_OPT_TABLE_SPANS | CMARK_OPT_SMART | CMARK_OPT_SOURCEPOS
-        guard let parser = cmark_parser_new(options) else {
-            return DocumentResult(blocks: [], exceededNestingLimit: false, hasRelativeImages: false)
-        }
+        let options = CMARK_OPT_SMART | CMARK_OPT_SOURCEPOS
+        guard let parser = cmark_parser_new(options) else { return .empty }
         defer { cmark_parser_free(parser) }
         for name in ["table", "strikethrough", "tasklist", "autolink"] {
             if let syntax = cmark_find_syntax_extension(name) {
@@ -46,17 +46,15 @@ public enum MarkdownHTML {
             }
         }
         cmark_parser_feed(parser, parserSource, parserSource.utf8.count)
-        guard let document = cmark_parser_finish(parser) else {
-            return DocumentResult(blocks: [], exceededNestingLimit: false, hasRelativeImages: false)
-        }
+        guard let document = cmark_parser_finish(parser) else { return .empty }
         defer { cmark_node_free(document) }
 
         guard hasBoundedNesting(document) else {
             let notice =
-                "<div id=\"b0\" data-line=\"1\"><p class=\"tp-md-notice\">"
+                "<div id=\"tp-md-b0\" data-line=\"1\"><p class=\"tp-md-notice\">"
                 + "\(escapeHTML(deepNestingMessage))</p></div>"
             return DocumentResult(
-                blocks: [Block(id: "b0", startLine: 1, html: notice)],
+                blocks: [Block(id: "tp-md-b0", startLine: 1, html: notice)],
                 exceededNestingLimit: true,
                 hasRelativeImages: false)
         }
@@ -76,7 +74,7 @@ public enum MarkdownHTML {
         <link rel="stylesheet" href="\(stylesheetURL.absoluteString)">
         </head>
         <body>
-        <main id="content">
+        <main id="tp-md-content">
         \(bodyHTML)
         </main>
         </body>
@@ -124,11 +122,9 @@ public enum MarkdownHTML {
         return out
     }
 
-    static func escapeAttribute(_ text: String) -> String {
-        escapeHTML(text)
-    }
+    static func escapeAttribute(_ text: String) -> String { escapeHTML(text) }
 
-    private static func hasBoundedNesting(_ document: UnsafeMutablePointer<cmark_node>) -> Bool {
+    private static func hasBoundedNesting(_ document: CMarkNode) -> Bool {
         guard let iterator = cmark_iter_new(document) else { return false }
         defer { cmark_iter_free(iterator) }
         var ancestorCount = 0
@@ -145,16 +141,14 @@ public enum MarkdownHTML {
     }
 }
 
+private typealias CMarkNode = UnsafeMutablePointer<cmark_node>
+
 private struct HTMLRenderer {
     private var slugCounts: [String: Int] = [:]
+    private var usedSlugs: Set<String> = []
     private var hasRelativeImages = false
 
-    mutating func renderDocument(
-        _ document: UnsafeMutablePointer<cmark_node>
-    )
-        -> MarkdownHTML
-        .DocumentResult
-    {
+    mutating func renderDocument(_ document: CMarkNode) -> MarkdownHTML.DocumentResult {
         var blocks: [MarkdownHTML.Block] = []
         var blockIndex = 0
         var node = cmark_node_first_child(document)
@@ -165,34 +159,32 @@ private struct HTMLRenderer {
             appendBlock(current, into: &inner)
             guard !inner.isEmpty else { continue }
             let startLine = max(1, Int(cmark_node_get_start_line(current)))
-            let id = "b\(blockIndex)"
+            let id = "tp-md-b\(blockIndex)"
             blockIndex += 1
             let wrapped = "<div id=\"\(id)\" data-line=\"\(startLine)\">\(inner)</div>"
             blocks.append(MarkdownHTML.Block(id: id, startLine: startLine, html: wrapped))
         }
         return MarkdownHTML.DocumentResult(
-            blocks: blocks,
-            exceededNestingLimit: false,
-            hasRelativeImages: hasRelativeImages)
+            blocks: blocks, exceededNestingLimit: false, hasRelativeImages: hasRelativeImages)
     }
 
-    private func nodeType(_ node: UnsafeMutablePointer<cmark_node>) -> String {
-        guard let raw = cmark_node_get_type_string(node) else { return "" }
-        return String(cString: raw)
+    private func nodeType(_ node: CMarkNode) -> String {
+        cmark_node_get_type_string(node).map { String(cString: $0) } ?? ""
     }
 
     private mutating func appendBlock(
-        _ node: UnsafeMutablePointer<cmark_node>, into out: inout String,
-        tightParagraph: Bool = false
+        _ node: CMarkNode, into out: inout String, tightParagraph: Bool = false,
+        leadingInlineHTML: String = ""
     ) {
         switch nodeType(node) {
         case "html_block":
             return
         case "paragraph":
             if tightParagraph {
+                out += leadingInlineHTML
                 appendChildren(node, into: &out)
             } else {
-                out += "<p>"
+                out += "<p>\(leadingInlineHTML)"
                 appendChildren(node, into: &out)
                 out += "</p>"
             }
@@ -225,9 +217,7 @@ private struct HTMLRenderer {
         }
     }
 
-    private mutating func appendList(
-        _ node: UnsafeMutablePointer<cmark_node>, into out: inout String
-    ) {
+    private mutating func appendList(_ node: CMarkNode, into out: inout String) {
         let isOrdered = cmark_node_get_list_type(node) == CMARK_ORDERED_LIST
         let isTight = cmark_node_get_list_tight(node) != 0
         let tag = isOrdered ? "ol" : "ul"
@@ -245,14 +235,14 @@ private struct HTMLRenderer {
         out += "</\(tag)>"
     }
 
-    private mutating func appendListItem(
-        _ node: UnsafeMutablePointer<cmark_node>, isTight: Bool, into out: inout String
-    ) {
+    private mutating func appendListItem(_ node: CMarkNode, isTight: Bool, into out: inout String) {
         let isTask = nodeType(node) == "tasklist"
+        var pendingCheckbox = ""
         if isTask {
             let checked = cmark_gfm_extensions_get_tasklist_item_checked(node)
             let checkedAttr = checked ? " checked" : ""
-            out += "<li class=\"tp-task-item\"><input type=\"checkbox\" disabled\(checkedAttr)> "
+            out += "<li class=\"tp-task-item\">"
+            pendingCheckbox = "<input type=\"checkbox\" disabled\(checkedAttr)> "
         } else {
             out += "<li>"
         }
@@ -264,15 +254,26 @@ private struct HTMLRenderer {
                 isFirst = false
             }
             if !isFirst { out += "\n" }
-            let tightParagraph = isTight && nodeType(current) == "paragraph"
-            appendBlock(current, into: &out, tightParagraph: tightParagraph)
+            let type = nodeType(current)
+            let tightParagraph = isTight && type == "paragraph"
+            var leadingInlineHTML = ""
+            if isFirst && !pendingCheckbox.isEmpty {
+                if !isTight && type == "paragraph" {
+                    leadingInlineHTML = pendingCheckbox
+                } else {
+                    out += pendingCheckbox
+                }
+                pendingCheckbox = ""
+            }
+            appendBlock(
+                current, into: &out, tightParagraph: tightParagraph,
+                leadingInlineHTML: leadingInlineHTML)
         }
+        if !pendingCheckbox.isEmpty { out += pendingCheckbox }
         out += "</li>\n"
     }
 
-    private mutating func appendTable(
-        _ table: UnsafeMutablePointer<cmark_node>, into out: inout String
-    ) {
+    private mutating func appendTable(_ table: CMarkNode, into out: inout String) {
         let columnCount = Int(cmark_gfm_extensions_get_table_columns(table))
         let alignments = cmark_gfm_extensions_get_table_alignments(table)
         func alignClass(at column: Int) -> String {
@@ -317,9 +318,7 @@ private struct HTMLRenderer {
         out += "</table>"
     }
 
-    private mutating func appendChildren(
-        _ node: UnsafeMutablePointer<cmark_node>, into out: inout String
-    ) {
+    private mutating func appendChildren(_ node: CMarkNode, into out: inout String) {
         var child = cmark_node_first_child(node)
         while let current = child {
             defer { child = cmark_node_next(current) }
@@ -327,9 +326,7 @@ private struct HTMLRenderer {
         }
     }
 
-    private mutating func appendNode(
-        _ node: UnsafeMutablePointer<cmark_node>, into out: inout String
-    ) {
+    private mutating func appendNode(_ node: CMarkNode, into out: inout String) {
         switch nodeType(node) {
         case "text":
             if let literal = cmark_node_get_literal(node) {
@@ -350,17 +347,13 @@ private struct HTMLRenderer {
         }
     }
 
-    private mutating func wrap(
-        _ tag: String, _ node: UnsafeMutablePointer<cmark_node>, into out: inout String
-    ) {
+    private mutating func wrap(_ tag: String, _ node: CMarkNode, into out: inout String) {
         out += "<\(tag)>"
         appendChildren(node, into: &out)
         out += "</\(tag)>"
     }
 
-    private mutating func appendLink(
-        _ node: UnsafeMutablePointer<cmark_node>, into out: inout String
-    ) {
+    private mutating func appendLink(_ node: CMarkNode, into out: inout String) {
         let raw =
             (cmark_node_get_url(node).map { String(cString: $0) } ?? "")
             .trimmingCharacters(in: .whitespacesAndNewlines)
@@ -378,9 +371,7 @@ private struct HTMLRenderer {
         out += "</a>"
     }
 
-    private mutating func appendImage(
-        _ node: UnsafeMutablePointer<cmark_node>, into out: inout String
-    ) {
+    private mutating func appendImage(_ node: CMarkNode, into out: inout String) {
         let raw =
             (cmark_node_get_url(node).map { String(cString: $0) } ?? "")
             .trimmingCharacters(in: .whitespacesAndNewlines)
@@ -398,22 +389,34 @@ private struct HTMLRenderer {
         out += MarkdownHTML.imagePlaceholderHTML(alt: alt, reason: reason)
     }
 
-    private mutating func uniqueHeadingSlug(for node: UnsafeMutablePointer<cmark_node>) -> String {
+    private mutating func uniqueHeadingSlug(for node: CMarkNode) -> String {
         let base = MarkdownHTML.githubHeadingSlug(plainText(of: node))
         guard !base.isEmpty else { return "" }
-        let seen = slugCounts[base, default: 0]
-        slugCounts[base] = seen + 1
-        return seen == 0 ? base : "\(base)-\(seen)"
+        var suffix = slugCounts[base, default: 0]
+        var candidate = suffix == 0 ? base : "\(base)-\(suffix)"
+        while usedSlugs.contains(candidate) || Self.isReservedInternalID(candidate) {
+            suffix += 1
+            candidate = "\(base)-\(suffix)"
+        }
+        slugCounts[base] = suffix + 1
+        usedSlugs.insert(candidate)
+        return candidate
     }
 
-    private func plainText(of node: UnsafeMutablePointer<cmark_node>) -> String {
+    private static func isReservedInternalID(_ id: String) -> Bool {
+        if id == "tp-md-content" { return true }
+        guard id.hasPrefix("tp-md-b") else { return false }
+        let suffix = id.dropFirst("tp-md-b".count)
+        return !suffix.isEmpty && suffix.allSatisfy { $0.isASCII && $0.isNumber }
+    }
+
+    private func plainText(of node: CMarkNode) -> String {
         var out = ""
         collectPlainText(node, into: &out)
         return out
     }
 
-    private func collectPlainText(_ node: UnsafeMutablePointer<cmark_node>, into out: inout String)
-    {
+    private func collectPlainText(_ node: CMarkNode, into out: inout String) {
         var child = cmark_node_first_child(node)
         while let current = child {
             defer { child = cmark_node_next(current) }
