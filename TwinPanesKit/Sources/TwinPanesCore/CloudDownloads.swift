@@ -2,7 +2,8 @@ import Darwin
 import Foundation
 
 /// iCloud's side of a file: whether its bytes are only in the cloud (`SF_DATALESS`), and
-/// asking for them (docs/plans/M6.md, D-h). A seam, since CI has no iCloud.
+/// asking for them (D55, docs/spec/browser.md#file-operations-queue-and-undo). A seam,
+/// since CI has no iCloud.
 public protocol CloudDownloads: Sendable {
     func isDataless(_ url: URL) -> Bool
     /// Asks iCloud for the file's bytes and returns at once.

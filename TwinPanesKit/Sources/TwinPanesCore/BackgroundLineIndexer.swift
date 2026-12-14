@@ -35,8 +35,9 @@ private final class PendingUpdate: Sendable {
     }
 }
 
-/// Runs a `SparseLineScanner` off the main actor, one run at a time (docs/plans/M9b.md,
-/// D-d). The caller cancels when its tab closes or leaves text mode, and starts anew for
+/// Runs a `SparseLineScanner` off the main actor, one run at a time (D76,
+/// docs/spec/editors.md#read-only-large-text-viewer). The caller cancels when its tab closes
+/// or leaves text mode, and starts anew for
 /// another encoding or snapshot, passing `SparseLineScanner(resuming:as:firstChangedByte:)`
 /// with the last index it was given to keep what an edit did not move.
 ///

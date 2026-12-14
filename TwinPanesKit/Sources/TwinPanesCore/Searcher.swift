@@ -1,6 +1,7 @@
 import Foundation
 
-/// Streaming search over any `ByteReading` (PLAN.md §4.5), built on `SearchScan`:
+/// Streaming search over any `ByteReading` (docs/spec/editors.md#in-file-find-and-replace),
+/// built on `SearchScan`:
 /// large chunks through `readSequential`, so a full scan of a 4 GB file doesn't evict
 /// the view's pages.
 ///
@@ -92,7 +93,8 @@ public struct Searcher: Sendable {
         return AllMatches(ranges: ranges, isTruncated: truncated)
     }
 
-    /// How many searches run at once, app-wide (PLAN.md §3: a small fixed pool, so a long
+    /// How many searches run at once, app-wide (docs/spec/editors.md#in-file-find-and-replace:
+    /// a small fixed pool, so a long
     /// search in one tab doesn't hold up another's, nor floods the disk).
     public static let maxConcurrentSearches = 2
 

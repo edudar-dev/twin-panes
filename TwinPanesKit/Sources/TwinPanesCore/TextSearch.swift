@@ -1,6 +1,7 @@
 import Foundation
 
-/// Find and replace in the text mode (docs/plans/M9a.md, D-k): literal, whole-word and
+/// Find and replace in the text mode (D12, docs/spec/editors.md#in-file-find-and-replace):
+/// literal, whole-word and
 /// regular-expression searches, every range in UTF-16 offsets of the text.
 ///
 /// The calls are synchronous, scale with the text and run on the caller's thread: run them

@@ -1,7 +1,8 @@
 import Foundation
 
 /// Undo's way of moving items back to exactly where they were, under their old names
-/// (docs/plans/M6.md, D-g): out of the Trash, back from a move, a rename undone. On one
+/// (D54, docs/spec/browser.md#file-operations-queue-and-undo): out of the Trash, back
+/// from a move, a rename undone. On one
 /// volume each is renamed; across volumes it's moved with `TreeMover`. A taken name is
 /// a conflict, asked like any other.
 public struct PutBack: Sendable {

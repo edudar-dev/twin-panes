@@ -2,7 +2,8 @@ import Foundation
 
 /// Selected rows of a folder listing, kept with the listing they were selected in so
 /// they can be found again in a newer listing by name. Working out the names walks the
-/// selection, so for a big one it runs off the main actor (D39; docs/plans/M6.md, D-a):
+/// selection, so for a big one it runs off the main actor (D39, D50,
+/// docs/spec/browser.md#folder-listing-sorting-and-live-updates):
 /// building 100k names on the main actor took 160 ms in the Debug build.
 public struct ListingSelection: Sendable {
     /// Rows of `listing`.

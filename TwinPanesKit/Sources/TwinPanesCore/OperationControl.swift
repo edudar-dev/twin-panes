@@ -1,7 +1,8 @@
 import Foundation
 
 /// Pauses, resumes and cancels a running operation from any thread; the operation
-/// checks it between items and while copying a file (docs/plans/M6.md, D-c).
+/// checks it between items and while copying a file (D53,
+/// docs/spec/browser.md#file-operations-queue-and-undo).
 public final class OperationControl: @unchecked Sendable {
     // Unchecked: every stored property is read and written under `condition`'s lock.
     private let condition = NSCondition()

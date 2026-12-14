@@ -26,7 +26,8 @@ public struct FileItemMetadata: Sendable, Equatable {
 }
 
 /// Every change a file operation makes to the disk goes through this seam
-/// (docs/plans/M6.md, D-c), and so does what it reads to plan, so tests can fail any
+/// (D52, docs/spec/browser.md#file-operations-queue-and-undo), and so does what it reads to
+/// plan, so tests can fail any
 /// step on any item (`EXDEV`, `ENOSPC`, `EACCES`, a volume going away). Calls block;
 /// operations run them off the main actor. `RealFileOperationSystem` is the app's.
 public protocol FileOperationSystem: Sendable {

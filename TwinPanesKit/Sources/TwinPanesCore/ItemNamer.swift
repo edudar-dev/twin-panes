@@ -11,7 +11,8 @@ public enum NameRefusal: Error, Equatable {
     case failed(FileSystemError)
 }
 
-/// F2 and F7, and New File: renaming an item and making a folder or file (docs/plans/M6.md, D-c), each one
+/// F2 and F7, and New File: renaming an item and making a folder or file (D52, D73,
+/// docs/spec/browser.md#file-operations-queue-and-undo), each one
 /// call that never replaces what's there.
 public struct ItemNamer: Sendable {
     let fileSystem: any FileOperationSystem

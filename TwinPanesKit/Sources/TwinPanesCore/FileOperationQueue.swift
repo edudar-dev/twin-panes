@@ -1,6 +1,7 @@
 import Foundation
 
-/// Every file operation the app runs (docs/plans/M6.md, D-e). Lives on the main actor;
+/// Every file operation the app runs (D53,
+/// docs/spec/browser.md#file-operations-queue-and-undo). Lives on the main actor;
 /// work runs off-main on a serial queue (for turn-taking ops) or a bounded pool (for
 /// immediate ops), since operations block while paused or waiting for a conflict's answer.
 @MainActor
@@ -211,7 +212,8 @@ public final class FileOperationQueue {
 }
 
 /// Hands an operation's progress to the main actor at most once per `interval`, delivering
-/// the first tick immediately and the latest value thereafter (docs/plans/M6.md, D-e).
+/// the first tick immediately and the latest value thereafter (D53,
+/// docs/spec/browser.md#file-operations-queue-and-undo).
 private final class ProgressReporter: @unchecked Sendable {
     // Unchecked: `latest`, `isScheduled`, and `lastDelivered` are only touched under `lock`.
     private let lock = NSLock()

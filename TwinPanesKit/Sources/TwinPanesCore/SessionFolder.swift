@@ -1,6 +1,7 @@
 import Foundation
 
-/// What a session folder says about the file it protects (docs/plans/M3c.md, D-a).
+/// What a session folder says about the file it protects (D34,
+/// docs/spec/storage.md#sessions-registry-and-first-edit-protection).
 public struct SessionManifest: Codable, Equatable, Sendable {
     public static let currentFormat = 1
 

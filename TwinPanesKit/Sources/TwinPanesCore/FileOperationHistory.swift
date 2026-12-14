@@ -1,6 +1,7 @@
 import Foundation
 
-/// A finished file operation as undo sees it (docs/plans/M6.md, D-g): what it did, item
+/// A finished file operation as undo sees it (D54,
+/// docs/spec/browser.md#file-operations-queue-and-undo): what it did, item
 /// by item, so it can be undone, and the request that does it again.
 public struct FileChange: Sendable {
     public let request: OperationRequest
@@ -75,7 +76,8 @@ public struct FileChange: Sendable {
     }
 }
 
-/// One app-wide history of file operations, as Finder keeps (docs/plans/M6.md, D-g).
+/// One app-wide history of file operations, as Finder keeps (D54,
+/// docs/spec/browser.md#file-operations-queue-and-undo).
 /// A permanent delete is a barrier: undo stops there. Not kept across launches.
 @MainActor
 public final class FileOperationHistory {

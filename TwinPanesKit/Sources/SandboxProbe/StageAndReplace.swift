@@ -2,8 +2,8 @@ import Darwin
 import Foundation
 
 extension SandboxProbe {
-    /// Strategy A of PLAN.md §4.3: clone (or copy) to a staging file, patch it, flush,
-    /// coordinated `replaceItemAt`. Reports what survived.
+    /// Strategy A (D17, docs/spec/storage.md#saving-strategies-and-concurrency): clone (or copy)
+    /// to a staging file, patch it, flush, coordinated `replaceItemAt`. Reports what survived.
     func stageAndReplace(_ url: URL) throws -> String {
         let fm = FileManager.default
         let before = try Self.stat(url)

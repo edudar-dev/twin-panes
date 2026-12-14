@@ -1,7 +1,8 @@
 import Foundation
 
 /// Translates between UTF-16 offsets in decoded text and byte offsets in the file
-/// (`docs/plans/M9a.md`, D-d). Byte offsets count from the first byte after any byte
+/// (D70, docs/spec/editors.md#editable-text-mode). Byte offsets count from the first byte
+/// after any byte
 /// order mark.
 ///
 /// The map keeps a checkpoint `(unit, byte)` at most every `checkpointStride` units and

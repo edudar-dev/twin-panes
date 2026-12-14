@@ -1,7 +1,8 @@
 import Foundation
 
 /// Folders the user has granted the sandboxed app access to, kept as app-scoped
-/// security-scoped bookmarks so access survives relaunch (PLAN.md §5). A grant covers
+/// security-scoped bookmarks so access survives relaunch
+/// (docs/spec/sandbox.md#sandbox-entitlements-and-bookmarks). A grant covers
 /// everything inside its folder.
 public final class FolderGrants {
     private let store: BookmarkStore

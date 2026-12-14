@@ -1,15 +1,18 @@
 import AppKit
 
 /// The main window. Offers every key-down to the command dispatcher before the main
-/// menu and the responder chain see it (PLAN.md §4.11).
+/// menu and the responder chain see it (D21,
+/// docs/spec/workspace.md#command-registry-and-responder-chain).
 @MainActor
 public final class MainWindow: NSWindow, NSDraggingDestination {
     public var dispatcher: CommandDispatcher?
     /// Called whenever this window becomes key or its first responder changes, so menus
-    /// can refresh focus-dependent key equivalents (PLAN.md §4.11).
+    /// can refresh focus-dependent key equivalents (D21,
+    /// docs/spec/workspace.md#command-registry-and-responder-chain).
     public var onFocusChange: ((NSWindow) -> Void)?
     /// Called with the new first responder whenever it changes; the main frame follows
-    /// it to the panel it's in (docs/plans/M5.md, D-b).
+    /// it to the panel it's in (D46,
+    /// docs/spec/workspace.md#focus-item-hosting-and-multi-window-behavior).
     public var onFirstResponderChange: ((NSResponder?) -> Void)?
     private var lastHandledKeyEvent: NSEvent?
 
@@ -128,7 +131,7 @@ public final class MainWindowController: NSWindowController, NSWindowDelegate {
         window.titleVisibility = .hidden
         window.toolbarStyle = .unified
         window.toolbar = MainToolbar()
-        window.tabbingMode = .disallowed  // per-panel tabs, not system window tabs (§4.9)
+        window.tabbingMode = .disallowed  // per-panel tabs, not system window tabs (D6, D8)
         window.dispatcher = dispatcher
         window.contentViewController = frameController
         window.setContentSize(NSSize(width: 1120, height: 700))

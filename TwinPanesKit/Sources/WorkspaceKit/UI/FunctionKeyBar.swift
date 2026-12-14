@@ -1,11 +1,12 @@
 import AppKit
 
-/// The function-key bar along the bottom of the main window (docs/plans/M6.md, D-b, as
-/// restyled in D51): the F-keys that run something for what has focus, each drawn as its
-/// key name and the command's title, with no button bezel, so it reads like a toolbar
-/// rather than a row of buttons. Labels come from the command registry; a key sends that
-/// command through the responder chain and is enabled by the same validation as the
-/// menu (PLAN.md §4.11).
+/// The function-key bar along the bottom of the main window (D51,
+/// docs/spec/workspace.md#single-main-frame-and-layout): the F-keys that run something for
+/// what has focus, each drawn as its key name and the command's title, with no button
+/// bezel, so it reads like a toolbar rather than a row of buttons. Labels come from the
+/// command registry; a key sends that command through the responder chain and is enabled by
+/// the same validation as the menu (D21,
+/// docs/spec/workspace.md#command-registry-and-responder-chain).
 @MainActor
 public final class FunctionKeyBar: NSView {
     public static let keyCount = 10

@@ -1,7 +1,8 @@
 import Foundation
 
 /// The model of one main window: which items sit in which slot, which tab is selected,
-/// which panel is active, and what is zoomed (PLAN.md §4.8).
+/// which panel is active, and what is zoomed (D6,
+/// docs/spec/workspace.md#single-main-frame-and-layout).
 ///
 /// Pure model, no views. `MainFrameViewController` renders it. Every main window owns
 /// its own layout; nothing here assumes a single window (D8).
@@ -48,7 +49,7 @@ public final class MainFrameLayout {
 
     /// Whether `remove` would take the item out. A panel's only tab can't go when it is
     /// of the filler's kind, since the filler would only put the same kind back
-    /// (docs/plans/M5.md, D-a).
+    /// (D45, docs/spec/workspace.md#single-main-frame-and-layout).
     public func canRemove(_ id: ItemID) -> Bool {
         guard let slot = slot(of: id) else { return false }
         guard slot.isPanel else { return true }
@@ -227,7 +228,8 @@ public final class MainFrameLayout {
 }
 
 /// Makes the tab a panel gets when it would otherwise be empty: the app's browser
-/// (docs/plans/M5.md, D-a). WorkspaceKit doesn't know browsers, so the app supplies it.
+/// (D45, docs/spec/workspace.md#single-main-frame-and-layout). WorkspaceKit doesn't know
+/// browsers, so the app supplies it.
 @MainActor
 public struct PanelFiller {
     /// The kind of item `make` returns.

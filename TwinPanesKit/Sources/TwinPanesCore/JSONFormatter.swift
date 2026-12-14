@@ -1,6 +1,7 @@
 import Foundation
 
-/// Token-based JSON pretty-printer and UTF-16 syntax tokenizer (`docs/plans/M7b.md`, D-c).
+/// Token-based JSON pretty-printer and UTF-16 syntax tokenizer (D61,
+/// docs/spec/browser.md#preview-pane-and-quick-view).
 enum JSONFormatter {
     // Bound both UTF-16 output storage and the token/attribute work handed to AppKit.
     private static let maximumOutputUTF16Units = 2 * 1024 * 1024

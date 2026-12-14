@@ -1,6 +1,7 @@
 import Foundation
 
-/// Text-mode Replace All above `SpanRewrite.matchThreshold` (docs/plans/M9a.md, D-l): the
+/// Text-mode Replace All above `SpanRewrite.matchThreshold` (D72,
+/// docs/spec/editors.md#in-file-find-and-replace): the
 /// span written with a list of byte edits applied, so many matches add one piece.
 extension SpanWriter {
     /// Bytes of output gathered before they go to the add buffer.

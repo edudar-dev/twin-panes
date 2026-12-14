@@ -30,7 +30,8 @@ public enum PlanningRefusal: Error, Equatable {
 }
 
 /// Checks an operation's sources and destination and walks the sources, off the main
-/// actor (docs/plans/M6.md, D-c). Symlinks aren't followed; packages are folders.
+/// actor (D52, docs/spec/browser.md#file-operations-queue-and-undo). Symlinks aren't
+/// followed; packages are folders.
 public struct OperationPlanner: Sendable {
     let fileSystem: any FileOperationSystem
 

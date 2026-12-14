@@ -2,7 +2,8 @@ import Darwin
 import Foundation
 
 /// Watches one file for writes, renames and deletion with a vnode `DispatchSource`
-/// (docs/plans/M3c.md, D-c), on the main queue. A replace gives the path a new inode, so
+/// (D36, docs/spec/storage.md#crash-recovery-and-external-change-detection), on the main
+/// queue. A replace gives the path a new inode, so
 /// the owner re-arms it with `watch(_:)` after handling an event.
 @MainActor
 final class FileWatcher {

@@ -1,6 +1,7 @@
 import Foundation
 
-/// The sidebar's favorite folders, in order (docs/plans/M5.md, D-d). Kept as paths in
+/// The sidebar's favorite folders, in order (D48, docs/spec/browser.md#sidebar). Kept as
+/// paths in
 /// user defaults, not bookmarks: access comes from the saved folder grants (D42).
 /// Until someone edits it, the list is the defaults; after that it's what they left,
 /// even empty.

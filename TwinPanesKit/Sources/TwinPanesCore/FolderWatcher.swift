@@ -3,7 +3,8 @@ import Darwin
 import Foundation
 import Synchronization
 
-/// Watches one folder for changes to its entries with FSEvents (docs/plans/M4.md, D-f).
+/// Watches one folder for changes to its entries with FSEvents (D40,
+/// docs/spec/browser.md#folder-listing-sorting-and-live-updates).
 /// Events below the folder's own entries are ignored; what's left is coalesced over the
 /// stream's latency into the set of names that changed, or into a request to list the
 /// folder again when FSEvents dropped events or too much changed at once.

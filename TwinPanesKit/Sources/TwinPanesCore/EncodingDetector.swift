@@ -12,7 +12,8 @@ public struct EncodingDetection: Equatable, Sendable {
     }
 }
 
-/// Picks a file's encoding by D-b's rules (`docs/plans/M9a.md`): a byte order mark,
+/// Picks a file's encoding (D70, docs/spec/editors.md#editable-text-mode): a byte order
+/// mark,
 /// then valid UTF-8, then mostly-valid UTF-8 or Foundation's guess on a sample, then
 /// CP1252.
 public enum EncodingDetector {
@@ -56,7 +57,8 @@ public enum EncodingDetector {
     }
 
     /// `detect` over the first `sampleByteCount` bytes only, so that opening a large file
-    /// costs the same whatever its size (docs/plans/M9b.md, D-g). Bytes past the sample
+    /// costs the same whatever its size (D70, docs/spec/editors.md#editable-text-mode). Bytes
+    /// past the sample
     /// don't count: a file that is plain ASCII up to there is UTF-8. Blocks on I/O: call
     /// it off the main actor. Throws what `source` throws.
     public static func detectFromSample(_ source: some ByteReading) throws -> EncodingDetection {

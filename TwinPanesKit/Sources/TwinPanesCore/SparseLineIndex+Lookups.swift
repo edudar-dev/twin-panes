@@ -1,6 +1,7 @@
 import Foundation
 
-/// Lookups (docs/plans/M9b.md, D-d, D-e). Each takes the text the index was scanned from
+/// Lookups (D76, docs/spec/editors.md#read-only-large-text-viewer). Each takes the text
+/// the index was scanned from
 /// and blocks on I/O (call it off the main actor). A lookup of one row or line reads at most
 /// one checkpoint span: the checkpoint spacing, a segment, a line ending and the lookahead.
 /// `rows(_:in:)` reads the spans holding the rows asked for. They throw what `source`

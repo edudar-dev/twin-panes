@@ -7,7 +7,8 @@ public struct TrashOutcome: Sendable {
     public var wasCancelled = false
 }
 
-/// F8: moves items to their volume's Trash (docs/plans/M6.md, D-c). An item on a
+/// F8: moves items to their volume's Trash (D52,
+/// docs/spec/browser.md#file-operations-queue-and-undo). An item on a
 /// volume without one fails (`ENOTSUP`); the rest go on.
 public struct Trasher: Sendable {
     let fileSystem: any FileOperationSystem
@@ -48,7 +49,8 @@ public struct RemoveOutcome: Sendable {
     public var wasCancelled = false
 }
 
-/// ⇧F8: deletes items for good, each tree deepest first (docs/plans/M6.md, D-c). An
+/// ⇧F8: deletes items for good, each tree deepest first (D52,
+/// docs/spec/browser.md#file-operations-queue-and-undo). An
 /// item that can't be removed keeps the folders above it; the rest go on.
 public struct TreeRemover: Sendable {
     let fileSystem: any FileOperationSystem

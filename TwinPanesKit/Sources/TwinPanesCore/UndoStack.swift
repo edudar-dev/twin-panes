@@ -1,4 +1,6 @@
-/// Undo as a stack of earlier versions (PLAN.md §4.2): each entry keeps the tree and
+/// Undo as a stack of earlier versions
+/// (docs/spec/storage.md#sessions-registry-and-first-edit-protection): each entry keeps the
+/// tree and
 /// selection from before and after one edit, so undo and redo just swap versions back in.
 /// A typing burst coalesces into one entry by replacing the top entry's "after".
 public struct UndoStack: Sendable {

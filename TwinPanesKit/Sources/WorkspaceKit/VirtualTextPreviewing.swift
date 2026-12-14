@@ -2,7 +2,8 @@ import AppKit
 import TwinPanesCore
 
 /// Read-only virtualized text viewer contract shared across module boundaries so
-/// `BrowserKit` stays decoupled from `TextEditKit` (`docs/plans/M9b.md`, D-f).
+/// `BrowserKit` stays decoupled from `TextEditKit` (D56,
+/// docs/spec/README.md#module-architecture-and-dependency-rules).
 ///
 /// The host loads the document and presents its `notice`; the viewer displays the text and
 /// tokens with the requested wrapping and follows appearance changes without reloading.
@@ -14,7 +15,7 @@ public protocol VirtualTextPreviewing: AnyObject {
     func show(_ document: StructuredDocument?, wrapping: Bool)
 }
 
-/// Creates read-only virtualized text viewers (`docs/plans/M9b.md`, D-f).
+/// Creates read-only virtualized text viewers (D56).
 @MainActor
 public protocol VirtualTextViewerFactory: AnyObject {
     /// Returns a new, empty viewer.

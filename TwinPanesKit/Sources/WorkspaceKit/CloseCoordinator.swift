@@ -16,7 +16,8 @@ public struct DirtySession {
     public let viewCount: Int
 }
 
-/// The single close workflow for tabs, windows and quitting (PLAN.md §4).
+/// The single close workflow for tabs, windows and quitting (D29,
+/// docs/spec/workspace.md#close-workflow-and-quit-sequencing).
 ///
 /// A dirty session prompts exactly once, and only when *all* its open views (across
 /// every window) are among the ones closing. Prompts run one at a time; Cancel aborts

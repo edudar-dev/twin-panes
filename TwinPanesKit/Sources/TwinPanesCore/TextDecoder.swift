@@ -1,7 +1,7 @@
 import Foundation
 
 /// One `U+FFFD` unit in decoded text that stands for bytes the encoding can't decode, so
-/// they survive editing untouched (`docs/plans/M9a.md`, D-c).
+/// they survive editing untouched (D70, docs/spec/editors.md#editable-text-mode).
 public struct TextPlaceholder: Equatable, Sendable {
     /// Where the placeholder is in the text, in UTF-16 units.
     public let unitOffset: Int

@@ -2,7 +2,8 @@ import Darwin
 import Foundation
 
 /// Measures the longest line of encoded text without decoding it, to route a file between
-/// the editable text view and the large-text viewer (docs/plans/M9b.md, D-b).
+/// the editable text view and the large-text viewer (D75,
+/// docs/spec/editors.md#read-only-large-text-viewer).
 public enum TextLineScanner {
     public static let defaultChunkByteCount = 1 << 20
 
@@ -81,7 +82,7 @@ private struct LineLengths {
 }
 
 /// LF or CR as one code unit of an encoding, found with `memchr`: a loop over the units is
-/// several times slower in Debug builds (docs/plans/M9b.md, D-d).
+/// several times slower in Debug builds (D76).
 private struct LineEndingUnit {
     private let bytes: [UInt8]
     private let searchedByte: Int32

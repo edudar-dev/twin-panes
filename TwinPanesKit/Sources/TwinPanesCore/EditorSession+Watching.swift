@@ -1,6 +1,7 @@
 import Foundation
 
-/// Outside changes to the session's file (docs/plans/M3c.md, D-c).
+/// Outside changes to the session's file (D36,
+/// docs/spec/storage.md#crash-recovery-and-external-change-detection).
 extension EditorSession {
     /// Starts watching the file; called once the session is set up.
     public func startWatching() {

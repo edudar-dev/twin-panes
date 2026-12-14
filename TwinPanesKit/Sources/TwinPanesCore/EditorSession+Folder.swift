@@ -1,6 +1,7 @@
 import Foundation
 
-/// The session folder and the clone made at the first edit (docs/plans/M3c.md, D-a).
+/// The session folder and the clone made at the first edit (D16, D34,
+/// docs/spec/storage.md#sessions-registry-and-first-edit-protection).
 extension EditorSession {
     /// Checks that the session is ready for an edit before reading uncached bytes or
     /// making the session folder: refuses read-only files, reloads if changed on disk
@@ -34,7 +35,8 @@ extension EditorSession {
     /// nothing another app does to the file can change the bytes under the edits. A clone
     /// that fails leaves the session narrowed. A file whose bytes are only in iCloud
     /// starts downloading and throws `.downloadingBeforeEdit`; the next edit after it has
-    /// arrived goes ahead (docs/plans/M6.md, D-h).
+    /// arrived goes ahead (D55,
+    /// docs/spec/storage.md#sessions-registry-and-first-edit-protection).
     func protectBeforeFirstEdit() throws {
         try prepareForFirstEdit()
         guard folder == nil, let root = sessionsRoot else { return }
@@ -59,7 +61,8 @@ extension EditorSession {
                 // Without a clone the journal can't be replayed safely after a save (the
                 // file then holds the saved bytes, not the opened ones), so a narrowed
                 // session keeps none: the folder is only the add buffer's, and marked closed
-                // so the next launch deletes it (docs/plans/M3c.md, D-d as built).
+                // so the next launch deletes it (D37,
+                // docs/spec/storage.md#sessions-registry-and-first-edit-protection).
                 try made.markClosed()
             } else {
                 journal = try SessionJournal(folder: made, add: add, fileSystem: saver.fileSystem)

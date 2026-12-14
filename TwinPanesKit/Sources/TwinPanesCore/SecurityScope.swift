@@ -1,7 +1,8 @@
 import Foundation
 
 /// Holds sandbox access to a security-scoped URL for as long as the token lives
-/// (PLAN.md §5). Owners keep a token until their work finishes: an editor session for
+/// (docs/spec/sandbox.md#security-scope-lifetimes). Owners keep a token until their work
+/// finishes: an editor session for
 /// its file, a browser tab for its folder, a queued operation until it completes.
 /// Releasing the last reference stops access.
 public final class SecurityScope: Sendable {

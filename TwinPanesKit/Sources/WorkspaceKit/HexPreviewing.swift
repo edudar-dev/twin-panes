@@ -2,14 +2,16 @@ import AppKit
 import TwinPanesCore
 
 /// Visual density for a read-only hex viewer: `.regular` for full-panel Quick View,
-/// `.compact` for compact or narrow layouts (`docs/plans/M7.md`, D-b).
+/// `.compact` for compact or narrow layouts (D56, D57,
+/// docs/spec/browser.md#preview-pane-and-quick-view).
 public enum HexViewerStyle: Sendable, Equatable {
     case regular
     case compact
 }
 
 /// Read-only hex viewer contract shared across module boundaries so `BrowserKit` stays
-/// decoupled from `HexViewKit` (`docs/plans/M7.md`, D-a).
+/// decoupled from `HexViewKit` (D56,
+/// docs/spec/README.md#module-architecture-and-dependency-rules).
 @MainActor
 public protocol HexPreviewing: AnyObject {
     /// The viewer's root view controller.
@@ -22,7 +24,7 @@ public protocol HexPreviewing: AnyObject {
     func show(_ url: URL?, scope: SecurityScope?)
 }
 
-/// Creates read-only hex viewers (`docs/plans/M7.md`, D-a).
+/// Creates read-only hex viewers (D56).
 @MainActor
 public protocol HexViewerFactory: AnyObject {
     /// Returns a new viewer configured for `style`.

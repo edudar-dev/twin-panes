@@ -1,7 +1,7 @@
 import Foundation
 
 /// Gaps between a thread's heartbeats, and how much of each the thread spent working
-/// (docs/plans/M4.md, performance pass). A gap where the thread was busy is a stall it
+/// (docs/spec/README.md#system-constraints). A gap where the thread was busy is a stall it
 /// caused. A gap where it barely ran is the thread waiting for a core, which on a
 /// shared CI machine depends on everything else running there.
 public struct GapMeter: Sendable {

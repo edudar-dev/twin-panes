@@ -1,9 +1,11 @@
 import Darwin
 import Foundation
 
-/// The M0 sandbox spike (PLAN.md §5): checks, for one user grant, which of the editor's
-/// write-path building blocks work, so the save strategy (§4.3) and the recovery
-/// guarantee (§4.1) can be chosen per volume and grant type.
+/// Sandbox capability probes (docs/spec/sandbox.md#boot-volume-capability-policy): checks, for
+/// one user grant, which of the editor's write-path building blocks work, so the save
+/// strategy (docs/spec/storage.md#saving-strategies-and-concurrency) and recovery guarantee
+/// (docs/spec/storage.md#sessions-registry-and-first-edit-protection) can be chosen per
+/// volume and grant type.
 ///
 /// **File mode changes the probed file** (an in-place write of identical bytes, an
 /// xattr, a Finder tag, and a replace that gives it a new inode). Point it at a

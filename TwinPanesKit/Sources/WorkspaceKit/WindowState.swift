@@ -1,6 +1,7 @@
 import Foundation
 
-/// What one item saves to be rebuilt after a relaunch (docs/plans/M5.md, D-c). The
+/// What one item saves to be rebuilt after a relaunch (D47,
+/// docs/spec/workspace.md#state-restoration-vs-crash-recovery). The
 /// payload's format belongs to the item's kind and is versioned by it.
 public struct ItemState: Codable, Equatable, Sendable {
     public let kind: ItemKind
@@ -26,7 +27,8 @@ public struct TabPosition: Codable, Equatable, Sendable {
     public var index: Int
 }
 
-/// A main window's saved tabs (docs/plans/M5.md, D-c), encoded as JSON. Fields added
+/// A main window's saved tabs (D47, docs/spec/workspace.md#state-restoration-vs-crash-recovery),
+/// encoded as JSON. Fields added
 /// later are optional, so state saved by an older build still decodes.
 public struct WindowState: Codable, Equatable, Sendable {
     /// The format this build writes; state with a newer one is refused, never misread.
@@ -97,7 +99,7 @@ public enum WindowStateError: Error, Equatable {
 }
 
 /// Rebuilds items from their saved state: one factory per kind, each with the newest
-/// version it reads (docs/plans/M5.md, D-c). The app registers the factories.
+/// version it reads (D47). The app registers the factories.
 @MainActor
 public struct ItemRestorer {
     public typealias Factory = (ItemState) -> (any WorkspaceItem)?
