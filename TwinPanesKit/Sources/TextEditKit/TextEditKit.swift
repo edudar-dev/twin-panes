@@ -1,3 +1,3 @@
-// TextEditKit: plain-text and Markdown modes, large-text viewer (PLAN.md §4.10). Lands in M9.
+// TextEditKit: plain-text and Markdown modes, large-text viewer (docs/spec/editors.md).
 import TwinPanesCore
 import WorkspaceKit

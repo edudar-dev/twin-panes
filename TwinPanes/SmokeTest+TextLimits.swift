@@ -3,8 +3,7 @@ import EditorKit
 import TwinPanesCore
 import WorkspaceKit
 
-/// The text mode and Replace All at their limits in the running app (docs/plans/M9a.md, D-a,
-/// D-l): a file at the size threshold, and a span rewrite over a large file in Hex.
+/// The text mode and Replace All at their limits in the running app (D72, docs/spec/editors.md#editable-text-mode): a file at the size threshold, and a span rewrite over a large file in Hex.
 extension SmokeTest {
     /// D-a's memory budget: footprint growth for a UTF-8 file at the threshold.
     private static let textFootprintBudget: UInt64 = 256_000_000
@@ -55,7 +54,7 @@ extension SmokeTest {
         await settle()
         // Gated on a tab already drawn in Hex: what this adds is the work that could grow
         // with the file. Building and first drawing a tab takes as long for a 4 KB file
-        // (PLAN.md §9, from M9a).
+        // (#149).
         await stalls.check("showing a file at the threshold in Text", check) {
             item.setMode(.text)
             await item.finishTextLoad()

@@ -1,3 +1,3 @@
-// HexViewKit: virtualized hex/text view (PLAN.md §4.4). Lands in M1.
+// HexViewKit: virtualized hex/text view (docs/spec/editors.md#hex-mode).
 import TwinPanesCore
 import WorkspaceKit

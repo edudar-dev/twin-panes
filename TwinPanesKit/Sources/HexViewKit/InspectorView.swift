@@ -1,7 +1,7 @@
 import AppKit
 import TwinPanesCore
 
-/// The data inspector panel (PLAN.md §4.6): the bytes at the cursor decoded as
+/// The data inspector panel (docs/spec/editors.md#hex-mode): the bytes at the cursor decoded as
 /// integers, floats, characters and timestamps, in the chosen byte order.
 @MainActor
 public final class InspectorView: NSView, NSTableViewDataSource, NSTableViewDelegate {

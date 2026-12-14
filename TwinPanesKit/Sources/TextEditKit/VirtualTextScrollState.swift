@@ -1,4 +1,4 @@
-/// Where the virtualized text surface is scrolled to (`docs/plans/M9b.md`, D-e): like the
+/// Where the virtualized text surface is scrolled to (D77, docs/spec/editors.md#read-only-large-text-viewer): like the
 /// hex view's, a `Double` pixel offset into the exact rows, or past them a byte whose rows
 /// the content cuts on the spot. The scroller stands for the whole text either way.
 struct VirtualTextScrollState: Equatable, Sendable {

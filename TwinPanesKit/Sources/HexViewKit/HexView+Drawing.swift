@@ -20,7 +20,7 @@ extension HexView {
         let rows = position.visibleRows
         let first = layout.rowStart(rows.lowerBound)
         let end = min(layout.length, layout.rowStart(rows.upperBound))
-        // Only cache hits here: drawing never waits on disk (§4.1). Anything shorter
+        // Only cache hits here: drawing never waits on disk (docs/spec/storage.md#byte-access-and-caching). Anything shorter
         // than asked for (a file that got shorter) counts as not there.
         let visible =
             first < end

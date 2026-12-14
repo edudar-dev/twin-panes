@@ -196,7 +196,7 @@ enum DefaultCommands {
         add(.goDownloads, "Downloads", #selector(AppActions.goDownloads(_:)))
         add(.goApplications, "Applications", #selector(AppActions.goApplications(_:)))
         add(.goUtilities, "Utilities", #selector(AppActions.goUtilities(_:)))
-        // File operations (docs/plans/M6.md); short titles, since the F-key bar shows them.
+        // File operations (D51, D52, docs/spec/browser.md#file-operations-queue-and-undo); short titles, since the F-key bar shows them.
         add(.browserRename, "Rename…", #selector(FileCommandActions.browserRename(_:)))
         add(
             .browserCopyToOtherPanel, "Copy…",
@@ -255,14 +255,14 @@ enum DefaultCommands {
         registry.bind(KeyChord("q", .command), to: .quit)
         registry.bind(KeyChord("n", .command), to: .newWindow)
         registry.bind(KeyChord("o", .command), to: .openFile)
-        // Finder's Go menu (docs/reviews/Shortcuts.md, finding 2).
+        // Finder's Go menu (docs/archive/reviews/Shortcuts.md).
         registry.bind(KeyChord("h", [.command, .shift]), to: .goHome)
         registry.bind(KeyChord("d", [.command, .shift]), to: .goDesktop)
         registry.bind(KeyChord("o", [.command, .shift]), to: .goDocuments)
         registry.bind(KeyChord("l", [.command, .option]), to: .goDownloads)
         registry.bind(KeyChord("a", [.command, .shift]), to: .goApplications)
         registry.bind(KeyChord("u", [.command, .shift]), to: .goUtilities)
-        // ⌘L is Finder's "Make Alias"; the conflict is deferred to M10 (§9).
+        // ⌘L is Finder's "Make Alias"; user-editable key bindings are tracked in #17.
         registry.bind(KeyChord("l", .command), to: .goToOffset, in: editor)
         registry.bind(KeyChord("t", .command), to: .newBrowserTab)
         registry.bind(KeyChord("t", [.command, .option]), to: .newEditorTab)
@@ -274,12 +274,12 @@ enum DefaultCommands {
         registry.bind(KeyChord("\t", [.control, .shift]), to: .previousTab)
         registry.bind(KeyChord("s", [.control, .command]), to: .toggleSidebar)  // as in Finder
         registry.bind(KeyChord("p", [.command, .shift]), to: .togglePreviewPane)  // as in Finder
-        // Only in the file list, so the path field and the editor keep Tab (§4.11).
+        // Only in the file list, so the path field and the editor keep Tab (D46, docs/spec/workspace.md#command-registry-and-responder-chain).
         registry.bind(.tab, to: .switchPanel, in: fileList)
         registry.bind(KeyChord("\t", .shift), to: .switchPanel, in: fileList)
         // Finder's keys first, then ⌃⌘ and the command's letter where Finder has none
         // (⇧⌘ is Finder's "go to a place"), then the F-key; menus show the first
-        // (docs/reviews/Shortcuts.md).
+        // (docs/spec/workspace.md#command-registry-and-responder-chain).
         let controlCommand: KeyChord.Modifiers = [.control, .command]
         registry.bind(KeyChord("y", .command), to: .browserView, in: browser)  // Quick Look
         registry.bind(KeyChord("v", controlCommand), to: .browserView, in: browser)

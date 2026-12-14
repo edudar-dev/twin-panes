@@ -1,7 +1,7 @@
 import TwinPanesCore
 
 /// Where find next/previous goes, as pure functions of the selection and the last match
-/// (PLAN.md §4.10), so the rules are testable without a window. Offsets are bytes in hex
+/// (docs/spec/editors.md#in-file-find-and-replace), so the rules are testable without a window. Offsets are bytes in hex
 /// and UTF-16 units in text.
 enum FindStepper {
     /// The offset a search starts from. Forward starts at the selection, or just after it

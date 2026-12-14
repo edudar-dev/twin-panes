@@ -1,7 +1,7 @@
 import TwinPanesCore
 
 /// The encodings of the versions of a file that a conversion made or replaced, which the
-/// text must read them in whenever the session shows them again (docs/plans/M9a.md, D-h).
+/// text must read them in whenever the session shows them again (D70, docs/spec/editors.md#editable-text-mode).
 /// A version is a tree identified by `PieceTree.isSameVersion`, valid for the buffer it
 /// was made in only: a reload from disk replaces the buffer.
 struct RecordedEncodings {

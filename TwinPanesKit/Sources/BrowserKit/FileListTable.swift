@@ -4,7 +4,7 @@ import UniformTypeIdentifiers
 import WorkspaceKit
 
 /// The file list: adds the `item.browser.fileList` scope, so keys like Tab, Return and
-/// Backspace are bound only while the list has focus (PLAN.md §4.11).
+/// Backspace are bound only while the list has focus (D21, docs/spec/workspace.md#command-registry-and-responder-chain).
 final class FileListTableView: NSTableView, CommandScopeProviding {
     var commandScopes: [BindingScope] { [.item(.browser, part: "fileList")] }
     /// The icons drawn for the rows no longer match: a new appearance or screen scale.
@@ -53,7 +53,8 @@ final class FileListTableView: NSTableView, CommandScopeProviding {
     }
 }
 
-/// A file-list cell that draws its icon and text itself (docs/plans/M4.md, step 13):
+/// A file-list cell that draws its icon and text itself
+/// (D44, docs/spec/browser.md#folder-listing-sorting-and-live-updates):
 /// with an image view and a text field per cell, building the first screenful of a
 /// folder's rows (some 200 views) cost 120-200 ms. The ".." row keeps a real text field.
 final class FileCell: NSTableCellView {
@@ -93,7 +94,7 @@ final class FileCell: NSTableCellView {
     }
 
     /// The text laid out (and truncated in the middle) for one width: kept until the
-    /// text, the width or the style changes (docs/plans/M4.md, performance pass, step 4).
+    /// text, the width or the style changes (D44, docs/spec/browser.md#folder-listing-sorting-and-live-updates).
     /// It carries no colour, so selecting the row or a new appearance needs no new one.
     private var line: (key: LineKey, line: CTLine, width: CGFloat)?
     /// How many lines this cell has laid out, for tests.
@@ -155,8 +156,8 @@ final class FileCell: NSTableCellView {
     }
 }
 
-/// Row icons, by type (docs/plans/M4.md, D-b), each drawn once into a 16-point bitmap
-/// for one screen scale and appearance (performance pass, step 3a): the workspace's
+/// Row icons, by type (D44, docs/spec/browser.md#folder-listing-sorting-and-live-updates), each
+/// drawn once into a 16-point bitmap for one screen scale and appearance: the workspace's
 /// icons carry every size up to 1024 px, and drawing one scaled and colour-matched it
 /// on every draw. Applications have icons of their own, so they are kept by path, the
 /// last few hundred.
@@ -233,7 +234,7 @@ final class IconCache {
     /// folder) are walked only when `names` outnumber them, else each name is looked up:
     /// a live update while a big folder lists can name tens of thousands of entries, and
     /// a burst of small updates, 78 in one turn, would walk the probes each time
-    /// (docs/plans/M4.md, performance pass; PLAN.md §9, "From M5").
+    /// (docs/spec/browser.md#folder-listing-sorting-and-live-updates, #145).
     func forget(_ names: Set<String>, in folder: URL) {
         guard !names.isEmpty else { return }
         let parent = folder.path.hasSuffix("/") ? folder.path : folder.path + "/"
@@ -529,7 +530,7 @@ extension BrowserViewController: NSTableViewDataSource, NSTableViewDelegate {
         tableView.delegate = self
         // Stripes come from the row views (see `stripe`): NSTableView's own filled its
         // whole clip rect, 100-180 ms of software drawing per navigation once a folder
-        // had 100k rows (docs/plans/M4.md, step 13).
+        // had 100k rows (D44).
         tableView.usesAlternatingRowBackgroundColors = false
         tableView.backgroundColor = NSColor.alternatingContentBackgroundColors[0]
         tableView.allowsMultipleSelection = true

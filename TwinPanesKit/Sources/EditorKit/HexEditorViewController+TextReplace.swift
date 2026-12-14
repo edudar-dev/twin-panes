@@ -2,7 +2,7 @@ import AppKit
 import TextEditKit
 import TwinPanesCore
 
-/// Replace, Replace & Find and Replace All in the text mode (docs/plans/M9a.md, D-k, D-l).
+/// Replace, Replace & Find and Replace All in the text mode (D72, docs/spec/editors.md#in-file-find-and-replace).
 /// Replace is a text-view edit, as typing over the match would be; Replace All edits the
 /// file's bytes in one step, as one multi-range edit or, above `SpanRewrite.matchThreshold`
 /// matches, one span rewrite off the main actor.

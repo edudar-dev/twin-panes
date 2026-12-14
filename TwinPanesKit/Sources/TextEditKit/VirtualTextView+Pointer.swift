@@ -1,7 +1,7 @@
 import AppKit
 
 /// Clicks and drags, found in the rows already loaded: a drag never waits for a read
-/// (`docs/plans/M9b.md`, D-h). A click in the gutter selects its row; dragging from there
+/// (D77, docs/spec/editors.md#read-only-large-text-viewer). A click in the gutter selects its row; dragging from there
 /// goes on by rows. A triple-click selects a visual row, which for a long line is one of its
 /// pieces, as a logical line may reach rows that are not loaded.
 extension VirtualTextView {

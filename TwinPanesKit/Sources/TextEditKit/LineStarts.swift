@@ -1,8 +1,8 @@
 import Foundation
 
-/// Where each line of the text begins, as UTF-16 offsets (`docs/plans/M9a.md`, D-g).
+/// Where each line of the text begins, as UTF-16 offsets (docs/spec/editors.md#editable-text-mode).
 ///
-/// Lines end at LF, CR or CR LF, the file's line endings (D-j); a CR LF pair is one break.
+/// Lines end at LF, CR or CR LF, the file's line endings; a CR LF pair is one break.
 /// U+2028, U+2029 and form feed don't end lines, although `NSTextView` shows the first two
 /// as breaks. Text that ends with a line ending has a last, empty line, and empty text has
 /// one empty line, so `lineCount` is always at least 1.

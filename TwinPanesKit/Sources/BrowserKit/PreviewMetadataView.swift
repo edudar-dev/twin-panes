@@ -1,7 +1,7 @@
 import AppKit
 import TwinPanesCore
 
-/// Scrollable key/value metadata panel for the trailing preview pane (`docs/plans/M7.md`, D-c, D-d).
+/// Scrollable key/value metadata panel for the trailing preview pane (D58, D59, docs/spec/browser.md#preview-pane-and-quick-view).
 @MainActor
 public final class PreviewMetadataView: NSView {
     struct Row: Equatable {

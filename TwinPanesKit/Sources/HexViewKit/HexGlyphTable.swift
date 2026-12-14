@@ -1,7 +1,7 @@
 import AppKit
 import CoreText
 
-/// Pre-shaped glyphs for a monospaced font (PLAN.md §4.4), built once per font change
+/// Pre-shaped glyphs for a monospaced font (docs/spec/editors.md#hex-mode), built once per font change
 /// so `HexView.draw(_:)` renders rows directly with `CTFontDrawGlyphs` and never shapes
 /// strings or allocates attribute dictionaries per frame.
 struct HexGlyphTable {

@@ -2,8 +2,7 @@ import AppKit
 import TextEditKit
 import TwinPanesCore
 
-/// The read-only viewer Text mode shows for a file too large to edit (docs/plans/M9b.md,
-/// D-b, D-g).
+/// The read-only viewer Text mode shows for a file too large to edit (D75, docs/spec/editors.md#read-only-large-text-viewer).
 extension EditorItem {
     /// The viewer, while it is what shows the text.
     var largeText: LargeTextViewController? {

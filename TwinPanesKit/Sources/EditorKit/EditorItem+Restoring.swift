@@ -4,7 +4,7 @@ import TextEditKit
 import TwinPanesCore
 import WorkspaceKit
 
-/// What an editor tab saves to come back after a relaunch (docs/plans/M5.md, D-c). The
+/// What an editor tab saves to come back after a relaunch (D47, docs/spec/editors.md#editor-item-and-mode-routing). The
 /// file is a security-scoped bookmark, so the sandbox lets the app open it again.
 /// Restored editors are clean: unsaved edits come back through crash recovery.
 public struct EditorState: Codable, Equatable, Sendable {

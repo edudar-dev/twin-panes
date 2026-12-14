@@ -131,7 +131,7 @@ final class BrowserViewController: NSViewController, CommandScopeProviding, NSMe
     /// item's rows may already be new, so its old row no longer names the entry.
     private(set) var selectedName: String?
     /// Every selected entry, found again by name after the rows change
-    /// (docs/plans/M6.md, D-a).
+    /// (D50, docs/spec/browser.md#folder-listing-sorting-and-live-updates).
     private(set) var selection = ListingSelection.none
     private var selectedParentRow = false
 
@@ -208,7 +208,7 @@ final class BrowserViewController: NSViewController, CommandScopeProviding, NSMe
     /// Shows the item's rows again. reloadData would build every visible row view anew
     /// (with its key-view loop): tens of milliseconds for each sort or listing batch of
     /// a big folder. The table only needs the new count, and the cells it already shows
-    /// given their new rows (docs/plans/M4.md, performance pass, step 5).
+    /// given their new rows (docs/spec/browser.md#folder-listing-sorting-and-live-updates).
     func refreshRows() {
         let step = StepTiming.start("refresh rows")
         defer { step?.end() }
@@ -539,7 +539,7 @@ final class BrowserViewController: NSViewController, CommandScopeProviding, NSMe
     }
 
     /// Return in the path field: a folder's path goes there; a file's opens in its
-    /// default app, from its folder (§4.7).
+    /// default app, from its folder (D43, docs/spec/browser.md#path-bar-completion-and-navigation).
     @objc func pathEntered(_ sender: NSTextField) {
         guard let item else { return }
         guard let target = typedURL() else {

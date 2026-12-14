@@ -1,4 +1,4 @@
-// Project-wide build settings for both configurations (PLAN.md §3: arm64 only,
+// Project-wide build settings for both configurations (D2, docs/spec/README.md#system-constraints: arm64 only,
 // Swift 6; D2: macOS 15 minimum). Debug/Release differences stay in the project file.
 
 ALWAYS_SEARCH_USER_PATHS = NO

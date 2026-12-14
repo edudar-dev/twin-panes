@@ -3,7 +3,7 @@ import EditorKit
 import TwinPanesCore
 import WorkspaceKit
 
-/// The crash relaunch's two launches (docs/plans/M5.md, D-f, 2).
+/// The crash relaunch's two launches (D47, docs/spec/workspace.md#state-restoration-vs-crash-recovery).
 extension SmokeChild {
     static let editedOffset: UInt64 = 0x10
 

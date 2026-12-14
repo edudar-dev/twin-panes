@@ -4,7 +4,7 @@ import TwinPanesCore
 import WorkspaceKit
 
 /// Makes the virtualized viewers of structured documents that the app hands to modules
-/// which can't import this one (`docs/plans/M9b.md`, D-f).
+/// which can't import this one (D56, docs/spec/README.md#module-architecture-and-dependency-rules).
 @MainActor
 public final class StructuredVirtualTextViewerFactory: VirtualTextViewerFactory {
     public init() {}

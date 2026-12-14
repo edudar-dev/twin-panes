@@ -2,7 +2,7 @@ import TwinPanesCore
 import WorkspaceKit
 
 /// Creates read-only hex viewers backed by `SessionRegistry` and `CloudDownloads`
-/// (`docs/plans/M7.md`, D-a).
+/// (D56, docs/spec/README.md#module-architecture-and-dependency-rules).
 @MainActor
 public final class SessionHexViewerFactory: HexViewerFactory {
     private let sessions: SessionRegistry

@@ -1,7 +1,7 @@
 import AppKit
 import TwinPanesCore
 
-/// The path bar (docs/plans/M4.md, D-h): a path control whose folders can be clicked,
+/// The path bar (D43, docs/spec/browser.md#path-bar-completion-and-navigation): a path control whose folders can be clicked,
 /// and the editable path field in its place while the user types a path. ⇧⌘G or a click
 /// on the bar's empty part edits; Return goes there, Escape or leaving the field doesn't.
 extension BrowserViewController: NSTextFieldDelegate {

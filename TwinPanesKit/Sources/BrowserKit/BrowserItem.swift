@@ -44,8 +44,9 @@ public enum QuickViewPlacement: Equatable, Sendable {
     @objc optional func browserGrantAccess(_ sender: Any?)
 }
 
-/// A browser tab over one folder at a time (M1b, PLAN.md §4.7). Folders are listed off
-/// the main actor and arrive in batches (docs/plans/M4.md, D-a).
+/// A browser tab over one folder at a time
+/// (D38, docs/spec/browser.md#folder-listing-sorting-and-live-updates). Folders are listed
+/// off the main actor and arrive in batches.
 @MainActor
 public final class BrowserItem: WorkspaceItem {
     public let id = ItemID()
@@ -62,7 +63,7 @@ public final class BrowserItem: WorkspaceItem {
     public var home = DirectoryReader.realHomeDirectory
     public let grants: FolderGrants
     /// Opens a file in an editor tab; supplied by the app so BrowserKit doesn't
-    /// import EditorKit (§4). The scope covers the file's folder, if one was needed.
+    /// import EditorKit (D20, docs/spec/README.md#module-architecture-and-dependency-rules). The scope covers the file's folder, if one was needed.
     public let openFile: (URL, SecurityScope?) -> Void
     /// Opens Quick View for the current selection in the requested panel; supplied by the app.
     public var viewFile: ((BrowserItem, QuickViewPlacement) -> Void)?
@@ -141,7 +142,7 @@ public final class BrowserItem: WorkspaceItem {
     public internal(set) var needsAccess = false
     /// False until the first listing; the view lists the folder when it first loads.
     public private(set) var hasListed = false
-    /// Access to the current folder, held for as long as this tab shows it (§5).
+    /// Access to the current folder, held for as long as this tab shows it (docs/spec/sandbox.md#security-scope-lifetimes).
     private(set) var scope: SecurityScope?
     private var loadedController: BrowserViewController?
     var controller: BrowserViewController {

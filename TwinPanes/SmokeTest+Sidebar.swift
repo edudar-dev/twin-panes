@@ -4,7 +4,7 @@ import TwinPanesCore
 import WorkspaceKit
 
 extension SmokeTest {
-    /// The sidebar in the real window (docs/plans/M5.md, D-d, steps 16 and 19): shown,
+    /// The sidebar in the real window (D48, docs/spec/browser.md#sidebar): shown,
     /// toggled with ⌃⌘S; a chosen favorite or volume opens in the active panel, whose
     /// folder it highlights; and a favorite added or removed shows in every window.
     func sidebar(

@@ -1,7 +1,7 @@
 import AppKit
 import TwinPanesCore
 
-/// The Go menu (docs/reviews/Shortcuts.md, finding 2): Finder's places, opened in the
+/// The Go menu (docs/archive/reviews/Shortcuts.md): Finder's places, opened in the
 /// active panel as a sidebar click opens them, so a folder that needs access shows its
 /// prompt there.
 extension AppDelegate {

@@ -19,8 +19,7 @@ struct ShownText {
     }
 }
 
-/// Changes of the session reach the text view as a window of the file (docs/plans/M9a.md,
-/// D-e): the text is decoded again over the lines that changed, not over the whole file.
+/// Changes of the session reach the text view as a window of the file (D71, docs/spec/editors.md#editable-text-mode): the text is decoded again over the lines that changed, not over the whole file.
 extension EditorItem {
     static let loadingNotice = "Loading…"
     private nonisolated static let lineScanQueue = DispatchQueue(

@@ -4,7 +4,7 @@ import TwinPanesCore
 
 /// Checks that the main thread never works longer than the stall limit between two
 /// heartbeats while `body` runs, the limit measured again for each check and scaled to
-/// this machine (docs/plans/M4.md; PLAN.md §9). Gaps it spent waiting for a core are
+/// this machine (docs/DEVELOPMENT.md#test, #150). Gaps it spent waiting for a core are
 /// printed, not counted. Used by the big-folder and file-operation checks.
 @MainActor
 final class StallGate {

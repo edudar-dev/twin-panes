@@ -6,7 +6,7 @@ public enum VirtualTextCopyRefusal: Equatable, Sendable {
     case failed(message: String)
 }
 
-/// Copy (`docs/plans/M9b.md`, D-h), read and decoded by the content in the background.
+/// Copy (D77, docs/spec/editors.md#read-only-large-text-viewer), read and decoded by the content in the background.
 extension VirtualTextView: NSMenuItemValidation {
     /// The most source bytes Copy takes, as Hex's does (D66). A larger selection is refused
     /// whole, never cut short.

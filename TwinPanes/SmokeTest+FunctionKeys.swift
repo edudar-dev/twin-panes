@@ -5,7 +5,7 @@ import WorkspaceKit
 
 extension SmokeTest {
     /// Selecting several rows and the function-key bar in the real window
-    /// (docs/plans/M6.md, D-a and D-b, step 4). The browser shows the sample folder:
+    /// (D50, D51, docs/spec/workspace.md#single-main-frame-and-layout). The browser shows the sample folder:
     /// "..", "sub" and "data.bin".
     func selectionAndFunctionKeys(
         _ check: (Bool, String) -> Void, browser: BrowserItem, table: NSTableView,

@@ -2,8 +2,8 @@ import AppKit
 import TextEditKit
 import TwinPanesCore
 
-/// Text › Line Endings (docs/plans/M9a.md, D-j): every line ending of the text becomes one
-/// kind, as one undo step through the span rewrite (D-l). The encoding and the byte order
+/// Text › Line Endings (D72, D73, docs/spec/editors.md#editable-text-mode): every line ending of the text becomes one
+/// kind, as one undo step through the span rewrite (D72). The encoding and the byte order
 /// mark stay, so nothing is recorded for the encoding (`noteConversion`) and the text view
 /// takes the result as a window like any other change of the session.
 extension EditorItem {

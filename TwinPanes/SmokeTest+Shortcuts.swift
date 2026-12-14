@@ -4,7 +4,7 @@ import WorkspaceKit
 
 extension SmokeTest {
     /// The browser's file commands answer to ⌃⌘ and their letter, View also to Finder's
-    /// ⌘Y, and the menus show those keys (docs/reviews/Shortcuts.md). The file list has
+    /// ⌘Y, and the menus show those keys (D21, docs/spec/workspace.md#command-registry-and-responder-chain). The file list has
     /// focus.
     func fileCommandShortcuts(_ check: (Bool, String) -> Void, in window: NSWindow) {
         let chain = FocusChain.scopes(in: window)

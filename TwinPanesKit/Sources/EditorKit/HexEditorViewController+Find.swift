@@ -3,7 +3,7 @@ import HexViewKit
 import TextEditKit
 import TwinPanesCore
 
-/// Find in the hex editor (PLAN.md §4.5, §4.10): next/previous with wrap-around and
+/// Find in the hex editor (docs/spec/editors.md#in-file-find-and-replace): next/previous with wrap-around and
 /// Find All, run by `Searcher` off the main thread with progress and cancel.
 extension HexEditorViewController {
     func configureFindBar() {
@@ -38,7 +38,7 @@ extension HexEditorViewController {
     }
 
     /// Replaces the selection if it is still a match of the pattern, else finds the next
-    /// match for the user to see first (docs/plans/M9a.md, D-k).
+    /// match for the user to see first (docs/spec/editors.md#in-file-find-and-replace).
     @objc func editorReplace(_ sender: Any?) {
         guard item?.mode.usesTextSurface != true else { return replaceInText() }
         switch nextReplaceStep() {
@@ -297,7 +297,7 @@ extension HexEditorViewController {
     }
 
     /// Overwrite mode never changes the file's length on its own, so a Replace that did
-    /// says so (docs/plans/M9a.md, D-k).
+    /// says so (docs/spec/editors.md#in-file-find-and-replace).
     func lengthWarning(replacing range: Range<UInt64>, with bytes: Data) -> String? {
         guard item?.isInsertMode == false, range.count != bytes.count else { return nil }
         return "Replaced; the file's length changed (\(range.count) → \(bytes.count) bytes)"

@@ -2,7 +2,7 @@ import AppKit
 import Darwin
 import TwinPanesCore
 
-/// Asks what to do with an item whose name is taken (docs/plans/M6.md, D-d): both items
+/// Asks what to do with an item whose name is taken (D52, docs/spec/browser.md#file-operations-queue-and-undo): both items
 /// described, a button for each choice that fits, and Apply to All.
 @MainActor
 public final class ConflictSheet {

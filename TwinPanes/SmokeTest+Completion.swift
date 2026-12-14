@@ -56,7 +56,7 @@ extension SmokeTest {
         await settle(milliseconds: 50)
     }
 
-    /// A file's path in the path field (§4.7): ⌘↩ opens it in a hex editor tab and Return
+    /// A file's path in the path field (D43, docs/spec/browser.md#path-bar-completion-and-navigation): ⌘↩ opens it in a hex editor tab and Return
     /// in its default app (recorded here, so the smoke test launches no other app), each
     /// from the file's folder.
     func openFromPathField(
@@ -123,7 +123,7 @@ extension SmokeTest {
         }
     }
 
-    /// Step 23 of docs/plans/M5.md (D-e): Tab in the path field completes a folder with
+    /// Path completion (D49, docs/spec/browser.md#path-bar-completion-and-navigation): Tab in the path field completes a folder with
     /// its slash, and Return goes there, with real key events.
     func pathCompletion(
         _ check: (Bool, String) -> Void, browser: BrowserItem, window: NSWindow, folder: URL

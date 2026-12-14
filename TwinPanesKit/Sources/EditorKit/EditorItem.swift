@@ -9,7 +9,7 @@ extension ItemKind {
     public static let editor: ItemKind = "editor"
 }
 
-/// A hex editor tab over one file's `EditorSession` (docs/plans/M3b.md, D-a). The session
+/// A hex editor tab over one file's `EditorSession` (D30, D69, docs/spec/editors.md#editor-item-and-mode-routing). The session
 /// owns the bytes, the undo history and the saved version; the tab keeps presentation
 /// (selection, typing burst, find, view options) and follows the session's changes.
 /// Every read the view, search, inspector and Save Selection make goes through the
@@ -34,7 +34,7 @@ public final class EditorItem: WorkspaceItem {
     public var source: ByteSource { session.buffer.original }
     /// The edit model over `source`.
     public var buffer: EditBuffer { session.buffer }
-    /// Keeps sandbox access while the session lives (PLAN.md §5).
+    /// Keeps sandbox access while the session lives (docs/spec/sandbox.md#security-scope-lifetimes).
     var scope: SecurityScope? { session.scope }
     /// Views of one session share it, so the close workflow asks once per session.
     public var sessionKey: AnyHashable? { session.id }
@@ -243,7 +243,7 @@ public final class EditorItem: WorkspaceItem {
         textSync?.cancel()
         stopViewer()
         // One tab per session for now (the registry brings an open file's tab forward),
-        // so this tab closing ends the session: its folder goes (docs/plans/M3c.md).
+        // so this tab closing ends the session: its folder goes (docs/spec/storage.md#sessions-registry-and-first-edit-protection).
         session.stopWatching()
         session.close()
     }

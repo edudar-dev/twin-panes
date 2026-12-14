@@ -2,9 +2,9 @@ import Foundation
 import TextEditKit
 import TwinPanesCore
 
-/// Why a text-mode Replace or Replace All changes nothing (docs/plans/M9a.md, D-k).
+/// Why a text-mode Replace or Replace All changes nothing (docs/spec/editors.md#in-file-find-and-replace).
 enum TextReplaceFailure: Error, Sendable {
-    /// A match holds placeholders (D-c): replacing them would drop or rewrite bytes the text
+    /// A match holds placeholders (D70): replacing them would drop or rewrite bytes the text
     /// only shows as `U+FFFD`, so the whole replacement is refused. Hex replaces them.
     case matchHoldsInvalidBytes
     /// The replacement holds a character the file's encoding can't hold (D-h).
@@ -25,7 +25,7 @@ enum TextReplaceFailure: Error, Sendable {
     }
 }
 
-/// Turns Replace All's matches into the byte edits of the file (docs/plans/M9a.md, D-k).
+/// Turns Replace All's matches into the byte edits of the file (docs/spec/editors.md#in-file-find-and-replace).
 enum ReplaceAllPlanner {
     /// The file byte edits that make `replacements` (UTF-16 ranges of `text`, sorted) in the
     /// file `loaded` describes. A pure function of its inputs, for the search pool.

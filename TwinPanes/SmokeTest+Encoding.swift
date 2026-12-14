@@ -2,7 +2,7 @@ import AppKit
 import EditorKit
 import WorkspaceKit
 
-/// Text › Encoding and the header's pop-up in the running app (docs/plans/M9a.md, D-i, D-n):
+/// Text › Encoding and the header's pop-up in the running app (D70, D73, docs/spec/editors.md#editable-text-mode):
 /// the real menu items down the responder chain, the file left as it was.
 extension SmokeTest {
     private static let encodingMenuTitle = "Encoding"

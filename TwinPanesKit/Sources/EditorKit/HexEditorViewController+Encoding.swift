@@ -11,7 +11,7 @@ extension EditorItem {
     public static let automaticEncodingChoice = "automatic"
 }
 
-/// Text › Encoding and the header's encoding pop-up (docs/plans/M9a.md, D-i, D-n): the same
+/// Text › Encoding and the header's encoding pop-up (D70, D73, docs/spec/editors.md#editable-text-mode): the same
 /// choices, Automatic first, with the current encoding checked.
 extension HexEditorViewController {
     func configureEncodingPopUp() {

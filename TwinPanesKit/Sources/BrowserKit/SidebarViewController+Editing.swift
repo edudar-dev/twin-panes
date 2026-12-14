@@ -1,7 +1,7 @@
 import AppKit
 import TwinPanesCore
 
-/// Editing the favorites in the sidebar (docs/plans/M5.md, D-d, step 17): folders are
+/// Editing the favorites in the sidebar (D48, docs/spec/browser.md#sidebar): folders are
 /// dropped in, favorites are dragged to reorder, and the context menu removes one.
 extension SidebarViewController {
     /// Where a drop the outline view proposes lands among the favorites, or nil when it

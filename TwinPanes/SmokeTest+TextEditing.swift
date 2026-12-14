@@ -2,7 +2,7 @@ import AppKit
 import EditorKit
 import WorkspaceKit
 
-/// Editing in the text mode in the running app (docs/plans/M9a.md, D-e, D-g): the calls an
+/// Editing in the text mode in the running app (D71, docs/spec/editors.md#editable-text-mode): the calls an
 /// input method makes on the real view, Paste from the menu, punctuation as typed, and an
 /// undo history shared with Hex down to the saved bytes.
 extension SmokeTest {

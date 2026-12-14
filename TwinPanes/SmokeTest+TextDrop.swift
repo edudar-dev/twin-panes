@@ -2,7 +2,7 @@ import AppKit
 import EditorKit
 import WorkspaceKit
 
-/// D-a's routing check (docs/plans/M9a.md): dropping a file on the text view inserts
+/// File-drop routing check (docs/spec/editors.md#editable-text-mode): dropping a file on the text view inserts
 /// nothing and opens the file as a drop on the window does.
 extension SmokeTest {
     func droppingAFileOnText(

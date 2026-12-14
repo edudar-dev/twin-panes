@@ -1,8 +1,7 @@
 import TextEditKit
 import TwinPanesCore
 
-/// The encoding follows the bytes through undo and redo of a conversion (docs/plans/M9a.md,
-/// D-h).
+/// The encoding follows the bytes through undo and redo of a conversion (D70, docs/spec/editors.md#editable-text-mode).
 extension EditorItem {
     /// Records that a conversion made `to` out of `from`, which the text view read as
     /// `fromEncoding`, so that showing either version again reads it in its own encoding.

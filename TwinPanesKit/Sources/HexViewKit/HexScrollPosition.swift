@@ -1,4 +1,4 @@
-/// Virtual scrolling for very tall content (PLAN.md §4.4): the view is window-sized and
+/// Virtual scrolling for very tall content (docs/spec/editors.md#hex-mode): the view is window-sized and
 /// the scroll position is a pixel offset into the full content height, kept as a
 /// `Double`. A 4 GB file at 16 bytes and 16 px per row is ~4.3e9 px, far below the
 /// 2^53 where a `Double` stops counting whole pixels exactly, so there is no drift.

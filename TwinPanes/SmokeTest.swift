@@ -8,7 +8,7 @@ import WorkspaceKit
 /// `Twin Panes --smoke-test`: drives the real app (signed, sandboxed) through the M0–M5
 /// integration checks with its real window layout and exits 0 on success, 1 on failure.
 /// Pass `--bench` to also run the slow 480-frame scroll and 256 MiB random-data search
-/// throughput benchmarks (PLAN.md §7).
+/// throughput benchmarks (docs/DEVELOPMENT.md#test).
 @MainActor
 final class ChildTracker {
     var process: Process?
@@ -73,7 +73,7 @@ struct SmokeTest {
             }
             await body(check)
             // Alert sheets ask AppKit to activate the app; an isolated run must refuse, or
-            // it takes focus from the developer (docs/reviews/SmokeFocus.md, finding 1).
+            // it takes focus from the developer (D47, docs/spec/workspace.md#state-restoration-vs-crash-recovery).
             check(
                 app.activationsSinceLaunch == 0 && !NSApp.isActive,
                 "the app never became active (\(app.activationsSinceLaunch) activations)")
@@ -106,7 +106,7 @@ struct SmokeTest {
                     FileManager.default.fileExists(atPath: app.home.appendingPathComponent($0).path)
                 },
             "browser starts in the isolated home fixture")
-        // Restoration (docs/plans/M5.md, D-c): windows name the restoration class, but
+        // Restoration (D47, docs/spec/workspace.md#state-restoration-vs-crash-recovery): windows name the restoration class, but
         // the smoke test's are neither saved nor restored, so it never touches the
         // user's saved windows.
         check(
@@ -320,7 +320,7 @@ struct SmokeTest {
 
         // Checked while the windows are still up: by the end of the run none is visible.
         // Windows of an isolated run stay under the app in use
-        // (docs/reviews/SmokeFocus.md, finding 2).
+        // (D47, docs/spec/workspace.md#state-restoration-vs-crash-recovery).
         let visibleWindows = NSApp.windows.filter(\.isVisible)
         let windowsAboveIsolatedLevel = visibleWindows.filter { $0.level >= .normal }
         check(
@@ -829,7 +829,7 @@ struct SmokeTest {
                 + "p95 \(sorted[sorted.count * 95 / 100]), max \(sorted.last!)")
     }
 
-    /// §7: search throughput on real (non-sparse) data. A sparse zero file is the best
+    /// Search throughput (docs/DEVELOPMENT.md#test) on real (non-sparse) data. A sparse zero file is the best
     /// case: no byte ever matches the anchor. 256 MiB of pseudo-random bytes hits it
     /// every 256 bytes on average. Printed, not gated.
     private func realDataSearch(_ check: (Bool, String) -> Void) async {
