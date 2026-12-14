@@ -107,7 +107,9 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
         highlightsMarkdown = enabled
         if enabled {
             if markdownHighlighting == nil {
-                markdownHighlighting = MarkdownHighlighting(textView: textView)
+                let styling = MarkdownHighlighting(textView: textView)
+                styling.findHighlights = { [weak self] in self?.highlightedUnits ?? [] }
+                markdownHighlighting = styling
             }
             scheduleMarkdownHighlighting()
         } else {

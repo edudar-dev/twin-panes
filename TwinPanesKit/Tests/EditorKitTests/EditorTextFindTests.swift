@@ -131,6 +131,7 @@ import TwinPanesCore
         defer { try? FileManager.default.removeItem(at: url) }
         let item = try await makeItem()
         await search(item, "fish") { $0.findAll() }
+        #expect(item.controller.textController?.highlightedUnits.count == 4)
         item.controller.findBar.isHidden = false
         item.controller.findBar.onDone?()
         #expect(item.controller.textController?.highlightedUnits.isEmpty == true)
@@ -142,6 +143,7 @@ import TwinPanesCore
         let item = try await makeItem()
         await search(item, "fish") { $0.findAll() }
         let controller = item.controller
+        #expect(controller.textController?.highlightedUnits.count == 4)
         controller.findBar.isHidden = false
         controller.findAll()
         #expect(controller.isSearching)
