@@ -1,5 +1,7 @@
 import AppKit
+import Synchronization
 import Testing
+import WorkspaceKit
 
 @testable import HexViewKit
 
@@ -369,5 +371,89 @@ struct ReadFailed: Error {}
         view.options.bytesPerRow = .fixed(32)
         let newTop = view.layout.rowStart(view.position.topRow)
         #expect(newTop <= topOffset && topOffset < newTop + 32, "\(topOffset) → \(newTop)")
+    }
+
+    @Test func overlayStyleUsesFullBoundsAndSwitchesLiveWithAutoFit() {
+        let center = NotificationCenter()
+        @MainActor final class StyleBox { var style: NSScroller.Style = .legacy }
+        let box = StyleBox()
+        let scrollers = VirtualScrollers(
+            notificationCenter: center, styleProvider: { box.style }, animateTransitions: false)
+        // Width chosen so adding the ~17pt overlay margin allows an extra autoFit column step.
+        let hex = HexView(frame: NSRect(x: 0, y: 0, width: 620, height: 300), scrollers: scrollers)
+        hex.options.bytesPerRow = .fixed(32)
+        hex.dataSource = source
+
+        let legacyWidth = hex.viewportWidth
+        let legacyHeight = hex.contentHeight
+        #expect(hex.reservedScrollerWidth == scrollers.scrollerThickness)
+        #expect(hex.horizontalScrollerHeight == scrollers.scrollerThickness)
+        #expect(hex.scroller.alphaValue == 1)
+
+        box.style = .overlay
+        center.post(name: NSScroller.preferredScrollerStyleDidChangeNotification, object: nil)
+
+        #expect(hex.reservedScrollerWidth == 0)
+        #expect(hex.horizontalScrollerHeight == 0)
+        #expect(hex.viewportWidth == 620)
+        #expect(hex.contentHeight == legacyHeight + scrollers.scrollerThickness)
+        #expect(hex.viewportWidth > legacyWidth)
+        #expect(hex.scroller.alphaValue == 0)
+        #expect(hex.horizontalScroller.alphaValue == 0)
+
+        hex.options.bytesPerRow = .autoFit
+        let overlayBytesPerRow = hex.layout.bytesPerRow
+        box.style = .legacy
+        center.post(name: NSScroller.preferredScrollerStyleDidChangeNotification, object: nil)
+        #expect(hex.layout.bytesPerRow <= overlayBytesPerRow)
+        #expect(hex.scroller.alphaValue == 1)
+    }
+
+    @Test func hiddenOverlayScrollerPassesHitsThroughAndRevealsOnWheelAndHover() throws {
+        final class PendingTimer: Sendable {
+            let cancelled = Mutex(false)
+            let action: @MainActor () -> Void
+            init(_ action: @escaping @MainActor () -> Void) { self.action = action }
+        }
+        @MainActor final class TimerStore { var items: [PendingTimer] = [] }
+        let timers = TimerStore()
+        let scrollers = VirtualScrollers(
+            styleProvider: { .overlay },
+            animateTransitions: false,
+            scheduleTimer: { _, action in
+                let item = PendingTimer(action)
+                timers.items.append(item)
+                return { item.cancelled.withLock { $0 = true } }
+            }
+        )
+        let hex = HexView(frame: NSRect(x: 0, y: 0, width: 600, height: 300), scrollers: scrollers)
+        hex.options.bytesPerRow = .fixed(16)
+        hex.dataSource = source
+        let hitPoint = NSPoint(x: hex.scroller.frame.midX, y: hex.scroller.frame.midY)
+
+        #expect(hex.hitTest(hitPoint) === hex)
+        #expect(hex.scroller.alphaValue == 0)
+
+        let event = try #require(
+            CGEvent(
+                scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 2, wheel1: -32, wheel2: 0,
+                wheel3: 0))
+        hex.scrollWheel(with: try #require(NSEvent(cgEvent: event)))
+        #expect(scrollers.vertical.isOverlayVisible)
+        #expect(hex.scroller.alphaValue == 1)
+        #expect(hex.hitTest(hitPoint) === hex.scroller)
+
+        for item in timers.items where !item.cancelled.withLock({ $0 }) { item.action() }
+        timers.items.removeAll()
+        #expect(!scrollers.vertical.isOverlayVisible)
+        #expect(hex.scroller.alphaValue == 0)
+        #expect(hex.hitTest(hitPoint) === hex)
+
+        scrollers.setHovered(true, for: .vertical)
+        #expect(scrollers.vertical.isOverlayVisible)
+        #expect(hex.hitTest(hitPoint) === hex.scroller)
+        scrollers.setHovered(false, for: .vertical)
+        for item in timers.items where !item.cancelled.withLock({ $0 }) { item.action() }
+        #expect(!scrollers.vertical.isOverlayVisible)
     }
 }

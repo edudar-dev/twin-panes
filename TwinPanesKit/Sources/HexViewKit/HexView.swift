@@ -1,4 +1,5 @@
 import AppKit
+import WorkspaceKit
 
 /// Where a hex view gets its bytes. `cachedBytes` must never block (it's called while
 /// drawing) and returns all of `range` or nil; `prefetch` loads in the background and
@@ -166,10 +167,9 @@ public final class HexView: NSView {
     var charWidth: Double = 8
     var rowHeight: Double = 16
     let inset = NSEdgeInsets(top: 4, left: 8, bottom: 4, right: 4)
-    // An NSScroller takes its orientation from the frame it's created with and keeps it,
-    // so each starts with a frame of the right shape; `layoutScrollers` sizes them.
-    let scroller = NSScroller(frame: NSRect(x: 0, y: 0, width: 15, height: 100))
-    let horizontalScroller = NSScroller(frame: NSRect(x: 0, y: 0, width: 100, height: 15))
+    let scrollers: VirtualScrollers
+    var scroller: NSScroller { scrollers.vertical }
+    var horizontalScroller: NSScroller { scrollers.horizontal }
     var pendingPrefetch: Range<UInt64>?
     /// The last prefetch range that failed; not asked for again until the view needs a
     /// different range or reloads, so a persistent read error can't loop.
@@ -178,20 +178,21 @@ public final class HexView: NSView {
     /// sets its low nibble. Any cursor move clears it.
     var pendingNibble: UInt64?
 
-    public override init(frame: NSRect) {
+    public convenience override init(frame: NSRect) {
+        self.init(frame: frame, scrollers: VirtualScrollers())
+    }
+
+    init(frame: NSRect, scrollers: VirtualScrollers) {
+        self.scrollers = scrollers
         super.init(frame: frame)
         // Since macOS 14 views don't clip by default; without this the background
         // fill and partly scrolled rows paint over the tab bar above the view.
         clipsToBounds = true
-        for bar in [scroller, horizontalScroller] {
-            bar.scrollerStyle = .legacy
-            bar.knobStyle = .default
-            bar.isEnabled = true
-            bar.target = self
-            addSubview(bar)
-        }
-        scroller.action = #selector(scrollerMoved(_:))
-        horizontalScroller.action = #selector(horizontalScrollerMoved(_:))
+        scrollers.attach(
+            to: self,
+            verticalAction: #selector(scrollerMoved(_:)),
+            horizontalAction: #selector(horizontalScrollerMoved(_:)))
+        scrollers.onStyleChange = { [weak self] in self?.relayout(keepingRow: true) }
         setAccessibilityRole(.textArea)
         updateFontMetrics()
         relayout(keepingRow: false)
@@ -203,12 +204,36 @@ public final class HexView: NSView {
     public override var isFlipped: Bool { true }
     public override var acceptsFirstResponder: Bool { true }
 
+    public override func viewDidChangeEffectiveAppearance() {
+        super.viewDidChangeEffectiveAppearance()
+        needsDisplay = true
+    }
+
+    public override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        if window == nil { scrollers.clearHoverAndTimers() }
+    }
+
+    public override func updateTrackingAreas() {
+        super.updateTrackingAreas()
+        scrollers.updateTrackingAreas(in: self)
+    }
+
+    public override func mouseEntered(with event: NSEvent) {
+        if !scrollers.handleMouseEntered(with: event) { super.mouseEntered(with: event) }
+    }
+
+    public override func mouseExited(with event: NSEvent) {
+        if !scrollers.handleMouseExited(with: event) { super.mouseExited(with: event) }
+    }
+
     public var length: UInt64 { dataSource?.length ?? 0 }
 
     /// Call after the data source's content changed.
     public func reloadData() {
         selection = HexSelection(length: length, includesEndPosition: isInsertMode)
         horizontalOffset = 0
+        scrollers.hideAllImmediately()
         finishReload(keepingRow: false)
     }
 
@@ -234,11 +259,11 @@ public final class HexView: NSView {
 
     // MARK: Geometry
 
-    var scrollerWidth: CGFloat {
-        NSScroller.scrollerWidth(for: .regular, scrollerStyle: .legacy)
-    }
+    var scrollerThickness: CGFloat { scrollers.scrollerThickness }
 
-    var viewportWidth: Double { max(0, Double(bounds.width - scrollerWidth)) }
+    var reservedScrollerWidth: CGFloat { scrollers.reservedWidth }
+
+    var viewportWidth: Double { max(0, Double(bounds.width - reservedScrollerWidth)) }
 
     var contentWidth: Double {
         Double(layout.totalCells) * charWidth + inset.left + inset.right
@@ -246,7 +271,11 @@ public final class HexView: NSView {
 
     var maxHorizontalOffset: Double { max(0, contentWidth - viewportWidth) }
 
-    var horizontalScrollerHeight: CGFloat { maxHorizontalOffset > 0 ? scrollerWidth : 0 }
+    var hasHorizontalOverflow: Bool { maxHorizontalOffset > 0 }
+
+    var horizontalScrollerHeight: CGFloat {
+        scrollers.reservedHeight(hasHorizontalOverflow: hasHorizontalOverflow)
+    }
 
     var contentHeight: Double {
         max(0, Double(bounds.height - horizontalScrollerHeight) - inset.top - inset.bottom)
@@ -281,14 +310,21 @@ public final class HexView: NSView {
     }
 
     func layoutScrollers() {
+        let thickness = scrollerThickness
         let hHeight = horizontalScrollerHeight
+        let showHorizontal = hasHorizontalOverflow
+        let vCorner = scrollers.style == .overlay && showHorizontal ? thickness : 0
         scroller.frame = NSRect(
-            x: bounds.width - scrollerWidth, y: 0, width: scrollerWidth,
-            height: max(0, bounds.height - hHeight))
-        horizontalScroller.isHidden = hHeight == 0
+            x: bounds.width - thickness, y: 0, width: thickness,
+            height: scrollers.style == .legacy
+                ? max(0, bounds.height - hHeight) : max(0, bounds.height - vCorner))
+        horizontalScroller.isHidden = !showHorizontal
+        let hCorner = scrollers.style == .overlay && position.maxOffset > 0 ? thickness : 0
+        let hWidth =
+            scrollers.style == .legacy
+            ? max(0, bounds.width - thickness) : max(0, bounds.width - hCorner)
         horizontalScroller.frame = NSRect(
-            x: 0, y: bounds.height - scrollerWidth, width: max(0, bounds.width - scrollerWidth),
-            height: scrollerWidth)
+            x: 0, y: bounds.height - thickness, width: hWidth, height: thickness)
     }
 
     public override func resizeSubviews(withOldSize oldSize: NSSize) {
@@ -297,8 +333,8 @@ public final class HexView: NSView {
             relayout(keepingRow: true)
         } else {
             horizontalOffset = min(horizontalOffset, maxHorizontalOffset)
-            layoutScrollers()
             position.setViewHeight(contentHeight)
+            layoutScrollers()
             updateScroller()
         }
     }
@@ -314,6 +350,8 @@ public final class HexView: NSView {
             contentWidth > 0 ? CGFloat(min(1, viewportWidth / contentWidth)) : 1
         horizontalScroller.doubleValue = maxH > 0 ? horizontalOffset / maxH : 0
         horizontalScroller.isEnabled = maxH > 0
+        scrollers.syncAvailability()
+        scrollers.updateTrackingAreas(in: self)
     }
 
     func setHorizontalOffset(_ value: Double) {
@@ -321,6 +359,7 @@ public final class HexView: NSView {
     }
 
     @objc func scrollerMoved(_ sender: NSScroller) {
+        scrollers.reveal(.vertical)
         switch sender.hitPart {
         case .decrementPage: position.scroll(by: -contentHeight)
         case .incrementPage: position.scroll(by: contentHeight)
@@ -330,6 +369,7 @@ public final class HexView: NSView {
     }
 
     @objc func horizontalScrollerMoved(_ sender: NSScroller) {
+        scrollers.reveal(.horizontal)
         switch sender.hitPart {
         case .decrementPage: setHorizontalOffset(horizontalOffset - viewportWidth)
         case .incrementPage: setHorizontalOffset(horizontalOffset + viewportWidth)
@@ -348,8 +388,14 @@ public final class HexView: NSView {
             event.hasPreciseScrollingDeltas
             ? Double(event.scrollingDeltaX) : Double(event.scrollingDeltaX) * charWidth * 3
         guard dy != 0 || dx != 0 else { return super.scrollWheel(with: event) }
-        if dy != 0 { position.scroll(by: -dy) }
-        if dx != 0 { setHorizontalOffset(horizontalOffset - dx) }
+        if dy != 0 {
+            position.scroll(by: -dy)
+            scrollers.reveal(.vertical)
+        }
+        if dx != 0 {
+            setHorizontalOffset(horizontalOffset - dx)
+            scrollers.reveal(.horizontal)
+        }
         didScroll()
     }
 
