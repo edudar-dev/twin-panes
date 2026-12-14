@@ -149,6 +149,14 @@ public final class EditorItem: WorkspaceItem {
         }
     }
 
+    /// Wrapping in the read-only viewer starts off independently of editable Text.
+    var wrapsLargeTextLines = false {
+        didSet {
+            controller.largeTextController?.wrapsLines = wrapsLargeTextLines
+            controller.view.window?.invalidateRestorableState()
+        }
+    }
+
     /// Status line text for the current cursor and selection.
     public var statusText: String {
         guard length > 0 else {

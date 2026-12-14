@@ -18,6 +18,7 @@ struct VirtualTextScrollState: Equatable, Sendable {
     private(set) var anchor = Anchor.exact(offset: 0, pinnedStart: nil)
     /// The rows around the byte anchor, once the content has cut them.
     private var window: VirtualTextRowWindow?
+    private var wrapsRows = false
 
     init(extent: VirtualTextExtent, rowHeight: Double, viewHeight: Double) {
         self.extent = extent
@@ -76,7 +77,24 @@ struct VirtualTextScrollState: Equatable, Sendable {
 
     /// Scroller knob size as a fraction of the track.
     var knobProportion: Double {
-        estimatedHeight > 0 ? min(1, viewHeight / estimatedHeight) : 1
+        if wrapsRows, let window, let first = window.rowStarts.first, window.end > first {
+            let bytesPerRow = Double(window.end - first) / Double(window.rowStarts.count)
+            let estimatedRows = Double(extent.textBytes.count) / bytesPerRow
+            return min(1, viewHeight / max(rowHeight, estimatedRows * rowHeight))
+        }
+        return estimatedHeight > 0 ? min(1, viewHeight / estimatedHeight) : 1
+    }
+
+    /// Uses estimated global positions while keeping local rows anchored at a byte.
+    mutating func useWrappedRows(anchoredAt byte: UInt64) {
+        wrapsRows = true
+        jump(toByte: byte)
+    }
+
+    /// Resumes indexed rows at the byte shown before unwrapping.
+    mutating func useUnwrappedRows(anchoredAt byte: UInt64) {
+        wrapsRows = false
+        jump(toByte: byte)
     }
 
     /// Shows the text around `byte` without waiting for the index to get there.
@@ -101,7 +119,7 @@ struct VirtualTextScrollState: Equatable, Sendable {
 
     /// The byte anchor the index can now number, for the content to look up.
     var byteToLock: UInt64? {
-        guard case .byte(let byte, _) = anchor, window != nil,
+        guard !wrapsRows, case .byte(let byte, _) = anchor, window != nil,
             extent.isComplete || byte < extent.indexedEnd
         else { return nil }
         return byte
@@ -142,6 +160,11 @@ struct VirtualTextScrollState: Equatable, Sendable {
     /// the track; 1 is the end of the text.
     mutating func setKnobValue(_ value: Double) {
         let fraction = min(max(0, value), 1)
+        if wrapsRows {
+            let bytesIn = UInt64(fraction * Double(extent.textBytes.count))
+            jump(toByte: extent.textBytes.lowerBound + bytesIn)
+            return
+        }
         let offset = (fraction * maxEstimatedOffset).rounded()
         if offset <= maxOffset || extent.isComplete {
             setExactOffset(offset)

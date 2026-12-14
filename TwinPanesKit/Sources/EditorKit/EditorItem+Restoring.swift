@@ -25,6 +25,8 @@ public struct EditorState: Codable, Equatable, Sendable {
     var mode: String? = nil
     /// Nil in version 3 states written before Wrap Lines existed: wrapped.
     var wrapsLines: Bool? = nil
+    /// Older states open the large-text viewer unwrapped.
+    var wrapsLargeTextLines: Bool? = nil
     /// A `TextEncoding` raw value picked in Text › Encoding; nil reads by detection.
     var encodingOverride: String? = nil
 }
@@ -64,7 +66,7 @@ extension EditorItem {
             bytesPerRow: bytesPerRow, grouping: options.grouping,
             offsetBase: options.offsetBase.rawValue, textEncoding: options.textEncoding.rawValue,
             isInsertMode: isInsertMode, mode: mode.rawValue, wrapsLines: wrapsLines,
-            encodingOverride: encodingOverride?.rawValue)
+            wrapsLargeTextLines: wrapsLargeTextLines, encodingOverride: encodingOverride?.rawValue)
         // Encoding numbers, strings and data doesn't fail; if it did, the tab would only
         // be left out of the saved window.
         guard let payload = try? JSONEncoder().encode(state) else { return nil }
@@ -88,6 +90,7 @@ extension EditorItem {
         _ = controller.view
         isInsertMode = state.isInsertMode ?? true
         wrapsLines = state.wrapsLines ?? true
+        wrapsLargeTextLines = state.wrapsLargeTextLines ?? false
         encodingOverride = state.encodingOverride.flatMap(TextEncoding.init(rawValue:))
         hexView.options = Self.options(from: state)
         defer { restoreMode(state) }

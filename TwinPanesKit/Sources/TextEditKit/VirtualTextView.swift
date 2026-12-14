@@ -1,8 +1,8 @@
 import AppKit
 
 /// Read-only virtualized text surface (`docs/plans/M9b.md`, D-c, D-f), after the hex view:
-/// window-sized, with scrollers that stand for the whole text. Rows are unwrapped, beside a
-/// line-number gutter, and one still to be loaded or shaped is blank.
+/// window-sized, with scrollers that stand for the whole text. Rows can wrap to the viewport
+/// and one still to be loaded or shaped is blank.
 ///
 /// It registers no dragged types, so a file dropped on it goes to the window, which opens
 /// it (D-j). The editable text view has to hand such drags on itself.
@@ -28,6 +28,18 @@ final class VirtualTextView: NSView {
         }
     }
     private(set) var viewport: VirtualTextViewport?
+    /// Reflows text to the available width when enabled.
+    var wrapsLines = false {
+        didSet {
+            guard wrapsLines != oldValue else { return }
+            horizontalOffset = 0
+            pendingRevealByte = wrapsLines ? nil : viewport?.topByte
+            desiredCaretX = nil
+            isCaretAtRowEnd = false
+            fitToBounds()
+        }
+    }
+    var isWrapping: Bool { wraps || wrapsLines }
     private(set) var horizontalOffset = 0.0
     /// Fits the largest line number known of; the text starts after it.
     private(set) var gutterWidth = 0.0
@@ -128,10 +140,7 @@ final class VirtualTextView: NSView {
 
     func replaceContentPreservingPosition(_ next: any VirtualTextContent) {
         let selected = selection
-        let top =
-            viewport?.visibleRows.first.flatMap { $0 }?.bytes?.lowerBound
-            ?? viewport?.scroll.anchoredStart
-            ?? viewport?.scroll.topRow.flatMap { content?.byteStart(of: $0) }
+        let top = viewport?.topByte
         installedContent = next
         showContent()
         selection = selected.clamped(to: next.extent.textBytes)
@@ -150,10 +159,12 @@ final class VirtualTextView: NSView {
 
     private var contentWidth: Double { widestRow + inset.left + inset.right }
 
-    private var maxHorizontalOffset: Double { max(0, contentWidth - viewportWidth) }
+    private var maxHorizontalOffset: Double {
+        isWrapping ? 0 : max(0, contentWidth - viewportWidth)
+    }
 
     private var horizontalScrollerHeight: CGFloat {
-        !wraps && maxHorizontalOffset > 0 ? scrollerWidth : 0
+        maxHorizontalOffset > 0 ? scrollerWidth : 0
     }
 
     /// What the text shows through, between the gutter and the scrollers.
@@ -193,6 +204,7 @@ final class VirtualTextView: NSView {
             x: textRect.minX, y: bounds.height - scrollerWidth, width: viewportWidth,
             height: scrollerWidth)
         let height = textHeight
+        viewport?.setWrapWidth(wrapsLines ? max(1, viewportWidth - inset.left - inset.right) : nil)
         if let viewport, viewport.scroll.viewHeight != height {
             // Comes back here through `onChange`, with the heights then equal.
             viewport.move { $0.setViewHeight(height) }
@@ -227,7 +239,7 @@ final class VirtualTextView: NSView {
     }
 
     func scrollHorizontally(to offset: Double) {
-        guard !wraps else { return }
+        guard !isWrapping else { return }
         pendingRevealByte = nil
         horizontalOffset = min(max(0, offset), maxHorizontalOffset)
         updateScrollers()

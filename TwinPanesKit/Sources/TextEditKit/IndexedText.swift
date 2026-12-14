@@ -38,7 +38,22 @@ struct IndexedText: Sendable {
             rowStarts: ranges.map(\.lowerBound),
             end: ranges.last?.upperBound ?? extent.textBytes.lowerBound)
         let rows = try decoded(ranges.map { Segment(bytes: $0, label: .pending) })
-        return VirtualTextWindowRows(window: window, rows: rows)
+        guard let first = ranges.first?.lowerBound,
+            let position = try index.row(containing: first, in: source)
+        else { return VirtualTextWindowRows(window: window, rows: rows) }
+        var line = position.start.logicalLine + 1
+        var beginsLine = position.start.lineStartByte == first
+        let labeled = rows.map { row in
+            guard let bytes = row.bytes, extent.isNumbered(bytes.lowerBound) else { return row }
+            let result = VirtualTextRow(
+                id: row.id, text: row.text, spans: row.spans,
+                label: beginsLine ? .line(line) : .continuation,
+                highlights: row.highlights, byteOffsets: row.byteOffsets)
+            beginsLine = row.contentUnitCount < row.text.utf16.count
+            if beginsLine { line += 1 }
+            return result
+        }
+        return VirtualTextWindowRows(window: window, rows: labeled)
     }
 
     func position(holding byte: UInt64) throws -> VirtualTextRowPosition? {

@@ -116,6 +116,10 @@ extension VirtualTextView {
     }
 
     private func revealColumn(of byte: UInt64, in row: VirtualTextRow) {
+        guard !isWrapping else {
+            pendingRevealByte = nil
+            return
+        }
         guard let line = viewport?.lines.line(for: row.id) else { return pendingRevealByte = byte }
         pendingRevealByte = nil
         let x = Double(line.caretX(forUnit: row.unit(floorOf: byte)))

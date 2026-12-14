@@ -252,3 +252,19 @@ private func jumped(in content: InMemoryVirtualText) -> VirtualTextViewport {
     #expect(weakViewport == nil)
     #expect(content.requests == [.around(0)])
 }
+
+@Test @MainActor func wrappedViewportShowsFragmentsAndKeepsByteAnchor() async {
+    let content = InMemoryVirtualText(rowCount: rows)
+    content.text = { _ in "abcdefghi" }
+    let viewport = viewport(content)
+    content.answerAll()
+    viewport.setWrapWidth(20)
+    content.answerAll()
+    shapingQueue.sync {}
+    await withCheckedContinuation { continuation in
+        DispatchQueue.main.async { continuation.resume() }
+    }
+    #expect(viewport.visibleRows.compactMap(\.self).count > 1)
+    #expect(viewport.visibleRows.compactMap(\.self).first?.text != "abcdefghi")
+    #expect(viewport.scroll.anchoredStart == 0)
+}

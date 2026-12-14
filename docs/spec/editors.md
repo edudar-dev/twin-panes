@@ -35,6 +35,12 @@ Files exceeding `16 MiB` or containing any line over `64 KiB` open inside Text m
 - **Background sparse line index (`D76`):** `BackgroundLineIndexer` allows at most **2 concurrent indexers app-wide**, scanning code units in the active encoding (aligned for UTF-16 LE/BE), splitting lines above `LargeTextLimits.segmentByteCount` (`4 KiB`) into continuation rows, checkpointing every `64 KiB` (`LargeTextLimits.checkpointByteSpacing`), and throttling snapshot/progress updates to `100 ms`. Unchanged index prefixes are reused after Hex edits.
 - **Virtual rendering & bounded commands (`D77`):** `VirtualTextView` renders visible lines using `VirtualTextLineShaper` and a `Mutex`-protected `ShapedLineCache` (`D2`). Scrolling maps to indexed rows within the scanned frontier and by byte offset beyond it. Copy (`⌘C`) runs off `@MainActor` via `readSequential` and refuses selections `> 16 MiB` (`VirtualTextView.maxCopyBytes`). Encoding picks reinterpret and re-index without modifying bytes; line-ending conversion, regex search, and editing are disabled.
 
+- **Wrap Long Lines:** The Text menu toggles viewport-width wrapping per large-text tab,
+  starting unwrapped. Reflow measures a bounded window of source segments off the main actor.
+  Selections stay in source bytes and the previous top byte stays in view as width changes.
+  The vertical scrollbar and global jumps use proportional byte positions, while local
+  scrolling follows the measured display rows.
+
 ## Markdown Source Mode
 
 - **Routing & budget:** Recognized Markdown files up to **3 MiB** (`EditorMode.markdownByteLimit`) with lines within the editable limit open in **Markdown** source mode. Editing past 3 MiB (including on IME commit) automatically falls back to **Text** mode and disables the Markdown segment with a tooltip explanation.

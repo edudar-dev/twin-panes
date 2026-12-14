@@ -10,7 +10,14 @@ extension HexEditorViewController: NSMenuItemValidation {
 
     @objc func toggleInsertMode(_ sender: Any?) { item?.isInsertMode.toggle() }
 
-    @objc func toggleWrapLines(_ sender: Any?) { item?.wrapsLines.toggle() }
+    @objc func toggleWrapLines(_ sender: Any?) {
+        guard let item, item.mode.usesTextSurface else { return }
+        if item.largeText != nil {
+            item.wrapsLargeTextLines.toggle()
+        } else {
+            item.wrapsLines.toggle()
+        }
+    }
 
     @objc func setBytesPerRow(_ sender: Any?) {
         guard let value = (sender as? NSMenuItem)?.representedObject as? Int else { return }
@@ -62,7 +69,7 @@ extension HexEditorViewController: NSMenuItemValidation {
     /// changes the text, and Find until it has its own. The other commands on the text are
     /// off because there is no `textEditor`. The menu and the dispatcher both ask here.
     private static let viewerRefusedActions: Set<Selector> = [
-        #selector(undo(_:)), #selector(redo(_:)), #selector(toggleWrapLines(_:)),
+        #selector(undo(_:)), #selector(redo(_:)),
         #selector(editorShowReplace(_:)),
         #selector(editorReplace(_:)), #selector(editorReplaceAndFind(_:)),
         #selector(editorReplaceAll(_:)),
@@ -96,7 +103,8 @@ extension HexEditorViewController: NSMenuItemValidation {
         case #selector(showHexMode(_:)):
             menuItem.state = item?.mode == .hex ? .on : .off
         case #selector(toggleWrapLines(_:)):
-            menuItem.state = item?.wrapsLines == true ? .on : .off
+            let wraps = item?.largeText?.wrapsLines ?? item?.wrapsLines
+            menuItem.state = wraps == true ? .on : .off
         case #selector(readTextAsEncoding(_:)):
             menuItem.state = isCurrentEncoding(menuItem) ? .on : .off
             return item?.canReadTextAsAnotherEncoding == true
