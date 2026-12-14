@@ -3,25 +3,43 @@
 Project rules for contributors and coding agents. `CLAUDE.md` and `.gemini/settings.json`
 point here.
 
-Background: [README.md](README.md) (what the app is), [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md)
-(build, test, layout), [docs/PLAN.md](docs/PLAN.md) (decisions, architecture,
-milestones). Check the relevant sections of `PLAN.md` and `DEVELOPMENT.md` before
-designing or changing behaviour.
+Background: [README.md](README.md) (what the app is), [docs/spec/README.md](docs/spec/README.md)
+(current architecture and contracts), [docs/DECISIONS.md](docs/DECISIONS.md) (design
+rationale), and [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) (build, test, layout).
 
 Stop and ask before adding external SwiftPM dependencies, changing entitlements,
-weakening the sandbox, or changing behaviour not settled in [docs/PLAN.md](docs/PLAN.md).
+weakening the sandbox, or changing behaviour not settled in [docs/spec/](docs/spec/README.md)
+or [docs/DECISIONS.md](docs/DECISIONS.md).
 
 ## Documentation ownership
 
-- [README.md](README.md) owns current user-facing features.
-- [docs/PLAN.md](docs/PLAN.md) owns decisions (§2), constraints (§3), architecture (§4),
-  sandbox (§5), milestone context (§6), testing design (§7), and open questions and
-  deferrals (§9). Cite decisions by ID or section, such as `D38` or `§4.7`.
-- [GitHub issues](https://github.com/edudar-dev/twin-panes/issues) and
-  [milestones](https://github.com/edudar-dev/twin-panes/milestones) own active scope,
-  acceptance criteria, priority and progress.
-- [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) owns development commands and operations.
-- [docs/archive/](docs/archive/) holds frozen historical delivery plans ([plans/](docs/archive/plans/)) and review evidence ([reviews/](docs/archive/reviews/)).
+| Kind of information | Authoritative home |
+|---|---|
+| User-facing features and requirements | [README.md](README.md) |
+| Current contracts, invariants, actor boundaries, limits, failure behavior | Subject specs in [docs/spec/](docs/spec/README.md) (`storage.md`, `editors.md`, `browser.md`, `workspace.md`, `sandbox.md`) |
+| Settled, provisional, and superseded choices (`D1`–`D78+`) | [docs/DECISIONS.md](docs/DECISIONS.md) |
+| Active roadmap, scope, acceptance criteria, spikes, deferrals | [GitHub issues](https://github.com/edudar-dev/twin-panes/issues) and [milestones](https://github.com/edudar-dev/twin-panes/milestones) |
+| Build, test, CI, and verification operations | [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) |
+| Sandbox spike runbook and boot-volume capability evidence | [docs/SANDBOX-SPIKE.md](docs/SANDBOX-SPIKE.md) |
+| Frozen historical plans and reviews (non-authoritative) | [docs/archive/](docs/archive/README.md) ([plans/](docs/archive/plans/), [reviews/](docs/archive/reviews/)) |
+
+## Reading order & conflict resolution
+
+Follow this deterministic 4-step reading order before designing or changing behavior:
+
+1. Read [AGENTS.md](AGENTS.md) for project constraints, verification gates, and ownership boundaries.
+2. Read [docs/spec/README.md](docs/spec/README.md) and the affected subject specification(s) in `docs/spec/` for current `main` behavior, invariants, limits, and concurrency boundaries.
+3. Consult [docs/DECISIONS.md](docs/DECISIONS.md) (and [docs/SANDBOX-SPIKE.md](docs/SANDBOX-SPIKE.md) for volume/grant evidence) when rationale or supersession matters.
+4. Read [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) for operational commands, and inspect the target GitHub issue/milestone for requested scope. Treat `docs/archive/` as frozen history only.
+
+**Conflict resolution:**
+
+- Shipped code on `main` is ground truth for current behavior. If `docs/spec/` disagrees with `main` code, reconcile `docs/spec/` in the same PR (or file/link a bug issue if the code behavior is an unintended defect).
+- Active GitHub issues/milestones govern planned work; `docs/spec/` describes current truth only (`check-docs.py` rejects temporal drift markers such as `As built`, `To come in M...`, and unlinked `TODO`s); `docs/archive/` never overrides active docs or code.
+
+## Reviewer doc-sync gate
+
+Every PR that changes user-visible behavior, public contracts, invariants, actor/concurrency boundaries, size/stall limits, or failure/recovery semantics must update the affected `docs/spec/*.md` (and `docs/DECISIONS.md` / `README.md` where applicable) in the same PR and pass `python3 scripts/check-docs.py`. Reviewers must block approval when code behavior diverges from `docs/spec/`.
 
 ## Running-app verification
 
@@ -31,7 +49,7 @@ real files.
 
 ## Concurrency, UI and performance
 
-- **Concurrency (Swift 6 strict, PLAN.md §3):** all AppKit and view state is `@MainActor`.
+- **Concurrency (Swift 6 strict, [docs/spec/README.md](docs/spec/README.md#system-constraints)):** all AppKit and view state is `@MainActor`.
   Keep blocking I/O (file reads, coordination, saves, directory listing, icon rendering)
   and large-collection work off the main actor on bounded background queues or I/O pools.
   Pass immutable `Sendable` snapshots or values across actor boundaries. Shared caches
@@ -43,7 +61,7 @@ real files.
   and redraw on appearance change. Never block the main actor in drawing or layout.
   Accessibility (VoiceOver) and localization are out of scope for now (D19), but keep view
   state separable so they can be added later.
-- **Performance:** Respect the 4 GB and 100k-row constraints (PLAN.md §3): O(1) file open,
+- **Performance:** Respect the 4 GB and 100k-row constraints ([docs/spec/README.md](docs/spec/README.md#system-constraints)): O(1) file open,
   bounded memory, and no work scaling with total file or folder size on the main thread.
 
 ## Verifying

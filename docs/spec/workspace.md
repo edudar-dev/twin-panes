@@ -1,0 +1,40 @@
+# Workspace, Commands & Restoration
+
+## Single Main Frame and Layout
+
+Twin Panes embeds all browsing, viewing, and editing inside an AppKit-native main frame (`D7`; `MainWindow` default `1120 × 700`):
+
+- **Regions:** Collapsible leading **Sidebar** (`⌃⌘S`), **Left Panel** and **Right Panel**, collapsible trailing **Preview Pane** (`⇧⌘P`), optional **Function-Key Bar** (`View › Show Function Keys`, hidden by default, `D51`), and per-window **Operations Progress Strip** (`D53`).
+- **Two-panel invariant (`D45`):** Both panels always hold at least one tab. A panel's sole remaining browser tab cannot be closed or moved out; closing or moving any other last tab refills the panel with a browser tab at the opposite panel's location.
+- **Tabs & per-panel status (`D45`, `D46`):** Each panel hosts a custom `TabBarView` (item icon, dirty dot, drag-to-reorder and drag-between-panels within the window) and a bottom `PanelStatusView` driven strictly by the selected tab in that panel.
+- **Single Pane Mode (Zoom, `⇧⌘↩`):** Expands the active item across the panel area; `View › Exit Single Pane Mode` or `Esc` restores the dual-panel split. Focusing an already-open file via `F4` exits zoom and selects its tab.
+- **Split ratio preservation (`D59`):** Toggling the sidebar or preview pane preserves the inner panel split ratio, restoring it once window width allows unless the user manually drags the divider.
+
+## Focus, Item Hosting, and Multi-Window Behavior
+
+- **Focus routing (`D46`):** `MainWindow` tracks first responder changes so clicking or tabbing into a panel activates it without stealing focus from nested controls (Find bar, `PathField`). `Tab`/`⇧Tab` switches panels only in file-list scope.
+- **Re-parentable items (`D7`):** Items implement `WorkspaceItem` (`canSave`, `isDirty`, `isSaving`, `closeGroupKey`, `restorableState`, `willClose()`) and move across slots without reloading state.
+- **Independent main windows (`D8`):** `File › New Window` (`⌘N`) opens additional main windows, each owning a `MainFrameLayout` registered in `WorkspaceRegistry`. Cross-window tab dragging, `Move Tab to New Window`, `Merge All Windows`, and shared text storage across views are tracked in [#23](https://github.com/edudar-dev/twin-panes/issues/23) and [#26](https://github.com/edudar-dev/twin-panes/issues/26).
+
+## Command Registry and Responder Chain
+
+`CommandRegistry` catalogs every user action with a stable `CommandID`, title, and AppKit `Selector` (`D21`):
+
+- **Responder-chain dispatch:** Menu items and the borderless F-key bar dispatch selectors through the AppKit responder chain and validate via `NSMenuItemValidation`.
+- **Pre-menu key interception:** `MainWindow` intercepts key-down events (`performKeyEquivalent` / `sendEvent`, deduplicated) and resolves chords against `FocusChain` (`item part` -> `item` -> `mainFrame` -> `app`) before `NSMenu` handles static menu equivalents. This lets context-dependent keys (such as `F3` for Quick View in browser vs. Find Next in editor, or `Tab` for panel switch vs. path completion vs. text insertion) coexist with text editing and Full Keyboard Access. While a modal sheet is presented, registry interception is bypassed.
+- **Dynamic menu equivalents:** Menu key equivalents refresh on focus changes and `menuNeedsUpdate(_:)`, showing the primary registered binding (Finder-compatible chords first, then `⌃⌘` chords, then F-keys). User-editable key bindings are tracked in [#17](https://github.com/edudar-dev/twin-panes/issues/17).
+
+## Close Workflow and Quit Sequencing
+
+`CloseCoordinator` provides a single close workflow across closing a tab, closing a window, and quitting (`applicationShouldTerminate(_:)` -> `.terminateLater`, `D29`):
+
+1. Any closing item currently saving awaits `finishSaving()`.
+2. Each dirty session about to lose its *last* open view across `WorkspaceRegistry.allItems` prompts once (Save / Discard / Cancel), one sheet at a time.
+3. Cancelling any prompt aborts the entire close or quit; Save failures abort before closing.
+4. Once approved, closing items receive `willClose()` to cancel searches, file watchers, and background indexers.
+
+## State Restoration vs. Crash Recovery
+
+- **AppKit window restoration (`D23`, `D47`):** `MainWindowRestoration` encodes `WindowState` (`version = 1`, `PanelState`s, versioned `ItemState` payloads, active panel, zoom, divider, sidebar/preview geometry). Unknown item kinds or newer state versions are skipped safely rather than misread, and restoration obeys macOS's "Close windows when quitting an app" preference.
+- **Recovery before restoration (`D47`):** On launch (`applicationWillFinishLaunching`), `LaunchRecovery` sweeps `Application Support/Sessions/` before AppKit restores windows. Restored editor tabs adopt matching recovered sessions via `SessionRegistry.adopt`; any remaining un-restored recovered sessions open as dirty tabs in the frontmost window.
+- **Isolated verification runs:** `--smoke-test`, `--bench`, and `--smoke-child` runs use a disposable `VerificationHome` temporary directory, skip reading or writing user window restoration state, launch with `.accessory` activation policy (`TwinPanesApplication`), and keep windows one level below `.normal` (`D47`).
