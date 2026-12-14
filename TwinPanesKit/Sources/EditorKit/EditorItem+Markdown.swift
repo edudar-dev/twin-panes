@@ -54,6 +54,7 @@ extension EditorItem {
 
     /// Reloads the Markdown preview after the user grants access to its parent folder.
     public func reloadMarkdownAfterGrantChange() {
+        controller.updateMarkdownDocumentLocation()
         controller.markdownController?.reloadAfterGrantChange()
     }
 

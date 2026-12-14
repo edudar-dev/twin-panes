@@ -80,6 +80,7 @@ extension HexEditorViewController: NSMenuItemValidation {
         #selector(undo(_:)), #selector(redo(_:)), #selector(goToOffset(_:)),
         #selector(toggleWrapLines(_:)), #selector(convertToUTF8(_:)),
         #selector(readTextAsEncoding(_:)), #selector(convertLineEndings(_:)),
+        #selector(editorFindAll(_:)), #selector(editorUseSelectionForFind(_:)),
         #selector(editorShowReplace(_:)), #selector(editorReplace(_:)),
         #selector(editorReplaceAndFind(_:)), #selector(editorReplaceAll(_:)),
     ]

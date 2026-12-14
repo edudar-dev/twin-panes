@@ -93,4 +93,101 @@ import WorkspaceKit
         md.setMode(.hex)
         #expect(ctrl.markdownController?.previewView == nil)
     }
+
+    @Test func previewFindRoutesToWebViewAndHidesUnsupportedOptions() async throws {
+        defer { cleanUp() }
+        let md = try await open("find.md", content: "# Heading\n\nAlpha needle beta.\n")
+        let ctrl = md.controller
+        ctrl.loadViewIfNeeded()
+
+        md.setMarkdownLayout(.split)
+        await md.finishMarkdownPreviewUpdates()
+        ctrl.editorShowReplace(nil)
+        #expect(!ctrl.findBar.isHidden)
+        #expect(ctrl.findBar.showsReplace)
+        #expect(!ctrl.findBar.wholeWord.isHidden)
+        #expect(!ctrl.findBar.regularExpression.isHidden)
+        #expect(!ctrl.findBar.findAll.isHidden)
+
+        // Switching to Preview hides Replace row, Whole Word, Regex, and Find All.
+        md.setMarkdownLayout(.preview)
+        await md.finishMarkdownPreviewUpdates()
+        #expect(!ctrl.findBar.showsReplace)
+        #expect(ctrl.findBar.wholeWord.isHidden)
+        #expect(ctrl.findBar.regularExpression.isHidden)
+        #expect(ctrl.findBar.findAll.isHidden)
+
+        let refused: [Selector] = [
+            #selector(HexEditorViewController.editorFindAll(_:)),
+            #selector(HexEditorViewController.editorUseSelectionForFind(_:)),
+        ]
+        for action in refused {
+            let menu = NSMenuItem(title: "", action: action, keyEquivalent: "")
+            #expect(!ctrl.validateMenuItem(menu))
+        }
+
+        // Wait until WebView finished loading initial HTML, then search for "needle".
+        let preview = try #require(ctrl.markdownController?.previewView)
+        for _ in 0..<50 {
+            if let text = await preview.evaluatePreviewScript(
+                "return document.getElementById('tp-md-content')?.textContent ?? ''") as? String,
+                text.contains("needle")
+            {
+                break
+            }
+            try await Task.sleep(for: .milliseconds(20))
+        }
+
+        ctrl.findBar.field.stringValue = "needle"
+        ctrl.find(.forward)
+        for _ in 0..<50 where ctrl.findBar.statusLabel.stringValue.isEmpty {
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        #expect(ctrl.findBar.statusLabel.stringValue == "Found")
+
+        ctrl.findBar.field.stringValue = "absent-word-xyz"
+        ctrl.patternChanged()
+        ctrl.find(.forward)
+        for _ in 0..<50 where ctrl.findBar.statusLabel.stringValue.isEmpty {
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        #expect(ctrl.findBar.statusLabel.stringValue == "Not found")
+
+        // Returning to Split restores Whole Word, Regex, and Find All.
+        md.setMarkdownLayout(.split)
+        #expect(!ctrl.findBar.wholeWord.isHidden)
+        #expect(!ctrl.findBar.regularExpression.isHidden)
+        #expect(!ctrl.findBar.findAll.isHidden)
+    }
+
+    @Test func typingInSourcePatchesPreviewDomAfterTextDidChange() async throws {
+        defer { cleanUp() }
+        let md = try await open("live.md", content: "# Heading\n\nInitial paragraph.\n")
+        md.setMarkdownLayout(.split)
+        await md.finishMarkdownPreviewUpdates()
+        let preview = try #require(md.controller.markdownController?.previewView)
+        for _ in 0..<50 {
+            if let text = await preview.evaluatePreviewScript(
+                "return document.getElementById('tp-md-content')?.textContent ?? ''") as? String,
+                text.contains("Initial paragraph.")
+            {
+                break
+            }
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        let loadsBefore = preview.fullLoadCount
+        let patchesBefore = preview.domPatchCount
+        let textView = try #require(md.textView)
+        let end = (textView.string as NSString).length - 1
+        textView.setSelectedRange(NSRange(location: end, length: 0))
+        textView.insertText(" Patched.", replacementRange: NSRange(location: end, length: 0))
+        await md.finishMarkdownPreviewUpdates()
+        let updatedText =
+            await preview.evaluatePreviewScript(
+                "return document.getElementById('tp-md-content')?.textContent ?? ''") as? String
+            ?? ""
+        #expect(preview.fullLoadCount == loadsBefore)
+        #expect(preview.domPatchCount > patchesBefore)
+        #expect(updatedText.contains("Patched."))
+    }
 }

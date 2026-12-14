@@ -17,6 +17,13 @@ enum MainMenu {
             main.addItem(holder)
             return menu
         }
+        func nestedSubmenu(_ title: String, _ items: [NSMenuItem]) -> NSMenuItem {
+            let menu = NSMenu(title: title)
+            for item in items { menu.addItem(item) }
+            let holder = NSMenuItem(title: title, action: nil, keyEquivalent: "")
+            holder.submenu = menu
+            return holder
+        }
         func command(_ id: CommandID) -> NSMenuItem { updater.menuItem(for: id) }
         func standard(
             _ title: String, _ action: Selector, _ key: String,
@@ -112,6 +119,15 @@ enum MainMenu {
                     "Text Column", #selector(HexEditorActions.setTextEncoding(_:)),
                     [("ASCII", "ascii"), ("Latin-1", "latin1")]),
                 .separator(), command(.editorModeText), command(.editorModeHex),
+                nestedSubmenu(
+                    "Markdown Layout",
+                    [
+                        command(.markdownTogglePreview),
+                        .separator(),
+                        command(.markdownLayoutSource),
+                        command(.markdownLayoutSplit),
+                        command(.markdownLayoutPreview),
+                    ]),
             ])
         _ = submenu(
             "Text",

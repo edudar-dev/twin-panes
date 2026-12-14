@@ -68,6 +68,13 @@ public final class MarkdownPreviewView: NSView, WKNavigationDelegate {
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
 
+    override public var acceptsFirstResponder: Bool { true }
+
+    override public func becomeFirstResponder() -> Bool {
+        if let webView, let window { return window.makeFirstResponder(webView) }
+        return super.becomeFirstResponder()
+    }
+
     override public func viewDidChangeEffectiveAppearance() {
         super.viewDidChangeEffectiveAppearance()
         updateBannerAppearance()

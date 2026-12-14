@@ -31,7 +31,7 @@ public final class EditorItem: WorkspaceItem {
     public var didSaveAs: ((URL) -> Void)?
     /// Injected Markdown folder-grant and relative-link callbacks (the app supplies these
     /// using `FolderGrants` and `MainFrameLayout` without `EditorKit` importing `BrowserKit`).
-    public var markdownFolderGrantScope: (@Sendable (URL) -> SecurityScope?)?
+    public var markdownFolderGrantScope: (@MainActor (URL) -> SecurityScope?)?
     public var hasMarkdownFolderGrant: (@MainActor (URL) -> Bool)?
     public var requestMarkdownFolderGrant: (@MainActor (EditorItem, URL) -> Void)?
     public var openMarkdownRelativeLink: (@MainActor (EditorItem, String) -> Void)?

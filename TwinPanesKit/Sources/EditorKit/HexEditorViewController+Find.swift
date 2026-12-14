@@ -29,7 +29,9 @@ extension HexEditorViewController {
 
     /// ⌥⌘F: the find bar with its replace row.
     @objc func editorShowReplace(_ sender: Any?) {
-        guard item?.largeText == nil || item?.mode.usesTextSurface != true else {
+        guard (item?.largeText == nil || item?.mode.usesTextSurface != true),
+            item?.isMarkdownPreviewOnly != true
+        else {
             return NSSound.beep()
         }
         findBar.showsReplace = true
@@ -75,6 +77,7 @@ extension HexEditorViewController {
 
     /// Puts the selected bytes in the find bar as hex.
     @objc func editorUseSelectionForFind(_ sender: Any?) {
+        if item?.isMarkdownPreviewOnly == true { return NSSound.beep() }
         if item?.mode.usesTextSurface == true {
             if let viewer = item?.largeText {
                 let selected = viewer.place.selectedBytes
@@ -149,6 +152,9 @@ extension HexEditorViewController {
 
     /// Finds from `selected` (the view's selection by default) in `direction`.
     func find(_ direction: Searcher.Direction, from selected: Range<UInt64>? = nil) {
+        if item?.isMarkdownPreviewOnly == true {
+            return findInMarkdownPreview(direction)
+        }
         if item?.mode.usesTextSurface == true {
             if item?.largeText != nil { return findInLargeText(direction) }
             return findInText(direction)
@@ -186,6 +192,7 @@ extension HexEditorViewController {
     }
 
     func findAll() {
+        if item?.isMarkdownPreviewOnly == true { return NSSound.beep() }
         if item?.mode.usesTextSurface == true {
             if item?.largeText != nil { return findAllInLargeText() }
             return findAllInText()
