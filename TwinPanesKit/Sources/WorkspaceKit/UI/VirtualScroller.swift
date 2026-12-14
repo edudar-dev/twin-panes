@@ -12,6 +12,9 @@ public enum VirtualScrollerAxis: Sendable {
 @MainActor
 public final class VirtualScroller: NSScroller {
     private static let minimumInteractiveAlpha: CGFloat = 0.01
+    private static let trackInnerExpansion: CGFloat = 4
+    private static let trackOuterExpansion: CGFloat = 1
+    private static let trackMargin: CGFloat = 1
 
     public override class var isCompatibleWithOverlayScrollers: Bool { true }
 
@@ -27,6 +30,7 @@ public final class VirtualScroller: NSScroller {
         super.init(frame: frameRect)
         paintView.frame = bounds
         paintView.autoresizingMask = [.width, .height]
+        paintView.isHidden = scrollerStyle != .overlay
         addSubview(paintView)
     }
 
@@ -79,6 +83,47 @@ public final class VirtualScroller: NSScroller {
         return super.hitTest(point)
     }
 
+    public override func testPart(_ point: NSPoint) -> NSScroller.Part {
+        let part = super.testPart(point)
+        guard part == .noPart,
+            scrollerStyle == .overlay,
+            isEnabled,
+            isHovered || isDragging
+        else { return part }
+        let slot = rect(for: .knobSlot)
+        guard !slot.isEmpty else { return .noPart }
+        let local = convert(point, from: nil)
+        let isVertical = bounds.height > bounds.width
+        let expandedTrack = Self.expandedTrackRect(slot, bounds: bounds, isVertical: isVertical)
+        guard expandedTrack.contains(local) else { return .noPart }
+        let mappedLocal =
+            isVertical
+            ? NSPoint(x: slot.midX, y: local.y)
+            : NSPoint(x: local.x, y: slot.midY)
+        return super.testPart(convert(mappedLocal, to: nil))
+    }
+
+    static func expandedTrackRect(
+        _ rect: NSRect, bounds: NSRect, isVertical: Bool
+    ) -> NSRect {
+        if isVertical {
+            let lead = min(Self.trackInnerExpansion, max(0, rect.minX - Self.trackMargin))
+            let trail = min(
+                Self.trackOuterExpansion,
+                max(0, bounds.width - Self.trackMargin - rect.maxX))
+            return NSRect(
+                x: rect.minX - lead, y: rect.minY,
+                width: rect.width + lead + trail, height: rect.height)
+        }
+        let top = min(Self.trackInnerExpansion, max(0, rect.minY - Self.trackMargin))
+        let bottom = min(
+            Self.trackOuterExpansion,
+            max(0, bounds.height - Self.trackMargin - rect.maxY))
+        return NSRect(
+            x: rect.minX, y: rect.minY - top,
+            width: rect.width, height: rect.height + top + bottom)
+    }
+
     public override func mouseDown(with event: NSEvent) {
         guard scrollerStyle == .overlay else {
             super.mouseDown(with: event)
@@ -104,10 +149,7 @@ private final class OverlayScrollerPaintView: NSView {
     private static let activeTrackAlpha: CGFloat = 0.75
     private static let activeTrackBorderAlpha: CGFloat = 0.55
     private static let knobHoverExpansion: CGFloat = 3
-    private static let trackInnerExpansion: CGFloat = 4
-    private static let trackOuterExpansion: CGFloat = 1
     private static let knobMargin: CGFloat = 2
-    private static let trackMargin: CGFloat = 1
     private static let strokeInset: CGFloat = 0.5
 
     override var isFlipped: Bool { true }
@@ -127,8 +169,9 @@ private final class OverlayScrollerPaintView: NSView {
         if active {
             let slot = scroller.rect(for: .knobSlot)
             if !slot.isEmpty {
-                let trackRect = expandedTrackRect(
-                    slot, bounds: bounds, isVertical: isVertical)
+                let trackRect = VirtualScroller.expandedTrackRect(
+                    slot, bounds: bounds, isVertical: isVertical
+                ).insetBy(dx: Self.strokeInset, dy: Self.strokeInset)
                 let trackRadius = min(trackRect.width, trackRect.height) / 2
                 let trackPath = NSBezierPath(
                     roundedRect: trackRect, xRadius: trackRadius, yRadius: trackRadius)
@@ -160,28 +203,5 @@ private final class OverlayScrollerPaintView: NSView {
         return NSRect(
             x: rect.minX, y: rect.minY - top,
             width: rect.width, height: rect.height + top)
-    }
-
-    private func expandedTrackRect(
-        _ rect: NSRect, bounds: NSRect, isVertical: Bool
-    ) -> NSRect {
-        if isVertical {
-            let lead = min(Self.trackInnerExpansion, max(0, rect.minX - Self.trackMargin))
-            let trail = min(
-                Self.trackOuterExpansion,
-                max(0, bounds.width - Self.trackMargin - rect.maxX))
-            return NSRect(
-                x: rect.minX - lead, y: rect.minY,
-                width: rect.width + lead + trail, height: rect.height
-            ).insetBy(dx: Self.strokeInset, dy: Self.strokeInset)
-        }
-        let top = min(Self.trackInnerExpansion, max(0, rect.minY - Self.trackMargin))
-        let bottom = min(
-            Self.trackOuterExpansion,
-            max(0, bounds.height - Self.trackMargin - rect.maxY))
-        return NSRect(
-            x: rect.minX, y: rect.minY - top,
-            width: rect.width, height: rect.height + top + bottom
-        ).insetBy(dx: Self.strokeInset, dy: Self.strokeInset)
     }
 }

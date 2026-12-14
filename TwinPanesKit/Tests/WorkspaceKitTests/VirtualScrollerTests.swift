@@ -94,4 +94,68 @@ import Testing
         scroller.alphaValue = 0
         #expect(try inkCount() == 0)
     }
+
+    @Test func expandedOverlayTestPartMapsHoveredAndDraggedStripAcrossBothAxes() throws {
+        let window = NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: 200, height: 200),
+            styleMask: [.titled], backing: .buffered, defer: false)
+        let host = HostView(frame: NSRect(x: 0, y: 0, width: 200, height: 200))
+        window.contentView = host
+
+        let thickness = NSScroller.scrollerWidth(for: .regular, scrollerStyle: .overlay)
+        let vertical = VirtualScroller(
+            frame: NSRect(
+                x: host.bounds.width - thickness, y: 0, width: thickness,
+                height: host.bounds.height))
+        let horizontal = VirtualScroller(
+            frame: NSRect(
+                x: 0, y: host.bounds.height - thickness, width: host.bounds.width,
+                height: thickness))
+        for bar in [vertical, horizontal] {
+            bar.scrollerStyle = .overlay
+            bar.isEnabled = true
+            bar.knobProportion = 0.25
+            bar.doubleValue = 0.2
+            bar.isOverlayVisible = true
+            bar.alphaValue = 1
+            host.addSubview(bar)
+        }
+        host.layoutSubtreeIfNeeded()
+
+        let vKnob = vertical.rect(for: .knob)
+        let vSlot = vertical.rect(for: .knobSlot)
+        let vExpandedKnobPt = vertical.convert(
+            NSPoint(x: vKnob.minX - 2, y: vKnob.midY), to: nil)
+        let vExpandedTrackPt = vertical.convert(
+            NSPoint(x: vSlot.minX - 3.5, y: vSlot.maxY - 8), to: nil)
+        let vOutsidePt = vertical.convert(
+            NSPoint(x: vSlot.minX - 5, y: vKnob.midY), to: nil)
+
+        #expect(vertical.testPart(vExpandedKnobPt) == .noPart)
+        #expect(vertical.testPart(vExpandedTrackPt) == .noPart)
+
+        vertical.isHovered = true
+        #expect(vertical.testPart(vExpandedKnobPt) == .knob)
+        #expect(vertical.testPart(vExpandedTrackPt) == .incrementPage)
+        #expect(vertical.testPart(vOutsidePt) == .noPart)
+
+        vertical.isHovered = false
+        vertical.isDragging = true
+        #expect(vertical.testPart(vExpandedKnobPt) == .knob)
+
+        let hKnob = horizontal.rect(for: .knob)
+        let hSlot = horizontal.rect(for: .knobSlot)
+        let hExpandedKnobPt = horizontal.convert(
+            NSPoint(x: hKnob.midX, y: hKnob.minY - 2), to: nil)
+        let hExpandedTrackPt = horizontal.convert(
+            NSPoint(x: hSlot.maxX - 8, y: hSlot.minY - 3.5), to: nil)
+        let hOutsidePt = horizontal.convert(
+            NSPoint(x: hKnob.midX, y: hSlot.minY - 5), to: nil)
+
+        #expect(horizontal.testPart(hExpandedKnobPt) == .noPart)
+        horizontal.isHovered = true
+        #expect(horizontal.testPart(hExpandedKnobPt) == .knob)
+        #expect(horizontal.testPart(hExpandedTrackPt) == .incrementPage)
+        #expect(horizontal.testPart(hOutsidePt) == .noPart)
+    }
 }
