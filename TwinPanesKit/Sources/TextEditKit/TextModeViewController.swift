@@ -150,12 +150,16 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
     /// Whether lines wrap to the view's width (D-g); unwrapped, the view scrolls
     /// horizontally.
     public private(set) var wrapsLines = true
-    /// Called on the main actor when a load, an edit or a synchronisation changes the shown
-    /// text, after the highlights are dropped.
+    /// Called on the main actor when a load, an edit or a synchronisation begins changing
+    /// the shown text, after the highlights are dropped.
     public var onContentChange: (@MainActor () -> Void)?
+    /// Called on the main actor after `textView.string` reflects a load, edit, or window sync.
+    public var onShownTextChange: (@MainActor () -> Void)?
     /// Called on the main actor whenever the selection or the cursor moves, or typing
     /// changes the text.
     public var onSelectionChange: (@MainActor () -> Void)?
+    /// Called on the main actor when the visible viewport scrolls, with the 1-based top line.
+    public var onViewportScroll: (@MainActor (Double) -> Void)?
     /// Whether the owner lets the text be edited (the session isn't read-only). The view is
     /// editable only while this holds and a load has finished.
     public var canEdit = false {
@@ -391,6 +395,7 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
         isReplacingShownText = false
         fitWidthToLaidOutLines()
         scheduleMarkdownHighlighting()
+        onShownTextChange?()
         onSelectionChange?()
         return true
     }
@@ -530,6 +535,43 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
     @objc private func viewportMoved(_ notification: Notification) {
         fitWidthToLaidOutLines()
         markdownHighlighting?.viewportChanged()
+        onViewportScroll?(topVisibleLine)
+    }
+
+    /// 1-based line number at the top edge of the visible viewport.
+    public var topVisibleLine: Double {
+        guard case .loaded(let loaded) = loadState,
+            let layout = textView.textLayoutManager,
+            let content = layout.textContentManager
+        else { return 1 }
+        if !textView.visibleRect.isEmpty {
+            layout.textViewportLayoutController.layoutViewport()
+        }
+        guard let viewport = layout.textViewportLayoutController.viewportRange else { return 1 }
+        let offset = content.offset(from: layout.documentRange.location, to: viewport.location)
+        return Double(loaded.lineStarts.lineIndex(forUnit: offset) + 1)
+    }
+
+    /// Scrolls the viewport to `line` (1-based) without moving the caret.
+    public func scrollToLine(_ line: Double) {
+        guard case .loaded(let loaded) = loadState,
+            let scrollView, let layout = textView.textLayoutManager,
+            let content = layout.textContentManager
+        else { return }
+        let wholeLine = max(1, Int(floor(line)))
+        let fraction = max(0, min(1, line - Double(wholeLine)))
+        let lineIndex = min(wholeLine - 1, max(0, loaded.lineStarts.lineCount - 1))
+        guard let unit = loaded.lineStarts.lineStart(of: lineIndex),
+            let loc = content.location(layout.documentRange.location, offsetBy: unit)
+        else { return }
+        layout.ensureLayout(for: NSTextRange(location: loc))
+        guard let frame = layout.textLayoutFragment(for: loc)?.layoutFragmentFrame else { return }
+        let targetY = frame.minY + frame.height * fraction
+        let clipView = scrollView.contentView
+        let maxY = max(0, textView.frame.height - clipView.bounds.height)
+        let clampedY = min(max(0, targetY), maxY)
+        clipView.scroll(to: NSPoint(x: clipView.bounds.origin.x, y: clampedY))
+        scrollView.reflectScrolledClipView(clipView)
     }
 
     // MARK: Find (docs/spec/editors.md#in-file-find-and-replace)
@@ -838,6 +880,7 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
         pendingMapEdit = nil
         fitWidthToLaidOutLines()
         scheduleMarkdownHighlighting()
+        onShownTextChange?()
         onSelectionChange?()
     }
 
@@ -1029,6 +1072,7 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
         lineNumberRuler?.lineStarts = file.loaded.lineStarts
         fitWidthToLaidOutLines()
         scheduleMarkdownHighlighting()
+        onShownTextChange?()
     }
 
     private func showFailure(_ error: any Error) {
