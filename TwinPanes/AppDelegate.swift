@@ -78,7 +78,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
                 ? baseFolder.appendingPathComponent("grants", isDirectory: true) : baseFolder
             try? FileManager.default.createDirectory(
                 at: grantsDir, withIntermediateDirectories: true)
-            let suitePrefix = "io.github.edudar.twinpanes.\(baseFolder.lastPathComponent)"
+            let bundleID = Bundle.main.bundleIdentifier ?? "io.github.edudar.twinpanes"
+            let suitePrefix = "\(bundleID).\(baseFolder.lastPathComponent)"
             let suite = "\(suitePrefix).grants"
             guard let defaults = UserDefaults(suiteName: suite) else {
                 preconditionFailure("Unable to create isolated UserDefaults suite \(suite)")

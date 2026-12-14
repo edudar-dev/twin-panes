@@ -29,6 +29,25 @@ open "build/DerivedData/Build/Products/Debug/Twin Panes.app"
 The app is sandboxed. The browser starts in your home folder and asks for access
 the first time; each grant is saved as a security-scoped bookmark.
 
+### Debug vs. Release builds
+
+`Debug` builds (Xcode runs, `xcodebuild` default builds, and `--smoke-test`) use bundle
+identifier `io.github.edudar.twinpanes.dev`, display name `Twin Panes Dev`, and
+`TwinPanes/AppIconDev.icon` (teal and amber with a `DEV` badge). `Release` builds use
+`io.github.edudar.twinpanes`, display name `Twin Panes`, and `TwinPanes/AppIcon.icon`
+(navy and coral). Both configurations keep `PRODUCT_NAME = Twin Panes` (`Twin Panes.app`).
+This keeps development runs visually distinct in the Dock and Cmd+Tab and isolates their
+sandbox container (`~/Library/Containers/io.github.edudar.twinpanes.dev`), `UserDefaults`,
+recent files, security-scoped bookmarks, and window state from an installed Release copy.
+
+To build and install a local `Release` copy in `/Applications` for daily use (ad-hoc
+"Sign to Run Locally" signed until distribution signing is configured):
+
+```bash
+xcodebuild -project TwinPanes.xcodeproj -scheme TwinPanes -configuration Release -destination 'platform=macOS,arch=arm64' -derivedDataPath build/DerivedData build
+ditto "build/DerivedData/Build/Products/Release/Twin Panes.app" "/Applications/Twin Panes.app"
+```
+
 ## Test
 
 Logic tests for every library module run with SwiftPM:
@@ -106,7 +125,7 @@ inside Seatbelt.
 | `TwinPanes.xcworkspace` | The project, the package and the project's top-level files; open this in Xcode. |
 | `TwinPanes.xctestplan` | The package test targets the app scheme runs with Cmd-U. |
 | `TwinPanes.xcodeproj` | The thin app target: Info.plist, entitlements, document types, assets and signing. |
-| `TwinPanes/` | App sources: entry point, menus, command bindings, window restoration, recent files, smoke tests (`SmokeTest*.swift`, `SmokeChild*.swift`), and `AppIcon.icon`. |
+| `TwinPanes/` | App sources: entry point, menus, command bindings, window restoration, recent files, smoke tests (`SmokeTest*.swift`, `SmokeChild*.swift`), `AppIcon.icon`, and `AppIconDev.icon`. |
 | `Config/` | Build settings (`.xcconfig`), `Info.plist` additions and entitlements. |
 | `TwinPanesKit/` | Single Swift package holding every library module (`Sources/`) and its test target (`Tests/`). |
 | `scripts/` | Verification wrapper (`verify.sh`), affected-target selector (`verification-selection.py`), docs linter (`check-docs.py`), timeout runner (`run-with-timeout.pl`), test-run check (`check-test-runs.sh`), and their Python unit tests. |

@@ -25,6 +25,11 @@ import Testing
         #expect(ItemID(draggedTab: id.draggedTab) == id)
     }
 
+    @Test func workspaceTabPasteboardTypeMatchesMainBundle() {
+        let prefix = Bundle.main.bundleIdentifier ?? "io.github.edudar.twinpanes"
+        #expect(NSPasteboard.PasteboardType.workspaceTab.rawValue == "\(prefix).tab")
+    }
+
     @Test func otherPasteboardContentIsntATab() {
         let item = NSPasteboardItem()
         item.setString("not a tab", forType: .string)

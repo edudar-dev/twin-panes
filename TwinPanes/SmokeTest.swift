@@ -93,6 +93,27 @@ struct SmokeTest {
         print(
             "  sandboxed: \(ProcessInfo.processInfo.environment["APP_SANDBOX_CONTAINER_ID"] != nil)"
         )
+        #if DEBUG
+            let expectedBundleID = "io.github.edudar.twinpanes.dev"
+            let expectedDisplayName = "Twin Panes Dev"
+            let expectedIconName = "AppIconDev"
+        #else
+            let expectedBundleID = "io.github.edudar.twinpanes"
+            let expectedDisplayName = "Twin Panes"
+            let expectedIconName = "AppIcon"
+        #endif
+        let info = Bundle.main.infoDictionary
+        check(
+            Bundle.main.bundleIdentifier == expectedBundleID
+                && (info?["CFBundleDisplayName"] as? String) == expectedDisplayName
+                && (info?["CFBundleIconName"] as? String) == expectedIconName
+                && (info?["CFBundleIconFile"] as? String) == expectedIconName,
+            "bundle identity and icon match configuration (\(expectedBundleID))")
+        if let containerID = ProcessInfo.processInfo.environment["APP_SANDBOX_CONTAINER_ID"] {
+            check(
+                containerID == expectedBundleID,
+                "sandbox container matches \(expectedBundleID) (got \(containerID))")
+        }
 
         // Two windows, each with its own layout.
         let first = app.openMainWindow()

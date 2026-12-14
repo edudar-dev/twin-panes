@@ -64,7 +64,8 @@ final class RecentFiles: NSObject, NSMenuDelegate {
     /// log are where the reason shows.
     private(set) var lastFailure: (url: URL, error: any Error)?
     private static let log = Logger(
-        subsystem: "io.github.edudar.twinpanes", category: "RecentFiles")
+        subsystem: Bundle.main.bundleIdentifier ?? "io.github.edudar.twinpanes",
+        category: "RecentFiles")
 
     /// Records `url` at the top of the list. Call while access to it is active.
     func note(_ url: URL) {
