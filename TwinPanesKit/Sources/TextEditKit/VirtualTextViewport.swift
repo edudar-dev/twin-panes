@@ -29,7 +29,6 @@ final class VirtualTextViewport {
     var onReadFailure: (@MainActor (any Error) -> Void)?
     private let content: any VirtualTextContent
     private let shaper: VirtualTextLineShaper
-    private let wrapping: VirtualTextRowWrapper
     private(set) var wrapWidth: CGFloat?
     private var layoutGeneration = 0
     private var loaded: LoadedRows?
@@ -49,7 +48,6 @@ final class VirtualTextViewport {
         shapingQueue: DispatchQueue? = nil
     ) {
         self.content = content
-        wrapping = VirtualTextRowWrapper(font: font, queue: shapingQueue)
         if let shapingQueue {
             shaper = VirtualTextLineShaper(font: font, cache: lines, queue: shapingQueue)
         } else {
@@ -133,7 +131,7 @@ final class VirtualTextViewport {
     private func refreshLabels(in rows: [VirtualTextRow], extent: VirtualTextExtent) {
         guard wrapWidth != nil,
             rows.contains(where: {
-                $0.label == .pending && $0.bytes.map { extent.isNumbered($0.lowerBound) } == true
+                $0.label == .pending && $0.byteOffsets.first.map(extent.isNumbered) == true
             })
         else { return }
         rowRevisions += 1
@@ -234,7 +232,7 @@ final class VirtualTextViewport {
             content.rows(around: byte, before: before, after: after) { [weak self] result in
                 guard let self else { return }
                 if case .success(let rows) = result, let width, generation == layoutGeneration {
-                    wrapping.wrap(rows, around: byte, before: before, after: after, width: width) {
+                    shaper.wrap(rows, around: byte, before: before, after: after, width: width) {
                         deliver(.success(.window($0)))
                     }
                 } else {

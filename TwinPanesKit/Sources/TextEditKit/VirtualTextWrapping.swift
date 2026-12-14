@@ -9,9 +9,11 @@ enum VirtualTextWrapping {
         let tabs = NSMutableParagraphStyle()
         tabs.tabStops = []
         tabs.defaultTabInterval = ShapedTextLine.tabInterval
-        let attributed = NSAttributedString(
-            string: row.text, attributes: [.font: font, .paragraphStyle: tabs])
-        let typesetter = CTTypesetterCreateWithAttributedString(attributed)
+        let typesetter = CTTypesetterCreateWithAttributedString(
+            NSAttributedString(string: row.text, attributes: [.font: font, .paragraphStyle: tabs]))
+        var remainingSpans = row.spans[...]
+        var marked = IndexSet()
+        row.highlights.forEach { marked.insert(integersIn: $0) }
         var result: [VirtualTextRow] = []
         let textEnd = row.contentUnitCount
         var start = 0
@@ -27,68 +29,26 @@ enum VirtualTextWrapping {
             }
             if boundary >= textEnd { boundary = source.length }
             let range = start..<boundary
-            let bytes = Array(row.byteOffsets[start...boundary])
-            let spans = row.spans.compactMap { span -> VirtualTextSpan? in
+            // IndexedText emits placeholder spans in source order.
+            let spans = remainingSpans.prefix { $0.units.lowerBound < boundary }.compactMap {
+                span -> VirtualTextSpan? in
                 let part = span.units.clamped(to: range)
                 guard !part.isEmpty else { return nil }
                 return VirtualTextSpan(
                     units: (part.lowerBound - start)..<(part.upperBound - start), role: span.role)
             }
-            let highlights = row.highlights.compactMap { highlight -> Range<Int>? in
-                let part = highlight.clamped(to: range)
-                guard !part.isEmpty else { return nil }
-                return (part.lowerBound - start)..<(part.upperBound - start)
+            remainingSpans = remainingSpans.drop { $0.units.upperBound <= boundary }
+            let highlights = marked.rangeView(of: range).map {
+                ($0.lowerBound - start)..<($0.upperBound - start)
             }
             result.append(
                 VirtualTextRow(
                     id: VirtualTextRow.id(for: row.byteOffsets[start]..<row.byteOffsets[boundary]),
                     text: source.substring(with: NSRange(range)),
                     spans: spans, label: start == 0 ? row.label : .continuation,
-                    highlights: highlights, byteOffsets: bytes))
+                    highlights: highlights, byteOffsets: Array(row.byteOffsets[start...boundary])))
             start = boundary
         }
         return result
-    }
-}
-
-/// Breaks only the requested source window, away from the main actor.
-final class VirtualTextRowWrapper: Sendable {
-    // NSFont is immutable and is shared with the background shaper.
-    nonisolated(unsafe) private let font: NSFont
-    private let queue: DispatchQueue
-
-    init(font: NSFont, queue: DispatchQueue?) {
-        self.font = font
-        self.queue =
-            queue ?? DispatchQueue(label: "TwinPanes.VirtualTextWrapping", qos: .userInitiated)
-    }
-
-    func wrap(
-        _ source: VirtualTextWindowRows, around byte: UInt64, before: Int, after: Int,
-        width: CGFloat, completion: @escaping @MainActor @Sendable (VirtualTextWindowRows) -> Void
-    ) {
-        queue.async { [self] in
-            var rows: [VirtualTextRow] = []
-            var following = 0
-            segments: for row in source.rows {
-                for fragment in VirtualTextWrapping.rows(row, width: width, font: font) {
-                    guard let bytes = fragment.bytes else { continue }
-                    rows.append(fragment)
-                    if following == 0 && bytes.upperBound <= byte
-                        && bytes.upperBound < source.window.end
-                    {
-                        if rows.count > before { rows.removeFirst() }
-                    } else {
-                        following += 1
-                        if following >= after { break segments }
-                    }
-                }
-            }
-            let window = VirtualTextRowWindow(
-                rowStarts: rows.compactMap { $0.bytes?.lowerBound },
-                end: rows.last?.bytes?.upperBound ?? source.window.end)
-            let result = VirtualTextWindowRows(window: window, rows: rows)
-            DispatchQueue.main.async { MainActor.assumeIsolated { completion(result) } }
-        }
     }
 }

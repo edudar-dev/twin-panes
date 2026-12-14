@@ -8,7 +8,8 @@ import Testing
     let row = VirtualTextRow(
         id: 0, text: text,
         spans: [VirtualTextSpan(units: 4..<13, role: .placeholder)], label: .line(1),
-        highlights: [8..<17], byteOffsets: Array(0...UInt64(text.utf16.count)))
+        highlights: (4..<13).map { $0..<($0 + 1) } + [8..<17],
+        byteOffsets: Array(0...UInt64(text.utf16.count)))
     let font = NSFont.monospacedSystemFont(ofSize: 12, weight: .regular)
     let rows = VirtualTextWrapping.rows(row, width: 45, font: font)
 
@@ -19,7 +20,7 @@ import Testing
     #expect(rows.first?.bytes?.lowerBound == 0)
     #expect(rows.last?.bytes?.upperBound == UInt64(text.utf16.count))
     #expect(rows.reduce(0) { $0 + $1.spans.reduce(0) { $0 + $1.units.count } } == 9)
-    #expect(rows.reduce(0) { $0 + $1.highlights.reduce(0) { $0 + $1.count } } == 9)
+    #expect(rows.reduce(0) { $0 + $1.highlights.reduce(0) { $0 + $1.count } } == 13)
 }
 
 @Test func wrappingDoesNotSplitComposedCharactersOrLineEndings() {
