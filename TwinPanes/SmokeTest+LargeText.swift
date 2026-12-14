@@ -1,6 +1,7 @@
 import AppKit
 import EditorKit
 import TwinPanesCore
+import WorkspaceKit
 
 /// The large-text viewer in the running app (D75, docs/spec/editors.md#read-only-large-text-viewer): ⌃⌘T on a file
 /// over the size limit shows it, laid out and drawn, and the banner's button leads back.
@@ -53,6 +54,32 @@ extension SmokeTest {
             item.hexView.isHidden && surface.frame.height > root.frame.height / 2
                 && window.contentView?.hitTest(centre) === surface,
             "the viewer fills the editor and receives clicks")
+        if let vBar = surface.subviews.compactMap({ $0 as? VirtualScroller }).first(where: {
+            $0.frame.height > $0.frame.width
+        }) {
+            defer {
+                VirtualScrollers.preferredStyleOverride = nil
+                NotificationCenter.default.post(
+                    name: NSScroller.preferredScrollerStyleDidChangeNotification, object: nil)
+            }
+            let edge = surface.convert(NSPoint(x: vBar.frame.midX, y: vBar.frame.midY), to: nil)
+            VirtualScrollers.preferredStyleOverride = .overlay
+            NotificationCenter.default.post(
+                name: NSScroller.preferredScrollerStyleDidChangeNotification, object: nil)
+            check(
+                vBar.scrollerStyle == .overlay && vBar.alphaValue == 0
+                    && window.contentView?.hitTest(edge) === surface,
+                "large-text overlay scroller hides when idle and passes clicks through")
+            VirtualScrollers.preferredStyleOverride = .legacy
+            NotificationCenter.default.post(
+                name: NSScroller.preferredScrollerStyleDidChangeNotification, object: nil)
+            check(
+                vBar.scrollerStyle == .legacy && vBar.alphaValue == 1
+                    && window.contentView?.hitTest(edge) === vBar,
+                "large-text legacy scroller remains visible and interactive")
+        } else {
+            check(false, "large-text viewer exposes a VirtualScroller")
+        }
         check(
             Self.label("Read-only viewer (file exceeds 16 MiB text-editing limit)", in: root)
                 && Self.button("Edit in Hex", in: root) != nil,
