@@ -3,7 +3,7 @@ import Testing
 
 @testable import TextEditKit
 
-/// Find All's highlights in the text view (docs/plans/M9a.md, D-k).
+/// Find All's highlights in the text view (docs/spec/editors.md#in-file-find-and-replace).
 @MainActor
 struct TextModeHighlightTests {
     private func highlightedRanges(in fixture: WindowFixture) -> [NSRange] {

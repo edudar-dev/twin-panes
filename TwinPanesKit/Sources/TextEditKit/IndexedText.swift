@@ -2,7 +2,7 @@ import Foundation
 import TwinPanesCore
 
 /// A file's text with as much of its line index as there is yet, read and decoded as the
-/// virtualized surface shows it (`docs/plans/M9b.md`, D-d, D-e, D-h). A value, so what a
+/// virtualized surface shows it (D76, D77, docs/spec/editors.md#read-only-large-text-viewer). A value, so what a
 /// request takes off the main actor stays as it was while indexing goes on.
 ///
 /// The methods answer as `VirtualTextContent`'s requests do. Each blocks on I/O (call it off
@@ -132,7 +132,7 @@ struct IndexedText: Sendable {
     }
 
     /// Counting characters decodes the text, so only `LineColumn.scanLimit` code units of
-    /// it are read (PLAN.md §3).
+    /// it are read (docs/spec/README.md#system-constraints).
     private var scanByteCount: UInt64 {
         UInt64(LineColumn.scanLimit * (isUTF16 ? 2 : 1))
     }

@@ -5,7 +5,7 @@ import WorkspaceKit
 
 @testable import EditorKit
 
-/// Go to Line in Text, and ⌘L's title and enablement per mode (docs/plans/M9a.md, D-f).
+/// Go to Line in Text, and ⌘L's title and enablement per mode (D77, docs/spec/editors.md#in-file-find-and-replace).
 @MainActor
 @Suite(.serialized) struct EditorGoToLineTests {
     final class RecordingHost: WorkspaceHost {

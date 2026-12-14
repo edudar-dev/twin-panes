@@ -5,7 +5,7 @@ import Testing
 @testable import BrowserKit
 @testable import TwinPanesCore
 
-/// The sidebar's volume list follows mounts (docs/plans/M5.md, D-d, step 18).
+/// The sidebar's volume list follows mounts (D48, docs/spec/browser.md#sidebar).
 @MainActor
 @Suite struct VolumeWatcherTests {
     /// The lists a watcher reported, waited for one at a time.

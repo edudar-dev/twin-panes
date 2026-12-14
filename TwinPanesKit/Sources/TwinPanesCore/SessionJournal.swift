@@ -1,6 +1,7 @@
 import Foundation
 
-/// A session's operation journal on disk (docs/plans/M3c.md, D-e): `journal.bin` in its
+/// A session's operation journal on disk (D34,
+/// docs/spec/storage.md#crash-recovery-and-external-change-detection): `journal.bin` in its
 /// folder. Each record is written at once, which survives the app being killed; flushing
 /// to the drive (`F_FULLFSYNC`, add buffer first) waits up to a second, or happens at a
 /// save or close, which bounds what a power loss can take.
@@ -49,7 +50,7 @@ final class SessionJournal {
 
     /// Records what changed between `old` and `new` (an edit, undo, redo or revert): a
     /// record per changed range when the length stays, else one record for the stretch
-    /// between what both share at the start and at the end (docs/plans/M8.md, D-c).
+    /// between what both share at the start and at the end (D62).
     func record(from old: PieceTree, to new: PieceTree) throws {
         guard old.length != new.length else {
             for range in SavePlan.changedRanges(from: old, to: new) {

@@ -3,7 +3,7 @@ import Testing
 
 @testable import TwinPanesCore
 
-/// The fault-injection gate for saving (PLAN.md §7): a kill or a power loss at every
+/// The fault-injection gate for saving (D17, D35, docs/spec/storage.md#saving-strategies-and-concurrency): a kill or a power loss at every
 /// operation of strategies A and B leaves the file with either its old or its new
 /// contents, after recovery's rollback.
 struct SaveFaultTests {

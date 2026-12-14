@@ -9,9 +9,9 @@ enum SmokeChildError: Error {
     case missing(String)
 }
 
-/// The restore relaunch's two launches (docs/plans/M5.md, D-f, 1). The window's state
+/// The restore relaunch's two launches (D47, docs/spec/workspace.md#state-restoration-vs-crash-recovery). The window's state
 /// goes through a file in the test folder, never AppKit's saved state, so the checks
-/// leave the user's saved windows alone (D-c).
+/// leave the user's saved windows alone (D47).
 extension SmokeChild {
     var stateFile: URL { folder.appendingPathComponent("window.state") }
 

@@ -1,6 +1,7 @@
 import Foundation
 
-/// The app's open sessions, one per file (docs/plans/M3b.md, D-a), keyed by the file's
+/// The app's open sessions, one per file (D30,
+/// docs/spec/storage.md#sessions-registry-and-first-edit-protection), keyed by the file's
 /// device and inode so a second path to the same file (a hard link, a different spelling)
 /// finds the session already open. Sessions are held weakly: the tabs showing a session
 /// keep it alive, and it leaves the registry with its last tab.

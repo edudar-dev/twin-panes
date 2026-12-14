@@ -2,7 +2,7 @@ import AppKit
 import TextEditKit
 import TwinPanesCore
 
-/// What Text › Convert to UTF-8… does for the tab's text (docs/plans/M9a.md, D-h).
+/// What Text › Convert to UTF-8… does for the tab's text (D70, D72, docs/spec/editors.md#editable-text-mode).
 enum UTF8ConversionOffer: Equatable {
     /// The menu item is disabled: not in Text, nothing loaded, read-only or already UTF-8.
     case unavailable

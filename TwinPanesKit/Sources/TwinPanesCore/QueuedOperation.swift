@@ -6,15 +6,15 @@ public enum OperationRequest: Sendable, Equatable {
     case move([URL], into: URL)
     case trash([URL])
     case delete([URL])
-    /// Undo moving items back where they were (docs/plans/M6.md, D-g).
+    /// Undo moving items back where they were (D54).
     case putBack([MovedItem])
     case rename(URL, to: String)
     case makeFolder(named: String, in: URL)
-    /// File › New File… (docs/plans/M9a.md, D-m).
+    /// File › New File… (D73).
     case makeFile(named: String, in: URL)
 
     /// Copies and moves wait their turn; trash and delete are quick and run at once
-    /// (docs/plans/M6.md, D-e).
+    /// (D53, docs/spec/browser.md#file-operations-queue-and-undo).
     var waitsItsTurn: Bool {
         switch self {
         case .copy, .move, .putBack: true
@@ -80,7 +80,8 @@ public final class QueuedOperation: Identifiable {
     public internal(set) var state = State.queued
     public internal(set) var progress = OperationProgress()
     let control = OperationControl()
-    /// Held until the operation ends, whatever happens to the tab that asked (§5).
+    /// Held until the operation ends, whatever happens to the tab that asked
+    /// (docs/spec/sandbox.md#security-scope-lifetimes).
     var scopes: [SecurityScope]
     var waiters: [CheckedContinuation<OperationResult, Never>] = []
     /// Called and cleared on `@MainActor` when `cancel()` runs while waiting on a

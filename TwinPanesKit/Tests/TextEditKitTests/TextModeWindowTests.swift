@@ -14,7 +14,7 @@ struct WindowScenario: CustomTestStringConvertible, Sendable {
     var testDescription: String { name }
 }
 
-/// Applying a changed window of the file to the text view (`docs/plans/M9a.md`, D-e).
+/// Applying a changed window of the file to the text view (D71, docs/spec/editors.md#editable-text-mode).
 @MainActor
 struct TextModeWindowTests {
     nonisolated static let scenarios: [WindowScenario] = [

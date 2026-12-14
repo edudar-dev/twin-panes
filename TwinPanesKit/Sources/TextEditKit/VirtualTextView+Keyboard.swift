@@ -21,7 +21,7 @@ private struct CaretTarget {
     var column: CGFloat?
 }
 
-/// Keyboard navigation (`docs/plans/M9b.md`, D-h), through the standard text commands so
+/// Keyboard navigation (D77, docs/spec/editors.md#read-only-large-text-viewer), through the standard text commands so
 /// that the usual bindings work: Option for words, Command for row and text ends, Shift to
 /// extend. Home, End and the page keys move the caret, not only the view.
 ///

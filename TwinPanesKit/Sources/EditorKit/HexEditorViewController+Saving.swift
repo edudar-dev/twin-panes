@@ -1,7 +1,7 @@
 import AppKit
 import TwinPanesCore
 
-/// File › Save and Revert to Saved for the editor tab (docs/plans/M3b.md, step 8).
+/// File › Save and Revert to Saved for the editor tab (docs/spec/storage.md#saving-strategies-and-concurrency).
 extension HexEditorViewController {
     /// Saves the session; a failure is shown as a sheet and in the status line, and the
     /// tab stays modified. Asked for again while a save runs, it queues one more.

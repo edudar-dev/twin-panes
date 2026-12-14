@@ -6,7 +6,7 @@ import TwinPanesCore
 
 @testable import EditorKit
 
-/// Text › Convert to UTF-8… on an item (docs/plans/M9a.md, D-h).
+/// Text › Convert to UTF-8… on an item (D70, D72, docs/spec/editors.md#editable-text-mode).
 @MainActor
 @Suite(.serialized) struct EditorConvertToUTF8Tests {
     static let text = "caf\u{E9} \u{2019}\nsecond line\n"

@@ -24,7 +24,7 @@ private final class CountingItem: WorkspaceItem {
     }
 }
 
-/// Saving a window's tabs and putting them back (docs/plans/M5.md, D-c).
+/// Saving a window's tabs and putting them back (D47, docs/spec/workspace.md#state-restoration-vs-crash-recovery).
 @MainActor
 @Suite struct WindowStateTests {
     let saved = MainFrameLayout(filler: .testBrowsers)

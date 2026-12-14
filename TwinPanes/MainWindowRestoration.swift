@@ -1,8 +1,8 @@
 import AppKit
 import WorkspaceKit
 
-/// Brings main windows back after a relaunch through AppKit restoration (D23,
-/// docs/plans/M5.md, D-c). AppKit decides whether to restore at all, from the system's
+/// Brings main windows back after a relaunch through AppKit restoration
+/// (D23, D47, docs/spec/workspace.md#state-restoration-vs-crash-recovery). AppKit decides whether to restore at all, from the system's
 /// "Close windows when quitting an app" setting, and calls this class for each saved
 /// window before `applicationDidFinishLaunching`.
 final class MainWindowRestoration: NSObject, NSWindowRestoration {

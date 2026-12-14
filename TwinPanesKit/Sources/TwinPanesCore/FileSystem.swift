@@ -17,8 +17,9 @@ public struct FileSystemError: Error, Equatable, CustomStringConvertible {
     }
 }
 
-/// Every write a save makes goes through this seam (docs/plans/M3b.md, D-d), so M3c's
-/// fault injection can fail or "crash" at any step. `RealFileSystem` is the one the app
+/// Every write a save makes goes through this seam (D32,
+/// docs/spec/storage.md#saving-strategies-and-concurrency), so fault injection can fail or
+/// "crash" at any step. `RealFileSystem` is the one the app
 /// uses.
 public protocol FileSystem: Sendable {
     /// A fresh staging folder on `url`'s volume (`itemReplacementDirectory`).

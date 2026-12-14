@@ -6,7 +6,7 @@ import TextEditKit
 @testable import EditorKit
 @testable import TwinPanesCore
 
-/// More changes the session makes under the text view (docs/plans/M9a.md, D-e, D-f).
+/// More changes the session makes under the text view (D71, docs/spec/editors.md#editable-text-mode).
 extension EditorTextSessionSyncTests {
     @Test func undoSelectsTheStepsBytesAsCharacters() async throws {
         defer { try? FileManager.default.removeItem(at: url) }

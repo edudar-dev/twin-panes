@@ -1,5 +1,5 @@
-/// The large-text viewer's sizes (docs/plans/M9b.md, D-c and D-d, set from the step 0
-/// spike's measurements).
+/// The large-text viewer's sizes (D75, D76,
+/// docs/spec/editors.md#read-only-large-text-viewer).
 public enum LargeTextLimits {
     /// The most bytes of one line a visual row holds (4 KiB), which bounds the memory of
     /// a shaped row; a longer line continues on further rows.

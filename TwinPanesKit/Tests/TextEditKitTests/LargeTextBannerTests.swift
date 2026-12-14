@@ -6,7 +6,7 @@ import TwinPanesCore
 
 private let bytesPerKiB: UInt64 = 1024
 
-/// The wording is D-g's (`docs/plans/M9b.md`): a limit that moves has to change it there too.
+/// The banner wording (D75, docs/spec/editors.md#read-only-large-text-viewer): a limit that moves has to change it there too.
 @Test(arguments: [
     (
         LargeTextReadOnlyReason.fileTooLarge,

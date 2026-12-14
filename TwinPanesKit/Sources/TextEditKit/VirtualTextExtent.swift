@@ -1,7 +1,7 @@
 import TwinPanesCore
 
 /// How much of a content's text has exact visual rows: what the content tells the scroll
-/// state while its text is indexed (`docs/plans/M9b.md`, D-e).
+/// state while its text is indexed (D76, docs/spec/editors.md#read-only-large-text-viewer).
 struct VirtualTextExtent: Equatable, Sendable {
     /// The rows whose number and byte range are known.
     let rowCount: UInt64

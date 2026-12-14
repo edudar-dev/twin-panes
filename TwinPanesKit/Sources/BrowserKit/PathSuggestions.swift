@@ -1,6 +1,6 @@
 import AppKit
 
-/// The path field's list of matches (PLAN.md §4.7, D49): AppKit's suggestions menu, which
+/// The path field's list of matches (D49, docs/spec/browser.md#path-bar-completion-and-navigation): AppKit's suggestions menu, which
 /// draws in the field's font when the field is `.small`, aligned with its text. AppKit
 /// asks for suggestions whenever the text changes; until `list(_:in:)` opens the list this
 /// answers with nothing, and while the list shows it answers with the typed text's matches.

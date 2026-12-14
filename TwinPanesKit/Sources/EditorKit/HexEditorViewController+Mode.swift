@@ -2,7 +2,7 @@ import AppKit
 import TextEditKit
 import TwinPanesCore
 
-/// The mode switcher (docs/plans/M9a.md, D-f): this controller hosts the text view over
+/// The mode switcher (D69, docs/spec/editors.md#editor-item-and-mode-routing): this controller hosts the text view over
 /// the hex view's frame and keeps the header, find bar and status line for both modes.
 extension HexEditorViewController {
     @objc func selectMode(_ sender: NSSegmentedControl) {

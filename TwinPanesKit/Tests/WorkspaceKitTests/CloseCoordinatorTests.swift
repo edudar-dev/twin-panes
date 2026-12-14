@@ -2,7 +2,7 @@ import Testing
 
 @testable import WorkspaceKit
 
-/// The close workflow across two main windows (PLAN.md §4, §4.9). This is also the M0
+/// The close workflow across two main windows (D8, D29, docs/spec/workspace.md#close-workflow-and-quit-sequencing). This is also the M0
 /// two-window guard: nothing here may assume a single layout.
 @MainActor
 @Suite struct CloseCoordinatorTests {

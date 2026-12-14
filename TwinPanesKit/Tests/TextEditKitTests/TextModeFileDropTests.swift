@@ -5,7 +5,7 @@ import Testing
 @testable import TextEditKit
 
 /// Files dragged onto the text view are the window's to open; text and web links stay the
-/// view's (`docs/plans/M9a.md`, D-a).
+/// view's (docs/spec/editors.md#editable-text-mode).
 @MainActor
 struct TextModeFileDropTests {
     private static let windowSize = NSSize(width: 400, height: 300)

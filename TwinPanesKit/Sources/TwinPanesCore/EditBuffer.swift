@@ -1,7 +1,8 @@
 import Foundation
 
 /// One version of an edited file: a piece tree over the original and the add buffer
-/// (decision D-c, docs/plans/M3a.md). Snapshots are immutable and `Sendable`, so a
+/// (D26, docs/spec/storage.md#piece-tree-and-edit-buffer). Snapshots are immutable and
+/// `Sendable`, so a
 /// search or a save reads one on a background thread while editing goes on.
 public struct EditSnapshot: ByteReading {
     public let tree: PieceTree
@@ -139,7 +140,8 @@ public struct EditSnapshot: ByteReading {
     }
 }
 
-/// One part of a multi-range edit (docs/plans/M9a.md, D-l): `range` in the version
+/// One part of a multi-range edit (D72, docs/spec/storage.md#piece-tree-and-edit-buffer):
+/// `range` in the version
 /// before the edit becomes `bytes`.
 public struct RangeReplacement: Equatable, Sendable {
     public let range: Range<UInt64>
@@ -161,7 +163,8 @@ public enum RangeReplacementError: Error, Equatable {
 /// Not thread-safe; it belongs to the editor's actor, and other threads use snapshots.
 public final class EditBuffer {
     /// The file the original pieces read: the file as opened, or the session's clone
-    /// once `attach` swapped it in (docs/plans/M3c.md).
+    /// once `attach` swapped it in (D16,
+    /// docs/spec/storage.md#sessions-registry-and-first-edit-protection).
     public private(set) var original: ByteSource
     /// Holds typed bytes; made on the first edit (or given by `attach`), so viewing a file
     /// writes nothing.
@@ -236,7 +239,8 @@ public final class EditBuffer {
         return offset..<(offset + count)
     }
 
-    /// Replaces `range`, which must lie in the file, with `bytes` (docs/plans/M8.md, D-a):
+    /// Replaces `range`, which must lie in the file, with `bytes` (D62,
+    /// docs/spec/storage.md#piece-tree-and-edit-buffer):
     /// an insert when `range` is empty, a delete when `bytes` is. Returns the range the
     /// new bytes take. Throws `ByteSourceError.truncated` without changing anything when
     /// `range` runs past the end.
@@ -250,7 +254,7 @@ public final class EditBuffer {
     }
 
     /// Applies `edits`, sorted by offset and not overlapping, back to front as one tree
-    /// change (docs/plans/M9a.md, D-l). Throws `RangeReplacementError` for unsorted or
+    /// change (D72). Throws `RangeReplacementError` for unsorted or
     /// overlapping edits and `ByteSourceError.truncated` for one past the end, without
     /// changing anything.
     public func replace(_ edits: [RangeReplacement]) throws {
@@ -284,7 +288,7 @@ public final class EditBuffer {
     }
 
     /// Replaces `span` with `added`, bytes a span rewrite already wrote to the add buffer
-    /// (docs/plans/M9a.md, D-l), as one piece.
+    /// (D72, docs/spec/storage.md#piece-tree-and-edit-buffer), as one piece.
     func replace(_ span: Range<UInt64>, withAdded added: Range<UInt64>) {
         tree = tree.replacing(
             span, with: Piece(.add, offset: added.lowerBound, length: UInt64(added.count)))

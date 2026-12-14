@@ -2,7 +2,7 @@ import AppKit
 import EditorKit
 import TwinPanesCore
 
-/// The large-text viewer in the running app (docs/plans/M9b.md, D-b, D-g): ⌃⌘T on a file
+/// The large-text viewer in the running app (D75, docs/spec/editors.md#read-only-large-text-viewer): ⌃⌘T on a file
 /// over the size limit shows it, laid out and drawn, and the banner's button leads back.
 extension SmokeTest {
     func largeTextViewer(_ check: (Bool, String) -> Void, window: NSWindow) async {

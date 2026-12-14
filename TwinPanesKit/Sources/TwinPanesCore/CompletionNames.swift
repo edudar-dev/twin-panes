@@ -1,6 +1,7 @@
 import Foundation
 
-/// The names path completion offers, one folder's at a time (docs/plans/M5.md, D-e).
+/// The names path completion offers, one folder's at a time (D49,
+/// docs/spec/browser.md#path-bar-completion-and-navigation).
 /// Each folder is read once, off the main actor, and kept while the path field is open,
 /// so a 100k-entry folder never stalls typing. A folder that can't be read (no sandbox
 /// grant, gone, not a folder) has no names, and nothing prompts for access.
@@ -37,7 +38,8 @@ public final class CompletionNames {
     /// browser. Empty when the folder can't be read.
     nonisolated static func readFolder(_ folder: URL) -> [PathCompletion.Candidate] {
         // Completion offers nothing for a folder it can't read and never prompts
-        // (PLAN.md §4.7); going to the folder reports why.
+        // (docs/spec/browser.md#path-bar-completion-and-navigation); going to the folder
+        // reports why.
         let keys: Set<URLResourceKey> = [.isDirectoryKey, .isPackageKey, .isSymbolicLinkKey]
         guard
             let urls = try? FileManager.default.contentsOfDirectory(

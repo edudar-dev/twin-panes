@@ -1,7 +1,8 @@
 import AppKit
 
 /// Resolves key events against the focus chain *before* the main menu sees them, then
-/// sends the command's action through the responder chain (PLAN.md §4.11).
+/// sends the command's action through the responder chain (D21,
+/// docs/spec/workspace.md#command-registry-and-responder-chain).
 ///
 /// `MainWindow` calls `handle(_:in:)` from `performKeyEquivalent(with:)` (keys with
 /// modifiers, which AppKit offers the key window before the menu) and from

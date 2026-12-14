@@ -3,7 +3,8 @@ import AppKit
 /// Per-panel tab bar in the style of Safari's: capsule tabs that share the bar's width,
 /// each with a close button on the left (shown on hover and on the selected tab), the
 /// item's icon and its title. Tabs are dragged within the bar and onto the other
-/// panel's (docs/plans/M5.md, D-b); overflow menus come later.
+/// panel's (D6, D46, docs/spec/workspace.md#single-main-frame-and-layout); overflow menus
+/// come later.
 @MainActor
 final class TabBarView: NSView {
     var onSelect: ((ItemID) -> Void)?

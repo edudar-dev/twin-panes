@@ -20,7 +20,8 @@ public enum SpanRewriteError: Error, Equatable, CustomStringConvertible {
 }
 
 /// Rewrites one span of a version as one run of new bytes in the add buffer
-/// (docs/plans/M9a.md, D-l), so an edit with many matches adds one piece rather than one
+/// (D72, docs/spec/storage.md#piece-tree-and-edit-buffer), so an edit with many matches
+/// adds one piece rather than one
 /// per match. The caller produces the new bytes (from the span's chunks, or from decoded
 /// text) through a `SpanWriter`; the session then swaps the span for them (`Written`).
 ///
@@ -28,7 +29,8 @@ public enum SpanRewriteError: Error, Equatable, CustomStringConvertible {
 public struct SpanRewrite: Sendable {
     /// Above this many matches a Replace All rewrites the span instead of adding a piece
     /// per match: the per-match edit runs on the main actor at about 4.3 µs a match
-    /// (about 21 ms at this count), and each match adds pieces (§4.2's bound; M9a D-l).
+    /// (about 21 ms at this count), and each match adds pieces (D72,
+    /// docs/spec/storage.md#piece-tree-and-edit-buffer).
     public static let matchThreshold = 5_000
     /// Progress goes out at most this often, and always once at the end.
     public static let progressInterval: Duration = .milliseconds(100)

@@ -14,7 +14,7 @@ struct FileCharacter {
 final class FileVersion {
     let bytes: Data
     /// The encoding the text view must read this version in, once a conversion or a pick
-    /// of an encoding has recorded one (docs/plans/M9a.md, D-h, D-i).
+    /// of an encoding has recorded one (D70, docs/spec/editors.md#editable-text-mode).
     var recorded: EncodingDetection?
 
     init(_ bytes: Data, recorded: EncodingDetection? = nil) {

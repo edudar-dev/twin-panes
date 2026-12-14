@@ -4,8 +4,7 @@ import Testing
 
 @testable import TwinPanesCore
 
-/// How FolderWatcher turns FSEvents deliveries into changes (docs/plans/M4.md, D-f,
-/// step 8), on synthetic events.
+/// How FolderWatcher turns FSEvents deliveries into changes (D40, docs/spec/browser.md#folder-listing-sorting-and-live-updates), on synthetic events.
 @Suite struct FolderWatcherCoalescingTests {
     let dir = FileManager.default.temporaryDirectory
         .appendingPathComponent(

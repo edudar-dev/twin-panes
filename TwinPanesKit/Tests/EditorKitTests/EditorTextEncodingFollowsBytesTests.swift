@@ -7,7 +7,7 @@ import TwinPanesCore
 @testable import EditorKit
 
 /// The text reads each version of the file in the encoding its bytes have, through undo
-/// and redo of a conversion (docs/plans/M9a.md, D-h). A conversion is stood in for by a
+/// and redo of a conversion (D70, docs/spec/editors.md#editable-text-mode). A conversion is stood in for by a
 /// session edit that replaces the whole file, noted like the real one will be.
 @MainActor
 @Suite(.serialized) struct EditorTextEncodingFollowsBytesTests {

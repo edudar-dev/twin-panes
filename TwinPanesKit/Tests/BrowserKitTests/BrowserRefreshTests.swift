@@ -4,8 +4,7 @@ import Testing
 @testable import BrowserKit
 @testable import TwinPanesCore
 
-/// Rows refreshed in the views already on screen (docs/plans/M4.md, performance pass,
-/// step 5): a listing batch of thousands of rows rebuilt every visible row view.
+/// Rows refreshed in the views already on screen (docs/spec/browser.md#folder-listing-sorting-and-live-updates): a listing batch of thousands of rows rebuilt every visible row view.
 @MainActor
 @Suite struct BrowserRefreshTests {
     let root = FileManager.default.temporaryDirectory
@@ -131,7 +130,7 @@ import Testing
 
 extension BrowserRefreshTests {
     /// Each row draws its cells into its own layer: four layers a row cost more to
-    /// commit (docs/plans/M4.md, performance pass, step 7).
+    /// commit (D44, docs/spec/browser.md#folder-listing-sorting-and-live-updates).
     @Test func cellsDrawIntoTheirRowsLayer() async throws {
         defer { cleanUp() }
         window.contentView?.wantsLayer = true

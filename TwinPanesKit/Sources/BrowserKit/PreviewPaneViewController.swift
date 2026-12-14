@@ -4,7 +4,7 @@ import Synchronization
 import TwinPanesCore
 
 /// Collapsible trailing preview pane showing a compact Quick Look preview above O(1) file metadata
-/// (`docs/plans/M7.md`, D-d).
+/// (D59, docs/spec/browser.md#preview-pane-and-quick-view).
 @MainActor
 public final class PreviewPaneViewController: NSViewController {
     private enum TargetKey: Equatable {

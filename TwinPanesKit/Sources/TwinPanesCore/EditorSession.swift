@@ -1,7 +1,8 @@
 import Foundation
 
 public enum EditorSessionError: Error, Equatable, CustomStringConvertible {
-    /// The session can't change its file (docs/plans/M3b.md, D-b).
+    /// The session can't change its file (D14,
+    /// docs/spec/storage.md#regular-file-scope-and-access-modes).
     case readOnly(AccessMode.ReadOnlyReason)
     /// A reload can't discard edits while a save is running or queued.
     case saveInProgress
@@ -10,7 +11,7 @@ public enum EditorSessionError: Error, Equatable, CustomStringConvertible {
     case reloadedBeforeEdit
     /// The file's bytes were only in iCloud at the first edit: the download has started,
     /// and the edit is refused until it's done, since a clone of an evicted file would
-    /// hold no bytes (docs/plans/M6.md, D-h).
+    /// hold no bytes (D55, docs/spec/storage.md#sessions-registry-and-first-edit-protection).
     case downloadingBeforeEdit
 
     public var description: String {
@@ -23,7 +24,8 @@ public enum EditorSessionError: Error, Equatable, CustomStringConvertible {
     }
 }
 
-/// One open file and its edit history (docs/plans/M3b.md, D-a): the `EditBuffer`, the
+/// One open file and its edit history (D30,
+/// docs/spec/storage.md#sessions-registry-and-first-edit-protection): the `EditBuffer`, the
 /// undo stack, the version on disk, and the file's identity and access. Tabs that show
 /// it keep only presentation (selection, find, view options) and follow it through
 /// `observe(_:_:)`.
@@ -57,7 +59,8 @@ public final class EditorSession {
     public let id = UUID()
     /// The file; Save As moves the session to another one.
     public internal(set) var url: URL
-    /// Keeps sandbox access to `url` for as long as the session lives (PLAN.md §5).
+    /// Keeps sandbox access to `url` for as long as the session lives
+    /// (docs/spec/sandbox.md#security-scope-lifetimes).
     public internal(set) var scope: SecurityScope?
     /// Scopes of files the session edited before a Save As; kept, since the original
     /// pieces still read the file it opened.
@@ -69,7 +72,7 @@ public final class EditorSession {
     /// Whether the file is only in iCloud at the first edit; tests stand in for it.
     var cloudDownloads: any CloudDownloads = RealCloudDownloads()
     /// Made on the first edit: the clone the original pieces read, the add buffer, and
-    /// the manifest (docs/plans/M3c.md, D-a).
+    /// the manifest (D34, docs/spec/storage.md#sessions-registry-and-first-edit-protection).
     public internal(set) var folder: SessionFolder?
     /// The clone failed (another volume): the original pieces read the live file.
     public internal(set) var isNarrowed = false
@@ -129,7 +132,8 @@ public final class EditorSession {
         savedTree = buffer.tree
     }
 
-    /// Reopens a session that crashed, from its folder (docs/plans/M3c.md, D-f). Its file
+    /// Reopens a session that crashed, from its folder (D15,
+    /// docs/spec/storage.md#crash-recovery-and-external-change-detection). Its file
     /// is the manifest's (by bookmark, else by path, even if it's gone); the clone, the
     /// add buffer and the journal give back its current and saved versions. It comes
     /// back dirty, with no undo history, and goes on journaling into the same folder.
@@ -221,7 +225,8 @@ public final class EditorSession {
     }
 
     /// Replaces `range` with `bytes` (an insert, a delete, or typing or pasting over a
-    /// selection; docs/plans/M8.md, D-a) and records an undo step from `selectionBefore`
+    /// selection; D62, docs/spec/storage.md#sessions-registry-and-first-edit-protection) and
+    /// records an undo step from `selectionBefore`
     /// to `selectionAfter`; with `coalescing`, it extends the last step instead. An empty
     /// range with no bytes changes nothing and records nothing. Throws
     /// `EditorSessionError.readOnly`, `.reloadedBeforeEdit` or `ByteSourceError.truncated`
@@ -236,7 +241,7 @@ public final class EditorSession {
         }
     }
 
-    /// Applies `edits` (sorted, not overlapping; docs/plans/M9a.md, D-l) as one undo step
+    /// Applies `edits` (sorted, not overlapping; D72) as one undo step
     /// from `selectionBefore` to `selectionAfter`, journaled as one change; with
     /// `coalescing`, it extends the last step instead. Edits that change nothing record
     /// nothing. Throws as `replace(_:with:…)` does, or `RangeReplacementError`, without

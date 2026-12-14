@@ -6,8 +6,7 @@ import TwinPanesCore
 
 @testable import EditorKit
 
-/// Text mode shows a file over the size limit in the read-only viewer (docs/plans/M9b.md,
-/// D-b, D-g).
+/// Text mode shows a file over the size limit in the read-only viewer (D75, docs/spec/editors.md#read-only-large-text-viewer).
 @MainActor
 @Suite(.serialized) struct EditorLargeTextTests {
     static let fileByteCount = TextModeLimits.fileByteCount + 1

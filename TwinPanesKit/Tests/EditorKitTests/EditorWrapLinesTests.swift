@@ -5,7 +5,7 @@ import WorkspaceKit
 
 @testable import EditorKit
 
-/// Text > Wrap Lines per editor tab (docs/plans/M9a.md, D-g, D-n).
+/// Text > Wrap Lines per editor tab (D71, D73, docs/spec/editors.md#editable-text-mode).
 @MainActor
 @Suite(.serialized) struct EditorWrapLinesTests {
     let url = FileManager.default.temporaryDirectory

@@ -6,7 +6,7 @@ import TwinPanesCore
 
 @testable import EditorKit
 
-/// Find in the text mode (docs/plans/M9a.md, D-k): the bar's options, the selection in the
+/// Find in the text mode (docs/spec/editors.md#in-file-find-and-replace): the bar's options, the selection in the
 /// text view, Find All's highlights and what drops them.
 @MainActor
 @Suite(.serialized) struct EditorTextFindTests {

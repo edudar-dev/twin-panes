@@ -3,7 +3,7 @@ import Testing
 
 @testable import WorkspaceKit
 
-/// The slot under the panels for the operations strip (docs/plans/M6.md, D-e, step 13).
+/// The slot under the panels for the operations strip (D53, docs/spec/workspace.md#single-main-frame-and-layout).
 @MainActor
 @Suite struct MainFrameAccessoryTests {
     func frame() -> (MainFrameViewController, NSWindow) {

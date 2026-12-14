@@ -1,7 +1,7 @@
 import AppKit
 import Synchronization
 
-/// Fills a `ShapedLineCache` on one serial background queue (`docs/plans/M9b.md`, D-f).
+/// Fills a `ShapedLineCache` on one serial background queue (D77, docs/spec/editors.md#read-only-large-text-viewer).
 final class VirtualTextLineShaper: Sendable {
     /// Fonts are immutable and safe to use from any thread, though not declared so.
     nonisolated(unsafe) private let font: NSFont

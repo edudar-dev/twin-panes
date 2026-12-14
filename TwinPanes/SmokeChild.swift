@@ -11,7 +11,7 @@ struct SmokeChildReport: Codable {
     var recovered: RecoveredEdits?
 }
 
-/// What the crash relaunch checks after the restart (docs/plans/M5.md, D-f, 2).
+/// What the crash relaunch checks after the restart (D47, docs/spec/workspace.md#state-restoration-vs-crash-recovery).
 struct RecoveredEdits: Codable {
     var recoveredSessions: Int
     var unclaimedSessions: Int
@@ -20,7 +20,7 @@ struct RecoveredEdits: Codable {
     var editedByte: UInt8?
 }
 
-/// A restored window as the restore relaunch checks it (docs/plans/M5.md, D-f, 1).
+/// A restored window as the restore relaunch checks it (D47, docs/spec/workspace.md#state-restoration-vs-crash-recovery).
 struct ShownWindow: Codable {
     var leftTabs: [String]
     var rightTabs: [String]
@@ -42,7 +42,7 @@ struct ShownWindow: Codable {
 }
 
 /// The app as the smoke test's child, `--smoke-child <step> <folder>`
-/// (docs/plans/M5.md, D-f): it does its step, writes `<step>.json` into the folder for
+/// (D47, docs/spec/workspace.md#state-restoration-vs-crash-recovery): it does its step, writes `<step>.json` into the folder for
 /// the parent, and quits.
 @MainActor
 struct SmokeChild {

@@ -1,7 +1,7 @@
 import AppKit
 import TwinPanesCore
 
-/// Undo and redo from the text view (docs/plans/M9a.md, D-e, D-f).
+/// Undo and redo from the text view (D71, docs/spec/editors.md#editable-text-mode).
 extension EditorItem {
     /// Commits an input method's marked text first, as one more step, then goes back one
     /// step.

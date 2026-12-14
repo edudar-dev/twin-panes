@@ -17,7 +17,7 @@ public struct ItemKind: RawRepresentable, Hashable, Sendable, Codable,
     public init(stringLiteral value: String) { rawValue = value }
 }
 
-/// Where in the main frame an item lives (PLAN.md §4.8).
+/// Where in the main frame an item lives (D6, docs/spec/workspace.md#single-main-frame-and-layout).
 public enum SlotID: String, Hashable, Sendable, CaseIterable, Codable {
     case leftPanel
     case rightPanel
@@ -57,7 +57,8 @@ extension WorkspaceHost {
     }
 }
 
-/// Everything that isn't a dialog: browsers, editors, viewers, terminals (PLAN.md §4.8).
+/// Everything that isn't a dialog: browsers, editors, viewers, terminals (D7,
+/// docs/spec/workspace.md#focus-item-hosting-and-multi-window-behavior).
 ///
 /// Items must survive being re-parented between slots and windows: the main frame
 /// detaches and re-attaches `viewController.view`, it never recreates the item.
@@ -85,7 +86,8 @@ public protocol WorkspaceItem: AnyObject {
     /// Set by the main frame while the item is hosted.
     var host: WorkspaceHost? { get set }
 
-    /// What to save so the item comes back after a relaunch (docs/plans/M5.md, D-c);
+    /// What to save so the item comes back after a relaunch (D47,
+    /// docs/spec/workspace.md#state-restoration-vs-crash-recovery);
     /// nil leaves it out.
     var restorableState: ItemState? { get }
 

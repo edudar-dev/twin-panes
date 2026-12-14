@@ -1,9 +1,10 @@
 import Darwin
 import Foundation
 
-/// Which file a session edits and what it looked like when last seen (docs/plans/M3b.md,
-/// D-a): the registry keys sessions by `fileKey`, and a save checks `isUnchanged(from:)`
-/// before patching only the changed ranges (D-c).
+/// Which file a session edits and what it looked like when last seen (D30,
+/// docs/spec/storage.md#sessions-registry-and-first-edit-protection): the registry keys
+/// sessions by `fileKey`, and a save checks `isUnchanged(from:)` before patching only the
+/// changed ranges (D31).
 public struct FileIdentity: Equatable, Hashable, Sendable {
     /// The volume and inode: the same file, whatever its contents. A strategy-A save
     /// replaces the file, so the key changes.
@@ -64,7 +65,8 @@ public struct FileIdentity: Equatable, Hashable, Sendable {
     }
 }
 
-/// Whether a session may write its file (docs/plans/M3b.md, D-b).
+/// Whether a session may write its file (D14,
+/// docs/spec/storage.md#regular-file-scope-and-access-modes).
 public enum AccessMode: Equatable, Sendable {
     case writable
     case readOnly(ReadOnlyReason)

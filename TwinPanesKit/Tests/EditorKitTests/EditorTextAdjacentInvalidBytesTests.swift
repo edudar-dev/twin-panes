@@ -6,7 +6,7 @@ import Testing
 
 /// Bytes that were invalid on their own can become one character when an edit removes
 /// what separated them; the text view must then show that character, as a fresh load
-/// does (docs/plans/M9a.md, D-c, D-e).
+/// does (D70, D71, docs/spec/editors.md#editable-text-mode).
 @MainActor
 @Suite(.serialized) struct EditorTextAdjacentInvalidBytesTests {
     /// Valid multi-byte characters, enough that the file is detected as UTF-8 although the

@@ -6,7 +6,7 @@ import TwinPanesCore
 
 @testable import EditorKit
 
-/// Text › Encoding on an item (docs/plans/M9a.md, D-i): the bytes are read again, the file
+/// Text › Encoding on an item (D70, docs/spec/editors.md#editable-text-mode): the bytes are read again, the file
 /// and the undo history stay as they are.
 @MainActor
 @Suite(.serialized) struct EditorReadAsEncodingTests {

@@ -1,5 +1,6 @@
 /// The sessions crash recovery found at launch, held until windows are restored
-/// (docs/plans/M5.md, D-c). The registry holds sessions weakly, so without this a
+/// (D47, docs/spec/workspace.md#state-restoration-vs-crash-recovery). The registry holds
+/// sessions weakly, so without this a
 /// recovered session would go before a restored tab on its file could claim it.
 ///
 /// Either `takeUnclaimed` or `SessionRegistry` (via a restored tab) must take ownership

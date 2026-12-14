@@ -12,7 +12,8 @@ public struct CommandID: RawRepresentable, Hashable, Sendable, ExpressibleByStri
 }
 
 /// Where a binding applies. Resolution walks the focus chain from the most specific
-/// scope to `.app` (PLAN.md §4.11): focused view → item → slot → main frame → app.
+/// scope to `.app` (D21, docs/spec/workspace.md#command-registry-and-responder-chain):
+/// focused view → item → slot → main frame → app.
 public struct BindingScope: RawRepresentable, Hashable, Sendable, CustomStringConvertible {
     public let rawValue: String
     public init(rawValue: String) { self.rawValue = rawValue }

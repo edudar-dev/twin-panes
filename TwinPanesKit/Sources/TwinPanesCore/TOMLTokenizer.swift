@@ -1,6 +1,7 @@
 import Foundation
 
-/// Lexer for TOML files emitting UTF-16 `SyntaxToken` ranges (`docs/plans/M7b.md`, D-c).
+/// Lexer for TOML files emitting UTF-16 `SyntaxToken` ranges (D61,
+/// docs/spec/browser.md#preview-pane-and-quick-view).
 enum TOMLTokenizer {
     static func tokenize(_ text: String) -> [SyntaxToken] {
         let u = Array(text.utf16)

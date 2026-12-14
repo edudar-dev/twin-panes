@@ -1,4 +1,4 @@
-/// User-selectable display settings of a hex view (D18, PLAN.md §4.4).
+/// User-selectable display settings of a hex view (D18, docs/spec/editors.md#hex-mode).
 public struct HexViewOptions: Equatable, Sendable {
     public enum OffsetBase: String, CaseIterable, Sendable {
         case hex

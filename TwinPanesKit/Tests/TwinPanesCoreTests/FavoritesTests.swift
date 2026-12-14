@@ -3,7 +3,7 @@ import Testing
 
 @testable import TwinPanesCore
 
-/// The sidebar's favorites (docs/plans/M5.md, D-d, step 15).
+/// The sidebar's favorites (D48, docs/spec/browser.md#sidebar).
 @Suite struct FavoritesTests {
     let folder = FileManager.default.temporaryDirectory
         .appendingPathComponent("FavoritesTests-\(UUID().uuidString)", isDirectory: true)
@@ -126,7 +126,7 @@ import Testing
     }
 }
 
-/// The sidebar's Locations (docs/plans/M5.md, D-d, step 15).
+/// The sidebar's Locations (D48, docs/spec/browser.md#sidebar).
 @Suite struct MountedVolumesTests {
     func candidate(
         _ path: String, _ name: String, builtIn: Bool = false, browsable: Bool = true,

@@ -2,11 +2,11 @@ import Darwin
 import Foundation
 
 /// A newest-first list of app-scoped security-scoped bookmarks kept in `UserDefaults`
-/// under one key (PLAN.md §5). Shared by the folder grants and the Open Recent list.
-/// One entry per standardized path; an optional `limit` caps the list. A bookmark that
-/// stops resolving (moved, renamed, unmounted) is kept and reported in `lost` with the
-/// path it last had, so the user can be asked to grant it again (docs/plans/M4.md,
-/// D-g); only data that isn't a bookmark at all is pruned.
+/// under one key (docs/spec/sandbox.md#sandbox-entitlements-and-bookmarks). Shared by the
+/// folder grants and the Open Recent list. One entry per standardized path; an optional
+/// `limit` caps the list. A bookmark that stops resolving (moved, renamed, unmounted) is
+/// kept and reported in `lost` with the path it last had, so the user can be asked to
+/// grant it again (D42); only data that isn't a bookmark at all is pruned.
 public final class BookmarkStore {
     public typealias Entry = (url: URL, data: Data, stale: Bool)
 

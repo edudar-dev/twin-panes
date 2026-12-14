@@ -2,7 +2,7 @@ import AppKit
 import TwinPanesCore
 
 /// Why a text is shown in the read-only viewer and not in the editor
-/// (`docs/plans/M9b.md`, D-b, D-g).
+/// (D75, docs/spec/editors.md#read-only-large-text-viewer).
 public enum LargeTextReadOnlyReason: Equatable, Sendable {
     case fileTooLarge, lineTooLong
 

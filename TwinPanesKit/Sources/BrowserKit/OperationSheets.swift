@@ -2,7 +2,7 @@ import AppKit
 import TwinPanesCore
 
 /// Where a typed destination points: `~` is the real home folder, and a path that
-/// doesn't start with "/" is relative to `folder` (docs/plans/M6.md, D-f).
+/// doesn't start with "/" is relative to `folder` (D52, docs/spec/browser.md#file-operations-queue-and-undo).
 public enum DestinationPath {
     public static func resolve(_ text: String, from folder: URL, home: URL) -> URL? {
         var path = text.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -17,7 +17,7 @@ public enum DestinationPath {
 }
 
 /// A sheet asking for one line of text: F5 and F6's destination, F2's new name, F7's
-/// folder name (docs/plans/M6.md, D-f). Return confirms, Escape cancels.
+/// folder name (D52, docs/spec/browser.md#file-operations-queue-and-undo). Return confirms, Escape cancels.
 @MainActor
 public final class TextSheet {
     /// What's selected in the field when the sheet opens.

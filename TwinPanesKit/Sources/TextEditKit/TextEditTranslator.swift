@@ -13,7 +13,7 @@ public struct TextReplacement: Equatable, Sendable {
     }
 }
 
-/// An edit of the text view's storage (`docs/plans/M9a.md`, D-e): one replacement, or several
+/// An edit of the text view's storage (D71, docs/spec/editors.md#editable-text-mode): one replacement, or several
 /// for a multi-selection, all against the text before the edit.
 public struct TextEdit: Equatable, Sendable {
     public let replacements: [TextReplacement]

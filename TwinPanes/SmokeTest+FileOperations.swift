@@ -5,7 +5,7 @@ import TwinPanesCore
 import WorkspaceKit
 
 extension SmokeTest {
-    /// File operations with real keys and real sheets (docs/plans/M6.md, step 18): F5,
+    /// File operations with real keys and real sheets (D52, D54, docs/spec/browser.md#file-operations-queue-and-undo): F5,
     /// the conflict sheet, F6, F2, F7, F8 and undo, ⇧F8. Everything happens in a temp
     /// folder; what went to the real Trash is removed at the end.
     func fileOperations(
@@ -281,7 +281,7 @@ extension SmokeTest {
         await newFile(check, left: left, source: source, window: window, base: base + 11)
     }
 
-    /// File › New File… (docs/plans/M9a.md, D-m) through the real menu item and sheet: it
+    /// File › New File… (D73, docs/spec/browser.md#file-operations-queue-and-undo) through the real menu item and sheet: it
     /// makes "untitled.txt" selected and open in Text in the opposite panel, and the first
     /// typed character adds the final line ending.
     private func newFile(

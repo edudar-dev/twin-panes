@@ -5,7 +5,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Use native GitHub Issue Types (`Feature`, `Task`, `Bug`) instead of kind labels. Apply context-only labels (`documentation`, `infra`, `spike`, `decision`, `deferred`) when applicable.
+        Use native GitHub Issue Types (`Feature`, `Task`, `Bug`) instead of kind labels. Apply context-only labels (`documentation`, `infra`, `spike`, `deferred`) when applicable.
   - type: textarea
     id: what-happened
     attributes:
@@ -31,7 +31,7 @@ body:
     attributes:
       label: Spec delta
       description: >
-        Existing contract in `docs/spec/*.md` or `docs/DECISIONS.md` (currently `docs/PLAN.md` prior to Phase 3) that is violated, or any spec clarification needed alongside the fix.
+        Existing contract in `docs/spec/*.md` or `docs/DECISIONS.md` that is violated, or any spec clarification needed alongside the fix.
     validations:
       required: true
   - type: textarea
@@ -49,5 +49,5 @@ body:
       label: Doc-sync
       description: Documentation checks for the fix PR.
       options:
-        - label: Update `docs/spec/*.md` (or `docs/PLAN.md` prior to Phase 3) if the fix clarifies or changes documented behavior
+        - label: Update `docs/spec/*.md` if the fix clarifies or changes documented behavior
         - label: Confirm `python3 scripts/check-docs.py` passes

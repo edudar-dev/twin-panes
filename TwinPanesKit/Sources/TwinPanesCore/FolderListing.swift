@@ -11,7 +11,8 @@ public struct RowChanges: Equatable, Sendable {
     public var newCount: Int
 }
 
-/// How a folder's entries are ordered (docs/plans/M4.md, D-c).
+/// How a folder's entries are ordered (D39,
+/// docs/spec/browser.md#folder-listing-sorting-and-live-updates).
 public struct ListingOrder: Hashable, Sendable {
     public enum Column: String, CaseIterable, Sendable {
         case name, size, modified, kind
@@ -62,7 +63,8 @@ public struct ListingOrder: Hashable, Sendable {
 }
 
 /// One folder's entries in display order, and the rows shown after the hidden-files
-/// filter (docs/plans/M4.md, D-c, D-e). A value: big sorts and merges run off the main
+/// filter (D39, D41, docs/spec/browser.md#folder-listing-sorting-and-live-updates). A value:
+/// big sorts and merges run off the main
 /// actor on a copy, and the result replaces the tab's listing if it's still current.
 public struct FolderListing: Sendable {
     /// Every entry, hidden ones included, sorted by `order`.

@@ -1,6 +1,7 @@
 import Foundation
 
-/// Lexer for Java `.properties` files emitting UTF-16 `SyntaxToken` ranges (`docs/plans/M7b.md`).
+/// Lexer for Java `.properties` files emitting UTF-16 `SyntaxToken` ranges (D61,
+/// docs/spec/browser.md#preview-pane-and-quick-view).
 enum PropertiesTokenizer {
     static func tokenize(_ text: String) -> [SyntaxToken] {
         let units = Array(text.utf16)

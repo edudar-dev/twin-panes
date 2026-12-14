@@ -3,7 +3,7 @@ import Testing
 
 @testable import TwinPanesCore
 
-/// Pausing and cancelling a running operation (docs/plans/M6.md, D-c, step 6).
+/// Pausing and cancelling a running operation (D53, docs/spec/browser.md#file-operations-queue-and-undo).
 @Suite struct OperationControlTests {
     @Test func aFreshOperationGoesOn() {
         let control = OperationControl()

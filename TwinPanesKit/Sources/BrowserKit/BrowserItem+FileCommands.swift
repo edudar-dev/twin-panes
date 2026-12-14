@@ -1,7 +1,7 @@
 import AppKit
 import TwinPanesCore
 
-/// A file command a browser sends on (docs/plans/M6.md, D-f, D-g): the browser knows its
+/// A file command a browser sends on (D52, D54, docs/spec/browser.md#file-operations-queue-and-undo): the browser knows its
 /// selection; the app knows the other panel, the queue and the history.
 public enum FileCommand: Sendable, Equatable {
     case copyToOtherPanel, moveToOtherPanel, rename, newFolder, newFile, trash, deletePermanently

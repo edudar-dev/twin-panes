@@ -6,7 +6,7 @@ import TwinPanesCore
 @testable import TextEditKit
 
 /// Marked text (an input method's composition) changes the storage but not the session: a
-/// commit reaches it once, a cancel never does (`docs/plans/M9a.md`, D-e).
+/// commit reaches it once, a cancel never does (D71, docs/spec/editors.md#editable-text-mode).
 @MainActor
 struct TextModeCompositionTests {
     private static let noReplacement = NSRange(location: NSNotFound, length: 0)

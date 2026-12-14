@@ -1,7 +1,8 @@
 import AppKit
 
 extension NSPasteboard.PasteboardType {
-    /// A tab being dragged within the app: its item's ID (docs/plans/M5.md, D-b).
+    /// A tab being dragged within the app: its item's ID (D46,
+    /// docs/spec/workspace.md#single-main-frame-and-layout).
     static let workspaceTab = NSPasteboard.PasteboardType("io.github.edudar.twinpanes.tab")
 }
 

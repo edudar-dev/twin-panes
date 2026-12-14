@@ -1,6 +1,6 @@
 import TwinPanesCore
 
-/// What the large-text viewer has for the status line (`docs/plans/M9b.md`, D-g), as values
+/// What the large-text viewer has for the status line (D75, docs/spec/editors.md#read-only-large-text-viewer), as values
 /// for the host to word. All but `awaitedLine` are nil until the text has been read.
 public struct LargeTextStatus: Equatable, Sendable {
     /// Where the caret is, or where the selection begins.

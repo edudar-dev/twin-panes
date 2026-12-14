@@ -7,7 +7,7 @@ import WorkspaceKit
 @testable import EditorKit
 @testable import TwinPanesCore
 
-/// Typing in the text view reaches the session (docs/plans/M9a.md, D-e).
+/// Typing in the text view reaches the session (D71, docs/spec/editors.md#editable-text-mode).
 @MainActor
 @Suite(.serialized) struct EditorTextTypingTests {
     static let fileBytes = Data("héllo\n".utf8)
@@ -187,7 +187,7 @@ import WorkspaceKit
     }
 }
 
-/// Edits over several selections and Return in the session (docs/plans/M9a.md, D-e, D-g).
+/// Edits over several selections and Return in the session (D71, docs/spec/editors.md#editable-text-mode).
 extension EditorTextTypingTests {
     /// Asks, changes the storage from the last range to the first and announces it, as AppKit
     /// does for an edit over several ranges.

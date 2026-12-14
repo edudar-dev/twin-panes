@@ -14,7 +14,7 @@ final class Garbage<Value>: @unchecked Sendable {
     func empty() { value = nil }
 }
 
-/// Live updates (docs/plans/M4.md, D-f): the shown folder is watched with FSEvents, and
+/// Live updates (D40, docs/spec/browser.md#folder-listing-sorting-and-live-updates): the shown folder is watched with FSEvents, and
 /// what changed is read again off the main actor and merged into the rows through the
 /// same pipeline as the listing, so the order and the selection hold.
 extension BrowserItem {

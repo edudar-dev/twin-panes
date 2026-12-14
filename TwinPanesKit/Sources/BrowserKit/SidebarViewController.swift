@@ -26,7 +26,7 @@ final class SidebarNode: NSObject {
     }
 }
 
-/// The sidebar (docs/plans/M5.md, D-d): Favorites and Locations in a source list.
+/// The sidebar (D48, docs/spec/browser.md#sidebar): Favorites and Locations in a source list.
 /// Clicking a folder reports it through `onOpen`; the app opens it in the active panel
 /// and highlights the row for the folder that panel shows.
 @MainActor

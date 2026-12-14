@@ -25,12 +25,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     }
     /// The level of every top-level window in an isolated run: one below normal, so the
     /// windows stay under the app in use. Sheets, alerts and popovers take their parent's
-    /// level (docs/reviews/SmokeFocus.md, finding 2).
+    /// level (D47, docs/spec/workspace.md#state-restoration-vs-crash-recovery).
     static let isolatedWindowLevel = NSWindow.Level(rawValue: NSWindow.Level.normal.rawValue - 1)
 
     let home: URL
     let recentFiles: RecentFiles
-    /// One session per open file (docs/plans/M3b.md, D-a).
+    /// One session per open file (D30, docs/spec/storage.md#sessions-registry-and-first-edit-protection).
     let sessions: SessionRegistry
 
     private(set) var windowControllers: [MainWindowController] = []
@@ -43,7 +43,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     /// Small view choices kept for every window, such as hiding the function keys:
     /// isolated in smoke and bench runs.
     let preferences: UserDefaults
-    /// Every file operation and its undo history, for all windows (docs/plans/M6.md).
+    /// Every file operation and its undo history, for all windows (D53, D54, docs/spec/browser.md#file-operations-queue-and-undo).
     lazy var fileOperations = FileOperationCommands(
         grants: folderGrants,
         windows: { [unowned self] in self.windowControllers },
@@ -54,14 +54,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         })
     /// Shared hex display options across editors and Quick Views; isolated in smoke/bench runs.
     lazy var hexViewPreferences = HexViewPreferences(defaults: preferences)
-    /// Factory for read-only hex previews sharing live sessions (`docs/plans/M7.md`, D-a).
+    /// Factory for read-only hex previews sharing live sessions (D56, D57, docs/spec/browser.md#preview-pane-and-quick-view).
     lazy var viewerFactory = SessionHexViewerFactory(
         sessions: sessions, preferences: hexViewPreferences)
     lazy var virtualTextFactory = StructuredVirtualTextViewerFactory()
     /// Maps each following `QuickViewItem.id` to the `BrowserItem.id` it follows.
     var quickViewSources: [ItemID: ItemID] = [:]
     /// How many times the app became active since launch; isolated runs must keep it at
-    /// zero (docs/reviews/SmokeFocus.md, finding 1). Counted only in isolated runs.
+    /// zero (D47, docs/spec/workspace.md#state-restoration-vs-crash-recovery). Counted only in isolated runs.
     private(set) var activationsSinceLaunch = 0
     private var activationObserver: (any NSObjectProtocol)?
 
@@ -143,7 +143,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     }
 
     /// The smoke test and the benchmarks never restore the windows a normal launch saved
-    /// (docs/plans/M5.md, D-c). Set in the argument domain, as `-ApplePersistenceIgnoreState
+    /// (D47, docs/spec/workspace.md#state-restoration-vs-crash-recovery). Set in the argument domain, as `-ApplePersistenceIgnoreState
     /// YES` would be, so nothing is written to the user's defaults.
     private static func ignoreSavedWindows() {
         let defaults = UserDefaults.standard
@@ -154,7 +154,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
 
     func applicationSupportsSecureRestorableState(_ app: NSApplication) -> Bool { true }
 
-    /// Rebuilds restored tabs (docs/plans/M5.md, D-c). Holds the app strongly: the app
+    /// Rebuilds restored tabs (D47, docs/spec/workspace.md#state-restoration-vs-crash-recovery). Holds the app strongly: the app
     /// delegate lives as long as the process.
     lazy var itemRestorer: ItemRestorer = {
         var restorer = ItemRestorer()
@@ -218,7 +218,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     }
 
     /// Crash recovery runs before AppKit restores windows, so a restored editor tab on a
-    /// recovered file gets its session, edits and all (docs/plans/M5.md, D-c). The smoke
+    /// recovered file gets its session, edits and all (D47, docs/spec/workspace.md#state-restoration-vs-crash-recovery). The smoke
     /// test runs recovery itself, on its own folders.
     func applicationWillFinishLaunching(_ notification: Notification) {
         NSApp.mainMenu = MainMenu.build(updater: menuUpdater, recentFiles: recentFiles)
@@ -230,7 +230,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     private var launchRecovery: LaunchRecovery?
 
     /// Reopens, as dirty tabs, the sessions that crashed with unsaved edits, and deletes
-    /// the folders of sessions that closed (docs/plans/M3c.md, D-f). A folder that can't
+    /// the folders of sessions that closed (D15, D47, docs/spec/storage.md#crash-recovery-and-external-change-detection). A folder that can't
     /// be recovered stays for the next launch.
     @discardableResult
     func recoverCrashedSessions(in root: URL = SessionFolder.defaultRoot) -> [EditorItem] {
@@ -300,7 +300,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     }
 
     /// Quitting waits for saves that are running, then runs the same close workflow as
-    /// closing a tab or window: one sheet per dirty session, then quit (PLAN.md §4).
+    /// closing a tab or window: one sheet per dirty session, then quit (D29, docs/spec/workspace.md#close-workflow-and-quit-sequencing).
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         if fileOperations.hasRunningOperations {
             Task {
@@ -396,7 +396,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         return controller
     }
 
-    /// The sidebar (docs/plans/M5.md, D-d): a chosen folder opens in the active panel,
+    /// The sidebar (D48, docs/spec/browser.md#sidebar): a chosen folder opens in the active panel,
     /// and the row for the folder that panel shows is highlighted.
     private func addSidebar(to controller: MainWindowController) {
         let sidebar = SidebarViewController(favorites: favorites)
@@ -568,7 +568,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     }
 
     /// Opens `url` as an editor tab in `target` (or the active window), in `mode` or else
-    /// the default one (docs/plans/M9a.md, D-f), or brings forward the tab already
+    /// the default one (D69, docs/spec/editors.md#editor-item-and-mode-routing), or brings forward the tab already
     /// editing that file, wherever it is. `scope` keeps sandbox
     /// access when the URL came from a bookmark; panel, drop and Finder URLs carry their
     /// own access for this run.

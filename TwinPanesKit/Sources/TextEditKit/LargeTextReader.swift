@@ -16,13 +16,13 @@ public struct LargeTextVersion {
     }
 
     /// Whether equal places in the two versions' trees hold equal bytes, so that an index
-    /// of one holds for the other up to where their trees differ (`docs/plans/M9b.md`, D-d).
+    /// of one holds for the other up to where their trees differ (D76, docs/spec/editors.md#read-only-large-text-viewer).
     fileprivate func sharesPlaces(with other: Self) -> Bool {
         buffer === other.buffer && outsideRewrites == other.outsideRewrites
     }
 }
 
-/// Reads one tab's large text (`docs/plans/M9b.md`, D-d, D-g): picks the encoding, makes the
+/// Reads one tab's large text (D75, D76, docs/spec/editors.md#read-only-large-text-viewer): picks the encoding, makes the
 /// content the surface shows and indexes its lines into it. One reading at a time: another
 /// supersedes it, and nothing of a superseded one arrives. Releasing the reader ends it.
 @MainActor

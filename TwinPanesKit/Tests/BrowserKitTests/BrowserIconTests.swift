@@ -7,7 +7,7 @@ import UniformTypeIdentifiers
 @testable import TwinPanesCore
 
 /// Row icons drawn once per type, scale and appearance, off the main actor
-/// (docs/plans/M4.md, performance pass, steps 3a and 3b).
+/// (D44, docs/spec/browser.md#folder-listing-sorting-and-live-updates).
 @MainActor
 @Suite struct BrowserIconTests {
     let center = NotificationCenter()

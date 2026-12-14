@@ -1,11 +1,13 @@
-/// A run of bytes taken from a stored source or implicit zeros (PLAN.md §4.2).
+/// A run of bytes taken from a stored source or implicit zeros
+/// (docs/spec/storage.md#piece-tree-and-edit-buffer).
 public struct Piece: Equatable, Sendable, CustomStringConvertible {
     public enum Source: UInt8, Equatable, Sendable {
         /// The file as opened (or, from M3b, its clone).
         case original = 0
         /// The append-only add buffer holding every byte typed or pasted.
         case add = 1
-        /// Zero bytes with no backing storage (docs/plans/M8.md, D-j).
+        /// Zero bytes with no backing storage (D66,
+        /// docs/spec/storage.md#piece-tree-and-edit-buffer).
         case zeros = 2
     }
 
@@ -53,7 +55,8 @@ extension Optional where Wrapped == PieceNode {
 }
 
 /// The edit model's sequence of pieces: a persistent AVL tree keyed by cumulative
-/// length (decision D-a, docs/plans/M3a.md). Every operation returns a new tree and
+/// length (D26, docs/spec/storage.md#piece-tree-and-edit-buffer). Every operation returns a
+/// new tree and
 /// copies only O(log n) nodes, so keeping an old tree around (a snapshot, an undo
 /// entry) costs nothing and is safe from any thread.
 public struct PieceTree: Sendable {

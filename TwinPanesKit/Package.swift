@@ -1,7 +1,7 @@
 // swift-tools-version: 6.0
 // TwinPanesKit: every library target of Twin Panes (D20). The app target lives in
 // TwinPanes.xcodeproj at the repository root and links these products. Dependencies point
-// strictly down (PLAN.md §4):
+// strictly down (docs/spec/README.md#module-architecture-and-dependency-rules):
 //
 //   Twin Panes app (TwinPanes.xcodeproj, TwinPanes/)
 //    ├─ BrowserKit ───────────────┐
@@ -9,8 +9,8 @@
 //    │             └─ TextEditKit ┤
 //    └─────────────────────────── WorkspaceKit ── TwinPanesCore
 //
-// SandboxProbe is the M0 sandbox spike (§5); only the app's
-// Debug menu uses it.
+// SandboxProbe runs diagnostic sandbox capability probes
+// (docs/spec/sandbox.md#boot-volume-capability-policy); only the app's Debug menu uses it.
 
 import PackageDescription
 

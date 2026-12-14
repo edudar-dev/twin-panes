@@ -3,7 +3,7 @@ import Synchronization
 import TwinPanesCore
 import WorkspaceKit
 
-/// Strictly read-only `HexView` host (`docs/plans/M7.md`, D-b). Never creates an
+/// Strictly read-only `HexView` host (D57, docs/spec/browser.md#preview-pane-and-quick-view). Never creates an
 /// `EditorSession`; observes any matching live session weakly, checks `CloudDownloads`
 /// before touching disk on a serial generation-guarded queue, and displays inline
 /// placeholders instead of modal alerts.

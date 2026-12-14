@@ -4,7 +4,7 @@ import Testing
 @testable import BrowserKit
 @testable import TwinPanesCore
 
-/// Tab in the path field (docs/plans/M5.md, D-e, step 22), driven through its field editor.
+/// Tab in the path field (D49, docs/spec/browser.md#path-bar-completion-and-navigation), driven through its field editor.
 @MainActor
 @Suite struct PathFieldCompletionTests {
     let root = FileManager.default.temporaryDirectory

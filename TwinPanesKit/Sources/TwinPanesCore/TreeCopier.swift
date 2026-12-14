@@ -36,7 +36,8 @@ public struct CopyOutcome: Sendable {
     public var wasCancelled = false
 }
 
-/// Copies walked sources into a folder through the seam (docs/plans/M6.md, D-c), off
+/// Copies walked sources into a folder through the seam (D52,
+/// docs/spec/browser.md#file-operations-queue-and-undo), off
 /// the main actor. A failed item is recorded and the rest go on; a folder that can't
 /// be made takes its contents with it. Cancelling stops within the current file and
 /// removes its partial copy. Folders get their sources' metadata after their

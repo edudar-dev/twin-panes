@@ -4,12 +4,12 @@ import Foundation
 /// for an empty file), or `length` itself when `includesEndPosition`. In overwrite mode
 /// the cursor is a box on a byte and the selection runs from `anchor` to `cursor`, both
 /// inclusive; in insert mode it is a bar before its byte and the selection excludes it,
-/// as in a text editor (PLAN.md §4.4).
+/// as in a text editor (docs/spec/editors.md#hex-mode).
 public struct HexSelection: Equatable, Sendable {
     public let length: UInt64
     public private(set) var anchor: UInt64 = 0
     public private(set) var cursor: UInt64 = 0
-    /// Insert mode (docs/plans/M8.md, D-g): the cursor is a bar that may also sit after
+    /// Insert mode (D63, docs/spec/editors.md#hex-mode): the cursor is a bar that may also sit after
     /// the last byte, at `length`, and is not part of the selection. Switching keeps the
     /// selected bytes selected, and a lone cursor on its offset (clamped to the last byte
     /// when turned off).
@@ -36,7 +36,7 @@ public struct HexSelection: Equatable, Sendable {
     private var lastOffset: UInt64 { includesEndPosition ? length : lastByte }
 
     /// Anchor and cursor coincide: no selection beyond the cursor itself, so the edit
-    /// commands act on the bytes around it (docs/plans/M8.md, D-h).
+    /// commands act on the bytes around it (D62, docs/spec/editors.md#hex-mode).
     public var isCursorOnly: Bool { anchor == cursor }
 
     /// Selected bytes; empty only for an empty file or, in insert mode, a lone cursor.
@@ -83,7 +83,7 @@ public struct HexSelection: Equatable, Sendable {
     }
 }
 
-/// Text for the pasteboard from a byte selection (PLAN.md §4.4).
+/// Text for the pasteboard from a byte selection (docs/spec/editors.md#hex-mode).
 public enum HexCopy {
     /// Copying more than this many bytes asks the user to save to a file instead:
     /// as hex it would be ~3 bytes of text per byte, about 48 MB here.

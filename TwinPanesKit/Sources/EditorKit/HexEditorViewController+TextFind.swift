@@ -8,7 +8,7 @@ struct TextFindState {
     var all: (query: FindBarView.TextQuery, result: TextSearch.AllMatches)?
 }
 
-/// Find in the text mode (docs/plans/M9a.md, D-k): `TextSearch` over a copy of the shown
+/// Find in the text mode (docs/spec/editors.md#in-file-find-and-replace): `TextSearch` over a copy of the shown
 /// text on `Searcher`'s pool, with the same bar, cancellation and stale-result rules as
 /// the hex search.
 extension HexEditorViewController {

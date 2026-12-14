@@ -84,7 +84,7 @@ extension SmokeTest {
             "a linked folder follows changes to its target: \(browser.entries.map(\.name))")
     }
 
-    /// Done-when for M4 (docs/plans/M4.md): a 100k-file folder is listed, sorted, filtered,
+    /// Browser smoke gate (docs/spec/browser.md#folder-listing-sorting-and-live-updates): a 100k-file folder is listed, sorted, filtered,
     /// scrolled and updated live in the real tab without the main thread working for over
     /// 130 ms on the dev Mac between two heartbeats, scaled to this machine
     /// (`stallLimit()`). Gaps it spent waiting for a core are printed, not counted.
@@ -115,7 +115,7 @@ extension SmokeTest {
             await browser.listed()
         }
         check(browser.entries.count == count + 50, "all 100k files and 50 folders are listed")
-        // Completion reads the 100k names off the main thread (docs/plans/M5.md, step 23).
+        // Completion reads the 100k names off the main thread (D49, docs/spec/browser.md#path-bar-completion-and-navigation).
         // The typing comes first: the test types the whole path in one main-thread turn,
         // which a person never does. Only Tab is measured.
         typeInPathField(folder.standardizedFileURL.path + "/fo", browser: browser, window: window)
@@ -153,8 +153,7 @@ extension SmokeTest {
                 await settle(milliseconds: 1)
             }
         }
-        // Rows draw their cells into one layer each (docs/plans/M4.md, performance pass,
-        // step 7): the cells must still be drawn, not skipped.
+        // Rows draw their cells into one layer each (D44, docs/spec/browser.md#folder-listing-sorting-and-live-updates): the cells must still be drawn, not skipped.
         let drawn =
             stalls.recorder.steps(from: .now - .seconds(600), to: .now)
             .first { $0.name == "cell draw" }?.count ?? 0
@@ -181,7 +180,7 @@ extension SmokeTest {
                 && !browser.entries.contains { $0.name == "f000050.swift" },
             "outside creates, renames and deletes show up without a reload")
         // Deleting in Finder moves the folder to the Trash: one rename, not 100k unlinks
-        // (those are a known stall, PLAN.md §9).
+        // (those are a known stall, #145).
         await gate("the shown 100k folder moved away") {
             // Off the main thread, as another app would: FileManager's move took 23-26 ms
             // of this thread's time on the dev Mac, counted against the tab.
@@ -194,7 +193,7 @@ extension SmokeTest {
             browser.folder.path == folder.deletingLastPathComponent().standardizedFileURL.path,
             "a folder moved away sends the tab to its parent")
         // ⇧F8 on a 100k folder the tab shows: 100k unlinks streamed in as live updates
-        // stalled the tab when another app did them (PLAN.md §9, from M4; M6 step 20).
+        // stalled the tab when another app did them (#145).
         browser.go(to: trashed)
         await browser.listed()
         await gate("deleting the shown 100k folder for good") {
@@ -226,7 +225,7 @@ extension SmokeTest {
     static let referenceRowsTime = Duration.microseconds(7_500)
 
     /// 130 ms on the dev Mac, scaled by how much slower this Mac runs the reference
-    /// workload (docs/plans/M4.md, performance pass): the same work stalls a slower
+    /// workload (docs/DEVELOPMENT.md#test): the same work stalls a slower
     /// machine for longer, so CI's runners and slower Macs get a longer limit, and the
     /// check means the same everywhere.
     /// Two workloads, since a Mac without a GPU (CI's runners) can draw at one pace and
@@ -238,7 +237,7 @@ extension SmokeTest {
         let rows = StallLimit.fastestOnCPU(of: 5) { referenceRows(in: window) }
         // Relaxed from 50 ms (M5) and 75/95/115 ms (after 0ea630b's sidebar material and
         // unified toolbar added AppKit chrome cost to Dark Aqua redraws on GPU-less CI
-        // runners); tightening it back is in PLAN.md §9 ("From M5").
+        // runners); tightening it back is tracked in #150.
         let stall = StallLimit(
             base: .milliseconds(130), measured: [drawing, rows],
             reference: [referenceTime, referenceRowsTime])

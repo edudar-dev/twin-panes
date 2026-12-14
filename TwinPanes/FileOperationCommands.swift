@@ -3,7 +3,7 @@ import BrowserKit
 import TwinPanesCore
 import WorkspaceKit
 
-/// Runs the browsers' file commands (docs/plans/M6.md): asks through the sheets, queues
+/// Runs the browsers' file commands (D52, D53, D54, docs/spec/browser.md#file-operations-queue-and-undo): asks through the sheets, queues
 /// the operation with its folders' access, records it for undo, and shows its progress
 /// in the window it was started from.
 @MainActor
@@ -222,7 +222,7 @@ final class FileOperationCommands: FileCommandHandling {
         return operation
     }
 
-    /// The access an operation keeps until it ends (§5): its items' and destination's
+    /// The access an operation keeps until it ends (D53, docs/spec/sandbox.md#security-scope-lifetimes): its items' and destination's
     /// folder grants, deduplicated per grant.
     private func scopes(for request: OperationRequest) -> [SecurityScope] {
         switch request {

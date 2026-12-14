@@ -2,7 +2,7 @@ import AppKit
 import EditorKit
 import WorkspaceKit
 
-/// Text › Convert to UTF-8… in the running app (docs/plans/M9a.md, D-h): the real menu item
+/// Text › Convert to UTF-8… in the running app (D70, D72, docs/spec/editors.md#editable-text-mode): the real menu item
 /// and sheet, the emoji a CP1252 file refuses, undo and redo.
 extension SmokeTest {
     private static let emoji = "\u{1F600}"

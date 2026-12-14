@@ -1,6 +1,7 @@
 import Foundation
 
-/// Hex Replace All above `SpanRewrite.matchThreshold` (docs/plans/M9a.md, D-l): one pass
+/// Hex Replace All above `SpanRewrite.matchThreshold` (D72,
+/// docs/spec/editors.md#in-file-find-and-replace): one pass
 /// over the span that finds and replaces as it writes, keeping no match list, so it
 /// covers a 4 GiB file with millions of matches.
 extension SpanWriter {

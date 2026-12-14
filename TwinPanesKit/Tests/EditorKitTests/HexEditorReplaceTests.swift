@@ -12,7 +12,7 @@ private final class StatusSpy: WorkspaceHost {
     func showStatus(_ message: String) { messages.append(message) }
 }
 
-/// Replace, Replace & Find and Replace All in hex (docs/plans/M9a.md, D-k, D-l).
+/// Replace, Replace & Find and Replace All in hex (D72, docs/spec/editors.md#in-file-find-and-replace).
 @MainActor
 @Suite(.serialized) struct HexEditorReplaceTests {
     let url = FileManager.default.temporaryDirectory

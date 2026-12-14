@@ -18,7 +18,7 @@ struct LineNumberLabel: Equatable {
     let height: CGFloat
 }
 
-/// Which numbers the ruler draws (`docs/plans/M9a.md`, D-g). Pure, so it is tested without
+/// Which numbers the ruler draws (docs/spec/editors.md#editable-text-mode). Pure, so it is tested without
 /// a window.
 @MainActor
 enum LineNumbering {

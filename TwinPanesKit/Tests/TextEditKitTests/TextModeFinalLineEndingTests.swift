@@ -6,7 +6,7 @@ import TwinPanesCore
 @testable import TextEditKit
 
 /// Text typed at the end of a file without a final line ending brings the file's line
-/// ending along, in the same edit (`docs/plans/M9a.md`, D-g).
+/// ending along, in the same edit (D71, docs/spec/editors.md#editable-text-mode).
 @MainActor
 struct TextModeFinalLineEndingTests {
     private static let insertAtSelection = NSRange(location: NSNotFound, length: 0)

@@ -1,7 +1,8 @@
 import Foundation
 
-/// A main-thread stall limit scaled to the machine it runs on (docs/plans/M4.md,
-/// performance pass): the same work stalls a slower Mac for longer. The limit is the
+/// A main-thread stall limit scaled to the machine it runs on
+/// (docs/spec/README.md#system-constraints): the same work stalls a slower Mac for longer.
+/// The limit is the
 /// one set on the reference machine (the dev Mac), times how much slower this machine
 /// runs a fixed reference workload: never below it, and at most `maxFactor` times it,
 /// past which a machine is too slow for the limit to say anything.

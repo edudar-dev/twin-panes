@@ -4,7 +4,7 @@ import EditorKit
 import TwinPanesCore
 import WorkspaceKit
 
-/// Preview pane and Quick View wiring for `AppDelegate` (`docs/plans/M7.md`, D-d, D-e).
+/// Preview pane and Quick View wiring for `AppDelegate` (D59, D60, docs/spec/browser.md#preview-pane-and-quick-view).
 extension AppDelegate {
     /// Attaches the trailing preview pane and wires its visibility and teardown callbacks.
     func attachPreviewPane(to controller: MainWindowController) {
@@ -139,7 +139,7 @@ extension AppDelegate {
     }
 
     /// Permanently detaches any following Quick View tab moved into its source browser's
-    /// panel, or whose source browser was closed (docs/plans/M7.md, D-e), and prunes closed
+    /// panel, or whose source browser was closed (D60, docs/spec/browser.md#preview-pane-and-quick-view), and prunes closed
     /// Quick View entries.
     func pinMovedQuickViews(in controller: MainWindowController) {
         let liveIDs = Set(workspace.allItems.map(\.id))

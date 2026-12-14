@@ -4,7 +4,7 @@ import Testing
 @testable import BrowserKit
 @testable import TwinPanesCore
 
-/// The sidebar's sections, clicks and highlight (docs/plans/M5.md, D-d, step 16).
+/// The sidebar's sections, clicks and highlight (D48, docs/spec/browser.md#sidebar).
 @MainActor
 @Suite struct SidebarTests {
     let folder = FileManager.default.temporaryDirectory

@@ -3,7 +3,7 @@ import HexViewKit
 import TextEditKit
 import TwinPanesCore
 
-/// Typing in the text view reaches the session (docs/plans/M9a.md, D-e).
+/// Typing in the text view reaches the session (D71, docs/spec/editors.md#editable-text-mode).
 extension EditorItem {
     /// Writes a typing edit into the session as one undo step, extending the last one when
     /// the typing carries on at the cursor within `typingPause`. False reports a refusal,

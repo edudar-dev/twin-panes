@@ -5,7 +5,7 @@ import UniformTypeIdentifiers
 
 @testable import TwinPanesCore
 
-/// Fast, deterministic listing check across mixed and dynamic extensions (docs/plans/M4.md).
+/// Fast, deterministic listing check across mixed and dynamic extensions (D38, docs/spec/browser.md#folder-listing-sorting-and-live-updates).
 @Suite struct DirectoryReaderPerformanceTests {
     @Test func mixedAndDynamicExtensionsStayFastWithoutLeakingTypeCache() throws {
         let dir = FileManager.default.temporaryDirectory

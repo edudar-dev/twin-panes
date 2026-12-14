@@ -3,7 +3,7 @@ import XCTest
 
 @testable import HexViewKit
 
-/// A throttled data source imitating a slow network/USB volume (PLAN.md §7): prefetches
+/// A throttled data source imitating a slow network/USB volume (docs/DEVELOPMENT.md#test): prefetches
 /// never finish synchronously, so drawing must render placeholders immediately without
 /// blocking.
 @MainActor
@@ -31,7 +31,7 @@ private final class CachedHexSource: HexViewDataSource {
     }
 }
 
-/// XCTest `measure`-based frame-time tests (D22, PLAN.md §7): cached Core Text redraws
+/// XCTest `measure`-based frame-time tests (D22, docs/DEVELOPMENT.md#test): cached Core Text redraws
 /// and uncached placeholder redraws over a throttled source on a 4 GiB view.
 @MainActor
 final class HexViewPerformanceTests: XCTestCase {

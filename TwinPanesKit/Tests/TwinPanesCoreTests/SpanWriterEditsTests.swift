@@ -3,7 +3,7 @@ import Testing
 
 @testable import TwinPanesCore
 
-/// Writing a span with byte edits applied (docs/plans/M9a.md, D-l).
+/// Writing a span with byte edits applied (D72, docs/spec/storage.md#piece-tree-and-edit-buffer).
 struct SpanWriterEditsTests {
     let folder = FileManager.default.temporaryDirectory
         .appendingPathComponent("SpanWriterEditsTests-\(UUID().uuidString)")

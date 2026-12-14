@@ -19,7 +19,7 @@ private struct SplitMix64: RandomNumberGenerator {
     }
 }
 
-/// The counts of line endings that edits keep up to date (docs/plans/M9a.md, D-j).
+/// The counts of line endings that edits keep up to date (D72, docs/spec/editors.md#editable-text-mode).
 @Suite struct LineEndingChangeTests {
     private static let seeds: [UInt64] = [1, 2, 3, 4]
     private static let runsPerSeed = 200

@@ -94,7 +94,7 @@ import Testing
         _ = token
     }
 
-    // MARK: Panels are never empty (docs/plans/M5.md, D-a)
+    // MARK: Panels are never empty (D45, docs/spec/workspace.md#single-main-frame-and-layout)
 
     @Test func fillingGivesEachEmptyPanelOneFillerTab() {
         let layout = MainFrameLayout(filler: .testBrowsers)

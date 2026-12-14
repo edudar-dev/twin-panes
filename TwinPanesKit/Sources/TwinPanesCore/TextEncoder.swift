@@ -6,7 +6,8 @@ public struct UnencodableCharacter: Error, Equatable {
     public let encoding: TextEncoding
 }
 
-/// Encodes the strings text edits insert (`docs/plans/M9a.md`, D-c); the rest of the file
+/// Encodes the strings text edits insert (D70, docs/spec/editors.md#editable-text-mode);
+/// the rest of the file
 /// is never re-encoded.
 public enum TextEncoder {
     /// Encodes `text` in `encoding`, without a byte order mark, scalar by scalar as given

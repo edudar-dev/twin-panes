@@ -3,8 +3,7 @@ import Foundation
 
 extension ShapedTextLine {
     /// The union of the caret offsets of every grapheme cluster that `units` touch. In
-    /// bidirectional text a range need not be shown in one piece (`docs/plans/M9b.md`,
-    /// D-h), so one rectangle from its start to its end would be wrong.
+    /// bidirectional text a range need not be shown in one piece (D77, docs/spec/editors.md#read-only-large-text-viewer), so one rectangle from its start to its end would be wrong.
     static func extents(
         of units: [Range<Int>], in line: CTLine, text: String
     ) -> [Range<CGFloat>] {

@@ -3,7 +3,8 @@ import Foundation
 import Synchronization
 
 /// Lists one folder off the main actor and hands the entries over in batches
-/// (docs/plans/M4.md, D-a), so a big folder shows its first rows at once and never
+/// (D38, docs/spec/browser.md#folder-listing-sorting-and-live-updates), so a big folder
+/// shows its first rows at once and never
 /// stalls the UI. Hidden entries are always included; the listing model filters them.
 ///
 /// Once `cancel()` has been called on the main actor, nothing more is delivered: every
@@ -34,7 +35,7 @@ public final class FolderLister: Sendable {
     /// whichever comes first. The first is `batchSize`, so the first rows show at once;
     /// each next one may be four times bigger, up to `maxBatchSize`, so a huge folder
     /// arrives in a few deliveries rather than a stream of them queueing on the main
-    /// actor (docs/plans/M4.md, step 13).
+    /// actor (D38).
     public init(
         folder: URL, batchSize: Int = 500, maxBatchSize: Int = 20_000,
         interval: Duration = .milliseconds(50)

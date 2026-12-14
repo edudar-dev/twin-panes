@@ -1,7 +1,7 @@
 import TextEditKit
 import TwinPanesCore
 
-/// Text › Encoding (docs/plans/M9a.md, D-i): the bytes are read as another encoding. Nothing
+/// Text › Encoding (D70, docs/spec/editors.md#editable-text-mode): the bytes are read as another encoding. Nothing
 /// in the file changes and no undo step is made.
 ///
 /// The rule with conversions (D-h): a pick applies to the version shown now and is recorded

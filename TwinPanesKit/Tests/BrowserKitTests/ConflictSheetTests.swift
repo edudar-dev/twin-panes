@@ -4,7 +4,7 @@ import Testing
 @testable import BrowserKit
 @testable import TwinPanesCore
 
-/// The conflict sheet (docs/plans/M6.md, D-d, step 15).
+/// The conflict sheet (D52, docs/spec/browser.md#file-operations-queue-and-undo).
 @MainActor
 @Suite struct ConflictSheetTests {
     let root = FileManager.default.temporaryDirectory

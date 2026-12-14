@@ -1,6 +1,7 @@
 import Foundation
 
-/// One entry of a session's operation journal (docs/plans/M3c.md, D-e). Replaying the
+/// One entry of a session's operation journal (D34,
+/// docs/spec/storage.md#crash-recovery-and-external-change-detection). Replaying the
 /// records in order over `PieceTree(originalLength:)` rebuilds the session's tree.
 public enum JournalRecord: Equatable, Sendable {
     /// The tree's bytes in `range` now come from `pieces` (an edit, undo, redo or revert).

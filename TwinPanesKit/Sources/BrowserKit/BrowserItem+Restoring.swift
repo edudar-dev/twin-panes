@@ -2,7 +2,7 @@ import Foundation
 import TwinPanesCore
 import WorkspaceKit
 
-/// What a browser tab saves to come back after a relaunch (docs/plans/M5.md, D-c).
+/// What a browser tab saves to come back after a relaunch (D41, D47, docs/spec/workspace.md#state-restoration-vs-crash-recovery).
 /// Folders are paths, not bookmarks: access comes from the saved folder grants (D42).
 struct BrowserState: Codable, Equatable {
     struct Place: Codable, Equatable {

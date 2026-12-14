@@ -3,7 +3,7 @@ import Testing
 
 @testable import TwinPanesCore
 
-/// Undo and redo of file operations (docs/plans/M6.md, D-g, step 11).
+/// Undo and redo of file operations (D54, docs/spec/browser.md#file-operations-queue-and-undo).
 @MainActor
 @Suite struct FileOperationHistoryTests {
     let root = FileManager.default.temporaryDirectory

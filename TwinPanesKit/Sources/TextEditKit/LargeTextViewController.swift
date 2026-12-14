@@ -2,7 +2,7 @@ import AppKit
 import TwinPanesCore
 
 /// Where the large-text viewer is in a text, in file bytes: what a switch to or from Hex and
-/// a saved tab carry (`docs/plans/M9b.md`, D-b, D-h).
+/// a saved tab carry (D75, D77, docs/spec/editors.md#read-only-large-text-viewer).
 public struct LargeTextPlace: Equatable, Sendable {
     public var selectedBytes: Range<UInt64>
     /// Where the top row starts.

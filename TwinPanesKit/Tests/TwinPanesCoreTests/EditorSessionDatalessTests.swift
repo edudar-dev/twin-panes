@@ -4,8 +4,7 @@ import Testing
 
 @testable import TwinPanesCore
 
-/// The first edit of a file whose bytes are only in iCloud (docs/plans/M6.md, D-h,
-/// step 17).
+/// The first edit of a file whose bytes are only in iCloud (D55, docs/spec/storage.md#sessions-registry-and-first-edit-protection).
 @MainActor
 @Suite struct EditorSessionDatalessTests {
     let root = FileManager.default.temporaryDirectory

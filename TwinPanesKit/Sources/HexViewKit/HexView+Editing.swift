@@ -1,6 +1,6 @@
 import AppKit
 
-/// Typing (PLAN.md §4.4, docs/plans/M8.md, D-h). The view works out which byte a
+/// Typing (D62, docs/spec/editors.md#hex-mode). The view works out which byte a
 /// key means and asks its delegate to write it; the delegate owns the edit model.
 extension HexView {
     /// Typed characters arrive here through `interpretKeyEvents`.

@@ -98,7 +98,7 @@ extension HexViewDelegate {
     public func hexViewDidScroll(_ view: HexView) {}
 }
 
-/// Virtualized hex/text view (PLAN.md §4.4). The view is window-sized and draws only
+/// Virtualized hex/text view (docs/spec/editors.md#hex-mode). The view is window-sized and draws only
 /// the visible rows; a `HexScrollPosition` maps the scroller and wheel to a pixel
 /// offset into the full content, so 4 GB files scroll without a giant document view.
 /// Rows whose bytes aren't cached yet draw as placeholders and redraw when they land.
@@ -137,7 +137,7 @@ public final class HexView: NSView {
         didSet { needsDisplay = true }
     }
     /// Typing inserts before the cursor, which may also sit after the last byte and is
-    /// drawn as a bar (docs/plans/M8.md, D-g); off, typing overwrites and the cursor is a
+    /// drawn as a bar (D63, docs/spec/editors.md#hex-mode); off, typing overwrites and the cursor is a
     /// box on a byte.
     public var isInsertMode = false {
         didSet {

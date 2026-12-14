@@ -1,7 +1,7 @@
 import AppKit
 import TwinPanesCore
 
-/// The line-number strip beside the text view (`docs/plans/M9a.md`, D-g).
+/// The line-number strip beside the text view (D71, docs/spec/editors.md#editable-text-mode).
 ///
 /// Numbers come from the text layout fragments in the visible rect and the `LineStarts`
 /// index, so drawing costs the visible lines, not the file. It only reads

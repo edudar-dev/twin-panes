@@ -3,7 +3,7 @@ import Foundation
 private let lineFeed: UInt16 = 0x0A
 private let carriageReturn: UInt16 = 0x0D
 
-/// A kind of line ending (`docs/plans/M9a.md`, D-j).
+/// A kind of line ending (D72, D73, docs/spec/editors.md#editable-text-mode).
 public enum LineEnding: String, CaseIterable, Sendable {
     case lf, crlf, cr
 

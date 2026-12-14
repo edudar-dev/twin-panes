@@ -2,7 +2,7 @@ import AppKit
 import EditorKit
 import WorkspaceKit
 
-/// The Text | Hex switcher in the running app (docs/plans/M9a.md, D-f): the keys reach the
+/// The Text | Hex switcher in the running app (D69, docs/spec/editors.md#editor-item-and-mode-routing): the keys reach the
 /// editor, the text is laid out, drawn and hit-testable, and Hex comes back.
 extension SmokeTest {
     func modeSwitching(

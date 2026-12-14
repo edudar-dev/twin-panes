@@ -1,6 +1,7 @@
 import Foundation
 
-/// Decodes the bytes at the cursor for the data inspector (PLAN.md §4.6). Pure and
+/// Decodes the bytes at the cursor for the data inspector (docs/spec/editors.md#hex-mode).
+/// Pure and
 /// Foundation-only; the inspector panel shows the rows.
 public enum Inspector {
     public enum Endianness: String, CaseIterable, Sendable {

@@ -1,6 +1,7 @@
 import Foundation
 
-/// What to do when an item's name is taken at the destination (docs/plans/M6.md, D-d).
+/// What to do when an item's name is taken at the destination (D52,
+/// docs/spec/browser.md#file-operations-queue-and-undo).
 public enum ConflictChoice: Sendable, Equatable {
     /// The old item goes to the Trash and the new one takes its place.
     case replace

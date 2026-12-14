@@ -72,7 +72,7 @@ struct ShapedTextLine: @unchecked Sendable {
         highlightExtents = Self.extents(of: row.highlights, in: line, text: row.text)
     }
 
-    // Fitted to the heap per row measured by the step 0 spike (`docs/plans/M9b.md`).
+    // Fitted to the heap per row measured by the step 0 spike (docs/archive/plans/M9b.md).
     private static let baseByteCost = 1024
     private static let byteCostPerUnit = 40
     private static let byteCostPerRun = 1024

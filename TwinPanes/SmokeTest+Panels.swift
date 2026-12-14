@@ -3,7 +3,7 @@ import BrowserKit
 import WorkspaceKit
 
 extension SmokeTest {
-    /// Two panels, always (docs/plans/M5.md, D-a): a new window shows a browser in each
+    /// Two panels, always (D45, docs/spec/workspace.md#single-main-frame-and-layout): a new window shows a browser in each
     /// panel, a panel's only browser can't be closed, and closing a panel's last other tab
     /// leaves a browser at the other panel's folder.
     func twoPanels(_ check: (Bool, String) -> Void, in controller: MainWindowController) async {
