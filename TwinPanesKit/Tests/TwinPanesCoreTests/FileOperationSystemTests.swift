@@ -4,7 +4,7 @@ import Testing
 
 @testable import TwinPanesCore
 
-/// The real seam's writes (docs/plans/M6.md, D-c, step 6).
+/// The real seam's writes (D52, docs/spec/browser.md#file-operations-queue-and-undo).
 @Suite struct FileOperationSystemTests {
     let root = FileManager.default.temporaryDirectory
         .appendingPathComponent("FileOperationSystemTests-\(UUID().uuidString)", isDirectory: true)

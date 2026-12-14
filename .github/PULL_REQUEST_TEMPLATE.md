@@ -15,5 +15,5 @@ Closes #
 
 ## Doc-sync
 
-- [ ] Updated `docs/spec/*.md` / `docs/DECISIONS.md` / `docs/DEVELOPMENT.md` / `README.md` (or `docs/PLAN.md` prior to Phase 3) in this PR, or confirmed no doc/contract impact
+- [ ] Updated `docs/spec/*.md` / `docs/DECISIONS.md` / `docs/DEVELOPMENT.md` / `README.md` in this PR, or confirmed no doc/contract impact
 - [ ] Left frozen `docs/archive/{plans,reviews}/` untouched

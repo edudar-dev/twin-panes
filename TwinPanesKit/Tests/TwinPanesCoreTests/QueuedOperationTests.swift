@@ -3,7 +3,7 @@ import Testing
 
 @testable import TwinPanesCore
 
-/// An operation as the queue and its progress row see it (docs/plans/M6.md, D-e).
+/// An operation as the queue and its progress row see it (D53, docs/spec/browser.md#file-operations-queue-and-undo).
 @MainActor
 @Suite struct QueuedOperationTests {
     let here = URL(fileURLWithPath: "/tmp/x")

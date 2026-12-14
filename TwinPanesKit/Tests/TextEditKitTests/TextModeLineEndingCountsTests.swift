@@ -6,7 +6,7 @@ import TwinPanesCore
 @testable import TextEditKit
 
 /// The counts of line endings follow what edits and windows do to the text, so Return and
-/// the final line ending use the file's ending as it is now (docs/plans/M9a.md, D-j).
+/// the final line ending use the file's ending as it is now (D72, docs/spec/editors.md#editable-text-mode).
 @MainActor
 struct TextModeLineEndingCountsTests {
     private static let insertAtSelection = NSRange(location: NSNotFound, length: 0)

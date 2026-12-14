@@ -3,7 +3,7 @@ import Testing
 
 @testable import TwinPanesCore
 
-/// The fault-injection gate for the journal (PLAN.md §7): a session crashed at every
+/// The fault-injection gate for the journal (D15, D34, docs/spec/storage.md#crash-recovery-and-external-change-detection): a session crashed at every
 /// file operation of a scripted run comes back from its folder as a state it really
 /// passed through: after a kill, the last one before the crash; after a power loss, one
 /// no older than its last save.

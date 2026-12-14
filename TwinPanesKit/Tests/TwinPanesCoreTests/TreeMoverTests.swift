@@ -3,7 +3,7 @@ import Testing
 
 @testable import TwinPanesCore
 
-/// Moving on one volume and across (docs/plans/M6.md, D-c, step 8).
+/// Moving on one volume and across (D52, docs/spec/browser.md#file-operations-queue-and-undo).
 @Suite struct TreeMoverTests {
     let root = FileManager.default.temporaryDirectory
         .appendingPathComponent("TreeMoverTests-\(UUID().uuidString)", isDirectory: true)

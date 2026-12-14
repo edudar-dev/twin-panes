@@ -2,7 +2,7 @@ import Testing
 
 @testable import TwinPanesCore
 
-/// Finder's Keep Both names (docs/plans/M6.md, D-d, step 7).
+/// Finder's Keep Both names (D52, docs/spec/browser.md#file-operations-queue-and-undo).
 @Suite struct KeepBothNameTests {
     @Test func keepBothNamesCountUp() {
         let taken: Set = ["a.txt", "a 2.txt", "docs", "v 3"]

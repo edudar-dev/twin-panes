@@ -3,7 +3,7 @@ import Testing
 
 @testable import WorkspaceKit
 
-/// Dragging tabs within a tab bar and onto the other panel's (docs/plans/M5.md, D-b).
+/// Dragging tabs within a tab bar and onto the other panel's (D46, docs/spec/workspace.md#single-main-frame-and-layout).
 /// A synthesized drag isn't reliable, so the drag itself is checked by hand.
 @MainActor
 @Suite struct TabDragTests {

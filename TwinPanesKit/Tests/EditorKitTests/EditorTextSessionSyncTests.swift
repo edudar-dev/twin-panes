@@ -8,7 +8,7 @@ import WorkspaceKit
 @testable import TwinPanesCore
 
 /// Changes the session makes under the text view reach it as a window, not a reload
-/// (docs/plans/M9a.md, D-e, D-f).
+/// (D71, docs/spec/editors.md#editable-text-mode).
 @MainActor
 @Suite(.serialized) struct EditorTextSessionSyncTests {
     static let lineCount = 300

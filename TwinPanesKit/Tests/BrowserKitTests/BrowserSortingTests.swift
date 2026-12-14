@@ -5,7 +5,7 @@ import TwinPanesCore
 
 @testable import BrowserKit
 
-/// Sorting by column in the tab (docs/plans/M4.md, D-c, step 5).
+/// Sorting by column in the tab (D39, docs/spec/browser.md#folder-listing-sorting-and-live-updates).
 @MainActor
 @Suite struct BrowserSortingTests {
     let root = FileManager.default.temporaryDirectory
@@ -115,7 +115,7 @@ import TwinPanesCore
     }
 }
 
-/// The hidden-files toggle (docs/plans/M4.md, D-e, step 6).
+/// The hidden-files toggle (D41, docs/spec/browser.md#folder-listing-sorting-and-live-updates).
 @MainActor
 @Suite struct BrowserHiddenFilesTests {
     let root = FileManager.default.temporaryDirectory

@@ -6,7 +6,7 @@ import TwinPanesCore
 
 @testable import EditorKit
 
-/// Text › Line Endings on an item (docs/plans/M9a.md, D-j).
+/// Text › Line Endings on an item (D72, D73, docs/spec/editors.md#editable-text-mode).
 @MainActor
 @Suite(.serialized) struct EditorLineEndingsTests {
     /// Not text in UTF-8; the file is mostly valid UTF-8 with it, so it reads as UTF-8.

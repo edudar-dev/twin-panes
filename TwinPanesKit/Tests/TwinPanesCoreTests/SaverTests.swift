@@ -198,7 +198,7 @@ struct SaverTests {
     }
 
     /// A clone shares blocks with the file until they're written, so a save needs room
-    /// for the bytes it writes even after cloning (docs/plans/M8.md, D-e); a small patch
+    /// for the bytes it writes even after cloning (D17, docs/spec/storage.md#saving-strategies-and-concurrency); a small patch
     /// needs little.
     @Test func aClonedSaveNeedsRoomForWhatItWrites() throws {
         defer { cleanUp() }

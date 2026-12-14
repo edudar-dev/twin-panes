@@ -3,7 +3,7 @@ import Testing
 
 @testable import WorkspaceKit
 
-/// The F-key bar follows focus and sends its commands (docs/plans/M6.md, D-b, step 3).
+/// The F-key bar follows focus and sends its commands (D51, docs/spec/workspace.md#command-registry-and-responder-chain).
 @MainActor
 @Suite struct FunctionKeyBarTests {
     let browserScope = BindingScope.item("browser")

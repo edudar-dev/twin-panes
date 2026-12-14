@@ -7,7 +7,7 @@ import TextEditKit
 @testable import TwinPanesCore
 
 /// The text view after session changes that aren't edits: saves and outside changes of
-/// the file (docs/plans/M9a.md, D-e).
+/// the file (D71, docs/spec/editors.md#editable-text-mode).
 @MainActor
 @Suite struct EditorTextAfterSaveTests {
     private static let original = "a\nb\n"

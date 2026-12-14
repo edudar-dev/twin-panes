@@ -6,7 +6,7 @@ import WorkspaceKit
 
 @testable import EditorKit
 
-/// The pure rule behind the mode a new tab starts in (docs/plans/M9a.md, D-f).
+/// The pure rule behind the mode a new tab starts in (D69, docs/spec/editors.md#editor-item-and-mode-routing).
 @Suite struct EditorDefaultModeRuleTests {
     static let byteLimit = TextModeLimits.fileByteCount
     static let lineLimit = TextModeLimits.lineByteCount

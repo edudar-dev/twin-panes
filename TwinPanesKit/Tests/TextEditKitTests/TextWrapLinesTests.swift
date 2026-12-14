@@ -20,7 +20,7 @@ private final class SwitchCount: Sendable {
     func add() { count.withLock { $0 += 1 } }
 }
 
-/// Text > Wrap Lines in the text view (`docs/plans/M9a.md`, D-g).
+/// Text > Wrap Lines in the text view (D71, docs/spec/editors.md#editable-text-mode).
 @MainActor
 struct TextWrapLinesTests {
     private static let windowSize = NSSize(width: 400, height: 300)

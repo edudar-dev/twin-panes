@@ -3,7 +3,7 @@ import Testing
 
 @testable import TwinPanesCore
 
-/// Files whose bytes are only in iCloud (docs/plans/M6.md, D-h, step 12).
+/// Files whose bytes are only in iCloud (D55, docs/spec/browser.md#file-operations-queue-and-undo).
 @Suite struct DatalessOperationTests {
     let root = FileManager.default.temporaryDirectory
         .appendingPathComponent("DatalessOperationTests-\(UUID().uuidString)", isDirectory: true)

@@ -3,7 +3,7 @@ import Testing
 
 @testable import WorkspaceKit
 
-/// Switching panels and moving a tab to the other panel (docs/plans/M5.md, D-b).
+/// Switching panels and moving a tab to the other panel (D46, docs/spec/workspace.md#focus-item-hosting-and-multi-window-behavior).
 @MainActor
 @Suite struct MainFramePanelCommandTests {
     let layout = MainFrameLayout(filler: .testBrowsers)

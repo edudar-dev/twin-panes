@@ -47,7 +47,7 @@ class SelectionTests(unittest.TestCase):
                 self.assertTrue(self.select([path])[2])
 
     def test_docs_need_no_checks(self):
-        self.assertEqual(self.select(["docs/PLAN.md"]), ("", False, False))
+        self.assertEqual(self.select(["docs/spec/storage.md"]), ("", False, False))
 
     def test_removed_tooling_falls_back_to_full(self):
         self.assertEqual(self.select(["Tools/CoverageReport/Sources/File.swift"]),

@@ -3,7 +3,7 @@ import Testing
 
 @testable import TwinPanesCore
 
-/// Whether a stretch of text holds a placeholder (docs/plans/M9a.md, D-c).
+/// Whether a stretch of text holds a placeholder (D70, docs/spec/editors.md#editable-text-mode).
 struct TextByteMapPlaceholderRangeTests {
     /// "ab", an invalid byte, "cd": the placeholder is unit 2.
     func map() -> TextByteMap {

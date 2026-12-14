@@ -11,7 +11,7 @@ private final class StatusHost: WorkspaceHost {
     func showStatus(_ message: String) { statuses.append(message) }
 }
 
-/// A browser tab's state comes back after a relaunch (docs/plans/M5.md, D-c, step 8).
+/// A browser tab's state comes back after a relaunch (D41, D47, docs/spec/workspace.md#state-restoration-vs-crash-recovery).
 @MainActor
 @Suite struct BrowserStateTests {
     let root = FileManager.default.temporaryDirectory

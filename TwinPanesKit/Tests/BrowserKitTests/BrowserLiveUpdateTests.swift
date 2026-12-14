@@ -14,7 +14,7 @@ private final class RecordingHost: WorkspaceHost {
     }
 }
 
-/// Live updates in the tab (docs/plans/M4.md, D-f, step 9).
+/// Live updates in the tab (D40, docs/spec/browser.md#folder-listing-sorting-and-live-updates).
 @MainActor
 @Suite
 struct BrowserLiveUpdateTests {

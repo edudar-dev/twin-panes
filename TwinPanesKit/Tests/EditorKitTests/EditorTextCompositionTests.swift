@@ -6,7 +6,7 @@ import WorkspaceKit
 @testable import EditorKit
 
 /// An input method's composition reaches the session once, as one undo step, and never
-/// stays open across a mode switch or Go to Line (docs/plans/M9a.md, D-e).
+/// stays open across a mode switch or Go to Line (D71, docs/spec/editors.md#editable-text-mode).
 @MainActor
 @Suite(.serialized) struct EditorTextCompositionTests {
     private static let noReplacement = NSRange(location: NSNotFound, length: 0)

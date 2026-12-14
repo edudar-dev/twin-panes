@@ -8,7 +8,7 @@ import WorkspaceKit
 @testable import TwinPanesCore
 
 /// Edit › Undo and Redo reach the session from the focused text view, and the text follows
-/// it (docs/plans/M9a.md, D-e, D-f).
+/// it (D71, docs/spec/editors.md#editable-text-mode).
 @MainActor
 @Suite(.serialized) struct EditorTextUndoTests {
     private static let fileBytes = Data("héllo\n".utf8)

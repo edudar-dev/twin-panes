@@ -3,7 +3,7 @@ import Testing
 
 @testable import BrowserKit
 
-/// The path field's list of matches (PLAN.md §4.7, D49), answering AppKit's requests the
+/// The path field's list of matches (D49, docs/spec/browser.md#path-bar-completion-and-navigation), answering AppKit's requests the
 /// way the field makes them.
 @MainActor
 @Suite struct PathSuggestionsTests {

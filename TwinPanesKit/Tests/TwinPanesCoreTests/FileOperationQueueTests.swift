@@ -3,7 +3,7 @@ import Testing
 
 @testable import TwinPanesCore
 
-/// The app-wide queue of file operations (docs/plans/M6.md, D-e, step 10).
+/// The app-wide queue of file operations (D53, docs/spec/browser.md#file-operations-queue-and-undo).
 @MainActor
 @Suite struct FileOperationQueueTests {
     let root = FileManager.default.temporaryDirectory

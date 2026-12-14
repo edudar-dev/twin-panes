@@ -6,7 +6,7 @@ import TwinPanesCore
 @testable import BrowserKit
 
 /// Cell text laid out once per text, width and style, and coloured when drawn
-/// (docs/plans/M4.md, performance pass, step 4).
+/// (D44, docs/spec/browser.md#folder-listing-sorting-and-live-updates).
 @MainActor
 @Suite struct BrowserCellTests {
     @Test func aLineIsLaidOutAgainOnlyWhenItsTextWidthOrStyleChange() {

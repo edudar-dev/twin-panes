@@ -5,7 +5,7 @@ import TwinPanesCore
 @testable import TextEditKit
 
 /// Which edits leave bytes next to them that a fresh decode may read differently
-/// (`TextEditTranslator.unitsToDecodeAgain`, docs/plans/M9a.md, D-c, D-e).
+/// (`TextEditTranslator.unitsToDecodeAgain`, D70, D71, docs/spec/editors.md#editable-text-mode).
 struct TextEditTranslatorDecodeAgainTests {
     /// E2 82 begin a character that `x` interrupts; 82 would end it. Placeholders are at
     /// units 0, 1 and 3.

@@ -27,16 +27,20 @@ class CheckDocsTests(unittest.TestCase):
             "# Working\n\nSee [README](README.md) and [Dev](docs/DEVELOPMENT.md#quiet-local-verification).\n",
             encoding="utf-8",
         )
-        (self.root / "README.md").write_text("# Twin Panes\n\nSee [PLAN](docs/PLAN.md).\n", encoding="utf-8")
+        (self.root / "README.md").write_text("# Twin Panes\n\nSee [Spec](docs/spec/README.md).\n", encoding="utf-8")
         (self.root / "docs" / "DEVELOPMENT.md").write_text(
             "# Developing\n\n## Quiet local verification\n\nRun checks.\n",
             encoding="utf-8",
         )
-        (self.root / "docs" / "PLAN.md").write_text(
-            "# Plan\n\n- **As built (M4):** historical note.\n\nSee [Archive](archive/README.md).\n",
+        (self.root / "docs" / "spec").mkdir(parents=True)
+        (self.root / "docs" / "spec" / "README.md").write_text(
+            "# Architecture\n\nSee [Archive](../archive/README.md).\n",
             encoding="utf-8",
         )
-        (self.root / "docs" / "archive" / "README.md").write_text("# Archive\n", encoding="utf-8")
+        (self.root / "docs" / "archive" / "README.md").write_text(
+            "# Archive\n\nHistorical `PLAN.md` section lookup.\n",
+            encoding="utf-8",
+        )
 
     def _init_git_repo(self) -> str:
         def git(*args: str) -> str:
@@ -102,6 +106,60 @@ class CheckDocsTests(unittest.TestCase):
         (retired / "M10.md").write_text("# M10\n", encoding="utf-8")
         errors = check_docs.run_checks(self.root)
         self.assertTrue(any("docs/plans/M10.md" in e for e in errors))
+
+    def test_retired_plan_file_and_refs_rejected_outside_archive(self) -> None:
+        (self.root / "docs" / "PLAN.md").write_text("# Retired Plan\n", encoding="utf-8")
+        (self.root / "TwinPanes").mkdir(parents=True)
+        (self.root / "TwinPanes" / "App.swift").write_text(
+            "// See PLAN.md §4 for architecture.\n",
+            encoding="utf-8",
+        )
+        (self.root / ".github" / "workflows").mkdir(parents=True)
+        (self.root / ".github" / "workflows" / "ci.yml").write_text(
+            "# PLAN.md 7: threaded reads\n",
+            encoding="utf-8",
+        )
+        (self.root / "docs" / "archive" / "plans" / "M4.md").write_text(
+            "# M4\n\nArchived ref to PLAN.md §4.7.\n",
+            encoding="utf-8",
+        )
+        errors = check_docs.run_checks(self.root)
+        self.assertTrue(any("docs/PLAN.md: retired file" in e for e in errors))
+        self.assertTrue(any("TwinPanes/App.swift:1: retired 'PLAN.md' reference" in e for e in errors))
+        self.assertTrue(any(".github/workflows/ci.yml:1: retired 'PLAN.md' reference" in e for e in errors))
+        self.assertFalse(any(e.startswith("docs/archive/") for e in errors))
+
+    def test_retired_plan_refs_in_git_repo_and_exemptions(self) -> None:
+        (self.root / ".gitignore").write_text("build/\n", encoding="utf-8")
+        (self.root / "docs" / "archive" / "plans" / "M4.md").write_text(
+            "# M4\n\nReferences PLAN.md.\n",
+            encoding="utf-8",
+        )
+        (self.root / "scripts").mkdir(parents=True)
+        (self.root / "scripts" / "test-check-docs.py").write_text(
+            "# Fixture mentioning PLAN.md\n",
+            encoding="utf-8",
+        )
+        base = self._init_git_repo()
+        # Ignored build artifacts with PLAN.md do not trigger errors.
+        (self.root / "build").mkdir()
+        (self.root / "build" / "generated.h").write_text("/// PLAN.md §4\n", encoding="utf-8")
+        self.assertEqual(check_docs.run_checks(self.root, base=base), [])
+
+        # Untracked non-ignored files with PLAN.md are caught.
+        (self.root / "NewFile.swift").write_text("/// Stale PLAN.md ref\n", encoding="utf-8")
+        errors = check_docs.run_checks(self.root, base=base)
+        self.assertEqual(len(errors), 1)
+        self.assertIn("NewFile.swift:1: retired 'PLAN.md' reference", errors[0])
+
+    def test_non_git_root_inside_gitignored_parent_scans_files(self) -> None:
+        (self.root / ".gitignore").write_text("build/\n", encoding="utf-8")
+        self._init_git_repo()
+        nested = self.root / "build" / "tmp-root"
+        nested.mkdir(parents=True)
+        (nested / "README.md").write_text("# Nested\n\nStale PLAN.md reference.\n", encoding="utf-8")
+        errors = check_docs.run_checks(nested)
+        self.assertEqual(errors, ["README.md:3: retired 'PLAN.md' reference outside docs/archive/"])
 
     def test_frozen_archive_allows_pure_rename_and_rejects_edits(self) -> None:
         plans_dir = self.root / "docs" / "plans"
@@ -176,7 +234,7 @@ class CheckDocsTests(unittest.TestCase):
 
     def test_spec_drift_markers(self) -> None:
         spec_dir = self.root / "docs" / "spec"
-        spec_dir.mkdir(parents=True)
+        spec_dir.mkdir(parents=True, exist_ok=True)
         (spec_dir / "storage.md").write_text(
             "# Storage\n\n"
             "- As built (M3c): old phrasing.\n"

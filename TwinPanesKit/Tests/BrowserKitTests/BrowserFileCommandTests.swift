@@ -5,7 +5,7 @@ import WorkspaceKit
 
 @testable import BrowserKit
 
-/// F2 to ⇧F8 and undo reach the app's handler (docs/plans/M6.md, step 16).
+/// F2 to ⇧F8 and undo reach the app's handler (D52, docs/spec/browser.md#file-operations-queue-and-undo).
 @MainActor
 @Suite struct BrowserFileCommandTests {
     let root = FileManager.default.temporaryDirectory

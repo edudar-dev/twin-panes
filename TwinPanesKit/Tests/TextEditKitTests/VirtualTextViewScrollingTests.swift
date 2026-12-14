@@ -186,7 +186,7 @@ private func wheel(_ view: NSView, x: Int32 = 0, y: Int32 = 0) throws {
 }
 
 /// AppKit hands a drag to the deepest view registered for it, else to the window, which
-/// opens dropped files (`docs/plans/M9b.md`, D-j).
+/// opens dropped files (D77, docs/spec/editors.md#read-only-large-text-viewer).
 @Test @MainActor func nothingInTheViewTakesADragSoAFileDropReachesTheWindow() async {
     let view = await shown(InMemoryVirtualText(rowCount: rows))
 

@@ -4,7 +4,7 @@ import Testing
 
 @testable import TwinPanesCore
 
-/// FSEvents on one folder (docs/plans/M4.md, D-f, step 8).
+/// FSEvents on one folder (D40, docs/spec/browser.md#folder-listing-sorting-and-live-updates).
 @MainActor
 @Suite struct FolderWatcherTests {
     let dir = FileManager.default.temporaryDirectory

@@ -3,7 +3,7 @@ import Testing
 
 @testable import TwinPanesCore
 
-/// Copying walked trees (docs/plans/M6.md, D-c, step 6).
+/// Copying walked trees (D52, docs/spec/browser.md#file-operations-queue-and-undo).
 @Suite struct TreeCopierTests {
     let root = FileManager.default.temporaryDirectory
         .appendingPathComponent("TreeCopierTests-\(UUID().uuidString)", isDirectory: true)

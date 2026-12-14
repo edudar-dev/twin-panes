@@ -21,7 +21,7 @@ extension WindowFixture {
     }
 }
 
-/// What applying a window keeps and doesn't announce (`docs/plans/M9a.md`, D-e).
+/// What applying a window keeps and doesn't announce (D71, docs/spec/editors.md#editable-text-mode).
 @MainActor
 struct TextModeWindowPreservedTests {
     // MARK: Selection

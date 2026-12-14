@@ -3,7 +3,7 @@ import Testing
 @testable import TwinPanesCore
 
 /// The smoke test's stall measure: the longest gap between heartbeats, and the most the
-/// main thread worked inside one gap (docs/plans/M4.md, performance pass).
+/// main thread worked inside one gap (docs/DEVELOPMENT.md#test).
 @Suite struct GapMeterTests {
     let t0 = ContinuousClock.now
 

@@ -5,7 +5,7 @@ import UniformTypeIdentifiers
 @testable import TwinPanesCore
 
 /// The folder model: orders, batches merged into place, the hidden filter
-/// (docs/plans/M4.md, D-c, D-e, step 3).
+/// (D39, D41, docs/spec/browser.md#folder-listing-sorting-and-live-updates).
 @Suite struct FolderListingTests {
     /// Random entries with clashing sizes, dates and kinds, so ties get exercised. Names
     /// are unique, as in a real folder, but share stems and numbers.
@@ -74,8 +74,7 @@ import UniformTypeIdentifiers
         #expect(files(down) == files(up).reversed())
     }
 
-    /// Kind is stored with the entry when it's read (docs/plans/M4.md, performance pass,
-    /// step 2): a Kind sort compares what's stored, without looking each type up again.
+    /// Kind is stored with the entry when it's read (D38, docs/spec/browser.md#folder-listing-sorting-and-live-updates): a Kind sort compares what's stored, without looking each type up again.
     @Test func kindSortsByTheStoredDescription() {
         let kinds = ["Zebra file", "apple file", "Mango file"]
         let entries = kinds.enumerated().map { i, kind in

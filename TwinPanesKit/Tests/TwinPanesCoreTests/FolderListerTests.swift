@@ -3,7 +3,7 @@ import Testing
 
 @testable import TwinPanesCore
 
-/// Listing off the main actor in batches (docs/plans/M4.md, D-a, step 2).
+/// Listing off the main actor in batches (D38, docs/spec/browser.md#folder-listing-sorting-and-live-updates).
 @MainActor
 @Suite struct FolderListerTests {
     let dir = FileManager.default.temporaryDirectory

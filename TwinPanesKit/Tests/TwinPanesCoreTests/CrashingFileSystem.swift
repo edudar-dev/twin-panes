@@ -4,8 +4,7 @@ import Synchronization
 
 @testable import TwinPanesCore
 
-/// The real file system, made to "crash" at its `crashAt`-th operation (PLAN.md §7, the
-/// fault-injection gate; docs/plans/M3c.md, D-g as built). From then on every operation
+/// The real file system, made to "crash" at its `crashAt`-th operation (D32, docs/spec/storage.md#saving-strategies-and-concurrency). From then on every operation
 /// throws, as if the process had been killed. `powerLoss()` then also loses what wasn't
 /// flushed: every file written since its last `fullSync` goes back to how it was then.
 /// Creating, renaming, replacing and deleting count as durable at once, as APFS journals

@@ -3,7 +3,7 @@ import Testing
 
 @testable import TwinPanesCore
 
-/// One-pass Replace All over a span (docs/plans/M9a.md, D-l).
+/// One-pass Replace All over a span (D72, docs/spec/storage.md#piece-tree-and-edit-buffer).
 struct SpanWriterReplaceTests {
     let folder = FileManager.default.temporaryDirectory
         .appendingPathComponent("SpanWriterReplaceTests-\(UUID().uuidString)")

@@ -3,7 +3,7 @@ import Testing
 
 @testable import WorkspaceKit
 
-/// The main frame hosts the app's sidebar beside the panels (docs/plans/M5.md, D-d).
+/// The main frame hosts the app's sidebar beside the panels (D48, docs/spec/browser.md#sidebar).
 @MainActor
 @Suite struct MainFrameSidebarTests {
     let layout = MainFrameLayout(filler: .testBrowsers)

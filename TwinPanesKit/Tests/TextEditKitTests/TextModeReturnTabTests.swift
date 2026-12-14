@@ -5,8 +5,7 @@ import TwinPanesCore
 
 @testable import TextEditKit
 
-/// Return inserts the file's line ending and Tab a tab, as ordinary edits (`docs/plans/M9a.md`,
-/// D-g, D-j).
+/// Return inserts the file's line ending and Tab a tab, as ordinary edits (D71, docs/spec/editors.md#editable-text-mode).
 @MainActor
 struct TextModeReturnTabTests {
     let controller = TextModeViewController()

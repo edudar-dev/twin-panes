@@ -237,7 +237,7 @@ import Testing
         #expect(source.cachedBytes(viewportRange) != nil)
     }
 
-    /// PLAN.md §7: several threads read, look up the cache, scan and prefetch at once,
+    /// Several threads (docs/spec/storage.md#byte-access-and-caching) read, look up the cache, scan and prefetch at once,
     /// with a cache small enough to keep evicting. Run under
     /// Thread Sanitizer in CI (`swift test --sanitize=thread`).
     @Test func concurrentReadersShareOneCache() async throws {

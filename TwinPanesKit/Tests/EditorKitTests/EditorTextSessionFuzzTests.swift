@@ -9,11 +9,11 @@ import TwinPanesCore
 
 /// Random edits, undo, mode switches and saves on a real `EditorItem` in a window; after
 /// each, the text view, the byte map and the line index are what decoding the session's
-/// current bytes gives (docs/plans/M9a.md, D-e).
+/// current bytes gives (D71, docs/spec/editors.md#editable-text-mode).
 ///
 /// Not covered: edits AppKit delivers as several ranges (multiple selections), pasting or
 /// dropping, and another encoding chosen after load (the detection stays the one the last
-/// load made). Known gap of the fixes in docs/reviews/M9a-text-sync.md: a text window
+/// load made). Known gap of the fixes in docs/archive/reviews/M9a-text-sync.md: a text window
 /// over the cheap limit isn't decoded again around an edit next to invalid bytes.
 @MainActor
 @Suite(.serialized) struct EditorTextSessionFuzzTests {

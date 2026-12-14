@@ -261,7 +261,7 @@ jobs:
             tsan-main-${{ env.XCODE_BUILD }}-
 
       - name: Package tests (Thread Sanitizer)
-        # PLAN.md 7: ByteSource and the search run on several threads.
+        # docs/spec/storage.md#byte-access-and-caching: ByteSource and search run on several threads.
         env:
           # Pull requests run one seed of the slow editor fuzz test, `main` all of them.
           ALL_FUZZ_SEEDS: ${{ github.event_name == 'push' && '1' || '0' }}

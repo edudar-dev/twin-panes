@@ -7,7 +7,7 @@ import WorkspaceKit
 @testable import EditorKit
 @testable import HexViewKit
 
-/// An editor tab's view comes back after a relaunch (docs/plans/M5.md, D-c, step 9).
+/// An editor tab's view comes back after a relaunch (D18, D47, docs/spec/editors.md#editor-item-and-mode-routing).
 @MainActor
 @Suite struct HexEditorStateTests {
     let url = FileManager.default.temporaryDirectory
