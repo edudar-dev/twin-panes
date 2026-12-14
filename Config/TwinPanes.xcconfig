@@ -1,5 +1,7 @@
 // Build settings of the Twin Panes app target (D11 bundle ID; docs/spec/sandbox.md#unmount-handling-and-distribution sandbox and ad-hoc
-// "Sign to Run Locally" signing until distribution matters).
+// "Sign to Run Locally" signing until distribution matters). Debug overrides
+// PRODUCT_BUNDLE_IDENTIFIER, INFOPLIST_KEY_CFBundleDisplayName, and
+// ASSETCATALOG_COMPILER_APPICON_NAME in TwinPanes.xcodeproj to isolate dev runs.
 
 PRODUCT_NAME = Twin Panes
 PRODUCT_BUNDLE_IDENTIFIER = io.github.edudar.twinpanes

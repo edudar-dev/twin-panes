@@ -2,8 +2,10 @@ import AppKit
 
 extension NSPasteboard.PasteboardType {
     /// A tab being dragged within the app: its item's ID (D46,
-    /// docs/spec/workspace.md#single-main-frame-and-layout).
-    static let workspaceTab = NSPasteboard.PasteboardType("io.github.edudar.twinpanes.tab")
+    /// docs/spec/workspace.md#single-main-frame-and-layout). Scoped by bundle ID so Debug
+    /// and Release builds cannot accept each other's dragged tab UUIDs.
+    static let workspaceTab = NSPasteboard.PasteboardType(
+        "\(Bundle.main.bundleIdentifier ?? "io.github.edudar.twinpanes").tab")
 }
 
 extension ItemID {
