@@ -354,17 +354,17 @@ private struct HTMLRenderer {
     }
 
     private mutating func appendLink(_ node: CMarkNode, into out: inout String) {
-        let raw =
-            (cmark_node_get_url(node).map { String(cString: $0) } ?? "")
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-        if raw.hasPrefix("#") {
-            out += "<a href=\"\(MarkdownHTML.escapeAttribute(raw))\">"
-        } else if let lower = Optional(raw.lowercased()),
-            lower.hasPrefix("http://") || lower.hasPrefix("https://") || lower.hasPrefix("mailto:")
-        {
-            let escaped = MarkdownHTML.escapeAttribute(raw)
+        let raw = cmark_node_get_url(node).map { String(cString: $0) } ?? ""
+        switch MarkdownResourcePolicy.classifyLink(raw) {
+        case .anchor(let fragment):
+            out += "<a href=\"\(MarkdownHTML.escapeAttribute(fragment))\">"
+        case .external(let urlString):
+            let escaped = MarkdownHTML.escapeAttribute(urlString)
             out += "<a href=\"\(escaped)\" title=\"\(escaped)\">"
-        } else {
+        case .relative(let target):
+            let href = MarkdownResourcePolicy.relativeLinkURL(for: target)?.absoluteString ?? ""
+            out += "<a href=\"\(MarkdownHTML.escapeAttribute(href))\">"
+        case .unsupported:
             out += "<a class=\"tp-md-disabled-link\">"
         }
         appendChildren(node, into: &out)
@@ -372,21 +372,23 @@ private struct HTMLRenderer {
     }
 
     private mutating func appendImage(_ node: CMarkNode, into out: inout String) {
-        let raw =
-            (cmark_node_get_url(node).map { String(cString: $0) } ?? "")
-            .trimmingCharacters(in: .whitespacesAndNewlines)
+        let raw = cmark_node_get_url(node).map { String(cString: $0) } ?? ""
         let alt = plainText(of: node)
-        let lower = raw.lowercased()
-        let reason: String
-        if lower.hasPrefix("http://") || lower.hasPrefix("https://") {
-            let host = URL(string: raw)?.host ?? "remote host"
-            reason = "remote image blocked: \(host)"
-        } else if lower.hasPrefix("data:") {
-            reason = "data URI blocked"
-        } else {
-            reason = "image blocked"
+        switch MarkdownResourcePolicy.classifyImage(raw) {
+        case .local(let path):
+            hasRelativeImages = true
+            let src = MarkdownResourcePolicy.localImageURL(for: path)?.absoluteString ?? ""
+            let titleAttr =
+                cmark_node_get_title(node).map { String(cString: $0) }
+                .flatMap { $0.isEmpty ? nil : " title=\"\(MarkdownHTML.escapeAttribute($0))\"" }
+                ?? ""
+            out +=
+                "<img class=\"tp-md-local-img\" data-tp-md-local=\"1\" "
+                + "src=\"\(MarkdownHTML.escapeAttribute(src))\" "
+                + "alt=\"\(MarkdownHTML.escapeAttribute(alt))\"\(titleAttr)>"
+        case .placeholder(let reason):
+            out += MarkdownHTML.imagePlaceholderHTML(alt: alt, reason: reason)
         }
-        out += MarkdownHTML.imagePlaceholderHTML(alt: alt, reason: reason)
     }
 
     private mutating func uniqueHeadingSlug(for node: CMarkNode) -> String {
