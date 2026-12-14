@@ -123,6 +123,7 @@ export -f check_tests check_entitlements check_smoke
 if [[ "$mode" != --full ]]; then
     if [[ "$mode" == --affected ]]; then
         run_step lint swift format lint --strict --recursive TwinPanesKit TwinPanes
+        run_step docs-check /usr/bin/python3 scripts/check-docs.py
     fi
     if [[ -n "$filter" ]]; then
         echo "Selected test filter: $filter"
@@ -147,6 +148,8 @@ fi
 run_step lint swift format lint --strict --recursive TwinPanesKit TwinPanes
 run_step verification-selection-tests /usr/bin/python3 scripts/test-verification-selection.py
 run_step run-with-timeout-tests /usr/bin/python3 scripts/test-run-with-timeout.py
+run_step docs-check /usr/bin/python3 scripts/check-docs.py
+run_step docs-check-tests /usr/bin/python3 scripts/test-check-docs.py
 run_step package-tests check_tests \
     swift test --scratch-path "$cache/package-build" --parallel --package-path TwinPanesKit
 run_step thread-sanitizer check_tests \
