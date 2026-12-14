@@ -104,7 +104,7 @@ private struct DocumentBytes: ByteReading {
 /// A document's tokens, arranged to give any row's without going through all of them.
 /// `StructuredDocument` promises no order and none apart from each other, so neither is
 /// assumed.
-private struct SyntaxSpans: Sendable {
+struct SyntaxSpans: Sendable {
     private struct Token {
         let units: Range<Int>
         let kind: SyntaxTokenKind

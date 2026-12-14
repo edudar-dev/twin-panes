@@ -128,3 +128,13 @@ extension InMemoryVirtualText {
 
     #expect(view.validateMenuItem(item) == isEnabled)
 }
+
+@Test @MainActor func reflowDoesNotCancelACopyAlreadyInProgress() async {
+    let (view, content) = await shown()
+    defer { view.pasteboard.releaseGlobally() }
+    view.select(10..<16)
+    view.copy(nil)
+    view.replaceContentPreservingPosition(InMemoryVirtualText(rowCount: rowCountOverCopyLimit))
+    content.answerAll()
+    #expect(view.pasteboard.string(forType: .string) == InMemoryVirtualText.copied(10..<16))
+}

@@ -10,9 +10,23 @@ import AppKit
 final class VirtualTextView: NSView {
     /// Another content starts again from the top, in a viewport of its own.
     var content: (any VirtualTextContent)? {
-        didSet { showContent() }
+        get { installedContent }
+        set {
+            latestCopy += 1
+            installedContent = newValue
+            showContent()
+        }
     }
+    private var installedContent: (any VirtualTextContent)?
     var onReadFailure: (@MainActor (any Error) -> Void)?
+    var onTextWidthChange: (@MainActor (CGFloat) -> Void)?
+    var showsGutter = true { didSet { fitToBounds() } }
+    var wraps = false {
+        didSet {
+            if wraps { horizontalOffset = 0 }
+            fitToBounds()
+        }
+    }
     private(set) var viewport: VirtualTextViewport?
     private(set) var horizontalOffset = 0.0
     /// Fits the largest line number known of; the text starts after it.
@@ -50,7 +64,7 @@ final class VirtualTextView: NSView {
     var dragState: VirtualTextDragState?
     var autoscrollTimer: Timer?
 
-    private static var font: NSFont {
+    static var font: NSFont {
         .monospacedSystemFont(ofSize: TextModeViewController.fontSize, weight: .regular)
     }
     private static let rowSpacing = 3.0
@@ -96,7 +110,6 @@ final class VirtualTextView: NSView {
     }
 
     private func showContent() {
-        latestCopy += 1
         horizontalOffset = 0
         widestRow = 0
         dragState = nil
@@ -110,6 +123,18 @@ final class VirtualTextView: NSView {
         viewport?.onChange = { [weak self] in self?.viewportDidChange() }
         viewport?.onReadFailure = { [weak self] in self?.onReadFailure?($0) }
         fitToBounds()
+    }
+
+    func replaceContentPreservingPosition(_ next: any VirtualTextContent) {
+        let selected = selection
+        let top =
+            viewport?.visibleRows.first.flatMap { $0 }?.bytes?.lowerBound
+            ?? viewport?.scroll.anchoredStart
+            ?? viewport?.scroll.topRow.flatMap { content?.byteStart(of: $0) }
+        installedContent = next
+        showContent()
+        selection = selected.clamped(to: next.extent.textBytes)
+        if let top { viewport?.move { $0.jump(toByte: top) } }
     }
 
     // MARK: Geometry
@@ -127,7 +152,7 @@ final class VirtualTextView: NSView {
     private var maxHorizontalOffset: Double { max(0, contentWidth - viewportWidth) }
 
     private var horizontalScrollerHeight: CGFloat {
-        maxHorizontalOffset > 0 ? scrollerWidth : 0
+        !wraps && maxHorizontalOffset > 0 ? scrollerWidth : 0
     }
 
     /// What the text shows through, between the gutter and the scrollers.
@@ -149,13 +174,16 @@ final class VirtualTextView: NSView {
     override func resizeSubviews(withOldSize oldSize: NSSize) {
         super.resizeSubviews(withOldSize: oldSize)
         fitToBounds()
+        onTextWidthChange?(max(1, viewportWidth - inset.left - inset.right))
     }
 
     /// Sizes the gutter, places the scrollers and tells the viewport how much height is
     /// left for rows.
     private func fitToBounds() {
         let lineCount = viewport.map { Int(clamping: $0.scroll.extent.lineCount) }
-        gutterWidth = lineCount.map { Double(LineNumbering.thickness(forLineCount: $0)) } ?? 0
+        gutterWidth =
+            showsGutter
+            ? lineCount.map { Double(LineNumbering.thickness(forLineCount: $0)) } ?? 0 : 0
         horizontalOffset = min(horizontalOffset, maxHorizontalOffset)
         scroller.frame = NSRect(
             x: bounds.width - scrollerWidth, y: 0, width: scrollerWidth, height: textRect.height)
@@ -198,6 +226,7 @@ final class VirtualTextView: NSView {
     }
 
     func scrollHorizontally(to offset: Double) {
+        guard !wraps else { return }
         pendingRevealByte = nil
         horizontalOffset = min(max(0, offset), maxHorizontalOffset)
         updateScrollers()

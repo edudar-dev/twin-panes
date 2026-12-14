@@ -45,6 +45,30 @@ private let shapingQueue = DispatchQueue(label: "StructuredVirtualTextAdapterTes
         #expect(first?.spans == [VirtualTextSpan(units: 0..<3, role: .syntax(.key))])
     }
 
+    @Test func wrappedDocumentsFitTheViewport() async {
+        let adapter = makeAdapter()
+        let text = String(repeating: "word ", count: 100)
+        adapter.show(StructuredDocument(text: text), wrapping: true)
+        await settle()
+        let rows = (adapter.textView.viewport?.visibleRows ?? []).compactMap { $0 }
+        #expect(rows.count > 1)
+        #expect(rows.first?.text.utf16.count ?? 0 < text.utf16.count)
+    }
+
+    @Test func resizingRewrapsWithoutLosingSelection() async {
+        let adapter = makeAdapter()
+        adapter.show(
+            StructuredDocument(text: String(repeating: "word ", count: 300)), wrapping: true)
+        await settle()
+        let original = adapter.textView.viewport?.visibleRows.first.flatMap { $0 }?.text.count ?? 0
+        adapter.textView.select(4..<12)
+        adapter.view.setFrameSize(NSSize(width: 200, height: viewSize.height))
+        await settle()
+        let resized = adapter.textView.viewport?.visibleRows.first.flatMap { $0 }?.text.count ?? 0
+        #expect(resized < original)
+        #expect(adapter.textView.selectedBytes == 4..<12)
+    }
+
     @Test func anotherDocumentReplacesTheOneShown() async {
         let adapter = makeAdapter()
         adapter.show(StructuredDocument(text: "first"))

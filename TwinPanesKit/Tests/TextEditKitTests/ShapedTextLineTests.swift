@@ -114,3 +114,11 @@ private func inkColor(
     #expect(shaped("ab\tc").width == ShapedTextLine.tabInterval + advance)
     #expect(shaped("").width == 0)
 }
+
+@Test func headerSpansUseBoldFont() throws {
+    let line = shaped("head body", [VirtualTextSpan(units: 0..<4, role: .syntax(.header))])
+    let header = try #require(line.runs.first)
+    let attributes = CTRunGetAttributes(header.glyphs) as NSDictionary
+    let font = try #require(attributes[NSAttributedString.Key.font] as? NSFont)
+    #expect(font.fontDescriptor.symbolicTraits.contains(.bold))
+}

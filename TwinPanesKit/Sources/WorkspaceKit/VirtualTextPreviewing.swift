@@ -5,13 +5,13 @@ import TwinPanesCore
 /// `BrowserKit` stays decoupled from `TextEditKit` (`docs/plans/M9b.md`, D-f).
 ///
 /// The host loads the document and presents its `notice`; the viewer displays the text and
-/// tokens unwrapped (D-c) and follows appearance changes without being shown them again.
+/// tokens with the requested wrapping and follows appearance changes without reloading.
 @MainActor
 public protocol VirtualTextPreviewing: AnyObject {
     /// The viewer's root view controller.
     var viewController: NSViewController { get }
-    /// Replaces the displayed content with `document`, or clears the view when it is nil.
-    func show(_ document: StructuredDocument?)
+    /// Replaces the content, or clears it for nil; wrapping tracks the viewport width.
+    func show(_ document: StructuredDocument?, wrapping: Bool)
 }
 
 /// Creates read-only virtualized text viewers (`docs/plans/M9b.md`, D-f).

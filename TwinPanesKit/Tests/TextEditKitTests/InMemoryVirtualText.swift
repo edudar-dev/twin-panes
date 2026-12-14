@@ -88,6 +88,8 @@ final class InMemoryVirtualText: VirtualTextContent {
         }
     }
 
+    func byteStart(of row: UInt64) -> UInt64? { row * Self.bytesPerRow }
+
     func locate(
         _ byte: UInt64,
         completion: @escaping @MainActor (Result<VirtualTextRowPosition?, any Error>) -> Void

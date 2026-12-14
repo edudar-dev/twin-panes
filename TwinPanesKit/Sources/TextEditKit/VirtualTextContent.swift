@@ -42,6 +42,9 @@ protocol VirtualTextContent: AnyObject {
         around byte: UInt64, before: Int, after: Int,
         completion: @escaping @MainActor (Result<VirtualTextWindowRows, any Error>) -> Void)
 
+    /// Returns a known row start without I/O, when the content has an in-memory index.
+    func byteStart(of row: UInt64) -> UInt64?
+
     /// The exact row holding `byte` and where it starts; nil if the index isn't there.
     func locate(
         _ byte: UInt64,
@@ -53,4 +56,8 @@ protocol VirtualTextContent: AnyObject {
     func copyText(
         of bytes: Range<UInt64>,
         completion: @escaping @MainActor (Result<String, any Error>) -> Void)
+}
+
+extension VirtualTextContent {
+    func byteStart(of row: UInt64) -> UInt64? { nil }
 }
