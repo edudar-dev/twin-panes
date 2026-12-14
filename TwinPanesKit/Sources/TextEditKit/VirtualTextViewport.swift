@@ -123,13 +123,8 @@ final class VirtualTextViewport {
             unmetRequest = nil
             declinedLock = nil
         }
-        if wrapWidth != nil, next.extent != scroll.extent,
-            loadedRows.contains(where: {
-                $0.label == .pending
-                    && $0.bytes.map { next.extent.isNumbered($0.lowerBound) } == true
-            })
-        {
-            rowRevisions += 1
+        if next.extent != scroll.extent {
+            refreshLabels(in: loadedRows, extent: next.extent)
         }
         scroll = next
         // A jump forgets the scroll state's rows; those loaded may still hold its target.
@@ -138,14 +133,30 @@ final class VirtualTextViewport {
         onChange?()
     }
 
+    private func refreshLabels(in rows: [VirtualTextRow], extent: VirtualTextExtent) {
+        if wrapWidth != nil,
+            rows.contains(where: {
+                $0.label == .pending && $0.bytes.map { extent.isNumbered($0.lowerBound) } == true
+            })
+        {
+            rowRevisions += 1
+        }
+    }
+
     private func loadMissingRows() {
         guard !isLoading, scroll.viewHeight > 0 else { return }
         if let byte = scroll.byteToLock, byte != declinedLock {
             lockIn(byte)
         } else if let request = missingRows(in: scroll), request != unmetRequest {
             let changes = rowRevisions
+            let extent = scroll.extent
             fetch(request) { viewport, fetched in
-                if let fetched { viewport.showIfStillWanted(fetched, after: changes) }
+                if let fetched {
+                    if extent != viewport.scroll.extent {
+                        viewport.refreshLabels(in: fetched.rows, extent: viewport.scroll.extent)
+                    }
+                    viewport.showIfStillWanted(fetched, after: changes)
+                }
                 if viewport.rowRevisions == changes,
                     viewport.missingRows(in: viewport.scroll) == request
                 {
@@ -226,17 +237,11 @@ final class VirtualTextViewport {
             let width = wrapWidth
             content.rows(around: byte, before: before, after: after) { [weak self] result in
                 guard let self else { return }
-                guard generation == layoutGeneration else {
-                    isLoading = false
-                    loadMissingRows()
-                    return
-                }
-                switch (result, width) {
-                case (.success(let rows), .some(let width)):
+                if case .success(let rows) = result, let width, generation == layoutGeneration {
                     wrapping.wrap(rows, around: byte, before: before, after: after, width: width) {
                         deliver(.success(.window($0)))
                     }
-                default:
+                } else {
                     deliver(result.map { .window($0) })
                 }
             }

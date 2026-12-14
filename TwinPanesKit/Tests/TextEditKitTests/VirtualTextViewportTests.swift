@@ -253,18 +253,16 @@ private func jumped(in content: InMemoryVirtualText) -> VirtualTextViewport {
     #expect(content.requests == [.around(0)])
 }
 
-@Test @MainActor func wrappedViewportShowsFragmentsAndKeepsByteAnchor() async {
-    let content = InMemoryVirtualText(rowCount: rows)
+@Test @MainActor func wrappedRowsRefreshLabelsWhenTheIndexFinishesDuringReflow() async {
+    let content = InMemoryVirtualText(rowCount: rows, indexed: 0)
     content.text = { _ in "abcdefghi" }
     let viewport = viewport(content)
     content.answerAll()
     viewport.setWrapWidth(20)
-    content.answerAll()
-    shapingQueue.sync {}
-    await withCheckedContinuation { continuation in
-        DispatchQueue.main.async { continuation.resume() }
-    }
-    #expect(viewport.visibleRows.compactMap(\.self).count > 1)
-    #expect(viewport.visibleRows.compactMap(\.self).first?.text != "abcdefghi")
+    content.answerNext()
+    content.index(rows: rows)
+    await settle(content, shaping: shapingQueue)
+    #expect(viewport.visibleRows.first??.text != "abcdefghi")
+    #expect(viewport.visibleRows.first??.label == .line(1))
     #expect(viewport.scroll.anchoredStart == 0)
 }

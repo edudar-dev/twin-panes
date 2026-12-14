@@ -84,7 +84,10 @@ final class InMemoryVirtualText: VirtualTextContent {
             let window = VirtualTextRowWindow(
                 rowStarts: numbers.map { $0 * Self.bytesPerRow },
                 end: numbers.upperBound * Self.bytesPerRow)
-            let rows = numbers.map { self.row($0, label: .pending) }
+            let rows = numbers.map {
+                let known = self.extent.isNumbered($0 * Self.bytesPerRow)
+                return self.row($0, label: known ? self.exactLabel($0) : .pending)
+            }
             return VirtualTextWindowRows(window: window, rows: rows)
         }
     }
