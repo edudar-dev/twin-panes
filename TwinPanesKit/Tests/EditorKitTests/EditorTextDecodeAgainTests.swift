@@ -6,7 +6,7 @@ import Testing
 @testable import TextEditKit
 
 /// The text view decodes bytes again after an edit only when it joined placeholders
-/// (docs/plans/M9a.md, D-c, D-e); ordinary typing keeps its path.
+/// (D70, D71, docs/spec/editors.md#editable-text-mode); ordinary typing keeps its path.
 @MainActor
 @Suite(.serialized) struct EditorTextDecodeAgainTests {
     private static let validCharacters = "\u{E9}\u{E9}\u{E9}\u{E9}"

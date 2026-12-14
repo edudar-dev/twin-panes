@@ -6,7 +6,7 @@ import TwinPanesCore
 
 @testable import EditorKit
 
-/// Replace, Replace & Find and Replace All in the text mode (docs/plans/M9a.md, D-k, D-l).
+/// Replace, Replace & Find and Replace All in the text mode (D72, docs/spec/editors.md#in-file-find-and-replace).
 @MainActor
 @Suite(.serialized) struct EditorTextReplaceTests {
     static let sample = "one fish\ntwo fish\nred fish"

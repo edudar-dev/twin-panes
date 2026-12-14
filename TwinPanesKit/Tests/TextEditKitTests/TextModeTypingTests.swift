@@ -13,7 +13,7 @@ private struct MemoryBytes: ByteReading {
     }
 }
 
-/// Typing in the text view reaches the owner as byte edits (`docs/plans/M9a.md`, D-e).
+/// Typing in the text view reaches the owner as byte edits (D71, docs/spec/editors.md#editable-text-mode).
 @MainActor
 struct TextModeTypingTests {
     private static let windowSize = NSSize(width: 400, height: 300)

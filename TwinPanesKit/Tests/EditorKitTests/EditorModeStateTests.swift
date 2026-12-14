@@ -6,7 +6,7 @@ import WorkspaceKit
 
 @testable import EditorKit
 
-/// The mode an editor tab comes back in after a relaunch (docs/plans/M9a.md, D-f).
+/// The mode an editor tab comes back in after a relaunch (D69, docs/spec/editors.md#editor-item-and-mode-routing).
 @MainActor
 @Suite(.serialized) struct EditorModeStateTests {
     private final class RestorationWindow: NSWindow {

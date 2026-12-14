@@ -3,7 +3,7 @@ import Testing
 
 @testable import BrowserKit
 
-/// The confirm sheets (docs/plans/M6.md, D-f, step 14).
+/// The confirm sheets (D52, docs/spec/browser.md#file-operations-queue-and-undo).
 @MainActor
 @Suite struct OperationSheetsTests {
     let folder = URL(fileURLWithPath: "/Users/someone/Code", isDirectory: true)

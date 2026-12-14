@@ -6,7 +6,7 @@ import TwinPanesCore
 @testable import EditorKit
 
 /// The text view takes no typing while it is brought up to date or its text is rewritten
-/// (docs/plans/M9a.md, D-e and D-l). Nothing here suspends between starting that work and
+/// (D71, D72, docs/spec/editors.md#editable-text-mode). Nothing here suspends between starting that work and
 /// the assertions, so the work is certainly still under way.
 @MainActor
 @Suite(.serialized) struct EditorTextEditabilityTests {

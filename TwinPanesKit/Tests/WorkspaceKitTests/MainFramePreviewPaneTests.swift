@@ -3,7 +3,7 @@ import Testing
 
 @testable import WorkspaceKit
 
-/// The main frame hosts an optional trailing preview pane (docs/plans/M7.md, D-d).
+/// The main frame hosts an optional trailing preview pane (D59, docs/spec/browser.md#preview-pane-and-quick-view).
 @MainActor
 @Suite struct MainFramePreviewPaneTests {
     func makeController() -> MainWindowController {

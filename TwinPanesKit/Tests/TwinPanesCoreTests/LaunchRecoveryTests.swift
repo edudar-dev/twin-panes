@@ -3,7 +3,7 @@ import Testing
 
 @testable import TwinPanesCore
 
-/// Recovered sessions wait for restored tabs to claim them (docs/plans/M5.md, D-c).
+/// Recovered sessions wait for restored tabs to claim them (D47, docs/spec/storage.md#crash-recovery-and-external-change-detection).
 @MainActor
 @Suite struct LaunchRecoveryTests {
     let folder = FileManager.default.temporaryDirectory

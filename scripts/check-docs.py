@@ -18,6 +18,13 @@ HTML_ANCHOR_RE = re.compile(r'<a\s+(?:[^>]*?\s+)?(?:id|name)=["\']([^"\']+)["\']
 INLINE_LINK_RE = re.compile(r"!?\[[^\]]*\]\(([^)\n]+)\)")
 REF_LINK_RE = re.compile(r"^[ \t]*\[[^\]]+\]:[ \t]+(\S+)", re.MULTILINE)
 LEGACY_URL_RE = re.compile(r"github\.com/edudar/twin-panes\b", re.IGNORECASE)
+RETIRED_PLAN_REF_RE = re.compile(r"\bPLAN\.md\b", re.IGNORECASE)
+RETIRED_PLAN_EXEMPT_PATHS = frozenset(
+    {
+        "scripts/check-docs.py",
+        "scripts/test-check-docs.py",
+    }
+)
 SPEC_AS_BUILT_RE = re.compile(r"\bAs built\b", re.IGNORECASE)
 SPEC_TO_COME_RE = re.compile(r"\bTo come in M", re.IGNORECASE)
 SPEC_TODO_RE = re.compile(r"\bTODO\b")
@@ -147,7 +154,6 @@ def active_doc_files(root: pathlib.Path) -> list[pathlib.Path]:
         root / "README.md",
         root / "docs" / "DEVELOPMENT.md",
         root / "docs" / "SANDBOX-SPIKE.md",
-        root / "docs" / "PLAN.md",
         root / "docs" / "DECISIONS.md",
         root / "docs" / "archive" / "README.md",
     ]
@@ -227,14 +233,79 @@ def check_markdown_links(root: pathlib.Path, files: list[pathlib.Path]) -> list[
 
 
 def check_retired_dirs(root: pathlib.Path) -> list[str]:
-    """Ensure no files remain under retired docs/plans/ or docs/reviews/."""
+    """Ensure retired docs/PLAN.md and docs/plans/ or docs/reviews/ files do not exist."""
     errors: list[str] = []
+    retired_plan = root / "docs" / "PLAN.md"
+    if retired_plan.exists():
+        errors.append("docs/PLAN.md: retired file must not exist outside docs/archive/")
     for rel in ("docs/plans", "docs/reviews"):
         retired = root / rel
         if retired.exists():
             leftovers = sorted(p.relative_to(root) for p in retired.rglob("*") if p.is_file())
             for item in leftovers:
                 errors.append(f"{item}: file exists under retired directory {rel}/ (move to docs/archive/)")
+    return errors
+
+
+def _is_git_worktree_root(root: pathlib.Path) -> bool:
+    """Return True when root itself is the top-level directory of a Git worktree."""
+    top = _git(root, "rev-parse", "--show-toplevel")
+    if top.returncode != 0 or not top.stdout.strip():
+        return False
+    return pathlib.Path(top.stdout.strip()).resolve() == root.resolve()
+
+
+def _iter_repo_files(root: pathlib.Path) -> list[pathlib.Path]:
+    """Return tracked and untracked non-ignored files in root (or walk non-git directories)."""
+    if _is_git_worktree_root(root):
+        listed = _git(
+            root,
+            "-c",
+            "core.quotepath=false",
+            "ls-files",
+            "-z",
+            "--cached",
+            "--others",
+            "--exclude-standard",
+        )
+        if listed.returncode == 0:
+            files: list[pathlib.Path] = []
+            for rel in listed.stdout.split("\0"):
+                if not rel:
+                    continue
+                path = root / rel
+                if path.is_file():
+                    files.append(path)
+            return sorted(files)
+
+    skipped_dirs = {".git", ".build", ".claude", "build", "__pycache__"}
+    files = []
+    for dirpath, dirnames, filenames in os.walk(root):
+        dirnames[:] = sorted(d for d in dirnames if d not in skipped_dirs)
+        base = pathlib.Path(dirpath)
+        for name in sorted(filenames):
+            path = base / name
+            if path.is_file():
+                files.append(path)
+    return files
+
+
+def check_retired_plan_refs(root: pathlib.Path) -> list[str]:
+    """Reject any PLAN.md reference outside docs/archive/ (exempting checker/test fixtures)."""
+    errors: list[str] = []
+    for path in _iter_repo_files(root):
+        rel = path.relative_to(root).as_posix()
+        if rel.startswith("docs/archive/") or rel in RETIRED_PLAN_EXEMPT_PATHS:
+            continue
+        try:
+            text = path.read_text(encoding="utf-8")
+        except (UnicodeDecodeError, OSError):
+            continue
+        for lineno, line in enumerate(text.splitlines(), start=1):
+            if RETIRED_PLAN_REF_RE.search(line):
+                errors.append(
+                    f"{rel}:{lineno}: retired 'PLAN.md' reference outside docs/archive/"
+                )
     return errors
 
 
@@ -294,8 +365,7 @@ def check_frozen_archive(
     """Ensure frozen docs/archive/{plans,reviews}/ files are not edited or added."""
     if allow_archive_edits:
         return []
-    inside = _git(root, "rev-parse", "--is-inside-work-tree")
-    if inside.returncode != 0 or inside.stdout.strip() != "true":
+    if not _is_git_worktree_root(root):
         return []
 
     errors: list[str] = []
@@ -535,6 +605,7 @@ def run_checks(
     active_files = active_doc_files(root)
     errors: list[str] = []
     errors.extend(check_retired_dirs(root))
+    errors.extend(check_retired_plan_refs(root))
     errors.extend(check_frozen_archive(root, base=base, allow_archive_edits=allow_archive_edits))
     errors.extend(check_markdown_links(root, active_files))
     errors.extend(check_legacy_urls(root, active_files))

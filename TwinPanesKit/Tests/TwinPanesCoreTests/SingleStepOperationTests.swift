@@ -3,7 +3,7 @@ import Testing
 
 @testable import TwinPanesCore
 
-/// Trash, permanent delete, rename and new folder (docs/plans/M6.md, D-c, step 9).
+/// Trash, permanent delete, rename and new folder (D52, docs/spec/browser.md#file-operations-queue-and-undo).
 @Suite struct SingleStepOperationTests {
     let root = FileManager.default.temporaryDirectory
         .appendingPathComponent("SingleStepOperationTests-\(UUID().uuidString)", isDirectory: true)

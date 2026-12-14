@@ -3,7 +3,7 @@ import Testing
 
 @testable import TwinPanesCore
 
-/// Putting items back where they were, for undo (docs/plans/M6.md, D-g, step 11).
+/// Putting items back where they were, for undo (D54, docs/spec/browser.md#file-operations-queue-and-undo).
 @Suite struct PutBackTests {
     let root = FileManager.default.temporaryDirectory
         .appendingPathComponent("PutBackTests-\(UUID().uuidString)", isDirectory: true)

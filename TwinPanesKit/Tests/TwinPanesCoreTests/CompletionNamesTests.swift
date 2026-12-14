@@ -4,7 +4,7 @@ import Testing
 
 @testable import TwinPanesCore
 
-/// The names path completion reads (docs/plans/M5.md, D-e, step 21).
+/// The names path completion reads (D49, docs/spec/browser.md#path-bar-completion-and-navigation).
 @MainActor
 @Suite struct CompletionNamesTests {
     /// A folder listing the test controls: counts reads and can hold one back.

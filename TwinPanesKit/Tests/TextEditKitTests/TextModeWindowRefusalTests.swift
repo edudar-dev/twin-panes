@@ -50,7 +50,7 @@ private struct ShortReader: ByteReading {
 }
 
 /// Windows that must not change the view, composition, and a seeded fuzz
-/// (`docs/plans/M9a.md`, D-e).
+/// (D71, docs/spec/editors.md#editable-text-mode).
 @MainActor
 struct TextModeWindowRefusalTests {
     // MARK: Refusals

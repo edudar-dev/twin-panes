@@ -3,7 +3,7 @@ import Testing
 
 @testable import WorkspaceKit
 
-/// The active panel follows keyboard focus (docs/plans/M5.md, D-b).
+/// The active panel follows keyboard focus (D46, docs/spec/workspace.md#focus-item-hosting-and-multi-window-behavior).
 @MainActor
 @Suite struct MainFrameFocusTests {
     let layout = MainFrameLayout(filler: .testBrowsers)

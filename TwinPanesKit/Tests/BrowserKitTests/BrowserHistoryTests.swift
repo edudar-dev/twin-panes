@@ -11,7 +11,7 @@ private final class StatusHost: WorkspaceHost {
     func showStatus(_ message: String) { statuses.append(message) }
 }
 
-/// Back and forward per tab (docs/plans/M4.md, D-d, step 7).
+/// Back and forward per tab (D41, docs/spec/browser.md#path-bar-completion-and-navigation).
 @MainActor
 @Suite struct BrowserHistoryTests {
     let root = FileManager.default.temporaryDirectory
@@ -171,7 +171,7 @@ private final class StatusHost: WorkspaceHost {
     }
 }
 
-/// The access prompt asks for as much as the user means (docs/plans/M4.md, D-g).
+/// The access prompt asks for as much as the user means (D42, docs/spec/sandbox.md#sandbox-entitlements-and-bookmarks).
 @Suite struct AccessRequestTests {
     let home = URL(fileURLWithPath: "/Users/someone", isDirectory: true)
 
@@ -204,7 +204,7 @@ private final class StatusHost: WorkspaceHost {
     }
 }
 
-/// The path bar (docs/plans/M4.md, D-h, step 11).
+/// The path bar (D43, docs/spec/browser.md#path-bar-completion-and-navigation).
 @MainActor
 @Suite struct BrowserPathBarTests {
     let root = FileManager.default.temporaryDirectory
@@ -365,7 +365,7 @@ private final class StatusHost: WorkspaceHost {
     }
 }
 
-/// Packages list as files; Show Package Contents enters one (docs/plans/M4.md, D-i).
+/// Packages list as files; Show Package Contents enters one (D43, docs/spec/browser.md#folder-listing-sorting-and-live-updates).
 @MainActor
 @Suite struct BrowserPackageTests {
     @Test func showPackageContentsEntersAPackage() async throws {

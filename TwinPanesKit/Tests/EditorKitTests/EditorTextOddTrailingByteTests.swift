@@ -6,7 +6,7 @@ import Testing
 
 /// Typing after an odd trailing byte of a UTF-16 file changes the alignment of the bytes
 /// typed: the first typed byte completes the odd byte's code unit. The text view must show
-/// what a fresh load of the new bytes shows (docs/plans/M9a.md, D-c, D-e).
+/// what a fresh load of the new bytes shows (D70, D71, docs/spec/editors.md#editable-text-mode).
 @MainActor
 @Suite(.serialized) struct EditorTextOddTrailingByteTests {
     private static let byteOrderMark: [UInt8] = [0xFF, 0xFE]

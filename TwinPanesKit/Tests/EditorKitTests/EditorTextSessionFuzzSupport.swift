@@ -116,7 +116,7 @@ enum FuzzOperation {
 struct FuzzRegression: CustomTestStringConvertible, Sendable {
     static let longRunOperationCount = 150
 
-    /// Seeds that failed before the fixes of docs/reviews/M9a-text-sync.md; each stays so
+    /// Seeds that failed before the fixes of docs/archive/reviews/M9a-text-sync.md; each stays so
     /// the fix is kept. Finding A: a text deletion joining invalid bytes left them as
     /// placeholders. Finding B: typing after a UTF-16 odd trailing byte decoded the wrong units. They
     /// failed in runs of 150 operations, hence the longer runs.

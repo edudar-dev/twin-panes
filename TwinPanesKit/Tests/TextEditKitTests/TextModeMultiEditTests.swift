@@ -5,8 +5,7 @@ import TwinPanesCore
 
 @testable import TextEditKit
 
-/// Typing over several selections is one multi-range edit for the owner (`docs/plans/M9a.md`,
-/// D-e).
+/// Typing over several selections is one multi-range edit for the owner (D71, docs/spec/editors.md#editable-text-mode).
 @MainActor
 struct TextModeMultiEditTests {
     private static let utf16LittleEndianMark = Data([0xFF, 0xFE])

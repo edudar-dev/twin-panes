@@ -3,7 +3,7 @@ import Testing
 
 @testable import WorkspaceKit
 
-/// A window's state goes through AppKit's restorable-state coder (docs/plans/M5.md, D-c).
+/// A window's state goes through AppKit's restorable-state coder (D47, docs/spec/workspace.md#state-restoration-vs-crash-recovery).
 @MainActor
 @Suite struct WindowRestorationTests {
     let layout = MainFrameLayout(filler: .testBrowsers)

@@ -3,7 +3,7 @@ import Testing
 
 @testable import TwinPanesCore
 
-/// Names taken at the destination (docs/plans/M6.md, D-d, step 7).
+/// Names taken at the destination (D52, docs/spec/browser.md#file-operations-queue-and-undo).
 @Suite struct ConflictTests {
     let root = FileManager.default.temporaryDirectory
         .appendingPathComponent("ConflictTests-\(UUID().uuidString)", isDirectory: true)

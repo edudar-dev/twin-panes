@@ -3,8 +3,7 @@ import Testing
 
 @testable import TwinPanesCore
 
-/// Timed main-actor steps for the smoke test's stall report (docs/plans/M4.md,
-/// performance pass, step 1).
+/// Timed main-actor steps for the smoke test's stall report (docs/DEVELOPMENT.md#test).
 @MainActor
 @Suite(.serialized) struct StepTimingTests {
     let t0 = ContinuousClock.now

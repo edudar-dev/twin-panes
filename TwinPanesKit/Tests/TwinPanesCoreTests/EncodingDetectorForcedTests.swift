@@ -4,7 +4,7 @@ import Testing
 @testable import TwinPanesCore
 
 /// `EncodingDetector.detect(_:as:)`: Text › Encoding reads bytes as the encoding the user
-/// picked (docs/plans/M9a.md, D-i).
+/// picked (D70, docs/spec/editors.md#editable-text-mode).
 @Suite struct EncodingDetectorForcedTests {
     private static let utf8Mark: [UInt8] = [0xEF, 0xBB, 0xBF]
     private static let utf16LittleEndianMark: [UInt8] = [0xFF, 0xFE]

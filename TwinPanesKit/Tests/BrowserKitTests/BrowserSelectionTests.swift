@@ -5,7 +5,7 @@ import WorkspaceKit
 
 @testable import BrowserKit
 
-/// Selecting several rows, what F5–F8 act on (docs/plans/M6.md, D-a, step 2).
+/// Selecting several rows, what F5–F8 act on (D50, docs/spec/browser.md#folder-listing-sorting-and-live-updates).
 @MainActor
 @Suite struct BrowserSelectionTests {
     let root = FileManager.default.temporaryDirectory

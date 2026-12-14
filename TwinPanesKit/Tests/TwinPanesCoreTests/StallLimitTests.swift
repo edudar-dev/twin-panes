@@ -3,8 +3,7 @@ import Testing
 
 @testable import TwinPanesCore
 
-/// The smoke test's stall limit, scaled to the machine (docs/plans/M4.md, performance
-/// pass).
+/// The smoke test's stall limit, scaled to the machine (docs/DEVELOPMENT.md#test).
 @Suite struct StallLimitTests {
     let base = Duration.milliseconds(50)
     let reference = Duration.milliseconds(40)

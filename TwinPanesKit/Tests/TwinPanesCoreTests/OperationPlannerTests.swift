@@ -3,7 +3,7 @@ import Testing
 
 @testable import TwinPanesCore
 
-/// Checking and walking an operation's sources (docs/plans/M6.md, D-c, step 5).
+/// Checking and walking an operation's sources (D52, docs/spec/browser.md#file-operations-queue-and-undo).
 @Suite struct OperationPlannerTests {
     let root = FileManager.default.temporaryDirectory
         .appendingPathComponent("OperationPlannerTests-\(UUID().uuidString)", isDirectory: true)

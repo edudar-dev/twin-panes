@@ -23,7 +23,7 @@ struct RoundTripCase: CustomTestStringConvertible, Sendable {
 }
 
 /// Random text and hex edits, mode switches, undo, redo, conversions, Replace All and saves
-/// on a real file (docs/plans/M9a.md, step 21). After each step the session's bytes are the
+/// on a real file (D70, D71, docs/spec/editors.md#editable-text-mode). After each step the session's bytes are the
 /// byte-level model's and the text view shows their decoding; after each save so is the
 /// file on disk. Every edit is its own undo step here: typing bursts are broken between
 /// steps, so the history doesn't depend on timing.

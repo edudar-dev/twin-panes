@@ -3,7 +3,7 @@ import Testing
 
 @testable import TwinPanesCore
 
-/// Shell-style path completion (PLAN.md §4.7; docs/plans/M5.md, D-e, step 20).
+/// Shell-style path completion (D49, docs/spec/browser.md#path-bar-completion-and-navigation).
 @Suite struct PathCompletionTests {
     let home = URL(fileURLWithPath: "/Users/someone", isDirectory: true)
 

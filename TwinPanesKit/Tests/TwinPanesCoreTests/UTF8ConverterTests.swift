@@ -3,7 +3,7 @@ import Testing
 
 @testable import TwinPanesCore
 
-/// Re-encoding text as UTF-8 while keeping undecodable bytes (docs/plans/M9a.md, D-h).
+/// Re-encoding text as UTF-8 while keeping undecodable bytes (D70, docs/spec/editors.md#editable-text-mode).
 struct UTF8ConverterTests {
     static let sourceEncodings = TextEncoding.allCases.filter { $0 != .utf8 }
     static let chunkSizes = Array(1...9)
