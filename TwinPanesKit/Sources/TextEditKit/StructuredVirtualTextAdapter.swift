@@ -23,6 +23,7 @@ final class StructuredVirtualTextAdapter: NSViewController, VirtualTextPreviewin
     private let queue: DispatchQueue
     private let preparationQueue: DispatchQueue
     private let requests = ShowRequests()
+    nonisolated private static let unwrappedWidth: CGFloat = 1_000_000
     private var document: StructuredDocument?
     private var wrapping = false
     private var measuredWidth: CGFloat?
@@ -71,29 +72,24 @@ final class StructuredVirtualTextAdapter: NSViewController, VirtualTextPreviewin
         let request = requests.next()
         let font = ImmutableFont(VirtualTextView.font)
         let wrapping = wrapping
-        let display: @MainActor @Sendable (PreparedContent) -> Void = { [weak self] prepared in
+        let display: @MainActor @Sendable (WrappedStructuredTextContent) -> Void = {
+            [weak self] prepared in
             guard let self, requests.isLatest(request) else { return }
+            textView.copyLimit = UInt64(prepared.extent.textBytes.count)
             if preservingPosition, textView.content != nil {
-                textView.replaceContentPreservingPosition(prepared.content)
+                textView.replaceContentPreservingPosition(prepared)
             } else {
-                textView.content = prepared.content
+                textView.content = prepared
             }
         }
         preparationQueue.async { [requests, queue] in
             guard requests.isLatest(request) else { return }
             do {
-                let prepared: PreparedContent
-                if wrapping {
-                    let index = try WrappedTextIndex(
-                        text: document.text, font: font.value, width: width
-                    ) {
-                        !requests.isLatest(request)
-                    }
-                    prepared = .wrapped(
-                        WrappedStructuredTextContent(document, index: index, queue: queue))
-                } else {
-                    prepared = .unwrapped(try StructuredVirtualTextContent(document, queue: queue))
-                }
+                let index = try WrappedTextIndex(
+                    text: document.text, font: font.value,
+                    width: wrapping ? width : Self.unwrappedWidth
+                ) { !requests.isLatest(request) }
+                let prepared = WrappedStructuredTextContent(document, index: index, queue: queue)
                 DispatchQueue.main.async { MainActor.assumeIsolated { display(prepared) } }
             } catch is CancellationError {
                 return
@@ -107,18 +103,6 @@ final class StructuredVirtualTextAdapter: NSViewController, VirtualTextPreviewin
 private struct ImmutableFont: @unchecked Sendable {
     let value: NSFont
     init(_ value: NSFont) { self.value = value }
-}
-
-private enum PreparedContent: Sendable {
-    case wrapped(WrappedStructuredTextContent)
-    case unwrapped(StructuredVirtualTextContent)
-
-    @MainActor var content: any VirtualTextContent {
-        switch self {
-        case .wrapped(let content): content
-        case .unwrapped(let content): content
-        }
-    }
 }
 
 private final class ShowRequests: Sendable {

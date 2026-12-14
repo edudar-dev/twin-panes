@@ -41,7 +41,7 @@ private let shapingQueue = DispatchQueue(label: "StructuredVirtualTextAdapterTes
         await settle()
         #expect(visibleTexts(adapter) == ["key: 1\n", "next\n", ""])
         let first = adapter.textView.viewport?.visibleRows.first.flatMap(\.self)
-        #expect(first?.label == .line(1))
+        #expect(first?.label == .continuation)
         #expect(first?.spans == [VirtualTextSpan(units: 0..<3, role: .syntax(.key))])
     }
 
@@ -67,6 +67,60 @@ private let shapingQueue = DispatchQueue(label: "StructuredVirtualTextAdapterTes
         let resized = adapter.textView.viewport?.visibleRows.first.flatMap { $0 }?.text.count ?? 0
         #expect(resized < original)
         #expect(adapter.textView.selectedBytes == 4..<12)
+    }
+
+    @Test(arguments: ["e\u{301}", "👩‍💻"])
+    func prettyKeepsComposedCharactersAcrossFragmentCuts(character: String) async throws {
+        let adapter = makeAdapter()
+        let prefix = String(repeating: "a", count: 2047)
+        adapter.show(StructuredDocument(text: prefix + character + "end"))
+        await settle()
+        let rows = (adapter.textView.viewport?.visibleRows ?? []).compactMap { $0?.text }
+        #expect(rows.count >= 2)
+        #expect(rows.first == prefix)
+        #expect(rows.dropFirst().first?.hasPrefix(character) == true)
+    }
+
+    @Test func doubleClickCopiesAWordAcrossWrappedRows() async throws {
+        let adapter = makeAdapter()
+        adapter.view.setFrameSize(NSSize(width: 200, height: viewSize.height))
+        let word = String(repeating: "a", count: 100)
+        adapter.show(StructuredDocument(text: word), wrapping: true)
+        await settle()
+        shapingQueue.sync {}
+        let row = try #require(adapter.textView.viewport?.visibleRows[1])
+        let line = try #require(adapter.textView.viewport?.lines.line(for: row.id))
+        let point = CGPoint(
+            x: adapter.textView.textRect.minX + adapter.textView.inset.left
+                + line.caretX(forUnit: 2),
+            y: adapter.textView.rowTop(1) + adapter.textView.rowHeight / 2)
+        adapter.textView.pasteboard = NSPasteboard.withUniqueName()
+        defer { adapter.textView.pasteboard.releaseGlobally() }
+        adapter.textView.pointerDown(at: point, clickCount: 2, extendsSelection: false)
+        adapter.textView.copy(nil)
+        await settle()
+        #expect(adapter.textView.pasteboard.string(forType: .string) == word)
+    }
+
+    @Test func structuredCopyLimitMatchesTheDocumentExtent() async {
+        let adapter = makeAdapter()
+        let text = "structured preview"
+        adapter.show(StructuredDocument(text: text))
+        await settle()
+        #expect(adapter.textView.copyLimit == UInt64(text.utf16.count * 2))
+    }
+
+    @Test func keyboardWordSelectionCrossesWrappedRowsInBothDirections() async {
+        let adapter = makeAdapter()
+        adapter.view.setFrameSize(NSSize(width: 200, height: viewSize.height))
+        let word = String(repeating: "a", count: 100)
+        adapter.show(StructuredDocument(text: word), wrapping: true)
+        await settle()
+        adapter.textView.move(.wordRight, extending: true)
+        #expect(adapter.textView.selectedBytes == 0..<200)
+        adapter.textView.selection = .caret(at: 200)
+        adapter.textView.move(.wordLeft, extending: true)
+        #expect(adapter.textView.selectedBytes == 0..<200)
     }
 
     @Test func anotherDocumentReplacesTheOneShown() async {

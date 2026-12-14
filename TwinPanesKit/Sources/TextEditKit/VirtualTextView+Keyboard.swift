@@ -153,6 +153,10 @@ extension VirtualTextView {
         switch motion {
         case .textStart: return CaretTarget(byte: textBounds.lowerBound)
         case .textEnd: return CaretTarget(byte: textBounds.upperBound)
+        case .wordLeft:
+            if let target = content?.wordStart(before: byte) { return CaretTarget(byte: target) }
+        case .wordRight:
+            if let target = content?.wordEnd(after: byte) { return CaretTarget(byte: target) }
         default: break
         }
         guard let index = rowIndex(holding: byte, in: rows) else { return nil }

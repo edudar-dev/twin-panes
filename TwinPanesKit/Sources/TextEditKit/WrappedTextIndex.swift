@@ -4,6 +4,7 @@ import CoreText
 /// Visual row boundaries in a structured preview, measured off the main actor.
 struct WrappedTextIndex: Sendable {
     let starts: [Int]
+    let words: StructuredWordRanges
     private static let maxChunkUnits = 2048
 
     /// Measures rows without changing the source text; offsets are UTF-16 units.
@@ -72,5 +73,6 @@ struct WrappedTextIndex: Sendable {
             if last == 10 || last == 13 { offsets.append(source.length) }
         }
         starts = offsets
+        words = try StructuredWordRanges(text, isCancelled: isCancelled)
     }
 }

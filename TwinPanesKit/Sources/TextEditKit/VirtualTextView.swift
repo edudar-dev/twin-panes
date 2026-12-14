@@ -46,6 +46,7 @@ final class VirtualTextView: NSView {
     var onUserNavigation: (@MainActor () -> Void)?
     /// Called when Copy is refused or fails, to say so in the status line.
     var onCopyRefusal: (@MainActor (VirtualTextCopyRefusal) -> Void)?
+    var copyLimit = VirtualTextView.maxCopyBytes
     /// Where Copy writes; tests swap in a uniquely named pasteboard.
     var pasteboard = NSPasteboard.general
     /// The only Copy whose answer is still wanted: a later one, or another content, moves it
