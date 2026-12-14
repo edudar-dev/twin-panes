@@ -54,57 +54,18 @@ swift test --sanitize=thread --package-path TwinPanesKit
 swift build --package-path TwinPanesKit --triple x86_64-apple-macosx15.0
 ```
 
-Smoke, benchmark and relaunch-child runs use a disposable home under the app’s temporary
-directory, including Desktop, Documents and Downloads. They do not use personal folders;
-protected-folder permission checks remain in the [sandbox runbook](SANDBOX-SPIKE.md).
+Smoke, benchmark (`--bench`) and relaunch-child (`--smoke-child`, macOS 26+) runs use a
+disposable home under the app's temporary directory, including Desktop, Documents and
+Downloads. They do not use personal folders; protected-folder permission checks remain in
+the [sandbox runbook](SANDBOX-SPIKE.md).
 
-The smoke test drives the built app. It opens two windows, browses a real
-folder, and opens a 4 GiB sparse file to check open time, frame time and memory.
-It clicks, tabs and moves tabs between both panels, uses the sidebar and Tab
-completion in the path field with real key events, tests multi-selection and the
-function-key bar, drags the panel divider with Pretty and Text Quick View open,
-exercises the preview pane (`⇧⌘P`, preserving the panel split ratio)
-and panel drop routing, F3/`⇧F3` Quick View, opposite-panel and QuickView F4, live
-dirty-session sync and a 1,000-file cursor sweep with zero editor sessions and no
-`/dev/fd` leak, runs file operations with real keys, sheets, conflicts and undo, tests
-a 10,000-file copy with cancel, and starts the app again as a sandboxed child process to check that a
-window comes back after a relaunch and that edits come back after a crash
-(`--smoke-child`; on macOS 26 and later, since macOS 15 can't start a sandboxed child).
-
-M8 smoke also exercises insert/delete, Cut/Paste and undo/redo through real commands,
-saves the result against a byte model, checks changed-length Quick View updates,
-appends and truncates a sparse 4 GiB file with bounded save plans, and inserts at the
-start of a 256 MiB file with save progress visible.
-
-M9a smoke covers the text mode: F4 on a text file, marked text and paste through the
-real view, switching to Hex and back with undo and a byte-for-byte save, encodings,
-Convert to UTF-8, line endings, find and replace, Go to Line, a file dropped on the text
-view, New File, a file at the 16 MiB limit (footprint, stall gate, Replace All) and a hex
-Replace All over 256 MiB.
-
-M9b smoke opens a sparse 4 GiB text file and UTF-16 LE and BE files in the large-text
-viewer. It checks scrolling, search, line navigation, selection transfer, Copy, encoding
-picks, Hex edits and restoration through the running app.
-
-It also creates a 100,000-file folder and fails if listing, sorting, filtering,
-scrolling, live-updating, completing a name or permanently deleting a shown
-100,000-file folder ever keeps the main thread busy for longer than its limit
-between two 5 ms heartbeats. It counts the main thread's CPU time in each gap,
-not the gap itself: on a shared CI machine the thread can wait for a core for
-longer than any stall the app causes. Each step prints its longest gap and its
-busiest one, and what ran during a busiest gap over the limit. The limit is
-130 ms on the dev Mac (50 ms until M5; see PLAN.md §9), scaled to the machine:
-before each check the smoke test times two fixed workloads in main-thread CPU
-time, drawing and sorting names, and building a screenful of table rows. A Mac
-that runs either slower gets a proportionally longer limit, set by the slower of
-the two, up to 4 times (520 ms). It prints the times and the limit for each
-check. The run takes one to two and a half minutes.
-
-Smoke, bench and relaunch-child runs never become the active app and keep their
-windows one level below normal, so you can keep working while they run: their
-windows show only where nothing else covers them (PLAN.md §7). The smoke test fails
-if the app ever became active. Unit tests that show sheets keep their windows at the
-same level. Run the smoke test with:
+The smoke suite ([TwinPanes/SmokeTest.swift](../TwinPanes/SmokeTest.swift) and
+`TwinPanes/SmokeTest+*.swift`) drives the built, sandboxed app through real windows,
+menus and key events across browsing (including a 100,000-file stall check timed in
+main-thread CPU time between 5 ms heartbeats, scaled up to 4× on slower runners), Quick
+View, file operations, hex/text/large-text/Markdown editing, saves and crash/window
+restoration. Isolated runs never become the active app and keep windows one level below
+`.normal` (`PLAN.md` §7); a run takes roughly one to two and a half minutes. Run it with:
 
 ```bash
 build/DerivedData/Build/Products/Debug/Twin\ Panes.app/Contents/MacOS/Twin\ Panes --smoke-test
@@ -145,26 +106,16 @@ inside Seatbelt.
 | `TwinPanes.xcworkspace` | The project, the package and the project's top-level files; open this in Xcode. |
 | `TwinPanes.xctestplan` | The package test targets the app scheme runs with Cmd-U. |
 | `TwinPanes.xcodeproj` | The thin app target: Info.plist, entitlements, document types, assets and signing. |
-| `TwinPanes/` | App sources: entry point, menus, command bindings, window restoration, recent files, the smoke test and its child launches, and `AppIcon.icon`, the Icon Composer app icon. |
+| `TwinPanes/` | App sources: entry point, menus, command bindings, window restoration, recent files, smoke tests (`SmokeTest*.swift`, `SmokeChild*.swift`), and `AppIcon.icon`. |
 | `Config/` | Build settings (`.xcconfig`), `Info.plist` additions and entitlements. |
-| `TwinPanesKit/` | One Swift package with every library module (`Sources/`) and its test target (`Tests/`). |
-| `scripts/` | `check-test-runs.sh`: checks that every Swift Testing run in a `swift test` log finished. |
-| `docs/` | Design, runbooks, images, historical delivery plans and review evidence. |
+| `TwinPanesKit/` | Single Swift package holding every library module (`Sources/`) and its test target (`Tests/`). |
+| `scripts/` | Verification wrapper (`verify.sh`), affected-target selector (`verification-selection.py`), docs linter (`check-docs.py`), timeout runner (`run-with-timeout.pl`), test-run check (`check-test-runs.sh`), and their Python unit tests. |
+| `docs/` | Active documentation (`PLAN.md`, `DEVELOPMENT.md`, `SANDBOX-SPIKE.md`), visual assets (`assets/`), and frozen historical records ([archive/](archive/README.md)). |
+| `.github/` | CI workflows (`workflows/ci.yml`, `workflows/codeql.yml`) and issue/PR templates. |
 
-Modules in `TwinPanesKit/Sources/` are sibling folders, and their dependencies
-point one way only, enforced by `Package.swift`:
-
-| Module | Purpose | Depends on |
-|---|---|---|
-| `TwinPanesCore` | Byte source and page cache, search, the edit model (piece tree, add buffer, undo), editor sessions and saving, crash recovery at launch, directory listing, folder grants, security scopes, favorites and mounted volumes, path completion, file operations (copy, move, trash, delete, rename, conflicts, the queue and undo history), O(1) file metadata and preview classification, stall/gap timing. Foundation only. | none |
-| `WorkspaceKit` | The main window, both panels, tabs and tab dragging, window state for restoration, the hosted sidebar, trailing preview pane host, hex-viewer and text-viewer boundaries, syntax colors, bottom strip, function-key bar, command registry and close workflow. | TwinPanesCore |
-| `HexViewKit` | The virtualized hex view, layout, selection, copy, and the read-only hex preview controller and factory. | WorkspaceKit, TwinPanesCore |
-| `TextEditKit` | The text mode: text view, line numbers, byte-edit translation and input methods; the hosted large-text viewer, its reader, line shaping, cache, scroll state and row loading; Markdown source highlighting uses Swift Markdown, with an iterative depth check through its cmark dependency. | WorkspaceKit, TwinPanesCore |
-| `BrowserKit` | The folder browser tab and file list, path completion, the sidebar, file operations' commands, sheets and progress strip, the preview pane and Quick View. | WorkspaceKit, TwinPanesCore |
-| `EditorKit` | The editor tab that hosts the hex and text modes. | HexViewKit, TextEditKit, WorkspaceKit, TwinPanesCore |
-| `SandboxProbe` | The sandbox capability spike (M0). | none |
-
-Architecture, decisions and milestones are in [PLAN.md](PLAN.md).
+Library targets and their one-way dependency graph are enforced in
+[TwinPanesKit/Package.swift](../TwinPanesKit/Package.swift); architecture, decisions and
+milestones are in [docs/PLAN.md](PLAN.md).
 
 ## Quiet local verification
 
@@ -192,7 +143,9 @@ test processes lead their own process groups), print the stacks of hung test
 processes or the app, return status 124 and print the last 40 log lines. CI runs its
 package test steps through the same script with a 900-second limit and unbuffered
 output (`NSUnbufferedIO`), so a hung test run names itself in the job log. Full
-verification first runs `python3 scripts/test-run-with-timeout.py`.
+verification also runs `python3 scripts/test-run-with-timeout.py`,
+`python3 scripts/check-docs.py` (also in `--affected`), and
+`python3 scripts/test-check-docs.py`.
 Tests don't set `.timeLimit`: it counts the time a test waits behind the rest of the
 parallel run, over a minute on a slow runner, so these script limits guard against hangs.
 The wrapper prints a PASS line per check and, on failure, a log path and diagnostic tail.
@@ -209,26 +162,15 @@ Sandboxed workers still use the reduced workflow in `AGENTS.md`.
 
 ## Continuous integration
 
-`.github/workflows/ci.yml` runs one job, on macOS 27, for pull requests and `main`. It
-lints, runs the package tests, builds the app, checks the signed entitlements, runs the
-smoke test and runs the package tests again under Thread Sanitizer. There the editor
-round-trip fuzz test uses one seed, except on `main` (`ALL_FUZZ_SEEDS=1`). A pull request
-reuses the build from its own earlier commits; `main` builds from scratch. Package runs
-fail if a test process ends without its summary line
-(`scripts/check-test-runs.sh`). A failed smoke check shows as an annotation on the
-run page.
+[.github/workflows/ci.yml](../.github/workflows/ci.yml) is the source of truth for CI on
+pull requests and `main` (running on `xcode-27`, arm64, with parallel `Package tests`,
+`App & smoke`, and `Thread Sanitizer` jobs, plus `Publish to gh-pages` on `main` pushes).
+`main` builds from scratch and seeds baseline caches for PRs; PRs run one fuzz seed by
+default while `main` sets `ALL_FUZZ_SEEDS=1`. Swift CodeQL analysis is configured in
+[.github/workflows/codeql.yml](../.github/workflows/codeql.yml).
 
-The macOS 27 job also records coverage and JUnit XML in the package run, and builds
-an HTML report with [Covane](https://github.com/edudar/covane) (a module index with
-sorting and a filter, a page per source file, a grouped test results page, and a
-history chart across runs). CI installs the pinned release with
-`edudar/covane/setup@v0.7.0`; locally, run `covane` (installed via Homebrew or another
-channel in [Covane's README](https://github.com/edudar/covane#installing)).
-The job summary shows test counts and per-module coverage; the report is uploaded as
-run artifacts and, on pushes to `main`, published to the `gh-pages` branch via
-`covane publish` (https://edudar.github.io/twin-panes/). Line totals count each line
-once, so they differ slightly from `llvm-cov report`, which counts per function. To
-build the report locally:
+To generate a local [Covane](https://github.com/edudar/covane) coverage and JUnit HTML
+report from the same checkout:
 
 ```bash
 mkdir -p build/report && swift test --parallel --enable-code-coverage --xunit-output build/report/tests.xml --package-path TwinPanesKit
@@ -237,9 +179,6 @@ mkdir -p build/report && swift test --parallel --enable-code-coverage --xunit-ou
 ```bash
 (cd TwinPanesKit && covane --output ../build/report/site --junit unit=../build/report --title "Twin Panes" --summary ../build/report/summary.md)
 ```
-
-The export and the sources must come from the same checkout: Covane fails if a source
-file is shorter than its coverage reaches.
 
 ## Commits
 

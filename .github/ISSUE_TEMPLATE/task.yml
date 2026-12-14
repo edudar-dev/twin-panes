@@ -1,0 +1,41 @@
+name: Task
+description: Track engineering, documentation, infra, spike, or decision work
+type: Task
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use native GitHub Issue Types (`Feature`, `Task`, `Bug`) instead of kind labels. Apply context-only labels (`documentation`, `infra`, `spike`, `decision`, `deferred`) when applicable.
+  - type: textarea
+    id: goal
+    attributes:
+      label: Goal
+      description: What scoped engineering, docs, infra, spike, or decision outcome is needed?
+    validations:
+      required: true
+  - type: textarea
+    id: spec-delta
+    attributes:
+      label: Spec delta
+      description: >
+        Impact on `docs/spec/*.md`, `docs/DECISIONS.md`, `docs/DEVELOPMENT.md`, `scripts/`, or CI (or `docs/PLAN.md` prior to Phase 3). Write "None" if strictly internal refactoring with no contract change.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance-criteria
+    attributes:
+      label: Acceptance criteria
+      description: Observable deliverables and verification gates required to close this task.
+      placeholder: |
+        - [ ] ...
+    validations:
+      required: true
+  - type: checkboxes
+    id: doc-sync
+    attributes:
+      label: Doc-sync
+      description: Documentation alignment checks for this task's PR.
+      options:
+        - label: Update affected `docs/spec/*.md`, `docs/DECISIONS.md`, or `docs/DEVELOPMENT.md` (or `docs/PLAN.md` prior to Phase 3) in the same PR
+        - label: Keep frozen `docs/archive/` records untouched
+        - label: Confirm `python3 scripts/check-docs.py` passes

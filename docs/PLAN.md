@@ -829,7 +829,7 @@ Window layout — one `NSSplitViewController` with three collapsible regions:
   folder (22–28 ms), under the stall gate.
   The popover integration test injects its linger wait (D53) to verify scheduling and
   completion without racing a real timer. The public initializer keeps its real
-  three-second default; see [the macOS 15 CI fix](reviews/CI-macOS15.md).
+  three-second default; see [the macOS 15 CI fix](archive/reviews/CI-macOS15.md).
   The popover's fade takes about half a second, during which `NSPopover.isShown` stays
   true, so a click or a new operation then reopens it once the close ends. The popover is
   transient, so the click that closes it starts the close on mouse-down; that click's own
@@ -881,7 +881,7 @@ Window layout — one `NSSplitViewController` with three collapsible regions:
   position. Regression tests cover Pretty and Text in either panel; the smoke test drags
   the divider with both modes showing a real file.
 
-M7b review fixes ([review](reviews/M7b.md)): the TOML lexer skips unexpected C0
+M7b review fixes ([review](archive/reviews/M7b.md)): the TOML lexer skips unexpected C0
 controls outside strings so malformed input cannot stop subsequent preview loads. JSON
 formatting stops at 2 Mi UTF-16 output units or 128 Ki syntax tokens. Over-budget input
 shows original text with a formatting-limit notice; token overflow disables coloring.
@@ -1666,7 +1666,7 @@ byte histogram.
   - *Full-content structured viewer rendering* (P1): near-limit and token-rich files
     expose native text-layout stalls, measured at 4.5 s and 451 ms of main-thread CPU.
     Full display is retained by maintainer decision. The proposed virtualized viewer
-    is planned in [M7b-rendering.md](plans/M7b-rendering.md); it is not implemented.
+    is planned in [M7b-rendering.md](archive/plans/M7b-rendering.md); it is not implemented.
     The existing smoke sweep does not establish near-limit rendering performance.
   - *Source code syntax highlighting in Quick View* (Swift, Python, Rust, JS, ...):
     still open after M9a.
@@ -1702,7 +1702,7 @@ byte histogram.
   - *Large-text measurements by hand:* the smoke checks footprint growth after allocator
     pressure relief, but reused allocations can hide growth. Measure a fresh process on a
     real 4 GiB log, and check ProMotion scrolling, a slow volume and mixed-script selection
-    as specified in [M9b verification](plans/M9b.md#verification).
+    as specified in [M9b verification](archive/plans/M9b.md#verification).
 - **From CI (2026-12-03):**
   - *Opening an editor tab keeps the main thread busy about 95 ms* on the dev Mac (Debug),
     and a 4 KB file takes as long as one at the text threshold. About 70 ms of it is there

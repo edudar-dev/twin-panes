@@ -1,0 +1,45 @@
+name: Feature
+description: Propose a new user-facing capability or behavior change
+type: Feature
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use native GitHub Issue Types (`Feature`, `Task`, `Bug`) instead of kind labels. Apply context-only labels (`documentation`, `infra`, `spike`, `decision`, `deferred`) when applicable.
+  - type: textarea
+    id: goal
+    attributes:
+      label: Goal
+      description: What user-facing capability or behavior is needed, and why?
+    validations:
+      required: true
+  - type: textarea
+    id: spec-delta
+    attributes:
+      label: Spec delta
+      description: >
+        Which current contract, limit, concurrency/actor boundary, or sandbox rule in `docs/spec/*.md` or `docs/DECISIONS.md` (currently `docs/PLAN.md` until Phase 3) changes or is added?
+      placeholder: |
+        - Affected doc(s): ...
+        - Contract / limit / boundary delta: ...
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance-criteria
+    attributes:
+      label: Acceptance criteria
+      description: Observable outcomes, unit tests, TSan coverage, and `--smoke-test` expectations.
+      placeholder: |
+        - [ ] ...
+    validations:
+      required: true
+  - type: checkboxes
+    id: doc-sync
+    attributes:
+      label: Doc-sync
+      description: Documentation updates required in the PR that delivers this feature.
+      options:
+        - label: Update affected `docs/spec/*.md` (or `docs/PLAN.md` prior to Phase 3) in the same PR as the behavior change
+        - label: Record any new or superseded decision in `docs/DECISIONS.md` (or `docs/PLAN.md` prior to Phase 3)
+        - label: Update `README.md` or `docs/DEVELOPMENT.md` if user-facing features or operational commands change
+        - label: Confirm `python3 scripts/check-docs.py` passes

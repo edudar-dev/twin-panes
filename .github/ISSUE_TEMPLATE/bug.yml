@@ -1,0 +1,53 @@
+name: Bug
+description: Report incorrect behavior, a crash, UI stall, or verification regression
+type: Bug
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use native GitHub Issue Types (`Feature`, `Task`, `Bug`) instead of kind labels. Apply context-only labels (`documentation`, `infra`, `spike`, `decision`, `deferred`) when applicable.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: Steps to reproduce, actual behavior, and any crash/stall/test logs.
+    validations:
+      required: true
+  - type: textarea
+    id: expected-behavior
+    attributes:
+      label: Expected behavior
+      description: What should happen instead?
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: macOS version, Apple silicon hardware / CI runner, and commit or build.
+      placeholder: macOS 27.x (Apple silicon), main @ <sha>
+  - type: textarea
+    id: spec-delta
+    attributes:
+      label: Spec delta
+      description: >
+        Existing contract in `docs/spec/*.md` or `docs/DECISIONS.md` (currently `docs/PLAN.md` prior to Phase 3) that is violated, or any spec clarification needed alongside the fix.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance-criteria
+    attributes:
+      label: Acceptance criteria
+      description: Regression tests, TSan / smoke checks, and fix criteria.
+      placeholder: |
+        - [ ] ...
+    validations:
+      required: true
+  - type: checkboxes
+    id: doc-sync
+    attributes:
+      label: Doc-sync
+      description: Documentation checks for the fix PR.
+      options:
+        - label: Update `docs/spec/*.md` (or `docs/PLAN.md` prior to Phase 3) if the fix clarifies or changes documented behavior
+        - label: Confirm `python3 scripts/check-docs.py` passes
