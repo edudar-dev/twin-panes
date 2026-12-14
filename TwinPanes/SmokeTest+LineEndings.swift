@@ -3,8 +3,7 @@ import EditorKit
 import TwinPanesCore
 import WorkspaceKit
 
-/// Text › Line Endings and the header's pop-up in the running app (docs/plans/M9a.md, D-j,
-/// D-n): the real menu items down the responder chain, then undo.
+/// Text › Line Endings and the header's pop-up in the running app (D72, D73, docs/spec/editors.md#editable-text-mode): the real menu items down the responder chain, then undo.
 extension SmokeTest {
     private static let lineEndingsMenuTitle = "Line Endings"
     private static let lineEndingPopUpID = "editorLineEndings"

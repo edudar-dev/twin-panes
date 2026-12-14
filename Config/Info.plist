@@ -4,7 +4,7 @@
 <dict>
 	<!-- Merged with the keys Xcode generates (GENERATE_INFOPLIST_FILE). Twin Panes can
 	     open any file for Finder's "Open With", but never claims to be the default app
-	     (LSHandlerRank Alternate) and uses no NSDocument class (PLAN.md §4). -->
+	     (LSHandlerRank Alternate) and uses no NSDocument class (D7, docs/spec/README.md#module-architecture-and-dependency-rules). -->
 	<key>CFBundleDocumentTypes</key>
 	<array>
 		<dict>

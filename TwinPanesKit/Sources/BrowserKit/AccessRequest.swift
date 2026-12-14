@@ -1,6 +1,6 @@
 import Foundation
 
-/// What the in-tab access prompt asks for (docs/plans/M4.md, D-g): where the open panel
+/// What the in-tab access prompt asks for (D42, docs/spec/sandbox.md#sandbox-entitlements-and-bookmarks): where the open panel
 /// starts, the button, and why. One grant should cover as much as the user means: the
 /// whole volume for an external drive, the home folder inside it, or the grant that was
 /// lost when its folder was renamed, moved or unmounted.

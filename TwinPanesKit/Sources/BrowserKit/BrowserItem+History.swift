@@ -7,7 +7,7 @@ struct HistoryEntry: Equatable {
     let selected: String?
 }
 
-/// Back and forward (docs/plans/M4.md, D-d). Every navigation to another folder pushes
+/// Back and forward (D41, docs/spec/browser.md#path-bar-completion-and-navigation). Every navigation to another folder pushes
 /// where the tab was; going back or forward moves between the stacks without recording.
 /// A folder that has since gone away is skipped. Coming back to a folder selects what
 /// was selected there, or else the subfolder you're coming back from.

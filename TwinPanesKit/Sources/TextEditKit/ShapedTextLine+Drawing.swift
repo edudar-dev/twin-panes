@@ -2,7 +2,7 @@ import CoreText
 
 extension ShapedTextLine {
     /// Drawn on each side of what is visible: a combining mark can sit away from where its
-    /// place among the glyphs says (`docs/plans/M9b.md`, step 0).
+    /// place among the glyphs says (docs/archive/plans/M9b.md).
     static let drawingMargin: CGFloat = 64
 
     /// The glyphs to draw for the part of the row between two x positions, left to right.

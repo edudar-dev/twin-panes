@@ -3,7 +3,7 @@ import EditorKit
 import TwinPanesCore
 import WorkspaceKit
 
-/// Find in the text mode in the running app (docs/plans/M9a.md, D-k): the real find bar
+/// Find in the text mode in the running app (docs/spec/editors.md#in-file-find-and-replace): the real find bar
 /// opened with ⌘F, Find Next, Find All's count and highlights, and the option checkboxes.
 extension SmokeTest {
     func findInText(_ check: (Bool, String) -> Void, window: NSWindow) async {

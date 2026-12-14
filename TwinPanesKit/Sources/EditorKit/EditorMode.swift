@@ -1,6 +1,6 @@
 import TwinPanesCore
 
-/// How an editor tab shows its file (docs/plans/M9a.md, D-f): as Markdown source, plain text,
+/// How an editor tab shows its file (D69, docs/spec/editors.md#editor-item-and-mode-routing): as Markdown source, plain text,
 /// or bytes in the hex view.
 public enum EditorMode: String, Codable, Sendable {
     case text

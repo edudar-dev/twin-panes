@@ -62,8 +62,8 @@ public enum TextLoadState: Sendable {
     case failed(any Error)
 }
 
-/// The text mode's view (`docs/plans/M9a.md`, D-g): a read-only TextKit 2 text view over a
-/// file's decoded text, placeholders (D-c) on a tinted background, lines wrapped to the view unless
+/// The text mode's view (D71, docs/spec/editors.md#editable-text-mode): a read-only TextKit 2 text view over a
+/// file's decoded text, placeholders (D70) on a tinted background, lines wrapped to the view unless
 /// `setWrapsLines(false)`.
 @MainActor
 public final class TextModeViewController: NSViewController, NSTextViewDelegate {
@@ -532,7 +532,7 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
         markdownHighlighting?.viewportChanged()
     }
 
-    // MARK: Find (docs/plans/M9a.md, D-k)
+    // MARK: Find (docs/spec/editors.md#in-file-find-and-replace)
 
     /// Find All's highlights, as a TextKit rendering attribute: the storage is untouched,
     /// and any content change drops them.

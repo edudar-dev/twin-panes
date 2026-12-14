@@ -3,7 +3,7 @@ import EditorKit
 import TwinPanesCore
 import WorkspaceKit
 
-/// Replace in the text mode in the running app (docs/plans/M9a.md, D-k, D-l): the real find
+/// Replace in the text mode in the running app (D72, docs/spec/editors.md#in-file-find-and-replace): the real find
 /// bar's replace row opened with ⌥⌘F, Replace, Replace & Find, then Replace All with a regex
 /// template, and one undo for Replace All.
 extension SmokeTest {

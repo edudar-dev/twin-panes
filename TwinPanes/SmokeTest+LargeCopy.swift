@@ -6,7 +6,7 @@ import WorkspaceKit
 extension SmokeTest {
     /// A 10,000-file tree copied with both panels watching its folders, under the stall
     /// gate: cancelled halfway, with no partial file left, then copied in full and checked
-    /// (docs/plans/M6.md, step 19).
+    /// (D53, docs/spec/browser.md#file-operations-queue-and-undo).
     func largeCopy(_ check: (Bool, String) -> Void, in controller: MainWindowController) async {
         let fm = FileManager.default
         let root = fm.temporaryDirectory.appendingPathComponent(

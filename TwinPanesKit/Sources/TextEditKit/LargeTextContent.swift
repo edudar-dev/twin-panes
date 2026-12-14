@@ -1,7 +1,7 @@
 import Foundation
 import TwinPanesCore
 
-/// A file's text as the virtualized surface shows it (`docs/plans/M9b.md`, D-f): requests
+/// A file's text as the virtualized surface shows it (D77, docs/spec/editors.md#read-only-large-text-viewer): requests
 /// read and decode off the main actor what `IndexedText` answers, and answer on it. The
 /// index is whatever the last `update` brought; running the indexer is the owner's.
 @MainActor

@@ -4,7 +4,7 @@ import TwinPanesCore
 import WorkspaceKit
 
 /// Read-only, syntax-colored text view for structured and plain-text Quick View files
-/// (`docs/plans/M7b.md`, D-e). Loads off the main actor and drops stale results by generation.
+/// (D61, docs/spec/browser.md#preview-pane-and-quick-view). Loads off the main actor and drops stale results by generation.
 @MainActor
 final class StructuredTextViewController: NSViewController {
     private static let loadQueue = DispatchQueue(

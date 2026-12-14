@@ -1,7 +1,7 @@
 import AppKit
 import TwinPanesCore
 
-/// Keeps the sidebar's volume list current (docs/plans/M5.md, D-d): it reads the list
+/// Keeps the sidebar's volume list current (D48, docs/spec/browser.md#sidebar): it reads the list
 /// off the main actor when started and again after every mount, unmount and rename
 /// NSWorkspace announces. A read that finishes after a newer one is dropped.
 @MainActor

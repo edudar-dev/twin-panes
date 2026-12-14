@@ -1,7 +1,7 @@
 import TwinPanesCore
 
 /// What `draw(_:)` colors a range of a row by; lines are shaped with the role, not a color,
-/// so an appearance change is only a redraw (`docs/plans/M9b.md`, D-f).
+/// so an appearance change is only a redraw (D77, docs/spec/editors.md#read-only-large-text-viewer).
 enum VirtualTextColorRole: Hashable, Sendable {
     /// A `U+FFFD` standing for undecodable bytes (`TextPlaceholder`), drawn tinted.
     case placeholder
@@ -14,7 +14,7 @@ struct VirtualTextSpan: Equatable, Sendable {
     let role: VirtualTextColorRole
 }
 
-/// What the line-number gutter says beside a row (`docs/plans/M9b.md`, D-c, D-e).
+/// What the line-number gutter says beside a row (D77, docs/spec/editors.md#read-only-large-text-viewer).
 enum VirtualTextRowLabel: Equatable, Sendable {
     /// The row begins this line, counted from 1.
     case line(UInt64)
@@ -41,6 +41,6 @@ struct VirtualTextRow: Equatable, Sendable {
     /// units, ascending, the last being where the row ends. A boundary inside a surrogate
     /// pair holds the pair's start, and a placeholder's one `U+FFFD` spans all the bytes it
     /// stands for. Empty where the content cannot say, which leaves the row unselectable
-    /// (`docs/plans/M9b.md`, D-h). Like `highlights`, not part of the shaped line.
+    /// (D77, docs/spec/editors.md#read-only-large-text-viewer). Like `highlights`, not part of the shaped line.
     var byteOffsets: [UInt64] = []
 }

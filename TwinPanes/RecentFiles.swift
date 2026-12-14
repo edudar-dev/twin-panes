@@ -3,10 +3,10 @@ import TwinPanesCore
 import os
 
 /// File › Open Recent, backed by app-scoped security-scoped bookmarks so files stay
-/// reachable from the sandbox after relaunch (PLAN.md §5). A bookmark that resolves
+/// reachable from the sandbox after relaunch (D42, docs/spec/sandbox.md#sandbox-entitlements-and-bookmarks). A bookmark that resolves
 /// but reports itself stale is recreated on the spot; one that no longer resolves stays
 /// in the menu as moved or renamed, and choosing it asks the user to find the file
-/// (docs/plans/M4.md, D-g).
+/// (D42, docs/spec/sandbox.md#sandbox-entitlements-and-bookmarks).
 @MainActor
 final class RecentFiles: NSObject, NSMenuDelegate {
     static let limit = 10

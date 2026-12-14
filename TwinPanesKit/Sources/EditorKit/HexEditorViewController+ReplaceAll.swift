@@ -2,7 +2,7 @@ import AppKit
 import HexViewKit
 import TwinPanesCore
 
-/// Replace All in hex (docs/plans/M9a.md, D-k, D-l): up to `SpanRewrite.matchThreshold`
+/// Replace All in hex (D72, docs/spec/editors.md#in-file-find-and-replace): up to `SpanRewrite.matchThreshold`
 /// matches as one multi-range edit, more as one span rewrite off the main actor. Either
 /// way it is one undo step; progress, Cancel and Esc work as they do for a search.
 extension HexEditorViewController {

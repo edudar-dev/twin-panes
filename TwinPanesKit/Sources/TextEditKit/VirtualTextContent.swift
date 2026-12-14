@@ -10,7 +10,7 @@ struct VirtualTextWindowRows: Sendable {
     let rows: [VirtualTextRow]
 }
 
-/// What the virtualized text surface shows (`docs/plans/M9b.md`, D-e, D-f). One content is
+/// What the virtualized text surface shows (D77, docs/spec/editors.md#read-only-large-text-viewer). One content is
 /// one text, of which only the extent grows and the highlights change: after an edit or
 /// another encoding the view is given a new one. Requests read and decode off the main
 /// actor and answer on it, once.

@@ -7,7 +7,7 @@ extension ItemKind {
     public static let quickView: ItemKind = "quickView"
 }
 
-/// Read-only Quick View tab (`docs/plans/M7.md`, D-e): displays a file via Quick Look or
+/// Read-only Quick View tab (D60, docs/spec/browser.md#preview-pane-and-quick-view): displays a file via Quick Look or
 /// a lazy read-only hex viewer without ever creating an `EditorSession`.
 @MainActor
 public final class QuickViewItem: WorkspaceItem {

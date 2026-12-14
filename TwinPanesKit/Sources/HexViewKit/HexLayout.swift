@@ -1,5 +1,5 @@
 /// Where everything sits in a hex view, in character cells of a monospaced font
-/// (PLAN.md §4.4). Pure value type: the view multiplies by the font's advance.
+/// (docs/spec/editors.md#hex-mode). Pure value type: the view multiplies by the font's advance.
 ///
 /// A row is: offset gutter, 2 cells gap, hex column, 2 cells gap, text column. In the
 /// hex column each byte takes 2 cells; groups are separated by one space, plus one

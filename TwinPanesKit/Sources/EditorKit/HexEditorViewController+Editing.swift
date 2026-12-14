@@ -2,7 +2,7 @@ import AppKit
 import HexViewKit
 import TwinPanesCore
 
-/// Typing and undo in the editor tab (docs/plans/M3a.md). The hex view works out the
+/// Typing and undo in the editor tab (D62, docs/spec/editors.md#hex-mode). The hex view works out the
 /// bytes; the item writes them into its session, which keeps the history.
 extension HexEditorViewController {
     func hexView(_ view: HexView, apply request: HexEditRequest) -> Bool {

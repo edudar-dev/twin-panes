@@ -12,7 +12,7 @@ extension LineEnding {
     }
 }
 
-/// Text › Line Endings and the header's line-ending pop-up (docs/plans/M9a.md, D-j, D-n):
+/// Text › Line Endings and the header's line-ending pop-up (D72, D73, docs/spec/editors.md#editable-text-mode):
 /// the same choices, the file's current ending checked, or Mixed shown when it has several.
 extension HexEditorViewController {
     private static let mixedTitle = "Mixed"

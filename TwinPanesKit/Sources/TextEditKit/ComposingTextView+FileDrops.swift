@@ -1,6 +1,6 @@
 import AppKit
 
-/// A drag carrying files is the window's, which opens them (`docs/plans/M9a.md`, D-a);
+/// A drag carrying files is the window's, which opens them (docs/spec/editors.md#editable-text-mode);
 /// `NSTextView` would insert their paths. Its dragged types can't just leave files out: a
 /// file's pasteboard shares its URL and string types with web links and text, so AppKit
 /// still picks the view, which then hands the drag on.

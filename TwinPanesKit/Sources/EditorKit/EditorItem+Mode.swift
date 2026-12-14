@@ -3,7 +3,7 @@ import HexViewKit
 import TwinPanesCore
 import UniformTypeIdentifiers
 
-/// Switching between the text and hex views of one session (docs/plans/M9a.md, D-f).
+/// Switching between the text and hex views of one session (D69, docs/spec/editors.md#editor-item-and-mode-routing).
 extension EditorItem {
     var markdownUnavailableReason: String? {
         if length > EditorMode.markdownByteLimit { return "Markdown is limited to 3 MiB" }

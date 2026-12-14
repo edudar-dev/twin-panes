@@ -1,6 +1,6 @@
 import AppKit
 
-/// Read-only virtualized text surface (`docs/plans/M9b.md`, D-c, D-f), after the hex view:
+/// Read-only virtualized text surface (D77, docs/spec/editors.md#read-only-large-text-viewer), after the hex view:
 /// window-sized, with scrollers that stand for the whole text. Rows are unwrapped, beside a
 /// line-number gutter, and one still to be loaded or shaped is blank.
 ///
@@ -21,7 +21,7 @@ final class VirtualTextView: NSView {
     /// from a long row doesn't pull the view sideways.
     private var widestRow = 0.0
 
-    /// What is selected, in file bytes (`docs/plans/M9b.md`, D-h): the anchor is where it
+    /// What is selected, in file bytes (D77, docs/spec/editors.md#read-only-large-text-viewer): the anchor is where it
     /// began and the head where a motion or drag moves it. Another content resets it.
     var selection = VirtualTextSelection.caret(at: 0) {
         didSet { selectionDidChange(from: oldValue) }

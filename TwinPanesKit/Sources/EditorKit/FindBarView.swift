@@ -2,9 +2,9 @@ import AppKit
 import TwinPanesCore
 import WorkspaceKit
 
-/// The inline find bar at the top of an editor item (PLAN.md §4.10): a pattern field,
+/// The inline find bar at the top of an editor item (docs/spec/editors.md#in-file-find-and-replace): a pattern field,
 /// what kind of pattern it is, previous/next, Find All, and progress for long searches,
-/// with a replace row below on demand (docs/plans/M9a.md, D-k). It only collects input
+/// with a replace row below on demand (docs/spec/editors.md#in-file-find-and-replace). It only collects input
 /// and shows state; `HexEditorViewController` runs the search and the replacing.
 @MainActor
 final class FindBarView: NSView, CommandScopeProviding, NSSearchFieldDelegate {
@@ -184,7 +184,7 @@ final class FindBarView: NSView, CommandScopeProviding, NSSearchFieldDelegate {
     }
 
     /// Text mode searches the shown text: the kind pop-up gives way to Whole Word and
-    /// Regular Expression, and each mode keeps its own options (docs/plans/M9a.md, D-k).
+    /// Regular Expression, and each mode keeps its own options (docs/spec/editors.md#in-file-find-and-replace).
     var isTextMode = false {
         didSet {
             guard isTextMode != oldValue else { return }

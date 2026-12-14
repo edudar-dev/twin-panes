@@ -1,7 +1,7 @@
 import AppKit
 import SandboxProbe
 
-/// Debug-menu front end for the M0 sandbox spike (PLAN.md §5). Each run appends a
+/// Debug-menu front end for the M0 sandbox spike (docs/SANDBOX-SPIKE.md, docs/spec/sandbox.md#boot-volume-capability-policy). Each run appends a
 /// Markdown section to `Application Support/Probe/report.md` in the app's container and
 /// shows the whole report in a tab. Bookmarks from each run are kept for the relaunch
 /// check ("Resolve Saved Bookmarks" after quitting and relaunching).

@@ -15,11 +15,11 @@ public enum LineColumnError: Error, Equatable, Sendable {
     }
 }
 
-/// A place in the text that Go to Line (docs/plans/M9a.md, D-f) was asked for: a line and
+/// A place in the text that Go to Line (docs/spec/editors.md#editable-text-mode) was asked for: a line and
 /// a column, both counted from 1, the column in characters (grapheme clusters).
 public struct LineColumn: Equatable, Sendable {
     /// Counting a column walks the line from its start, so no more than this many UTF-16
-    /// units of it are walked (PLAN.md §3: no main-thread work scaling with the file).
+    /// units of it are walked (docs/spec/README.md#system-constraints: no main-thread work scaling with the file).
     public static let scanLimit = 100_000
 
     public let line: Int

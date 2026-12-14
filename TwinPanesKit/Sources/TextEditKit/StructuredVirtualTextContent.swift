@@ -1,7 +1,7 @@
 import Foundation
 import TwinPanesCore
 
-/// A `StructuredDocument` as the virtualized surface shows it (`docs/plans/M9b.md`, D-f).
+/// A `StructuredDocument` as the virtualized surface shows it (D61, docs/spec/browser.md#preview-pane-and-quick-view).
 /// The whole text is indexed from the start, so rows are exact and no change is ever
 /// reported.
 ///

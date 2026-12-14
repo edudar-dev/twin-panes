@@ -8,8 +8,8 @@ extension SmokeTest {
         ProcessInfo.processInfo.operatingSystemVersion.majorVersion >= 26
     }
 
-    /// The checks that launch the app again (docs/plans/M5.md, D-f), where macOS lets
-    /// them; PLAN.md §9 ("From M5") tracks the gap on macOS 15.
+    /// The checks that launch the app again (D47, docs/DEVELOPMENT.md#test), where macOS
+    /// lets them (macOS 26+).
     func relaunchChecks(_ check: (Bool, String) -> Void) async {
         guard Self.canLaunchItself else {
             print("  info relaunch checks skipped: macOS 15 can't start a sandboxed child")
@@ -20,7 +20,7 @@ extension SmokeTest {
         await crashRelaunch(check)
     }
 
-    /// Step 12 of docs/plans/M5.md (D-f): the sandboxed app can start its own executable
+    /// Self-launch check (D47, docs/DEVELOPMENT.md#test): the sandboxed app can start its own executable
     /// as a child, which inherits the sandbox. The relaunch checks build on this.
     func selfLaunch(_ check: (Bool, String) -> Void) async {
         let folder = FileManager.default.temporaryDirectory
@@ -107,7 +107,7 @@ extension SmokeTest {
 }
 
 extension SmokeTest {
-    /// Step 13 of docs/plans/M5.md (D-f, 1): a window comes back after a relaunch with
+    /// Restore relaunch check (D47, docs/spec/workspace.md#state-restoration-vs-crash-recovery): a window comes back after a relaunch with
     /// its panels, tabs, folders, history, sort order, hidden files and editor view.
     func restoreRelaunch(_ check: (Bool, String) -> Void) async {
         let fm = FileManager.default
@@ -160,7 +160,7 @@ extension SmokeTest {
 }
 
 extension SmokeTest {
-    /// Step 14 of docs/plans/M5.md (D-f, 2): edits survive the app being killed, and come
+    /// Crash relaunch check (D15, D47, docs/spec/storage.md#crash-recovery-and-external-change-detection): edits survive the app being killed, and come
     /// back in the restored tab on their file, dirty.
     func crashRelaunch(_ check: (Bool, String) -> Void) async {
         let fm = FileManager.default

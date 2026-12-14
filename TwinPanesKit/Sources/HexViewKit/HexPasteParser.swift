@@ -1,6 +1,6 @@
 import Foundation
 
-/// Paste formats and the decoded-byte limit from docs/plans/M8.md, D-i.
+/// Paste formats and the decoded-byte limit (D66, docs/spec/editors.md#hex-mode).
 enum HexPasteParser {
     enum Failure: Error, Equatable, LocalizedError {
         case empty

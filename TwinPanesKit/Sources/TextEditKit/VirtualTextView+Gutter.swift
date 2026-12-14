@@ -9,7 +9,7 @@ struct VirtualTextGutterLabel: Equatable {
 }
 
 /// The line-number strip left of the text, drawn by the view itself and looking like the
-/// editable text mode's `LineNumberRuler` (`docs/plans/M9b.md`, D-c, D-e).
+/// editable text mode's `LineNumberRuler` (D77, docs/spec/editors.md#read-only-large-text-viewer).
 extension VirtualTextView {
     /// Of the loaded rows in view, from the top one down.
     func gutterLabels() -> [VirtualTextGutterLabel] {

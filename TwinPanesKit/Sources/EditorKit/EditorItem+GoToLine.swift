@@ -1,7 +1,7 @@
 import AppKit
 import TextEditKit
 
-/// Go to Line in text mode (docs/plans/M9a.md, D-f), the text counterpart of Go to Offset.
+/// Go to Line in text mode (D77, docs/spec/editors.md#in-file-find-and-replace), the text counterpart of Go to Offset.
 extension EditorItem {
     /// Whether Go to Line can run: Text is shown and its text has loaded.
     var canGoToLine: Bool {

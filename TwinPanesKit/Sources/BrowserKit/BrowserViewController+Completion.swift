@@ -1,8 +1,7 @@
 import AppKit
 import TwinPanesCore
 
-/// Tab in the path field completes the path the way a shell does (PLAN.md §4.7;
-/// docs/plans/M5.md, D-e).
+/// Tab in the path field completes the path the way a shell does (D49, docs/spec/browser.md#path-bar-completion-and-navigation).
 extension BrowserViewController {
     /// Completes as far as the folder's matching names agree: at once when the names are
     /// read, else when they arrive, provided the text hasn't changed meanwhile. A Tab that

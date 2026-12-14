@@ -9,7 +9,7 @@ application.refusesActivation = AppDelegate.isIsolatedRun
 if AppDelegate.isIsolatedRun {
     // Set before `run()`: in `applicationWillFinishLaunching` a relaunch child already
     // showed the regular policy, and a Dock tile, for tens of milliseconds
-    // (docs/reviews/SmokeFocus.md, finding 4). Smoke and bench runs need no Dock tile.
+    // (D47, docs/spec/workspace.md#state-restoration-vs-crash-recovery). Smoke and bench runs need no Dock tile.
     application.setActivationPolicy(.accessory)
 }
 let delegate = AppDelegate()

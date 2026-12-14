@@ -2,8 +2,7 @@ import Foundation
 import HexViewKit
 import TwinPanesCore
 
-/// Editing and undo for the tab (docs/plans/M3a.md), through its session
-/// (docs/plans/M3b.md).
+/// Editing and undo for the tab (D62, docs/spec/storage.md#sessions-registry-and-first-edit-protection), through its session.
 extension EditorItem {
     /// Typing within this long of the last keystroke, right where it left the cursor and
     /// in the same column, joins the same undo step.
@@ -89,7 +88,7 @@ extension EditorItem {
     }
 
     /// Replaces `range` with `bytes` as its own undo step ending with `selecting` (Replace
-    /// in the find bar, docs/plans/M9a.md, D-k); false reports a refusal.
+    /// in the find bar, docs/spec/editors.md#in-file-find-and-replace); false reports a refusal.
     func replace(_ range: Range<UInt64>, with bytes: Data, selecting: Range<UInt64>) -> Bool {
         do {
             try session.replace(

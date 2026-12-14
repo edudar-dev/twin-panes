@@ -1,4 +1,4 @@
-/// A Go to Line still to be made (`docs/plans/M9b.md`, D-h): asks where its caret goes, off
+/// A Go to Line still to be made (D77, docs/spec/editors.md#read-only-large-text-viewer): asks where its caret goes, off
 /// the main actor and one lookup at a time, again each time the index has moved on. Only
 /// the newest target is ever answered.
 @MainActor

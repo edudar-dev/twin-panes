@@ -1,7 +1,7 @@
 import Synchronization
 
 /// Shaped lines by row id, least recently used out first, under a byte budget
-/// (`docs/plans/M9b.md`, D-f). Lock-protected and synchronous, so `draw(_:)` reads it
+/// (D77, docs/spec/editors.md#read-only-large-text-viewer). Lock-protected and synchronous, so `draw(_:)` reads it
 /// without waiting for shaping.
 ///
 /// Nothing is invalidated: content whose rows change takes a new cache, so that a late

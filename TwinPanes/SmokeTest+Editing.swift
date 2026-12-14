@@ -5,7 +5,7 @@ import TwinPanesCore
 import WorkspaceKit
 
 /// M3a overwrite editing in the running app, typed with real key events through the
-/// window and the main menu (docs/plans/M3a.md).
+/// window and the main menu (docs/spec/editors.md#hex-mode).
 extension SmokeTest {
     /// Sends `text` as key-downs through `NSApp`, so typing reaches the first responder
     /// and ⌘-keys reach the main menu, as they do for the user.

@@ -2,12 +2,12 @@ import Foundation
 import TextEditKit
 import TwinPanesCore
 
-/// The text mode's part of the status line (docs/plans/M9a.md, D-g): what the selection
+/// The text mode's part of the status line (docs/spec/editors.md#editable-text-mode): what the selection
 /// holds, where the caret is and how the file is encoded. The line comes from the
 /// `LineStarts` index, as finding it by scanning the text would stall the main actor.
 struct TextStatus: Equatable {
     /// Counting characters walks the selection, so a larger one is counted only up to this
-    /// many UTF-16 units (PLAN.md §3: no main-thread work scaling with the file).
+    /// many UTF-16 units (docs/spec/README.md#system-constraints: no main-thread work scaling with the file).
     static let selectionCountLimit = 100_000
 
     /// The characters a selection holds.
@@ -30,7 +30,7 @@ struct TextStatus: Equatable {
     }
 
     /// Counting a column walks the line up to the caret, so only this many UTF-16 units of
-    /// it are counted (PLAN.md §3: no main-thread work scaling with the file).
+    /// it are counted (docs/spec/README.md#system-constraints: no main-thread work scaling with the file).
     static let columnCountLimit = LineColumn.scanLimit
 
     /// Nil until the text has loaded.

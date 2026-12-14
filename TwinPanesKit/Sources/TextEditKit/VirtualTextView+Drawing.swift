@@ -8,7 +8,7 @@ extension VirtualTextView {
     private static let highlightStrength: CGFloat = 0.4
 
     /// Colors are set here and not in the shaped lines, so that an appearance change is
-    /// only a redraw (`docs/plans/M9b.md`, D-f).
+    /// only a redraw (D77, docs/spec/editors.md#read-only-large-text-viewer).
     override func draw(_ dirtyRect: NSRect) {
         NSColor.textBackgroundColor.setFill()
         dirtyRect.intersection(bounds).fill()

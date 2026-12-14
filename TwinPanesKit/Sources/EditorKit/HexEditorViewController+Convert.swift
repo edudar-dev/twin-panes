@@ -1,7 +1,7 @@
 import AppKit
 import TextEditKit
 
-/// Text › Convert to UTF-8… (docs/plans/M9a.md, D-h): asks first, or says why it can't.
+/// Text › Convert to UTF-8… (D70, docs/spec/editors.md#editable-text-mode): asks first, or says why it can't.
 extension HexEditorViewController {
     @objc func convertToUTF8(_ sender: Any?) {
         guard let item, let window = view.window else { return }

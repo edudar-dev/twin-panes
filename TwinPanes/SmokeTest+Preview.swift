@@ -7,7 +7,7 @@ import TwinPanesCore
 import WorkspaceKit
 
 extension SmokeTest {
-    /// M7 integration checks (docs/plans/M7.md): collapsible preview pane, Quick Look vs hex
+    /// M7 integration checks (D57, D59, D60, docs/spec/browser.md#preview-pane-and-quick-view): collapsible preview pane, Quick Look vs hex
     /// auto-selection, pinning, F3 / ⇧F3 Quick View, active-panel F4, live dirty-session sync,
     /// and a 1,000-file cursor sweep creating zero EditorSessions under the stall gate.
     func previewAndQuickView(
@@ -335,7 +335,7 @@ extension SmokeTest {
         window.makeFirstResponder(table)
     }
 
-    /// M7b checks (docs/plans/M7b.md, D-e): structured Pretty | Text | Hex Quick View on real
+    /// M7b checks (D61, docs/spec/browser.md#preview-pane-and-quick-view): structured Pretty | Text | Hex Quick View on real
     /// files, bounded truncation, and format overrides with an isolated `UserDefaults` suite.
     private func structuredQuickViewChecks(
         _ check: (Bool, String) -> Void, browser: BrowserItem, table: NSTableView,

@@ -4,7 +4,7 @@ import TwinPanesCore
 private let lineFeed: UInt16 = 0x0A
 private let carriageReturn: UInt16 = 0x0D
 
-/// How an edit of the text changes the line endings it has (docs/plans/M9a.md, D-j): the
+/// How an edit of the text changes the line endings it has (D72, docs/spec/editors.md#editable-text-mode): the
 /// endings the edit takes away and the ones it brings, so the counts taken at load stay
 /// right while the text is edited and Return and the final line ending keep to the file's
 /// most common ending.

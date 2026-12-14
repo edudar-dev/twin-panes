@@ -2,7 +2,7 @@ import AppKit
 import TwinPanesCore
 import WorkspaceKit
 
-/// View controller for `QuickViewItem` (`docs/plans/M7.md`, D-e).
+/// View controller for `QuickViewItem` (D60, docs/spec/browser.md#preview-pane-and-quick-view).
 @MainActor
 final class QuickViewViewController: NSViewController, CommandScopeProviding, NSMenuItemValidation {
     weak var item: QuickViewItem?
@@ -465,7 +465,7 @@ final class QuickViewViewController: NSViewController, CommandScopeProviding, NS
         item.onEdit(entry.url, item.currentScope)
     }
 
-    /// ⌃⌘T and ⌃⌘H, as in the editor (docs/plans/M9a.md, D-f): the `Text` and `Hex`
+    /// ⌃⌘T and ⌃⌘H, as in the editor (D69, docs/spec/editors.md#editor-item-and-mode-routing): the `Text` and `Hex`
     /// segments, when the file has them.
     @objc func showTextMode(_ sender: Any?) { select(.text) }
     @objc func showHexMode(_ sender: Any?) { select(.hex) }
