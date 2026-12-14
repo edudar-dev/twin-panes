@@ -38,6 +38,7 @@ final class StructuredVirtualTextAdapter: NSViewController, VirtualTextPreviewin
         self.preparationQueue = preparationQueue ?? queue
         textView = VirtualTextView(shapingQueue: shapingQueue)
         super.init(nibName: nil, bundle: nil)
+        textView.setAccessibilityIdentifier("structuredPreviewTextView")
         textView.showsGutter = false
         textView.onTextWidthChange = { [weak self] width in self?.reflow(width) }
     }

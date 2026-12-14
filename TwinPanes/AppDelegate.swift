@@ -2,6 +2,7 @@ import AppKit
 import BrowserKit
 import EditorKit
 import HexViewKit
+import TextEditKit
 import TwinPanesCore
 import WorkspaceKit
 
@@ -56,6 +57,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     /// Factory for read-only hex previews sharing live sessions (`docs/plans/M7.md`, D-a).
     lazy var viewerFactory = SessionHexViewerFactory(
         sessions: sessions, preferences: hexViewPreferences)
+    lazy var virtualTextFactory = StructuredVirtualTextViewerFactory()
     /// Maps each following `QuickViewItem.id` to the `BrowserItem.id` it follows.
     var quickViewSources: [ItemID: ItemID] = [:]
     /// How many times the app became active since launch; isolated runs must keep it at

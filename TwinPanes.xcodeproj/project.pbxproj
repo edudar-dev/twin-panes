@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		AE7121128C3D4F1290E6A101 /* TextEditKit in Frameworks */ = {isa = PBXBuildFile; productRef = AE7121128C3D4F1290E6A102 /* TextEditKit */; };
 		1C6558D7E6A952D810ADFA89 /* BrowserKit in Frameworks */ = {isa = PBXBuildFile; productRef = AC97F00EE6074A748F9367F3 /* BrowserKit */; };
 		4A7E29B18C3D4F1290E6A101 /* HexViewKit in Frameworks */ = {isa = PBXBuildFile; productRef = 4A7E29B18C3D4F1290E6A102 /* HexViewKit */; };
 		652F13CB9B001DF5A980924B /* SandboxProbe in Frameworks */ = {isa = PBXBuildFile; productRef = 17D08F03DE63A666EC4BB22F /* SandboxProbe */; };
@@ -36,6 +37,7 @@
 				CEC3D5889379938D34F718F1 /* WorkspaceKit in Frameworks */,
 				C4CBF0BD81ECE447DBF3FFCC /* EditorKit in Frameworks */,
 				4A7E29B18C3D4F1290E6A101 /* HexViewKit in Frameworks */,
+				AE7121128C3D4F1290E6A101 /* TextEditKit in Frameworks */,
 				1C6558D7E6A952D810ADFA89 /* BrowserKit in Frameworks */,
 				652F13CB9B001DF5A980924B /* SandboxProbe in Frameworks */,
 			);
@@ -93,6 +95,7 @@
 				5C7AFC0EAF72331C93A28512 /* WorkspaceKit */,
 				1EEC312AF49ADC4F44BA62AC /* EditorKit */,
 				4A7E29B18C3D4F1290E6A102 /* HexViewKit */,
+				AE7121128C3D4F1290E6A102 /* TextEditKit */,
 				AC97F00EE6074A748F9367F3 /* BrowserKit */,
 				17D08F03DE63A666EC4BB22F /* SandboxProbe */,
 			);
@@ -300,6 +303,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = CA2E97AE102B69380F859296 /* XCLocalSwiftPackageReference "TwinPanesKit" */;
 			productName = BrowserKit;
+		};
+		AE7121128C3D4F1290E6A102 /* TextEditKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = CA2E97AE102B69380F859296 /* XCLocalSwiftPackageReference "TwinPanesKit" */;
+			productName = TextEditKit;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

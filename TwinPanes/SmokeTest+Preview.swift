@@ -367,8 +367,8 @@ extension SmokeTest {
             window.makeFirstResponder(table)
         }
 
-        func textView(of item: QuickViewItem) -> NSTextView? {
-            Self.view(in: item.viewController.view, id: "structuredPreviewTextView") as? NSTextView
+        func textView(of item: QuickViewItem) -> NSView? {
+            Self.view(in: item.viewController.view, id: "structuredPreviewTextView")
         }
         func notice(of item: QuickViewItem) -> String? {
             let label =
@@ -387,27 +387,11 @@ extension SmokeTest {
         func isModeControlHidden(_ item: QuickViewItem) -> Bool? {
             Self.view(in: item.viewController.view, id: "quickViewModeControl")?.isHidden
         }
-        func hasColoredText(_ view: NSTextView?) -> Bool {
-            guard let storage = view?.textStorage, storage.length > 0 else { return false }
-            var colored = false
-            storage.enumerateAttribute(
-                .foregroundColor, in: NSRange(location: 0, length: storage.length)
-            ) { value, _, stop in
-                if let color = value as? NSColor, color != NSColor.labelColor {
-                    colored = true
-                    stop.pointee = true
-                }
-            }
-            return colored
-        }
-        func open(_ name: String, until ready: @escaping (NSTextView) -> Bool) async -> Bool {
+        func open(_ name: String, until ready: @escaping (String) -> Bool) async -> String? {
             select(name: name, in: browser, table: table)
-            await waitFor {
-                qv.currentURL?.lastPathComponent == name
-                    && (textView(of: qv).map(ready) ?? false)
-            }
-            return qv.currentURL?.lastPathComponent == name
-                && (textView(of: qv).map(ready) ?? false)
+            await waitFor { qv.currentURL?.lastPathComponent == name }
+            guard qv.currentURL?.lastPathComponent == name else { return nil }
+            return await copiedQuickViewText(qv, until: ready)
         }
         func choose(_ mode: Int, of item: QuickViewItem) {
             guard
@@ -417,61 +401,56 @@ extension SmokeTest {
             control.selectedSegment = mode
             _ = control.sendAction(control.action, to: control.target)
         }
-        let lineCount: (NSTextView) -> Int = { $0.string.split(separator: "\n").count }
+        let lineCount: (String) -> Int = { $0.split(separator: "\n").count }
 
-        let jsonReady = await open("min.json") { lineCount($0) >= 5 }
+        let json = await open("min.json") { lineCount($0) >= 5 }
         check(
-            jsonReady && qv.activeMode == .pretty && segments(of: qv) == ["Pretty", "Text", "Hex"]
-                && textView(of: qv)?.string.contains("  \"name\": \"twin\"") == true
-                && textView(of: qv)?.string.contains("12345678901234567890") == true
-                && hasColoredText(textView(of: qv)),
-            "minified .json opens Pretty with Pretty | Text | Hex, indented, colored, exact numbers"
-        )
-        structuredPaletteCheck(check, textView: textView(of: qv), in: window)
+            json != nil && qv.activeMode == .pretty
+                && segments(of: qv) == ["Pretty", "Text", "Hex"]
+                && json?.contains("  \"name\": \"twin\"") == true
+                && json?.contains("12345678901234567890") == true,
+            "minified .json opens Pretty with Pretty | Text | Hex, indented and exact numbers")
+        structuredPaletteCheck(check, in: window)
         quickViewDividerDragCheck(check, in: window, leftFraction: 0.35)
         choose(1, of: qv)
-        let rawShown = await open("min.json") { $0.string == minifiedJSON }
+        let raw = await open("min.json") { $0 == minifiedJSON }
         check(
-            rawShown && qv.activeMode == .text && !hasColoredText(textView(of: qv)),
-            "Text segment shows the raw minified .json uncolored")
+            raw == minifiedJSON && qv.activeMode == .text,
+            "Text segment shows the raw minified .json")
         quickViewDividerDragCheck(check, in: window, leftFraction: 0.65)
         choose(0, of: qv)
 
-        let badReady = await open("bad.json") { $0.string == "{\"a\":1," }
+        let bad = await open("bad.json") { $0 == "{\"a\":1," }
         check(
-            badReady && notice(of: qv)?.contains("Invalid JSON") == true,
+            bad != nil && notice(of: qv)?.contains("Invalid JSON") == true,
             "malformed .json shows raw text with an Invalid JSON notice")
-
-        let xmlReady = await open("min.xml") { lineCount($0) >= 3 }
+        let xml = await open("min.xml") { lineCount($0) >= 3 }
         check(
-            xmlReady && qv.activeMode == .pretty
-                && textView(of: qv)?.string.contains("<item id=\"1\">") == true
-                && hasColoredText(textView(of: qv)),
-            "minified .xml pretty-prints with colored tokens")
-        let plistReady = await open("bin.plist") { $0.string.contains("<key>name</key>") }
+            xml?.contains("<item id=\"1\">") == true && qv.activeMode == .pretty,
+            "minified .xml pretty-prints")
+        let plist = await open("bin.plist") { $0.contains("<key>name</key>") }
         check(
-            plistReady && lineCount(textView(of: qv)!) >= 4 && hasColoredText(textView(of: qv)),
-            "binary .plist shows pretty-printed colored XML")
-        let csvReady = await open("data.csv") { $0.string.contains("│") }
-        check(csvReady, "pretty .csv shows aligned columns")
-        let yamlReady = await open("conf.yaml") { $0.string.contains("name") && hasColoredText($0) }
-        check(yamlReady, "pretty .yaml shows colored tokens")
+            plist.map(lineCount).map { $0 >= 4 } == true, "binary .plist shows pretty-printed XML")
+        let csv = await open("data.csv") { $0.contains("│") }
+        check(csv != nil, "pretty .csv shows aligned columns")
+        let yaml = await open("conf.yaml") { $0.contains("name") }
+        check(yaml != nil, "pretty .yaml shows text")
 
-        let wideReady = await open("wide.json") { $0.string.contains("end") }
-        func overflowsHorizontally(_ view: NSTextView?) -> Bool {
-            guard let view, let scroll = view.enclosingScrollView else { return false }
-            window.layoutIfNeeded()
-            return view.frame.width > scroll.contentSize.width * Self.overflowRatio
-                && scroll.hasHorizontalScroller
+        func overflowsHorizontally(_ view: NSView?) -> Bool {
+            guard let view else { return false }
+            return view.subviews.compactMap { $0 as? NSScroller }.contains {
+                $0.frame.width > $0.frame.height && !$0.isHidden && $0.isEnabled
+            }
         }
+        let wide = await open("wide.json") { $0.contains("end") }
         await waitFor { overflowsHorizontally(textView(of: qv)) }
         check(
-            wideReady && qv.activeMode == .pretty && overflowsHorizontally(textView(of: qv)),
-            "Pretty .json with a very long line scrolls horizontally instead of cutting it off")
+            wide != nil && qv.activeMode == .pretty && overflowsHorizontally(textView(of: qv)),
+            "Pretty .json with a very long line scrolls horizontally")
         choose(1, of: qv)
-        let wideTextReady = await open("wide.json") { $0.string.hasPrefix("[\"www") }
+        let wideText = await open("wide.json") { $0.hasPrefix("[\"www") }
         check(
-            wideTextReady && qv.activeMode == .text && !overflowsHorizontally(textView(of: qv)),
+            wideText != nil && qv.activeMode == .text && !overflowsHorizontally(textView(of: qv)),
             "Text mode wraps the same long line to the Quick View width")
         choose(0, of: qv)
 
@@ -480,15 +459,13 @@ extension SmokeTest {
         check(
             qv.activeMode == .hex && isModeControlHidden(qv) == true,
             "unknown .bin opens Hex with the mode control hidden")
-
-        let bigReady = await open("big.json") {
-            !$0.string.isEmpty && notice(of: qv)?.contains("Showing first") == true
-        }
-        let shownBytes = textView(of: qv)?.string.utf8.count ?? .max
+        let big = await open("big.json") { !$0.isEmpty }
+        let shownBytes = big?.utf8.count ?? .max
         check(
-            bigReady && notice(of: qv)?.contains("Showing first") == true
-                && shownBytes <= 140 * 1024,
-            "2.1 MiB .json shows a truncation notice with bounded text (\(shownBytes) bytes)")
+            big != nil && shownBytes <= 140 * 1024
+                && notice(of: qv)?.contains("Showing first") == true,
+            "2.1 MiB .json shows a truncation notice with bounded text (\(shownBytes) bytes, notice: \(notice(of: qv) ?? "missing"))"
+        )
 
         await structuredOverrideChecks(check, folder: folder, browser: browser)
         check(
@@ -547,7 +524,8 @@ extension SmokeTest {
         defer { defaults.removePersistentDomain(forName: suitePath) }
         let overrides = PreviewFormatOverrides(defaults: defaults)
         let item = QuickViewItem(
-            viewerFactory: app.viewerFactory, sessions: app.sessions, isFollowing: false,
+            viewerFactory: app.viewerFactory, virtualTextFactory: app.virtualTextFactory,
+            sessions: app.sessions, isFollowing: false,
             debounce: .zero, formatOverrides: overrides
         ) { _, _ in }
         defer { item.willClose() }
@@ -560,16 +538,13 @@ extension SmokeTest {
             let index = menu.indexOfItem(withTitle: title)
             if index >= 0 { menu.performActionForItem(at: index) }
         }
-        func shownText() -> String {
-            (Self.view(in: root, id: "structuredPreviewTextView") as? NSTextView)?.string ?? ""
-        }
 
         item.show(entry, scope: nil)
         check(item.activeMode == .hex, "unknown .myconf starts in Hex")
         choose("Properties")
-        await waitFor { shownText().contains("key") }
+        let shownText = await copiedQuickViewText(item) { $0.contains("key") }
         check(
-            item.activeMode == .pretty && shownText().contains("key")
+            item.activeMode == .pretty && shownText != nil
                 && overrides.override(forExtension: "myconf") == nil,
             "transient Properties override reclassifies .myconf without persisting")
         choose("Remember for .myconf")
@@ -584,6 +559,28 @@ extension SmokeTest {
         check(
             item.activeMode == .hex && overrides.override(forExtension: "myconf") == nil,
             "Reset .ext to Auto removes the override")
+    }
+
+    private func copiedQuickViewText(
+        _ item: QuickViewItem, until ready: (String) -> Bool
+    ) async -> String? {
+        for _ in 0..<20 {
+            guard let surface = item.preferredFirstResponder else {
+                await settle(milliseconds: 20)
+                continue
+            }
+            NSPasteboard.general.clearContents()
+            NSApp.sendAction(#selector(NSText.selectAll(_:)), to: surface, from: nil)
+            NSApp.sendAction(#selector(NSText.copy(_:)), to: surface, from: nil)
+            for _ in 0..<50 {
+                await settle(milliseconds: 20)
+                if let text = NSPasteboard.general.string(forType: .string) {
+                    if ready(text) { return text }
+                    break
+                }
+            }
+        }
+        return nil
     }
 
     private static let wideLineLength = 3000

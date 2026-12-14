@@ -113,7 +113,8 @@ import WorkspaceKit
         let quickLook = FakeQuickLookViewer()
         var creations = 0
         let item = QuickViewItem(
-            viewerFactory: factory, sessions: sessions, isFollowing: isFollowing,
+            viewerFactory: factory, virtualTextFactory: FakeVirtualTextViewerFactory(),
+            sessions: sessions, isFollowing: isFollowing,
             debounce: debounce, cloudDownloads: cloudDownloads,
             formatOverrides: formatOverrides ?? makeOverrides(), onEdit: onEdit,
             makeQuickLook: {
@@ -611,22 +612,19 @@ import WorkspaceKit
 
         try await awaitStructuredLoad(item) { item.show(entry, scope: nil) }
         let structured = try #require(item.controller.structuredController)
-        let keyAt = (structured.displayedText as NSString).range(of: "\"a\"").location
-        let color =
-            structured.textView.textStorage?.attribute(
-                .foregroundColor, at: keyAt, effectiveRange: nil) as? NSColor
+        let surface = try #require(structured.viewer as? FakeVirtualTextViewer)
         #expect(item.activeMode == .pretty && structured.displayedText.contains("\n  \"a\""))
-        #expect(color != nil && color != .labelColor)
-        #expect(item.preferredFirstResponder === structured.textView)
+        #expect(surface.document?.tokens.isEmpty == false)
+        #expect(!surface.wrapping)
+        #expect(item.preferredFirstResponder === surface.view)
 
         try await awaitStructuredLoad(item) {
             modeControl.selectedSegment = 1
             modeControl.sendAction(modeControl.action, to: modeControl.target)
         }
-        let rawColor =
-            structured.textView.textStorage?.attribute(
-                .foregroundColor, at: 1, effectiveRange: nil) as? NSColor
-        #expect(structured.displayedText == raw && rawColor == .labelColor)
+        #expect(structured.displayedText == raw && surface.document?.tokens.isEmpty == true)
+        #expect(surface.wrapping)
+
     }
 
     @Test func transientOverrideClearsOnNextFileAndRememberPersistsPerExtension() throws {

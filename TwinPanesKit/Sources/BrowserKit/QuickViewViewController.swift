@@ -42,7 +42,7 @@ final class QuickViewViewController: NSViewController, CommandScopeProviding, NS
         if let mode = item?.activeMode, mode == .pretty || mode == .text,
             let structured = structuredController, !structured.view.isHidden
         {
-            return structured.textView
+            return structured.viewer.viewController.view
         }
         if item?.activeMode != .hex,
             let ql = quickLookHost,
@@ -215,7 +215,7 @@ final class QuickViewViewController: NSViewController, CommandScopeProviding, NS
             placeholderStack.isHidden = true
             hideQuickLook()
             hideHex()
-            let structured = ensureStructuredController()
+            let structured = ensureStructuredController(for: item)
             structured.view.isHidden = false
             structured.show(
                 entry.url, format: item.classification.structuredFormat,
@@ -369,9 +369,11 @@ final class QuickViewViewController: NSViewController, CommandScopeProviding, NS
         return host
     }
 
-    private func ensureStructuredController() -> StructuredTextViewController {
+    private func ensureStructuredController(for item: QuickViewItem) -> StructuredTextViewController
+    {
         if let structuredController { return structuredController }
-        let controller = StructuredTextViewController()
+        let controller = StructuredTextViewController(
+            viewer: item.virtualTextFactory.makeVirtualTextViewer())
         addChild(controller)
         embedBodyView(controller.view)
         structuredController = controller
