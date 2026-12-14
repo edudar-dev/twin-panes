@@ -97,6 +97,7 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
     private var contentGeneration = 0
     private var markdownHighlighting: MarkdownHighlighting?
     private var highlightsMarkdown = false
+    private var hasHighlightValidator = false
 
     /// Shares the loaded TextKit surface with Markdown without changing its editing state.
     package func setMarkdownSourceHighlighting(_ enabled: Bool) {
@@ -105,6 +106,7 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
         if enabled {
             if markdownHighlighting == nil {
                 markdownHighlighting = MarkdownHighlighting(textView: textView)
+                if hasHighlightValidator { installHighlightValidator() }
             }
             scheduleMarkdownHighlighting()
         } else {
@@ -555,29 +557,73 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
 
     /// Replaces the highlights with `units` (sorted, within the shown text).
     public func highlight(_ units: [Range<Int>]) {
-        clearHighlights()
-        guard let layout = textView.textLayoutManager,
-            let content = layout.textContentManager
-        else { return }
-        var position = layout.documentRange.location
-        var positionUnit = 0
-        for range in units {
-            guard let start = content.location(position, offsetBy: range.lowerBound - positionUnit),
-                let end = content.location(start, offsetBy: range.count),
-                let textRange = NSTextRange(location: start, end: end)
-            else { continue }
-            layout.addRenderingAttribute(
-                .backgroundColor, value: Self.findHighlight, for: textRange)
-            position = start
-            positionUnit = range.lowerBound
-        }
         highlightedUnits = units
+        repaintHighlights()
     }
 
     public func clearHighlights() {
-        guard !highlightedUnits.isEmpty, let layout = textView.textLayoutManager else { return }
-        layout.removeRenderingAttribute(.backgroundColor, for: layout.documentRange)
+        guard !highlightedUnits.isEmpty else { return }
         highlightedUnits = []
+        repaintHighlights()
+    }
+
+    /// TextKit keeps a drawn fragment until its rendering attributes are invalidated, and
+    /// invalidating drops what was added by hand. The validator therefore owns the
+    /// highlights: it paints each fragment as TextKit validates it.
+    private func repaintHighlights() {
+        guard let storage = textView.textStorage, let layout = textView.textLayoutManager else {
+            return
+        }
+        if !hasHighlightValidator { installHighlightValidator() }
+        layout.removeRenderingAttribute(.backgroundColor, for: layout.documentRange)
+        storage.beginEditing()
+        storage.edited(
+            .editedAttributes, range: NSRange(location: 0, length: storage.length),
+            changeInLength: 0)
+        storage.endEditing()
+    }
+
+    /// Chains onto the validator already installed (Markdown's), which is replaced.
+    private func installHighlightValidator() {
+        hasHighlightValidator = true
+        let earlier = textView.textLayoutManager?.renderingAttributesValidator
+        textView.textLayoutManager?.renderingAttributesValidator = { [weak self] layout, fragment in
+            earlier?(layout, fragment)
+            MainActor.assumeIsolated {
+                self?.paintHighlights(in: fragment.rangeInElement, using: layout)
+            }
+        }
+    }
+
+    /// Paints the highlights that intersect `fragment`, as the validator is asked per fragment.
+    private func paintHighlights(in fragment: NSTextRange, using layout: NSTextLayoutManager) {
+        guard !highlightedUnits.isEmpty, let content = layout.textContentManager else { return }
+        let origin = layout.documentRange.location
+        let start = content.offset(from: origin, to: fragment.location)
+        let end = start + content.offset(from: fragment.location, to: fragment.endLocation)
+        var low = 0
+        var high = highlightedUnits.count
+        while low < high {
+            let middle = low + (high - low) / 2
+            if highlightedUnits[middle].upperBound <= start {
+                low = middle + 1
+            } else {
+                high = middle
+            }
+        }
+        while low < highlightedUnits.count, highlightedUnits[low].lowerBound < end {
+            let range = highlightedUnits[low]
+            let lower = max(start, range.lowerBound)
+            let upper = min(end, range.upperBound)
+            if let from = content.location(fragment.location, offsetBy: lower - start),
+                let to = content.location(from, offsetBy: upper - lower),
+                let textRange = NSTextRange(location: from, end: to)
+            {
+                layout.addRenderingAttribute(
+                    .backgroundColor, value: Self.findHighlight, for: textRange)
+            }
+            low += 1
+        }
     }
 
     public func textViewDidChangeSelection(_ notification: Notification) {
