@@ -318,6 +318,25 @@ extension SmokeTest {
                 await settle(milliseconds: 5)
             }
         }
+        if let wrap = app.registry.command(.editorTextWrapLines) {
+            check(
+                app.dispatcher.perform(wrap, in: window), "Wrap Long Lines reaches the 4 GiB viewer"
+            )
+            await stalls.check("jumping and scrolling in wrapped 4 GiB text", check) {
+                for fraction in [0.0, 0.5, 1.0] {
+                    scroller.doubleValue = fraction
+                    _ = scroller.target?.perform(scroller.action, with: scroller)
+                    await settle()
+                    surface.display()
+                }
+            }
+            check(
+                scroller.doubleValue == 1 && drawsText(surface),
+                "wrapped 4 GiB text can reach and display its tail")
+            check(app.dispatcher.perform(wrap, in: window), "the 4 GiB viewer returns to unwrapped")
+        } else {
+            check(false, "find Wrap Long Lines in the text command catalog")
+        }
         let progress = item.statusText.components(separatedBy: "Indexing lines… ")
             .last?.split(separator: "%").first.flatMap { UInt64($0) }
         guard let state = item.restorableState,
@@ -518,7 +537,7 @@ extension SmokeTest {
     }
 
     /// Whether Copy puts `expected` on the pasteboard, asked until the viewer has the text.
-    private func copiedText(from surface: NSView, expecting expected: String) async -> Bool {
+    func copiedText(from surface: NSView, expecting expected: String) async -> Bool {
         for _ in 0..<200 {
             NSPasteboard.general.clearContents()
             NSApp.sendAction(#selector(NSText.copy(_:)), to: surface, from: nil)

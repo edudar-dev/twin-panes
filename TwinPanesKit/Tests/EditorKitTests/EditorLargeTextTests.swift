@@ -94,6 +94,19 @@ import TwinPanesCore
         #expect(item.hexView.isHidden && !viewer.view.isHidden)
     }
 
+    @Test func wrapCommandControlsTheLargeTextViewer() async throws {
+        defer { cleanUp() }
+        let item = try makeItem()
+        item.setMode(.text)
+        let viewer = try await read(item)
+        #expect(isEnabled(#selector(HexEditorViewController.toggleWrapLines(_:)), in: item))
+        #expect(!viewer.wrapsLines)
+        item.controller.toggleWrapLines(nil)
+        #expect(viewer.wrapsLines)
+        item.controller.toggleWrapLines(nil)
+        #expect(!viewer.wrapsLines)
+    }
+
     @Test func goToLineIsAvailableInTheLargeTextViewer() async throws {
         defer { cleanUp() }
         let item = try makeItem()
@@ -381,7 +394,6 @@ import TwinPanesCore
     static let refusedActions: [Selector] = [
         #selector(HexEditorViewController.undo(_:)),
         #selector(HexEditorViewController.redo(_:)),
-        #selector(HexEditorViewController.toggleWrapLines(_:)),
         #selector(HexEditorViewController.convertToUTF8(_:)),
         #selector(HexEditorViewController.convertLineEndings(_:)),
         #selector(HexEditorViewController.editorShowReplace(_:)),

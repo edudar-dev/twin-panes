@@ -22,6 +22,7 @@ final class QuickViewViewController: NSViewController, CommandScopeProviding, NS
 
     private var quickLookHost: QuickLookHostView?
     private(set) var structuredController: StructuredTextViewController?
+    private var wrapOverride: Bool?
     private var hexViewer: (any HexPreviewing)?
 
     var commandScopes: [BindingScope] { [.item(.quickView)] }
@@ -219,7 +220,8 @@ final class QuickViewViewController: NSViewController, CommandScopeProviding, NS
             structured.view.isHidden = false
             structured.show(
                 entry.url, format: item.classification.structuredFormat,
-                pretty: item.activeMode == .pretty, scope: item.currentScope)
+                pretty: item.activeMode == .pretty, scope: item.currentScope, wrapping: wrapOverride
+            )
         case .preview:
             if item.isDataless {
                 clearViewers()
@@ -467,6 +469,18 @@ final class QuickViewViewController: NSViewController, CommandScopeProviding, NS
         item.onEdit(entry.url, item.currentScope)
     }
 
+    private var visibleStructuredText: StructuredTextViewController? {
+        guard let structuredController, !structuredController.view.isHidden else { return nil }
+        return structuredController
+    }
+
+    @objc func toggleWrapLines(_ sender: Any?) {
+        guard let structured = visibleStructuredText else { return }
+        let wraps = !structured.wraps
+        wrapOverride = wraps
+        structured.setWrapping(wraps)
+    }
+
     /// ⌃⌘T and ⌃⌘H, as in the editor (D69, docs/spec/editors.md#editor-item-and-mode-routing): the `Text` and `Hex`
     /// segments, when the file has them.
     @objc func showTextMode(_ sender: Any?) { select(.text) }
@@ -477,6 +491,10 @@ final class QuickViewViewController: NSViewController, CommandScopeProviding, NS
         case #selector(browserEdit(_:)):
             guard let entry = item?.currentEntry else { return false }
             return !entry.isDirectory && !entry.isPackage && !entry.isBrokenSymbolicLink
+        case #selector(toggleWrapLines(_:)):
+            guard let structured = visibleStructuredText else { return false }
+            menuItem.state = structured.wraps ? .on : .off
+            return true
         case #selector(showTextMode(_:)):
             return validateModeItem(menuItem, for: .text)
         case #selector(showHexMode(_:)):

@@ -29,16 +29,17 @@ final class VirtualTextViewport {
     var onReadFailure: (@MainActor (any Error) -> Void)?
     private let content: any VirtualTextContent
     private let shaper: VirtualTextLineShaper
+    private(set) var wrapWidth: CGFloat?
+    private var layoutGeneration = 0
     private var loaded: LoadedRows?
     /// One request at a time, so a slow volume never has more than one to catch up on.
     private var isLoading = false
     /// Not to be asked again until the extent or view changes: it failed or fell short.
     private var unmetRequest: RowRequest?
     private var declinedLock: UInt64?
-    /// Counts the content's highlight changes, and those before the loaded rows were asked
-    /// for: where the two differ the rows are asked for again, and shown until then.
-    private var highlightChanges = 0
-    private var loadedHighlightChanges = 0
+    /// Tracks highlight and line-label changes so visible rows can be refreshed in place.
+    private var rowRevisions = 0
+    private var loadedRevision = 0
 
     /// Opens at the start of the text, on exact rows if the whole text is indexed. Nothing is
     /// requested before the first `move`.
@@ -64,11 +65,31 @@ final class VirtualTextViewport {
         }
         content.onHighlightsChange = { [weak self] in
             guard let self else { return }
-            highlightChanges += 1
+            rowRevisions += 1
             unmetRequest = nil
             // With nothing loaded, the first request brings them.
             if loaded != nil { loadMissingRows() }
         }
+    }
+
+    /// Reflows the loaded content at the given width, preserving a byte anchor.
+    func setWrapWidth(_ width: CGFloat?, anchoredAt byte: UInt64? = nil) {
+        let anchor = byte ?? topByte
+        // The row delivery calls onChange so the view can retry with the exact row's byte.
+        guard anchor != nil || !isLoading else { return }
+        wrapWidth = width
+        layoutGeneration += 1
+        loaded = nil
+        unmetRequest = nil
+        declinedLock = nil
+        scroll.setWrapping(width != nil, anchoredAt: anchor ?? scroll.extent.textBytes.lowerBound)
+        loadMissingRows()
+        onChange?()
+    }
+
+    var topByte: UInt64? {
+        visibleRows.first.flatMap { $0 }?.bytes?.lowerBound
+            ?? scroll.anchoredStart ?? scroll.topRow.flatMap { content.byteStart(of: $0) }
     }
 
     /// The rows in view from the top one down; nil for one still to be loaded.
@@ -97,6 +118,9 @@ final class VirtualTextViewport {
             unmetRequest = nil
             declinedLock = nil
         }
+        if next.extent != scroll.extent {
+            refreshLabels(in: loadedRows, extent: next.extent)
+        }
         scroll = next
         // A jump forgets the scroll state's rows; those loaded may still hold its target.
         if case .window(let fetched) = loaded { scroll.load(fetched.window) }
@@ -104,15 +128,30 @@ final class VirtualTextViewport {
         onChange?()
     }
 
+    private func refreshLabels(in rows: [VirtualTextRow], extent: VirtualTextExtent) {
+        guard wrapWidth != nil,
+            rows.contains(where: {
+                $0.label == .pending && $0.byteOffsets.first.map(extent.isNumbered) == true
+            })
+        else { return }
+        rowRevisions += 1
+    }
+
     private func loadMissingRows() {
-        guard !isLoading else { return }
+        guard !isLoading, scroll.viewHeight > 0 else { return }
         if let byte = scroll.byteToLock, byte != declinedLock {
             lockIn(byte)
         } else if let request = missingRows(in: scroll), request != unmetRequest {
-            let changes = highlightChanges
+            let changes = rowRevisions
+            let extent = scroll.extent
             fetch(request) { viewport, fetched in
-                if let fetched { viewport.showIfStillWanted(fetched, after: changes) }
-                if viewport.highlightChanges == changes,
+                if let fetched {
+                    if extent != viewport.scroll.extent {
+                        viewport.refreshLabels(in: fetched.rows, extent: viewport.scroll.extent)
+                    }
+                    viewport.showIfStillWanted(fetched, after: changes)
+                }
+                if viewport.rowRevisions == changes,
                     viewport.missingRows(in: viewport.scroll) == request
                 {
                     viewport.unmetRequest = request
@@ -125,7 +164,7 @@ final class VirtualTextViewport {
     /// asked again once less than half of it is left.
     private func missingRows(in state: VirtualTextScrollState) -> RowRequest? {
         let view = state.visibleRowCapacity
-        let isCurrent = loadedHighlightChanges == highlightChanges
+        let isCurrent = loadedRevision == rowRevisions
         let spare = view / 2
         switch state.anchor {
         case .exact(_, let pinnedStart):
@@ -163,10 +202,15 @@ final class VirtualTextViewport {
         then finish: @escaping @MainActor @Sendable (VirtualTextViewport, LoadedRows?) -> Void
     ) {
         isLoading = true
+        let generation = layoutGeneration
         let deliver: @MainActor @Sendable (Result<LoadedRows, any Error>) -> Void = {
             [weak self] result in
             guard let self else { return }
             isLoading = false
+            guard generation == layoutGeneration else {
+                loadMissingRows()
+                return
+            }
             switch result {
             case .success(let fetched):
                 finish(self, fetched)
@@ -184,8 +228,16 @@ final class VirtualTextViewport {
                     result.map { .numbered(from: numbers.lowerBound, pinned: pinned, rows: $0) })
             }
         case .window(let byte, let before, let after):
-            content.rows(around: byte, before: before, after: after) { result in
-                deliver(result.map { .window($0) })
+            let width = wrapWidth
+            content.rows(around: byte, before: before, after: after) { [weak self] result in
+                guard let self else { return }
+                if case .success(let rows) = result, let width, generation == layoutGeneration {
+                    shaper.wrap(rows, around: byte, before: before, after: after, width: width) {
+                        deliver(.success(.window($0)))
+                    }
+                } else {
+                    deliver(result.map { .window($0) })
+                }
             }
         }
     }
@@ -209,9 +261,14 @@ final class VirtualTextViewport {
     /// Moves to exact rows, fetching them first so the text on screen never blanks.
     private func lockIn(_ byte: UInt64) {
         isLoading = true
+        let generation = layoutGeneration
         content.locate(byte) { [weak self] result in
             guard let self else { return }
             isLoading = false
+            guard generation == layoutGeneration else {
+                loadMissingRows()
+                return
+            }
             var locked = scroll
             let position: VirtualTextRowPosition?
             switch result {
@@ -230,7 +287,7 @@ final class VirtualTextViewport {
                 loadMissingRows()
                 return
             }
-            let changes = highlightChanges
+            let changes = rowRevisions
             fetch(request) { viewport, fetched in
                 var current = viewport.scroll
                 current.lockIn(byte, row: position.number, rowStart: position.start)
@@ -245,7 +302,7 @@ final class VirtualTextViewport {
 
     private func show(_ fetched: LoadedRows, after changes: Int) {
         loaded = fetched
-        loadedHighlightChanges = changes
+        loadedRevision = changes
         lines.protect(Set(fetched.rows.map(\.id)))
         // Only the main actor loads `self`, so it is never released on the shaping queue.
         let redraw: @MainActor @Sendable () -> Void = { [weak self] in self?.onChange?() }

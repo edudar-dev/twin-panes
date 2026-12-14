@@ -128,7 +128,9 @@ enum DefaultCommands {
         add(.editorModeText, "Text", #selector(HexEditorActions.showTextMode(_:)))
         add(.editorModeMarkdown, "Markdown", #selector(HexEditorActions.showMarkdownMode(_:)))
         add(.editorModeHex, "Hex", #selector(HexEditorActions.showHexMode(_:)))
-        add(.editorTextWrapLines, "Wrap Lines", #selector(HexEditorActions.toggleWrapLines(_:)))
+        add(
+            .editorTextWrapLines, "Wrap Long Lines", #selector(HexEditorActions.toggleWrapLines(_:))
+        )
         add(
             .editorTextConvertToUTF8, "Convert to UTF-8…",
             #selector(HexEditorActions.convertToUTF8(_:)))

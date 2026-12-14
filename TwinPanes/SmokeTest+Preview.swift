@@ -452,6 +452,23 @@ extension SmokeTest {
         check(
             wideText != nil && qv.activeMode == .text && !overflowsHorizontally(textView(of: qv)),
             "Text mode wraps the same long line to the Quick View width")
+        if let surface = textView(of: qv), let wideText,
+            let command = app.registry.command(.editorTextWrapLines)
+        {
+            window.makeFirstResponder(surface)
+            NSApp.sendAction(#selector(NSResponder.selectAll(_:)), to: surface, from: nil)
+            check(app.dispatcher.perform(command, in: window), "Wrap Long Lines reaches Quick View")
+            await waitFor { overflowsHorizontally(surface) }
+            check(
+                overflowsHorizontally(surface), "Quick View can unwrap Text without changing mode")
+            check(app.dispatcher.perform(command, in: window), "Wrap Long Lines rewraps Quick View")
+            await waitFor { !overflowsHorizontally(surface) }
+            check(
+                await copiedText(from: surface, expecting: wideText),
+                "Quick View retains its selection through both changes")
+        } else {
+            check(false, "find the Wrap Long Lines command and Quick View text surface")
+        }
         choose(0, of: qv)
 
         select(name: "blob.bin", in: browser, table: table)

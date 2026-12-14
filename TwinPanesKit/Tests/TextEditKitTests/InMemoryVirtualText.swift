@@ -19,6 +19,7 @@ final class InMemoryVirtualText: VirtualTextContent {
     private(set) var requests: [Request] = []
     var failure: (any Error)?
     var copiedText: String?
+    var hasSynchronousRowPositions = true
     /// Rows around a byte come back empty, as of a text that got shorter.
     var answersShort = false
     var text: @MainActor (UInt64) -> String = { "row \($0)" }
@@ -84,12 +85,17 @@ final class InMemoryVirtualText: VirtualTextContent {
             let window = VirtualTextRowWindow(
                 rowStarts: numbers.map { $0 * Self.bytesPerRow },
                 end: numbers.upperBound * Self.bytesPerRow)
-            let rows = numbers.map { self.row($0, label: .pending) }
+            let rows = numbers.map {
+                let known = self.extent.isNumbered($0 * Self.bytesPerRow)
+                return self.row($0, label: known ? self.exactLabel($0) : .pending)
+            }
             return VirtualTextWindowRows(window: window, rows: rows)
         }
     }
 
-    func byteStart(of row: UInt64) -> UInt64? { row * Self.bytesPerRow }
+    func byteStart(of row: UInt64) -> UInt64? {
+        hasSynchronousRowPositions ? row * Self.bytesPerRow : nil
+    }
 
     func locate(
         _ byte: UInt64,

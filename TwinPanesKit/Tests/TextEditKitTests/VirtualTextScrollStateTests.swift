@@ -114,3 +114,12 @@ private func index(of text: String, scanningAll: Bool) throws -> SparseLineIndex
 
     #expect(scrolled.topRow == 80)
 }
+
+@Test func wrappingUsesBytePositionsEvenWhenTheIndexIsComplete() {
+    var scrolled = state(extent(rows: 100))
+    scrolled.setWrapping(true, anchoredAt: 200)
+    scrolled.load(VirtualTextRowWindow(rowStarts: [200, 205, 210], end: 220))
+    #expect(scrolled.byteToLock == nil)
+    scrolled.setKnobValue(0.5)
+    #expect(scrolled.anchoredStart == 500)
+}

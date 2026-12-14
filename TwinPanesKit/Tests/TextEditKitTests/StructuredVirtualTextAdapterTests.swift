@@ -69,6 +69,26 @@ private let shapingQueue = DispatchQueue(label: "StructuredVirtualTextAdapterTes
         #expect(adapter.textView.selectedBytes == 4..<12)
     }
 
+    @Test func wrappingRoundTripKeepsTheVisibleColumn() async {
+        let adapter = makeAdapter()
+        let view = adapter.textView
+        adapter.show(StructuredDocument(text: String(repeating: "word ", count: 300)))
+        await settle()
+        shapingQueue.sync {}
+        await drain()
+        view.scrollHorizontally(to: viewSize.width * 3)
+        #expect(view.horizontalOffset > viewSize.width)
+        adapter.setWrapping(true)
+        await settle()
+        #expect(view.viewport?.topByte ?? 0 > 0)
+        adapter.setWrapping(false)
+        await settle()
+        await settle()
+        shapingQueue.sync {}
+        await drain()
+        #expect(view.horizontalOffset > viewSize.width)
+    }
+
     @Test(arguments: ["e\u{301}", "👩‍💻"])
     func prettyKeepsComposedCharactersAcrossFragmentCuts(character: String) async throws {
         let adapter = makeAdapter()

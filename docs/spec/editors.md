@@ -21,7 +21,7 @@
 ## Editable Text Mode
 
 - **Thresholds:** Available for files `<= 16 MiB` (`TextModeLimits.fileByteCount`) whose longest line is `<= 64 KiB` (`TextModeLimits.lineByteCount`, measured in UTF-8 bytes of decoded text).
-- **TextKit 2 surface (`D71`):** Uses `NSTextView` with `NSTextContentStorage`, `NSTextLayoutManager`, an `NSRulerView` line-number gutter backed by incremental `LineStarts`, `Wrap Lines` toggle, and file-drop forwarding to the window. Smart substitutions, spell checking, system find bar, and `NSTextView`'s native undo manager are disabled so `EditorSession.UndoStack` remains the sole history.
+- **TextKit 2 surface (`D71`):** Uses `NSTextView` with `NSTextContentStorage`, `NSTextLayoutManager`, an `NSRulerView` line-number gutter backed by incremental `LineStarts`, `Wrap Long Lines` toggle, and file-drop forwarding to the window. Smart substitutions, spell checking, system find bar, and `NSTextView`'s native undo manager are disabled so `EditorSession.UndoStack` remains the sole history.
 - **Encodings and lossless invalid bytes (`D70`):** Supports UTF-8, UTF-16 LE/BE, Windows-1252, ISO Latin-1, and Mac Roman. Detection checks BOM and full UTF-8 validity up to the 16 MiB text limit (or a 64 KiB prefix in the large-text viewer), then samples up to 64 KiB in order: BOM-less UTF-16 null-byte heuristic -> mostly valid UTF-8 -> Foundation heuristic -> Windows-1252 fallback. Undecodable bytes display as tinted `U+FFFD` placeholders mapped back to original bytes via `TextByteMap`; untouched invalid bytes survive edits and saves verbatim.
 - **Encoding & line-ending commands (`D72`, `D73`):** `Text › Encoding` and the header pop-up reinterpret the same bytes (recorded per version in `RecordedEncodings`). Typing or pasting unrepresentable characters beeps and offers `Convert to UTF-8…`. `Convert to UTF-8…` (refused on UTF-16 files containing placeholders) and `Line Endings` (`LF` / `CRLF` / `CR`) rewrite the file as one undoable edit.
 - **Sync invariants:** Marked IME composition stays local until committed; `TextTreeDiff` applies changes `<= 1 MiB` as one storage edit and larger changes or disk reloads as full decodes (invalidating TextKit 2 layout before reuse).
@@ -34,6 +34,12 @@ Files exceeding `16 MiB` or containing any line over `64 KiB` open inside Text m
 
 - **Background sparse line index (`D76`):** `BackgroundLineIndexer` allows at most **2 concurrent indexers app-wide**, scanning code units in the active encoding (aligned for UTF-16 LE/BE), splitting lines above `LargeTextLimits.segmentByteCount` (`4 KiB`) into continuation rows, checkpointing every `64 KiB` (`LargeTextLimits.checkpointByteSpacing`), and throttling snapshot/progress updates to `100 ms`. Unchanged index prefixes are reused after Hex edits.
 - **Virtual rendering & bounded commands (`D77`):** `VirtualTextView` renders visible lines using `VirtualTextLineShaper` and a `Mutex`-protected `ShapedLineCache` (`D2`). Scrolling maps to indexed rows within the scanned frontier and by byte offset beyond it. Copy (`⌘C`) runs off `@MainActor` via `readSequential` and refuses selections `> 16 MiB` (`VirtualTextView.maxCopyBytes`). Encoding picks reinterpret and re-index without modifying bytes; line-ending conversion, regex search, and editing are disabled.
+
+- **Wrap Long Lines:** The Text menu toggles viewport-width wrapping per large-text tab,
+  starting unwrapped. Reflow measures a bounded window of source segments off the main actor.
+  Selections stay in source bytes and the previous top byte stays in view as width changes.
+  The vertical scrollbar and global jumps use proportional byte positions, while local
+  scrolling follows the measured display rows.
 
 ## Markdown Source Mode
 

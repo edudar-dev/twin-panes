@@ -42,4 +42,33 @@ final class VirtualTextLineShaper: Sendable {
             completion()
         }
     }
+
+    /// Breaks a bounded window around the byte before the display rows are shaped.
+    func wrap(
+        _ source: VirtualTextWindowRows, around byte: UInt64, before: Int, after: Int,
+        width: CGFloat, completion: @escaping @MainActor @Sendable (VirtualTextWindowRows) -> Void
+    ) {
+        queue.async { [self] in
+            let end = source.window.end
+            var rows: [VirtualTextRow] = []
+            var following = 0
+            segments: for row in source.rows {
+                for fragment in VirtualTextWrapping.rows(row, width: width, font: font) {
+                    guard let bytes = fragment.bytes else { continue }
+                    rows.append(fragment)
+                    if following == 0 && bytes.upperBound <= byte && bytes.upperBound < end {
+                        if rows.count > before { rows.removeFirst() }
+                    } else {
+                        following += 1
+                        if following >= after { break segments }
+                    }
+                }
+            }
+            let window = VirtualTextRowWindow(
+                rowStarts: rows.compactMap { $0.bytes?.lowerBound },
+                end: rows.last?.bytes?.upperBound ?? end)
+            let result = VirtualTextWindowRows(window: window, rows: rows)
+            DispatchQueue.main.async { completion(result) }
+        }
+    }
 }

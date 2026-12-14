@@ -583,6 +583,27 @@ import WorkspaceKit
         #expect(item.activeMode == .hex)
     }
 
+    @Test func wrapCommandWorksOnlyForTextViews() throws {
+        defer { cleanUp() }
+        let (item, _, _) = makeItem()
+        defer { item.willClose() }
+        _ = item.viewController.view
+        item.show(try makeFileEntry(name: "a.txt", content: Data("some text".utf8)), scope: nil)
+        let command = NSMenuItem(
+            title: "Wrap Long Lines",
+            action: #selector(QuickViewViewController.toggleWrapLines(_:)),
+            keyEquivalent: "")
+        #expect(item.controller.validateMenuItem(command))
+        #expect(command.state == .on)
+        item.controller.toggleWrapLines(nil)
+        #expect(item.controller.validateMenuItem(command))
+        #expect(command.state == .off)
+        let viewer = item.controller.structuredController?.viewer as? FakeVirtualTextViewer
+        #expect(viewer?.wrapping == false)
+        item.controller.showHexMode(nil)
+        #expect(!item.controller.validateMenuItem(command))
+    }
+
     @Test func modeItemsCheckTheShownSegment() throws {
         defer { cleanUp() }
         let (item, _, _) = makeItem()

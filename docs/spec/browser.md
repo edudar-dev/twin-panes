@@ -43,4 +43,8 @@ The collapsible leading sidebar (`⌃⌘S`, `D48`) displays:
 - **Modes & bounds (`D61`):** `PreviewClassifier` chooses **Pretty | Text | Hex** (JSON, XML, plist, YAML, TOML, CSV/TSV, `.properties`), **Text | Hex** (plain text), **Preview | Hex** (Quick Look documents), or **Hex** only (unknown binaries), with transient or per-extension overrides (`PreviewFormatOverrides`). `StructuredPreviewLoader` formats up to **2 MiB** (`maxPrettyBytes`) off `@MainActor` (XXE-safe XML, order-preserving JSON capped at 2 Mi UTF-16 units / 128 Ki tokens, width-capped RFC 4180 CSV/TSV, muted appearance-adaptive `StructuredSyntaxPalette`) and truncates larger files to **128 KiB** (`maxPrefixBytes`) with a notice.
 - **Read-only Hex Quick View (`D57`):** Injected via `WorkspaceKit.HexViewerFactory` (`ReadOnlyHexViewController`, `2 MiB` page cache, zero `EditorSession`s created). If `SessionRegistry` already holds a dirty session for the file, Quick View renders `session.snapshot` live with an unsaved-edits banner; dataless iCloud files show a `Download` placeholder.
 
-- **Virtual text surface:** `StructuredTextViewController` hosts the virtual viewer. Text wraps to the viewport; Pretty scrolls horizontally with bounded long-line fragments. Reflow runs off the main actor, cancels superseded work, and preserves selection and position. Colors resolve on draw without re-parsing.
+- **Virtual text surface:** `StructuredTextViewController` hosts the virtual viewer. Text wraps
+  to the viewport by default. Pretty starts with horizontal scrolling and bounded long-line
+  fragments. Text › Wrap Long Lines changes presentation for the Quick View tab. Reflow
+  runs off the main actor, cancels superseded work, and preserves selection and position.
+  Colors resolve on draw without re-parsing.

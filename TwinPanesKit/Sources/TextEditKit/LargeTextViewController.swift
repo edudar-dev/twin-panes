@@ -40,6 +40,11 @@ public final class LargeTextViewController: NSViewController {
         }
     }
     public var onStatusChange: (@MainActor () -> Void)?
+    /// Whether lines are reflowed to the viewer width.
+    public var wrapsLines: Bool {
+        get { textView.wrapsLines }
+        set { textView.wrapsLines = newValue }
+    }
     /// What takes the keyboard.
     public var textSurface: NSView { textView }
     /// The byte offset after any byte order mark in the current reading.

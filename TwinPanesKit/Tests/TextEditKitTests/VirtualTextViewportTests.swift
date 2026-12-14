@@ -252,3 +252,17 @@ private func jumped(in content: InMemoryVirtualText) -> VirtualTextViewport {
     #expect(weakViewport == nil)
     #expect(content.requests == [.around(0)])
 }
+
+@Test @MainActor func wrappedRowsRefreshLabelsWhenTheIndexFinishesDuringReflow() async {
+    let content = InMemoryVirtualText(rowCount: rows, indexed: 0)
+    content.text = { _ in "abcdefghi" }
+    let viewport = viewport(content)
+    content.answerAll()
+    viewport.setWrapWidth(20)
+    content.answerNext()
+    content.index(rows: rows)
+    await settle(content, shaping: shapingQueue)
+    #expect(viewport.visibleRows.first??.text != "abcdefghi")
+    #expect(viewport.visibleRows.first??.label == .line(1))
+    #expect(viewport.scroll.anchoredStart == 0)
+}

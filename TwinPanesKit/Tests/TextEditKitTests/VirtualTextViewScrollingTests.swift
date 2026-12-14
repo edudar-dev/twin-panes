@@ -221,3 +221,58 @@ private func wheel(_ view: NSView, x: Int32 = 0, y: Int32 = 0) throws {
     view.scrollHorizontally(to: 100)
     #expect(view.horizontalOffset == 0)
 }
+
+@Test @MainActor func wrappingAndResizingPreserveSelectionAndColumn() async {
+    let content = InMemoryVirtualText(rowCount: rows)
+    content.text = { _ in "abcdefghi" }
+    let view = await shown(content)
+    view.setFrameSize(NSSize(width: 75, height: size.height))
+    view.selection = VirtualTextSelection(anchor: 2, head: 6)
+    view.scrollHorizontally(to: size.width)
+    view.wrapsLines = true
+    await settle(content, shaping: shapingQueue)
+    #expect(view.viewport?.topByte ?? 0 > 0)
+    view.setFrameSize(NSSize(width: 90, height: size.height))
+    await settle(content, shaping: shapingQueue)
+    #expect(view.selection == VirtualTextSelection(anchor: 2, head: 6))
+    #expect(view.horizontalScroller.isHidden)
+    #expect(view.viewport?.visibleRows.first??.text != "abcdefghi")
+    view.wrapsLines = false
+    await settle(content, shaping: shapingQueue)
+    #expect(view.horizontalOffset > 0)
+    view.wrapsLines = true
+    await settle(content, shaping: shapingQueue)
+    view.move(.rowEnd, extending: false)
+    #expect(view.isCaretAtRowEnd)
+    view.setFrameSize(size)
+    await settle(content, shaping: shapingQueue)
+    #expect(!view.isCaretAtRowEnd)
+    view.wrapsLines = false
+    content.hasSynchronousRowPositions = false
+    view.viewport?.move { $0.setKnobValue(0.5) }
+    let expected = (view.viewport?.scroll.topRow ?? 0) * InMemoryVirtualText.bytesPerRow
+    view.wrapsLines = true
+    await settle(content, shaping: shapingQueue)
+    #expect(expected > 0 && view.viewport?.topByte == expected)
+}
+
+@Test @MainActor func wrappedScrollingContinuesAcrossLoadedWindows() async {
+    let content = InMemoryVirtualText(rowCount: rows)
+    content.text = { _ in "abcdefghi" }
+    let view = await shown(content)
+    view.setFrameSize(NSSize(width: 90, height: size.height))
+    view.wrapsLines = true
+    await settle(content, shaping: shapingQueue)
+    let start = view.viewport?.scroll.anchoredStart ?? 0
+    for _ in 0..<8 {
+        view.viewport?.move { $0.scroll(by: view.rowHeight * 5) }
+        await settle(content, shaping: shapingQueue)
+    }
+    let after = view.viewport?.scroll.anchoredStart ?? 0
+    #expect(after > start)
+    for _ in 0..<8 {
+        view.viewport?.move { $0.scroll(by: -view.rowHeight * 5) }
+        await settle(content, shaping: shapingQueue)
+    }
+    #expect(view.viewport?.scroll.anchoredStart == start)
+}

@@ -35,7 +35,9 @@ Twin Panes is early and changing quickly. Right now it offers:
   editing. It pretty-prints JSON, XML and property lists, aligns CSV and TSV columns, and
   colors YAML, TOML and `.properties` with a muted palette for light and dark appearances;
   other text shows as text, other documents in Quick Look, and anything as read-only hex.
-  Text wraps to the pane; Pretty scrolls horizontally. Text previews show files up to
+  Text wraps to the pane and Pretty starts with horizontal scrolling. Use **Text › Wrap
+  Long Lines** in either Quick View text mode and in the read-only large-text viewer.
+  Text previews show files up to
   2 MiB in full and a bounded prefix of larger files.
   A format menu reads a file as another format, once or for every file with its
   extension. `F4` (or Return / double-click) opens a file in the editor in the opposite
@@ -56,8 +58,8 @@ Twin Panes is early and changing quickly. Right now it offers:
   Delete remove bytes in the default insert mode; overwrite mode zeroes them. Cut and
   Paste support hex and text selections. Edit › Insert Mode, the Insert key or the
   editor header switcher changes the mode; saves show percentage progress.
-- **Text editing:** Text files up to 16 MB open in a text mode with line numbers and
-  optional wrapping (files with very long lines start in Hex); `⌃⌘T` and `⌃⌘H` switch
+- **Text editing:** Text mode has line numbers and optional wrapping. Files over 16 MiB
+  or with very long lines open in the read-only large-text viewer. `⌃⌘T` and `⌃⌘H` switch
   between Text and Hex over the same edits and undo history. Reads UTF-8, UTF-16,
   Windows-1252, ISO Latin-1 and Mac Roman, keeps bytes that aren't valid text exactly as
   they were, converts to UTF-8 and between LF, CRLF and CR line endings, and goes to a
