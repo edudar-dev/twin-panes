@@ -34,17 +34,17 @@ extension SmokeTest {
         }
         await item.finishTextLoad()
         window.layoutIfNeeded()
-        guard item.mode == .markdown, let text = item.textView,
+        guard item.mode == .text, item.isMarkdownHighlightingEnabled, let text = item.textView,
             window.makeFirstResponder(text)
-        else { return check(false, "Markdown opens as a focused editable source view") }
+        else { return check(false, "Markdown opens in Text mode with Markdown highlighting") }
         guard
             let switcher = Self.view(in: item.viewController.view, id: "editorMode")
                 as? NSSegmentedControl,
-            let markdownSegment = (0..<switcher.segmentCount).first(where: {
-                switcher.label(forSegment: $0) == "Markdown"
-            })
-        else { return check(false, "the editor switcher offers Markdown") }
-        check(switcher.selectedSegment == markdownSegment, "the switcher shows Markdown selected")
+            switcher.segmentCount == 2,
+            switcher.label(forSegment: 0) == "Text",
+            switcher.label(forSegment: 1) == "Hex"
+        else { return check(false, "the editor switcher is two-way Text | Hex") }
+        check(switcher.selectedSegment == 0, "the switcher shows Text selected")
         for _ in 0..<100 where !markdownHeadingIsColored(text) {
             await settle(milliseconds: 20)
         }
@@ -59,18 +59,15 @@ extension SmokeTest {
         text.insertText("Edited ", replacementRange: NSRange(location: 2, length: 0))
         let expected = source.replacingOccurrences(of: "Notes", with: "Edited Notes")
         let controlCommand: NSEvent.ModifierFlags = [.control, .command]
-        check(press("t", modifiers: controlCommand, in: window), "switch Markdown to Text")
-        check(
-            item.mode == .text && item.textView === text, "Markdown and Text share the source view")
         check(press("h", modifiers: controlCommand, in: window), "switch Text to Hex")
         check(item.mode == .hex && item.canUndo, "Hex keeps the Markdown edit history")
-        switcher.selectedSegment = markdownSegment
+        switcher.selectedSegment = 0
         switcher.sendAction(switcher.action, to: switcher.target)
-        check(item.mode == .markdown, "the editor switcher enters Markdown from Hex")
+        check(item.mode == .text, "the editor switcher enters Text from Hex")
         await item.finishTextLoad()
-        check(item.mode == .markdown && text.string == expected, "Markdown keeps the edit")
-        check(press("t", modifiers: controlCommand, in: window), "return to Text")
-        check(press("m", modifiers: controlCommand, in: window), "⌃⌘M returns to Markdown")
+        check(item.mode == .text && text.string == expected, "Markdown keeps the edit")
+        check(press("h", modifiers: controlCommand, in: window), "leave Text to Hex")
+        check(press("t", modifiers: controlCommand, in: window), "⌃⌘T returns to Text")
         do {
             try await item.save()
             await item.finishSaving()

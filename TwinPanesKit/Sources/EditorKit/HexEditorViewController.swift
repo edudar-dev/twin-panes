@@ -27,7 +27,6 @@ import WorkspaceKit
     @objc optional func editorReplaceAll(_ sender: Any?)
     @objc optional func toggleInsertMode(_ sender: Any?)
     @objc optional func showTextMode(_ sender: Any?)
-    @objc optional func showMarkdownMode(_ sender: Any?)
     @objc optional func showHexMode(_ sender: Any?)
     @objc optional func toggleWrapLines(_ sender: Any?)
     @objc optional func convertToUTF8(_ sender: Any?)
@@ -52,7 +51,7 @@ final class HexEditorViewController: NSViewController, CommandScopeProviding, He
     let inspector = InspectorView(frame: NSRect(x: 0, y: 0, width: 280, height: 400))
     let insertModeControl = NSSegmentedControl()
     let modeControl = NSSegmentedControl(
-        labels: ["Text", "Hex", "Markdown"], trackingMode: .selectOne, target: nil, action: nil)
+        labels: ["Text", "Hex"], trackingMode: .selectOne, target: nil, action: nil)
     let encodingPopUp = NSPopUpButton(frame: .zero, pullsDown: false)
     let lineEndingPopUp = NSPopUpButton(frame: .zero, pullsDown: false)
     /// Built when Text is first shown, then kept while the tab lives.
@@ -63,7 +62,6 @@ final class HexEditorViewController: NSViewController, CommandScopeProviding, He
     var inspectorWasShown = false
     static let textSegment = 0
     static let hexSegment = 1
-    static let markdownSegment = 2
     private let divider = NSBox()
     private let saveSelectionQueue = DispatchQueue(
         label: "TwinPanes.HexEditorViewController.saveSelection", qos: .userInitiated)

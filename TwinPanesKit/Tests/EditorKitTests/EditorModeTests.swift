@@ -85,24 +85,21 @@ import TextEditKit
                 == Self.placeholderByte..<(Self.placeholderByte + 1))
     }
 
-    @Test func markdownTextAndHexShareSelectionEditsAndSave() async throws {
+    @Test func textAndHexShareSelectionEditsAndSave() async throws {
         defer { try? FileManager.default.removeItem(at: url) }
         let item = try makeItem()
         item.encodingOverride = .utf8
-        item.setMode(.markdown)
+        item.setMode(.text)
         await item.finishTextLoad()
-        #expect(item.mode == .markdown)
+        #expect(item.mode == .text)
         let view = try #require(item.textView)
         view.insertText("H", replacementRange: NSRange(location: 0, length: 1))
         view.setSelectedRange(Self.eAcuteUnits)
-        item.setMode(.text)
-        #expect(item.textView === view)
-        #expect(view.selectedRange == Self.eAcuteUnits)
         item.setMode(.hex)
         #expect(item.hexView.selection.range == Self.eAcuteBytes)
         #expect(item.replace(Self.eAcuteBytes, with: Data("E".utf8), selecting: 1..<2))
 
-        item.setMode(.markdown)
+        item.setMode(.text)
         await item.finishTextLoad()
         #expect(view.string.hasPrefix("HEllo"))
         item.undoInText()
