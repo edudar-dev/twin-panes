@@ -1,0 +1,53 @@
+import AppKit
+import TextEditKit
+
+/// Markdown preview layout switching and host integration (`Source | Split | Preview`,
+/// `⇧⌘P`, and grant reload; D-d, D-e, D-g, docs/spec/editors.md).
+extension EditorItem {
+    public var isMarkdownPreviewOnly: Bool {
+        mode == .text && isMarkdownType && viewerReason == nil && markdownLayout == .preview
+    }
+
+    public var isMarkdownPreviewVisible: Bool {
+        mode == .text && isMarkdownType && viewerReason == nil && markdownLayout != .source
+    }
+
+    /// Sets the Markdown layout (`Source | Split | Preview`) when eligible, or falls back to
+    /// `Source` when unavailable (> 3 MiB or over-long lines).
+    public func setMarkdownLayout(_ newLayout: MarkdownLayout) {
+        let target: MarkdownLayout = canUseMarkdownPreview ? newLayout : .source
+        _ = controller.view
+        let previous = markdownLayout
+        markdownLayout = target
+        controller.syncMarkdownLayout(target)
+        if previous != target {
+            updateTextEditability()
+            updateStatus()
+            controller.view.window?.invalidateRestorableState()
+        }
+    }
+
+    /// Toggles between `Source` and the tab's remembered preview layout (`Split` initially).
+    public func toggleMarkdownPreview() {
+        guard canUseMarkdownPreview else {
+            NSSound.beep()
+            return
+        }
+        _ = controller.view
+        if let md = controller.markdownController {
+            md.togglePreview()
+        } else {
+            setMarkdownLayout(markdownLayout == .source ? .split : .source)
+        }
+    }
+
+    /// Reloads the Markdown preview after the user grants access to its parent folder.
+    public func reloadMarkdownAfterGrantChange() {
+        controller.markdownController?.reloadAfterGrantChange()
+    }
+
+    /// Waits for any debounced or in-flight Markdown preview render to complete.
+    public func finishMarkdownPreviewUpdates() async {
+        await controller.markdownController?.finishPreviewUpdates()
+    }
+}

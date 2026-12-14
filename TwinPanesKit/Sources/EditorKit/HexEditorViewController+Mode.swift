@@ -14,11 +14,82 @@ extension HexEditorViewController {
 
     @objc func showTextMode(_ sender: Any?) { item?.setMode(.text) }
     @objc func showHexMode(_ sender: Any?) { item?.setMode(.hex) }
+    @objc func toggleMarkdownPreview(_ sender: Any?) { item?.toggleMarkdownPreview() }
+    @objc func showMarkdownSource(_ sender: Any?) { item?.setMarkdownLayout(.source) }
+    @objc func showMarkdownSplit(_ sender: Any?) { item?.setMarkdownLayout(.split) }
+    @objc func showMarkdownPreview(_ sender: Any?) { item?.setMarkdownLayout(.preview) }
+
+    @objc func selectMarkdownLayout(_ sender: NSSegmentedControl) {
+        let layout: MarkdownLayout
+        switch sender.selectedSegment {
+        case 1: layout = .split
+        case 2: layout = .preview
+        default: layout = .source
+        }
+        item?.setMarkdownLayout(layout)
+    }
 
     func syncMode() {
         modeControl.selectedSegment =
             item?.mode == .text ? Self.textSegment : Self.hexSegment
+        syncMarkdownAvailability()
         textController?.setMarkdownSourceHighlighting(item?.isMarkdownHighlightingEnabled == true)
+    }
+
+    func syncMarkdownAvailability() {
+        let showControl =
+            item?.mode == .text && item?.isMarkdownType == true && item?.largeText == nil
+        markdownLayoutControl.isHidden = !showControl
+        let reason = item?.markdownUnavailableReason
+        markdownLayoutControl.isEnabled = reason == nil
+        markdownLayoutControl.toolTip = reason
+        let layout = item?.markdownLayout ?? .source
+        markdownLayoutControl.selectedSegment = Self.segment(for: layout)
+    }
+
+    func syncMarkdownLayout(_ layout: MarkdownLayout) {
+        if let md = markdownController {
+            md.setLayout(layout)
+            md.splitFraction =
+                item?.markdownSplitFraction ?? MarkdownModeViewController.defaultSplitFraction
+        }
+        syncMarkdownLayoutUI(layout)
+    }
+
+    func syncMarkdownLayoutUI(_ layout: MarkdownLayout) {
+        syncMarkdownAvailability()
+        syncEncodingPopUp()
+        syncLineEndingPopUp()
+        syncFindBarMode()
+        if let window = view.window {
+            let responder = window.firstResponder as? NSView
+            let editorRoot = markdownController?.view ?? textController?.view
+            let hadEditorFocus =
+                editorRoot.map { responder?.isDescendant(of: $0) == true } ?? false
+            if hadEditorFocus || responder === view, let focus = item?.preferredFirstResponder {
+                window.makeFirstResponder(focus)
+            }
+        }
+    }
+
+    func updateMarkdownDocumentLocation() {
+        guard let item else { return }
+        let scopeProvider = item.markdownFolderGrantScope
+        markdownController?.updateDocumentLocation(
+            parentFolder: item.url.deletingLastPathComponent(),
+            grantAccess: { url in
+                guard let scopeProvider else { return (false, nil) }
+                let scope = scopeProvider(url)
+                return (scope != nil, scope)
+            })
+    }
+
+    private static func segment(for layout: MarkdownLayout) -> Int {
+        switch layout {
+        case .source: 0
+        case .split: 1
+        case .preview: 2
+        }
     }
 
     /// Shows the text in place of the hex view. The inspector is a hex control, so it hides
@@ -36,7 +107,7 @@ extension HexEditorViewController {
         inspectorWasShown = !inspector.isHidden
         inspector.isHidden = true
         hexView.isHidden = true
-        textController?.view.isHidden = true
+        (markdownController?.view ?? textController?.view)?.isHidden = true
         largeTextController?.view.isHidden = true
         applyVisibility()
         finishModeSwitch(focus: view)
@@ -46,7 +117,8 @@ extension HexEditorViewController {
     func showTextSurface() {
         // Asked before hiding, which moves the keyboard to the window.
         let responder = view.window?.firstResponder as? NSView
-        let hadFocus = [textController?.view, largeTextController?.view, findBar].contains {
+        let editorView = markdownController?.view ?? textController?.view
+        let hadFocus = [editorView, largeTextController?.view, findBar].contains {
             $0.map { responder?.isDescendant(of: $0) == true } ?? false
         }
         let surface = unhideTextSurface()
@@ -61,18 +133,19 @@ extension HexEditorViewController {
             let viewer = prepareLargeText()
             viewer.readOnlyReason = reason
             viewer.view.isHidden = false
-            textController?.view.isHidden = true
+            (markdownController?.view ?? textController?.view)?.isHidden = true
             closeFindBar()
             return viewer.textSurface
         }
         let text = prepareText()
-        text.view.isHidden = false
+        (markdownController?.view ?? text.view).isHidden = false
         largeTextController?.view.isHidden = true
-        return text.textView
+        return item?.isMarkdownPreviewOnly == true
+            ? (markdownController?.preferredFocusView ?? text.textView) : text.textView
     }
 
     func showHex() {
-        textController?.view.isHidden = true
+        (markdownController?.view ?? textController?.view)?.isHidden = true
         largeTextController?.view.isHidden = true
         hexView.isHidden = false
         inspector.isHidden = !inspectorWasShown
@@ -101,7 +174,7 @@ extension HexEditorViewController {
     func prepareText() -> TextModeViewController {
         if let textController { return textController }
         let text = makeTextController()
-        text.view.isHidden = true
+        (markdownController?.view ?? text.view).isHidden = true
         return text
     }
 
@@ -118,16 +191,62 @@ extension HexEditorViewController {
         text.onRefusedInput = { [weak self] in self?.item?.reportUnencodable($0) }
         text.onUndo = { [weak self] in self?.item?.undoInText() }
         text.onRedo = { [weak self] in self?.item?.redoInText() }
-        text.canUndo = { [weak self] in self?.item?.canUndo ?? false }
-        text.canRedo = { [weak self] in self?.item?.canRedo ?? false }
+        text.canUndo = { [weak self] in
+            self?.item?.isMarkdownPreviewOnly == true ? false : (self?.item?.canUndo ?? false)
+        }
+        text.canRedo = { [weak self] in
+            self?.item?.isMarkdownPreviewOnly == true ? false : (self?.item?.canRedo ?? false)
+        }
         text.onContentChange = { [weak self] in
             self?.clearFindResults()
             self?.item?.enforceMarkdownBudget()
+            self?.markdownController?.sourceDidChange()
         }
         text.onSelectionChange = { [weak self] in
             if self?.item?.mode.usesTextSurface == true { self?.item?.updateStatus() }
         }
-        addOverHexView(text)
+        if let item, item.isMarkdownType {
+            let scopeProvider = item.markdownFolderGrantScope
+            let md = MarkdownModeViewController(
+                textController: text,
+                parentFolder: item.url.deletingLastPathComponent(),
+                grantAccess: { url in
+                    guard let scopeProvider else { return (false, nil) }
+                    let scope = scopeProvider(url)
+                    return (scope != nil, scope)
+                })
+            md.splitFraction = item.markdownSplitFraction
+            md.onLayoutChange = { [weak self] newLayout in
+                guard let self, let item = self.item, item.markdownLayout != newLayout else {
+                    return
+                }
+                item.markdownLayout = newLayout
+                item.updateTextEditability()
+                self.syncMarkdownLayoutUI(newLayout)
+                item.updateStatus()
+                self.view.window?.invalidateRestorableState()
+            }
+            md.onSplitFractionChange = { [weak self] fraction in
+                self?.item?.markdownSplitFraction = fraction
+                self?.view.window?.invalidateRestorableState()
+            }
+            md.onOpenRelativeLink = { [weak self] target in
+                guard let self, let item = self.item else { return }
+                item.openMarkdownRelativeLink?(item, target)
+            }
+            md.onRequestFolderGrant = { [weak self] in
+                guard let self, let item = self.item else { return }
+                item.requestMarkdownFolderGrant?(item, item.url.deletingLastPathComponent())
+            }
+            md.hasParentFolderGrant = { [weak self] in
+                guard let item = self?.item else { return false }
+                return item.hasMarkdownFolderGrant?(item.url.deletingLastPathComponent()) ?? false
+            }
+            addOverHexView(md)
+            markdownController = md
+        } else {
+            addOverHexView(text)
+        }
         textController = text
         return text
     }

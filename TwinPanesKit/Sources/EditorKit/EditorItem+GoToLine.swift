@@ -5,7 +5,7 @@ import TextEditKit
 extension EditorItem {
     /// Whether Go to Line can run: Text is shown and its text has loaded.
     var canGoToLine: Bool {
-        guard mode.usesTextSurface else { return false }
+        guard mode.usesTextSurface, !isMarkdownPreviewOnly else { return false }
         if largeText != nil { return true }
         guard case .loaded = textEditor?.loadState else {
             return false

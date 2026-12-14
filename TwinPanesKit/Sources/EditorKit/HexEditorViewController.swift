@@ -28,6 +28,10 @@ import WorkspaceKit
     @objc optional func toggleInsertMode(_ sender: Any?)
     @objc optional func showTextMode(_ sender: Any?)
     @objc optional func showHexMode(_ sender: Any?)
+    @objc optional func toggleMarkdownPreview(_ sender: Any?)
+    @objc optional func showMarkdownSource(_ sender: Any?)
+    @objc optional func showMarkdownSplit(_ sender: Any?)
+    @objc optional func showMarkdownPreview(_ sender: Any?)
     @objc optional func toggleWrapLines(_ sender: Any?)
     @objc optional func convertToUTF8(_ sender: Any?)
     /// Text › Encoding; the menu item's `representedObject` carries the encoding.
@@ -52,10 +56,14 @@ final class HexEditorViewController: NSViewController, CommandScopeProviding, He
     let insertModeControl = NSSegmentedControl()
     let modeControl = NSSegmentedControl(
         labels: ["Text", "Hex"], trackingMode: .selectOne, target: nil, action: nil)
+    let markdownLayoutControl = NSSegmentedControl(
+        labels: ["Source", "Split", "Preview"], trackingMode: .selectOne, target: nil, action: nil)
     let encodingPopUp = NSPopUpButton(frame: .zero, pullsDown: false)
     let lineEndingPopUp = NSPopUpButton(frame: .zero, pullsDown: false)
     /// Built when Text is first shown, then kept while the tab lives.
     var textController: TextModeViewController?
+    /// Hosts `textController` beside `MarkdownPreviewView` for recognized Markdown files.
+    var markdownController: MarkdownModeViewController?
     /// Built when a file past the editing limits is first shown, then kept likewise.
     var largeTextController: LargeTextViewController?
     /// Whether the inspector was open when Text hid it.
@@ -127,7 +135,10 @@ final class HexEditorViewController: NSViewController, CommandScopeProviding, He
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
 
-    var commandScopes: [BindingScope] { [.item(.editor)] }
+    var commandScopes: [BindingScope] {
+        item?.canUseMarkdownPreview == true
+            ? [.item(.editor, part: "markdown"), .item(.editor)] : [.item(.editor)]
+    }
 
     override func loadView() {
         let step = StepTiming.start("editor view")
@@ -156,10 +167,17 @@ final class HexEditorViewController: NSViewController, CommandScopeProviding, He
         modeControl.target = self
         modeControl.action = #selector(selectMode(_:))
         modeControl.setAccessibilityIdentifier("editorMode")
+        markdownLayoutControl.controlSize = .small
+        markdownLayoutControl.target = self
+        markdownLayoutControl.action = #selector(selectMarkdownLayout(_:))
+        markdownLayoutControl.setAccessibilityIdentifier("editorMarkdownLayout")
         configureEncodingPopUp()
         configureLineEndingPopUp()
         let header = NSStackView(
-            views: [modeControl, encodingPopUp, lineEndingPopUp, insertModeControl, NSView()])
+            views: [
+                modeControl, encodingPopUp, lineEndingPopUp, insertModeControl, NSView(),
+                markdownLayoutControl,
+            ])
         header.orientation = .horizontal
         header.alignment = .centerY
         let controlSpacing: CGFloat = 8

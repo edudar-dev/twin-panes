@@ -87,8 +87,11 @@ extension EditorItem {
 
     private func switchToHex() {
         pendingViewerPlace = nil
+        pendingMarkdownLayout = nil
         let bytes = largeText == nil ? selectedBytesInText() : selectedBytesInViewer
         stopViewer()
+        markdownLayout = .source
+        controller.markdownController?.tearDownPreview()
         mode = .hex
         controller.showHex()
         if let bytes { hexView.select(bytes) }

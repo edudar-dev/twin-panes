@@ -20,6 +20,7 @@ extension EditorItem {
     /// Saves the session to `url` and keeps editing that file (File › Save As…).
     public func saveAs(to url: URL, scope: SecurityScope? = nil) async throws {
         try await session.saveAs(to: url, scope: scope)
+        controller.updateMarkdownDocumentLocation()
         didSaveAs?(url)
     }
     public var canUndo: Bool { session.canUndo }

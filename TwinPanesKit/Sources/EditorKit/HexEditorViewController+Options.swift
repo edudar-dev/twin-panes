@@ -75,7 +75,22 @@ extension HexEditorViewController: NSMenuItemValidation {
         #selector(editorReplaceAll(_:)),
     ]
 
+    /// Commands disabled while Markdown is in Preview-only layout (D-e, D-h).
+    private static let previewRefusedActions: Set<Selector> = [
+        #selector(undo(_:)), #selector(redo(_:)), #selector(goToOffset(_:)),
+        #selector(toggleWrapLines(_:)), #selector(convertToUTF8(_:)),
+        #selector(readTextAsEncoding(_:)), #selector(convertLineEndings(_:)),
+        #selector(editorShowReplace(_:)), #selector(editorReplace(_:)),
+        #selector(editorReplaceAndFind(_:)), #selector(editorReplaceAll(_:)),
+    ]
+
     func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
+        if item?.isMarkdownPreviewOnly == true, let action = menuItem.action,
+            Self.previewRefusedActions.contains(action)
+        {
+            if action == #selector(goToOffset(_:)) { menuItem.title = "Go to Line…" }
+            return false
+        }
         if item?.mode.usesTextSurface == true, item?.largeText != nil, let action = menuItem.action,
             Self.viewerRefusedActions.contains(action)
         {
@@ -98,6 +113,20 @@ extension HexEditorViewController: NSMenuItemValidation {
             menuItem.state = item?.mode == .text ? .on : .off
         case #selector(showHexMode(_:)):
             menuItem.state = item?.mode == .hex ? .on : .off
+        case #selector(toggleMarkdownPreview(_:)):
+            menuItem.title =
+                item?.markdownLayout == .source
+                ? "Show Markdown Preview" : "Show Markdown Source"
+            return item?.canUseMarkdownPreview == true
+        case #selector(showMarkdownSource(_:)):
+            menuItem.state = item?.markdownLayout == .source ? .on : .off
+            return item?.canUseMarkdownPreview == true
+        case #selector(showMarkdownSplit(_:)):
+            menuItem.state = item?.markdownLayout == .split ? .on : .off
+            return item?.canUseMarkdownPreview == true
+        case #selector(showMarkdownPreview(_:)):
+            menuItem.state = item?.markdownLayout == .preview ? .on : .off
+            return item?.canUseMarkdownPreview == true
         case #selector(toggleWrapLines(_:)):
             let wraps = item?.largeText?.wrapsLines ?? item?.wrapsLines
             menuItem.state = wraps == true ? .on : .off

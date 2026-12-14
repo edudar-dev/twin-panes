@@ -94,6 +94,12 @@ extension EditorItem {
         guard mode.usesTextSurface else { return }
         routeText(nil)
         applyPendingTextSelection()
+        if let pending = pendingMarkdownLayout {
+            pendingMarkdownLayout = nil
+            setMarkdownLayout(canUseMarkdownPreview ? pending : .source)
+        } else if isMarkdownType, markdownLayout != .source {
+            controller.markdownController?.sourceDidChange()
+        }
     }
 
     /// Picks a surface only after scanning the current version off the main actor.
@@ -123,6 +129,7 @@ extension EditorItem {
         if reason != nil {
             markdownLayout = .source
             pendingMarkdownLayout = nil
+            controller.markdownController?.tearDownPreview()
         }
         if mode.usesTextSurface { controller.showTextSurface() }
     }
@@ -131,6 +138,7 @@ extension EditorItem {
         if length > EditorMode.markdownByteLimit {
             markdownLayout = .source
             pendingMarkdownLayout = nil
+            controller.markdownController?.tearDownPreview()
         }
         controller.syncMode()
     }
