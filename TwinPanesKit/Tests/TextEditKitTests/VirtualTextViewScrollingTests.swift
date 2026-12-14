@@ -1,5 +1,7 @@
 import AppKit
+import Synchronization
 import Testing
+import WorkspaceKit
 
 @testable import TextEditKit
 
@@ -23,8 +25,11 @@ func settle(_ content: InMemoryVirtualText, shaping queue: DispatchQueue) async 
 }
 
 @MainActor
-private func shown(_ content: InMemoryVirtualText) async -> VirtualTextView {
-    let view = VirtualTextView(shapingQueue: shapingQueue)
+private func shown(
+    _ content: InMemoryVirtualText,
+    scrollers: VirtualScrollers = VirtualScrollers(animateTransitions: false)
+) async -> VirtualTextView {
+    let view = VirtualTextView(shapingQueue: shapingQueue, scrollers: scrollers)
     view.content = content
     view.setFrameSize(size)
     await settle(content, shaping: shapingQueue)
@@ -99,10 +104,14 @@ private func wheel(_ view: NSView, x: Int32 = 0, y: Int32 = 0) throws {
     #expect(view.horizontalOffset == 0)
 }
 
-@Test @MainActor func aLongRowGivesTheHorizontalScrollerItsExtentOnceLoaded() async {
+@Test(arguments: [NSScroller.Style.legacy, .overlay])
+@MainActor func aLongRowGivesTheHorizontalScrollerItsExtentOnceLoaded(
+    style: NSScroller.Style
+) async {
     let content = InMemoryVirtualText(rowCount: rows)
     content.text = { $0 == farRow ? longRow : "row \($0)" }
-    let view = await shown(content)
+    let view = await shown(
+        content, scrollers: VirtualScrollers(styleProvider: { style }, animateTransitions: false))
     let fullHeight = view.viewport?.scroll.viewHeight ?? 0
     #expect(view.horizontalScroller.isHidden)
 
@@ -111,7 +120,12 @@ private func wheel(_ view: NSView, x: Int32 = 0, y: Int32 = 0) throws {
 
     #expect(!view.horizontalScroller.isHidden)
     #expect(view.horizontalScroller.knobProportion < 0.5)
-    #expect(view.viewport?.scroll.viewHeight == fullHeight - view.horizontalScroller.frame.height)
+    if style == .legacy {
+        #expect(
+            view.viewport?.scroll.viewHeight == fullHeight - view.horizontalScroller.frame.height)
+    } else {
+        #expect(view.viewport?.scroll.viewHeight == fullHeight)
+    }
 }
 
 @Test @MainActor func theExtentStaysWhenTheLongRowScrollsAway() async throws {
@@ -222,17 +236,19 @@ private func wheel(_ view: NSView, x: Int32 = 0, y: Int32 = 0) throws {
     #expect(view.horizontalOffset == 0)
 }
 
-@Test @MainActor func wrappingAndResizingPreserveSelectionAndColumn() async {
+@Test(arguments: [NSScroller.Style.legacy, .overlay])
+@MainActor func wrappingAndResizingPreserveSelectionAndColumn(style: NSScroller.Style) async {
     let content = InMemoryVirtualText(rowCount: rows)
     content.text = { _ in "abcdefghi" }
-    let view = await shown(content)
-    view.setFrameSize(NSSize(width: 75, height: size.height))
+    let scrollers = VirtualScrollers(styleProvider: { style }, animateTransitions: false)
+    let view = await shown(content, scrollers: scrollers)
+    view.setFrameSize(NSSize(width: 60 + scrollers.reservedWidth, height: size.height))
     view.selection = VirtualTextSelection(anchor: 2, head: 6)
     view.scrollHorizontally(to: size.width)
     view.wrapsLines = true
     await settle(content, shaping: shapingQueue)
     #expect(view.viewport?.topByte ?? 0 > 0)
-    view.setFrameSize(NSSize(width: 90, height: size.height))
+    view.setFrameSize(NSSize(width: 75 + scrollers.reservedWidth, height: size.height))
     await settle(content, shaping: shapingQueue)
     #expect(view.selection == VirtualTextSelection(anchor: 2, head: 6))
     #expect(view.horizontalScroller.isHidden)
@@ -275,4 +291,83 @@ private func wheel(_ view: NSView, x: Int32 = 0, y: Int32 = 0) throws {
         await settle(content, shaping: shapingQueue)
     }
     #expect(view.viewport?.scroll.anchoredStart == start)
+}
+
+@Test @MainActor func overlayStyleSwitchesLiveAndUpdatesWrappedWidth() async {
+    let center = NotificationCenter()
+    @MainActor final class StyleBox { var style: NSScroller.Style = .legacy }
+    let box = StyleBox()
+    let scrollers = VirtualScrollers(
+        notificationCenter: center, styleProvider: { box.style }, animateTransitions: false)
+    let content = InMemoryVirtualText(rowCount: rows)
+    content.text = { _ in longRow }
+    let view = await shown(content, scrollers: scrollers)
+    var reportedWidths: [CGFloat] = []
+    view.wraps = true
+    view.wrapsLines = true
+    view.onTextWidthChange = { reportedWidths.append($0) }
+
+    let legacyViewportWidth = view.viewportWidth
+    let legacyHeight = view.textRect.height
+
+    box.style = .overlay
+    center.post(name: NSScroller.preferredScrollerStyleDidChangeNotification, object: nil)
+
+    #expect(view.viewportWidth == legacyViewportWidth + scrollers.scrollerThickness)
+    #expect(view.textRect.height == legacyHeight)
+    let expectedOverlayWrap = CGFloat(view.viewportWidth - view.inset.left - view.inset.right)
+    #expect(reportedWidths.last == expectedOverlayWrap)
+    #expect(view.viewport?.wrapWidth == expectedOverlayWrap)
+    #expect(view.scroller.alphaValue == 0)
+
+    box.style = .legacy
+    center.post(name: NSScroller.preferredScrollerStyleDidChangeNotification, object: nil)
+
+    #expect(view.viewportWidth == legacyViewportWidth)
+    #expect(view.scroller.alphaValue == 1)
+}
+
+@Test @MainActor func overlayScrollersRevealOnWheelAndHoverAndAutoHide() async throws {
+    final class PendingTimer: Sendable {
+        let cancelled = Mutex(false)
+        let action: @MainActor () -> Void
+        init(_ action: @escaping @MainActor () -> Void) { self.action = action }
+    }
+    @MainActor final class TimerStore { var items: [PendingTimer] = [] }
+    let timers = TimerStore()
+    let scrollers = VirtualScrollers(
+        styleProvider: { .overlay },
+        animateTransitions: false,
+        scheduleTimer: { _, action in
+            let item = PendingTimer(action)
+            timers.items.append(item)
+            return { item.cancelled.withLock { $0 = true } }
+        }
+    )
+    let content = InMemoryVirtualText(rowCount: rows)
+    content.text = { _ in longRow }
+    let view = await shown(content, scrollers: scrollers)
+    let hitPoint = NSPoint(x: view.scroller.frame.midX, y: view.scroller.frame.midY)
+
+    #expect(view.scroller.alphaValue == 0)
+    #expect(view.hitTest(hitPoint) === view)
+
+    try wheel(view, y: -wheelPixels)
+    #expect(scrollers.vertical.isOverlayVisible)
+    #expect(view.scroller.alphaValue == 1)
+    #expect(view.hitTest(hitPoint) === view.scroller)
+
+    for item in timers.items where !item.cancelled.withLock({ $0 }) { item.action() }
+    timers.items.removeAll()
+
+    #expect(!scrollers.vertical.isOverlayVisible)
+    #expect(view.scroller.alphaValue == 0)
+    #expect(view.hitTest(hitPoint) === view)
+
+    scrollers.setHovered(true, for: .vertical)
+    #expect(scrollers.vertical.isOverlayVisible)
+    #expect(view.scroller.alphaValue == 1)
+    scrollers.setHovered(false, for: .vertical)
+    for item in timers.items where !item.cancelled.withLock({ $0 }) { item.action() }
+    #expect(!scrollers.vertical.isOverlayVisible)
 }

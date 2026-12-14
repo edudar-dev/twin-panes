@@ -1,4 +1,5 @@
 import AppKit
+import WorkspaceKit
 
 /// Read-only virtualized text surface (D77, docs/spec/editors.md#read-only-large-text-viewer).
 /// It is window-sized, with scrollers for the whole text. Rows can wrap to the viewport,
@@ -84,13 +85,17 @@ final class VirtualTextView: NSView {
     let inset = NSEdgeInsets(top: 4, left: 8, bottom: 4, right: 4)
     private static let wheelStepRows = 3.0
 
-    // An NSScroller takes its orientation from the frame it's created with and keeps it.
-    let scroller = NSScroller(frame: NSRect(x: 0, y: 0, width: 15, height: 100))
-    let horizontalScroller = NSScroller(frame: NSRect(x: 0, y: 0, width: 100, height: 15))
+    let scrollers: VirtualScrollers
+    var scroller: NSScroller { scrollers.vertical }
+    var horizontalScroller: NSScroller { scrollers.horizontal }
     private let shapingQueue: DispatchQueue?
 
-    init(frame: NSRect = .zero, shapingQueue: DispatchQueue? = nil) {
+    init(
+        frame: NSRect = .zero, shapingQueue: DispatchQueue? = nil,
+        scrollers: VirtualScrollers = VirtualScrollers()
+    ) {
         self.shapingQueue = shapingQueue
+        self.scrollers = scrollers
         let font = Self.font
         let glyphHeight = Double(font.ascender - font.descender)
         rowHeight = (glyphHeight + Double(font.leading)).rounded(.up) + Self.rowSpacing
@@ -98,13 +103,11 @@ final class VirtualTextView: NSView {
         super.init(frame: frame)
         // Views don't clip by default; partly scrolled rows would paint outside.
         clipsToBounds = true
-        for bar in [scroller, horizontalScroller] {
-            bar.scrollerStyle = .legacy
-            bar.target = self
-            addSubview(bar)
-        }
-        scroller.action = #selector(scrollerMoved(_:))
-        horizontalScroller.action = #selector(horizontalScrollerMoved(_:))
+        scrollers.attach(
+            to: self,
+            verticalAction: #selector(scrollerMoved(_:)),
+            horizontalAction: #selector(horizontalScrollerMoved(_:)))
+        scrollers.onStyleChange = { [weak self] in self?.scrollerStyleDidChange() }
         setAccessibilityRole(.textArea)
         fitToBounds()
     }
@@ -119,12 +122,36 @@ final class VirtualTextView: NSView {
         needsDisplay = true
     }
 
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        if window == nil { scrollers.clearHoverAndTimers() }
+    }
+
+    override func updateTrackingAreas() {
+        super.updateTrackingAreas()
+        scrollers.updateTrackingAreas(in: self)
+    }
+
+    override func mouseEntered(with event: NSEvent) {
+        if !scrollers.handleMouseEntered(with: event) { super.mouseEntered(with: event) }
+    }
+
+    override func mouseExited(with event: NSEvent) {
+        if !scrollers.handleMouseExited(with: event) { super.mouseExited(with: event) }
+    }
+
+    private func scrollerStyleDidChange() {
+        fitToBounds(anchoredAt: leadingByte)
+        if wraps { onTextWidthChange?(max(1, viewportWidth - inset.left - inset.right)) }
+    }
+
     private func showContent() {
         horizontalOffset = 0
         widestRow = 0
         dragState = nil
         autoscrollTimer?.invalidate()
         autoscrollTimer = nil
+        scrollers.hideAllImmediately()
         selection = .caret(at: content?.extent.textBytes.lowerBound ?? 0)
         viewport = content.map {
             VirtualTextViewport(
@@ -158,20 +185,22 @@ final class VirtualTextView: NSView {
 
     // MARK: Geometry
 
-    private var scrollerWidth: CGFloat {
-        NSScroller.scrollerWidth(for: .regular, scrollerStyle: .legacy)
-    }
+    private var scrollerThickness: CGFloat { scrollers.scrollerThickness }
+
+    private var reservedScrollerWidth: CGFloat { scrollers.reservedWidth }
 
     var viewportWidth: Double {
-        max(0, Double(bounds.width - scrollerWidth) - gutterWidth)
+        max(0, Double(bounds.width - reservedScrollerWidth) - gutterWidth)
     }
 
     private var contentWidth: Double { isWrapping ? 0 : widestRow + inset.left + inset.right }
 
     private var maxHorizontalOffset: Double { max(0, contentWidth - viewportWidth) }
 
+    private var hasHorizontalOverflow: Bool { maxHorizontalOffset > 0 }
+
     private var horizontalScrollerHeight: CGFloat {
-        maxHorizontalOffset > 0 ? scrollerWidth : 0
+        scrollers.reservedHeight(hasHorizontalOverflow: hasHorizontalOverflow)
     }
 
     /// What the text shows through, between the gutter and the scrollers.
@@ -204,12 +233,19 @@ final class VirtualTextView: NSView {
             showsGutter
             ? lineCount.map { Double(LineNumbering.thickness(forLineCount: $0)) } ?? 0 : 0
         horizontalOffset = min(horizontalOffset, maxHorizontalOffset)
+        let thickness = scrollerThickness
+        let showHorizontal = hasHorizontalOverflow
+        let verticalScrollable = (viewport?.scroll.knobProportion ?? 1) < 1
+        let verticalCorner = scrollers.style == .overlay && showHorizontal ? thickness : 0
         scroller.frame = NSRect(
-            x: bounds.width - scrollerWidth, y: 0, width: scrollerWidth, height: textRect.height)
-        horizontalScroller.isHidden = horizontalScrollerHeight == 0
+            x: bounds.width - thickness, y: 0, width: thickness,
+            height: scrollers.style == .legacy
+                ? textRect.height : max(0, bounds.height - verticalCorner))
+        horizontalScroller.isHidden = !showHorizontal
+        let horizontalCorner = scrollers.style == .overlay && verticalScrollable ? thickness : 0
         horizontalScroller.frame = NSRect(
-            x: textRect.minX, y: bounds.height - scrollerWidth, width: viewportWidth,
-            height: scrollerWidth)
+            x: textRect.minX, y: bounds.height - thickness,
+            width: max(0, viewportWidth - horizontalCorner), height: thickness)
         let height = textHeight
         let width: CGFloat? = wrapsLines ? max(1, viewportWidth - inset.left - inset.right) : nil
         if width != viewport?.wrapWidth {
@@ -248,6 +284,8 @@ final class VirtualTextView: NSView {
         horizontalScroller.knobProportion = limit > 0 ? viewportWidth / contentWidth : 1
         horizontalScroller.doubleValue = limit > 0 ? horizontalOffset / limit : 0
         horizontalScroller.isEnabled = limit > 0
+        scrollers.syncAvailability()
+        scrollers.updateTrackingAreas(in: self)
     }
 
     func scrollHorizontally(to offset: Double) {
@@ -261,6 +299,7 @@ final class VirtualTextView: NSView {
     @objc private func scrollerMoved(_ sender: NSScroller) {
         let part = sender.hitPart
         let value = sender.doubleValue
+        scrollers.reveal(.vertical)
         onUserNavigation?()
         pendingRevealByte = nil
         viewport?.move { scroll in
@@ -273,6 +312,7 @@ final class VirtualTextView: NSView {
     }
 
     @objc private func horizontalScrollerMoved(_ sender: NSScroller) {
+        scrollers.reveal(.horizontal)
         onUserNavigation?()
         switch sender.hitPart {
         case .decrementPage: scrollHorizontally(to: horizontalOffset - viewportWidth)
@@ -287,8 +327,14 @@ final class VirtualTextView: NSView {
         let dy = Double(event.scrollingDeltaY) * step
         guard dx != 0 || dy != 0 else { return super.scrollWheel(with: event) }
         onUserNavigation?()
-        if dx != 0 { scrollHorizontally(to: horizontalOffset - dx) }
+        if dx != 0 {
+            scrollHorizontally(to: horizontalOffset - dx)
+            scrollers.reveal(.horizontal)
+        }
         pendingRevealByte = nil
-        if dy != 0 { viewport?.move { $0.scroll(by: -dy) } }
+        if dy != 0 {
+            viewport?.move { $0.scroll(by: -dy) }
+            scrollers.reveal(.vertical)
+        }
     }
 }
