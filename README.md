@@ -105,8 +105,11 @@ In rough order:
    connections, folder compare and sync, batch rename, archives, and Norton
    Commander-style marking.
 
-The full plan, with every decision behind it, is in
-[docs/PLAN.md](docs/PLAN.md).
+The active roadmap and upcoming work live in
+[GitHub Milestones](https://github.com/edudar-dev/twin-panes/milestones). Current
+architecture contracts and design decisions are documented in
+[docs/spec/README.md](docs/spec/README.md) and
+[docs/DECISIONS.md](docs/DECISIONS.md).
 
 ## Requirements
 

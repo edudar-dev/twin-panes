@@ -1,0 +1,46 @@
+# File Browser, Operations & Quick View
+
+## Folder Listing, Sorting, and Live Updates
+
+- **Asynchronous batch listing (`D38`):** `FolderLister` enumerates directories off `@MainActor` using cheap resource keys (deriving kind and icon from type/app caches rather than slow Finder type descriptions). Batches start at **500** entries and grow up to **20,000** entries (or every `50 ms`) so 100k-entry folders render initial rows immediately. Each navigation increments a generation counter, dropping superseded batches.
+- **Off-main-actor model work (`D39`, `D50`):** `FolderListing` (`Sendable`) holds sorted entries (`ListingOrder`: name, size, modified, kind; folders on top by default) and applies the hidden-files filter (`⇧⌘.`, `D41`). Past **500 entries** (`FolderListing.mainActorLimit`), sorting, filtering, batch merges, live-update merges, and `ListingSelection` name-remapping run off `@MainActor`; superseded listings and pending read collections are freed off `@MainActor`.
+- **Virtual parent row & navigation (`D43`):** Every directory except `/` shows a view-only `".."` row at index `0` (excluded from status counts, selections, `F3`/`F4`, and F5–F8 operations; `Return` or double-click navigates up and selects the child folder). `⌘←` / `⌘→` jump to the first/last row in file-list scope. Packages list as files (`⌥⌘↓` runs `Show Package Contents`), symlinked folders list at their targets, and broken symlinks show warning icons and disable `F4`.
+- **Live updates (`D40`):** `FolderWatcher` monitors direct entries via FSEvents (`F_GETPATH` / `realpath`, `0.2 s` latency) on its own queue. Up to **100** changed rows update in place (rank-moving updates emit remove + insert so selection follows moved items); **> 1,000** changed names or dropped events trigger a serialized re-list; folder deletion or unmount navigates to the nearest existing ancestor.
+- **Row and icon caching (`D44`):** `IconCache` renders type/app bitmaps on a dedicated queue per scale and Light/Dark appearance (`Mutex`-guarded lookup), probing `com.apple.FinderInfo` custom icons lazily off `@MainActor` (up to `1,024` cached probes). Table cells cache laid-out text lines until text, width, or style changes.
+
+> **Intentional limitations:** External 100k-file unlink storms can stall FSEvents merging ([#145](https://github.com/edudar-dev/twin-panes/issues/145)); global hidden-files defaults await preferences ([#15](https://github.com/edudar-dev/twin-panes/issues/15)).
+
+## Path Bar, Completion, and Navigation
+
+- **Path bar & history (`D41`, `D43`):** A clickable `NSPathControl` switches to an editable `PathField` on `⇧⌘G`. Per-tab Back/Forward history (`⌘[` / `⌘]`) restores selection.
+- **Shell-style path completion (`D49`):** `PathCompletion` and `CompletionNames` (bounded `OperationQueue` of `4`) read directory names off `@MainActor` and cache while `PathField` is open:
+  - First `Tab` completes the longest case-insensitive prefix (`~` expands to real home; dot-entries appear only when the typed component begins with `.`; ungranted folders return nothing without prompting).
+  - Second `Tab` opens `NSTextSuggestionsDelegate` (`PathSuggestions`, capped at **500** entries) aligned to the field's font and text.
+  - `Return` on a file navigates to its folder and opens the file in its default app; `⌘↩` opens it in an editor tab.
+
+## Sidebar
+
+The collapsible leading sidebar (`⌃⌘S`, `D48`) displays:
+
+- **Favorites:** Plain paths stored in `UserDefaults`, authorized via `FolderGrants`, drag-reordered, and synchronized across all windows.
+- **Locations:** Home, live mounted volumes (`VolumeWatcher` / `MountedVolumes` with sandboxed eject), and Trash (greyed out unless Full Disk Access permits listing `~/.Trash`, rechecked on app activation).
+
+> **Intentional limitation:** `MountedVolumes` hides non-boot internal APFS volumes ([#48](https://github.com/edudar-dev/twin-panes/issues/48)).
+
+## File Operations Queue and Undo
+
+- **Commands (`D51`, `D52`, `D73`):** `F2` (`⌃⌘R`) Rename, `F5` (`⌃⌘C`) Copy to other panel, `F6` (`⌃⌘M`) Move to other panel, `F7` (`⇧⌘N`) New Folder, `File › New File…` (creates exclusively and opens in Text), `F8` (`⌘⌫`) Move to Trash, and `⇧F8` (`⌥⌘⌫`) Permanent Delete (confirmed).
+- **Queue & progress (`D53`):** `FileOperationQueue` serializes copies (`copyfile(3)` with `COPYFILE_CLONE`, no symlink following) and moves (same-volume rename; cross-volume copy then verified per-item delete) one at a time, while trash, permanent delete, rename, and new folder run concurrently (pool max `4`). Operations retain source and destination `SecurityScope` tokens until completion or cancellation. Progress throttles to `100 ms` on `@MainActor` in the initiating window's progress strip and toolbar activity popover (`OperationsPopoverViewController`: `4` visible rows, `20` retained, pause/cancel, `3 s` auto-hide linger).
+- **Conflicts & iCloud (`D52`, `D55`):** Name conflicts prompt `Replace` (old item trashed), `Skip`, `Keep Both`, or `Merge` (folders) with `Apply to All` per kind. `CloudDownloads` downloads evicted iCloud files before copying (cancellable), while rename, same-volume move, and trash do not download.
+- **Undo (`D54`):** `FileOperationHistory` maintains one in-memory app-wide undo/redo stack (`PutBack` restores copies/moves/trash); permanent delete clears prior undoability as a barrier; history is not persisted across launches.
+
+> **Intentional limitations:** F5/F6 destination fields accept a folder only without path completion or inline rename, ungranted F5/F6 targets error rather than prompting inline, and cross-volume undo of `Keep Both` moves fails with `EXDEV` ([#146](https://github.com/edudar-dev/twin-panes/issues/146)).
+
+## Preview Pane and Quick View
+
+- **Collapsible trailing preview pane (`⇧⌘P`, `D58`, `D59`):** Regular `NSSplitViewItem` with a 45/55 vertical split hosting `QuickLookHostView` (`60 ms` coalesced resize refresh) above `PreviewMetadataView` (`FileMetadata`: O(1) stat, permissions, flags, symlink target, and up to **64** xattrs without reading file bytes). Selection changes coalesce over `40 ms`; multi-selections sum byte totals off `@MainActor`; collapsing suspends loading and releases Quick Look resources.
+- **Quick View (`F3`/`⌘Y`/`⌃⌘V` opposite panel, `⇧F3`/`⇧⌃⌘V` same panel, `D56`, `D57`, `D60`):** Non-restorable `QuickViewItem` that tracks cursor moves from its source browser without stealing focus (toggling closed if frontmost, surfacing if buried) or runs detached via `⇧F3` / `Keep` (moving into its source panel or closing its source also detaches it). `F4` (`⌃⌘E`) promotes to an editor tab in Quick View's panel.
+- **Modes & bounds (`D61`):** `PreviewClassifier` chooses **Pretty | Text | Hex** (JSON, XML, plist, YAML, TOML, CSV/TSV, `.properties`), **Text | Hex** (plain text), **Preview | Hex** (Quick Look documents), or **Hex** only (unknown binaries), with transient or per-extension overrides (`PreviewFormatOverrides`). `StructuredPreviewLoader` formats up to **2 MiB** (`maxPrettyBytes`) off `@MainActor` (XXE-safe XML, order-preserving JSON capped at 2 Mi UTF-16 units / 128 Ki tokens, width-capped RFC 4180 CSV/TSV, muted appearance-adaptive `StructuredSyntaxPalette`) and truncates larger files to **128 KiB** (`maxPrefixBytes`) with a notice.
+- **Read-only Hex Quick View (`D57`):** Injected via `WorkspaceKit.HexViewerFactory` (`ReadOnlyHexViewController`, `2 MiB` page cache, zero `EditorSession`s created). If `SessionRegistry` already holds a dirty session for the file, Quick View renders `session.snapshot` live with an unsaved-edits banner; dataless iCloud files show a `Download` placeholder.
+
+> **Intentional limitation:** Full-content text layout in structured Quick View can stall on near-limit token-rich files ([#121](https://github.com/edudar-dev/twin-panes/issues/121)).

@@ -4,7 +4,7 @@
 > **Frozen, non-authoritative historical records.**
 > Files under `docs/archive/plans/` and `docs/archive/reviews/` preserve completed milestone plans, design audits, and superseded proposals as historical evidence. They do **not** describe current contracts, active scope, or open work, and must not be edited.
 >
-> - Active design and behavior: [docs/PLAN.md](../PLAN.md) (migrating to `docs/spec/` and `docs/DECISIONS.md`)
+> - Active design and behavior: [docs/spec/README.md](../spec/README.md) and [docs/DECISIONS.md](../DECISIONS.md)
 > - Operational commands: [docs/DEVELOPMENT.md](../DEVELOPMENT.md)
 > - Active roadmap, issues, and milestones: [GitHub issues](https://github.com/edudar-dev/twin-panes/issues) and [milestones](https://github.com/edudar-dev/twin-panes/milestones)
 
@@ -39,3 +39,31 @@
 | **Coverage report** | Initial Swift coverage tool plan (moved to Covane) | [plans/coverage-report.md](plans/coverage-report.md) |
 | **Way of work** | Shared working-rules extraction record | [plans/way-of-work.md](plans/way-of-work.md) |
 | **PLAN restructuring** | Pre-issue design record for separating docs | [plans/plan-documentation.md](plans/plan-documentation.md) |
+
+## Legacy `PLAN.md` Section Lookup
+
+Frozen plans and reviews under `docs/archive/` cite numbered sections of the retired `docs/PLAN.md`. Use this table to find their current authoritative homes:
+
+| Retired `PLAN.md` Section | Current Destination |
+|---|---|
+| **§1** Goal | [README.md](../../README.md), [docs/spec/README.md](../spec/README.md) |
+| **§2** Decisions (`D1`–`D77`) | [docs/DECISIONS.md](../DECISIONS.md) |
+| **§3** Constraints & Swift 6 Concurrency | [docs/spec/README.md#system-constraints](../spec/README.md#system-constraints), [AGENTS.md](../../AGENTS.md#concurrency-ui-and-performance) |
+| **§4** Architecture & Module Graph | [docs/spec/README.md#module-architecture-and-dependency-rules](../spec/README.md#module-architecture-and-dependency-rules) |
+| **§4.1** File access (`ByteSource`, recovery clones, `FileWatcher`) | [docs/spec/storage.md](../spec/storage.md) |
+| **§4.2** Edit model (`PieceTree`, `AddBuffer`, crash journal) | [docs/spec/storage.md](../spec/storage.md) |
+| **§4.3** Saving (`Saver`, Strategy A / Strategy B) | [docs/spec/storage.md](../spec/storage.md) |
+| **§4.4** Hex view (`HexView`) | [docs/spec/editors.md#hex-mode](../spec/editors.md#hex-mode) |
+| **§4.5** Search (`Searcher`) | [docs/spec/editors.md#in-file-find-and-replace](../spec/editors.md#in-file-find-and-replace) |
+| **§4.6** Data inspector | [docs/spec/editors.md#hex-mode](../spec/editors.md#hex-mode) |
+| **§4.7** File manager (`BrowserKit`, preview pane, Quick View) | [docs/spec/browser.md](../spec/browser.md) |
+| **§4.8** Single main frame (`MainFrameLayout`, restoration) | [docs/spec/workspace.md](../spec/workspace.md) |
+| **§4.9** Multiple main windows & merging | [docs/spec/workspace.md#focus-item-hosting-and-multi-window-behavior](../spec/workspace.md#focus-item-hosting-and-multi-window-behavior), [#23](https://github.com/edudar-dev/twin-panes/issues/23), [#26](https://github.com/edudar-dev/twin-panes/issues/26) |
+| **§4.10** Editor modes & in-file search | [docs/spec/editors.md](../spec/editors.md) |
+| **§4.11** Commands & key bindings | [docs/spec/workspace.md#command-registry-and-responder-chain](../spec/workspace.md#command-registry-and-responder-chain), [#17](https://github.com/edudar-dev/twin-panes/issues/17) |
+| **§4.12** App icon | [docs/DECISIONS.md](../DECISIONS.md) (`D24`), `TwinPanes/AppIcon.icon`, `docs/assets/` |
+| **§5** Sandbox & distribution | [docs/spec/sandbox.md](../spec/sandbox.md), [docs/SANDBOX-SPIKE.md](../SANDBOX-SPIKE.md) |
+| **§6** Milestones | [GitHub Milestones](https://github.com/edudar-dev/twin-panes/milestones) and the M0–M9a archive index above |
+| **§7** Testing & CI | [docs/DEVELOPMENT.md](../DEVELOPMENT.md), [AGENTS.md](../../AGENTS.md#verifying), [docs/spec/workspace.md#state-restoration-vs-crash-recovery](../spec/workspace.md#state-restoration-vs-crash-recovery) |
+| **§8** Reference (Hex Fiend) | [docs/DECISIONS.md](../DECISIONS.md) (`D5`) |
+| **§9** Open & deferred questions | Audited in [#137](https://github.com/edudar-dev/twin-panes/issues/137); open items tracked in GitHub issues (#13–#151) |

@@ -65,7 +65,7 @@ menus and key events across browsing (including a 100,000-file stall check timed
 main-thread CPU time between 5 ms heartbeats, scaled up to 4× on slower runners), Quick
 View, file operations, hex/text/large-text/Markdown editing, saves and crash/window
 restoration. Isolated runs never become the active app and keep windows one level below
-`.normal` (`PLAN.md` §7); a run takes roughly one to two and a half minutes. Run it with:
+`.normal` ([docs/spec/workspace.md](spec/workspace.md#state-restoration-vs-crash-recovery)); a run takes roughly one to two and a half minutes. Run it with:
 
 ```bash
 build/DerivedData/Build/Products/Debug/Twin\ Panes.app/Contents/MacOS/Twin\ Panes --smoke-test
@@ -110,12 +110,14 @@ inside Seatbelt.
 | `Config/` | Build settings (`.xcconfig`), `Info.plist` additions and entitlements. |
 | `TwinPanesKit/` | Single Swift package holding every library module (`Sources/`) and its test target (`Tests/`). |
 | `scripts/` | Verification wrapper (`verify.sh`), affected-target selector (`verification-selection.py`), docs linter (`check-docs.py`), timeout runner (`run-with-timeout.pl`), test-run check (`check-test-runs.sh`), and their Python unit tests. |
-| `docs/` | Active documentation (`PLAN.md`, `DEVELOPMENT.md`, `SANDBOX-SPIKE.md`), visual assets (`assets/`), and frozen historical records ([archive/](archive/README.md)). |
+| `docs/` | Active documentation ([spec/](spec/README.md), [DECISIONS.md](DECISIONS.md), [DEVELOPMENT.md](DEVELOPMENT.md), [SANDBOX-SPIKE.md](SANDBOX-SPIKE.md)), visual assets (`assets/`), and frozen historical records ([archive/](archive/README.md)). |
 | `.github/` | CI workflows (`workflows/ci.yml`, `workflows/codeql.yml`) and issue/PR templates. |
 
 Library targets and their one-way dependency graph are enforced in
-[TwinPanesKit/Package.swift](../TwinPanesKit/Package.swift); architecture, decisions and
-milestones are in [docs/PLAN.md](PLAN.md).
+[TwinPanesKit/Package.swift](../TwinPanesKit/Package.swift); architecture and
+contracts are in [docs/spec/README.md](spec/README.md), design decisions in
+[docs/DECISIONS.md](DECISIONS.md), and upcoming work in
+[GitHub Milestones](https://github.com/edudar-dev/twin-panes/milestones).
 
 ## Quiet local verification
 

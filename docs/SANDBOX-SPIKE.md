@@ -1,8 +1,7 @@
 # M0 sandbox spike — runbook
 
-Goal (PLAN.md §5): a capability matrix by **volume type × grant type** that decides the
-save strategy per volume (§4.3), the recovery guarantee per volume (§4.1, open question
-§9.3) and the App Store question (D3, §9.1).
+Goal ([sandbox spec](spec/sandbox.md)): a capability matrix by **volume type × grant type** that decides the
+save strategy per volume ([storage spec](spec/storage.md#saving-strategies-and-concurrency)), the recovery guarantee per volume ([storage spec](spec/storage.md#crash-recovery-and-external-change-detection), `D37`) and the App Store question (`D3`, [#28](https://github.com/edudar-dev/twin-panes/issues/28) / [#33](https://github.com/edudar-dev/twin-panes/issues/33)).
 
 The probes live in `TwinPanesKit/Sources/SandboxProbe` and run from the app's **Debug**
 menu, in the signed, sandboxed build. `swift test --package-path TwinPanesKit` runs them
@@ -53,7 +52,7 @@ Each run also appears in the **Spike Report** tab.
 | Probe | Question |
 |---|---|
 | app-scoped bookmark | Can we persist access for recents/restoration? |
-| fullfsync | Does `F_FULLFSYNC` work (journal durability, §4.2)? |
+| fullfsync | Does `F_FULLFSYNC` work (journal durability, [storage spec](spec/storage.md#crash-recovery-and-external-change-detection))? |
 | in-place write | Strategy B possible? |
 | clone → sibling | Can we stage next to the original (strategy A, folder grant)? |
 | clone → container | Can clones/journals live in Application Support (boot volume only)? |
@@ -106,7 +105,7 @@ What held everywhere: security scope, read, app-scoped bookmark creation,
   file (recents, restoration, sessions) must be recreated; `RecentFiles` and
   `FolderGrants` already recreate stale bookmarks when they resolve them.
 - **Clone at open into the container works** on the boot volume, so the private copy
-  behind the crash-recovery guarantee (§4.1) is cheap there.
+  behind the crash-recovery guarantee ([storage spec](spec/storage.md#sessions-registry-and-first-edit-protection)) is cheap there.
 
 Policy, boot volume: strategy A, staged in `itemReplacementDirectory`, for file and
 folder grants; **strategy B whenever `st_nlink` > 1**, which the sandbox requires and D17
