@@ -76,14 +76,15 @@ final class VirtualTextViewport {
 
     /// Reflows the loaded content at the given width, preserving a byte anchor.
     func setWrapWidth(_ width: CGFloat?, anchoredAt byte: UInt64? = nil) {
-        guard width != wrapWidth else { return }
-        let anchor = byte ?? topByte ?? scroll.extent.textBytes.lowerBound
+        let anchor = byte ?? topByte
+        // The row delivery calls onChange so the view can retry with the exact row's byte.
+        guard anchor != nil || !isLoading else { return }
         wrapWidth = width
         layoutGeneration += 1
         loaded = nil
         unmetRequest = nil
         declinedLock = nil
-        scroll.setWrapping(width != nil, anchoredAt: anchor)
+        scroll.setWrapping(width != nil, anchoredAt: anchor ?? scroll.extent.textBytes.lowerBound)
         loadMissingRows()
         onChange?()
     }

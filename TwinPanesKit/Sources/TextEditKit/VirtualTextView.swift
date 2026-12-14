@@ -28,7 +28,6 @@ final class VirtualTextView: NSView {
         }
     }
     private(set) var viewport: VirtualTextViewport?
-    /// Reflows text to the available width when enabled.
     var wrapsLines = false {
         didSet {
             guard wrapsLines != oldValue else { return }
