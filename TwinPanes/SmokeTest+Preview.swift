@@ -467,6 +467,53 @@ extension SmokeTest {
             "2.1 MiB .json shows a truncation notice with bounded text (\(shownBytes) bytes, notice: \(notice(of: qv) ?? "missing"))"
         )
 
+        let stalls = StallGate(smoke: self)
+        defer { stalls.close() }
+        let nearLength = StructuredPreviewLoader.maxPrettyBytes - 4096
+        let payload = String(repeating: "x", count: nearLength) + "near-limit-end"
+        let nearPretty = "{\n  \"payload\": \"" + payload + "\"\n}"
+        let nearRaw = "{\"payload\":\"" + payload + "\"}"
+        let richObjects = (0..<4096).map { "  {\n    \"index\": \($0)\n  }" }
+        let richPretty =
+            "[\n" + (richObjects + ["  \"token-rich-end\""]).joined(separator: ",\n") + "\n]"
+        await stalls.check("near-limit Quick View rendering and navigation", check) {
+            let near = await open("near-limit.json") { $0.contains("near-limit-end") }
+            check(
+                near == nearPretty,
+                "near-limit JSON copies in full through the responder chain")
+            if let surface = textView(of: qv) {
+                window.makeFirstResponder(surface)
+                NSApp.sendAction(#selector(NSText.moveToEndOfDocument(_:)), to: surface, from: nil)
+                await settle(milliseconds: 100)
+                NSApp.sendAction(
+                    #selector(NSText.moveToBeginningOfDocument(_:)), to: surface, from: nil)
+            } else {
+                check(false, "near-limit Quick View has a text surface")
+            }
+            quickViewDividerDragCheck(check, in: window, leftFraction: 0.45)
+            choose(1, of: qv)
+            let rawNear = await open("near-limit.json") { $0.contains("near-limit-end") }
+            check(
+                rawNear == nearRaw,
+                "near-limit Text wraps and copies in full")
+            quickViewDividerDragCheck(check, in: window, leftFraction: 0.55)
+            choose(0, of: qv)
+        }
+        await stalls.check("token-rich Quick View rendering and navigation", check) {
+            let rich = await open("token-rich.json") { $0.contains("token-rich-end") }
+            check(
+                rich == richPretty, "token-rich JSON copies every object and marker exactly"
+            )
+            if let surface = textView(of: qv) {
+                window.makeFirstResponder(surface)
+                NSApp.sendAction(#selector(NSText.moveToEndOfDocument(_:)), to: surface, from: nil)
+                await settle(milliseconds: 100)
+            } else {
+                check(false, "token-rich Quick View has a text surface")
+            }
+            quickViewDividerDragCheck(check, in: window, leftFraction: 0.5)
+        }
+
         await structuredOverrideChecks(check, folder: folder, browser: browser)
         check(
             app.sessions.sessions.isEmpty, "structured Quick View checks create zero EditorSessions"
@@ -593,6 +640,11 @@ extension SmokeTest {
             func write(_ text: String, _ name: String) throws {
                 try Data(text.utf8).write(to: folder.appendingPathComponent(name))
             }
+            let payload = String(
+                repeating: "x", count: StructuredPreviewLoader.maxPrettyBytes - 4096)
+            try write("{\"payload\":\"" + payload + "near-limit-end\"}", "near-limit.json")
+            let objects = (0..<4096).map { "{\"index\":\($0)}" }.joined(separator: ",")
+            try write("[" + objects + ",\"token-rich-end\"]", "token-rich.json")
             try write(minifiedJSON, "min.json")
             try write("{\"a\":1,", "bad.json")
             let filler = String(repeating: "\"short\",\n", count: Self.wideFileFillerLines)
