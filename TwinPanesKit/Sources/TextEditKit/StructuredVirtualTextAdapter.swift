@@ -59,8 +59,21 @@ final class StructuredVirtualTextAdapter: NSViewController, VirtualTextPreviewin
         textView.wraps = wrapping
         textView.content = nil
         guard let document else { _ = requests.next(); return }
-        let width = max(1, textView.viewportWidth - textView.inset.left - textView.inset.right)
-        prepare(document, width: width, preservingPosition: false)
+        prepare(document, width: availableWidth, preservingPosition: false)
+    }
+
+    func setWrapping(_ wraps: Bool) {
+        guard wrapping != wraps else { return }
+        wrapping = wraps
+        guard let document else {
+            textView.wraps = wraps
+            return
+        }
+        prepare(document, width: availableWidth, preservingPosition: true)
+    }
+
+    private var availableWidth: CGFloat {
+        max(1, textView.viewportWidth - textView.inset.left - textView.inset.right)
     }
 
     private func reflow(_ width: CGFloat) {
@@ -76,6 +89,7 @@ final class StructuredVirtualTextAdapter: NSViewController, VirtualTextPreviewin
         let display: @MainActor @Sendable (WrappedStructuredTextContent) -> Void = {
             [weak self] prepared in
             guard let self, requests.isLatest(request) else { return }
+            textView.wraps = wrapping
             textView.copyLimit = UInt64(prepared.extent.textBytes.count)
             if preservingPosition, textView.content != nil {
                 textView.replaceContentPreservingPosition(prepared)
@@ -101,7 +115,7 @@ final class StructuredVirtualTextAdapter: NSViewController, VirtualTextPreviewin
     }
 }
 
-private struct ImmutableFont: @unchecked Sendable {
+struct ImmutableFont: @unchecked Sendable {
     let value: NSFont
     init(_ value: NSFont) { self.value = value }
 }

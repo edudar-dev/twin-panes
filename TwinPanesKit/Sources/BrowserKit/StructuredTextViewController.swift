@@ -18,7 +18,7 @@ final class StructuredTextViewController: NSViewController {
     nonisolated private let generation = Mutex<UInt64>(0)
     private var currentDocument: StructuredDocument?
     private var currentScope: SecurityScope?
-    private var wraps = false
+    private(set) var wraps = false
 
     /// Called on the main actor after each load whose result was applied (success or error).
     var onLoadFinished: (() -> Void)?
@@ -64,8 +64,17 @@ final class StructuredTextViewController: NSViewController {
         view = stack
     }
 
-    /// Loads and displays `url`; `nil` clears the view. Any in-flight load is superseded.
-    func show(_ url: URL?, format: StructuredFormat?, pretty: Bool, scope: SecurityScope?) {
+    func setWrapping(_ wraps: Bool) {
+        self.wraps = wraps
+        viewer.setWrapping(wraps)
+    }
+
+    /// Loads a new document, superseding any in-flight load.
+    func show(
+        _ url: URL?, format: StructuredFormat?, pretty: Bool, scope: SecurityScope?,
+        wrapping: Bool? = nil
+    ) {
+        wraps = wrapping ?? !pretty
         let expected = generation.withLock {
             $0 &+= 1
             return $0
@@ -81,7 +90,6 @@ final class StructuredTextViewController: NSViewController {
         currentDocument = nil
         render(nil)
         setNotice(nil)
-        wraps = !pretty
         let loadDocument = loadDocument
         loadingQueue.async { [weak self] in
             guard self?.generation.withLock({ $0 }) == expected else { return }

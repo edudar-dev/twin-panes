@@ -12,6 +12,8 @@ public protocol VirtualTextPreviewing: AnyObject {
     var viewController: NSViewController { get }
     /// Replaces the content, or clears it for nil; wrapping tracks the viewport width.
     func show(_ document: StructuredDocument?, wrapping: Bool)
+    /// Changes wrapping in place, preserving the current selection and visible byte.
+    func setWrapping(_ wraps: Bool)
 }
 
 /// Creates read-only virtualized text viewers (`docs/plans/M9b.md`, D-f).
