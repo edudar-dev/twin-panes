@@ -64,10 +64,12 @@ Twin Panes is early and changing quickly. Right now it offers:
   Windows-1252, ISO Latin-1 and Mac Roman, keeps bytes that aren't valid text exactly as
   they were, converts to UTF-8 and between LF, CRLF and CR line endings, and goes to a
   line with `⌘L`.
-- **Markdown source editing:** Recognized Markdown files open in Text. Up to 3 MiB, when
-  their lines fit the editable text view, headings, links, code and other syntax are
-  colored in the source; larger files edit as plain text. Text and Hex share the file's
-  edits, selection and undo history.
+- **Markdown editing and live preview:** Recognized Markdown files up to 3 MiB open in
+  Text mode with syntax-colored source and a **Source · Split · Preview** control (`⇧⌘P`).
+  Split and Preview render GitHub-flavored Markdown in a sandboxed, JS-disabled web view
+  with Light/Dark styling, bidirectional scroll sync, block-level live updates, in-page
+  Find, confined local raster images (with explicit parent-folder grants), and safe link
+  routing, sharing the file's edits, selection and undo history with Text and Hex.
 - **Find and replace in the editor:** Replace, Replace & Find and Replace All (one undo
   step) in Hex and Text, with whole word and regular expression searches in Text.
 - **Native and sandboxed:** Built in AppKit with light/dark appearance support,
@@ -102,11 +104,10 @@ and saved positions between Text and Hex. Encoding choices reinterpret the same 
 
 In rough order:
 
-1. **Markdown preview:** Render Markdown beside its source in the editor.
-2. **Polish:** Preferences, customizable key bindings, more text encodings in the hex
+1. **Polish:** Preferences, customizable key bindings, more text encodings in the hex
    view, and bookmarks within a file.
-3. **Power-user workspace:** Multiple windows and a built-in terminal.
-4. **More file-manager features:** Dragging files between panels and Finder, remote
+2. **Power-user workspace:** Multiple windows and a built-in terminal.
+3. **More file-manager features:** Dragging files between panels and Finder, remote
    connections, folder compare and sync, batch rename, archives, and Norton
    Commander-style marking.
 
