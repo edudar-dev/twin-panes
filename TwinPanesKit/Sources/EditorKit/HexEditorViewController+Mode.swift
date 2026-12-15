@@ -20,12 +20,10 @@ extension HexEditorViewController {
     @objc func showMarkdownPreview(_ sender: Any?) { item?.setMarkdownLayout(.preview) }
 
     @objc func selectMarkdownLayout(_ sender: NSSegmentedControl) {
-        let layout: MarkdownLayout
-        switch sender.selectedSegment {
-        case 1: layout = .split
-        case 2: layout = .preview
-        default: layout = .source
-        }
+        let segments = Self.markdownLayoutSegments
+        let layout =
+            segments.indices.contains(sender.selectedSegment)
+            ? segments[sender.selectedSegment].layout : .source
         item?.setMarkdownLayout(layout)
     }
 
@@ -85,11 +83,7 @@ extension HexEditorViewController {
     }
 
     private static func segment(for layout: MarkdownLayout) -> Int {
-        switch layout {
-        case .source: 0
-        case .split: 1
-        case .preview: 2
-        }
+        markdownLayoutSegments.firstIndex { $0.layout == layout } ?? 0
     }
 
     /// Shows the text in place of the hex view. The inspector is a hex control, so it hides

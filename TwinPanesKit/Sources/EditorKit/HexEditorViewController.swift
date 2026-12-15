@@ -57,7 +57,8 @@ final class HexEditorViewController: NSViewController, CommandScopeProviding, He
     let modeControl = NSSegmentedControl(
         labels: ["Text", "Hex"], trackingMode: .selectOne, target: nil, action: nil)
     let markdownLayoutControl = NSSegmentedControl(
-        labels: ["Source", "Split", "Preview"], trackingMode: .selectOne, target: nil, action: nil)
+        labels: HexEditorViewController.markdownLayoutSegments.map(\.label),
+        trackingMode: .selectOne, target: nil, action: nil)
     let encodingPopUp = NSPopUpButton(frame: .zero, pullsDown: false)
     let lineEndingPopUp = NSPopUpButton(frame: .zero, pullsDown: false)
     /// Built when Text is first shown, then kept while the tab lives.
@@ -70,6 +71,10 @@ final class HexEditorViewController: NSViewController, CommandScopeProviding, He
     var inspectorWasShown = false
     static let textSegment = 0
     static let hexSegment = 1
+    /// The layout control's segments in order; a segment's index is its position here.
+    static let markdownLayoutSegments: [(label: String, layout: MarkdownLayout)] = [
+        ("Source", .source), ("Split", .split), ("Preview", .preview),
+    ]
     private let divider = NSBox()
     private let saveSelectionQueue = DispatchQueue(
         label: "TwinPanes.HexEditorViewController.saveSelection", qos: .userInitiated)
