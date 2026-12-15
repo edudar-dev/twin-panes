@@ -105,18 +105,29 @@ struct MarkdownSourceViewTests {
         fixture.controller.setMarkdownSourceHighlighting(true)
         await fixture.controller.finishMarkdownHighlighting()
         let view = fixture.textView
+        // TextKit only revalidates fragments it lays out again, so a scrolled-to fragment
+        // that was already laid out keeps what it had. Without the validator, the
+        // viewport refresh must paint the scrolled-to range on its own.
+        view.textLayoutManager?.renderingAttributesValidator = nil
 
         let middle = ("```\n" + halfBlock).utf16.count
-        view.scrollRangeToVisible(NSRange(location: middle, length: codeLine.utf16.count))
+        await scroll(fixture, to: NSRange(location: middle, length: codeLine.utf16.count))
         let code = try renderedAttributes(in: view)
         #expect(code.viewport.contains(middle))
         #expect(code.colored.contains(integersIn: middle..<(middle + codeLine.utf16.count - 1)))
 
         let later = (source as NSString).range(of: heading)
-        view.scrollRangeToVisible(later)
+        await scroll(fixture, to: later)
         let end = try renderedAttributes(in: view)
         #expect(end.viewport.contains(later.location))
         #expect(end.colored.contains(integersIn: later.location..<NSMaxRange(later)))
+    }
+
+    /// Scrolls, lays out the new viewport and waits for the refresh that paints it.
+    private func scroll(_ fixture: WindowFixture, to range: NSRange) async {
+        fixture.textView.scrollRangeToVisible(range)
+        draw(fixture.textView)
+        await fixture.controller.finishMarkdownHighlighting()
     }
 
     private func renderedAttributes(
