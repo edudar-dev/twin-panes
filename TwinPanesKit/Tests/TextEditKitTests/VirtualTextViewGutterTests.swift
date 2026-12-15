@@ -1,5 +1,6 @@
 import AppKit
 import Testing
+import WorkspaceKit
 
 @testable import TextEditKit
 
@@ -80,17 +81,27 @@ private func gutterPixels(_ view: VirtualTextView) throws -> [NSColor] {
     #expect(view.gutterLabels().dropFirst().first?.minY == first + view.rowHeight)
 }
 
-@Test @MainActor func theTextAndItsScrollerStartAfterTheGutter() async {
+@Test(arguments: [NSScroller.Style.legacy, .overlay])
+@MainActor func theTextAndItsScrollerStartAfterTheGutter(style: NSScroller.Style) async {
     let content = InMemoryVirtualText(rowCount: rows)
     content.text = { _ in longRow }
-
-    let view = await shown(content)
+    let scrollers = VirtualScrollers(styleProvider: { style }, animateTransitions: false)
+    let view = VirtualTextView(shapingQueue: shapingQueue, scrollers: scrollers)
+    view.content = content
+    view.setFrameSize(NSSize(width: 400, height: 200))
+    await settle(content, shaping: shapingQueue)
 
     #expect(view.gutterWidth == gutterWidth(for: rows))
     #expect(Double(view.textRect.minX) == view.gutterWidth)
-    #expect(view.textRect.maxX == view.scroller.frame.minX)
     #expect(view.horizontalScroller.frame.minX == view.textRect.minX)
-    #expect(view.horizontalScroller.frame.width == view.textRect.width)
+    if style == .legacy {
+        #expect(view.textRect.maxX == view.scroller.frame.minX)
+        #expect(view.horizontalScroller.frame.width == view.textRect.width)
+    } else {
+        #expect(view.textRect.maxX == view.bounds.width)
+        #expect(view.scroller.frame.maxX == view.bounds.width)
+        #expect(view.horizontalScroller.frame.maxX == view.scroller.frame.minX)
+    }
 }
 
 @Test @MainActor func theGutterWidensAsLongerLineNumbersAreFound() async {

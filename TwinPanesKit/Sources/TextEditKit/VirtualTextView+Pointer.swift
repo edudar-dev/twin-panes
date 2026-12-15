@@ -77,9 +77,11 @@ extension VirtualTextView {
         }
         if distance.height != 0 {
             viewport?.move { $0.scroll(by: Self.autoscrollStep(distance.height)) }
+            scrollers.reveal(.vertical)
         }
         if distance.width != 0 {
             scrollHorizontally(to: horizontalOffset + Self.autoscrollStep(distance.width))
+            scrollers.reveal(.horizontal)
         }
         extendDrag(to: state.lastPoint)
     }

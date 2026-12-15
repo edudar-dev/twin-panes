@@ -447,6 +447,46 @@ extension SmokeTest {
         check(
             wide != nil && qv.activeMode == .pretty && overflowsHorizontally(textView(of: qv)),
             "Pretty .json with a very long line scrolls horizontally")
+        do {
+            defer {
+                VirtualScrollers.preferredStyleOverride = nil
+                NotificationCenter.default.post(
+                    name: NSScroller.preferredScrollerStyleDidChangeNotification, object: nil)
+            }
+            VirtualScrollers.preferredStyleOverride = .overlay
+            NotificationCenter.default.post(
+                name: NSScroller.preferredScrollerStyleDidChangeNotification, object: nil)
+            await waitFor { overflowsHorizontally(textView(of: qv)) }
+            let previewText = textView(of: qv)
+            let hBar = previewText?.subviews.compactMap { $0 as? VirtualScroller }.first {
+                $0.frame.width > $0.frame.height
+            }
+            check(
+                hBar?.scrollerStyle == .overlay && hBar?.alphaValue == 0
+                    && overflowsHorizontally(previewText),
+                "Quick View overlay horizontal scroller starts hidden when idle")
+            if let previewText,
+                let cg = CGEvent(
+                    scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 2, wheel1: 0,
+                    wheel2: -24, wheel3: 0),
+                let event = NSEvent(cgEvent: cg)
+            {
+                previewText.scrollWheel(with: event)
+            }
+            await waitFor { (hBar?.alphaValue ?? 0) > 0.9 }
+            check(
+                hBar?.isOverlayVisible == true && (hBar?.alphaValue ?? 0) > 0.9,
+                "Quick View overlay horizontal scroller fades in on wheel scroll")
+
+            VirtualScrollers.preferredStyleOverride = .legacy
+            NotificationCenter.default.post(
+                name: NSScroller.preferredScrollerStyleDidChangeNotification, object: nil)
+            await waitFor { hBar?.scrollerStyle == .legacy }
+            check(
+                hBar?.scrollerStyle == .legacy && hBar?.alphaValue == 1
+                    && overflowsHorizontally(previewText),
+                "Quick View switches live to visible legacy scrollers")
+        }
         choose(1, of: qv)
         let wideText = await open("wide.json") { $0.hasPrefix("[\"www") }
         check(
@@ -483,6 +523,49 @@ extension SmokeTest {
                 && notice(of: qv)?.contains("Showing first") == true,
             "2.1 MiB .json shows a truncation notice with bounded text (\(shownBytes) bytes, notice: \(notice(of: qv) ?? "missing"))"
         )
+        choose(2, of: qv)
+        await waitFor {
+            qv.activeMode == .hex
+                && ((Self.view(in: qv.viewController.view, id: "readOnlyHexView") as? HexView)?
+                    .length ?? 0) > 0
+        }
+        do {
+            defer {
+                VirtualScrollers.preferredStyleOverride = nil
+                NotificationCenter.default.post(
+                    name: NSScroller.preferredScrollerStyleDidChangeNotification, object: nil)
+            }
+            VirtualScrollers.preferredStyleOverride = .overlay
+            NotificationCenter.default.post(
+                name: NSScroller.preferredScrollerStyleDidChangeNotification, object: nil)
+            let quickHex = Self.view(in: qv.viewController.view, id: "readOnlyHexView") as? HexView
+            let vBar = quickHex?.subviews.compactMap { $0 as? VirtualScroller }.first {
+                $0.frame.height > $0.frame.width
+            }
+            await waitFor { vBar?.isEnabled == true }
+            check(
+                vBar?.scrollerStyle == .overlay && vBar?.alphaValue == 0,
+                "Quick View Hex overlay vertical scroller starts hidden when idle")
+            if let quickHex,
+                let cg = CGEvent(
+                    scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 2, wheel1: -24,
+                    wheel2: 0, wheel3: 0),
+                let event = NSEvent(cgEvent: cg)
+            {
+                quickHex.scrollWheel(with: event)
+            }
+            await waitFor { (vBar?.alphaValue ?? 0) > 0.9 }
+            check(
+                vBar?.isOverlayVisible == true && (vBar?.alphaValue ?? 0) > 0.9,
+                "Quick View Hex overlay vertical scroller fades in on wheel scroll")
+            VirtualScrollers.preferredStyleOverride = .legacy
+            NotificationCenter.default.post(
+                name: NSScroller.preferredScrollerStyleDidChangeNotification, object: nil)
+            await waitFor { vBar?.scrollerStyle == .legacy }
+            check(
+                vBar?.scrollerStyle == .legacy && vBar?.alphaValue == 1,
+                "Quick View Hex switches live to visible legacy scroller")
+        }
 
         let stalls = StallGate(smoke: self)
         defer { stalls.close() }

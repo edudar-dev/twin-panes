@@ -625,6 +625,7 @@ struct SmokeTest {
             bottom != nil && knob.width > knob.height,
             "a too-wide layout gets a horizontal scroller (knob \(knob))")
         hex.hexView.options.bytesPerRow = .fixed(16)
+        await scrollerPreferenceChecks(check, hex: hex, window: window)
 
         await find(check, hex: hex, window: window)
         await editing(check, hex: hex, window: window)
@@ -650,6 +651,65 @@ struct SmokeTest {
         await truncation(check)
         check(app.openFile(dir) == nil, "a folder is refused")
         window.attachedSheet.map { window.endSheet($0) }
+    }
+
+    private func scrollerPreferenceChecks(
+        _ check: (Bool, String) -> Void, hex: EditorItem, window: NSWindow
+    ) async {
+        defer {
+            VirtualScrollers.preferredStyleOverride = nil
+            NotificationCenter.default.post(
+                name: NSScroller.preferredScrollerStyleDidChangeNotification, object: nil)
+            hex.hexView.options.bytesPerRow = .fixed(16)
+        }
+        let scrollers = hex.hexView.subviews.compactMap { $0 as? VirtualScroller }
+        guard let vBar = scrollers.first(where: { $0.frame.height > $0.frame.width }) else {
+            return check(false, "hex view exposes a VirtualScroller")
+        }
+        let trackPoint = hex.hexView.convert(
+            NSPoint(x: vBar.frame.midX, y: vBar.frame.midY), to: nil)
+
+        VirtualScrollers.preferredStyleOverride = .overlay
+        NotificationCenter.default.post(
+            name: NSScroller.preferredScrollerStyleDidChangeNotification, object: nil)
+        window.layoutIfNeeded()
+        check(
+            vBar.scrollerStyle == .overlay && vBar.alphaValue == 0 && !vBar.isOverlayVisible
+                && window.contentView?.hitTest(trackPoint) === hex.hexView,
+            "overlay hex scroller starts hidden and passes clicks through to hex cells")
+
+        if let cg = CGEvent(
+            scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 2, wheel1: -24, wheel2: 0,
+            wheel3: 0),
+            let event = NSEvent(cgEvent: cg)
+        {
+            hex.hexView.scrollWheel(with: event)
+        }
+        await waitFor { vBar.alphaValue > 0.9 }
+        check(
+            vBar.isOverlayVisible && vBar.alphaValue > 0.9
+                && window.contentView?.hitTest(trackPoint) === vBar,
+            "overlay hex scroller fades in on scroll wheel")
+
+        await waitFor { !vBar.isOverlayVisible && vBar.alphaValue < 0.01 }
+        check(
+            !vBar.isOverlayVisible && vBar.alphaValue < 0.01
+                && window.contentView?.hitTest(trackPoint) === hex.hexView,
+            "overlay hex scroller auto-hides when idle and restores click pass-through")
+
+        VirtualScrollers.preferredStyleOverride = .legacy
+        NotificationCenter.default.post(
+            name: NSScroller.preferredScrollerStyleDidChangeNotification, object: nil)
+        window.layoutIfNeeded()
+        hex.hexView.options.bytesPerRow = .fixed(32)
+        hex.hexView.display()
+        let hBar = scrollers.first(where: { $0.frame.width > $0.frame.height })
+        let hKnob = hBar?.rect(for: .knob) ?? .zero
+        check(
+            vBar.scrollerStyle == .legacy && vBar.alphaValue == 1
+                && window.contentView?.hitTest(trackPoint) === vBar
+                && hBar?.isHidden == false && hBar?.alphaValue == 1 && hKnob.width > hKnob.height,
+            "legacy preference restores always-visible vertical and horizontal hex scrollers")
     }
 
     /// M3b: opening a file that is already open (by any path to it) brings its tab back
