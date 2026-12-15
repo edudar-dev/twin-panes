@@ -100,6 +100,7 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
     private var contentGeneration = 0
     private var markdownHighlighting: MarkdownHighlighting?
     private var highlightsMarkdown = false
+    private var hasHighlightValidator = false
 
     /// Shares the loaded TextKit surface with Markdown without changing its editing state.
     package func setMarkdownSourceHighlighting(_ enabled: Bool) {
@@ -110,12 +111,14 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
                 let styling = MarkdownHighlighting(textView: textView)
                 styling.findHighlights = { [weak self] in self?.highlightedUnits ?? [] }
                 markdownHighlighting = styling
+                if hasHighlightValidator { installHighlightValidator() }
             }
             scheduleMarkdownHighlighting()
         } else {
             markdownHighlighting?.invalidate()
-            // Dropping the syntax colors also dropped the find text color.
-            highlight(highlightedUnits)
+            // Dropping the syntax colors also dropped the find text color. With no highlights
+            // there is nothing to restore, and repainting would rebuild every fragment.
+            if !highlightedUnits.isEmpty { repaintHighlights() }
         }
     }
 
@@ -540,6 +543,7 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
     }
 
     @objc private func viewportMoved(_ notification: Notification) {
+        guard !isRestoringScroll else { return }
         fitWidthToLaidOutLines()
         markdownHighlighting?.viewportChanged()
         onViewportScroll?(topVisibleLine)
@@ -605,34 +609,129 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
 
     /// Replaces the highlights with `units` (sorted, within the shown text).
     public func highlight(_ units: [Range<Int>]) {
-        clearHighlights()
-        guard let layout = textView.textLayoutManager,
-            let content = layout.textContentManager
-        else { return }
-        var position = layout.documentRange.location
-        var positionUnit = 0
-        for range in units {
-            guard let start = content.location(position, offsetBy: range.lowerBound - positionUnit),
-                let end = content.location(start, offsetBy: range.count),
-                let textRange = NSTextRange(location: start, end: end)
-            else { continue }
-            layout.addRenderingAttribute(
-                .backgroundColor, value: Self.findHighlight, for: textRange)
-            layout.addRenderingAttribute(
-                .foregroundColor, value: Self.findHighlightText, for: textRange)
-            position = start
-            positionUnit = range.lowerBound
-        }
+        // A search that finds nothing must not rebuild every fragment to paint nothing.
+        guard !units.isEmpty else { return clearHighlights() }
+        // The same matches are already painted; rebuilding the fragments would change nothing.
+        guard units != highlightedUnits else { return }
         highlightedUnits = units
+        repaintHighlights()
     }
 
     public func clearHighlights() {
-        guard !highlightedUnits.isEmpty, let layout = textView.textLayoutManager else { return }
-        layout.removeRenderingAttribute(.backgroundColor, for: layout.documentRange)
-        layout.removeRenderingAttribute(.foregroundColor, for: layout.documentRange)
-        // Markdown source styling also paints foreground colors; revalidating restores them.
-        layout.invalidateRenderingAttributes(for: layout.documentRange)
+        guard !highlightedUnits.isEmpty else { return }
         highlightedUnits = []
+        repaintHighlights()
+    }
+
+    /// TextKit keeps a drawn fragment until its rendering attributes are invalidated, and
+    /// invalidating drops what was added by hand. The validator therefore owns the
+    /// highlights: it paints each fragment as TextKit validates it.
+    private func repaintHighlights() {
+        guard let storage = textView.textStorage, let layout = textView.textLayoutManager else {
+            return
+        }
+        if !hasHighlightValidator { installHighlightValidator() }
+        layout.removeRenderingAttribute(.backgroundColor, for: layout.documentRange)
+        // Markdown source styling also paints foreground colors; revalidating restores them.
+        layout.removeRenderingAttribute(.foregroundColor, for: layout.documentRange)
+        let anchor = topVisibleFragment(in: layout)
+        storage.beginEditing()
+        storage.edited(
+            .editedAttributes, range: NSRange(location: 0, length: storage.length),
+            changeInLength: 0)
+        storage.endEditing()
+        if let anchor { restoreScroll(to: anchor, in: layout) }
+    }
+
+    /// The text at the top of the visible rect and how far the rect sits below its fragment.
+    private struct ScrollAnchor {
+        let location: NSTextLocation
+        let offset: CGFloat
+    }
+
+    private func topVisibleFragment(in layout: NSTextLayoutManager) -> ScrollAnchor? {
+        let top = textView.visibleRect.minY
+        let point = CGPoint(x: 0, y: top - textView.textContainerOrigin.y)
+        guard let fragment = layout.textLayoutFragment(for: point) else { return nil }
+        return ScrollAnchor(
+            location: fragment.rangeInElement.location,
+            offset: point.y - fragment.layoutFragmentFrame.minY)
+    }
+
+    /// Scroll-position corrections allowed while the estimated fragment heights settle.
+    private static let maxScrollSettlingPasses = 4
+
+    /// Set while the scroll is restored, so the bounds changes it causes don't each trigger
+    /// a viewport layout.
+    private var isRestoringScroll = false
+
+    /// Rebuilding every fragment re-estimates the height above the viewport, which would
+    /// leave different text under an unchanged scroll origin. Laying the viewport out at the
+    /// new origin can move the anchor again, so the target is recomputed until it holds.
+    private func restoreScroll(to anchor: ScrollAnchor, in layout: NSTextLayoutManager) {
+        guard let clip = textView.enclosingScrollView?.contentView else { return }
+        isRestoringScroll = true
+        defer { isRestoringScroll = false }
+        for _ in 0..<Self.maxScrollSettlingPasses {
+            layout.ensureLayout(for: NSTextRange(location: anchor.location))
+            guard let fragment = layout.textLayoutFragment(for: anchor.location) else { return }
+            let wanted = NSPoint(
+                x: clip.bounds.origin.x,
+                y: fragment.layoutFragmentFrame.minY + anchor.offset
+                    + textView.textContainerOrigin.y)
+            let target = clip.constrainBoundsRect(NSRect(origin: wanted, size: clip.bounds.size))
+                .origin
+            guard abs(clip.bounds.origin.y - target.y) >= 1 else { break }
+            clip.scroll(to: target)
+            textView.enclosingScrollView?.reflectScrolledClipView(clip)
+            layout.textViewportLayoutController.layoutViewport()
+        }
+        fitWidthToLaidOutLines()
+    }
+
+    /// Chains onto the validator already installed (Markdown's), which is replaced.
+    private func installHighlightValidator() {
+        hasHighlightValidator = true
+        let earlier = textView.textLayoutManager?.renderingAttributesValidator
+        textView.textLayoutManager?.renderingAttributesValidator = { [weak self] layout, fragment in
+            earlier?(layout, fragment)
+            MainActor.assumeIsolated {
+                self?.paintHighlights(in: fragment.rangeInElement, using: layout)
+            }
+        }
+    }
+
+    /// Paints the highlights that intersect `fragment`, as the validator is asked per fragment.
+    private func paintHighlights(in fragment: NSTextRange, using layout: NSTextLayoutManager) {
+        guard !highlightedUnits.isEmpty, let content = layout.textContentManager else { return }
+        let origin = layout.documentRange.location
+        let start = content.offset(from: origin, to: fragment.location)
+        let end = start + content.offset(from: fragment.location, to: fragment.endLocation)
+        var low = 0
+        var high = highlightedUnits.count
+        while low < high {
+            let middle = low + (high - low) / 2
+            if highlightedUnits[middle].upperBound <= start {
+                low = middle + 1
+            } else {
+                high = middle
+            }
+        }
+        while low < highlightedUnits.count, highlightedUnits[low].lowerBound < end {
+            let range = highlightedUnits[low]
+            let lower = max(start, range.lowerBound)
+            let upper = min(end, range.upperBound)
+            if let from = content.location(fragment.location, offsetBy: lower - start),
+                let to = content.location(from, offsetBy: upper - lower),
+                let textRange = NSTextRange(location: from, end: to)
+            {
+                layout.addRenderingAttribute(
+                    .backgroundColor, value: Self.findHighlight, for: textRange)
+                layout.addRenderingAttribute(
+                    .foregroundColor, value: Self.findHighlightText, for: textRange)
+            }
+            low += 1
+        }
     }
 
     public func textViewDidChangeSelection(_ notification: Notification) {
