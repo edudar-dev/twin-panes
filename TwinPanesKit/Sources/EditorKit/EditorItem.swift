@@ -29,6 +29,12 @@ public final class EditorItem: WorkspaceItem {
     /// Called after Save As moved the session to another file (the app notes it as a
     /// recent file).
     public var didSaveAs: ((URL) -> Void)?
+    /// Injected Markdown folder-grant and relative-link callbacks (the app supplies these
+    /// using `FolderGrants` and `MainFrameLayout` without `EditorKit` importing `BrowserKit`).
+    public var markdownFolderGrantScope: (@Sendable (URL) -> SecurityScope?)?
+    public var hasMarkdownFolderGrant: (@MainActor (URL) -> Bool)?
+    public var requestMarkdownFolderGrant: (@MainActor (EditorItem, URL) -> Void)?
+    public var openMarkdownRelativeLink: (@MainActor (EditorItem, String) -> Void)?
 
     public var url: URL { session.url }
     public var source: ByteSource { session.buffer.original }
@@ -135,6 +141,7 @@ public final class EditorItem: WorkspaceItem {
     public var viewController: NSViewController { controller }
     public var preferredFirstResponder: NSView? {
         guard mode.usesTextSurface else { return controller.hexView }
+        if isMarkdownPreviewOnly { return controller.markdownController?.preferredFocusView }
         return largeText?.textSurface ?? textEditor?.textView
     }
     public var hexView: HexView { controller.hexView }
@@ -194,10 +201,14 @@ public final class EditorItem: WorkspaceItem {
         var status = TextStatus(selection: .empty, encoding: nil, lineEndings: nil)
         let characters = text.textView.string as NSString
         let selectedRange = text.textView.selectedRange
-        status.selection = TextStatus.selection(in: characters, range: selectedRange)
+        if !isMarkdownPreviewOnly {
+            status.selection = TextStatus.selection(in: characters, range: selectedRange)
+        }
         if case .loaded(let loaded) = text.loadState {
-            status.position = TextStatus.position(
-                ofCaret: selectedRange.location, in: characters, lineStarts: loaded.lineStarts)
+            if !isMarkdownPreviewOnly {
+                status.position = TextStatus.position(
+                    ofCaret: selectedRange.location, in: characters, lineStarts: loaded.lineStarts)
+            }
             status.encoding = loaded.detection.encoding
             status.lineEndings = loaded.lineEndings
         }
@@ -242,6 +253,7 @@ public final class EditorItem: WorkspaceItem {
         let step = StepTiming.start("editor status")
         defer { step?.end() }
         controller.syncInsertMode()
+        controller.syncMarkdownAvailability()
         controller.syncEncodingPopUp()
         controller.syncLineEndingPopUp()
         host?.showStatus(statusText)
@@ -252,6 +264,7 @@ public final class EditorItem: WorkspaceItem {
     public func willClose() {
         controller.cancelSearch()
         controller.textController?.setMarkdownSourceHighlighting(false)
+        controller.markdownController?.tearDownPreview()
         textRewrite?.cancel()
         textSync?.cancel()
         stopViewer()

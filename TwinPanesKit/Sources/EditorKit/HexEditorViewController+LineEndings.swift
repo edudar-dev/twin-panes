@@ -42,8 +42,9 @@ extension HexEditorViewController {
         syncLineEndingPopUp()
     }
 
-    /// Shows the file's line ending; enabled in Text while some conversion applies.
+    /// Shows the file's line ending; enabled in Text while some conversion applies and hidden in Preview layout.
     func syncLineEndingPopUp() {
+        lineEndingPopUp.isHidden = item?.isMarkdownPreviewOnly == true
         lineEndingPopUp.isEnabled =
             LineEnding.allCases.contains { item?.canConvertLineEndings(to: $0) == true }
         guard let counts = item?.textLineEndings else {

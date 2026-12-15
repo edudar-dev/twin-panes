@@ -38,8 +38,9 @@ extension HexEditorViewController {
         syncEncodingPopUp()
     }
 
-    /// Shows the encoding the text is read in; enabled in Text only.
+    /// Shows the encoding the text is read in; enabled in Text only and hidden in Preview layout.
     func syncEncodingPopUp() {
+        encodingPopUp.isHidden = item?.isMarkdownPreviewOnly == true
         encodingPopUp.isEnabled = item?.canReadTextAsAnotherEncoding == true
         guard let encoding = item?.textEncoding else {
             encodingPopUp.select(nil)
