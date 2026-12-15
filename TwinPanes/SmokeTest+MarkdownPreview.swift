@@ -57,6 +57,8 @@ extension SmokeTest {
             check, item: item, window: window, layoutControl: layoutControl, preview: preview)
         await verifyPatchPreservesScrollAndSync(check, tab: tab, preview: preview)
         await verifyImagesAndGrants(check, tab: tab, preview: preview)
+        await verifyMarkdownRestoration(check, tab: tab)
+        await verifyPreviewShortcutScope(check, tab: tab)
     }
 
     static let togglePreviewChord = KeyChord("p", [.command, .shift])
