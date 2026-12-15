@@ -82,18 +82,24 @@ import WorkspaceKit
         let source = String(repeating: row, count: Int(EditorMode.markdownByteLimit) / rowByteCount)
         let item = await openedInDefaultMode(try makeItem("limit.md", Data(source.utf8)))
         #expect(item.isMarkdownHighlightingEnabled)
+        #expect(item.controller.textController?.highlightsMarkdown == true)
         let view = try #require(item.textView)
         view.setSelectedRange(NSRange(location: 0, length: 0))
         view.setMarkedText(
             "字", selectedRange: NSRange(location: 1, length: 0),
             replacementRange: NSRange(location: NSNotFound, length: 0))
         #expect(view.hasMarkedText())
-        let switcher = item.controller.modeControl
-        switcher.selectedSegment = HexEditorViewController.hexSegment
-        item.controller.selectMode(switcher)
+        item.controller.textController?.endComposition()
+        await item.finishTextLoad()
         #expect(item.length > EditorMode.markdownByteLimit)
-        #expect(item.mode == .hex)
+        #expect(item.mode == .text)
         #expect(!item.isMarkdownHighlightingEnabled)
+        #expect(!item.canUseMarkdownPreview)
+        #expect(item.controller.textController?.highlightsMarkdown == false)
+        item.undoInText()
+        #expect(item.length <= EditorMode.markdownByteLimit)
+        #expect(item.isMarkdownHighlightingEnabled)
+        #expect(item.controller.textController?.highlightsMarkdown == true)
     }
 
     @Test func theLineTooLongReasonStaysOutOfTheStatusInHex() async throws {
