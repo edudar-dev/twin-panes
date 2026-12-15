@@ -40,21 +40,31 @@ import TwinPanesCore
         return try EditorItem(url: url)
     }
 
-    /// Returns the viewer once it has read and indexed the whole text.
-    func read(_ item: EditorItem) async throws -> LargeTextViewController {
-        await item.finishTextLoad()
-        let viewer = try #require(item.largeText)
+    /// Waits for `viewer.status` to satisfy `predicate` on a turn after any status update.
+    func waitForStatus(
+        of viewer: LargeTextViewController,
+        matching predicate: @MainActor (LargeTextStatus) -> Bool
+    ) async {
         // Looked at on a later turn: one report changes the status a field at a time.
         let (changes, change) = AsyncStream.makeStream(of: Void.self)
         let report = viewer.onStatusChange
+        defer { viewer.onStatusChange = report }
         viewer.onStatusChange = {
             report?()
             change.yield()
         }
         change.yield()
-        for await _ in changes
-        where viewer.status.encoding != nil && viewer.status.indexingFraction == nil { break }
-        viewer.onStatusChange = report
+        for await _ in changes where predicate(viewer.status) { break }
+    }
+
+    /// Returns the viewer once it has read and indexed the whole text.
+    func read(_ item: EditorItem) async throws -> LargeTextViewController {
+        await item.finishTextLoad()
+        let viewer = try #require(item.largeText)
+        await waitForStatus(of: viewer) {
+            ($0.encoding != nil && $0.indexingFraction == nil) || $0.readFailure != nil
+        }
+        #expect(viewer.status.readFailure == nil)
         return viewer
     }
 
@@ -71,13 +81,12 @@ import TwinPanesCore
         let source = try makeItem()
         let item = EditorItem(
             session: source.session, largeTextIndexer: BackgroundLineIndexer(queue: queue))
+        defer { item.stopViewer() }
         item.setMode(.text)
         await item.finishTextLoad()
         let viewer = try #require(item.largeText)
-        let deadline = ContinuousClock.now + .seconds(5)
-        while viewer.status.encoding == nil && ContinuousClock.now < deadline {
-            await Task.yield()
-        }
+        await waitForStatus(of: viewer) { $0.encoding != nil || $0.readFailure != nil }
+        #expect(viewer.status.readFailure == nil)
         #expect(viewer.status.encoding != nil)
         #expect(queue.operationCount == 1)
         #expect(viewer.status.indexingFraction == 0)
