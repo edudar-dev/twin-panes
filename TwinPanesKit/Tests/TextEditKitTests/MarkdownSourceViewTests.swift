@@ -24,31 +24,49 @@ struct MarkdownSourceViewTests {
                 == .textColor)
     }
 
-    @Test func syntaxColorsNeverPaintOverFindHighlightText() async throws {
-        let fixture = try await WindowFixture(utf8("# Heading\n\nA **bold** word.\n"))
-        let view = fixture.textView
-        fixture.controller.setMarkdownSourceHighlighting(true)
-        fixture.controller.highlight([2..<5])
-        await fixture.controller.finishMarkdownHighlighting()
+    /// The foreground color of each unit of the shown text, as rendered.
+    private func foregrounds(in view: NSTextView) throws -> [Int: NSColor] {
         draw(view)
-
         let layout = try #require(view.textLayoutManager)
         let content = try #require(layout.textContentManager)
-        var foregrounds: [Int: NSColor] = [:]
+        var colors: [Int: NSColor] = [:]
         layout.enumerateRenderingAttributes(
             from: layout.documentRange.location, reverse: false
         ) { _, attributes, range in
             let start = content.offset(from: layout.documentRange.location, to: range.location)
             let end = content.offset(from: layout.documentRange.location, to: range.endLocation)
             if let color = attributes[.foregroundColor] as? NSColor {
-                for unit in start..<end { foregrounds[unit] = color }
+                for unit in start..<end { colors[unit] = color }
             }
             return true
         }
+        return colors
+    }
+
+    @Test func syntaxColorsNeverPaintOverFindHighlightText() async throws {
+        let fixture = try await WindowFixture(utf8("# Heading\n\nA **bold** word.\n"))
+        fixture.controller.setMarkdownSourceHighlighting(true)
+        fixture.controller.highlight([2..<5])
+        await fixture.controller.finishMarkdownHighlighting()
+
+        let colors = try foregrounds(in: fixture.textView)
         for unit in 2..<5 {
-            #expect(foregrounds[unit] == TextModeViewController.findHighlightText)
+            #expect(colors[unit] == TextModeViewController.findHighlightText)
         }
-        #expect(foregrounds[0] != nil && foregrounds[0] != TextModeViewController.findHighlightText)
+        #expect(colors[0] != nil && colors[0] != TextModeViewController.findHighlightText)
+    }
+
+    @Test func leavingMarkdownSourceKeepsTheFindHighlightText() async throws {
+        let fixture = try await WindowFixture(utf8("# Heading\n\nA **bold** word.\n"))
+        fixture.controller.setMarkdownSourceHighlighting(true)
+        fixture.controller.highlight([2..<5])
+        await fixture.controller.finishMarkdownHighlighting()
+        fixture.controller.setMarkdownSourceHighlighting(false)
+
+        let colors = try foregrounds(in: fixture.textView)
+        for unit in 2..<5 {
+            #expect(colors[unit] == TextModeViewController.findHighlightText)
+        }
     }
 
     @Test func anOlderParseNeverPaintsItsRangesOverNewText() async throws {

@@ -114,6 +114,8 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
             scheduleMarkdownHighlighting()
         } else {
             markdownHighlighting?.invalidate()
+            // Dropping the syntax colors also dropped the find text color.
+            highlight(highlightedUnits)
         }
     }
 
