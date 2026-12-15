@@ -18,7 +18,6 @@ public final class MarkdownPreviewView: NSView, WKNavigationDelegate {
     public var hasParentFolderGrant: (@MainActor () -> Bool)?
 
     private var parentFolder: URL
-    private var grantAccess: @Sendable (URL) -> (allowed: Bool, scope: SecurityScope?)
     private var imageLoader: MarkdownImageLoader
     private var schemeHandler: MarkdownSchemeHandler?
     private var webView: WKWebView?
@@ -35,6 +34,7 @@ public final class MarkdownPreviewView: NSView, WKNavigationDelegate {
     private var revision = 0
     private var deadline: ContinuousClock.Instant?
     private var renderTask: Task<Void, Never>?
+    private var debounceTask: Task<Void, Never>?
     private var renderTaskID = 0
     private var renderedBlocks: [MarkdownHTML.Block] = []
     private var hasRelativeImages = false
@@ -59,7 +59,6 @@ public final class MarkdownPreviewView: NSView, WKNavigationDelegate {
         }
     ) {
         self.parentFolder = parentFolder
-        self.grantAccess = grantAccess
         self.imageLoader = MarkdownImageLoader(
             parentFolder: parentFolder, grantAccess: grantAccess)
         super.init(frame: .zero)
@@ -71,7 +70,13 @@ public final class MarkdownPreviewView: NSView, WKNavigationDelegate {
 
     override public func viewDidChangeEffectiveAppearance() {
         super.viewDidChangeEffectiveAppearance()
-        banner.layer?.backgroundColor = NSColor.controlBackgroundColor.cgColor
+        updateBannerAppearance()
+    }
+
+    private func updateBannerAppearance() {
+        effectiveAppearance.performAsCurrentDrawingAppearance {
+            banner.layer?.backgroundColor = NSColor.controlBackgroundColor.cgColor
+        }
     }
 
     private func configureBanner() {
@@ -87,7 +92,7 @@ public final class MarkdownPreviewView: NSView, WKNavigationDelegate {
         ])
 
         banner.wantsLayer = true
-        banner.layer?.backgroundColor = NSColor.controlBackgroundColor.cgColor
+        updateBannerAppearance()
         banner.isHidden = true
         banner.setContentHuggingPriority(.required, for: .vertical)
         bannerLabel.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
@@ -141,7 +146,7 @@ public final class MarkdownPreviewView: NSView, WKNavigationDelegate {
 
         let wv = WKWebView(frame: bounds, configuration: config)
         wv.navigationDelegate = self
-        wv.setValue(false, forKey: "drawsBackground")
+        wv.underPageBackgroundColor = .clear
         wv.setAccessibilityIdentifier("markdownPreview")
         rootStack.addArrangedSubview(wv)
         self.schemeHandler = handler
@@ -157,7 +162,6 @@ public final class MarkdownPreviewView: NSView, WKNavigationDelegate {
     ) {
         let locationChanged = self.parentFolder != parentFolder
         self.parentFolder = parentFolder
-        self.grantAccess = grantAccess
         self.imageLoader = MarkdownImageLoader(
             parentFolder: parentFolder, grantAccess: grantAccess)
         schemeHandler?.updateLoader(imageLoader)
@@ -171,8 +175,8 @@ public final class MarkdownPreviewView: NSView, WKNavigationDelegate {
         revision += 1
         deadline = immediate ? .now : (.now + Self.renderDebounce)
         if immediate {
-            renderTask?.cancel()
-            renderTask = nil
+            debounceTask?.cancel()
+            debounceTask = nil
         }
         if renderTask == nil {
             renderTaskID += 1
@@ -195,16 +199,18 @@ public final class MarkdownPreviewView: NSView, WKNavigationDelegate {
     }
 
     public func hidePreview() {
+        cancelPendingRenderWork()
         imageLoader.resetBudget()
+        if hasRelativeImages {
+            needsFullReload = true
+        }
         webView?.configuration.websiteDataStore.removeData(
             ofTypes: WKWebsiteDataStore.allWebsiteDataTypes(), modifiedSince: .distantPast
         ) {}
     }
 
     public func tearDown() {
-        renderTask?.cancel()
-        renderTask = nil
-        deadline = nil
+        cancelPendingRenderWork()
         if let webView {
             webView.configuration.userContentController.removeScriptMessageHandler(
                 forName: Self.scrollMessageName, contentWorld: .defaultClient)
@@ -215,16 +221,34 @@ public final class MarkdownPreviewView: NSView, WKNavigationDelegate {
         schemeHandler = nil
         messageRelay = nil
         renderedBlocks = []
+        hasRelativeImages = false
+        failedImageCount = 0
+        pendingScrollLine = nil
         hasCompletedInitialLoad = false
         needsFullReload = true
+        imageLoader.resetBudget()
+        updateBannerVisibility()
+    }
+
+    private func cancelPendingRenderWork() {
+        revision += 1
+        renderTaskID += 1
+        deadline = nil
+        debounceTask?.cancel()
+        debounceTask = nil
+        renderTask?.cancel()
+        renderTask = nil
     }
 
     public func scrollToSourceLine(_ line: Double) {
-        pendingScrollLine = line
         guard hasCompletedInitialLoad, let webView,
             let target = MarkdownPreviewPatch.scrollTarget(forLine: line, in: renderedBlocks)
-        else { return }
-        Task { [weak self, weak webView] in
+        else {
+            pendingScrollLine = line
+            return
+        }
+        pendingScrollLine = nil
+        Task { [weak webView] in
             guard let webView else { return }
             _ = try? await webView.callAsyncJavaScript(
                 """
@@ -246,7 +270,6 @@ public final class MarkdownPreviewView: NSView, WKNavigationDelegate {
                     "fraction": target.fraction,
                 ],
                 in: nil, contentWorld: .defaultClient)
-            await MainActor.run { [weak self] in self?.pendingScrollLine = nil }
         }
     }
 
@@ -284,16 +307,21 @@ public final class MarkdownPreviewView: NSView, WKNavigationDelegate {
 
     private func runRenderLoop(taskID: Int) async {
         defer {
-            if renderTaskID == taskID { renderTask = nil }
+            if renderTaskID == taskID {
+                renderTask = nil
+                debounceTask = nil
+            }
         }
-        while let pending = deadline {
+        while !Task.isCancelled, renderTaskID == taskID, let pending = deadline {
             if pending > .now {
-                do {
-                    try await Task.sleep(until: pending, clock: .continuous)
-                } catch {
-                    return
+                let sleepTask = Task<Void, Never> {
+                    try? await Task.sleep(until: pending, clock: .continuous)
                 }
-                guard pending == deadline else { continue }
+                debounceTask = sleepTask
+                await sleepTask.value
+                debounceTask = nil
+                guard !Task.isCancelled, renderTaskID == taskID else { return }
+                if let current = deadline, current > .now { continue }
             }
             deadline = nil
             await renderNow(latestSource, revision: revision)
@@ -304,7 +332,7 @@ public final class MarkdownPreviewView: NSView, WKNavigationDelegate {
         let clock = ContinuousClock()
         let start = clock.now
         let result = await Self.renderOffMain(source)
-        guard targetRevision == revision else { return }
+        guard !Task.isCancelled, targetRevision == revision else { return }
         hasRelativeImages = result.hasRelativeImages
         updateBannerVisibility()
         let wv = ensureWebView()
@@ -329,35 +357,38 @@ public final class MarkdownPreviewView: NSView, WKNavigationDelegate {
         _ plan: MarkdownPreviewPatch.Plan, newBlocks: [MarkdownHTML.Block], in wv: WKWebView,
         revision targetRevision: Int
     ) async {
-        guard targetRevision == revision else { return }
-        switch plan {
-        case .none:
-            return
-        case .patchBlocks(let patches):
-            let ids = patches.map(\.id)
-            let htmls = patches.map(\.html)
-            _ = try? await wv.callAsyncJavaScript(
-                """
-                for (let i = 0; i < ids.length; i++) {
-                    const el = document.getElementById(ids[i]);
-                    if (el) el.outerHTML = htmls[i];
-                }
-                """,
-                arguments: ["ids": ids, "htmls": htmls],
-                in: nil, contentWorld: .defaultClient)
+        guard !Task.isCancelled, targetRevision == revision, wv === self.webView else { return }
+        do {
+            switch plan {
+            case .none:
+                return
+            case .patchBlocks(let patches):
+                let ids = patches.map(\.id)
+                let htmls = patches.map(\.html)
+                _ = try await wv.callAsyncJavaScript(
+                    """
+                    for (let i = 0; i < ids.length; i++) {
+                        const el = document.getElementById(ids[i]);
+                        if (el) el.outerHTML = htmls[i];
+                    }
+                    """,
+                    arguments: ["ids": ids, "htmls": htmls],
+                    in: nil, contentWorld: .defaultClient)
+            case .replaceAll(let bodyHTML):
+                _ = try await wv.callAsyncJavaScript(
+                    """
+                    const y = window.scrollY;
+                    const main = document.getElementById('tp-md-content');
+                    if (main) { main.innerHTML = body; window.scrollTo(0, y); }
+                    """,
+                    arguments: ["body": bodyHTML],
+                    in: nil, contentWorld: .defaultClient)
+            }
+            guard !Task.isCancelled, wv === self.webView, !needsFullReload else { return }
             domPatchCount += 1
             renderedBlocks = newBlocks
-        case .replaceAll(let bodyHTML):
-            _ = try? await wv.callAsyncJavaScript(
-                """
-                const y = window.scrollY;
-                const main = document.getElementById('tp-md-content');
-                if (main) { main.innerHTML = body; window.scrollTo(0, y); }
-                """,
-                arguments: ["body": bodyHTML],
-                in: nil, contentWorld: .defaultClient)
-            domPatchCount += 1
-            renderedBlocks = newBlocks
+        } catch {
+            if wv === self.webView { needsFullReload = true }
         }
     }
 
@@ -410,8 +441,9 @@ public final class MarkdownPreviewView: NSView, WKNavigationDelegate {
         routeClickedLink(url)
     }
 
-    private func routeClickedLink(_ url: URL) {
-        if url.scheme == "tp-md", url.host == "doc", let fragment = url.fragment, !fragment.isEmpty
+    func routeClickedLink(_ url: URL) {
+        if url.scheme == "tp-md", url.host == "doc",
+            let fragment = url.fragment(percentEncoded: false), !fragment.isEmpty
         {
             scrollToAnchor(fragment)
             return
