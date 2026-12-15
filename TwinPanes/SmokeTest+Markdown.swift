@@ -1,9 +1,52 @@
 import AppKit
 import EditorKit
+import TextEditKit
+import WorkspaceKit
+
+/// The limits the Markdown smoke checks hold the app to, named for what they bound.
+enum MarkdownSmoke {
+    /// A wait polls this often, up to `pollAttempts` times, before its check reports a timeout.
+    static let pollIntervalMilliseconds = 25
+    static let pollAttempts = 160
+    /// A 2 MiB document renders, and takes a live edit, within this many seconds (#13).
+    static let renderBudgetSeconds = 1.0
+    /// The app plus its WebContent process stay under this many bytes (#13).
+    static let footprintBudgetBytes: UInt64 = 512 * 1024 * 1024
+    /// Mirrors `EditorMode.markdownByteLimit`, which EditorKit keeps internal.
+    static let byteLimit = 3 * 1024 * 1024
+    static let budgetDocumentBytes = 2 * 1024 * 1024
+    /// How far under `byteLimit` the near-limit document stays.
+    static let nearLimitMargin = 64 * 1024
+    static let splitFraction = 0.35
+    static let splitFractionTolerance = 0.01
+    static let scrollOffset = 180.0
+    static let scrollMinimumMove = 50.0
+    static let scrollTolerance = 30.0
+    static let bottomMargin = 20.0
+}
+
+/// The Markdown tab a smoke check drives, with the folders its fixtures live in.
+struct MarkdownSmokeTab {
+    let item: EditorItem
+    let text: NSTextView
+    let host: MainWindowController
+    let window: NSWindow
+    let workDir: URL
+    let sub: URL
+}
 
 extension SmokeTest {
     func markdownSourceEditing(_ check: (Bool, String) -> Void, folder: URL) async {
-        let url = folder.appendingPathComponent("Source Sample.md")
+        let workDir = folder.appendingPathComponent(
+            "smoke-md-\(UUID().uuidString)", isDirectory: true)
+        let sub = workDir.appendingPathComponent("sub", isDirectory: true)
+        guard
+            (try? FileManager.default.createDirectory(at: sub, withIntermediateDirectories: true))
+                != nil
+        else { return check(false, "create the Markdown smoke directory") }
+        defer { try? FileManager.default.removeItem(at: workDir) }
+
+        let url = sub.appendingPathComponent("Source Sample.md")
         let itemCount = 80
         let numberedList = (1...itemCount).map { "\($0). **Task**\n" }.joined()
         let codeBlock = String(repeating: "let my_long_test_variable_name = 0\n", count: itemCount)
@@ -13,10 +56,27 @@ extension SmokeTest {
             > A short project update
 
             Edit **source** and `code`.
-            See [the guide](https://example.com).
+            See [the guide](https://example.com) or [sibling](sibling.md) or [target](#section-target).
 
             - [x] First draft
             - Review edits
+
+            ## Section Target
+
+            Paragraph one with needle for find.
+
+            ![ok](ok.png)
+            ![remote](https://example.com/pixel.png)
+            ![data](data:image/png;base64,AAAA)
+            ![vec](vec.svg)
+            ![missing](missing.png)
+            ![escape](../outside.png)
+            ![symlink](symlink.png)
+            ![overBytes](overBytes.png)
+            ![overPixels](overPixels.png)
+
+            <script>window.__tpXss = 1;</script>
+            <div>raw-html-omitted</div>
 
             """ + "\n" + numberedList + "\n```\n" + codeBlock + "```\n"
         do {
@@ -24,7 +84,6 @@ extension SmokeTest {
         } catch {
             return check(false, "write the Markdown source fixture")
         }
-        defer { try? FileManager.default.removeItem(at: url) }
         guard let item = app.openFile(url),
             let host = app.controller(containing: item.id), let window = host.window
         else { return check(false, "open the Markdown source fixture in the editor") }
@@ -34,9 +93,12 @@ extension SmokeTest {
         }
         await item.finishTextLoad()
         window.layoutIfNeeded()
-        guard item.mode == .text, item.isMarkdownHighlightingEnabled, let text = item.textView,
-            window.makeFirstResponder(text)
-        else { return check(false, "Markdown opens in Text mode with Markdown highlighting") }
+        guard item.mode == .text, item.markdownLayout == .source,
+            item.isMarkdownHighlightingEnabled,
+            let text = item.textView, window.makeFirstResponder(text)
+        else {
+            return check(false, "Markdown opens in Text mode with Source layout and highlighting")
+        }
         guard
             let switcher = Self.view(in: item.viewController.view, id: "editorMode")
                 as? NSSegmentedControl,
@@ -68,14 +130,39 @@ extension SmokeTest {
         check(item.mode == .text && text.string == expected, "Markdown keeps the edit")
         check(press("h", modifiers: controlCommand, in: window), "leave Text to Hex")
         check(press("t", modifiers: controlCommand, in: window), "⌃⌘T returns to Text")
+        await item.finishTextLoad()
+        window.layoutIfNeeded()
+
+        let tab = MarkdownSmokeTab(
+            item: item, text: text, host: host, window: window, workDir: workDir, sub: sub)
+        await markdownPreviewChecks(check, tab: tab)
+
         do {
+            let expectedSaved = Data(text.string.utf8)
             try await item.save()
             await item.finishSaving()
             let saved = try Data(contentsOf: url)
-            check(saved == Data(expected.utf8), "Markdown source edits save as bytes")
+            check(saved == expectedSaved, "Markdown source edits save as bytes")
         } catch {
             check(false, "save Markdown source edits: \(error.localizedDescription)")
         }
+    }
+
+    /// Polls `condition` until it holds; false when it never did within the poll limit.
+    func waitUntil(_ condition: () async -> Bool) async -> Bool {
+        for _ in 0..<MarkdownSmoke.pollAttempts {
+            if await condition() { return true }
+            await settle(milliseconds: MarkdownSmoke.pollIntervalMilliseconds)
+        }
+        return await condition()
+    }
+
+    static func firstSubview<T: NSView>(ofType type: T.Type, in root: NSView) -> T? {
+        if let match = root as? T { return match }
+        for child in root.subviews {
+            if let found = firstSubview(ofType: type, in: child) { return found }
+        }
+        return nil
     }
 
     private func markdownHeadingIsColored(_ textView: NSTextView) -> Bool {
