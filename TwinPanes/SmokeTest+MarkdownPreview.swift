@@ -4,10 +4,14 @@ import TextEditKit
 import WorkspaceKit
 
 extension SmokeTest {
-    func markdownPreviewChecks(_ check: (Bool, String) -> Void, tab: MarkdownSmokeTab) async {
+    /// Returns the tab's EditorState v4 captured in Split layout, for the restoration check
+    /// that runs once the tab is done.
+    func markdownPreviewChecks(
+        _ check: (Bool, String) -> Void, tab: MarkdownSmokeTab
+    ) async -> EditorState? {
         let item = tab.item
         let window = tab.window
-        guard prepareMarkdownAssetFixtures(check, tab: tab) else { return }
+        guard prepareMarkdownAssetFixtures(check, tab: tab) else { return nil }
         defer {
             app.folderGrants.forget(tab.sub)
             app.folderGrants.forget(tab.workDir)
@@ -21,7 +25,10 @@ extension SmokeTest {
             let layoutControl = Self.view(in: item.viewController.view, id: "editorMarkdownLayout")
                 as? NSSegmentedControl,
             layoutControl.segmentCount == 3
-        else { return check(false, "editor header shows Source | Split | Preview") }
+        else {
+            check(false, "editor header shows Source | Split | Preview")
+            return nil
+        }
 
         check(dispatch(Self.togglePreviewChord, in: window), "⇧⌘P opens Split from Source")
         await item.finishMarkdownPreviewUpdates()
@@ -30,7 +37,10 @@ extension SmokeTest {
             let preview = Self.firstSubview(
                 ofType: MarkdownPreviewView.self, in: item.viewController.view),
             preview.isWebViewCreated
-        else { return check(false, "Split creates WKWebView preview") }
+        else {
+            check(false, "Split creates WKWebView preview")
+            return nil
+        }
 
         await preview.waitForPageLoad()
         let rendered = await waitUntil {
@@ -57,6 +67,10 @@ extension SmokeTest {
             check, item: item, window: window, layoutControl: layoutControl, preview: preview)
         await verifyPatchPreservesScrollAndSync(check, tab: tab, preview: preview)
         await verifyImagesAndGrants(check, tab: tab, preview: preview)
+        let restorableState = captureMarkdownRestorationState(check, tab: tab)
+        await verifyPreviewShortcutScope(check, tab: tab)
+        await verifyMarkdownBudgets(check, tab: tab)
+        return restorableState
     }
 
     static let togglePreviewChord = KeyChord("p", [.command, .shift])

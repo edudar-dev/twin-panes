@@ -45,6 +45,14 @@ final class StallGate {
         check(busy <= limit, "\(what) never keeps the main thread busy over \(limitText) ms")
     }
 
+    /// `base` seconds on the dev Mac, scaled by how much slower this machine runs the stall
+    /// gate's reference work: a render that takes longer on a slower or shared runner is
+    /// judged against a proportionally longer budget.
+    func scaled(seconds base: Double) -> Double {
+        let stall = autoreleasepool { SmokeTest.stallLimit(rowsIn: referenceWindow) }
+        return base * stall.factor
+    }
+
     /// Prints the main thread's gaps while `body` runs, and returns them with this
     /// machine's limit in milliseconds. For work that is reported but held to no limit.
     @discardableResult
