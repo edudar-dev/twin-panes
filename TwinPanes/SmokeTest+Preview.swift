@@ -394,6 +394,8 @@ extension SmokeTest {
             return await copiedQuickViewText(qv, until: ready)
         }
         func choose(_ mode: Int, of item: QuickViewItem) {
+            let step = StepTiming.start("smoke: choose mode")
+            defer { step?.end() }
             guard
                 let control = Self.view(in: item.viewController.view, id: "quickViewModeControl")
                     as? NSSegmentedControl
@@ -569,6 +571,12 @@ extension SmokeTest {
 
         let stalls = StallGate(smoke: self)
         defer { stalls.close() }
+        // The marker ends the text. Searching all of a near-limit text for it took 80 ms on
+        // the main thread, which the stall gate counted as the app's work (#187).
+        let markerTailCharacters = 16
+        func endsWith(_ marker: String) -> (String) -> Bool {
+            { $0.suffix(marker.count + markerTailCharacters).contains(marker) }
+        }
         let nearLength = StructuredPreviewLoader.maxPrettyBytes - 4096
         let payload = String(repeating: "x", count: nearLength) + "near-limit-end"
         let nearPretty = "{\n  \"payload\": \"" + payload + "\"\n}"
@@ -577,36 +585,45 @@ extension SmokeTest {
         let richPretty =
             "[\n" + (richObjects + ["  \"token-rich-end\""]).joined(separator: ",\n") + "\n]"
         await stalls.check("near-limit Quick View rendering and navigation", check) {
-            let near = await open("near-limit.json") { $0.contains("near-limit-end") }
+            let near = await open("near-limit.json", until: endsWith("near-limit-end"))
             check(
-                near == nearPretty,
+                StepTiming.measure("smoke: compare copied text") { near == nearPretty },
                 "near-limit JSON copies in full through the responder chain")
             if let surface = textView(of: qv) {
                 window.makeFirstResponder(surface)
-                NSApp.sendAction(#selector(NSText.moveToEndOfDocument(_:)), to: surface, from: nil)
+                StepTiming.measure("smoke: move to end") {
+                    NSApp.sendAction(
+                        #selector(NSText.moveToEndOfDocument(_:)), to: surface, from: nil)
+                }
                 await settle(milliseconds: 100)
-                NSApp.sendAction(
-                    #selector(NSText.moveToBeginningOfDocument(_:)), to: surface, from: nil)
+                StepTiming.measure("smoke: move to beginning") {
+                    NSApp.sendAction(
+                        #selector(NSText.moveToBeginningOfDocument(_:)), to: surface, from: nil)
+                }
             } else {
                 check(false, "near-limit Quick View has a text surface")
             }
             quickViewDividerDragCheck(check, in: window, leftFraction: 0.45)
             choose(1, of: qv)
-            let rawNear = await open("near-limit.json") { $0.contains("near-limit-end") }
+            let rawNear = await open("near-limit.json", until: endsWith("near-limit-end"))
             check(
-                rawNear == nearRaw,
+                StepTiming.measure("smoke: compare copied text") { rawNear == nearRaw },
                 "near-limit Text wraps and copies in full")
             quickViewDividerDragCheck(check, in: window, leftFraction: 0.55)
             choose(0, of: qv)
         }
         await stalls.check("token-rich Quick View rendering and navigation", check) {
-            let rich = await open("token-rich.json") { $0.contains("token-rich-end") }
+            let rich = await open("token-rich.json", until: endsWith("token-rich-end"))
             check(
-                rich == richPretty, "token-rich JSON copies every object and marker exactly"
+                StepTiming.measure("smoke: compare copied text") { rich == richPretty },
+                "token-rich JSON copies every object and marker exactly"
             )
             if let surface = textView(of: qv) {
                 window.makeFirstResponder(surface)
-                NSApp.sendAction(#selector(NSText.moveToEndOfDocument(_:)), to: surface, from: nil)
+                StepTiming.measure("smoke: move to end") {
+                    NSApp.sendAction(
+                        #selector(NSText.moveToEndOfDocument(_:)), to: surface, from: nil)
+                }
                 await settle(milliseconds: 100)
             } else {
                 check(false, "token-rich Quick View has a text surface")
@@ -623,6 +640,8 @@ extension SmokeTest {
     private func quickViewDividerDragCheck(
         _ check: (Bool, String) -> Void, in window: NSWindow, leftFraction: CGFloat
     ) {
+        let step = StepTiming.start("smoke: divider drag")
+        defer { step?.end() }
         window.makeKeyAndOrderFront(nil)
         window.layoutIfNeeded()
         guard let content = window.contentView,
@@ -716,13 +735,20 @@ extension SmokeTest {
                 await settle(milliseconds: 20)
                 continue
             }
-            NSPasteboard.general.clearContents()
-            NSApp.sendAction(#selector(NSText.selectAll(_:)), to: surface, from: nil)
-            NSApp.sendAction(#selector(NSText.copy(_:)), to: surface, from: nil)
+            StepTiming.measure("smoke: select all and copy") {
+                NSPasteboard.general.clearContents()
+                NSApp.sendAction(#selector(NSText.selectAll(_:)), to: surface, from: nil)
+                NSApp.sendAction(#selector(NSText.copy(_:)), to: surface, from: nil)
+            }
             for _ in 0..<50 {
                 await settle(milliseconds: 20)
-                if let text = NSPasteboard.general.string(forType: .string) {
-                    if ready(text) { return text }
+                let copied = StepTiming.measure("smoke: read the pasteboard") {
+                    NSPasteboard.general.string(forType: .string)
+                }
+                if let text = copied {
+                    if StepTiming.measure("smoke: test copied text", { ready(text) }) {
+                        return text
+                    }
                     break
                 }
             }

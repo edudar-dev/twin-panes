@@ -1,4 +1,5 @@
 import AppKit
+import TwinPanesCore
 import WorkspaceKit
 
 /// Read-only virtualized text surface (D77, docs/spec/editors.md#read-only-large-text-viewer).
@@ -225,6 +226,8 @@ final class VirtualTextView: NSView {
     }
 
     override func resizeSubviews(withOldSize oldSize: NSSize) {
+        let step = StepTiming.start("resize virtual text")
+        defer { step?.end() }
         super.resizeSubviews(withOldSize: oldSize)
         fitToBounds()
         onTextWidthChange?(max(1, viewportWidth - inset.left - inset.right))
@@ -269,6 +272,8 @@ final class VirtualTextView: NSView {
 
     private func viewportDidChange() {
         guard let viewport else { return }
+        let step = StepTiming.start("virtual text viewport changed")
+        defer { step?.end() }
         for row in viewport.loadedRows {
             guard let line = viewport.lines.line(for: row.id) else { continue }
             widenToFit(line)

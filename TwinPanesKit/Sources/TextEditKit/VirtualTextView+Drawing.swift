@@ -1,5 +1,6 @@
 import AppKit
 import CoreText
+import TwinPanesCore
 import WorkspaceKit
 
 extension VirtualTextView {
@@ -10,6 +11,8 @@ extension VirtualTextView {
     /// Colors are set here and not in the shaped lines, so that an appearance change is
     /// only a redraw (D77, docs/spec/editors.md#read-only-large-text-viewer).
     override func draw(_ dirtyRect: NSRect) {
+        let step = StepTiming.start("draw virtual text")
+        defer { step?.end() }
         NSColor.textBackgroundColor.setFill()
         dirtyRect.intersection(bounds).fill()
         guard let viewport, let context = NSGraphicsContext.current?.cgContext else { return }
