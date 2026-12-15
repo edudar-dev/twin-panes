@@ -42,7 +42,8 @@ let package = Package(
                 .product(name: "Markdown", package: "swift-markdown"),
                 .product(name: "cmark-gfm", package: "swift-cmark"),
                 .product(name: "cmark-gfm-extensions", package: "swift-cmark"),
-            ]),
+            ],
+            resources: [.process("Resources")]),
         .target(
             name: "EditorKit",
             dependencies: ["HexViewKit", "TextEditKit", "WorkspaceKit", "TwinPanesCore"]),

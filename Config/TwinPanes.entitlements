@@ -10,5 +10,8 @@
 	<!-- App-scoped security-scoped bookmarks for recents and restoration (D3, docs/spec/sandbox.md#sandbox-entitlements-and-bookmarks). -->
 	<key>com.apple.security.files.bookmarks.app-scope</key>
 	<true/>
+	<!-- Required by macOS App Sandbox for WKWebView WebContent/GPU XPC services (D3, D78) and future remote/update features. -->
+	<key>com.apple.security.network.client</key>
+	<true/>
 </dict>
 </plist>

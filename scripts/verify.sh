@@ -86,7 +86,7 @@ check_entitlements() {
     local plist="$logs/entitlements.plist"
     codesign -d --entitlements :- "$app" >"$plist" || return $?
     local key
-    for key in app-sandbox files.user-selected.read-write files.bookmarks.app-scope; do
+    for key in app-sandbox files.user-selected.read-write files.bookmarks.app-scope network.client; do
         grep -q "com.apple.security.$key" "$plist" || {
             echo "Missing signed entitlement: $key"
             return 1
