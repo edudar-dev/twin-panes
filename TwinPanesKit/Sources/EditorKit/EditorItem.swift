@@ -242,7 +242,6 @@ public final class EditorItem: WorkspaceItem {
         let step = StepTiming.start("editor status")
         defer { step?.end() }
         controller.syncInsertMode()
-        controller.syncMarkdownAvailability()
         controller.syncEncodingPopUp()
         controller.syncLineEndingPopUp()
         host?.showStatus(statusText)

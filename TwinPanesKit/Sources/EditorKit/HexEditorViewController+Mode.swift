@@ -18,12 +18,7 @@ extension HexEditorViewController {
     func syncMode() {
         modeControl.selectedSegment =
             item?.mode == .text ? Self.textSegment : Self.hexSegment
-        syncMarkdownAvailability()
         textController?.setMarkdownSourceHighlighting(item?.isMarkdownHighlightingEnabled == true)
-    }
-
-    func syncMarkdownAvailability() {
-        // Markdown layout control availability is wired in the layout integration step.
     }
 
     /// Shows the text in place of the hex view. The inspector is a hex control, so it hides
