@@ -108,6 +108,7 @@ extension SmokeTest {
             check(matches.count == 1, "the \(alt) image renders one placeholder: \(matches)")
         }
 
+        await verifyLinkRouting(check, tab: tab, preview: preview)
     }
 
     private static func decodes(_ data: Data) -> Bool {
