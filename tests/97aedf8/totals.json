@@ -1,0 +1,40 @@
+{
+  "commit" : "97aedf8",
+  "date" : "2026-12-15T05:13:35Z",
+  "formatVersion" : 1,
+  "hasTestsPage" : true,
+  "lines" : {
+    "covered" : 0,
+    "total" : 0
+  },
+  "modules" : [
+
+  ],
+  "subject" : "TextEditKit & SmokeTest: adopt VirtualScrollers in VirtualTextView (4/4) (#175)",
+  "testGroups" : [
+    {
+      "counts" : {
+        "failed" : 1,
+        "skipped" : 0,
+        "total" : 2158
+      },
+      "label" : "unit",
+      "seconds" : 15989.34069655699
+    },
+    {
+      "counts" : {
+        "failed" : 0,
+        "skipped" : 0,
+        "total" : 5
+      },
+      "label" : "smoke",
+      "seconds" : 215.883
+    }
+  ],
+  "tests" : {
+    "failed" : 1,
+    "skipped" : 0,
+    "total" : 2163
+  },
+  "unavailable" : "The package tests failed"
+}
