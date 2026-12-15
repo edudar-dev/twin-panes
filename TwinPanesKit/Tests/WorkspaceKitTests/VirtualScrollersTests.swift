@@ -14,6 +14,11 @@ import Testing
         }
     }
 
+    private final class FixedMouseWindow: NSWindow {
+        var pointerLocation: NSPoint = .zero
+        override var mouseLocationOutsideOfEventStream: NSPoint { pointerLocation }
+    }
+
     private func makeSubject(
         initialStyle: NSScroller.Style,
         center: NotificationCenter = NotificationCenter()
@@ -21,7 +26,7 @@ import Testing
         host: ScrollerHostView,
         scrollers: VirtualScrollers,
         setStyle: @MainActor (NSScroller.Style) -> Void,
-        firePendingTimer: @MainActor (VirtualScrollerAxis) -> Bool
+        firePendingTimers: @MainActor () -> Bool
     ) {
         final class PendingTimer: Sendable {
             let cancelled = Mutex(false)
@@ -65,7 +70,7 @@ import Testing
             host,
             scrollers,
             { state.style = $0 },
-            { _ in
+            {
                 let callbacks = state.pending
                 state.pending.removeAll()
                 var fired = false
@@ -129,7 +134,7 @@ import Testing
         #expect(subject.scrollers.vertical.alphaValue == 1)
 
         // While hovered, firing any stale timer does not hide it.
-        _ = subject.firePendingTimer(.vertical)
+        _ = subject.firePendingTimers()
         #expect(subject.scrollers.vertical.isOverlayVisible)
         #expect(subject.scrollers.vertical.alphaValue == 1)
 
@@ -137,13 +142,13 @@ import Testing
         subject.scrollers.setDragging(true, for: .vertical)
         subject.scrollers.setHovered(false, for: .vertical)
         #expect(subject.scrollers.vertical.isOverlayVisible)
-        _ = subject.firePendingTimer(.vertical)
+        _ = subject.firePendingTimers()
         #expect(subject.scrollers.vertical.isOverlayVisible)
 
         // Ending the drag schedules idle auto-hide.
         subject.scrollers.setDragging(false, for: .vertical)
         #expect(subject.scrollers.vertical.isOverlayVisible)
-        _ = subject.firePendingTimer(.vertical)
+        _ = subject.firePendingTimers()
         #expect(!subject.scrollers.vertical.isOverlayVisible)
         #expect(subject.scrollers.vertical.alphaValue == 0)
     }
@@ -160,7 +165,7 @@ import Testing
         subject.scrollers.setDragging(false, for: .vertical)
 
         #expect(!subject.scrollers.vertical.isHovered)
-        _ = subject.firePendingTimer(.vertical)
+        _ = subject.firePendingTimers()
         #expect(!subject.scrollers.vertical.isOverlayVisible)
         #expect(subject.scrollers.vertical.alphaValue == 0)
     }
@@ -176,5 +181,79 @@ import Testing
         #expect(!subject.scrollers.horizontal.isOverlayVisible)
         #expect(!subject.scrollers.horizontal.isHovered)
         #expect(subject.scrollers.horizontal.alphaValue == 0)
+    }
+
+    @Test func trackingAreasMatchOverlayFramesAndClearWhenLegacyOrDisabled() throws {
+        let center = NotificationCenter()
+        let subject = makeSubject(initialStyle: .overlay, center: center)
+        let window = FixedMouseWindow(
+            contentRect: NSRect(x: -10_000, y: -10_000, width: 240, height: 200),
+            styleMask: .borderless, backing: .buffered, defer: false)
+        window.contentView = subject.host
+
+        // Put the pointer inside the vertical scroller while it is still unhovered.
+        window.pointerLocation = subject.host.convert(
+            NSPoint(
+                x: subject.scrollers.vertical.frame.midX,
+                y: subject.scrollers.vertical.frame.midY),
+            to: nil)
+        subject.scrollers.vertical.frame.size.height = 190
+        subject.scrollers.updateTrackingAreas(in: subject.host)
+
+        #expect(subject.host.trackingAreas.count == 2)
+        for area in subject.host.trackingAreas {
+            #expect(!area.options.contains(.inVisibleRect))
+            #expect(!area.options.contains(.assumeInside))
+            #expect(area.options.contains(.mouseEnteredAndExited))
+        }
+        let rects = Set(subject.host.trackingAreas.map(\.rect))
+        #expect(
+            rects == [subject.scrollers.vertical.frame, subject.scrollers.horizontal.frame])
+
+        // Once hovered, rebuilding the tracking area while inside inserts `.assumeInside`.
+        subject.scrollers.setHovered(true, for: .vertical)
+        subject.scrollers.vertical.frame.size.height = 180
+        subject.scrollers.updateTrackingAreas(in: subject.host)
+        let verticalArea = try #require(
+            subject.host.trackingAreas.first { $0.rect == subject.scrollers.vertical.frame })
+        #expect(verticalArea.options.contains(.assumeInside))
+
+        // Leaving the frame clears stale hover on rebuild.
+        window.pointerLocation = NSPoint(x: 10, y: 10)
+        subject.scrollers.vertical.frame.size.height = 185
+        subject.scrollers.updateTrackingAreas(in: subject.host)
+        #expect(!subject.scrollers.vertical.isHovered)
+
+        // Hiding an axis removes only its tracking area; switching to legacy removes all.
+        subject.scrollers.horizontal.isHidden = true
+        subject.scrollers.updateTrackingAreas(in: subject.host)
+        #expect(subject.host.trackingAreas.map(\.rect) == [subject.scrollers.vertical.frame])
+
+        subject.scrollers.vertical.isEnabled = false
+        subject.scrollers.updateTrackingAreas(in: subject.host)
+        #expect(subject.host.trackingAreas.isEmpty)
+
+        subject.scrollers.vertical.isEnabled = true
+        subject.scrollers.horizontal.isHidden = false
+        subject.scrollers.updateTrackingAreas(in: subject.host)
+        #expect(subject.host.trackingAreas.count == 2)
+
+        subject.setStyle(.legacy)
+        center.post(name: NSScroller.preferredScrollerStyleDidChangeNotification, object: nil)
+        subject.scrollers.updateTrackingAreas(in: subject.host)
+        #expect(subject.host.trackingAreas.isEmpty)
+
+        let unrelatedEnter = try #require(
+            NSEvent.enterExitEvent(
+                with: .mouseEntered, location: .zero, modifierFlags: [], timestamp: 0,
+                windowNumber: window.windowNumber, context: nil, eventNumber: 0,
+                trackingNumber: 0, userData: nil))
+        let unrelatedExit = try #require(
+            NSEvent.enterExitEvent(
+                with: .mouseExited, location: .zero, modifierFlags: [], timestamp: 0,
+                windowNumber: window.windowNumber, context: nil, eventNumber: 0,
+                trackingNumber: 0, userData: nil))
+        #expect(!subject.scrollers.handleMouseEntered(with: unrelatedEnter))
+        #expect(!subject.scrollers.handleMouseExited(with: unrelatedExit))
     }
 }
