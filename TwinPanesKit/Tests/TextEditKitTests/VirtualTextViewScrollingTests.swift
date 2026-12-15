@@ -307,13 +307,14 @@ private func wheel(_ view: NSView, x: Int32 = 0, y: Int32 = 0) throws {
     view.wrapsLines = true
     view.onTextWidthChange = { reportedWidths.append($0) }
 
+    let legacyThickness = scrollers.scrollerThickness
     let legacyViewportWidth = view.viewportWidth
     let legacyHeight = view.textRect.height
 
     box.style = .overlay
     center.post(name: NSScroller.preferredScrollerStyleDidChangeNotification, object: nil)
 
-    #expect(view.viewportWidth == legacyViewportWidth + scrollers.scrollerThickness)
+    #expect(view.viewportWidth == legacyViewportWidth + legacyThickness)
     #expect(view.textRect.height == legacyHeight)
     let expectedOverlayWrap = CGFloat(view.viewportWidth - view.inset.left - view.inset.right)
     #expect(reportedWidths.last == expectedOverlayWrap)
@@ -370,4 +371,11 @@ private func wheel(_ view: NSView, x: Int32 = 0, y: Int32 = 0) throws {
     scrollers.setHovered(false, for: .vertical)
     for item in timers.items where !item.cancelled.withLock({ $0 }) { item.action() }
     #expect(!scrollers.vertical.isOverlayVisible)
+
+    scrollers.setHovered(true, for: .vertical)
+    #expect(scrollers.vertical.isHovered)
+    view.isHidden = true
+    #expect(!scrollers.vertical.isHovered)
+    #expect(!scrollers.vertical.isOverlayVisible)
+    #expect(view.scroller.alphaValue == 0)
 }

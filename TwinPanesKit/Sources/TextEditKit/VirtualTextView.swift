@@ -127,6 +127,11 @@ final class VirtualTextView: NSView {
         if window == nil { scrollers.clearHoverAndTimers() }
     }
 
+    override func viewDidHide() {
+        super.viewDidHide()
+        scrollers.clearHoverAndTimers()
+    }
+
     override func updateTrackingAreas() {
         super.updateTrackingAreas()
         scrollers.updateTrackingAreas(in: self)
