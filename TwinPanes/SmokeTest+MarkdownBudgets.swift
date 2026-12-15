@@ -30,7 +30,7 @@ extension SmokeTest {
     }
 
     /// Opens, renders and edits a 2 MiB document within the render budget, the main thread
-    /// never busy past the stall limit, and the app plus WebContent under the memory budget.
+    /// never busy past the stall limit, and the app's own memory under the memory budget.
     private func verifyTwoMebibyteBudget(
         _ check: (Bool, String) -> Void, item: EditorItem, host: MainWindowController
     ) async {
@@ -53,7 +53,7 @@ extension SmokeTest {
         await liveEdit(check, item: item, host: host, preview: preview, gate: gate)
 
         // The sandbox denies proc_pid_rusage on WebKit's WebContent process (EPERM), so only the
-        // app's own memory can be read here; the budget is for the app and WebContent together.
+        // app's own memory is checked here, against the same budget.
         if let bytes = Self.footprint() {
             check(
                 bytes <= MarkdownSmoke.footprintBudgetBytes,

@@ -12,7 +12,8 @@ extension SmokeTest {
 
         // An anchor link scrolls the preview to its heading.
         _ = await preview.evaluatePreviewScript("window.scrollTo(0, 0); return true")
-        _ = await waitUntil { await Self.previewScrollY(preview) == 0 }
+        let atTop = await waitUntil { await Self.previewScrollY(preview) == 0 }
+        check(atTop, "the preview starts at the top before the anchor link is clicked")
         check(
             await Self.clickPreviewLink("target", in: preview), "the anchor link is in the preview")
         let anchored = await waitUntil { await Self.previewScrollY(preview) > 0 }
