@@ -8,6 +8,9 @@ import WorkspaceKit
 /// What the source fixture's images are, by alt text, and what the preview does with each.
 private enum MarkdownImageFixture {
     static let loaded = "ok"
+    /// Linked as `a%23b.png`: the decoded `#` is part of the file name (#191).
+    static let encodedAlt = "hash"
+    static let encodedFileName = "a#b.png"
     /// Each blocked image renders one placeholder that starts with its alt text.
     static let placeholders = [
         "remote", "data", "vec", "missing", "escape", "symlink", "overBytes", "overPixels",
@@ -52,6 +55,8 @@ extension SmokeTest {
         do {
             try Data("# Sibling\n".utf8).write(to: sub.appendingPathComponent("sibling.md"))
             try tiny.write(to: sub.appendingPathComponent("\(MarkdownImageFixture.loaded).png"))
+            try tiny.write(
+                to: sub.appendingPathComponent(MarkdownImageFixture.encodedFileName))
             try tiny.write(to: workDir.appendingPathComponent("outside.png"))
             try FileManager.default.createSymbolicLink(
                 at: sub.appendingPathComponent("symlink.png"),
@@ -90,7 +95,7 @@ extension SmokeTest {
         let settled = await waitUntil {
             loaded = await preview.evaluatePreviewScript(loadedScript) as? Int ?? -1
             placeholders = await preview.evaluatePreviewScript(placeholderScript) as? [String] ?? []
-            return loaded == 1 && placeholders.count == MarkdownImageFixture.placeholders.count
+            return loaded == 2 && placeholders.count == MarkdownImageFixture.placeholders.count
         }
         check(
             settled && !preview.isGrantBannerVisible,
@@ -103,6 +108,13 @@ extension SmokeTest {
         check(
             okWidth == MarkdownImageFixture.tinyEdge,
             "the confined local raster loads at its own size (\(okWidth))")
+        let encodedWidth =
+            await preview.evaluatePreviewScript(
+                "return document.querySelector('img[alt=\"\(MarkdownImageFixture.encodedAlt)\"]')"
+                    + "?.naturalWidth ?? 0") as? Int ?? 0
+        check(
+            encodedWidth == MarkdownImageFixture.tinyEdge,
+            "an image named with an encoded # loads (\(encodedWidth))")
         for alt in MarkdownImageFixture.placeholders {
             let matches = placeholders.filter { $0.hasPrefix("\(alt) (") }
             check(matches.count == 1, "the \(alt) image renders one placeholder: \(matches)")

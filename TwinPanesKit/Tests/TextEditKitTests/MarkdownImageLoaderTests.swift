@@ -68,8 +68,27 @@ struct MarkdownImageLoaderTests {
         #expect(loader.loadImage(relativePath: "corrupt.png") == .failure(.unsupportedFormat))
         #expect(
             loader.loadImage(relativePath: "huge.png") == .failure(.exceedsFileSizeLimit))
-        #expect(loader.loadImage(relativePath: "#images/ok.png") == .failure(.invalidPath))
-        #expect(loader.loadImage(relativePath: "?images/ok.png") == .failure(.invalidPath))
+    }
+
+    @Test(arguments: ["a%23b.png", "a%3Fb.png", "%20spaced.png%20"])
+    func encodedCharactersStayPartOfTheImageFileName(target: String) throws {
+        let folder = FileManager.default.temporaryDirectory
+            .appendingPathComponent("MarkdownImageNameTests-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let fileName = try #require(target.removingPercentEncoding)
+        try writePNG(width: 8, height: 8, to: folder.appendingPathComponent(fileName))
+
+        guard case .local(let path) = MarkdownResourcePolicy.classifyImage(target) else {
+            Issue.record("expected a local image target")
+            return
+        }
+        let url = try #require(MarkdownResourcePolicy.localImageURL(for: path))
+        let components = try #require(URLComponents(url: url, resolvingAgainstBaseURL: false))
+        let requested = try #require(components.queryItems?.first { $0.name == "path" }?.value)
+        let loader = MarkdownImageLoader(parentFolder: folder) { _ in (true, nil) }
+
+        #expect(try loader.loadImage(relativePath: requested).get().pixelCount == 64)
     }
 
     @Test func undecodableLargeHeaderImageDoesNotLeakAggregatePixelBudget() throws {

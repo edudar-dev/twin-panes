@@ -98,28 +98,24 @@ public final class MarkdownImageLoader: Sendable {
     }
 
     /// Resolves, authorizes, and decodes a relative image path off `@MainActor`.
+    /// `relativePath` is an already-decoded file path: `#`, `?` and spaces belong to the name.
     public nonisolated func loadImage(relativePath: String) -> Result<LoadedImage, Failure> {
-        let trimmed = relativePath.trimmingCharacters(in: .whitespacesAndNewlines)
-        let clean =
-            trimmed.split(separator: "#", maxSplits: 1, omittingEmptySubsequences: false).first
-            .flatMap {
-                $0.split(separator: "?", maxSplits: 1, omittingEmptySubsequences: false).first
-            }
-            .map(String.init) ?? trimmed
-        guard !clean.isEmpty, !clean.hasPrefix("/") else { return .failure(.invalidPath) }
+        guard !relativePath.isEmpty, !relativePath.hasPrefix("/") else {
+            return .failure(.invalidPath)
+        }
 
         let (allowed, scope) = grantAccess(parentFolder)
         guard allowed else { return .failure(.missingGrant) }
         return withExtendedLifetime(scope) {
-            loadConfinedImage(cleanRelativePath: clean)
+            loadConfinedImage(relativePath: relativePath)
         }
     }
 
     private nonisolated func loadConfinedImage(
-        cleanRelativePath: String
+        relativePath: String
     ) -> Result<LoadedImage, Failure> {
         let canonicalParent = parentFolder.resolvingSymlinksInPath().standardizedFileURL
-        let rawTarget = canonicalParent.appendingPathComponent(cleanRelativePath)
+        let rawTarget = canonicalParent.appendingPathComponent(relativePath)
         let canonicalTarget = rawTarget.resolvingSymlinksInPath().standardizedFileURL
         guard isStrictlyInside(canonicalTarget, parent: canonicalParent) else {
             return .failure(.outsideDocumentFolder)

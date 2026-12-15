@@ -70,6 +70,7 @@ extension SmokeTest {
             Paragraph one with needle for find.
 
             ![ok](ok.png)
+            ![hash](a%23b.png)
             ![remote](https://example.com/pixel.png)
             ![data](data:image/png;base64,AAAA)
             ![vec](vec.svg)
