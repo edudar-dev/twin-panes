@@ -70,6 +70,18 @@ struct MarkdownSourceViewTests {
         #expect(before === after)
     }
 
+    /// A Find All without matches, on a view with no highlights, must not rebuild the fragments.
+    @Test func highlightingNothingLeavesTheFragmentsAlone() async throws {
+        let fixture = try await WindowFixture(utf8("# Heading\n\nA **bold** word.\n"))
+        let layout = try #require(fixture.textView.textLayoutManager)
+        layout.textViewportLayoutController.layoutViewport()
+        let before = try #require(layout.textLayoutFragment(for: layout.documentRange.location))
+        fixture.controller.highlight([])
+        layout.textViewportLayoutController.layoutViewport()
+        let after = try #require(layout.textLayoutFragment(for: layout.documentRange.location))
+        #expect(before === after)
+    }
+
     @Test func leavingMarkdownSourceKeepsTheFindHighlightText() async throws {
         let fixture = try await WindowFixture(utf8("# Heading\n\nA **bold** word.\n"))
         fixture.controller.setMarkdownSourceHighlighting(true)
