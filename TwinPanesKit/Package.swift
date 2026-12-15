@@ -51,8 +51,12 @@ let package = Package(
 
         .testTarget(name: "TwinPanesCoreTests", dependencies: ["TwinPanesCore"]),
         .testTarget(name: "WorkspaceKitTests", dependencies: ["WorkspaceKit", "TwinPanesCore"]),
-        .testTarget(name: "HexViewKitTests", dependencies: ["HexViewKit", "TwinPanesCore"]),
-        .testTarget(name: "TextEditKitTests", dependencies: ["TextEditKit", "TwinPanesCore"]),
+        .testTarget(
+            name: "HexViewKitTests",
+            dependencies: ["HexViewKit", "WorkspaceKit", "TwinPanesCore"]),
+        .testTarget(
+            name: "TextEditKitTests",
+            dependencies: ["TextEditKit", "WorkspaceKit", "TwinPanesCore"]),
         .testTarget(
             name: "EditorKitTests", dependencies: ["EditorKit", "TextEditKit", "TwinPanesCore"]),
         .testTarget(

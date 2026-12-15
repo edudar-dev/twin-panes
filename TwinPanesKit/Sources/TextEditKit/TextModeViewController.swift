@@ -73,6 +73,9 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
     /// resolved when drawn.
     /// Behind every match of Find All.
     static let findHighlight = NSColor.findHighlightColor
+    /// The text color on `findHighlight`: the highlight stays yellow in Dark Mode, where the
+    /// label color would be unreadable on it.
+    static let findHighlightText = NSColor.black
     static let placeholderBackground = NSColor.systemOrange.withAlphaComponent(0.3)
     /// Leaves room at the line ends. Unwrapped, TextKit 2 sizes the view without the line
     /// fragment padding (spike finding), so the inset replaces the padding.
@@ -105,12 +108,16 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
         highlightsMarkdown = enabled
         if enabled {
             if markdownHighlighting == nil {
-                markdownHighlighting = MarkdownHighlighting(textView: textView)
+                let styling = MarkdownHighlighting(textView: textView)
+                styling.findHighlights = { [weak self] in self?.highlightedUnits ?? [] }
+                markdownHighlighting = styling
                 if hasHighlightValidator { installHighlightValidator() }
             }
             scheduleMarkdownHighlighting()
         } else {
             markdownHighlighting?.invalidate()
+            // Dropping the syntax colors also dropped the find text color.
+            highlight(highlightedUnits)
         }
     }
 
@@ -577,6 +584,8 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
         }
         if !hasHighlightValidator { installHighlightValidator() }
         layout.removeRenderingAttribute(.backgroundColor, for: layout.documentRange)
+        // Markdown source styling also paints foreground colors; revalidating restores them.
+        layout.removeRenderingAttribute(.foregroundColor, for: layout.documentRange)
         let anchor = topVisibleFragment(in: layout)
         storage.beginEditing()
         storage.edited(
@@ -670,6 +679,8 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
             {
                 layout.addRenderingAttribute(
                     .backgroundColor, value: Self.findHighlight, for: textRange)
+                layout.addRenderingAttribute(
+                    .foregroundColor, value: Self.findHighlightText, for: textRange)
             }
             low += 1
         }

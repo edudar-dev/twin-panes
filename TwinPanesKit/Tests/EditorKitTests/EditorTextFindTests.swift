@@ -127,6 +127,45 @@ import TwinPanesCore
         #expect(status(item) == "2 of 4")
     }
 
+    @Test func doneAfterFindAllClearsTheHighlightsAndHidesTheBar() async throws {
+        defer { try? FileManager.default.removeItem(at: url) }
+        let item = try await makeItem()
+        await search(item, "fish") { $0.findAll() }
+        #expect(item.controller.textController?.highlightedUnits.count == 4)
+        item.controller.findBar.isHidden = false
+        item.controller.findBar.onDone?()
+        #expect(item.controller.textController?.highlightedUnits.isEmpty == true)
+        #expect(item.controller.findBar.isHidden)
+    }
+
+    @Test func doneWhileASearchRunsStopsItAndClearsTheHighlights() async throws {
+        defer { try? FileManager.default.removeItem(at: url) }
+        let item = try await makeItem()
+        await search(item, "fish") { $0.findAll() }
+        let controller = item.controller
+        #expect(controller.textController?.highlightedUnits.count == 4)
+        controller.findBar.isHidden = false
+        controller.findAll()
+        #expect(controller.isSearching)
+        controller.findBar.onDone?()
+        #expect(!controller.isSearching)
+        #expect(controller.textController?.highlightedUnits.isEmpty == true)
+        #expect(controller.findBar.isHidden)
+    }
+
+    @Test func escapeWhileASearchRunsOnlyStopsIt() async throws {
+        defer { try? FileManager.default.removeItem(at: url) }
+        let item = try await makeItem()
+        await search(item, "fish") { $0.findAll() }
+        let controller = item.controller
+        controller.findBar.isHidden = false
+        controller.findAll()
+        #expect(controller.isSearching)
+        controller.editorCloseFind(nil)
+        #expect(!controller.isSearching)
+        #expect(!controller.findBar.isHidden)
+    }
+
     @Test func anEditDropsFindAllsHighlights() async throws {
         defer { try? FileManager.default.removeItem(at: url) }
         let item = try await makeItem()

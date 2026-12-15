@@ -138,8 +138,10 @@ extension HexView: NSMenuItemValidation {
         // Dragging past the top or bottom edge scrolls.
         if point.y < 0 {
             position.scroll(by: Double(point.y))
+            scrollers.reveal(.vertical)
         } else if point.y > bounds.height {
             position.scroll(by: Double(point.y - bounds.height))
+            scrollers.reveal(.vertical)
         }
         let clamped = NSPoint(x: point.x, y: min(max(point.y, 0), bounds.height - 1))
         guard let (offset, _) = offset(at: clamped) else { return }

@@ -1,5 +1,6 @@
 import AppKit
 import Testing
+import WorkspaceKit
 
 @testable import HexViewKit
 
@@ -118,5 +119,46 @@ import Testing
         #expect(view.glyphTableBuilds == 2)
         #expect(view.charWidth > initialWidth)
         #expect(view.rowHeight > initialHeight)
+    }
+
+    @Test(arguments: [NSAppearance.Name.aqua, .darkAqua])
+    func overlayScrollerRendersOnlyWhenRevealed(appearance: NSAppearance.Name) throws {
+        let scrollers = VirtualScrollers(styleProvider: { .overlay }, animateTransitions: false)
+        let overlayView = HexView(
+            frame: NSRect(x: 0, y: 0, width: 700, height: 300), scrollers: scrollers)
+        overlayView.options.bytesPerRow = .fixed(16)
+        overlayView.dataSource = source
+        overlayView.appearance = NSAppearance(named: appearance)
+
+        func scrollerTrackInk() throws -> Int {
+            let rep = try #require(
+                overlayView.bitmapImageRepForCachingDisplay(in: overlayView.bounds))
+            overlayView.cacheDisplay(in: overlayView.bounds, to: rep)
+            let scale = Double(rep.pixelsWide) / overlayView.bounds.width
+            let background = try #require(
+                rep.colorAt(x: rep.pixelsWide - 2, y: rep.pixelsHigh - 2)?
+                    .usingColorSpace(.sRGB))
+            let rect = overlayView.scroller.frame
+            var count = 0
+            for y in Int(rect.minY * scale)..<Int(rect.maxY * scale) {
+                for x in Int(rect.minX * scale)..<Int(rect.maxX * scale) {
+                    guard let color = rep.colorAt(x: x, y: y)?.usingColorSpace(.sRGB) else {
+                        continue
+                    }
+                    let diff =
+                        abs(color.redComponent - background.redComponent)
+                        + abs(color.greenComponent - background.greenComponent)
+                        + abs(color.blueComponent - background.blueComponent)
+                    if diff > 0.05 { count += 1 }
+                }
+            }
+            return count
+        }
+
+        #expect(try scrollerTrackInk() == 0)
+        scrollers.reveal(.vertical)
+        #expect(try scrollerTrackInk() > 20)
+        scrollers.hideIdleOverlay(for: .vertical, animated: false)
+        #expect(try scrollerTrackInk() == 0)
     }
 }
