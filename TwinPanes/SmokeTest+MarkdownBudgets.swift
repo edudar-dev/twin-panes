@@ -30,10 +30,13 @@ extension SmokeTest {
     }
 
     /// Opens, renders and edits a 2 MiB document within the render budget, the main thread
-    /// never busy past the stall limit, and the app's own memory under the memory budget.
+    /// never busy past the stall limit, and the app's own memory growing by less than the memory
+    /// budget. Growth is measured from just before the document opens, because the process
+    /// footprint at this point of the run also holds everything earlier checks left behind.
     private func verifyTwoMebibyteBudget(
         _ check: (Bool, String) -> Void, item: EditorItem, host: MainWindowController
     ) async {
+        let baseline = Self.footprint()
         let gate = StallGate(smoke: self)
         defer { gate.close() }
         await gate.check("opening 2 MiB Markdown in Split", check) {
@@ -53,13 +56,14 @@ extension SmokeTest {
         await liveEdit(check, item: item, host: host, preview: preview, gate: gate)
 
         // The sandbox denies proc_pid_rusage on WebKit's WebContent process (EPERM), so only the
-        // app's own memory is checked here, against the same budget.
-        if let bytes = Self.footprint() {
+        // app's own memory growth is checked here, against the same budget.
+        if let baseline, let bytes = Self.footprint() {
+            let growth = bytes > baseline ? bytes - baseline : 0
             check(
-                bytes <= MarkdownSmoke.footprintBudgetBytes,
-                "the app's own memory stays within "
-                    + "\(MarkdownSmoke.footprintBudgetBytes / 1_048_576) MiB "
-                    + "(\(bytes / 1_048_576) MiB)")
+                growth <= MarkdownSmoke.footprintBudgetBytes,
+                "the app's own memory grows by at most "
+                    + "\(MarkdownSmoke.footprintBudgetBytes / MarkdownSmoke.bytesPerMebibyte) MiB "
+                    + "(\(growth / MarkdownSmoke.bytesPerMebibyte) MiB)")
         } else {
             check(false, "read the app's memory footprint")
         }
