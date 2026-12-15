@@ -654,6 +654,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         do {
             try folderGrants.add(folder)
             editor.reloadMarkdownAfterGrantChange()
+            for case let other as EditorItem in workspace.allItems where other !== editor {
+                other.reloadMarkdownIfGrantCovers(folder)
+            }
             return true
         } catch {
             presentOpenError(error, url: folder, in: controller(containing: editor.id))

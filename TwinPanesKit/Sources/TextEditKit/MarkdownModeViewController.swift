@@ -30,6 +30,9 @@ public final class MarkdownModeViewController: NSViewController, NSSplitViewDele
     }
 
     public var onLayoutChange: (@MainActor (MarkdownLayout) -> Void)?
+    /// Called on the main actor just before the preview becomes visible, so the host can hand
+    /// over the folder access that is current at that moment through `updateDocumentLocation`.
+    public var onWillShowPreview: (@MainActor () -> Void)?
     public var onSplitFractionChange: (@MainActor (Double) -> Void)?
     public var onOpenExternalURL: (@MainActor (URL) -> Void)? {
         didSet { previewView?.onOpenExternalURL = onOpenExternalURL }
@@ -105,6 +108,7 @@ public final class MarkdownModeViewController: NSViewController, NSSplitViewDele
             previewView?.hidePreview()
         } else {
             let wasNewOrHidden = previewView == nil || previous == .source
+            onWillShowPreview?()
             let preview = ensurePreviewView()
             preview.update(source: textController.shownText, immediate: wasNewOrHidden)
             if newLayout == .split {

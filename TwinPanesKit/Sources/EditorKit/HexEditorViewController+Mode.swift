@@ -47,7 +47,6 @@ extension HexEditorViewController {
 
     func syncMarkdownLayout(_ layout: MarkdownLayout) {
         let restoreFocus = hasEditorFocus()
-        if layout != .source { updateMarkdownDocumentLocation() }
         if let md = markdownController {
             md.setLayout(layout)
             md.splitFraction =
@@ -205,12 +204,9 @@ extension HexEditorViewController {
             if self?.item?.mode.usesTextSurface == true { self?.item?.updateStatus() }
         }
         if let item, item.isMarkdownType {
-            let parentFolder = item.url.deletingLastPathComponent()
-            let scope = item.markdownFolderGrantScope?(parentFolder)
             let md = MarkdownModeViewController(
-                textController: text,
-                parentFolder: parentFolder,
-                grantAccess: { _ in (scope != nil, scope) })
+                textController: text, parentFolder: item.url.deletingLastPathComponent())
+            md.onWillShowPreview = { [weak self] in self?.updateMarkdownDocumentLocation() }
             md.splitFraction = item.markdownSplitFraction
             md.onLayoutChange = { [weak self] newLayout in
                 guard let self, let item = self.item, item.markdownLayout != newLayout else {

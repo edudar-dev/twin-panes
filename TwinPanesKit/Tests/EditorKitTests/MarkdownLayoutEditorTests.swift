@@ -167,6 +167,59 @@ import WorkspaceKit
         #expect(window.firstResponder === fieldEditor)
     }
 
+    @Test func folderAccessScopeIsFetchedWhenAPreviewIsShownNotAtInstall() async throws {
+        defer { cleanUp() }
+        let url = folder.appendingPathComponent("scope.md")
+        try Data("# Title\n".utf8).write(to: url)
+        let md = try EditorItem(url: url)
+        var fetches = 0
+        md.markdownFolderGrantScope = { _ in
+            fetches += 1
+            return nil
+        }
+        md.openInDefaultMode()
+        await md.finishTextLoad()
+        _ = md.controller.view
+        #expect(fetches == 0)
+
+        md.setMarkdownLayout(.split)
+        #expect(fetches == 1)
+        md.setMarkdownLayout(.source)
+        md.controller.markdownController?.togglePreview()
+        #expect(fetches == 2)
+    }
+
+    @Test func grantingAFolderReloadsOnlyMarkdownEditorsUnderIt() async throws {
+        defer { cleanUp() }
+        let inside = try await open("inside.md")
+        let other = FileManager.default.temporaryDirectory
+            .appendingPathComponent("MarkdownLayoutEditorTests-other-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: other, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: other) }
+        let outsideURL = other.appendingPathComponent("outside.md")
+        try Data("# Outside\n".utf8).write(to: outsideURL)
+        let outside = try EditorItem(url: outsideURL)
+        outside.openInDefaultMode()
+        await outside.finishTextLoad()
+        let plain = try await open("plain.txt")
+        for item in [inside, outside] {
+            item.setMarkdownLayout(.split)
+            await item.finishMarkdownPreviewUpdates()
+        }
+        let insidePreview = try #require(inside.controller.markdownController?.previewView)
+        let outsidePreview = try #require(outside.controller.markdownController?.previewView)
+        let insideLoads = insidePreview.fullLoadCount
+        let outsideLoads = outsidePreview.fullLoadCount
+
+        for item in [inside, outside, plain] { item.reloadMarkdownIfGrantCovers(folder) }
+        await inside.finishMarkdownPreviewUpdates()
+        await outside.finishMarkdownPreviewUpdates()
+
+        #expect(insidePreview.fullLoadCount == insideLoads + 1)
+        #expect(outsidePreview.fullLoadCount == outsideLoads)
+        #expect(plain.controller.markdownController == nil)
+    }
+
     @Test func typingInSourcePatchesPreviewDomAfterTextDidChange() async throws {
         defer { cleanUp() }
         let md = try await open("live.md", content: "# Heading\n\nInitial paragraph.\n")
