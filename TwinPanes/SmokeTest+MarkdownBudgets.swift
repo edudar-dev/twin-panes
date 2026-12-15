@@ -48,17 +48,18 @@ extension SmokeTest {
                 ofType: MarkdownPreviewView.self, in: item.viewController.view)
         else { return check(false, "2 MiB Markdown opens a preview in Split") }
         await preview.waitForPageLoad()
+        // D78's 1 s is the dev Mac's budget; a slower or shared machine gets a longer one.
+        let budgetSeconds = gate.scaled(seconds: MarkdownSmoke.renderBudgetSeconds)
         let openSeconds = preview.lastRenderDurationSeconds
         check(
-            openSeconds <= MarkdownSmoke.renderBudgetSeconds,
-            "2 MiB Markdown renders within \(MarkdownSmoke.renderBudgetSeconds) s (\(openSeconds) s)"
-        )
+            openSeconds <= budgetSeconds,
+            "2 MiB Markdown renders within \(budgetSeconds) s (\(openSeconds) s)")
         let editSeconds = await liveEdit(
             check, item: item, host: host, preview: preview, gate: gate)
         check(
-            editSeconds.map { $0 <= MarkdownSmoke.renderBudgetSeconds } ?? false,
+            editSeconds.map { $0 <= budgetSeconds } ?? false,
             "a live edit in 2 MiB Markdown patches the preview within "
-                + "\(MarkdownSmoke.renderBudgetSeconds) s (\(editSeconds ?? .nan) s)")
+                + "\(budgetSeconds) s (\(editSeconds ?? .nan) s)")
 
         // The sandbox denies proc_pid_rusage on WebKit's WebContent process (EPERM), so only the
         // app's own memory growth is checked here, against the same budget.

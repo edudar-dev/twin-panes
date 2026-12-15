@@ -8,7 +8,8 @@ enum MarkdownSmoke {
     /// A wait polls this often, up to `pollAttempts` times, before its check reports a timeout.
     static let pollIntervalMilliseconds = 25
     static let pollAttempts = 160
-    /// A 2 MiB document renders, and takes a live edit, within this many seconds (#13).
+    /// A 2 MiB document renders, and takes a live edit, within this many seconds on the dev Mac,
+    /// scaled on other machines by the stall gate's machine factor (#13).
     static let renderBudgetSeconds = 1.0
     /// The app's own memory grows by less than this many bytes while a 2 MiB document renders and
     /// takes live edits (#13). WebKit's WebContent process is not readable from the sandbox, so
