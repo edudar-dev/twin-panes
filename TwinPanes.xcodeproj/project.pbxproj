@@ -82,6 +82,7 @@
 				DF1C6789B0A2E90196D63947 /* Sources */,
 				97D183348C0B3886618DB281 /* Frameworks */,
 				9C0C3B043B2A74B9C3F3DCB2 /* Resources */,
+				3F2A9C1D5B7E4A6890C1D2E3 /* Stamp Build Info */,
 			);
 			buildRules = (
 			);
@@ -144,6 +145,29 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXResourcesBuildPhase section */
+
+/* Begin PBXShellScriptBuildPhase section */
+		3F2A9C1D5B7E4A6890C1D2E3 /* Stamp Build Info */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+				"$(TARGET_BUILD_DIR)/$(INFOPLIST_PATH)",
+			);
+			name = "Stamp Build Info";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/bash;
+			shellScript = "\"$SRCROOT/scripts/stamp-build-info.sh\"\n";
+		};
+/* End PBXShellScriptBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
 		DF1C6789B0A2E90196D63947 /* Sources */ = {

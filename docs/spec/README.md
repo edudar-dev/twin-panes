@@ -41,6 +41,24 @@ Sibling feature modules (`HexViewKit`, `TextEditKit`, `BrowserKit`) never import
 
 Twin Panes intentionally does not use `NSDocument` (`D7`): editor tabs are embedded inside file-manager panes that move between slots, and 4 GB saves require custom crash-safe strategies rather than `NSDocument` safe-save machinery. Finder "Open With" and recent documents use `CFBundleDocumentTypes` (`public.data`, `LSHandlerRank = Alternate`), `application(_:open:)`, and `NSDocumentController.shared.noteNewRecentDocumentURL(_:)`.
 
+## Build Information
+
+The `Stamp Build Info` phase of the `TwinPanes` target runs `scripts/stamp-build-info.sh`
+after Info.plist processing and writes `TPGitCommit` (8 characters), `TPGitRef` (exact tag,
+else branch, else `GITHUB_REF_NAME`), `TPGitDirty` (`1` when tracked files differ from
+`HEAD`), `TPBuildDate` (UTC ISO 8601, `SOURCE_DATE_EPOCH` when set), `TPBuildConfiguration`
+and `TPToolchain` into the built Info.plist before signing. A value the build cannot
+determine, such as git facts in a source archive, is left out. The app never runs git or
+reads the repository at run time.
+
+`BuildInfo` (`TwinPanesCore`) renders those keys, `CFBundleShortVersionString`,
+`CFBundleVersion` and the runtime architecture, macOS version and sandbox state as a
+headline and labelled rows; a missing fact has no row. The About command shows the rows as
+the standard panel's credits, with the project address as a link, and Copy Build Info
+puts `BuildInfo.plainText` on the general pasteboard. Both are registry commands
+(`app.about`, `app.copyBuildInfo`). The smoke test checks the stamped keys, the panel text
+and the copied text.
+
 ## Subject Specifications
 
 | Specification | Covers |

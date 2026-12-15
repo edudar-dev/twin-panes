@@ -1,6 +1,6 @@
 # Architecture & Design Decisions
 
-Compact ledger of settled, provisional, and superseded choices (`D1`–`D78`). Current contracts live in [the architecture specification](spec/README.md); future scope and open work live in [GitHub Issues](https://github.com/edudar-dev/twin-panes/issues) and [Milestones](https://github.com/edudar-dev/twin-panes/milestones).
+Compact ledger of settled, provisional, and superseded choices (`D1`–`D79`). Current contracts live in [the architecture specification](spec/README.md); future scope and open work live in [GitHub Issues](https://github.com/edudar-dev/twin-panes/issues) and [Milestones](https://github.com/edudar-dev/twin-panes/milestones).
 
 | ID | Decision | Status | Rationale & Spec |
 |---|---|---|---|
@@ -82,3 +82,4 @@ Compact ledger of settled, provisional, and superseded choices (`D1`–`D78`). C
 | **D76** | Incremental code-unit `SparseLineIndex` (64 KiB checkpoints, 4 KiB continuation rows) | Active | Scans in active encoding alignment (UTF-16 safe) with `BackgroundLineIndexer` ([editors](spec/editors.md)). |
 | **D77** | Bounded large-text commands: 16 MiB Copy limit, `Searcher` Find, queued `Go to Line` | Active | Regex search, replace, and text edits remain disabled in the read-only viewer ([editors](spec/editors.md)). |
 | **D78** | Markdown preview & resource policy: single-pass `cmark-gfm` escaped HTML (`MarkdownHTML`) in JS-disabled `WKWebView`, restrictive CSP, blocked network/arbitrary `file:`, explicit parent-folder grant for relative images (8 MiB/image, 64 MP aggregate), 3 MiB source cap, 1 s / 2 MiB target, <=512 MiB combined footprint | Active | Uniform `Text \| Hex` switcher (`#130`), `Source \| Split \| Preview` layout (`⇧⌘P`), live DOM-patched preview with Scroll Sync, local image confinement/grants, and `WKWebView.find` preview search (`#13`, `#14`; [editors](spec/editors.md), [sandbox](spec/sandbox.md)). |
+| **D79** | Build provenance is stamped into Info.plist at build time and shown in About | Active | A target-only build phase (`scripts/stamp-build-info.sh`) records commit, ref, dirty flag, date, configuration and toolchain, so the sandboxed app never reads git at run time and a missing fact is omitted rather than shown as a placeholder. The phase needs `ENABLE_USER_SCRIPT_SANDBOXING = NO` for the app target ([spec](spec/README.md#build-information), `#194`). |
