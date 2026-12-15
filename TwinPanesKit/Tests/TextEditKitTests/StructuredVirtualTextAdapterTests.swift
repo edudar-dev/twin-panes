@@ -8,6 +8,9 @@ import WorkspaceKit
 private let viewSize = NSSize(width: 600, height: 300)
 private let shapingQueue = DispatchQueue(label: "StructuredVirtualTextAdapterTests.shaping")
 
+/// A byte of the UTF-16 text some 500 characters in, well past the first screenful.
+private let farColumnByte: UInt64 = 1_000
+
 @Suite @MainActor struct StructuredVirtualTextAdapterTests {
     private let queue = DispatchQueue(label: "StructuredVirtualTextAdapterTests")
 
@@ -86,6 +89,25 @@ private let shapingQueue = DispatchQueue(label: "StructuredVirtualTextAdapterTes
         await settle()
         shapingQueue.sync {}
         await drain()
+        #expect(view.horizontalOffset > viewSize.width)
+    }
+
+    @Test func revealingAColumnCountsARowShapedSinceTheLastLayout() async throws {
+        // Rows reach the view while shaping is held, so the layout saw no widths; then the
+        // row's line lands in the cache, as it does on the shaping queue between a layout
+        // and the reveal that follows it.
+        let held = DispatchQueue(label: "StructuredVirtualTextAdapterTests.held")
+        held.suspend()
+        defer { held.resume() }
+        let adapter = StructuredVirtualTextAdapter(queue: queue, shapingQueue: held)
+        adapter.view.frame = NSRect(origin: .zero, size: viewSize)
+        let view = adapter.textView
+        adapter.show(StructuredDocument(text: String(repeating: "word ", count: 300)))
+        await settle()
+        let row = try #require(view.viewport?.loadedRows.first)
+        view.viewport?.lines.insert(ShapedTextLine(row, font: VirtualTextView.font), for: row.id)
+        view.pendingRevealByte = farColumnByte
+        view.revealPendingColumn()
         #expect(view.horizontalOffset > viewSize.width)
     }
 

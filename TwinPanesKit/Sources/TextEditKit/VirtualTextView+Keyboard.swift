@@ -122,6 +122,7 @@ extension VirtualTextView {
         }
         guard let line = viewport?.lines.line(for: row.id) else { return pendingRevealByte = byte }
         pendingRevealByte = nil
+        widenToFit(line)
         let x = Double(line.caretX(forUnit: row.unit(floorOf: byte)))
         let visibleWidth = viewportWidth - inset.left - inset.right
         if x < horizontalOffset {
