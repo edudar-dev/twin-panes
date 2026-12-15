@@ -7,6 +7,11 @@ extension SmokeTest {
     func markdownPreviewChecks(_ check: (Bool, String) -> Void, tab: MarkdownSmokeTab) async {
         let item = tab.item
         let window = tab.window
+        guard prepareMarkdownAssetFixtures(check, tab: tab) else { return }
+        defer {
+            app.folderGrants.forget(tab.sub)
+            app.folderGrants.forget(tab.workDir)
+        }
         // Lazy WebKit starts nil in Source layout.
         check(
             Self.firstSubview(ofType: MarkdownPreviewView.self, in: item.viewController.view)
@@ -51,6 +56,7 @@ extension SmokeTest {
         await verifyPreviewReadOnlyAndFind(
             check, item: item, window: window, layoutControl: layoutControl, preview: preview)
         await verifyPatchPreservesScrollAndSync(check, tab: tab, preview: preview)
+        await verifyImagesAndGrants(check, tab: tab, preview: preview)
     }
 
     static let togglePreviewChord = KeyChord("p", [.command, .shift])
