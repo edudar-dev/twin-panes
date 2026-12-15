@@ -129,7 +129,7 @@ extension EditorItem {
         guard let savedMode = restoredMode, savedMode.usesTextSurface else { return }
         if isMarkdownType {
             if let fraction = state.markdownSplitFraction {
-                markdownSplitFraction = fraction
+                markdownSplitFraction = MarkdownModeViewController.clampedSplitFraction(fraction)
             }
             let targetLayout =
                 state.markdownLayout.flatMap(MarkdownLayout.init(rawValue:)) ?? .source

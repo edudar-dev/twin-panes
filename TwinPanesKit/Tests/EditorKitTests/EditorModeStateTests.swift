@@ -1,6 +1,7 @@
 import AppKit
 import Foundation
 import Testing
+import TextEditKit
 import TwinPanesCore
 import WorkspaceKit
 
@@ -67,7 +68,7 @@ import WorkspaceKit
         await restored.finishTextLoad()
         #expect(restored.mode == .text)
         #expect(restored.markdownLayout == .source)
-        #expect(restored.markdownSplitFraction == 0.5)
+        #expect(restored.markdownSplitFraction == MarkdownModeViewController.defaultSplitFraction)
     }
 
     @Test func markdownLayoutAndSplitFractionRestoreInVersionFour() async throws {
@@ -88,6 +89,30 @@ import WorkspaceKit
         await restored.finishTextLoad()
         #expect(restored.markdownLayout == .split)
         #expect(restored.markdownSplitFraction == 0.65)
+    }
+
+    @Test func anOutOfRangeSplitFractionIsClampedOnRestore() async throws {
+        defer { cleanUp() }
+        let mdURL = FileManager.default.temporaryDirectory
+            .appendingPathComponent("EditorModeStateTests-clamp-\(UUID().uuidString).md")
+        try Data("# Hi\n".utf8).write(to: mdURL)
+        defer { try? FileManager.default.removeItem(at: mdURL) }
+        let mdItem = try EditorItem(url: mdURL)
+        mdItem.setMode(.text)
+        await mdItem.finishTextLoad()
+        let payload = try #require(mdItem.restorableState)
+        var state = try #require(EditorItem.editorState(from: payload))
+        for (saved, expected) in [
+            (5.0, MarkdownModeViewController.clampedSplitFraction(1)),
+            (-1.0, MarkdownModeViewController.clampedSplitFraction(0)),
+        ] {
+            state.markdownSplitFraction = saved
+            let restored = EditorItem(session: mdItem.session)
+            restored.restoreView(state)
+            await restored.finishTextLoad()
+            #expect(restored.markdownSplitFraction == expected)
+            #expect(restored.markdownSplitFraction != saved)
+        }
     }
 
     @Test func aSavedCaretStaysEmptyWhenHexUsesOverwrite() async throws {
