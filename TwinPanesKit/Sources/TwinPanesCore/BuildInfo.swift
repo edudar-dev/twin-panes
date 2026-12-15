@@ -1,6 +1,6 @@
 import Foundation
 
-/// Info.plist keys written by `scripts/stamp-build-info.sh` at build time.
+/// Info.plist keys that `Config/Info.plist` fills from build settings.
 public enum BuildInfoKey {
     public static let gitCommit = "TPGitCommit"
     public static let gitRef = "TPGitRef"

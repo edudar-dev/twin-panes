@@ -43,21 +43,20 @@ Twin Panes intentionally does not use `NSDocument` (`D7`): editor tabs are embed
 
 ## Build Information
 
-The `Stamp Build Info` phase of the `TwinPanes` target runs `scripts/stamp-build-info.sh`
-after Info.plist processing and writes `TPGitCommit` (8 characters), `TPGitRef` (exact tag,
-else branch, else `GITHUB_REF_NAME`), `TPGitDirty` (`1` when tracked files differ from
-`HEAD`), `TPBuildDate` (UTC ISO 8601, `SOURCE_DATE_EPOCH` when set), `TPBuildConfiguration`
-and `TPToolchain` into the built Info.plist before signing. A value the build cannot
-determine, such as git facts in a source archive, is left out. The app never runs git or
-reads the repository at run time.
+`Config/Info.plist` fills `TPGitCommit` (8 characters), `TPGitRef`, `TPGitDirty` (`1` when
+tracked files differ from `HEAD`), `TPBuildDate` (UTC ISO 8601), `TPBuildConfiguration` and
+`TPToolchain` from build settings. The configuration comes from Xcode; the others come
+from `Config/BuildStamp.xcconfig`, which `scripts/write-build-stamp.sh` writes and git
+ignores. CI writes it before building. A build without it leaves those values empty, and
+Xcode runs no build script. The app never runs git or reads the repository at run time.
 
 `BuildInfo` (`TwinPanesCore`) renders those keys, `CFBundleShortVersionString`,
 `CFBundleVersion` and the runtime architecture, macOS version and sandbox state as a
 headline and labelled rows; a missing fact has no row. The About command (`app.about`)
 opens `AboutWindowController`: icon, name and version above a grid of those rows, with the
 project address as a link, and a Copy Build Info button that puts `BuildInfo.plainText` on
-the pasteboard. The smoke test checks the stamped keys, the window's text and the copied
-text.
+the pasteboard. The smoke test checks the substituted configuration, the window's text and
+the copied text; CI also checks the stamped commit.
 
 ## Subject Specifications
 

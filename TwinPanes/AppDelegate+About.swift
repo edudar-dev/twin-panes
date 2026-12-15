@@ -1,8 +1,7 @@
 import AppKit
 import TwinPanesCore
 
-/// The About window: build provenance stamped at build time by
-/// `scripts/stamp-build-info.sh`, shown without the app reading git or anything else at
+/// The About window: build provenance stamped into Info.plist at build time, shown without the app reading git or anything else at
 /// run time (docs/spec/README.md#build-information).
 extension AppDelegate {
     /// What this running copy knows about itself, read from its bundle and process.

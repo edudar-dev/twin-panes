@@ -50,13 +50,21 @@ ditto "build/DerivedData/Build/Products/Release/Twin Panes.app" "/Applications/T
 
 ### Build information
 
-Every build of the app target stamps the git commit, ref, dirty flag, build date,
-configuration and toolchain into its Info.plist
-([spec](spec/README.md#build-information)). The stamp script reads git, which Xcode's
-user-script sandbox forbids, so `Config/TwinPanes.xcconfig` sets
-`ENABLE_USER_SCRIPT_SANDBOXING = NO` for the app target only; the app's own sandbox and
-entitlements are unchanged. Set `SOURCE_DATE_EPOCH` for a reproducible build date. Inspect
-the result with:
+The About window shows what the build put into Info.plist
+([spec](spec/README.md#build-information)). CI runs `scripts/write-build-stamp.sh` before
+building, so official builds carry the commit, ref, dirty flag, build date and toolchain.
+A local build without that file shows none of them.
+
+To have local builds, including Xcode's Run button, show the commit and ref, opt in to the
+repository's git hooks once per clone:
+
+```bash
+git config core.hooksPath scripts/hooks
+```
+
+This replaces any hooks in `.git/hooks`. The hooks refresh the stamp on checkout, commit,
+merge and rebase; they leave out the dirty flag, build date and toolchain, which they cannot
+know ahead of a build. Inspect a build with:
 
 ```bash
 plutil -p "build/DerivedData/Build/Products/Debug/Twin Panes.app/Contents/Info.plist" | grep TP

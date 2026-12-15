@@ -2,16 +2,14 @@ import AppKit
 import TwinPanesCore
 
 extension SmokeTest {
-    /// The About window and Copy Build Info in the real app: the build stamped its facts into
-    /// the bundle, the window shows them, and the copied text matches.
+    /// The About window and Copy Build Info in the real app: the bundle carries its build facts, the window shows them, and the copied text matches.
     func aboutPanelShowsBuildInfo(_ check: (Bool, String) -> Void) {
-        let info = Bundle.main.infoDictionary ?? [:]
-        let stampedKeys = [
-            BuildInfoKey.gitCommit, BuildInfoKey.gitRef, BuildInfoKey.gitDirty,
-            BuildInfoKey.buildDate, BuildInfoKey.buildConfiguration, BuildInfoKey.toolchain,
-        ]
-        let missing = stampedKeys.filter { (info[$0] as? String)?.isEmpty ?? true }
-        check(missing.isEmpty, "the build stamped its provenance into Info.plist: \(missing)")
+        // Git facts are stamped only by CI or the opt-in hooks; the configuration always is.
+        let configuration =
+            Bundle.main.object(forInfoDictionaryKey: BuildInfoKey.buildConfiguration) as? String
+        check(
+            configuration?.isEmpty == false,
+            "Info.plist substitutes build settings into the bundle: \(configuration ?? "nil")")
 
         app.showAbout(nil)
         let shownWindow = app.aboutWindow?.window
