@@ -11,6 +11,11 @@ private let shapingQueue = DispatchQueue(label: "StructuredVirtualTextAdapterTes
 /// A byte of the UTF-16 text some 500 characters in, well past the first screenful.
 private let farColumnByte: UInt64 = 1_000
 
+/// Bounds `settle(until:)`. Showing, relocating, loading and shaping rows hand off between
+/// the adapter queue, the main queue and the shaping queue about six times, and each round
+/// of `settle(until:)` carries every pending stage across at least one of them.
+private let settleRoundLimit = 50
+
 @Suite @MainActor struct StructuredVirtualTextAdapterTests {
     private let queue = DispatchQueue(label: "StructuredVirtualTextAdapterTests")
 
@@ -33,6 +38,18 @@ private let farColumnByte: UInt64 = 1_000
         await drain()
     }
 
+    /// Runs rounds through the adapter queue and the shaping queue, each back to the main
+    /// queue, until `condition` holds. A round finishes what the last one started, so this
+    /// waits on the state under test rather than on a guessed number of hand-offs; it
+    /// returns without it if the state is never reached, for the caller's `#expect` to report.
+    private func settle(until condition: () -> Bool) async {
+        for _ in 0..<settleRoundLimit where !condition() {
+            await drain()
+            shapingQueue.sync {}
+            await drain()
+        }
+    }
+
     private func visibleTexts(_ adapter: StructuredVirtualTextAdapter) -> [String] {
         (adapter.textView.viewport?.visibleRows ?? []).compactMap { $0?.text }
     }
@@ -52,8 +69,9 @@ private let farColumnByte: UInt64 = 1_000
         let adapter = makeAdapter()
         let text = String(repeating: "word ", count: 100)
         adapter.show(StructuredDocument(text: text), wrapping: true)
-        await settle()
-        let rows = (adapter.textView.viewport?.visibleRows ?? []).compactMap { $0 }
+        let visibleRows = { (adapter.textView.viewport?.visibleRows ?? []).compactMap { $0 } }
+        await settle { visibleRows().count > 1 }
+        let rows = visibleRows()
         #expect(rows.count > 1)
         #expect(rows.first?.text.utf16.count ?? 0 < text.utf16.count)
     }
@@ -76,19 +94,15 @@ private let farColumnByte: UInt64 = 1_000
         let adapter = makeAdapter()
         let view = adapter.textView
         adapter.show(StructuredDocument(text: String(repeating: "word ", count: 300)))
-        await settle()
-        shapingQueue.sync {}
-        await drain()
+        // The scroller is enabled once the shaped rows are wider than the view.
+        await settle { view.horizontalScroller.isEnabled }
         view.scrollHorizontally(to: viewSize.width * 3)
         #expect(view.horizontalOffset > viewSize.width)
         adapter.setWrapping(true)
-        await settle()
+        await settle { view.viewport?.topByte ?? 0 > 0 }
         #expect(view.viewport?.topByte ?? 0 > 0)
         adapter.setWrapping(false)
-        await settle()
-        await settle()
-        shapingQueue.sync {}
-        await drain()
+        await settle { view.horizontalOffset > viewSize.width }
         #expect(view.horizontalOffset > viewSize.width)
     }
 
