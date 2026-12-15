@@ -11,7 +11,7 @@ extension HexView {
 
         guard let context = NSGraphicsContext.current?.cgContext else { return }
         let contentRect = NSRect(
-            x: 0, y: 0, width: max(0, bounds.width - scrollerWidth),
+            x: 0, y: 0, width: max(0, bounds.width - reservedScrollerWidth),
             height: max(0, bounds.height - horizontalScrollerHeight))
         context.saveGState()
         context.clip(to: contentRect)
