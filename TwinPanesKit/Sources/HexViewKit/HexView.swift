@@ -214,6 +214,11 @@ public final class HexView: NSView {
         if window == nil { scrollers.clearHoverAndTimers() }
     }
 
+    public override func viewDidHide() {
+        super.viewDidHide()
+        scrollers.clearHoverAndTimers()
+    }
+
     public override func updateTrackingAreas() {
         super.updateTrackingAreas()
         scrollers.updateTrackingAreas(in: self)
