@@ -271,11 +271,18 @@ final class VirtualTextView: NSView {
         guard let viewport else { return }
         for row in viewport.loadedRows {
             guard let line = viewport.lines.line(for: row.id) else { continue }
-            // Whole points, so that the scroller reaches its end exactly.
-            widestRow = max(widestRow, Double(line.width).rounded(.up))
+            widenToFit(line)
         }
         fitToBounds()
         revealPendingColumn()
+    }
+
+    /// Counts a shaped row's width towards the scrollable width. The shaping queue can
+    /// finish a row after `viewportDidChange` has summed the widths, so a reveal counts
+    /// the row it reads as well.
+    func widenToFit(_ line: ShapedTextLine) {
+        // Whole points, so that the scroller reaches its end exactly.
+        widestRow = max(widestRow, Double(line.width).rounded(.up))
     }
 
     // MARK: Scrolling
