@@ -69,7 +69,8 @@ Twin Panes is early and changing quickly. Right now it offers:
   Split and Preview render GitHub-flavored Markdown in a sandboxed, JS-disabled web view
   with Light/Dark styling, bidirectional scroll sync, block-level live updates, in-page
   Find, confined local raster images (with explicit parent-folder grants), and safe link
-  routing, sharing the file's edits, selection and undo history with Text and Hex.
+  routing, sharing the file's edits, selection and undo history with Text and Hex. Larger
+  Markdown files edit as plain text without the preview.
 - **Find and replace in the editor:** Replace, Replace & Find and Replace All (one undo
   step) in Hex and Text, with whole word and regular expression searches in Text.
 - **Native and sandboxed:** Built in AppKit with light/dark appearance support,
