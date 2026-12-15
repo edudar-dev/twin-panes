@@ -96,7 +96,6 @@ public final class MarkdownModeViewController: NSViewController, NSSplitViewDele
             window.map { ($0.firstResponder as? NSView)?.isDescendant(of: view) == true } ?? false
         layout = newLayout
         if newLayout != .source { lastPreviewLayout = newLayout }
-        _ = view
         if newLayout == .source {
             previewView?.hidePreview()
         } else {
@@ -133,14 +132,19 @@ public final class MarkdownModeViewController: NSViewController, NSSplitViewDele
 
     /// Tears down WebKit when leaving Markdown preview (Hex, >3 MiB, or close).
     public func tearDownPreview() {
-        if layout != .source {
-            layout = .source
-            applyLayoutVisibility()
-            onLayoutChange?(.source)
-        }
+        let window = isViewLoaded ? view.window : nil
+        let hadFocus =
+            window.map { ($0.firstResponder as? NSView)?.isDescendant(of: view) == true } ?? false
+        let wasPreviewing = layout != .source
         previewView?.tearDown()
         previewView?.removeFromSuperview()
         previewView = nil
+        if wasPreviewing {
+            layout = .source
+            if isViewLoaded { applyLayoutVisibility() }
+            if hadFocus { window?.makeFirstResponder(preferredFocusView) }
+            onLayoutChange?(.source)
+        }
     }
 
     /// Detaches `textController` cleanly if the host takes it back (e.g. non-Markdown reuse).
@@ -217,7 +221,9 @@ public final class MarkdownModeViewController: NSViewController, NSSplitViewDele
     }
 
     public func splitViewDidResizeSubviews(_ notification: Notification) {
-        guard !isAdjustingSplit, layout == .split, splitView.bounds.width > 10 else { return }
+        guard !isAdjustingSplit, !needsSplitPosition, layout == .split,
+            splitView.bounds.width > 10
+        else { return }
         let available = splitView.bounds.width - splitView.dividerThickness
         guard available > 0 else { return }
         let leadingWidth = textController.view.frame.width

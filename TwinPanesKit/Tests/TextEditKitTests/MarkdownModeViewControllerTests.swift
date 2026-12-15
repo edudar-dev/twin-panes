@@ -95,4 +95,65 @@ struct MarkdownModeViewControllerTests {
         modeController.splitFraction = 0.42
         #expect(modeController.splitFraction == 0.42)
     }
+
+    @Test func restoredSplitFractionSurvivesPreLayoutSplitTransition() async {
+        let textController = TextModeViewController()
+        let modeController = MarkdownModeViewController(
+            textController: textController, parentFolder: FileManager.default.temporaryDirectory)
+        var fractionChanges: [Double] = []
+        modeController.onSplitFractionChange = { fractionChanges.append($0) }
+
+        modeController.splitFraction = 0.3
+        modeController.setLayout(.split)
+        await modeController.finishPreviewUpdates()
+
+        let window = NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: 800, height: 600),
+            styleMask: [.titled], backing: .buffered, defer: true)
+        window.isReleasedWhenClosed = false
+        defer { window.close() }
+        window.contentViewController = modeController
+        window.setContentSize(NSSize(width: 800, height: 600))
+        window.layoutIfNeeded()
+
+        #expect(abs(modeController.splitFraction - 0.3) < 0.001)
+        #expect(fractionChanges.isEmpty)
+        let splitView = textController.view.superview as? NSSplitView
+        let available = 800 - (splitView?.dividerThickness ?? 1)
+        #expect(abs(textController.view.frame.width - round(available * 0.3)) <= 2)
+
+        var sawClearedPreviewInCallback = false
+        modeController.onLayoutChange = { newLayout in
+            if newLayout == .source {
+                sawClearedPreviewInCallback = modeController.previewView == nil
+            }
+        }
+        modeController.tearDownPreview()
+        #expect(sawClearedPreviewInCallback)
+    }
+
+    @Test func scrollToLineClampsAndIgnoresNonFiniteInput() async {
+        let textController = TextModeViewController()
+        let window = NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: 500, height: 250),
+            styleMask: [.titled], backing: .buffered, defer: true)
+        window.isReleasedWhenClosed = false
+        defer { window.close() }
+        window.contentViewController = textController
+        window.setContentSize(NSSize(width: 500, height: 250))
+        let markdown = (1...180).map { "Line \($0): paragraph content\n" }.joined()
+        await textController.load(InMemoryByteSource(data: Data(markdown.utf8)))
+        window.layoutIfNeeded()
+
+        textController.scrollToLine(.nan)
+        textController.scrollToLine(.infinity)
+        textController.scrollToLine(-.infinity)
+        #expect(textController.topVisibleLine < 5)
+
+        textController.scrollToLine(120)
+        #expect(textController.topVisibleLine > 50)
+
+        textController.scrollToLine(100_000)
+        #expect(textController.topVisibleLine > 50)
+    }
 }

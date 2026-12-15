@@ -554,13 +554,14 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
 
     /// Scrolls the viewport to `line` (1-based) without moving the caret.
     public func scrollToLine(_ line: Double) {
-        guard case .loaded(let loaded) = loadState,
+        guard line.isFinite, case .loaded(let loaded) = loadState,
             let scrollView, let layout = textView.textLayoutManager,
             let content = layout.textContentManager
         else { return }
-        let wholeLine = max(1, Int(floor(line)))
-        let fraction = max(0, min(1, line - Double(wholeLine)))
-        let lineIndex = min(wholeLine - 1, max(0, loaded.lineStarts.lineCount - 1))
+        let clampedLine = min(max(1, line), Double(max(1, loaded.lineStarts.lineCount)))
+        let wholeLine = Int(floor(clampedLine))
+        let fraction = max(0, min(1, clampedLine - Double(wholeLine)))
+        let lineIndex = wholeLine - 1
         guard let unit = loaded.lineStarts.lineStart(of: lineIndex),
             let loc = content.location(layout.documentRange.location, offsetBy: unit)
         else { return }
