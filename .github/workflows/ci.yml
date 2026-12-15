@@ -179,11 +179,19 @@ jobs:
             app-${{ env.CACHE_SCOPE }}-${{ env.XCODE_BUILD }}-
             app-main-${{ env.XCODE_BUILD }}-
 
+      - name: Build stamp for the About window
+        run: scripts/write-build-stamp.sh
+
       - name: Build app (sandboxed, ad-hoc signed)
         run: |
           xcodebuild -project TwinPanes.xcodeproj -scheme TwinPanes -configuration Debug \
             -destination 'platform=macOS,arch=arm64' -derivedDataPath build/DerivedData \
             CODE_SIGN_IDENTITY=- COMPILER_INDEX_STORE_ENABLE=NO ENABLE_PREVIEWS=NO build
+
+      - name: Check build stamp
+        run: |
+          stamped=$(plutil -extract TPGitCommit raw "$APP/Contents/Info.plist")
+          [[ "$stamped" == "$(git rev-parse --short=8 HEAD)" ]] || { echo "stamped '$stamped'"; exit 1; }
 
       - name: Check entitlements
         run: |

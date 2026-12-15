@@ -7,6 +7,7 @@ import WorkspaceKit
 /// `#selector` has something to point at; the responders implement the methods
 /// without conforming (they're found through the responder chain).
 @objc protocol AppActions {
+    @objc optional func showAbout(_ sender: Any?)
     @objc optional func newMainWindow(_ sender: Any?)
     @objc optional func openRecentFile(_ sender: Any?)
     @objc optional func clearRecentFiles(_ sender: Any?)
@@ -30,6 +31,7 @@ import WorkspaceKit
 }
 
 extension CommandID {
+    static let about: CommandID = "app.about"
     static let quit: CommandID = "app.quit"
     static let newWindow: CommandID = "app.newWindow"
     static let openFile: CommandID = "file.open"
@@ -123,6 +125,7 @@ enum DefaultCommands {
         func add(_ id: CommandID, _ title: String, _ action: Selector) {
             registry.register(Command(id, title: title, action: action))
         }
+        add(.about, "About Twin Panes", #selector(AppActions.showAbout(_:)))
         add(.quit, "Quit Twin Panes", #selector(NSApplication.terminate(_:)))
         add(.newWindow, "New Window", #selector(AppActions.newMainWindow(_:)))
         add(.openFile, "Open…", #selector(NSDocumentController.openDocument(_:)))

@@ -229,6 +229,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
 
     /// Holds the sessions recovered at launch until restored tabs have claimed theirs.
     private var launchRecovery: LaunchRecovery?
+    /// Created on first use and reused, so About never opens a second window.
+    var aboutWindow: AboutWindowController?
 
     /// Reopens, as dirty tabs, the sessions that crashed with unsaved edits, and deletes
     /// the folders of sessions that closed (D15, D47, docs/spec/storage.md#crash-recovery-and-external-change-detection). A folder that can't

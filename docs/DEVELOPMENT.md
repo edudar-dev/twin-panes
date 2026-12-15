@@ -48,6 +48,28 @@ xcodebuild -project TwinPanes.xcodeproj -scheme TwinPanes -configuration Release
 ditto "build/DerivedData/Build/Products/Release/Twin Panes.app" "/Applications/Twin Panes.app"
 ```
 
+### Build information
+
+The About window shows what the build put into Info.plist
+([spec](spec/README.md#build-information)). CI runs `scripts/write-build-stamp.sh` before
+building, so official builds carry the commit, ref, dirty flag, build date and toolchain.
+A local build without that file shows none of them.
+
+To have local builds, including Xcode's Run button, show the commit and ref, opt in to the
+repository's git hooks once per clone:
+
+```bash
+git config core.hooksPath scripts/hooks
+```
+
+This replaces any hooks in `.git/hooks`. The hooks refresh the stamp on checkout, commit,
+merge and rebase; they leave out the dirty flag, build date and toolchain, which they cannot
+know ahead of a build. Inspect a build with:
+
+```bash
+plutil -p "build/DerivedData/Build/Products/Debug/Twin Panes.app/Contents/Info.plist" | grep TP
+```
+
 ## Test
 
 Logic tests for every library module run with SwiftPM:

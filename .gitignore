@@ -12,5 +12,8 @@ xcuserdata/
 *.xcuserstate
 /build/
 
+# Written by scripts/write-build-stamp.sh
+/Config/BuildStamp.xcconfig
+
 # Local spike output
 /spike-reports/

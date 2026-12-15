@@ -180,6 +180,7 @@ struct SmokeTest {
             return
         }
         await parentRow(check, browser: browser, table: table, folder: folder, window: window)
+        aboutPanelShowsBuildInfo(check)
         await selectionAndFunctionKeys(check, browser: browser, table: table, controller: first)
         await previewAndQuickView(check, in: first)
         await fileOperations(check, in: first)

@@ -5,6 +5,19 @@
 	<!-- Merged with the keys Xcode generates (GENERATE_INFOPLIST_FILE). Twin Panes can
 	     open any file for Finder's "Open With", but never claims to be the default app
 	     (LSHandlerRank Alternate) and uses no NSDocument class (D7, docs/spec/README.md#module-architecture-and-dependency-rules). -->
+	<!-- Build provenance (BuildInfoKey); an unset setting leaves the value empty. -->
+	<key>TPGitCommit</key>
+	<string>$(TP_GIT_COMMIT)</string>
+	<key>TPGitRef</key>
+	<string>$(TP_GIT_REF)</string>
+	<key>TPGitDirty</key>
+	<string>$(TP_GIT_DIRTY)</string>
+	<key>TPBuildDate</key>
+	<string>$(TP_BUILD_DATE)</string>
+	<key>TPBuildConfiguration</key>
+	<string>$(CONFIGURATION)</string>
+	<key>TPToolchain</key>
+	<string>$(TP_TOOLCHAIN)</string>
 	<key>CFBundleDocumentTypes</key>
 	<array>
 		<dict>

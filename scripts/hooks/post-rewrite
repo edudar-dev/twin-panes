@@ -1,0 +1,4 @@
+#!/bin/sh
+# Opt-in (docs/DEVELOPMENT.md#build-information): keeps the commit and ref that local
+# builds show in About up to date.
+exec "$(git rev-parse --show-toplevel)/scripts/write-build-stamp.sh" --commit-only
