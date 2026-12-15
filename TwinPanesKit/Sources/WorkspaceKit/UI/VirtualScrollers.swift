@@ -224,7 +224,7 @@ public final class VirtualScrollers: NSObject {
         trackedRects = desired
         for (axis, rect) in desired {
             var options: NSTrackingArea.Options = [
-                .mouseEnteredAndExited, .activeInActiveApp, .inVisibleRect,
+                .mouseEnteredAndExited, .activeInActiveApp,
             ]
             let isInside =
                 host.window.map {
@@ -232,7 +232,7 @@ public final class VirtualScrollers: NSObject {
                         host.convert($0.mouseLocationOutsideOfEventStream, from: nil), rect,
                         host.isFlipped)
                 } ?? false
-            if isInside { options.insert(.assumeInside) }
+            if isInside && bar(for: axis).isHovered { options.insert(.assumeInside) }
             let area = NSTrackingArea(
                 rect: rect, options: options, owner: host,
                 userInfo: [Self.trackingAxisKey: axis])
