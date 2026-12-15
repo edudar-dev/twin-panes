@@ -1,20 +1,41 @@
 import AppKit
 import EditorKit
 import TextEditKit
+import TwinPanesCore
 import WorkspaceKit
 
 extension SmokeTest {
-    /// A saved EditorState v4 brings back the Markdown layout and the split divider position.
-    func verifyMarkdownRestoration(_ check: (Bool, String) -> Void, tab: MarkdownSmokeTab) async {
+    /// Moves the split divider and captures the tab's EditorState v4 for `verifyMarkdownRestoration`.
+    func captureMarkdownRestorationState(
+        _ check: (Bool, String) -> Void, tab: MarkdownSmokeTab
+    ) -> EditorState? {
         let item = tab.item
         guard let split = Self.firstSubview(ofType: NSSplitView.self, in: item.viewController.view)
-        else { return check(false, "the Split layout has a split view") }
+        else {
+            check(false, "the Split layout has a split view")
+            return nil
+        }
         let usableWidth = split.bounds.width - split.dividerThickness
         split.setPosition(round(usableWidth * MarkdownSmoke.splitFraction), ofDividerAt: 0)
         tab.window.layoutIfNeeded()
         guard let state = item.restorableState, let saved = EditorItem.editorState(from: state)
-        else { return check(false, "save EditorState v4 for the Markdown tab") }
-        let restored = EditorItem(session: item.session)
+        else {
+            check(false, "save EditorState v4 for the Markdown tab")
+            return nil
+        }
+        return saved
+    }
+
+    /// A saved EditorState v4 brings back the Markdown layout and the split divider position.
+    /// Reopens the file in a new session once the original tab is done, as launch restoration
+    /// does, so closing the restored item cannot end the session another tab is using.
+    func verifyMarkdownRestoration(
+        _ check: (Bool, String) -> Void, saved: EditorState, url: URL
+    ) async {
+        guard let (session, _) = try? app.sessions.open(url, scope: SecurityScope(url: url)) else {
+            return check(false, "reopen the Markdown file to restore its state")
+        }
+        let restored = EditorItem(session: session, preferences: app.hexViewPreferences)
         app.configureEditor(restored)
         restored.restoreView(saved)
         await restored.finishTextLoad()

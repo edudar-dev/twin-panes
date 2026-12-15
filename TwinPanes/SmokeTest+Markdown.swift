@@ -136,7 +136,7 @@ extension SmokeTest {
 
         let tab = MarkdownSmokeTab(
             item: item, text: text, host: host, window: window, workDir: workDir, sub: sub)
-        await markdownPreviewChecks(check, tab: tab)
+        let restorableState = await markdownPreviewChecks(check, tab: tab)
 
         do {
             let expectedSaved = Data(text.string.utf8)
@@ -146,6 +146,12 @@ extension SmokeTest {
             check(saved == expectedSaved, "Markdown source edits save as bytes")
         } catch {
             check(false, "save Markdown source edits: \(error.localizedDescription)")
+        }
+
+        if let restorableState {
+            item.willClose()
+            host.layout.remove(item.id)
+            await verifyMarkdownRestoration(check, saved: restorableState, url: url)
         }
     }
 
