@@ -149,6 +149,24 @@ import WorkspaceKit
         #expect(!ctrl.findBar.findAll.isHidden)
     }
 
+    @Test func switchingLayoutKeepsFocusInTheFindField() async throws {
+        defer { cleanUp() }
+        let md = try await open("focus.md", content: "# Title\n\nneedle\n")
+        let ctrl = md.controller
+        let window = NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: 800, height: 600), styleMask: [.titled],
+            backing: .buffered, defer: true)
+        window.contentView = ctrl.view
+        ctrl.editorFind(nil)
+        window.makeFirstResponder(ctrl.findBar.field)
+        let fieldEditor = try #require(window.firstResponder)
+        #expect((fieldEditor as? NSView)?.isDescendant(of: ctrl.findBar) == true)
+
+        md.setMarkdownLayout(.split)
+        await md.finishMarkdownPreviewUpdates()
+        #expect(window.firstResponder === fieldEditor)
+    }
+
     @Test func typingInSourcePatchesPreviewDomAfterTextDidChange() async throws {
         defer { cleanUp() }
         let md = try await open("live.md", content: "# Heading\n\nInitial paragraph.\n")

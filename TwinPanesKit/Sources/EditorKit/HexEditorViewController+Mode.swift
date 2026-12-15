@@ -71,7 +71,7 @@ extension HexEditorViewController {
         guard let window = view.window else { return false }
         let responder = window.firstResponder as? NSView
         if responder === view { return true }
-        return [markdownController?.view, textController?.view, findBar, markdownLayoutControl]
+        return [markdownController?.view, textController?.view, markdownLayoutControl]
             .contains { $0.map { responder?.isDescendant(of: $0) == true } ?? false }
     }
 
