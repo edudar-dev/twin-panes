@@ -44,9 +44,12 @@ To build and install a local `Release` copy in `/Applications` for daily use (ad
 "Sign to Run Locally" signed until distribution signing is configured):
 
 ```bash
-xcodebuild -project TwinPanes.xcodeproj -scheme TwinPanes -configuration Release -destination 'platform=macOS,arch=arm64' -derivedDataPath build/DerivedData build
-ditto "build/DerivedData/Build/Products/Release/Twin Panes.app" "/Applications/Twin Panes.app"
+scripts/install-local.sh
 ```
+
+The script stamps the commit and ref for the About window, builds, and replaces
+`Twin Panes.app`. It stops if the installed copy is running. Pass a folder to install
+somewhere other than `/Applications`.
 
 ### Build information
 

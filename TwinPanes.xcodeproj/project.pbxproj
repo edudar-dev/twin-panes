@@ -3,14 +3,14 @@
 	archiveVersion = 1;
 	classes = {
 	};
-	objectVersion = 77;
+	objectVersion = 70;
 	objects = {
 
 /* Begin PBXBuildFile section */
-		AE7121128C3D4F1290E6A101 /* TextEditKit in Frameworks */ = {isa = PBXBuildFile; productRef = AE7121128C3D4F1290E6A102 /* TextEditKit */; };
 		1C6558D7E6A952D810ADFA89 /* BrowserKit in Frameworks */ = {isa = PBXBuildFile; productRef = AC97F00EE6074A748F9367F3 /* BrowserKit */; };
 		4A7E29B18C3D4F1290E6A101 /* HexViewKit in Frameworks */ = {isa = PBXBuildFile; productRef = 4A7E29B18C3D4F1290E6A102 /* HexViewKit */; };
 		652F13CB9B001DF5A980924B /* SandboxProbe in Frameworks */ = {isa = PBXBuildFile; productRef = 17D08F03DE63A666EC4BB22F /* SandboxProbe */; };
+		AE7121128C3D4F1290E6A101 /* TextEditKit in Frameworks */ = {isa = PBXBuildFile; productRef = AE7121128C3D4F1290E6A102 /* TextEditKit */; };
 		C4CBF0BD81ECE447DBF3FFCC /* EditorKit in Frameworks */ = {isa = PBXBuildFile; productRef = 1EEC312AF49ADC4F44BA62AC /* EditorKit */; };
 		CEC3D5889379938D34F718F1 /* WorkspaceKit in Frameworks */ = {isa = PBXBuildFile; productRef = 5C7AFC0EAF72331C93A28512 /* WorkspaceKit */; };
 /* End PBXBuildFile section */
@@ -22,11 +22,7 @@
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
-		06C6F87FE66342734C227C41 /* TwinPanes */ = {
-			isa = PBXFileSystemSynchronizedRootGroup;
-			path = TwinPanes;
-			sourceTree = "<group>";
-		};
+		06C6F87FE66342734C227C41 /* TwinPanes */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = TwinPanes; sourceTree = "<group>"; };
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -114,6 +110,7 @@
 				LastUpgradeCheck = 2720;
 			};
 			buildConfigurationList = F68459E3A7D43F7891A7DD06 /* Build configuration list for PBXProject "TwinPanes" */;
+			compatibilityVersion = "Xcode 15.0";
 			developmentRegion = en;
 			hasScannedForEncodings = 0;
 			knownRegions = (
@@ -125,7 +122,6 @@
 			packageReferences = (
 				CA2E97AE102B69380F859296 /* XCLocalSwiftPackageReference "TwinPanesKit" */,
 			);
-			preferredProjectObjectVersion = 77;
 			productRefGroup = EE8F24E3848AC5B936FD0F43 /* Products */;
 			projectDirPath = "";
 			projectRoot = "";
@@ -161,6 +157,7 @@
 			baseConfigurationReference = 96455A16744249EB773D3616 /* TwinPanes.xcconfig */;
 			buildSettings = {
 				DEAD_CODE_STRIPPING = YES;
+				"DEVELOPMENT_TEAM[sdk=macosx*]" = 29K4LBAGJZ;
 			};
 			name = Release;
 		};
@@ -170,6 +167,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIconDev;
 				DEAD_CODE_STRIPPING = YES;
+				"DEVELOPMENT_TEAM[sdk=macosx*]" = 29K4LBAGJZ;
 				INFOPLIST_KEY_CFBundleDisplayName = "Twin Panes Dev";
 				PRODUCT_BUNDLE_IDENTIFIER = io.github.edudar.twinpanes.dev;
 			};
