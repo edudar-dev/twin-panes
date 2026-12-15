@@ -53,7 +53,12 @@ extension SmokeTest {
             openSeconds <= MarkdownSmoke.renderBudgetSeconds,
             "2 MiB Markdown renders within \(MarkdownSmoke.renderBudgetSeconds) s (\(openSeconds) s)"
         )
-        await liveEdit(check, item: item, host: host, preview: preview, gate: gate)
+        let editSeconds = await liveEdit(
+            check, item: item, host: host, preview: preview, gate: gate)
+        check(
+            editSeconds.map { $0 <= MarkdownSmoke.renderBudgetSeconds } ?? false,
+            "a live edit in 2 MiB Markdown patches the preview within "
+                + "\(MarkdownSmoke.renderBudgetSeconds) s (\(editSeconds ?? .nan) s)")
 
         // The sandbox denies proc_pid_rusage on WebKit's WebContent process (EPERM), so only the
         // app's own memory growth is checked here, against the same budget.
@@ -83,7 +88,9 @@ extension SmokeTest {
                 ofType: MarkdownPreviewView.self, in: item.viewController.view)
         else { return check(false, "Markdown just under 3 MiB opens a preview in Split") }
         await preview.waitForPageLoad()
-        await liveEdit(check, item: item, host: host, preview: preview, gate: gate)
+        // D78 sets the render budget for 2 MiB only; near the limit the edit is held to the
+        // stall gate.
+        _ = await liveEdit(check, item: item, host: host, preview: preview, gate: gate)
 
         guard let text = item.textView, host.window?.makeFirstResponder(text) == true else {
             return check(false, "focus the Markdown text view to grow it")
@@ -102,13 +109,16 @@ extension SmokeTest {
             "growing an open Split tab past 3 MiB tears the preview down and disables the layouts")
     }
 
-    /// One edit at the top of the document, which must patch the open preview within budget.
+    /// One edit at the top of the document, which must patch the open preview without a stall.
+    /// Returns the patch's render time, or nil when the edit never patched the preview; the
+    /// caller decides whether a render budget applies to this document size.
     private func liveEdit(
         _ check: (Bool, String) -> Void, item: EditorItem, host: MainWindowController,
         preview: MarkdownPreviewView, gate: StallGate
-    ) async {
+    ) async -> Double? {
         guard let text = item.textView, host.window?.makeFirstResponder(text) == true else {
-            return check(false, "focus the Markdown text view to edit it")
+            check(false, "focus the Markdown text view to edit it")
+            return nil
         }
         let patchesBefore = preview.domPatchCount
         await gate.check("a live edit in a large Markdown document", check) {
@@ -116,10 +126,8 @@ extension SmokeTest {
             await item.finishMarkdownPreviewUpdates()
         }
         let patched = await waitUntil { preview.domPatchCount > patchesBefore }
-        check(
-            patched && preview.lastRenderDurationSeconds <= MarkdownSmoke.renderBudgetSeconds,
-            "a live edit patches the preview within \(MarkdownSmoke.renderBudgetSeconds) s "
-                + "(\(preview.lastRenderDurationSeconds) s)")
+        check(patched, "a live edit patches the open preview")
+        return patched ? preview.lastRenderDurationSeconds : nil
     }
 
     /// Runs `body` on a Markdown file of `bytes` bytes opened in `host`, then removes it.
