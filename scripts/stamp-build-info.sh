@@ -1,8 +1,8 @@
 #!/bin/bash
 # Build-phase script of the TwinPanes target: stamps where the binary came from into the
-# built Info.plist, so the About panel can show it without the app touching git at runtime.
+# built Info.plist, so the About window can show it without the app touching git at runtime.
 # Every value is optional: a source archive without git, or a missing tool, leaves its key
-# out and the About panel leaves that row out. Keys match BuildInfoKey in TwinPanesCore.
+# out and the About window leaves that row out. Keys match BuildInfoKey in TwinPanesCore.
 set -uo pipefail
 
 plist="$TARGET_BUILD_DIR/$INFOPLIST_PATH"

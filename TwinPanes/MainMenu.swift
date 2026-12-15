@@ -37,9 +37,7 @@ enum MainMenu {
         _ = submenu(
             "Twin Panes",
             [
-                standard(
-                    "About Twin Panes", #selector(NSApplication.orderFrontStandardAboutPanel(_:)),
-                    ""),
+                command(.about),
                 .separator(),
                 standard("Hide Twin Panes", #selector(NSApplication.hide(_:)), "h"),
                 standard(

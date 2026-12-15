@@ -73,6 +73,10 @@ Twin Panes is early and changing quickly. Right now it offers:
   Markdown files edit as plain text without the preview.
 - **Find and replace in the editor:** Replace, Replace & Find and Replace All (one undo
   step) in Hex and Text, with whole word and regular expression searches in Text.
+- **Build details for bug reports:** The About window lists the build number, git
+  commit (marked when the tree had uncommitted changes), ref, build date, configuration,
+  Xcode and Swift versions, architecture, macOS version and sandbox state, plus the
+  project link; its **Copy Build Info** button copies the same text.
 - **Native and sandboxed:** Built in AppKit with light/dark appearance support,
   custom file icons, arrows marking symbolic links, and macOS App Sandbox protection
   with remembered folder grants.

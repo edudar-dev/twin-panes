@@ -53,11 +53,11 @@ reads the repository at run time.
 
 `BuildInfo` (`TwinPanesCore`) renders those keys, `CFBundleShortVersionString`,
 `CFBundleVersion` and the runtime architecture, macOS version and sandbox state as a
-headline and labelled rows; a missing fact has no row. The About command shows the rows as
-the standard panel's credits, with the project address as a link, and Copy Build Info
-puts `BuildInfo.plainText` on the general pasteboard. Both are registry commands
-(`app.about`, `app.copyBuildInfo`). The smoke test checks the stamped keys, the panel text
-and the copied text.
+headline and labelled rows; a missing fact has no row. The About command (`app.about`)
+opens `AboutWindowController`: icon, name and version above a grid of those rows, with the
+project address as a link, and a Copy Build Info button that puts `BuildInfo.plainText` on
+the pasteboard. The smoke test checks the stamped keys, the window's text and the copied
+text.
 
 ## Subject Specifications
 

@@ -25,14 +25,15 @@ public struct RuntimeEnvironment: Equatable, Sendable {
 }
 
 /// Provenance of the running binary, read from its bundle's Info.plist and shown in the
-/// About panel and in bug reports. The build stamps it all at build time; the app never asks
+/// About window and in bug reports. The build stamps it all at build time; the app never asks
 /// git at runtime. A fact the build did not stamp is left out rather than shown as a
 /// placeholder, so a build from a source archive still launches and shows what it knows.
 public struct BuildInfo: Equatable, Sendable {
     public static let sourceURL = "https://github.com/edudar-dev/twin-panes"
     public static let licenseName = "Apache-2.0"
 
-    private let displayName: String
+    /// The bundle display name, such as `Twin Panes Dev` for a Debug build.
+    public let displayName: String
     private let marketingVersion: String?
     private let buildNumber: String?
     private let gitCommit: String?
@@ -69,7 +70,13 @@ public struct BuildInfo: Equatable, Sendable {
         return line
     }
 
-    /// Labelled rows in display order, one per known fact, for the About panel and the
+    /// `Version 0.0.1 (1)`, or `nil` when the bundle has no marketing version.
+    public var versionLine: String? {
+        guard let marketingVersion else { return nil }
+        return "Version \(marketingVersion)" + (buildNumber.map { " (\($0))" } ?? "")
+    }
+
+    /// Labelled rows in display order, one per known fact, for the About window and the
     /// clipboard.
     public var rows: [(label: String, value: String)] {
         let commit = gitCommit.map { hasUncommittedChanges ? "\($0) (uncommitted changes)" : $0 }

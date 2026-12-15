@@ -30,6 +30,12 @@ struct BuildInfoTests {
         #expect(info.headline == "Twin Panes 0.0.1 (7)")
     }
 
+    @Test func versionLineNamesVersionAndBuildNumber() {
+        let info = BuildInfo(infoDictionary: Self.stamped, runtime: Self.runtime)
+        #expect(info.versionLine == "Version 0.0.1 (7)")
+        #expect(BuildInfo(infoDictionary: [:], runtime: Self.runtime).versionLine == nil)
+    }
+
     @Test func rowsReportEveryStampedFact() {
         let info = BuildInfo(infoDictionary: Self.stamped, runtime: Self.runtime)
         #expect(value(info, "Commit") == "a9104efe")
