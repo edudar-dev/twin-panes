@@ -1,0 +1,152 @@
+import AppKit
+import EditorKit
+import TextEditKit
+import WorkspaceKit
+
+extension SmokeTest {
+    /// The 2 MiB budgets, the live edit just under the limit, and the teardown above it.
+    func verifyMarkdownBudgets(_ check: (Bool, String) -> Void, tab: MarkdownSmokeTab) async {
+        let host = tab.host
+        defer { host.layout.select(tab.item.id) }
+        await withMarkdownDocument(check, host: host, bytes: MarkdownSmoke.budgetDocumentBytes) {
+            item in
+            await verifyTwoMebibyteBudget(check, item: item, host: host)
+        }
+        let nearLimit = MarkdownSmoke.byteLimit - MarkdownSmoke.nearLimitMargin
+        await withMarkdownDocument(check, host: host, bytes: nearLimit) { item in
+            await verifyLimitTeardown(check, item: item, host: host)
+        }
+        let overLimit = MarkdownSmoke.byteLimit + MarkdownSmoke.nearLimitMargin
+        await withMarkdownDocument(check, host: host, bytes: overLimit) { item in
+            let control =
+                Self.view(in: item.viewController.view, id: "editorMarkdownLayout")
+                as? NSSegmentedControl
+            check(
+                item.markdownLayout == .source && control?.isEnabled == false
+                    && Self.firstSubview(
+                        ofType: MarkdownPreviewView.self, in: item.viewController.view) == nil,
+                "> 3 MiB Markdown disables layout control without creating WebKit")
+        }
+    }
+
+    /// Opens, renders and edits a 2 MiB document within the render budget, the main thread
+    /// never busy past the stall limit, and the app plus WebContent under the memory budget.
+    private func verifyTwoMebibyteBudget(
+        _ check: (Bool, String) -> Void, item: EditorItem, host: MainWindowController
+    ) async {
+        let gate = StallGate(smoke: self)
+        defer { gate.close() }
+        await gate.check("opening 2 MiB Markdown in Split", check) {
+            item.setMarkdownLayout(.split)
+            await item.finishMarkdownPreviewUpdates()
+        }
+        guard
+            let preview = Self.firstSubview(
+                ofType: MarkdownPreviewView.self, in: item.viewController.view)
+        else { return check(false, "2 MiB Markdown opens a preview in Split") }
+        await preview.waitForPageLoad()
+        let openSeconds = preview.lastRenderDurationSeconds
+        check(
+            openSeconds <= MarkdownSmoke.renderBudgetSeconds,
+            "2 MiB Markdown renders within \(MarkdownSmoke.renderBudgetSeconds) s (\(openSeconds) s)"
+        )
+        await liveEdit(check, item: item, host: host, preview: preview, gate: gate)
+
+        // The sandbox denies proc_pid_rusage on WebKit's WebContent process (EPERM), so only the
+        // app's own memory can be read here; the budget is for the app and WebContent together.
+        if let bytes = Self.footprint() {
+            check(
+                bytes <= MarkdownSmoke.footprintBudgetBytes,
+                "the app's own memory stays within "
+                    + "\(MarkdownSmoke.footprintBudgetBytes / 1_048_576) MiB "
+                    + "(\(bytes / 1_048_576) MiB)")
+        } else {
+            check(false, "read the app's memory footprint")
+        }
+    }
+
+    /// Edits a document just under the limit live, then grows it past the limit and requires
+    /// the open preview to be torn down with the layout back on Source.
+    private func verifyLimitTeardown(
+        _ check: (Bool, String) -> Void, item: EditorItem, host: MainWindowController
+    ) async {
+        let gate = StallGate(smoke: self)
+        defer { gate.close() }
+        item.setMarkdownLayout(.split)
+        await item.finishMarkdownPreviewUpdates()
+        guard
+            let preview = Self.firstSubview(
+                ofType: MarkdownPreviewView.self, in: item.viewController.view)
+        else { return check(false, "Markdown just under 3 MiB opens a preview in Split") }
+        await preview.waitForPageLoad()
+        await liveEdit(check, item: item, host: host, preview: preview, gate: gate)
+
+        guard let text = item.textView, host.window?.makeFirstResponder(text) == true else {
+            return check(false, "focus the Markdown text view to grow it")
+        }
+        text.insertText(
+            String(repeating: "x", count: MarkdownSmoke.nearLimitMargin * 2),
+            replacementRange: NSRange(location: 0, length: 0))
+        let tornDown = await waitUntil {
+            item.markdownLayout == .source && !preview.isWebViewCreated
+        }
+        let control =
+            Self.view(in: item.viewController.view, id: "editorMarkdownLayout")
+            as? NSSegmentedControl
+        check(
+            tornDown && control?.isEnabled == false,
+            "growing an open Split tab past 3 MiB tears the preview down and disables the layouts")
+    }
+
+    /// One edit at the top of the document, which must patch the open preview within budget.
+    private func liveEdit(
+        _ check: (Bool, String) -> Void, item: EditorItem, host: MainWindowController,
+        preview: MarkdownPreviewView, gate: StallGate
+    ) async {
+        guard let text = item.textView, host.window?.makeFirstResponder(text) == true else {
+            return check(false, "focus the Markdown text view to edit it")
+        }
+        let patchesBefore = preview.domPatchCount
+        await gate.check("a live edit in a large Markdown document", check) {
+            text.insertText("Live ", replacementRange: NSRange(location: 0, length: 0))
+            await item.finishMarkdownPreviewUpdates()
+        }
+        let patched = await waitUntil { preview.domPatchCount > patchesBefore }
+        check(
+            patched && preview.lastRenderDurationSeconds <= MarkdownSmoke.renderBudgetSeconds,
+            "a live edit patches the preview within \(MarkdownSmoke.renderBudgetSeconds) s "
+                + "(\(preview.lastRenderDurationSeconds) s)")
+    }
+
+    /// Runs `body` on a Markdown file of `bytes` bytes opened in `host`, then removes it.
+    private func withMarkdownDocument(
+        _ check: (Bool, String) -> Void, host: MainWindowController, bytes: Int,
+        _ body: (EditorItem) async -> Void
+    ) async {
+        let url = FileManager.default.temporaryDirectory
+            .appendingPathComponent("smoke-md-budget-\(UUID().uuidString).md")
+        do {
+            try Self.markdownDocument(bytes: bytes).write(to: url)
+        } catch {
+            return check(false, "write the \(bytes) byte Markdown fixture")
+        }
+        defer { try? FileManager.default.removeItem(at: url) }
+        guard let item = app.openFile(url, in: host) else {
+            return check(false, "open the \(bytes) byte Markdown fixture")
+        }
+        defer {
+            item.willClose()
+            host.layout.remove(item.id)
+        }
+        await item.finishTextLoad()
+        await body(item)
+    }
+
+    private static func markdownDocument(bytes: Int) -> Data {
+        let paragraph = Data(
+            "Benchmark paragraph **bold** `code` line for the size budget.\n\n".utf8)
+        var data = Data(capacity: bytes + paragraph.count)
+        while data.count < bytes { data.append(paragraph) }
+        return data.prefix(bytes)
+    }
+}
