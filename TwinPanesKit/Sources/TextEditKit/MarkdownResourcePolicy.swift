@@ -25,7 +25,9 @@ enum MarkdownResourcePolicy {
             default: return .unsupported
             }
         }
-        let decoded = trimmed.removingPercentEncoding ?? trimmed
+        let path = pathWithoutQueryAndFragment(trimmed)
+        guard !path.isEmpty else { return .unsupported }
+        let decoded = path.removingPercentEncoding ?? path
         if decoded.hasPrefix("/") { return .unsupported }
         return .relative(decoded)
     }
@@ -45,12 +47,7 @@ enum MarkdownResourcePolicy {
                 return .placeholder("\(scheme): image blocked")
             }
         }
-        let stripped =
-            trimmed.split(separator: "#", maxSplits: 1, omittingEmptySubsequences: false).first
-            .flatMap {
-                $0.split(separator: "?", maxSplits: 1, omittingEmptySubsequences: false).first
-            }
-            .map(String.init) ?? trimmed
+        let stripped = pathWithoutQueryAndFragment(trimmed)
         guard !stripped.isEmpty else { return .placeholder("missing image path") }
         let decoded = stripped.removingPercentEncoding ?? stripped
         if decoded.hasPrefix("/") { return .placeholder("outside document folder") }
@@ -73,6 +70,13 @@ enum MarkdownResourcePolicy {
         components.host = "link"
         components.queryItems = [URLQueryItem(name: "to", value: target)]
         return components.url
+    }
+
+    /// Cuts the raw target at the first `#` or `?` before any percent-decoding, so an encoded
+    /// `%23` or `%3F` stays part of the file name.
+    private static func pathWithoutQueryAndFragment(_ target: String) -> String {
+        guard let cut = target.firstIndex(where: { $0 == "#" || $0 == "?" }) else { return target }
+        return String(target[..<cut])
     }
 
     private static func schemePrefix(of target: String) -> String? {

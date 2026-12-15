@@ -662,20 +662,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     }
 
     func openMarkdownRelativeLink(from editor: EditorItem, target: String) {
-        let pathPart: String
-        if let components = URLComponents(string: target) {
-            pathPart = components.path
-        } else {
-            let noFragment =
-                target.split(
-                    separator: "#", maxSplits: 1, omittingEmptySubsequences: false
-                ).first.map(String.init) ?? target
-            let noQuery =
-                noFragment.split(
-                    separator: "?", maxSplits: 1, omittingEmptySubsequences: false
-                ).first.map(String.init) ?? noFragment
-            pathPart = noQuery.removingPercentEncoding ?? noQuery
-        }
+        // `target` is already a decoded plain path; see `MarkdownResourcePolicy.classifyLink`.
+        let pathPart = target
         guard !pathPart.isEmpty, !pathPart.hasPrefix("/") else { return }
         let baseFolder = editor.url.deletingLastPathComponent()
         let rawURL = URL(fileURLWithPath: pathPart, relativeTo: baseFolder).standardizedFileURL
