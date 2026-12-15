@@ -10,7 +10,7 @@ This specification describes the current architecture, contracts, invariants, ac
 ## System Constraints
 
 - **4 GB+ file support:** Offsets are 64-bit throughout (`UInt64`). Opening a file is O(1); hex mode and the large-text viewer maintain a tens-of-megabytes memory footprint regardless of file size. Operations whose output scales with file size or match count (the add buffer, piece count, Find All results, clipboard copies, and the sparse line index) are bounded or disk-backed.
-- **Editable text memory budget:** `NSTextStorage` holds decoded UTF-16 text in memory (~2× raw bytes before layout, ~6.5× total with layout). Editable Text and Markdown modes therefore apply explicit file-size and line-length caps rather than the tens-of-megabytes target; files above those caps use the read-only large-text viewer or Hex mode.
+- **Editable text memory budget:** `NSTextStorage` holds decoded UTF-16 text in memory (~2× raw bytes before layout, ~6.5× total with layout). Editable Text mode (including Markdown source highlighting) therefore apply explicit file-size and line-length caps rather than the tens-of-megabytes target; files above those caps use the read-only large-text viewer or Hex mode.
 - **Virtualized 120 Hz rendering:** Hex and large-text views virtualize visible rows without giant `NSScrollView` document views. Drawing never blocks on disk I/O; missing data renders as placeholders until asynchronous background loads publish.
 - **100k-row folder responsiveness:** Directory enumeration, sorting, hidden-entry filtering, selection remapping, and icon decoding run off the main actor beyond small thresholds. Main-thread CPU stall checks gate UI responsiveness.
 - **Apple silicon runtime & Intel static analysis:** The app targets Apple silicon (`arm64`) on macOS 15 Sequoia or later (`D2`), while the Swift package must also compile for `x86_64` for GitHub CodeQL analysis (guarding arm64-only APIs such as `Float16`).
@@ -33,7 +33,7 @@ This specification describes the current architecture, contracts, invariants, ac
 | `HexViewKit` | `WorkspaceKit`, `TwinPanesCore` | Virtualized `HexView`, hex selection/clipboard, Data Inspector UI, read-only hex preview host |
 | `TextEditKit` | `WorkspaceKit`, `TwinPanesCore`, `swift-markdown` / `swift-cmark` | TextKit 2 text editor, line-number ruler, byte-edit translation, Markdown source syntax highlighting, virtualized large-text viewer |
 | `BrowserKit` | `WorkspaceKit`, `TwinPanesCore` | Folder browser tabs, sidebar, path bar/completion, file-operation sheets/popover, trailing preview pane, Quick View (`F3`/`⇧F3`) |
-| `EditorKit` | `HexViewKit`, `TextEditKit`, `WorkspaceKit`, `TwinPanesCore` | Unified editor item hosting Markdown, Text, Large-Text, and Hex surfaces over one `EditorSession`, find/replace bar, mode/encoding/line-ending state |
+| `EditorKit` | `HexViewKit`, `TextEditKit`, `WorkspaceKit`, `TwinPanesCore` | Unified editor item hosting Text, Large-Text, and Hex surfaces over one `EditorSession`, find/replace bar, mode/encoding/line-ending state |
 | `SandboxProbe` | `Foundation` only | Diagnostic sandbox capability probes invoked only from the app's Debug menu |
 | `TwinPanes` (app target) | All library modules | Entry point, main menu, default command catalog/bindings, recent files, window restoration, cross-kit factory injection, smoke tests (`--smoke-test`) |
 

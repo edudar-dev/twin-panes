@@ -52,11 +52,10 @@ import WorkspaceKit
         #expect(!item.canUndo)
     }
 
-    @Test(arguments: [EditorMode.text, .markdown])
-    func savingWindowStateDuringCompositionKeepsBytesUncommitted(mode: EditorMode) async throws {
+    @Test func savingWindowStateDuringCompositionKeepsBytesUncommitted() async throws {
         defer { try? FileManager.default.removeItem(at: url) }
         let item = try makeItem()
-        item.setMode(mode)
+        item.setMode(.text)
         await item.finishTextLoad()
         let textView = try #require(item.textView)
         compose("你", at: Self.fileBytes.count, in: textView)

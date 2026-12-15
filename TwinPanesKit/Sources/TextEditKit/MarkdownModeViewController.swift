@@ -6,8 +6,13 @@ import TwinPanesCore
 @MainActor
 public final class MarkdownModeViewController: NSViewController, NSSplitViewDelegate {
     public static let defaultSplitFraction = 0.5
-    private static let minSplitFraction = 0.15
-    private static let maxSplitFraction = 0.85
+    /// The editor's share of the Split layout, kept so neither pane can be dragged shut.
+    private static let splitFractionRange = 0.15...0.85
+
+    /// `fraction` limited to the range the Split layout allows.
+    public static func clampedSplitFraction(_ fraction: Double) -> Double {
+        min(max(fraction, splitFractionRange.lowerBound), splitFractionRange.upperBound)
+    }
 
     public let textController: TextModeViewController
     public private(set) var previewView: MarkdownPreviewView?
@@ -15,7 +20,7 @@ public final class MarkdownModeViewController: NSViewController, NSSplitViewDele
     public private(set) var lastPreviewLayout: MarkdownLayout = .split
     public var splitFraction: Double = defaultSplitFraction {
         didSet {
-            let clamped = min(max(splitFraction, Self.minSplitFraction), Self.maxSplitFraction)
+            let clamped = Self.clampedSplitFraction(splitFraction)
             if clamped != splitFraction { splitFraction = clamped }
             if !isRecordingSplitFraction {
                 needsSplitPosition = true
@@ -227,8 +232,7 @@ public final class MarkdownModeViewController: NSViewController, NSSplitViewDele
         let available = splitView.bounds.width - splitView.dividerThickness
         guard available > 0 else { return }
         let leadingWidth = textController.view.frame.width
-        let newFraction = min(
-            max(Double(leadingWidth / available), Self.minSplitFraction), Self.maxSplitFraction)
+        let newFraction = Self.clampedSplitFraction(Double(leadingWidth / available))
         if abs(newFraction - splitFraction) > 0.005 {
             isRecordingSplitFraction = true
             splitFraction = newFraction

@@ -96,10 +96,6 @@ extension HexEditorViewController: NSMenuItemValidation {
         switch menuItem.action {
         case #selector(showTextMode(_:)):
             menuItem.state = item?.mode == .text ? .on : .off
-        case #selector(showMarkdownMode(_:)):
-            menuItem.state = item?.mode == .markdown ? .on : .off
-            menuItem.toolTip = item?.markdownUnavailableReason
-            return item != nil && item?.markdownUnavailableReason == nil
         case #selector(showHexMode(_:)):
             menuItem.state = item?.mode == .hex ? .on : .off
         case #selector(toggleWrapLines(_:)):

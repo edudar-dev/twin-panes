@@ -29,11 +29,15 @@ public struct EditorState: Codable, Equatable, Sendable {
     var wrapsLargeTextLines: Bool? = nil
     /// A `TextEncoding` raw value picked in Text › Encoding; nil reads by detection.
     var encodingOverride: String? = nil
+    /// Markdown layout (`source`, `split`, `preview`); nil in versions 1–3.
+    var markdownLayout: String? = nil
+    /// Split fraction for Markdown Split layout; nil in versions 1–3 (defaults to `0.5`).
+    var markdownSplitFraction: Double? = nil
 }
 
 extension EditorItem {
     /// The `EditorState` format this build writes and reads.
-    public static let stateVersion = 3
+    public static let stateVersion = 4
 
     /// Nil when no bookmark can be made for the file: the tab is then left out.
     public var restorableState: ItemState? {
@@ -66,7 +70,9 @@ extension EditorItem {
             bytesPerRow: bytesPerRow, grouping: options.grouping,
             offsetBase: options.offsetBase.rawValue, textEncoding: options.textEncoding.rawValue,
             isInsertMode: isInsertMode, mode: mode.rawValue, wrapsLines: wrapsLines,
-            wrapsLargeTextLines: wrapsLargeTextLines, encodingOverride: encodingOverride?.rawValue)
+            wrapsLargeTextLines: wrapsLargeTextLines, encodingOverride: encodingOverride?.rawValue,
+            markdownLayout: isMarkdownType ? markdownLayout.rawValue : nil,
+            markdownSplitFraction: isMarkdownType ? markdownSplitFraction : nil)
         // Encoding numbers, strings and data doesn't fail; if it did, the tab would only
         // be left out of the saved window.
         guard let payload = try? JSONEncoder().encode(state) else { return nil }
@@ -112,17 +118,29 @@ extension EditorItem {
             topOffset: state.topOffset, topRow: state.topRow)
     }
 
-    /// Version 2 states have no mode and stay in Hex.
+    /// Version 2 states have no mode and stay in Hex. Legacy v3 `"markdown"` states restore in Text.
     private func restoreMode(_ state: EditorState) {
-        guard let savedMode = state.mode.flatMap(EditorMode.init(rawValue:)),
-            savedMode.usesTextSurface
-        else { return }
+        let restoredMode: EditorMode? =
+            switch state.mode {
+            case "markdown": .text
+            case let raw?: EditorMode(rawValue: raw)
+            case nil: nil
+            }
+        guard let savedMode = restoredMode, savedMode.usesTextSurface else { return }
+        if isMarkdownType {
+            if let fraction = state.markdownSplitFraction {
+                markdownSplitFraction = MarkdownModeViewController.clampedSplitFraction(fraction)
+            }
+            let targetLayout =
+                state.markdownLayout.flatMap(MarkdownLayout.init(rawValue:)) ?? .source
+            markdownLayout = targetLayout
+            pendingMarkdownLayout = targetLayout
+        }
         let start = min(state.selectionStart, length)
         let end = min(max(state.selectionEnd, start), length)
         pendingViewerPlace = LargeTextPlace(
             selectedBytes: start..<end, topByte: min(state.topOffset ?? 0, length))
         if mode.usesTextSurface {
-            setMode(savedMode)
             pendingTextSelection = start..<end
             applyPendingTextSelection()
         } else {

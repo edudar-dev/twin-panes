@@ -50,6 +50,12 @@ public final class EditorItem: WorkspaceItem {
 
     /// The mode the tab shows; changed by `setMode(_:)` (EditorItem+Mode.swift).
     public internal(set) var mode = EditorMode.hex
+    /// Layout when showing a recognized Markdown file in Text mode (`Source | Split | Preview`).
+    public internal(set) var markdownLayout: MarkdownLayout = .source
+    /// Split ratio for Markdown Split layout (`0.15...0.85`, default `0.5`).
+    public internal(set) var markdownSplitFraction: Double =
+        MarkdownModeViewController.defaultSplitFraction
+    var pendingMarkdownLayout: MarkdownLayout?
     /// Why the large-text viewer shows the text; nil while the editable view does.
     var viewerReason: LargeTextReadOnlyReason?
     var isTextPreflight = false
@@ -236,7 +242,6 @@ public final class EditorItem: WorkspaceItem {
         let step = StepTiming.start("editor status")
         defer { step?.end() }
         controller.syncInsertMode()
-        controller.syncMarkdownAvailability()
         controller.syncEncodingPopUp()
         controller.syncLineEndingPopUp()
         host?.showStatus(statusText)

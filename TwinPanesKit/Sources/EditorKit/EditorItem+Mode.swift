@@ -6,12 +6,20 @@ import UniformTypeIdentifiers
 /// Switching between the text and hex views of one session (D69, docs/spec/editors.md#editor-item-and-mode-routing).
 extension EditorItem {
     var markdownUnavailableReason: String? {
+        guard isMarkdownType else { return nil }
         if length > EditorMode.markdownByteLimit { return "Markdown is limited to 3 MiB" }
         if mode == .text, viewerReason == .lineTooLong {
             return "This file has a line too long for Markdown editing"
         }
         return nil
     }
+
+    public var isMarkdownHighlightingEnabled: Bool {
+        mode == .text && isMarkdownType && viewerReason == nil
+            && length <= EditorMode.markdownByteLimit
+    }
+
+    public var canUseMarkdownPreview: Bool { isMarkdownHighlightingEnabled }
 
     /// Shows `newMode`, keeping the session, its undo history and dirty state, and
     /// carrying the selection across.
@@ -20,18 +28,11 @@ extension EditorItem {
         let step = StepTiming.start("set mode")
         defer { step?.end() }
         controller.textController?.endComposition()
-        // Committing marked text can cross the Markdown size limit.
-        let destination =
-            newMode == .markdown && markdownUnavailableReason != nil ? EditorMode.text : newMode
-        guard destination != mode else {
-            controller.syncMode()
-            return
-        }
         modeSwitchCount += 1
         lastTyping = nil
         _ = controller.view
-        switch destination {
-        case .text, .markdown: switchToText(destination)
+        switch newMode {
+        case .text: switchToText()
         case .hex: switchToHex()
         }
         updateStatus()
@@ -47,7 +48,7 @@ extension EditorItem {
                 isMarkdownType: isMarkdownType, byteCount: length))
     }
 
-    var isMarkdownType: Bool {
+    public var isMarkdownType: Bool {
         let fileExtension = url.pathExtension.lowercased()
         if fileExtension == "md" || fileExtension == "markdown" { return true }
         guard let markdown = UTType("net.daringfireball.markdown") else { return false }
@@ -71,14 +72,8 @@ extension EditorItem {
         await textSync?.value
     }
 
-    private func switchToText(_ destination: EditorMode) {
-        let alreadyShowsText = mode.usesTextSurface
-        mode = destination
-        if alreadyShowsText {
-            controller.syncMode()
-            controller.view.window?.invalidateRestorableState()
-            return
-        }
+    private func switchToText() {
+        mode = .text
         pendingTextSelection = pendingViewerPlace?.selectedBytes ?? hexView.selection.range
         if EditorMode.mayLoadText(byteCount: length) {
             isTextPreflight = true

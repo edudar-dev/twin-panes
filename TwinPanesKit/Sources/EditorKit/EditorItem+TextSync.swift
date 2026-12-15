@@ -120,12 +120,19 @@ extension EditorItem {
         isTextPreflight = false
         if viewerReason != nil && reason == nil { stopViewer() }
         viewerReason = reason
-        if reason != nil, mode == .markdown { setMode(.text) }
+        if reason != nil {
+            markdownLayout = .source
+            pendingMarkdownLayout = nil
+        }
         if mode.usesTextSurface { controller.showTextSurface() }
     }
 
     func enforceMarkdownBudget() {
-        if mode == .markdown, length > EditorMode.markdownByteLimit { setMode(.text) }
+        if length > EditorMode.markdownByteLimit {
+            markdownLayout = .source
+            pendingMarkdownLayout = nil
+        }
+        controller.syncMode()
     }
 
     private func bringText(_ text: TextModeViewController, to target: ShownText) async {

@@ -51,15 +51,18 @@ import WorkspaceKit
     }
 
     @Test(arguments: ["a.md", "a.MARKDOWN"])
-    func aMarkdownFileOpensInMarkdown(name: String) async throws {
+    func aMarkdownFileOpensInTextWithMarkdownHighlighting(name: String) async throws {
         defer { cleanUp() }
         let source = "# Notes\n"
         let item = await openedInDefaultMode(try makeItem(name, Data(source.utf8)))
-        #expect(item.mode == .markdown)
+        #expect(item.mode == .text)
+        #expect(item.isMarkdownHighlightingEnabled)
+        #expect(item.markdownLayout == .source)
+        #expect(item.controller.modeControl.segmentCount == 2)
         #expect(item.textView?.string == source)
     }
 
-    @Test func markdownOverTheLimitOpensInTextAndRefusesMarkdown() async throws {
+    @Test func markdownOverTheLimitOpensInTextWithoutMarkdownFeatures() async throws {
         defer { cleanUp() }
         let url = try makeItem("large.md", Data()).url
         let handle = try FileHandle(forWritingTo: url)
@@ -68,28 +71,44 @@ import WorkspaceKit
         let item = await openedInDefaultMode(try EditorItem(url: url))
         #expect(item.mode == .text)
         #expect(item.largeText != nil)
-        item.setMode(.markdown)
-        #expect(item.mode == .text)
+        #expect(!item.isMarkdownHighlightingEnabled)
+        #expect(!item.canUseMarkdownPreview)
     }
 
-    @Test func committingMarkedTextBeforeSwitchingHonorsTheMarkdownLimit() async throws {
+    @Test func committingMarkedTextPastThreeMiBDisablesMarkdownFeatures() async throws {
         defer { cleanUp() }
         let rowByteCount = 1024
         let row = String(repeating: "a", count: rowByteCount - 1) + "\n"
         let source = String(repeating: row, count: Int(EditorMode.markdownByteLimit) / rowByteCount)
-        let item = await openedInDefaultMode(try makeItem("limit.txt", Data(source.utf8)))
+        let item = await openedInDefaultMode(try makeItem("limit.md", Data(source.utf8)))
+        #expect(item.isMarkdownHighlightingEnabled)
+        #expect(item.controller.textController?.highlightsMarkdown == true)
         let view = try #require(item.textView)
         view.setSelectedRange(NSRange(location: 0, length: 0))
         view.setMarkedText(
             "字", selectedRange: NSRange(location: 1, length: 0),
             replacementRange: NSRange(location: NSNotFound, length: 0))
         #expect(view.hasMarkedText())
-        let switcher = item.controller.modeControl
-        switcher.selectedSegment = HexEditorViewController.markdownSegment
-        item.controller.selectMode(switcher)
+        item.controller.textController?.endComposition()
+        await item.finishTextLoad()
         #expect(item.length > EditorMode.markdownByteLimit)
         #expect(item.mode == .text)
-        #expect(switcher.selectedSegment == HexEditorViewController.textSegment)
+        #expect(!item.isMarkdownHighlightingEnabled)
+        #expect(!item.canUseMarkdownPreview)
+        #expect(item.controller.textController?.highlightsMarkdown == false)
+        item.undoInText()
+        #expect(item.length <= EditorMode.markdownByteLimit)
+        #expect(item.isMarkdownHighlightingEnabled)
+        #expect(item.controller.textController?.highlightsMarkdown == true)
+    }
+
+    @Test func theLineTooLongReasonStaysOutOfTheStatusInHex() async throws {
+        defer { cleanUp() }
+        let item = await openedInDefaultMode(try makeItem("long.md", Data("# Hi\n".utf8)))
+        item.setMode(.hex)
+        item.viewerReason = .lineTooLong
+        #expect(item.mode == .hex)
+        #expect(item.markdownUnavailableReason == nil)
     }
 
     @Test func aTextFileOpensInText() async throws {

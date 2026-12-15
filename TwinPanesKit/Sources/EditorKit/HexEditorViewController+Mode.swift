@@ -8,32 +8,17 @@ extension HexEditorViewController {
     @objc func selectMode(_ sender: NSSegmentedControl) {
         switch sender.selectedSegment {
         case Self.textSegment: item?.setMode(.text)
-        case Self.markdownSegment: item?.setMode(.markdown)
         default: item?.setMode(.hex)
         }
     }
 
     @objc func showTextMode(_ sender: Any?) { item?.setMode(.text) }
-    @objc func showMarkdownMode(_ sender: Any?) { item?.setMode(.markdown) }
     @objc func showHexMode(_ sender: Any?) { item?.setMode(.hex) }
 
     func syncMode() {
-        switch item?.mode {
-        case .text: modeControl.selectedSegment = Self.textSegment
-        case .markdown: modeControl.selectedSegment = Self.markdownSegment
-        default: modeControl.selectedSegment = Self.hexSegment
-        }
-        syncMarkdownAvailability()
-        textController?.setMarkdownSourceHighlighting(item?.mode == .markdown)
-    }
-
-    func syncMarkdownAvailability() {
-        let reason = item?.markdownUnavailableReason
-        let isEnabled = reason == nil
-        if modeControl.isEnabled(forSegment: Self.markdownSegment) != isEnabled {
-            modeControl.setEnabled(isEnabled, forSegment: Self.markdownSegment)
-            modeControl.setToolTip(reason, forSegment: Self.markdownSegment)
-        }
+        modeControl.selectedSegment =
+            item?.mode == .text ? Self.textSegment : Self.hexSegment
+        textController?.setMarkdownSourceHighlighting(item?.isMarkdownHighlightingEnabled == true)
     }
 
     /// Shows the text in place of the hex view. The inspector is a hex control, so it hides
@@ -124,7 +109,7 @@ extension HexEditorViewController {
         let step = StepTiming.start("build text view")
         defer { step?.end() }
         let text = TextModeViewController()
-        text.setMarkdownSourceHighlighting(item?.mode == .markdown)
+        text.setMarkdownSourceHighlighting(item?.isMarkdownHighlightingEnabled == true)
         text.setWrapsLines(item?.wrapsLines ?? true)
         text.canEdit = item?.isTextEditable ?? false
         text.onEdit = { [weak self] in self?.item?.applyTextEdit($0) ?? false }

@@ -36,7 +36,6 @@ extension CommandID {
     static let goToOffset: CommandID = "editor.goToOffset"
     static let editorInsertMode: CommandID = "editor.insertMode"
     static let editorModeText: CommandID = "editor.mode.text"
-    static let editorModeMarkdown: CommandID = "editor.mode.markdown"
     static let editorModeHex: CommandID = "editor.mode.hex"
     static let editorTextWrapLines: CommandID = "editor.text.wrapLines"
     static let editorTextConvertToUTF8: CommandID = "editor.text.convertToUTF8"
@@ -126,7 +125,6 @@ enum DefaultCommands {
         add(.goToOffset, "Go to Offset…", #selector(HexEditorActions.goToOffset(_:)))
         add(.editorInsertMode, "Insert Mode", #selector(HexEditorActions.toggleInsertMode(_:)))
         add(.editorModeText, "Text", #selector(HexEditorActions.showTextMode(_:)))
-        add(.editorModeMarkdown, "Markdown", #selector(HexEditorActions.showMarkdownMode(_:)))
         add(.editorModeHex, "Hex", #selector(HexEditorActions.showHexMode(_:)))
         add(
             .editorTextWrapLines, "Wrap Long Lines", #selector(HexEditorActions.toggleWrapLines(_:))
@@ -294,7 +292,6 @@ enum DefaultCommands {
         registry.bind(.function(4), to: .browserEdit, in: browser)
         registry.bind(KeyChord("t", controlCommand), to: .editorModeText, in: editor)
         registry.bind(KeyChord("h", controlCommand), to: .editorModeHex, in: editor)
-        registry.bind(KeyChord("m", controlCommand), to: .editorModeMarkdown, in: editor)
         registry.bind(KeyChord("t", controlCommand), to: .editorModeText, in: quickView)
         registry.bind(KeyChord("h", controlCommand), to: .editorModeHex, in: quickView)
         registry.bind(KeyChord("e", controlCommand), to: .browserEdit, in: quickView)

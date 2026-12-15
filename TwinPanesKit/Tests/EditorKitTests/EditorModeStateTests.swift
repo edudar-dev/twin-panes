@@ -1,6 +1,7 @@
 import AppKit
 import Foundation
 import Testing
+import TextEditKit
 import TwinPanesCore
 import WorkspaceKit
 
@@ -9,14 +10,6 @@ import WorkspaceKit
 /// The mode an editor tab comes back in after a relaunch (D69, docs/spec/editors.md#editor-item-and-mode-routing).
 @MainActor
 @Suite(.serialized) struct EditorModeStateTests {
-    private final class RestorationWindow: NSWindow {
-        var invalidations = 0
-
-        override func invalidateRestorableState() {
-            invalidations += 1
-            super.invalidateRestorableState()
-        }
-    }
 
     let url = FileManager.default.temporaryDirectory
         .appendingPathComponent("EditorModeStateTests-\(UUID().uuidString).txt")
@@ -41,11 +34,11 @@ import WorkspaceKit
         return tab
     }
 
-    @Test func theStateVersionIsThree() {
-        #expect(EditorItem.stateVersion == 3)
+    @Test func theStateVersionIsFour() {
+        #expect(EditorItem.stateVersion == 4)
     }
 
-    @Test(arguments: [EditorMode.text, .hex, .markdown])
+    @Test(arguments: [EditorMode.text, .hex])
     func theSavedModeComesBack(mode: EditorMode) async throws {
         defer { cleanUp() }
         item.setMode(mode)
@@ -54,27 +47,78 @@ import WorkspaceKit
         #expect(tab.mode == mode)
     }
 
-    @Test func switchingTextModesInvalidatesSavedWindowState() async throws {
+    @Test func legacyVersionThreeMarkdownStateRestoresInTextWithDefaults() async throws {
         defer { cleanUp() }
-        let window = RestorationWindow(
-            contentRect: .zero, styleMask: [.titled], backing: .buffered, defer: false)
-        window.isReleasedWhenClosed = false
-        defer { window.close() }
-        window.contentViewController = item.viewController
-        item.setMode(.text)
-        await item.finishTextLoad()
-        window.invalidations = 0
-
-        item.setMode(.markdown)
-
-        #expect(window.invalidations > 0)
+        let mdURL = FileManager.default.temporaryDirectory
+            .appendingPathComponent("EditorModeStateTests-\(UUID().uuidString).md")
+        try Data("# Hi\n".utf8).write(to: mdURL)
+        defer { try? FileManager.default.removeItem(at: mdURL) }
+        let mdItem = try EditorItem(url: mdURL)
+        mdItem.setMode(.text)
+        await mdItem.finishTextLoad()
+        let v4 = try #require(mdItem.restorableState)
+        var state = try #require(EditorItem.editorState(from: v4))
+        state.mode = "markdown"
+        state.markdownLayout = nil
+        state.markdownSplitFraction = nil
+        let v3 = ItemState(kind: .editor, version: 3, payload: try JSONEncoder().encode(state))
+        let decoded = try #require(EditorItem.editorState(from: v3))
+        let restored = EditorItem(session: mdItem.session)
+        restored.restoreView(decoded)
+        await restored.finishTextLoad()
+        #expect(restored.mode == .text)
+        #expect(restored.markdownLayout == .source)
+        #expect(restored.markdownSplitFraction == MarkdownModeViewController.defaultSplitFraction)
     }
 
-    @Test(arguments: [EditorMode.text, .markdown])
-    func aSavedCaretStaysEmptyWhenHexUsesOverwrite(mode: EditorMode) async throws {
+    @Test func markdownLayoutAndSplitFractionRestoreInVersionFour() async throws {
+        defer { cleanUp() }
+        let mdURL = FileManager.default.temporaryDirectory
+            .appendingPathComponent("EditorModeStateTests-v4-\(UUID().uuidString).md")
+        try Data("# Hi\n".utf8).write(to: mdURL)
+        defer { try? FileManager.default.removeItem(at: mdURL) }
+        let mdItem = try EditorItem(url: mdURL)
+        mdItem.setMode(.text)
+        await mdItem.finishTextLoad()
+        mdItem.markdownLayout = .split
+        mdItem.markdownSplitFraction = 0.65
+        let payload = try #require(mdItem.restorableState)
+        let decoded = try #require(EditorItem.editorState(from: payload))
+        let restored = EditorItem(session: mdItem.session)
+        restored.restoreView(decoded)
+        await restored.finishTextLoad()
+        #expect(restored.markdownLayout == .split)
+        #expect(restored.markdownSplitFraction == 0.65)
+    }
+
+    @Test func anOutOfRangeSplitFractionIsClampedOnRestore() async throws {
+        defer { cleanUp() }
+        let mdURL = FileManager.default.temporaryDirectory
+            .appendingPathComponent("EditorModeStateTests-clamp-\(UUID().uuidString).md")
+        try Data("# Hi\n".utf8).write(to: mdURL)
+        defer { try? FileManager.default.removeItem(at: mdURL) }
+        let mdItem = try EditorItem(url: mdURL)
+        mdItem.setMode(.text)
+        await mdItem.finishTextLoad()
+        let payload = try #require(mdItem.restorableState)
+        var state = try #require(EditorItem.editorState(from: payload))
+        for (saved, expected) in [
+            (5.0, MarkdownModeViewController.clampedSplitFraction(1)),
+            (-1.0, MarkdownModeViewController.clampedSplitFraction(0)),
+        ] {
+            state.markdownSplitFraction = saved
+            let restored = EditorItem(session: mdItem.session)
+            restored.restoreView(state)
+            await restored.finishTextLoad()
+            #expect(restored.markdownSplitFraction == expected)
+            #expect(restored.markdownSplitFraction != saved)
+        }
+    }
+
+    @Test func aSavedCaretStaysEmptyWhenHexUsesOverwrite() async throws {
         defer { cleanUp() }
         item.isInsertMode = false
-        item.setMode(mode)
+        item.setMode(.text)
         await item.finishTextLoad()
         let caret = NSRange(location: 2, length: 0)
         let textView = try #require(item.textView)

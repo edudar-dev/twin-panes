@@ -2,11 +2,11 @@
 
 ## Editor Item and Mode Routing
 
-`EditorItem` (`WorkspaceItem`) hosts one `EditorSession` with a toolbar mode switcher (**Text · Hex · Markdown**; `⌃⌘T`, `⌃⌘H`, `⌃⌘M`; the Markdown segment disables with a tooltip above 3 MiB or on files with lines over 64 KiB; a two-way **Text · Hex** switcher is tracked in [#130](https://github.com/edudar-dev/twin-panes/issues/130)), an inline find bar, mode-specific header controls, and a per-panel status line (`D69`):
+`EditorItem` (`WorkspaceItem`) hosts one `EditorSession` with a uniform two-way toolbar mode switcher (**Text · Hex**; `⌃⌘T`, `⌃⌘H`), an inline find bar, mode-specific header controls, and a per-panel status line (`D69`):
 
-- **Default mode on open:** Recognized Markdown files (`.md`, `.markdown`, or `net.daringfireball.markdown`) up to **3 MiB** open in **Markdown** (falling back to **Text** above 3 MiB); other `UTType.text`-conforming files open in **Text** (routing automatically to the read-only large-text viewer above size or line-length limits); all other files open in **Hex**.
+- **Default mode on open:** Recognized Markdown files (`.md`, `.markdown`, or `net.daringfireball.markdown`) open in **Text** (Markdown source highlighting applies up to **3 MiB** with lines within the editable limit; above that they edit as plain text, or in the read-only large-text viewer above its size or line-length limits); other `UTType.text`-conforming files open in **Text** (routing automatically to the read-only large-text viewer above size or line-length limits); all other files open in **Hex**.
 - **Shared state across modes:** Switching modes preserves unsaved edits, undo history, dirty state, and selection (mapping between byte offsets and UTF-16 character offsets or `LargeTextPlace`).
-- **Restoration:** `EditorState` (version `3`) persists mode, byte selection, scroll position (`topOffset` or `LargeTextPlace`), hex options, insert/overwrite mode, line wrapping, and encoding override (`D63`).
+- **Restoration:** `EditorState` (version `4`) persists mode, byte selection, scroll position (`topOffset` or `LargeTextPlace`), hex options, insert/overwrite mode, line wrapping, encoding override, `markdownLayout`, and `markdownSplitFraction` (clamped to `0.15...0.85`, default `0.5`); versions `1`–`3` decode cleanly (v3 `"markdown"` modes restore as `.text`, `D63`).
 
 > **Intentional limitation:** Constructing an `EditorItem` tab currently takes ~95 ms main-thread CPU on Debug builds due to eager find-bar/inspector layout ([#149](https://github.com/edudar-dev/twin-panes/issues/149)).
 
@@ -41,10 +41,10 @@ Files exceeding `16 MiB` or containing any line over `64 KiB` open inside Text m
   The vertical scrollbar and global jumps use proportional byte positions, while local
   scrolling follows the measured display rows.
 
-## Markdown Source Mode
+## Markdown Source Editing
 
-- **Routing & budget:** Recognized Markdown files up to **3 MiB** (`EditorMode.markdownByteLimit`) with lines within the editable limit open in **Markdown** source mode. Editing past 3 MiB (including on IME commit) automatically falls back to **Text** mode and disables the Markdown segment with a tooltip explanation.
-- **Shared editable surface:** Reuses the TextKit 2 editor surface, encodings, find/replace, and `EditorSession` undo history; switching between Text and Markdown invalidates window restoration state.
+- **Routing & budget:** Recognized Markdown files up to **3 MiB** (`EditorMode.markdownByteLimit`) with lines within the editable limit are syntax-highlighted in **Text** mode. Editing past 3 MiB (including on IME commit) turns the highlighting off while Text stays open, and it returns once the file is back under the limit.
+- **Shared editable surface:** Reuses the TextKit 2 editor surface, encodings, find/replace, and `EditorSession` undo history; Markdown highlighting does not change the editing state.
 - **Live source syntax highlighting:** `MarkdownHighlighting` debounces edits (`160 ms`) and runs `MarkdownSource` on a serial background queue, discarding superseded results. `cmark-gfm` validates syntax nesting depth (`<= 128` ancestors) iteratively before `swift-markdown` walks the AST and converts UTF-8 coordinates to UTF-16 spans (coloring headings, emphasis/strikethrough, code, links/images, HTML, thematic breaks, blockquotes, and list/task markers with `StructuredSyntaxPalette`). Deeply nested documents (`> 128`) safely fall back to uncolored editing. Rendering attributes paint the visible viewport without mutating `NSTextStorage` or obscuring selection/Find backgrounds.
 
 > **Note:** Live rendered Markdown preview, split/toggle layout (`⇧⌘P`), and preview/source find integration are accepted design policy (`D78`, tracked in [#13](https://github.com/edudar-dev/twin-panes/issues/13) and [#14](https://github.com/edudar-dev/twin-panes/issues/14)).

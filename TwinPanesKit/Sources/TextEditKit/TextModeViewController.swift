@@ -99,7 +99,8 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
     /// a composition, another window. A window read for an older count is dropped.
     private var contentGeneration = 0
     private var markdownHighlighting: MarkdownHighlighting?
-    private var highlightsMarkdown = false
+    /// Whether Markdown syntax colors are applied to the shared text surface.
+    package private(set) var highlightsMarkdown = false
     private var hasHighlightValidator = false
 
     /// Shares the loaded TextKit surface with Markdown without changing its editing state.
