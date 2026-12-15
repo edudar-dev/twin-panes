@@ -15,10 +15,8 @@ extension SmokeTest {
     /// The fixture's task list repeats this word, so Replace All has many matches.
     private static let repeatedWord = "Task"
     private static let replacementWord = "Chore"
-    /// How close to its starting offset the Source counts as back where it was.
-    private static let topTolerance = 1.0
-    /// Long enough for a programmatic scroll to reach the other pane before it is measured.
-    private static let scrollSettleMilliseconds = 400
+    /// The preview's offset when the Source is at its top is the page margin, not zero.
+    private static let previewTopLimit = 100.0
 
     func verifyMarkdownSplitFindReplace(
         _ check: (Bool, String) -> Void, tab: MarkdownSmokeTab, preview: MarkdownPreviewView
@@ -40,7 +38,10 @@ extension SmokeTest {
 
         // A match below the first screen scrolls the Source, and the preview follows.
         text.scroll(.zero)
-        await settle(milliseconds: Self.scrollSettleMilliseconds)
+        let previewAtTop = await waitUntil {
+            await Self.previewScrollY(preview) < Self.previewTopLimit
+        }
+        check(previewAtTop, "the preview follows the Source to the top before the search")
         let previewBefore = await Self.previewScrollY(preview)
         let sourceBefore = text.visibleRect.minY
         field.stringValue = Self.lowMatchPattern
@@ -89,17 +90,18 @@ extension SmokeTest {
         text.setSelectedRange(NSRange(location: 0, length: 0))
         check(app.dispatcher.perform(replace, in: window), "Replace runs in Split")
         await waitFor { text.selectedRange().length > 0 }
+        let firstMatch = text.selectedRange()
         check(
             (text.string as NSString).substring(with: text.selectedRange()) == Self.repeatedWord
                 && text.string == before,
             "Replace with no match selected only finds the first one in Split")
         check(app.dispatcher.perform(replace, in: window), "Replace runs on the match in Split")
         await waitFor { text.string != before }
-        check(
-            text.string.contains(Self.replacementWord)
-                && text.string.count == before.count + Self.replacementWord.count
-                    - Self.repeatedWord.count,
-            "Replace replaces one match in Split")
+        var expectedOne = before as NSString
+        expectedOne =
+            expectedOne.replacingCharacters(in: firstMatch, with: Self.replacementWord)
+            as NSString
+        check(text.string == expectedOne as String, "Replace replaces the selected match in Split")
         await sendEditMenu(#selector(HexEditorActions.undo(_:)), in: window, item: item)
         check(text.string == before, "one undo reverts Replace in Split")
 
@@ -116,13 +118,8 @@ extension SmokeTest {
                     + "(\(field.stringValue), \(status.stringValue))")
         }
         _ = window.makeFirstResponder(field)
-        check(dispatch(.escape, in: window), "Esc closes the Split find bar")
-
-        _ = window.makeFirstResponder(text)
-        text.scroll(.zero)
-        let backAtTop = await waitUntil {
-            text.visibleRect.minY <= sourceBefore + Self.topTolerance
-        }
-        check(backAtTop, "the Source scrolls back to where it was before the search")
+        check(
+            dispatch(.escape, in: window) && field.isHiddenOrHasHiddenAncestor,
+            "Esc closes the Split find bar")
     }
 }
