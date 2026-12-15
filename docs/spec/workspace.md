@@ -7,7 +7,7 @@ Twin Panes embeds all browsing, viewing, and editing inside an AppKit-native mai
 - **Regions:** Collapsible leading **Sidebar** (`⌃⌘S`), **Left Panel** and **Right Panel**, collapsible trailing **Preview Pane** (`⇧⌘P`), optional **Function-Key Bar** (`View › Show Function Keys`, hidden by default, `D51`), and per-window **Operations Progress Strip** (`D53`).
 - **Two-panel invariant (`D45`):** Both panels always hold at least one tab. A panel's sole remaining browser tab cannot be closed or moved out; closing or moving any other last tab refills the panel with a browser tab at the opposite panel's location.
 - **Tabs & per-panel status (`D45`, `D46`):** Each panel hosts a custom `TabBarView` (item icon, dirty dot, drag-to-reorder and drag-between-panels within the window) and a bottom `PanelStatusView` driven strictly by the selected tab in that panel.
-- **Single Pane Mode (Zoom, `⇧⌘↩`):** Expands the active item across the panel area; `View › Exit Single Pane Mode` or `Esc` restores the dual-panel split. Focusing an already-open file via `F4` exits zoom and selects its tab.
+- **Single Pane Mode (`⇧⌘↩`):** Expands the active item across the panel area; `View › Exit Single Pane Mode` or `Esc` restores the dual-panel split. Focusing an already-open file via `F4` exits Single Pane Mode and selects its tab.
 - **Split ratio preservation (`D59`):** Toggling the sidebar or preview pane preserves the inner panel split ratio, restoring it once window width allows unless the user manually drags the divider.
 
 ## Focus, Item Hosting, and Multi-Window Behavior
@@ -35,6 +35,6 @@ Twin Panes embeds all browsing, viewing, and editing inside an AppKit-native mai
 
 ## State Restoration vs. Crash Recovery
 
-- **AppKit window restoration (`D23`, `D47`):** `MainWindowRestoration` encodes `WindowState` (`version = 1`, `PanelState`s, versioned `ItemState` payloads, active panel, zoom, divider, sidebar/preview geometry). Unknown item kinds or newer state versions are skipped safely rather than misread, and restoration obeys macOS's "Close windows when quitting an app" preference.
+- **AppKit window restoration (`D23`, `D47`):** `MainWindowRestoration` encodes `WindowState` (`version = 1`, `PanelState`s, versioned `ItemState` payloads, active panel, Single Pane Mode item, divider, sidebar/preview geometry). Unknown item kinds or newer state versions are skipped safely rather than misread, and restoration obeys macOS's "Close windows when quitting an app" preference.
 - **Recovery before restoration (`D47`):** On launch (`applicationWillFinishLaunching`), `LaunchRecovery` sweeps `Application Support/Sessions/` before AppKit restores windows. Restored editor tabs adopt matching recovered sessions via `SessionRegistry.adopt`; any remaining un-restored recovered sessions open as dirty tabs in the frontmost window.
 - **Isolated verification runs:** `--smoke-test`, `--bench`, and `--smoke-child` runs use a disposable `VerificationHome` temporary directory, skip reading or writing user window restoration state, launch with `.accessory` activation policy (`TwinPanesApplication`), and keep windows one level below `.normal` (`D47`).

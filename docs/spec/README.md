@@ -48,5 +48,5 @@ Twin Panes intentionally does not use `NSDocument` (`D7`): editor tabs are embed
 | [Storage, Sessions, Saving & Recovery](storage.md) | Regular-file scope, `ByteSource` caching, piece tree, add buffer, `EditorSession` lifecycle, Strategy A/B saving, crash journal, vnode outside-change watching |
 | [Editors & Viewers](editors.md) | Mode routing, Hex mode, insert/overwrite editing, Data Inspector, TextKit 2 text mode, encodings, large-text virtual viewer, Markdown source highlighting, in-file find/replace |
 | [File Browser, Operations & Quick View](browser.md) | Async folder listing, FSEvents live updates, icon/row caching, path completion, sidebar, operations queue/undo, iCloud downloads, preview pane, structured/hex Quick View |
-| [Workspace, Commands & Restoration](workspace.md) | Single main frame, dual panels, tabs, zoom, focus routing, command registry, responder chain, single close workflow, AppKit restoration vs. crash recovery |
+| [Workspace, Commands & Restoration](workspace.md) | Single main frame, dual panels, tabs, Single Pane Mode, focus routing, command registry, responder chain, single close workflow, AppKit restoration vs. crash recovery |
 | [Sandbox, Bookmarks & Volumes](sandbox.md) | Sandbox entitlements, app-scoped bookmarks, `SecurityScope` lifetimes, boot-volume capability policy, unmount handling, signing |
