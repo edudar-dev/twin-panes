@@ -82,6 +82,19 @@ struct MarkdownSourceViewTests {
         #expect(before === after)
     }
 
+    /// Running Find All again with the same matches must not rebuild the fragments.
+    @Test func highlightingTheSameMatchesAgainLeavesTheFragmentsAlone() async throws {
+        let fixture = try await WindowFixture(utf8("# Heading\n\nA **bold** word.\n"))
+        fixture.controller.highlight([2..<5])
+        let layout = try #require(fixture.textView.textLayoutManager)
+        layout.textViewportLayoutController.layoutViewport()
+        let before = try #require(layout.textLayoutFragment(for: layout.documentRange.location))
+        fixture.controller.highlight([2..<5])
+        layout.textViewportLayoutController.layoutViewport()
+        let after = try #require(layout.textLayoutFragment(for: layout.documentRange.location))
+        #expect(before === after)
+    }
+
     @Test func leavingMarkdownSourceKeepsTheFindHighlightText() async throws {
         let fixture = try await WindowFixture(utf8("# Heading\n\nA **bold** word.\n"))
         fixture.controller.setMarkdownSourceHighlighting(true)

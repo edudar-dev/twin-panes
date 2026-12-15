@@ -118,7 +118,7 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
             markdownHighlighting?.invalidate()
             // Dropping the syntax colors also dropped the find text color. With no highlights
             // there is nothing to restore, and repainting would rebuild every fragment.
-            if !highlightedUnits.isEmpty { highlight(highlightedUnits) }
+            if !highlightedUnits.isEmpty { repaintHighlights() }
         }
     }
 
@@ -568,6 +568,8 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
     public func highlight(_ units: [Range<Int>]) {
         // A search that finds nothing must not rebuild every fragment to paint nothing.
         guard !units.isEmpty else { return clearHighlights() }
+        // The same matches are already painted; rebuilding the fragments would change nothing.
+        guard units != highlightedUnits else { return }
         highlightedUnits = units
         repaintHighlights()
     }
