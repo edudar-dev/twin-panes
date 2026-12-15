@@ -126,31 +126,20 @@ import WorkspaceKit
             #expect(!ctrl.validateMenuItem(menu))
         }
 
-        // Wait until WebView finished loading initial HTML, then search for "needle".
         let preview = try #require(ctrl.markdownController?.previewView)
-        for _ in 0..<50 {
-            if let text = await preview.evaluatePreviewScript(
-                "return document.getElementById('tp-md-content')?.textContent ?? ''") as? String,
-                text.contains("needle")
-            {
-                break
-            }
-            try await Task.sleep(for: .milliseconds(20))
-        }
+        await preview.waitForPageLoad()
 
         ctrl.findBar.field.stringValue = "needle"
         ctrl.find(.forward)
-        for _ in 0..<50 where ctrl.findBar.statusLabel.stringValue.isEmpty {
-            try await Task.sleep(for: .milliseconds(20))
-        }
+        let foundTask = try #require(ctrl.searchTask)
+        await foundTask.value
         #expect(ctrl.findBar.statusLabel.stringValue == "Found")
 
         ctrl.findBar.field.stringValue = "absent-word-xyz"
         ctrl.patternChanged()
         ctrl.find(.forward)
-        for _ in 0..<50 where ctrl.findBar.statusLabel.stringValue.isEmpty {
-            try await Task.sleep(for: .milliseconds(20))
-        }
+        let missingTask = try #require(ctrl.searchTask)
+        await missingTask.value
         #expect(ctrl.findBar.statusLabel.stringValue == "Not found")
 
         // Returning to Split restores Whole Word, Regex, and Find All.
@@ -166,15 +155,7 @@ import WorkspaceKit
         md.setMarkdownLayout(.split)
         await md.finishMarkdownPreviewUpdates()
         let preview = try #require(md.controller.markdownController?.previewView)
-        for _ in 0..<50 {
-            if let text = await preview.evaluatePreviewScript(
-                "return document.getElementById('tp-md-content')?.textContent ?? ''") as? String,
-                text.contains("Initial paragraph.")
-            {
-                break
-            }
-            try await Task.sleep(for: .milliseconds(20))
-        }
+        await preview.waitForPageLoad()
         let loadsBefore = preview.fullLoadCount
         let patchesBefore = preview.domPatchCount
         let textView = try #require(md.textView)
