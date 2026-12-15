@@ -66,6 +66,7 @@ extension SmokeTest {
         await verifyPreviewReadOnlyAndFind(
             check, item: item, window: window, layoutControl: layoutControl, preview: preview)
         await verifyPatchPreservesScrollAndSync(check, tab: tab, preview: preview)
+        await verifyMarkdownSplitFindReplace(check, tab: tab, preview: preview)
         await verifyImagesAndGrants(check, tab: tab, preview: preview)
         let restorableState = captureMarkdownRestorationState(check, tab: tab)
         await verifyPreviewShortcutScope(check, tab: tab)
