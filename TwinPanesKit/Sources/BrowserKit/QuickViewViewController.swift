@@ -186,6 +186,8 @@ final class QuickViewViewController: NSViewController, CommandScopeProviding, NS
 
     func syncView() {
         guard isViewLoaded, let item else { return }
+        let step = StepTiming.start("sync Quick View")
+        defer { step?.end() }
         syncHeader()
 
         guard let entry = item.currentEntry else {

@@ -107,6 +107,8 @@ final class StructuredTextViewController: NSViewController {
 
     private func finishLoad(_ result: Result<StructuredDocument, any Error>, generation: UInt64) {
         guard generation == self.generation.withLock({ $0 }) else { return }
+        let step = StepTiming.start("finish structured load")
+        defer { step?.end() }
         switch result {
         case .success(let document):
             currentDocument = document
