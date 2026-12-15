@@ -11,16 +11,26 @@ struct MarkdownImageLoaderTests {
         let source = """
             ![Local](images/photo%201.png "Cap")
             ![Vector](diagram.svg)
+            ![EncodedSVG](diagram%231.svg)
+            ![HashOnly](#ok.png)
+            ![QueryOnly](?ok.png)
             ![Abs](/etc/passwd)
             [Sibling](../AGENTS.md)
+            [AbsLink](/etc/hosts)
+            [EncodedAbsLink](%2Fetc%2Fhosts)
             """
         let result = MarkdownHTML.render(source)
         #expect(result.hasRelativeImages)
         #expect(result.bodyHTML.contains("src=\"tp-md://doc?path=images/photo%201.png\""))
         #expect(result.bodyHTML.contains("data-tp-md-local=\"1\""))
         #expect(result.bodyHTML.contains("Vector (SVG not supported)"))
+        #expect(result.bodyHTML.contains("EncodedSVG (SVG not supported)"))
+        #expect(result.bodyHTML.contains("HashOnly (missing image path)"))
+        #expect(result.bodyHTML.contains("QueryOnly (missing image path)"))
         #expect(result.bodyHTML.contains("Abs (outside document folder)"))
         #expect(result.bodyHTML.contains("href=\"tp-md://link?to=../AGENTS.md\""))
+        #expect(result.bodyHTML.contains("<a class=\"tp-md-disabled-link\">AbsLink</a>"))
+        #expect(result.bodyHTML.contains("<a class=\"tp-md-disabled-link\">EncodedAbsLink</a>"))
     }
 
     @Test func localImagesEnforceParentConfinementGrantsFormatAndCaps() throws {
@@ -58,6 +68,41 @@ struct MarkdownImageLoaderTests {
         #expect(loader.loadImage(relativePath: "corrupt.png") == .failure(.unsupportedFormat))
         #expect(
             loader.loadImage(relativePath: "huge.png") == .failure(.exceedsFileSizeLimit))
+        #expect(loader.loadImage(relativePath: "#images/ok.png") == .failure(.invalidPath))
+        #expect(loader.loadImage(relativePath: "?images/ok.png") == .failure(.invalidPath))
+    }
+
+    @Test func undecodableLargeHeaderImageDoesNotLeakAggregatePixelBudget() throws {
+        let root = FileManager.default.temporaryDirectory
+            .appendingPathComponent("MarkdownImageUndecodableTests-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+
+        let validURL = root.appendingPathComponent("valid-huge.png")
+        let brokenURL = root.appendingPathComponent("broken-huge.png")
+        try writePNG(width: 6000, height: 6000, to: validURL)
+        try writePNG(width: 6001, height: 6000, to: brokenURL)
+
+        let loader = MarkdownImageLoader(
+            parentFolder: root,
+            grantAccess: { _ in (true, nil) },
+            decodeCheck: { source in
+                let props =
+                    CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any]
+                let width = (props?[kCGImagePropertyPixelWidth] as? NSNumber)?.intValue
+                return width != 6001 && CGImageSourceCreateImageAtIndex(source, 0, nil) != nil
+            }
+        )
+        // First fail on a new path so no budget is reserved, then load 36 MP validly.
+        #expect(loader.loadImage(relativePath: "broken-huge.png") == .failure(.undecodable))
+        #expect(loader.loadImage(relativePath: "broken-huge.png") == .failure(.undecodable))
+        let loaded = try loader.loadImage(relativePath: "valid-huge.png").get()
+        #expect(loaded.pixelCount == 36_000_000)
+        // Overwriting valid-huge.png with an undecodable 36 MP file must preserve its prior budget.
+        try Data(contentsOf: brokenURL).write(to: validURL)
+        #expect(loader.loadImage(relativePath: "valid-huge.png") == .failure(.undecodable))
+        try writePNG(width: 6000, height: 6000, to: brokenURL)
+        #expect(loader.loadImage(relativePath: "broken-huge.png") == .failure(.exceedsPixelLimit))
     }
 
     @Test func aggregatePixelCapRejectsAboveSixtyFourMegapixels() throws {

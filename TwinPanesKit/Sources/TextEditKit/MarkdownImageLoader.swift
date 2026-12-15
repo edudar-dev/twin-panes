@@ -42,32 +42,69 @@ public final class MarkdownImageLoader: Sendable {
         public let pixelCount: Int64
     }
 
+    private struct PixelBudget {
+        struct Entry {
+            let pixels: Int64
+            let reservationID: UInt64
+        }
+
+        struct Reservation {
+            let allowed: Bool
+            let generation: UInt64
+            let id: UInt64
+            let previous: Entry?
+        }
+
+        var generation: UInt64 = 0
+        var nextReservationID: UInt64 = 0
+        var entriesByPath: [String: Entry] = [:]
+    }
+
     private let parentFolder: URL
     private let grantAccess: @Sendable (URL) -> (allowed: Bool, scope: SecurityScope?)
-    private let chargedPixelsByPath = Mutex<[String: Int64]>([:])
+    private let decodeCheck: @Sendable (CGImageSource) -> Bool
+    private let pixelBudget = Mutex(PixelBudget())
 
     /// Creates a loader confined strictly to `parentFolder`. `grantAccess` checks or starts
     /// a `SecurityScope` covering `parentFolder`; defaults to denying access without a grant.
-    public init(
+    public convenience init(
         parentFolder: URL,
         grantAccess: @escaping @Sendable (URL) -> (allowed: Bool, scope: SecurityScope?) = { _ in
             (false, nil)
         }
     ) {
+        self.init(
+            parentFolder: parentFolder,
+            grantAccess: grantAccess,
+            decodeCheck: { CGImageSourceCreateImageAtIndex($0, 0, nil) != nil }
+        )
+    }
+
+    init(
+        parentFolder: URL,
+        grantAccess: @escaping @Sendable (URL) -> (allowed: Bool, scope: SecurityScope?),
+        decodeCheck: @escaping @Sendable (CGImageSource) -> Bool
+    ) {
         self.parentFolder = parentFolder
         self.grantAccess = grantAccess
+        self.decodeCheck = decodeCheck
     }
 
     public func resetBudget() {
-        chargedPixelsByPath.withLock { $0.removeAll() }
+        pixelBudget.withLock { budget in
+            budget.generation &+= 1
+            budget.entriesByPath.removeAll()
+        }
     }
 
     /// Resolves, authorizes, and decodes a relative image path off `@MainActor`.
     public nonisolated func loadImage(relativePath: String) -> Result<LoadedImage, Failure> {
         let trimmed = relativePath.trimmingCharacters(in: .whitespacesAndNewlines)
         let clean =
-            trimmed.split(separator: "#", maxSplits: 1).first
-            .flatMap { $0.split(separator: "?", maxSplits: 1).first }
+            trimmed.split(separator: "#", maxSplits: 1, omittingEmptySubsequences: false).first
+            .flatMap {
+                $0.split(separator: "?", maxSplits: 1, omittingEmptySubsequences: false).first
+            }
             .map(String.init) ?? trimmed
         guard !clean.isEmpty, !clean.hasPrefix("/") else { return .failure(.invalidPath) }
 
@@ -101,7 +138,11 @@ public final class MarkdownImageLoader: Sendable {
         if let size = values.fileSize, size > Self.maxImageBytes {
             return .failure(.exceedsFileSizeLimit)
         }
-        guard let data = try? Data(contentsOf: canonicalTarget, options: .mappedIfSafe) else {
+        guard let handle = try? FileHandle(forReadingFrom: canonicalTarget) else {
+            return .failure(.missingFile)
+        }
+        defer { try? handle.close() }
+        guard let data = try? handle.read(upToCount: Self.maxImageBytes + 1) else {
             return .failure(.missingFile)
         }
         guard data.count <= Self.maxImageBytes else { return .failure(.exceedsFileSizeLimit) }
@@ -122,7 +163,7 @@ public final class MarkdownImageLoader: Sendable {
             let utiString = CGImageSourceGetType(source) as String?,
             let utType = UTType(utiString),
             utType.conforms(to: .image),
-            utType != .svg,
+            !utType.conforms(to: .svg),
             let mimeType = utType.preferredMIMEType,
             CGImageSourceGetCount(source) > 0,
             let props = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
@@ -135,16 +176,34 @@ public final class MarkdownImageLoader: Sendable {
         let (pixels, overflow) = width.multipliedReportingOverflow(by: height)
         guard !overflow else { return .failure(.exceedsPixelLimit) }
 
-        let withinCap = chargedPixelsByPath.withLock { used -> Bool in
-            let otherPixels = used.reduce(Int64(0)) {
-                $1.key == canonicalPath ? $0 : $0 + $1.value
+        let reservation = pixelBudget.withLock { budget in
+            let otherPixels = budget.entriesByPath.reduce(Int64(0)) {
+                $1.key == canonicalPath ? $0 : $0 + $1.value.pixels
             }
-            guard otherPixels <= Self.maxAggregatePixels - pixels else { return false }
-            used[canonicalPath] = pixels
-            return true
+            guard otherPixels <= Self.maxAggregatePixels - pixels else {
+                return PixelBudget.Reservation(
+                    allowed: false, generation: budget.generation, id: 0, previous: nil)
+            }
+            budget.nextReservationID &+= 1
+            let id = budget.nextReservationID
+            let previous = budget.entriesByPath[canonicalPath]
+            budget.entriesByPath[canonicalPath] = PixelBudget.Entry(
+                pixels: pixels, reservationID: id)
+            return PixelBudget.Reservation(
+                allowed: true, generation: budget.generation, id: id, previous: previous)
         }
-        guard withinCap else { return .failure(.exceedsPixelLimit) }
-        guard CGImageSourceCreateImageAtIndex(source, 0, nil) != nil else {
+        guard reservation.allowed else { return .failure(.exceedsPixelLimit) }
+        guard decodeCheck(source) else {
+            pixelBudget.withLock { budget in
+                guard budget.generation == reservation.generation,
+                    budget.entriesByPath[canonicalPath]?.reservationID == reservation.id
+                else { return }
+                if let previous = reservation.previous {
+                    budget.entriesByPath[canonicalPath] = previous
+                } else {
+                    budget.entriesByPath.removeValue(forKey: canonicalPath)
+                }
+            }
             return .failure(.undecodable)
         }
         return .success(LoadedImage(data: data, mimeType: mimeType, pixelCount: pixels))
@@ -156,7 +215,8 @@ public final class MarkdownImageLoader: Sendable {
 final class MarkdownSchemeHandler: NSObject, WKURLSchemeHandler {
     private let loaderQueue = DispatchQueue(
         label: "TwinPanes.MarkdownImages", qos: .userInitiated)
-    private var activeTasks: [ObjectIdentifier: any WKURLSchemeTask] = [:]
+    private var activeTasks: [ObjectIdentifier: (token: UInt64, task: any WKURLSchemeTask)] = [:]
+    private var nextTaskToken: UInt64 = 0
     private var loader: MarkdownImageLoader
     private let onImageFailure: @MainActor @Sendable (String, String) -> Void
 
@@ -189,7 +249,9 @@ final class MarkdownSchemeHandler: NSObject, WKURLSchemeHandler {
             return
         }
         let taskID = ObjectIdentifier(urlSchemeTask)
-        activeTasks[taskID] = urlSchemeTask
+        nextTaskToken &+= 1
+        let token = nextTaskToken
+        activeTasks[taskID] = (token, urlSchemeTask)
         let currentLoader = loader
         let urlString = url.absoluteString
         let reportFailure = onImageFailure
@@ -197,9 +259,10 @@ final class MarkdownSchemeHandler: NSObject, WKURLSchemeHandler {
             let result = currentLoader.loadImage(relativePath: relativePath)
             DispatchQueue.main.async {
                 MainActor.assumeIsolated {
-                    guard let self, let task = self.activeTasks.removeValue(forKey: taskID) else {
-                        return
-                    }
+                    guard let self, let entry = self.activeTasks[taskID], entry.token == token
+                    else { return }
+                    self.activeTasks.removeValue(forKey: taskID)
+                    let task = entry.task
                     switch result {
                     case .success(let image):
                         let response = URLResponse(

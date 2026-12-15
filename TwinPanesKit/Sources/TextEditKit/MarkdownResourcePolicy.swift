@@ -25,7 +25,9 @@ enum MarkdownResourcePolicy {
             default: return .unsupported
             }
         }
-        return .relative(trimmed.removingPercentEncoding ?? trimmed)
+        let decoded = trimmed.removingPercentEncoding ?? trimmed
+        if decoded.hasPrefix("/") { return .unsupported }
+        return .relative(decoded)
     }
 
     static func classifyImage(_ raw: String) -> ImageTarget {
@@ -43,13 +45,16 @@ enum MarkdownResourcePolicy {
                 return .placeholder("\(scheme): image blocked")
             }
         }
-        let decoded = trimmed.removingPercentEncoding ?? trimmed
+        let stripped =
+            trimmed.split(separator: "#", maxSplits: 1, omittingEmptySubsequences: false).first
+            .flatMap {
+                $0.split(separator: "?", maxSplits: 1, omittingEmptySubsequences: false).first
+            }
+            .map(String.init) ?? trimmed
+        guard !stripped.isEmpty else { return .placeholder("missing image path") }
+        let decoded = stripped.removingPercentEncoding ?? stripped
         if decoded.hasPrefix("/") { return .placeholder("outside document folder") }
-        let cleanPath =
-            decoded.split(separator: "#", maxSplits: 1).first
-            .flatMap { $0.split(separator: "?", maxSplits: 1).first }
-            .map(String.init) ?? decoded
-        let ext = URL(fileURLWithPath: cleanPath).pathExtension.lowercased()
+        let ext = URL(fileURLWithPath: decoded).pathExtension.lowercased()
         if ext == "svg" || ext == "svgz" { return .placeholder("SVG not supported") }
         return .local(decoded)
     }
