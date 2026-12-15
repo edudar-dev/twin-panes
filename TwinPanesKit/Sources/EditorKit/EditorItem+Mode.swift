@@ -7,6 +7,7 @@ import UniformTypeIdentifiers
 extension EditorItem {
     var markdownUnavailableReason: String? {
         guard isMarkdownType else { return nil }
+        if lacksMarkdownHost { return "Reopen this file to preview it as Markdown" }
         if length > EditorMode.markdownByteLimit { return "Markdown is limited to 3 MiB" }
         if mode == .text, viewerReason == .lineTooLong {
             return "This file has a line too long for Markdown editing"
@@ -19,7 +20,14 @@ extension EditorItem {
             && length <= EditorMode.markdownByteLimit
     }
 
-    public var canUseMarkdownPreview: Bool { isMarkdownHighlightingEnabled }
+    public var canUseMarkdownPreview: Bool { isMarkdownHighlightingEnabled && !lacksMarkdownHost }
+
+    /// Whether the text view was built without the Markdown host because the file wasn't
+    /// Markdown then (Save As to a `.md` name). Rehosting a live text view isn't supported,
+    /// so such a tab stays source-only until it is reopened.
+    private var lacksMarkdownHost: Bool {
+        controller.textController != nil && controller.markdownController == nil
+    }
 
     /// Shows `newMode`, keeping the session, its undo history and dirty state, and
     /// carrying the selection across.

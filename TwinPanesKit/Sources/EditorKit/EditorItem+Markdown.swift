@@ -41,6 +41,17 @@ extension EditorItem {
         }
     }
 
+    /// Returns a tab whose file stopped being Markdown (Save As to another type) to plain
+    /// Source: the preview is torn down and the Markdown-only controls and highlighting go.
+    func leaveMarkdownIfNoLongerMarkdown() {
+        guard !isMarkdownType else { return }
+        controller.markdownController?.tearDownPreview()
+        markdownLayout = .source
+        updateTextEditability()
+        controller.syncMode()
+        updateStatus()
+    }
+
     /// Reloads the Markdown preview after the user grants access to its parent folder.
     public func reloadMarkdownAfterGrantChange() {
         controller.markdownController?.reloadAfterGrantChange()
