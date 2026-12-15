@@ -56,6 +56,20 @@ struct MarkdownSourceViewTests {
         #expect(colors[0] != nil && colors[0] != TextModeViewController.findHighlightText)
     }
 
+    /// Without highlights, leaving Markdown must not rebuild every text fragment.
+    @Test func leavingMarkdownSourceWithoutHighlightsLeavesTheFragmentsAlone() async throws {
+        let fixture = try await WindowFixture(utf8("# Heading\n\nA **bold** word.\n"))
+        fixture.controller.setMarkdownSourceHighlighting(true)
+        await fixture.controller.finishMarkdownHighlighting()
+        let layout = try #require(fixture.textView.textLayoutManager)
+        layout.textViewportLayoutController.layoutViewport()
+        let before = try #require(layout.textLayoutFragment(for: layout.documentRange.location))
+        fixture.controller.setMarkdownSourceHighlighting(false)
+        layout.textViewportLayoutController.layoutViewport()
+        let after = try #require(layout.textLayoutFragment(for: layout.documentRange.location))
+        #expect(before === after)
+    }
+
     @Test func leavingMarkdownSourceKeepsTheFindHighlightText() async throws {
         let fixture = try await WindowFixture(utf8("# Heading\n\nA **bold** word.\n"))
         fixture.controller.setMarkdownSourceHighlighting(true)

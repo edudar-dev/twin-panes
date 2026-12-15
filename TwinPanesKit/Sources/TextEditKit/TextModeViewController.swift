@@ -116,8 +116,9 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
             scheduleMarkdownHighlighting()
         } else {
             markdownHighlighting?.invalidate()
-            // Dropping the syntax colors also dropped the find text color.
-            highlight(highlightedUnits)
+            // Dropping the syntax colors also dropped the find text color. With no highlights
+            // there is nothing to restore, and repainting would rebuild every fragment.
+            if !highlightedUnits.isEmpty { highlight(highlightedUnits) }
         }
     }
 
