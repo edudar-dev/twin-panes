@@ -46,40 +46,41 @@ extension HexEditorViewController {
     }
 
     func syncMarkdownLayout(_ layout: MarkdownLayout) {
+        let restoreFocus = hasEditorFocus()
         if let md = markdownController {
             md.setLayout(layout)
             md.splitFraction =
                 item?.markdownSplitFraction ?? MarkdownModeViewController.defaultSplitFraction
         }
-        syncMarkdownLayoutUI(layout)
+        syncMarkdownLayoutUI(layout, restoreFocus: restoreFocus)
     }
 
-    func syncMarkdownLayoutUI(_ layout: MarkdownLayout) {
+    func syncMarkdownLayoutUI(_ layout: MarkdownLayout, restoreFocus: Bool? = nil) {
+        let shouldRestoreFocus = restoreFocus ?? hasEditorFocus()
         syncMarkdownAvailability()
         syncEncodingPopUp()
         syncLineEndingPopUp()
         syncFindBarMode()
-        if let window = view.window {
-            let responder = window.firstResponder as? NSView
-            let editorRoot = markdownController?.view ?? textController?.view
-            let hadEditorFocus =
-                editorRoot.map { responder?.isDescendant(of: $0) == true } ?? false
-            if hadEditorFocus || responder === view, let focus = item?.preferredFirstResponder {
-                window.makeFirstResponder(focus)
-            }
+        if shouldRestoreFocus, let window = view.window, let focus = item?.preferredFirstResponder {
+            window.makeFirstResponder(focus)
         }
+    }
+
+    private func hasEditorFocus() -> Bool {
+        guard let window = view.window else { return false }
+        let responder = window.firstResponder as? NSView
+        if responder === view { return true }
+        return [markdownController?.view, textController?.view, markdownLayoutControl]
+            .contains { $0.map { responder?.isDescendant(of: $0) == true } ?? false }
     }
 
     func updateMarkdownDocumentLocation() {
         guard let item else { return }
-        let scopeProvider = item.markdownFolderGrantScope
+        let parentFolder = item.url.deletingLastPathComponent()
+        let scope = item.markdownFolderGrantScope?(parentFolder)
         markdownController?.updateDocumentLocation(
-            parentFolder: item.url.deletingLastPathComponent(),
-            grantAccess: { url in
-                guard let scopeProvider else { return (false, nil) }
-                let scope = scopeProvider(url)
-                return (scope != nil, scope)
-            })
+            parentFolder: parentFolder,
+            grantAccess: { _ in (scope != nil, scope) })
     }
 
     private static func segment(for layout: MarkdownLayout) -> Int {
@@ -194,21 +195,18 @@ extension HexEditorViewController {
         text.onContentChange = { [weak self] in
             self?.clearFindResults()
             self?.item?.enforceMarkdownBudget()
+        }
+        text.onShownTextChange = { [weak self] in
+            self?.item?.enforceMarkdownBudget()
             self?.markdownController?.sourceDidChange()
         }
         text.onSelectionChange = { [weak self] in
             if self?.item?.mode.usesTextSurface == true { self?.item?.updateStatus() }
         }
         if let item, item.isMarkdownType {
-            let scopeProvider = item.markdownFolderGrantScope
             let md = MarkdownModeViewController(
-                textController: text,
-                parentFolder: item.url.deletingLastPathComponent(),
-                grantAccess: { url in
-                    guard let scopeProvider else { return (false, nil) }
-                    let scope = scopeProvider(url)
-                    return (scope != nil, scope)
-                })
+                textController: text, parentFolder: item.url.deletingLastPathComponent())
+            md.onWillShowPreview = { [weak self] in self?.updateMarkdownDocumentLocation() }
             md.splitFraction = item.markdownSplitFraction
             md.onLayoutChange = { [weak self] newLayout in
                 guard let self, let item = self.item, item.markdownLayout != newLayout else {

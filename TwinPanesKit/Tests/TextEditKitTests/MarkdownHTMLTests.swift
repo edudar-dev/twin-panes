@@ -129,6 +129,18 @@ struct MarkdownHTMLTests {
         #expect(html.contains("<a class=\"tp-md-disabled-link\">File</a>"))
     }
 
+    @Test func relativeLinksDecodeOncePreservingEncodedReservedCharacters() {
+        #expect(MarkdownResourcePolicy.classifyLink("a%23b.md") == .relative("a#b.md"))
+        #expect(MarkdownResourcePolicy.classifyLink("100%2525.md") == .relative("100%25.md"))
+        #expect(MarkdownResourcePolicy.classifyLink("what%3Fnow.md") == .relative("what?now.md"))
+        #expect(
+            MarkdownResourcePolicy.classifyLink("notes/my%20file.md")
+                == .relative("notes/my file.md"))
+        #expect(MarkdownResourcePolicy.classifyLink("page.md#intro") == .relative("page.md"))
+        #expect(MarkdownResourcePolicy.classifyLink("page.md?x=1#intro") == .relative("page.md"))
+        #expect(MarkdownResourcePolicy.classifyLink("%2Fetc/hosts") == .unsupported)
+    }
+
     @Test func deepNestingRendersFallbackNotice() {
         let source = String(repeating: "> ", count: 257) + "*deep*\n"
         let result = MarkdownHTML.render(source)

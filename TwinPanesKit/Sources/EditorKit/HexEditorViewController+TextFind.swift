@@ -22,6 +22,32 @@ extension HexEditorViewController {
         findBar.show("")
         findBar.isTextMode = item?.mode.usesTextSurface == true
         findBar.isLargeTextMode = item?.mode.usesTextSurface == true && item?.largeText != nil
+        findBar.isMarkdownPreviewMode = item?.isMarkdownPreviewOnly == true
+    }
+
+    func findInMarkdownPreview(_ direction: Searcher.Direction) {
+        findNote = nil
+        let pattern = findBar.field.stringValue
+        guard !pattern.isEmpty else { return editorFind(nil) }
+        guard let preview = markdownController?.previewView else { return }
+        searchTask?.cancel()
+        searchGeneration += 1
+        let generation = searchGeneration
+        let ignoresCase = findBar.ignoreCase.state == .on
+        searchTask = Task { [weak self, weak preview] in
+            guard let self, let preview else { return }
+            let found = await preview.find(
+                pattern, backwards: direction == .backward, ignoresCase: ignoresCase)
+            guard !Task.isCancelled, self.searchGeneration == generation else { return }
+            self.searchTask = nil
+            if found {
+                self.reportFind("Found")
+            } else {
+                self.reportFind("Not found")
+                NSSound.beep()
+            }
+            self.onSearchFinished?()
+        }
     }
 
     func useTextSelectionForFind() {

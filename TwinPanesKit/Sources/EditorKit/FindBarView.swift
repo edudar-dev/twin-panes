@@ -42,7 +42,7 @@ final class FindBarView: NSView, CommandScopeProviding, NSSearchFieldDelegate {
     let regularExpression = NSButton(
         checkboxWithTitle: "Regular Expression", target: nil, action: nil)
     private let steps = NSSegmentedControl()
-    private let findAll = NSButton(title: "Find All", target: nil, action: nil)
+    let findAll = NSButton(title: "Find All", target: nil, action: nil)
     let statusLabel = NSTextField(labelWithString: "")
     private let progress = NSProgressIndicator()
     private let done = NSButton(title: "Done", target: nil, action: nil)
@@ -195,19 +195,33 @@ final class FindBarView: NSView, CommandScopeProviding, NSSearchFieldDelegate {
                 savedTextOptions = textOptions
                 ignoreCase.state = hexIgnoresCase ? .on : .off
             }
-            kindPopUp.isHidden = isTextMode
-            wholeWord.isHidden = !isTextMode || isLargeTextMode
-            regularExpression.isHidden = !isTextMode || isLargeTextMode
+            updateOptionVisibility()
             optionsChanged(nil)
         }
     }
 
     var isLargeTextMode = false {
         didSet {
-            wholeWord.isHidden = !isTextMode || isLargeTextMode
-            regularExpression.isHidden = !isTextMode || isLargeTextMode
+            updateOptionVisibility()
             if isLargeTextMode { showsReplace = false }
         }
+    }
+
+    /// Markdown Preview-only layout searches the rendered WebKit page: Whole Word, Regular
+    /// Expression, Find All, and Replace are hidden.
+    var isMarkdownPreviewMode = false {
+        didSet {
+            updateOptionVisibility()
+            if isMarkdownPreviewMode { showsReplace = false }
+        }
+    }
+
+    private func updateOptionVisibility() {
+        kindPopUp.isHidden = isTextMode
+        let hideAdvanced = !isTextMode || isLargeTextMode || isMarkdownPreviewMode
+        wholeWord.isHidden = hideAdvanced
+        regularExpression.isHidden = hideAdvanced
+        findAll.isHidden = isMarkdownPreviewMode
     }
 
     var textOptions: TextSearch.Options {

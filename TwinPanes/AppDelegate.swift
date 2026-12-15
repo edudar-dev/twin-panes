@@ -189,7 +189,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
             editorItem(showing: session) == nil
         else { return nil }
         let item = EditorItem(session: session, preferences: hexViewPreferences)
-        item.didSaveAs = { [weak self] url in self?.recentFiles.note(url) }
+        configureEditor(item)
         item.restoreView(saved)
         return item
     }
@@ -253,7 +253,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     func showRecovered(_ recovered: [EditorSession]) -> [EditorItem] {
         recovered.map { session in
             let item = EditorItem(session: session, preferences: hexViewPreferences)
-            item.didSaveAs = { [weak self] url in self?.recentFiles.note(url) }
+            configureEditor(item)
             show(item)
             item.openInDefaultMode()
             return item
@@ -597,7 +597,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
                     session: session, preferences: hexViewPreferences,
                     largeTextIndexer: largeTextIndexer)
             }
-            item.didSaveAs = { [weak self] url in self?.recentFiles.note(url) }
+            configureEditor(item)
             StepTiming.measure("show tab") { show(item, in: target, slot: slot) }
             StepTiming.measure("pick the mode") {
                 if let mode { item.setMode(mode) } else { item.openInDefaultMode() }
@@ -613,6 +613,80 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     func editorItem(showing session: EditorSession) -> EditorItem? {
         workspace.allItems.lazy.compactMap { $0 as? EditorItem }
             .first { $0.session === session }
+    }
+
+    func configureEditor(_ item: EditorItem) {
+        item.didSaveAs = { [weak self] url in self?.recentFiles.note(url) }
+        item.markdownFolderGrantScope = { [weak self] url in
+            self?.folderGrants.scope(covering: url)
+        }
+        item.hasMarkdownFolderGrant = { [weak self] folder in
+            self?.folderGrants.grant(covering: folder) != nil
+        }
+        item.requestMarkdownFolderGrant = { [weak self] editor, folder in
+            self?.requestMarkdownFolderGrant(for: editor, folder: folder)
+        }
+        item.openMarkdownRelativeLink = { [weak self] editor, target in
+            self?.openMarkdownRelativeLink(from: editor, target: target)
+        }
+    }
+
+    func requestMarkdownFolderGrant(for editor: EditorItem, folder: URL) {
+        guard
+            let window = controller(containing: editor.id)?.window
+                ?? editor.viewController.view.window
+        else { return }
+        let panel = NSOpenPanel()
+        panel.message =
+            "Choose a folder to let Twin Panes show images next to “\(editor.url.lastPathComponent)”."
+        panel.prompt = "Grant Access"
+        panel.canChooseFiles = false
+        panel.canChooseDirectories = true
+        panel.directoryURL = folder
+        panel.beginSheetModal(for: window) { [weak self, weak editor] response in
+            guard let self, let editor, response == .OK, let chosen = panel.url else { return }
+            self.grantMarkdownFolderAccess(chosen, for: editor)
+        }
+    }
+
+    @discardableResult
+    func grantMarkdownFolderAccess(_ folder: URL, for editor: EditorItem) -> Bool {
+        do {
+            try folderGrants.add(folder)
+            editor.reloadMarkdownAfterGrantChange()
+            for case let other as EditorItem in workspace.allItems where other !== editor {
+                other.reloadMarkdownIfGrantCovers(folder)
+            }
+            return true
+        } catch {
+            presentOpenError(error, url: folder, in: controller(containing: editor.id))
+            return false
+        }
+    }
+
+    func openMarkdownRelativeLink(from editor: EditorItem, target: String) {
+        // `target` is already a decoded plain path; see `MarkdownResourcePolicy.classifyLink`.
+        let pathPart = target
+        guard !pathPart.isEmpty, !pathPart.hasPrefix("/") else { return }
+        let baseFolder = editor.url.deletingLastPathComponent()
+        let rawURL = URL(fileURLWithPath: pathPart, relativeTo: baseFolder).standardizedFileURL
+        let targetURL = rawURL.resolvingSymlinksInPath()
+        guard let scope = folderGrants.scope(covering: targetURL) else {
+            editor.host?.showStatus(
+                "Missing folder access for “\(targetURL.lastPathComponent)”")
+            return
+        }
+        let values = withExtendedLifetime(scope) {
+            try? targetURL.resourceValues(forKeys: [.isRegularFileKey])
+        }
+        guard values?.isRegularFile == true else {
+            editor.host?.showStatus(
+                "“\(targetURL.lastPathComponent)” is not a readable regular file")
+            return
+        }
+        let controller = controller(containing: editor.id)
+        let slot = controller?.layout.slot(of: editor.id)
+        openFile(targetURL, scope: scope, in: controller, slot: slot)
     }
 
     @objc func openDocument(_ sender: Any?) {

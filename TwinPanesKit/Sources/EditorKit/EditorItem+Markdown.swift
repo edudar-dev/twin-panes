@@ -54,7 +54,19 @@ extension EditorItem {
 
     /// Reloads the Markdown preview after the user grants access to its parent folder.
     public func reloadMarkdownAfterGrantChange() {
+        controller.updateMarkdownDocumentLocation()
         controller.markdownController?.reloadAfterGrantChange()
+    }
+
+    /// Reloads the preview when a Markdown file lies inside `folder`, the folder the user just
+    /// granted. Other tabs showing files under it pick up the new access the same way.
+    public func reloadMarkdownIfGrantCovers(_ folder: URL) {
+        guard isMarkdownType else { return }
+        let folderComponents = folder.resolvingSymlinksInPath().pathComponents
+        let parentComponents = url.deletingLastPathComponent().resolvingSymlinksInPath()
+            .pathComponents
+        guard parentComponents.starts(with: folderComponents) else { return }
+        reloadMarkdownAfterGrantChange()
     }
 
     /// Waits for any debounced or in-flight Markdown preview render to complete.

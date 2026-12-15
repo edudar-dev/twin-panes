@@ -39,6 +39,7 @@ public final class MarkdownPreviewView: NSView, WKNavigationDelegate {
     private var renderedBlocks: [MarkdownHTML.Block] = []
     private var hasRelativeImages = false
     private var hasCompletedInitialLoad = false
+    private var pageLoadWaiters: [CheckedContinuation<Void, Never>] = []
     private var needsFullReload = true
     private var pendingScrollLine: Double?
     private var lastPatchWallSeconds: Double = 0
@@ -67,6 +68,13 @@ public final class MarkdownPreviewView: NSView, WKNavigationDelegate {
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
+
+    override public var acceptsFirstResponder: Bool { true }
+
+    override public func becomeFirstResponder() -> Bool {
+        if let webView, let window { return window.makeFirstResponder(webView) }
+        return super.becomeFirstResponder()
+    }
 
     override public func viewDidChangeEffectiveAppearance() {
         super.viewDidChangeEffectiveAppearance()
@@ -189,6 +197,20 @@ public final class MarkdownPreviewView: NSView, WKNavigationDelegate {
         await renderTask?.value
     }
 
+    /// Returns once the pending render has issued its full page load and WebKit has finished
+    /// (or abandoned) that load; returns at once when the page is already loaded.
+    public func waitForPageLoad() async {
+        await finishUpdates()
+        guard webView != nil, !hasCompletedInitialLoad else { return }
+        await withCheckedContinuation { pageLoadWaiters.append($0) }
+    }
+
+    private func resumePageLoadWaiters() {
+        let waiters = pageLoadWaiters
+        pageLoadWaiters = []
+        for waiter in waiters { waiter.resume() }
+    }
+
     /// Reloads the preview (for example after the user grants folder access).
     public func reloadAfterGrantChange() {
         imageLoader.resetBudget()
@@ -228,6 +250,7 @@ public final class MarkdownPreviewView: NSView, WKNavigationDelegate {
         needsFullReload = true
         imageLoader.resetBudget()
         updateBannerVisibility()
+        resumePageLoadWaiters()
     }
 
     private func cancelPendingRenderWork() {
@@ -424,6 +447,20 @@ public final class MarkdownPreviewView: NSView, WKNavigationDelegate {
         hasCompletedInitialLoad = true
         installScrollListener(in: webView)
         if let pendingScrollLine { scrollToSourceLine(pendingScrollLine) }
+        resumePageLoadWaiters()
+    }
+
+    public func webView(
+        _ webView: WKWebView, didFail navigation: WKNavigation!, withError error: any Error
+    ) {
+        resumePageLoadWaiters()
+    }
+
+    public func webView(
+        _ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!,
+        withError error: any Error
+    ) {
+        resumePageLoadWaiters()
     }
 
     public func webView(

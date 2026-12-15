@@ -62,5 +62,8 @@ extension HexEditorViewController {
         textFind = TextFindState()
         textController?.clearHighlights()
         item?.largeText?.highlight([])
+        if let preview = markdownController?.previewView, preview.isWebViewCreated {
+            Task { await preview.clearFindSelection() }
+        }
     }
 }

@@ -16,6 +16,27 @@ struct MarkdownPreviewViewTests {
         #expect(!view.isWebViewCreated && !view.isGrantBannerVisible)
     }
 
+    @Test func waitForPageLoadReturnsAfterTheFullPageHasLoaded() async {
+        let view = MarkdownPreviewView(parentFolder: FileManager.default.temporaryDirectory)
+        view.update(source: "# Hello\n\nneedle", immediate: true)
+        await view.waitForPageLoad()
+        let text =
+            await view.evaluatePreviewScript(
+                "return document.getElementById('tp-md-content')?.textContent ?? ''") as? String
+        #expect(text?.contains("needle") == true)
+        await view.waitForPageLoad()
+    }
+
+    @Test func waitForPageLoadReturnsWhenTornDownBeforeTheLoadFinishes() async {
+        let view = MarkdownPreviewView(parentFolder: FileManager.default.temporaryDirectory)
+        view.update(source: "# Hello", immediate: true)
+        await view.finishUpdates()
+        let waiter = Task { await view.waitForPageLoad() }
+        view.tearDown()
+        await waiter.value
+        #expect(!view.isWebViewCreated)
+    }
+
     @Test func tearDownCancelsInFlightRenderBeforeWebViewCreation() async {
         let view = MarkdownPreviewView(parentFolder: FileManager.default.temporaryDirectory)
         view.update(source: "# Heavy\n\nBody", immediate: true)

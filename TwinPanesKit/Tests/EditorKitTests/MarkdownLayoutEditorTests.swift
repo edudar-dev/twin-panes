@@ -93,4 +93,153 @@ import WorkspaceKit
         md.setMode(.hex)
         #expect(ctrl.markdownController?.previewView == nil)
     }
+
+    @Test func previewFindRoutesToWebViewAndHidesUnsupportedOptions() async throws {
+        defer { cleanUp() }
+        let md = try await open("find.md", content: "# Heading\n\nAlpha needle beta.\n")
+        let ctrl = md.controller
+        ctrl.loadViewIfNeeded()
+
+        md.setMarkdownLayout(.split)
+        await md.finishMarkdownPreviewUpdates()
+        ctrl.editorShowReplace(nil)
+        #expect(!ctrl.findBar.isHidden)
+        #expect(ctrl.findBar.showsReplace)
+        #expect(!ctrl.findBar.wholeWord.isHidden)
+        #expect(!ctrl.findBar.regularExpression.isHidden)
+        #expect(!ctrl.findBar.findAll.isHidden)
+
+        // Switching to Preview hides Replace row, Whole Word, Regex, and Find All.
+        md.setMarkdownLayout(.preview)
+        await md.finishMarkdownPreviewUpdates()
+        #expect(!ctrl.findBar.showsReplace)
+        #expect(ctrl.findBar.wholeWord.isHidden)
+        #expect(ctrl.findBar.regularExpression.isHidden)
+        #expect(ctrl.findBar.findAll.isHidden)
+
+        let refused: [Selector] = [
+            #selector(HexEditorViewController.editorFindAll(_:)),
+            #selector(HexEditorViewController.editorUseSelectionForFind(_:)),
+        ]
+        for action in refused {
+            let menu = NSMenuItem(title: "", action: action, keyEquivalent: "")
+            #expect(!ctrl.validateMenuItem(menu))
+        }
+
+        let preview = try #require(ctrl.markdownController?.previewView)
+        await preview.waitForPageLoad()
+
+        ctrl.findBar.field.stringValue = "needle"
+        ctrl.find(.forward)
+        let foundTask = try #require(ctrl.searchTask)
+        await foundTask.value
+        #expect(ctrl.findBar.statusLabel.stringValue == "Found")
+
+        ctrl.findBar.field.stringValue = "absent-word-xyz"
+        ctrl.patternChanged()
+        ctrl.find(.forward)
+        let missingTask = try #require(ctrl.searchTask)
+        await missingTask.value
+        #expect(ctrl.findBar.statusLabel.stringValue == "Not found")
+
+        // Returning to Split restores Whole Word, Regex, and Find All.
+        md.setMarkdownLayout(.split)
+        #expect(!ctrl.findBar.wholeWord.isHidden)
+        #expect(!ctrl.findBar.regularExpression.isHidden)
+        #expect(!ctrl.findBar.findAll.isHidden)
+    }
+
+    @Test func switchingLayoutKeepsFocusInTheFindField() async throws {
+        defer { cleanUp() }
+        let md = try await open("focus.md", content: "# Title\n\nneedle\n")
+        let ctrl = md.controller
+        let window = NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: 800, height: 600), styleMask: [.titled],
+            backing: .buffered, defer: true)
+        window.contentView = ctrl.view
+        ctrl.editorFind(nil)
+        window.makeFirstResponder(ctrl.findBar.field)
+        let fieldEditor = try #require(window.firstResponder)
+        #expect((fieldEditor as? NSView)?.isDescendant(of: ctrl.findBar) == true)
+
+        md.setMarkdownLayout(.split)
+        await md.finishMarkdownPreviewUpdates()
+        #expect(window.firstResponder === fieldEditor)
+    }
+
+    @Test func folderAccessScopeIsFetchedWhenAPreviewIsShownNotAtInstall() async throws {
+        defer { cleanUp() }
+        let url = folder.appendingPathComponent("scope.md")
+        try Data("# Title\n".utf8).write(to: url)
+        let md = try EditorItem(url: url)
+        var fetches = 0
+        md.markdownFolderGrantScope = { _ in
+            fetches += 1
+            return nil
+        }
+        md.openInDefaultMode()
+        await md.finishTextLoad()
+        _ = md.controller.view
+        #expect(fetches == 0)
+
+        md.setMarkdownLayout(.split)
+        #expect(fetches == 1)
+        md.setMarkdownLayout(.source)
+        md.controller.markdownController?.togglePreview()
+        #expect(fetches == 2)
+    }
+
+    @Test func grantingAFolderReloadsOnlyMarkdownEditorsUnderIt() async throws {
+        defer { cleanUp() }
+        let inside = try await open("inside.md")
+        let other = FileManager.default.temporaryDirectory
+            .appendingPathComponent("MarkdownLayoutEditorTests-other-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: other, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: other) }
+        let outsideURL = other.appendingPathComponent("outside.md")
+        try Data("# Outside\n".utf8).write(to: outsideURL)
+        let outside = try EditorItem(url: outsideURL)
+        outside.openInDefaultMode()
+        await outside.finishTextLoad()
+        let plain = try await open("plain.txt")
+        for item in [inside, outside] {
+            item.setMarkdownLayout(.split)
+            await item.finishMarkdownPreviewUpdates()
+        }
+        let insidePreview = try #require(inside.controller.markdownController?.previewView)
+        let outsidePreview = try #require(outside.controller.markdownController?.previewView)
+        let insideLoads = insidePreview.fullLoadCount
+        let outsideLoads = outsidePreview.fullLoadCount
+
+        for item in [inside, outside, plain] { item.reloadMarkdownIfGrantCovers(folder) }
+        await inside.finishMarkdownPreviewUpdates()
+        await outside.finishMarkdownPreviewUpdates()
+
+        #expect(insidePreview.fullLoadCount == insideLoads + 1)
+        #expect(outsidePreview.fullLoadCount == outsideLoads)
+        #expect(plain.controller.markdownController == nil)
+    }
+
+    @Test func typingInSourcePatchesPreviewDomAfterTextDidChange() async throws {
+        defer { cleanUp() }
+        let md = try await open("live.md", content: "# Heading\n\nInitial paragraph.\n")
+        md.setMarkdownLayout(.split)
+        await md.finishMarkdownPreviewUpdates()
+        let preview = try #require(md.controller.markdownController?.previewView)
+        await preview.waitForPageLoad()
+        let loadsBefore = preview.fullLoadCount
+        let patchesBefore = preview.domPatchCount
+        let textView = try #require(md.textView)
+        let end = (textView.string as NSString).length - 1
+        textView.setSelectedRange(NSRange(location: end, length: 0))
+        textView.insertText(" Patched.", replacementRange: NSRange(location: end, length: 0))
+        await md.finishMarkdownPreviewUpdates()
+        let updatedText =
+            await preview.evaluatePreviewScript(
+                "return document.getElementById('tp-md-content')?.textContent ?? ''") as? String
+            ?? ""
+        #expect(preview.fullLoadCount == loadsBefore)
+        #expect(preview.domPatchCount > patchesBefore)
+        #expect(updatedText.contains("Patched."))
+    }
 }
