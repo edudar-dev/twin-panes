@@ -96,6 +96,15 @@ import WorkspaceKit
         #expect(!item.isMarkdownHighlightingEnabled)
     }
 
+    @Test func theLineTooLongReasonStaysOutOfTheStatusInHex() async throws {
+        defer { cleanUp() }
+        let item = await openedInDefaultMode(try makeItem("long.md", Data("# Hi\n".utf8)))
+        item.setMode(.hex)
+        item.viewerReason = .lineTooLong
+        #expect(item.mode == .hex)
+        #expect(item.markdownUnavailableReason == nil)
+    }
+
     @Test func aTextFileOpensInText() async throws {
         defer { cleanUp() }
         let item = await openedInDefaultMode(try makeItem("a.txt", Data("hello\n".utf8)))

@@ -8,7 +8,7 @@ extension EditorItem {
     var markdownUnavailableReason: String? {
         guard isMarkdownType else { return nil }
         if length > EditorMode.markdownByteLimit { return "Markdown is limited to 3 MiB" }
-        if viewerReason != nil {
+        if mode == .text, viewerReason == .lineTooLong {
             return "This file has a line too long for Markdown editing"
         }
         return nil
