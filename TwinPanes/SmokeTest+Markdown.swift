@@ -10,7 +10,8 @@ enum MarkdownSmoke {
     static let pollAttempts = 160
     /// A 2 MiB document renders, and takes a live edit, within this many seconds (#13).
     static let renderBudgetSeconds = 1.0
-    /// The app plus its WebContent process stay under this many bytes (#13).
+    /// The app's own memory stays under this many bytes (#13). WebKit's WebContent process is not
+    /// readable from the sandbox, so its share is not part of this budget.
     static let footprintBudgetBytes: UInt64 = 512 * 1024 * 1024
     /// Mirrors `EditorMode.markdownByteLimit`, which EditorKit keeps internal.
     static let byteLimit = 3 * 1024 * 1024
