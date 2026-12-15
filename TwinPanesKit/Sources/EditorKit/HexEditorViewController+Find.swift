@@ -10,7 +10,7 @@ extension HexEditorViewController {
         findBar.onFind = { [weak self] direction in self?.find(direction) }
         findBar.onFindAll = { [weak self] in self?.findAll() }
         findBar.onPatternChange = { [weak self] in self?.patternChanged() }
-        findBar.onDone = { [weak self] in self?.editorCloseFind(nil) }
+        findBar.onDone = { [weak self] in self?.finishFind() }
         findBar.onReplace = { [weak self] in self?.editorReplace(nil) }
         findBar.onReplaceAndFind = { [weak self] in self?.editorReplaceAndFind(nil) }
         findBar.onReplaceAll = { [weak self] in self?.editorReplaceAll(nil) }
@@ -118,6 +118,12 @@ extension HexEditorViewController {
     /// Esc in the find bar: stops a running search, else closes the bar.
     @objc func editorCloseFind(_ sender: Any?) {
         if isSearching { return cancelSearch() }
+        finishFind()
+    }
+
+    /// Done: stops a running search too, so no results outlive the closed bar.
+    func finishFind() {
+        if isSearching { cancelSearch() }
         closeFindBar()
         clearFindResults()
         view.window?.makeFirstResponder(item?.preferredFirstResponder ?? hexView)

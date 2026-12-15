@@ -17,6 +17,9 @@ final class MarkdownHighlighting {
     private var tokens: [SyntaxToken] = []
     private var paintedViewport: NSTextRange?
     private var viewportRefresh: Task<Void, Never>?
+    /// Find All's highlighted units, sorted: their text keeps the find color, not the
+    /// syntax color, so a match stays readable on the find background.
+    var findHighlights: @MainActor () -> [Range<Int>] = { [] }
 
     init(
         textView: NSTextView,
@@ -122,6 +125,37 @@ final class MarkdownHighlighting {
                     for: range)
             }
             index += 1
+        }
+        paintFindHighlightText(from: start, to: end, in: fragment, using: layout)
+    }
+
+    /// Puts the find text color back over the highlights that meet the fragment.
+    private func paintFindHighlightText(
+        from start: Int, to end: Int, in fragment: NSTextRange, using layout: NSTextLayoutManager
+    ) {
+        let highlights = findHighlights()
+        guard let content = layout.textContentManager else { return }
+        var low = 0
+        var high = highlights.count
+        while low < high {
+            let middle = low + (high - low) / 2
+            if highlights[middle].upperBound <= start {
+                low = middle + 1
+            } else {
+                high = middle
+            }
+        }
+        while low < highlights.count, highlights[low].lowerBound < end {
+            let lower = max(start, highlights[low].lowerBound)
+            let upper = min(end, highlights[low].upperBound)
+            if let from = content.location(fragment.location, offsetBy: lower - start),
+                let to = content.location(from, offsetBy: upper - lower),
+                let range = NSTextRange(location: from, end: to)
+            {
+                layout.addRenderingAttribute(
+                    .foregroundColor, value: TextModeViewController.findHighlightText, for: range)
+            }
+            low += 1
         }
     }
 
