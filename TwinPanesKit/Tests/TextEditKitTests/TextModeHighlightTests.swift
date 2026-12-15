@@ -83,10 +83,12 @@ struct TextModeHighlightTests {
             ])
     }
 
-    /// Rebuilding the fragments must not move the text under the scroll origin.
-    @Test func changingHighlightsKeepsTheVisibleTextInPlace() async throws {
+    /// Rebuilding the fragments must not move the text under the scroll origin, wrapped or not.
+    @Test(arguments: [true, false])
+    func changingHighlightsKeepsTheVisibleTextInPlace(wraps: Bool) async throws {
         let lines = (0..<5_000).map { "line \($0) with some words to wrap around" }
         let fixture = try await WindowFixture(utf8(lines.joined(separator: "\n") + "\n"))
+        fixture.controller.setWrapsLines(wraps)
         let view = fixture.textView
         let layout = try #require(view.textLayoutManager)
         let content = try #require(layout.textContentManager)

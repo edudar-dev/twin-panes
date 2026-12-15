@@ -530,6 +530,7 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
     }
 
     @objc private func viewportMoved(_ notification: Notification) {
+        guard !isRestoringScroll else { return }
         fitWidthToLaidOutLines()
         markdownHighlighting?.viewportChanged()
     }
@@ -600,16 +601,35 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
             offset: point.y - fragment.layoutFragmentFrame.minY)
     }
 
+    /// Scroll-position corrections allowed while the estimated fragment heights settle.
+    private static let maxScrollSettlingPasses = 4
+
+    /// Set while the scroll is restored, so the bounds changes it causes don't each trigger
+    /// a viewport layout.
+    private var isRestoringScroll = false
+
     /// Rebuilding every fragment re-estimates the height above the viewport, which would
-    /// leave different text under an unchanged scroll origin.
+    /// leave different text under an unchanged scroll origin. Laying the viewport out at the
+    /// new origin can move the anchor again, so the target is recomputed until it holds.
     private func restoreScroll(to anchor: ScrollAnchor, in layout: NSTextLayoutManager) {
-        layout.ensureLayout(for: NSTextRange(location: anchor.location))
-        guard let fragment = layout.textLayoutFragment(for: anchor.location),
-            let clip = textView.enclosingScrollView?.contentView
-        else { return }
-        let y = fragment.layoutFragmentFrame.minY + anchor.offset + textView.textContainerOrigin.y
-        clip.scroll(to: NSPoint(x: clip.bounds.origin.x, y: y))
-        textView.enclosingScrollView?.reflectScrolledClipView(clip)
+        guard let clip = textView.enclosingScrollView?.contentView else { return }
+        isRestoringScroll = true
+        defer { isRestoringScroll = false }
+        for _ in 0..<Self.maxScrollSettlingPasses {
+            layout.ensureLayout(for: NSTextRange(location: anchor.location))
+            guard let fragment = layout.textLayoutFragment(for: anchor.location) else { return }
+            let wanted = NSPoint(
+                x: clip.bounds.origin.x,
+                y: fragment.layoutFragmentFrame.minY + anchor.offset
+                    + textView.textContainerOrigin.y)
+            let target = clip.constrainBoundsRect(NSRect(origin: wanted, size: clip.bounds.size))
+                .origin
+            guard abs(clip.bounds.origin.y - target.y) >= 1 else { break }
+            clip.scroll(to: target)
+            textView.enclosingScrollView?.reflectScrolledClipView(clip)
+            layout.textViewportLayoutController.layoutViewport()
+        }
+        fitWidthToLaidOutLines()
     }
 
     /// Chains onto the validator already installed (Markdown's), which is replaced.
