@@ -83,6 +83,30 @@ struct TextModeHighlightTests {
             ])
     }
 
+    /// Rebuilding the fragments must not move the text under the scroll origin.
+    @Test func changingHighlightsKeepsTheVisibleTextInPlace() async throws {
+        let lines = (0..<5_000).map { "line \($0) with some words to wrap around" }
+        let fixture = try await WindowFixture(utf8(lines.joined(separator: "\n") + "\n"))
+        let view = fixture.textView
+        let layout = try #require(view.textLayoutManager)
+        let content = try #require(layout.textContentManager)
+        let target = (fixture.storageText as NSString).range(of: "line 3000 ")
+        view.scrollRangeToVisible(NSRange(location: target.location, length: 1))
+        view.scrollRangeToVisible(NSRange(location: target.location + 2_000, length: 1))
+        fixture.window.layoutIfNeeded()
+        func firstVisibleUnit() throws -> Int {
+            let viewport = try #require(layout.textViewportLayoutController.viewportRange)
+            return content.offset(from: layout.documentRange.location, to: viewport.location)
+        }
+        let before = try firstVisibleUnit()
+        fixture.controller.highlight([target.location..<(target.location + 4)])
+        fixture.window.layoutIfNeeded()
+        #expect(try firstVisibleUnit() == before)
+        fixture.controller.clearHighlights()
+        fixture.window.layoutIfNeeded()
+        #expect(try firstVisibleUnit() == before)
+    }
+
     @Test func selectingSelectsTheUnits() async throws {
         let fixture = try await WindowFixture(utf8(windowLines))
         fixture.controller.select(units: 6..<11)

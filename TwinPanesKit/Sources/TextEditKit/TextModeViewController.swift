@@ -576,11 +576,40 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
         }
         if !hasHighlightValidator { installHighlightValidator() }
         layout.removeRenderingAttribute(.backgroundColor, for: layout.documentRange)
+        let anchor = topVisibleFragment(in: layout)
         storage.beginEditing()
         storage.edited(
             .editedAttributes, range: NSRange(location: 0, length: storage.length),
             changeInLength: 0)
         storage.endEditing()
+        if let anchor { restoreScroll(to: anchor, in: layout) }
+    }
+
+    /// The text at the top of the visible rect and how far the rect sits below its fragment.
+    private struct ScrollAnchor {
+        let location: NSTextLocation
+        let offset: CGFloat
+    }
+
+    private func topVisibleFragment(in layout: NSTextLayoutManager) -> ScrollAnchor? {
+        let top = textView.visibleRect.minY
+        let point = CGPoint(x: 0, y: top - textView.textContainerOrigin.y)
+        guard let fragment = layout.textLayoutFragment(for: point) else { return nil }
+        return ScrollAnchor(
+            location: fragment.rangeInElement.location,
+            offset: point.y - fragment.layoutFragmentFrame.minY)
+    }
+
+    /// Rebuilding every fragment re-estimates the height above the viewport, which would
+    /// leave different text under an unchanged scroll origin.
+    private func restoreScroll(to anchor: ScrollAnchor, in layout: NSTextLayoutManager) {
+        layout.ensureLayout(for: NSTextRange(location: anchor.location))
+        guard let fragment = layout.textLayoutFragment(for: anchor.location),
+            let clip = textView.enclosingScrollView?.contentView
+        else { return }
+        let y = fragment.layoutFragmentFrame.minY + anchor.offset + textView.textContainerOrigin.y
+        clip.scroll(to: NSPoint(x: clip.bounds.origin.x, y: y))
+        textView.enclosingScrollView?.reflectScrolledClipView(clip)
     }
 
     /// Chains onto the validator already installed (Markdown's), which is replaced.
