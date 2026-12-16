@@ -50,6 +50,13 @@ public final class MarkdownModeViewController: NSViewController, NSSplitViewDele
     private var parentFolder: URL
     private var grantAccess: @Sendable (URL) -> (allowed: Bool, scope: SecurityScope?)
     private let splitView = NSSplitView()
+    /// The app's spare preview web view; set before the view loads.
+    public var webViewSpare: MarkdownWebViewSpare?
+    /// Building a web view takes the main thread for a moment, so the text reaches the screen
+    /// first.
+    private static let spareDelay: Duration = .milliseconds(200)
+    /// The pending readying of the spare.
+    private(set) var spareTask: Task<Void, Never>?
     private var isAdjustingSplit = false
     private var isRecordingSplitFraction = false
     private var needsSplitPosition = false
@@ -125,10 +132,21 @@ public final class MarkdownModeViewController: NSViewController, NSSplitViewDele
         setLayout(layout == .source ? lastPreviewLayout : .source)
     }
 
-    /// Notifies the preview that the source text changed.
+    /// Notifies the preview that the source text was shown or changed.
     public func sourceDidChange() {
+        readySpare()
         guard layout != .source else { return }
         previewView?.update(source: textController.shownText)
+    }
+
+    private func readySpare() {
+        guard spareTask == nil, let webViewSpare, !webViewSpare.isReady else { return }
+        spareTask = Task { [weak self] in
+            // Nothing cancels this task, so the sleep can't fail.
+            try? await Task.sleep(for: Self.spareDelay)
+            self?.webViewSpare?.prepare()
+            self?.spareTask = nil
+        }
     }
 
     public func reloadAfterGrantChange() {
@@ -168,7 +186,8 @@ public final class MarkdownModeViewController: NSViewController, NSSplitViewDele
 
     private func ensurePreviewView() -> MarkdownPreviewView {
         if let previewView { return previewView }
-        let preview = MarkdownPreviewView(parentFolder: parentFolder, grantAccess: grantAccess)
+        let preview = MarkdownPreviewView(
+            parentFolder: parentFolder, spare: webViewSpare, grantAccess: grantAccess)
         preview.onOpenExternalURL = onOpenExternalURL
         preview.onOpenRelativeLink = onOpenRelativeLink
         preview.onRequestFolderGrant = onRequestFolderGrant
