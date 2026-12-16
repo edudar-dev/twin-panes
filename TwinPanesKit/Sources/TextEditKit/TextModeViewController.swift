@@ -102,6 +102,8 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
     /// Whether Markdown syntax colors are applied to the shared text surface.
     package private(set) var highlightsMarkdown = false
     private var hasHighlightValidator = false
+    /// How highlighting waits out typing; tests replace it before highlighting is enabled.
+    var markdownTypingPause = MarkdownHighlighting.typingPause
 
     /// Shares the loaded TextKit surface with Markdown without changing its editing state.
     package func setMarkdownSourceHighlighting(_ enabled: Bool) {
@@ -109,12 +111,13 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
         highlightsMarkdown = enabled
         if enabled {
             if markdownHighlighting == nil {
-                let styling = MarkdownHighlighting(textView: textView)
+                let styling = MarkdownHighlighting(
+                    textView: textView, pause: markdownTypingPause)
                 styling.findHighlights = { [weak self] in self?.highlightedUnits ?? [] }
                 markdownHighlighting = styling
                 if hasHighlightValidator { installHighlightValidator() }
             }
-            scheduleMarkdownHighlighting()
+            highlightShownMarkdown()
         } else {
             markdownHighlighting?.invalidate()
             // Dropping the syntax colors also dropped the find text color. With no highlights
@@ -127,11 +130,21 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
         await markdownHighlighting?.finish()
     }
 
+    /// After an edit: waits out the typing debounce.
     private func scheduleMarkdownHighlighting() {
-        guard highlightsMarkdown, case .loaded = loadState, composition == nil,
-            pendingMapEdit == nil
-        else { return }
+        guard canHighlightMarkdown else { return }
         markdownHighlighting?.schedule()
+    }
+
+    /// For text just loaded, or highlighting just turned on.
+    private func highlightShownMarkdown() {
+        guard canHighlightMarkdown else { return }
+        markdownHighlighting?.highlightNow()
+    }
+
+    private var canHighlightMarkdown: Bool {
+        guard highlightsMarkdown, case .loaded = loadState else { return false }
+        return composition == nil && pendingMapEdit == nil
     }
     /// Set while `apply` changes the storage: the selection moves then are not announced
     /// until the indexes match.
@@ -1184,7 +1197,7 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
         updateEditability()
         lineNumberRuler?.lineStarts = file.loaded.lineStarts
         fitWidthToLaidOutLines()
-        scheduleMarkdownHighlighting()
+        highlightShownMarkdown()
         onShownTextChange?()
     }
 

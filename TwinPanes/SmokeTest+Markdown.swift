@@ -8,6 +8,7 @@ enum MarkdownSmoke {
     /// A wait polls this often, up to `pollAttempts` times, before its check reports a timeout.
     static let pollIntervalMilliseconds = 25
     static let pollAttempts = 160
+    static let displayPassMilliseconds = 50
     /// A 2 MiB document renders, and takes a live edit, within this many seconds on the dev Mac,
     /// scaled on other machines by the stall gate's machine factor (#13).
     static let renderBudgetSeconds = 1.0
@@ -112,6 +113,7 @@ extension SmokeTest {
             switcher.label(forSegment: 1) == "Hex"
         else { return check(false, "the editor switcher is two-way Text | Hex") }
         check(switcher.selectedSegment == 0, "the switcher shows Text selected")
+        await markdownColorsReachTheScreen(check, text: text, when: "on open")
         for _ in 0..<100 where !markdownHeadingIsColored(text) {
             await settle(milliseconds: 20)
         }
@@ -124,6 +126,8 @@ extension SmokeTest {
         }
         window.appearance = savedAppearance
         text.insertText("Edited ", replacementRange: NSRange(location: 2, length: 0))
+        // Typing draws the text uncolored first, so only a redraw brings the colors back.
+        await markdownColorsReachTheScreen(check, text: text, when: "after typing")
         let expected = source.replacingOccurrences(of: "Notes", with: "Edited Notes")
         let controlCommand: NSEvent.ModifierFlags = [.control, .command]
         check(press("h", modifiers: controlCommand, in: window), "switch Text to Hex")
@@ -159,6 +163,30 @@ extension SmokeTest {
         }
     }
 
+    /// Runs before any check that draws the text view itself, which would hide stale pixels.
+    private func markdownColorsReachTheScreen(
+        _ check: (Bool, String) -> Void, text: NSTextView, when moment: String
+    ) async {
+        #if DEBUG
+            let computed = await waitUntil { self.markdownHasColorAttributes(text) }
+            check(computed, "Markdown computes its source colors \(moment)")
+            // One display pass; nothing else is due that would redraw the text.
+            await settle(milliseconds: MarkdownSmoke.displayPassMilliseconds)
+            // The heading alone: after an edit, other lines can keep colors drawn earlier.
+            check(
+                firstLine(of: text).flatMap { showsColorOnScreen(text, in: $0) } == true,
+                "Markdown colors reach the screen \(moment)")
+        #endif
+    }
+
+    private func firstLine(of textView: NSTextView) -> NSRect? {
+        guard let layout = textView.textLayoutManager,
+            let line = layout.textLayoutFragment(for: layout.documentRange.location)
+        else { return nil }
+        let origin = textView.textContainerOrigin
+        return line.layoutFragmentFrame.offsetBy(dx: origin.x, dy: origin.y)
+    }
+
     /// Polls `condition` until it holds; false when it never did within the poll limit.
     func waitUntil(_ condition: () async -> Bool) async -> Bool {
         for _ in 0..<MarkdownSmoke.pollAttempts {
@@ -177,7 +205,11 @@ extension SmokeTest {
     }
 
     private func markdownHeadingIsColored(_ textView: NSTextView) -> Bool {
-        guard drawsText(textView), let layout = textView.textLayoutManager else { return false }
+        drawsText(textView) && markdownHasColorAttributes(textView)
+    }
+
+    private func markdownHasColorAttributes(_ textView: NSTextView) -> Bool {
+        guard let layout = textView.textLayoutManager else { return false }
         var isColored = false
         layout.enumerateRenderingAttributes(from: layout.documentRange.location, reverse: false) {
             _, attributes, range in
