@@ -113,6 +113,9 @@ extension SmokeTest {
             switcher.label(forSegment: 1) == "Hex"
         else { return check(false, "the editor switcher is two-way Text | Hex") }
         check(switcher.selectedSegment == 0, "the switcher shows Text selected")
+        check(
+            await waitUntil { app.markdownWebViewSpare.isReady },
+            "a Markdown tab readies a preview web view")
         await markdownColorsReachTheScreen(check, text: text, when: "on open")
         for _ in 0..<100 where !markdownHeadingIsColored(text) {
             await settle(milliseconds: 20)

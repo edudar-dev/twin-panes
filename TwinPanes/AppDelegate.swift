@@ -54,6 +54,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         })
     /// Shared hex display options across editors and Quick Views; isolated in smoke/bench runs.
     lazy var hexViewPreferences = HexViewPreferences(defaults: preferences)
+    /// One preview web view kept ready for whichever Markdown tab previews next.
+    let markdownWebViewSpare = MarkdownWebViewSpare()
     /// Factory for read-only hex previews sharing live sessions (D56, D57, docs/spec/browser.md#preview-pane-and-quick-view).
     lazy var viewerFactory = SessionHexViewerFactory(
         sessions: sessions, preferences: hexViewPreferences)
@@ -618,6 +620,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     }
 
     func configureEditor(_ item: EditorItem) {
+        item.markdownWebViewSpare = markdownWebViewSpare
         item.didSaveAs = { [weak self] url in self?.recentFiles.note(url) }
         item.markdownFolderGrantScope = { [weak self] url in
             self?.folderGrants.scope(covering: url)

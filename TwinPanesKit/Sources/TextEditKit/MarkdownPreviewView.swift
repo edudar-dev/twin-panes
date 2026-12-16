@@ -7,7 +7,6 @@ import WebKit
 @MainActor
 public final class MarkdownPreviewView: NSView, WKNavigationDelegate {
     private static let renderDebounce: Duration = .milliseconds(200)
-    private static let scrollMessageName = "tpMdScroll"
     private nonisolated static let renderQueue = DispatchQueue(
         label: "TwinPanes.MarkdownPreview", qos: .userInitiated)
 
@@ -17,11 +16,13 @@ public final class MarkdownPreviewView: NSView, WKNavigationDelegate {
     public var onPreviewScrollToLine: (@MainActor (Double) -> Void)?
     public var hasParentFolderGrant: (@MainActor () -> Bool)?
 
+    private let spare: MarkdownWebViewSpare?
     private var parentFolder: URL
     private var imageLoader: MarkdownImageLoader
-    private var schemeHandler: MarkdownSchemeHandler?
-    private var webView: WKWebView?
-    private var messageRelay: ScriptMessageRelay?
+    private var page: PreviewWebView?
+    private var webView: WKWebView? { page?.webView }
+    /// The latest full page load; a spare's own blank load must not count as it.
+    private var pageLoad: WKNavigation?
 
     private let rootStack = NSStackView()
     private let banner = NSView()
@@ -55,10 +56,12 @@ public final class MarkdownPreviewView: NSView, WKNavigationDelegate {
 
     public init(
         parentFolder: URL,
+        spare: MarkdownWebViewSpare? = nil,
         grantAccess: @escaping @Sendable (URL) -> (allowed: Bool, scope: SecurityScope?) = { _ in
             (false, nil)
         }
     ) {
+        self.spare = spare
         self.parentFolder = parentFolder
         self.imageLoader = MarkdownImageLoader(
             parentFolder: parentFolder, grantAccess: grantAccess)
@@ -139,27 +142,17 @@ public final class MarkdownPreviewView: NSView, WKNavigationDelegate {
 
     private func ensureWebView() -> WKWebView {
         if let webView { return webView }
-        let handler = MarkdownSchemeHandler(loader: imageLoader) { [weak self] urlString, reason in
+        let page = spare?.take() ?? PreviewWebView(loader: imageLoader)
+        page.schemeHandler.updateLoader(imageLoader)
+        page.onImageFailure = { [weak self] urlString, reason in
             self?.handleFailedImage(urlString: urlString, reason: reason)
         }
-        let relay = ScriptMessageRelay { [weak self] message in
-            self?.handleScrollMessage(message)
-        }
-        let config = WKWebViewConfiguration()
-        config.websiteDataStore = .nonPersistent()
-        config.defaultWebpagePreferences.allowsContentJavaScript = false
-        config.setURLSchemeHandler(handler, forURLScheme: "tp-md")
-        config.userContentController.add(
-            relay, contentWorld: .defaultClient, name: Self.scrollMessageName)
-
-        let wv = WKWebView(frame: bounds, configuration: config)
+        page.onScrollMessage = { [weak self] message in self?.handleScrollMessage(message) }
+        let wv = page.webView
+        wv.frame = bounds
         wv.navigationDelegate = self
-        wv.underPageBackgroundColor = .clear
-        wv.setAccessibilityIdentifier("markdownPreview")
         rootStack.addArrangedSubview(wv)
-        self.schemeHandler = handler
-        self.messageRelay = relay
-        self.webView = wv
+        self.page = page
         updateBannerVisibility()
         return wv
     }
@@ -172,7 +165,7 @@ public final class MarkdownPreviewView: NSView, WKNavigationDelegate {
         self.parentFolder = parentFolder
         self.imageLoader = MarkdownImageLoader(
             parentFolder: parentFolder, grantAccess: grantAccess)
-        schemeHandler?.updateLoader(imageLoader)
+        page?.schemeHandler.updateLoader(imageLoader)
         if locationChanged { needsFullReload = true }
         updateBannerVisibility()
     }
@@ -233,15 +226,9 @@ public final class MarkdownPreviewView: NSView, WKNavigationDelegate {
 
     public func tearDown() {
         cancelPendingRenderWork()
-        if let webView {
-            webView.configuration.userContentController.removeScriptMessageHandler(
-                forName: Self.scrollMessageName, contentWorld: .defaultClient)
-            webView.navigationDelegate = nil
-            webView.removeFromSuperview()
-        }
-        webView = nil
-        schemeHandler = nil
-        messageRelay = nil
+        page?.discard()
+        page = nil
+        pageLoad = nil
         renderedBlocks = []
         hasRelativeImages = false
         failedImageCount = 0
@@ -366,7 +353,7 @@ public final class MarkdownPreviewView: NSView, WKNavigationDelegate {
             failedImageCount = 0
             renderedBlocks = result.blocks
             fullLoadCount += 1
-            wv.loadHTMLString(
+            pageLoad = wv.loadHTMLString(
                 MarkdownHTML.fullPageHTML(bodyHTML: result.bodyHTML), baseURL: MarkdownHTML.baseURL)
         } else {
             await applyPatch(
@@ -444,15 +431,19 @@ public final class MarkdownPreviewView: NSView, WKNavigationDelegate {
     }
 
     public func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        guard navigation === pageLoad else { return }
         hasCompletedInitialLoad = true
         installScrollListener(in: webView)
         if let pendingScrollLine { scrollToSourceLine(pendingScrollLine) }
         resumePageLoadWaiters()
+        // Refilled only now, so building it doesn't delay this preview.
+        spare?.prepare()
     }
 
     public func webView(
         _ webView: WKWebView, didFail navigation: WKNavigation!, withError error: any Error
     ) {
+        guard navigation === pageLoad else { return }
         resumePageLoadWaiters()
     }
 
@@ -460,6 +451,7 @@ public final class MarkdownPreviewView: NSView, WKNavigationDelegate {
         _ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!,
         withError error: any Error
     ) {
+        guard navigation === pageLoad else { return }
         resumePageLoadWaiters()
     }
 
@@ -561,19 +553,5 @@ public final class MarkdownPreviewView: NSView, WKNavigationDelegate {
 
     private func durationSeconds(_ d: Duration) -> Double {
         Double(d.components.seconds) + Double(d.components.attoseconds) / 1e18
-    }
-}
-
-private final class ScriptMessageRelay: NSObject, WKScriptMessageHandler {
-    private let handler: @MainActor (Any) -> Void
-
-    init(handler: @escaping @MainActor (Any) -> Void) {
-        self.handler = handler
-    }
-
-    func userContentController(
-        _ userContentController: WKUserContentController, didReceive message: WKScriptMessage
-    ) {
-        handler(message.body)
     }
 }

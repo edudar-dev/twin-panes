@@ -214,14 +214,10 @@ final class MarkdownSchemeHandler: NSObject, WKURLSchemeHandler {
     private var activeTasks: [ObjectIdentifier: (token: UInt64, task: any WKURLSchemeTask)] = [:]
     private var nextTaskToken: UInt64 = 0
     private var loader: MarkdownImageLoader
-    private let onImageFailure: @MainActor @Sendable (String, String) -> Void
+    var onImageFailure: @MainActor @Sendable (String, String) -> Void = { _, _ in }
 
-    init(
-        loader: MarkdownImageLoader,
-        onImageFailure: @escaping @MainActor @Sendable (String, String) -> Void
-    ) {
+    init(loader: MarkdownImageLoader) {
         self.loader = loader
-        self.onImageFailure = onImageFailure
     }
 
     func updateLoader(_ loader: MarkdownImageLoader) {

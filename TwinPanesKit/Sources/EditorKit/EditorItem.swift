@@ -35,6 +35,8 @@ public final class EditorItem: WorkspaceItem {
     public var hasMarkdownFolderGrant: (@MainActor (URL) -> Bool)?
     public var requestMarkdownFolderGrant: (@MainActor (EditorItem, URL) -> Void)?
     public var openMarkdownRelativeLink: (@MainActor (EditorItem, String) -> Void)?
+    /// The app's spare preview web view, so this tab's first preview opens without a wait.
+    public var markdownWebViewSpare: MarkdownWebViewSpare?
 
     public var url: URL { session.url }
     public var source: ByteSource { session.buffer.original }
