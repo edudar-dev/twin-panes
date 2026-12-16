@@ -1,6 +1,6 @@
 # Architecture & Design Decisions
 
-Compact ledger of settled, provisional, and superseded choices (`D1`–`D79`). Current contracts live in [the architecture specification](spec/README.md); future scope and open work live in [GitHub Issues](https://github.com/edudar-dev/twin-panes/issues) and [Milestones](https://github.com/edudar-dev/twin-panes/milestones).
+Compact ledger of settled, provisional, and superseded choices (`D1`–`D80`). Current contracts live in [the architecture specification](spec/README.md); future scope and open work live in [GitHub Issues](https://github.com/edudar-dev/twin-panes/issues) and [Milestones](https://github.com/edudar-dev/twin-panes/milestones).
 
 | ID | Decision | Status | Rationale & Spec |
 |---|---|---|---|
