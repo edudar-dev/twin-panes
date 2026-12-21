@@ -18,6 +18,13 @@ final class LineNumberRuler: NSRulerView {
         }
     }
 
+    var gutterTextColor: NSColor = .secondaryLabelColor {
+        didSet {
+            guard gutterTextColor != oldValue else { return }
+            needsDisplay = true
+        }
+    }
+
     private var shownLineStarts: LineStarts?
 
     /// Lets go of the index so its owner can edit its own copy in place; set `lineStarts`
@@ -138,7 +145,7 @@ final class LineNumberRuler: NSRulerView {
         NSColor.separatorColor.setFill()
         NSRect(x: bounds.maxX - 1, y: bounds.minY, width: 1, height: bounds.height).fill()
         let attributes: [NSAttributedString.Key: Any] = [
-            .font: LineNumbering.digitFont, .foregroundColor: NSColor.secondaryLabelColor,
+            .font: LineNumbering.digitFont, .foregroundColor: gutterTextColor,
         ]
         for label in visibleLabels() {
             let text = String(label.number) as NSString

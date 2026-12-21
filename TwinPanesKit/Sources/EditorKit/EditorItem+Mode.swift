@@ -104,7 +104,7 @@ extension EditorItem {
     private func switchToText() {
         mode = .text
         pendingTextSelection = pendingViewerPlace?.selectedBytes ?? hexView.selection.range
-        if EditorMode.mayLoadText(byteCount: length) {
+        if EditorMode.mayLoadText(byteCount: length, limit: editableTextByteLimit) {
             isTextPreflight = true
             controller.showTextLoading()
         } else {

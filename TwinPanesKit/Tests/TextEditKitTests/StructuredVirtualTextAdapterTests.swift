@@ -119,7 +119,7 @@ private let settleRoundLimit = 50
         adapter.show(StructuredDocument(text: String(repeating: "word ", count: 300)))
         await settle()
         let row = try #require(view.viewport?.loadedRows.first)
-        view.viewport?.lines.insert(ShapedTextLine(row, font: VirtualTextView.font), for: row.id)
+        view.viewport?.lines.insert(ShapedTextLine(row, font: view.font), for: row.id)
         view.pendingRevealByte = farColumnByte
         view.revealPendingColumn()
         #expect(view.horizontalOffset > viewSize.width)

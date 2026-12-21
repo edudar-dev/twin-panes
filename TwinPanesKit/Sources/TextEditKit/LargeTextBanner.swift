@@ -7,12 +7,16 @@ public enum LargeTextReadOnlyReason: Equatable, Sendable {
     case fileTooLarge, lineTooLong
 
     var message: String {
+        message(fileByteLimit: TextModeLimits.fileByteCount)
+    }
+
+    func message(fileByteLimit: UInt64) -> String {
         // Not `ByteCountFormatter`, which follows the locale and says MB and KB.
         let kibibyte = 1024
         let exceeded =
             switch self {
             case .fileTooLarge:
-                "file exceeds \(Int(TextModeLimits.fileByteCount) / (kibibyte * kibibyte)) MiB"
+                "file exceeds \(Int(fileByteLimit) / (kibibyte * kibibyte)) MiB"
             case .lineTooLong: "line exceeds \(TextModeLimits.lineByteCount / kibibyte) KiB"
             }
         return "Read-only viewer (\(exceeded) text-editing limit)"
@@ -23,7 +27,10 @@ public enum LargeTextReadOnlyReason: Equatable, Sendable {
 @MainActor
 final class LargeTextBanner: NSView {
     var reason = LargeTextReadOnlyReason.fileTooLarge {
-        didSet { label.stringValue = reason.message }
+        didSet { label.stringValue = reason.message(fileByteLimit: fileByteLimit) }
+    }
+    var fileByteLimit: UInt64 = TextModeLimits.fileByteCount {
+        didSet { label.stringValue = reason.message(fileByteLimit: fileByteLimit) }
     }
     /// Whether the file can be written, which names the button.
     var canSave = false {

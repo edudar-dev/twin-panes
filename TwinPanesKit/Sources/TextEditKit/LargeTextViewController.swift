@@ -1,5 +1,6 @@
 import AppKit
 import TwinPanesCore
+import WorkspaceKit
 
 /// Where the large-text viewer is in a text, in file bytes: what a switch to or from Hex and
 /// a saved tab carry (D75, D77, docs/spec/editors.md#read-only-large-text-viewer).
@@ -22,6 +23,16 @@ public final class LargeTextViewController: NSViewController {
     public var readOnlyReason: LargeTextReadOnlyReason {
         get { banner.reason }
         set { banner.reason = newValue }
+    }
+    /// The configured editable-text file size limit reflected in the banner copy.
+    public var editableTextByteLimit: UInt64 {
+        get { banner.fileByteLimit }
+        set { banner.fileByteLimit = newValue }
+    }
+    /// Applies updated font and color preferences live while keeping scroll position and selection.
+    public func applyAppearance(font: NSFont, colors: EditorColors) {
+        textView.font = font
+        textView.colors = colors
     }
     /// Whether the file can be written, which names the banner's button.
     public var canSave: Bool {
