@@ -22,6 +22,7 @@ extension EditorItem {
         try await session.saveAs(to: url, scope: scope)
         controller.updateMarkdownDocumentLocation()
         leaveMarkdownIfNoLongerMarkdown()
+        controller.syncMode()
         didSaveAs?(url)
     }
     public var canUndo: Bool { session.canUndo }

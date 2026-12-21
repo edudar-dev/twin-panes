@@ -50,7 +50,17 @@ enum JSONFormatter {
         return (text, bestEffortTokens(raw), false, "Invalid JSON — showing raw")
     }
 
-    private static func lex(_ units: [UInt16]) throws -> (tokens: [RawToken], valid: Bool) {
+    /// Tokenizes raw JSON text into UTF-16 `NSRange` syntax tokens without reformatting or
+    /// applying Quick View's pretty-print token cap.
+    static func tokenize(_ text: String) -> [SyntaxToken] {
+        let units = Array(text.utf16)
+        let raw = (try? lex(units, limit: nil).tokens) ?? []
+        return bestEffortTokens(raw)
+    }
+
+    private static func lex(
+        _ units: [UInt16], limit: Int? = maximumSyntaxTokens
+    ) throws -> (tokens: [RawToken], valid: Bool) {
         var tokens: [RawToken] = []
         var (valid, i) = (true, 0)
         while i < units.count {
@@ -82,7 +92,7 @@ enum JSONFormatter {
                 valid = false
                 i += 1
             }
-            if tokens.count > maximumSyntaxTokens { throw FormattingLimit.exceeded }
+            if let limit, tokens.count > limit { throw FormattingLimit.exceeded }
         }
         return (tokens, valid)
     }

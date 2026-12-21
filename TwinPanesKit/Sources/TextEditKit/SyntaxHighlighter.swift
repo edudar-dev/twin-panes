@@ -2,9 +2,25 @@ import AppKit
 import TwinPanesCore
 import WorkspaceKit
 
-/// Owns one running parse and at most one pending refresh for this text view.
+/// Which syntax tokenizer colors an editable Text view
+/// (docs/spec/editors.md#editable-text-mode).
+public enum SyntaxHighlightMode: Equatable, Sendable {
+    case markdown
+    case structured(StructuredFormat)
+
+    nonisolated func tokenize(_ text: String) -> [SyntaxToken] {
+        switch self {
+        case .markdown: MarkdownSource.tokens(in: text)
+        case .structured(let format): StructuredTokenizer.tokenize(text, format: format)
+        }
+    }
+}
+
+/// Shared viewport-only syntax highlighter for Markdown source mode and structured formats
+/// in editable Text mode. Owns one running off-main tokenize pass and at most one pending
+/// debounced refresh, shifting existing tokens across edits so colors stay steady while typing.
 @MainActor
-final class MarkdownHighlighting {
+final class SyntaxHighlighter {
     /// Returns at `deadline`, or early once its task is cancelled.
     typealias Pause = @Sendable (_ deadline: ContinuousClock.Instant) async -> Void
 
@@ -15,10 +31,10 @@ final class MarkdownHighlighting {
 
     private static let debounce: Duration = .milliseconds(160)
     private nonisolated static let parser = DispatchQueue(
-        label: "TwinPanes.MarkdownSource", qos: .userInitiated)
+        label: "TwinPanes.SyntaxHighlighter", qos: .userInitiated)
 
     private weak var textView: NSTextView?
-    private let parse: @Sendable (String) -> [SyntaxToken]
+    private var parse: @Sendable (String) -> [SyntaxToken]
     private let pause: Pause
     private var revision = 0
     /// What the next parse waits for.
@@ -29,7 +45,7 @@ final class MarkdownHighlighting {
     private var request: Request?
     private var typingWait: Task<Void, Never>?
     private var work: Task<Void, Never>?
-    private var tokens: [SyntaxToken] = []
+    private(set) var tokens: [SyntaxToken] = []
     private var paintedViewport: NSTextRange?
     private var viewportRefresh: Task<Void, Never>?
     /// Find All's highlighted units, sorted: their text keeps the find color, not the
@@ -41,7 +57,7 @@ final class MarkdownHighlighting {
     init(
         textView: NSTextView,
         parse: @escaping @Sendable (String) -> [SyntaxToken] = MarkdownSource.tokens,
-        pause: @escaping Pause = MarkdownHighlighting.typingPause
+        pause: @escaping Pause = SyntaxHighlighter.typingPause
     ) {
         self.textView = textView
         self.parse = parse
@@ -51,7 +67,20 @@ final class MarkdownHighlighting {
         }
     }
 
-    /// Drops old ranges before the text changes, including while an input method composes.
+    convenience init(
+        textView: NSTextView,
+        mode: SyntaxHighlightMode,
+        pause: @escaping Pause = SyntaxHighlighter.typingPause
+    ) {
+        self.init(textView: textView, parse: { mode.tokenize($0) }, pause: pause)
+    }
+
+    /// Swaps the tokenizer (for example after Save As changes file type).
+    func setTokenizer(_ parse: @escaping @Sendable (String) -> [SyntaxToken]) {
+        self.parse = parse
+    }
+
+    /// Drops old ranges before a full reload, mode change, or input-method composition.
     func invalidate() {
         revision += 1
         request = nil
@@ -62,6 +91,52 @@ final class MarkdownHighlighting {
             layout.removeRenderingAttribute(.foregroundColor, for: layout.documentRange)
         }
         redrawText()
+    }
+
+    /// Shifts existing tokens across an edit so colors stay steady while the debounced
+    /// re-tokenize runs. Bumps `revision` so any in-flight parse for pre-edit text is dropped.
+    func shiftTokens(editedRange: NSRange, changeInLength delta: Int) {
+        revision += 1
+        request = nil
+        guard !tokens.isEmpty else { return }
+        tokens = Self.shift(tokens, editedRange: editedRange, changeInLength: delta)
+        paintedViewport = nil
+    }
+
+    /// Pure token shifter preserving sorted, non-overlapping UTF-16 ranges:
+    /// - tokens ending at or before the edit stay unchanged;
+    /// - tokens starting at or after the edit end shift by `delta`;
+    /// - a token enclosing an interior or right-edge edit stretches/shrinks by `delta`;
+    /// - tokens covered by or crossing the start of the edit are dropped.
+    nonisolated static func shift(
+        _ tokens: [SyntaxToken], editedRange: NSRange, changeInLength delta: Int
+    ) -> [SyntaxToken] {
+        guard !tokens.isEmpty else { return [] }
+        let editStart = editedRange.location
+        let editEnd = NSMaxRange(editedRange)
+        var shifted: [SyntaxToken] = []
+        shifted.reserveCapacity(tokens.count)
+        for token in tokens {
+            let tokStart = token.range.location
+            let tokEnd = NSMaxRange(token.range)
+            if tokEnd <= editStart {
+                shifted.append(token)
+            } else if tokStart >= editEnd {
+                shifted.append(
+                    SyntaxToken(
+                        range: NSRange(location: tokStart + delta, length: token.range.length),
+                        kind: token.kind))
+            } else if tokStart < editStart && editEnd <= tokEnd {
+                let newLength = token.range.length + delta
+                if newLength > 0 {
+                    shifted.append(
+                        SyntaxToken(
+                            range: NSRange(location: tokStart, length: newLength),
+                            kind: token.kind))
+                }
+            }
+        }
+        return shifted
     }
 
     /// Request styling for the edited text after the debounce.
@@ -97,12 +172,12 @@ final class MarkdownHighlighting {
         }
     }
 
-    private func paintViewport() {
-        guard !tokens.isEmpty, let layout = textView?.textLayoutManager else { return }
+    private func paintViewport(force: Bool = false) {
+        guard force || !tokens.isEmpty, let layout = textView?.textLayoutManager else { return }
         let viewport =
             layout.textViewportLayoutController.viewportRange
             ?? layout.textLayoutFragment(for: layout.documentRange.location)?.rangeInElement
-        guard let viewport, viewport != paintedViewport else { return }
+        guard let viewport, force || viewport != paintedViewport else { return }
         paintedViewport = viewport
         render(in: viewport, using: layout)
         redrawText()
@@ -133,10 +208,15 @@ final class MarkdownHighlighting {
             request = nil
             guard let snapshot = textView?.string else { return }
             let requestedRevision = revision
+            let parse = self.parse
             let result = await Self.parse(snapshot, with: parse)
             guard requestedRevision == revision else { continue }
             tokens = result
-            paintViewport()
+            paintedViewport = nil
+            if let layout = textView?.textLayoutManager {
+                layout.removeRenderingAttribute(.foregroundColor, for: layout.documentRange)
+            }
+            paintViewport(force: true)
         }
     }
 
@@ -151,23 +231,26 @@ final class MarkdownHighlighting {
     /// TextKit asks for one layout fragment at a time. Only its intersecting spans
     /// become rendering attributes, leaving storage and Find backgrounds alone.
     private func render(in fragment: NSTextRange, using layout: NSTextLayoutManager) {
-        guard !tokens.isEmpty, let content = layout.textContentManager else { return }
+        guard let content = layout.textContentManager else { return }
+        layout.removeRenderingAttribute(.foregroundColor, for: fragment)
         let start = content.offset(from: layout.documentRange.location, to: fragment.location)
         let end = content.offset(from: fragment.location, to: fragment.endLocation) + start
-        var index = firstToken(endingAfter: start)
-        while index < tokens.count, tokens[index].range.location < end {
-            let token = tokens[index]
-            let lower = max(start, token.range.location)
-            let upper = min(end, NSMaxRange(token.range))
-            if let from = content.location(fragment.location, offsetBy: lower - start),
-                let to = content.location(from, offsetBy: upper - lower),
-                let range = NSTextRange(location: from, end: to)
-            {
-                layout.addRenderingAttribute(
-                    .foregroundColor, value: StructuredSyntaxPalette.color(for: token.kind),
-                    for: range)
+        if !tokens.isEmpty {
+            var index = firstToken(endingAfter: start)
+            while index < tokens.count, tokens[index].range.location < end {
+                let token = tokens[index]
+                let lower = max(start, token.range.location)
+                let upper = min(end, NSMaxRange(token.range))
+                if let from = content.location(fragment.location, offsetBy: lower - start),
+                    let to = content.location(from, offsetBy: upper - lower),
+                    let range = NSTextRange(location: from, end: to)
+                {
+                    layout.addRenderingAttribute(
+                        .foregroundColor, value: StructuredSyntaxPalette.color(for: token.kind),
+                        for: range)
+                }
+                index += 1
             }
-            index += 1
         }
         paintFindHighlightText(from: start, to: end, in: fragment, using: layout)
     }

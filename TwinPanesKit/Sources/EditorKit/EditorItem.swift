@@ -265,7 +265,7 @@ public final class EditorItem: WorkspaceItem {
     /// open) after the tab is gone, and closes the session.
     public func willClose() {
         controller.cancelSearch()
-        controller.textController?.setMarkdownSourceHighlighting(false)
+        controller.textController?.setSyntaxHighlightMode(nil)
         controller.markdownController?.tearDownPreview()
         textRewrite?.cancel()
         textSync?.cancel()

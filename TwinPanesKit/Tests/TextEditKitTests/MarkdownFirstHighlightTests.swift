@@ -32,7 +32,7 @@ struct MarkdownFirstHighlightTests {
         views.forEach { $0.layer?.displayIfNeeded() }
         try #require(views.filter(awaitsRedraw).isEmpty)
 
-        let highlighting = MarkdownHighlighting(textView: view)
+        let highlighting = SyntaxHighlighter(textView: view)
         var stale: [NSView]?
         highlighting.didPaint = { [self] in
             stale = drawingViews(under: view).filter { !awaitsRedraw($0) }
@@ -46,7 +46,7 @@ struct MarkdownFirstHighlightTests {
     @Test func enablingAndReloadingHighlightWithoutTheTypingDebounce() async throws {
         let fixture = try await WindowFixture(utf8(source))
         let log = PauseLog()
-        fixture.controller.markdownTypingPause = { _ in log.take() }
+        fixture.controller.syntaxTypingPause = { _ in log.take() }
         fixture.controller.setMarkdownSourceHighlighting(true)
         await fixture.controller.finishMarkdownHighlighting()
         await fixture.controller.load(fixture.shown)
@@ -59,7 +59,7 @@ struct MarkdownFirstHighlightTests {
         let fixture = try await WindowFixture(utf8(source))
         let log = PauseLog()
         let (started, events) = AsyncStream<Void>.makeStream()
-        let highlighting = MarkdownHighlighting(
+        let highlighting = SyntaxHighlighter(
             textView: fixture.textView,
             pause: { _ in
                 events.yield(())

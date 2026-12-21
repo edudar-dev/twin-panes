@@ -1,5 +1,6 @@
 import AppKit
 import HexViewKit
+import TextEditKit
 import TwinPanesCore
 import UniformTypeIdentifiers
 
@@ -15,9 +16,29 @@ extension EditorItem {
         return nil
     }
 
+    /// Structured format recognized for Text-mode syntax highlighting via `PreviewClassifier`.
+    public var structuredFormat: StructuredFormat? {
+        guard !isMarkdownType else { return nil }
+        return PreviewClassifier.classify(
+            type: fileType ?? .data,
+            fileExtension: url.pathExtension,
+            isDirectory: false,
+            isPackage: false
+        ).structuredFormat
+    }
+
+    /// Active syntax highlighting mode for this tab in editable Text mode, capped at 3 MiB.
+    public var syntaxHighlightMode: SyntaxHighlightMode? {
+        guard mode == .text, viewerReason == nil,
+            length <= EditorMode.syntaxHighlightByteLimit
+        else { return nil }
+        if isMarkdownType { return .markdown }
+        if let format = structuredFormat { return .structured(format) }
+        return nil
+    }
+
     public var isMarkdownHighlightingEnabled: Bool {
-        mode == .text && isMarkdownType && viewerReason == nil
-            && length <= EditorMode.markdownByteLimit
+        syntaxHighlightMode == .markdown
     }
 
     public var canUseMarkdownPreview: Bool { isMarkdownHighlightingEnabled && !lacksMarkdownHost }

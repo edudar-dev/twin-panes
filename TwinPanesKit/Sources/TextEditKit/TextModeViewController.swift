@@ -98,52 +98,66 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
     /// Counts what changes the text under a window being read: a load, an accepted edit,
     /// a composition, another window. A window read for an older count is dropped.
     private var contentGeneration = 0
-    private var markdownHighlighting: MarkdownHighlighting?
+    private var syntaxHighlighter: SyntaxHighlighter?
+    /// The active syntax highlight mode for this text surface, or `nil` when uncolored.
+    package private(set) var syntaxHighlightMode: SyntaxHighlightMode?
     /// Whether Markdown syntax colors are applied to the shared text surface.
-    package private(set) var highlightsMarkdown = false
+    package var highlightsMarkdown: Bool { syntaxHighlightMode == .markdown }
     private var hasHighlightValidator = false
     /// How highlighting waits out typing; tests replace it before highlighting is enabled.
-    var markdownTypingPause = MarkdownHighlighting.typingPause
+    var syntaxTypingPause = SyntaxHighlighter.typingPause
 
-    /// Shares the loaded TextKit surface with Markdown without changing its editing state.
-    package func setMarkdownSourceHighlighting(_ enabled: Bool) {
-        guard enabled != highlightsMarkdown else { return }
-        highlightsMarkdown = enabled
-        if enabled {
-            if markdownHighlighting == nil {
-                let styling = MarkdownHighlighting(
-                    textView: textView, pause: markdownTypingPause)
+    /// Configures viewport syntax highlighting for Markdown or a structured format.
+    package func setSyntaxHighlightMode(_ mode: SyntaxHighlightMode?) {
+        guard mode != syntaxHighlightMode else { return }
+        syntaxHighlightMode = mode
+        if let mode {
+            if let highlighter = syntaxHighlighter {
+                highlighter.invalidate()
+                highlighter.setTokenizer { mode.tokenize($0) }
+            } else {
+                let styling = SyntaxHighlighter(
+                    textView: textView, mode: mode, pause: syntaxTypingPause)
                 styling.findHighlights = { [weak self] in self?.highlightedUnits ?? [] }
-                markdownHighlighting = styling
+                syntaxHighlighter = styling
                 if hasHighlightValidator { installHighlightValidator() }
             }
-            highlightShownMarkdown()
+            highlightShownText()
         } else {
-            markdownHighlighting?.invalidate()
+            syntaxHighlighter?.invalidate()
             // Dropping the syntax colors also dropped the find text color. With no highlights
             // there is nothing to restore, and repainting would rebuild every fragment.
             if !highlightedUnits.isEmpty { repaintHighlights() }
         }
     }
 
+    /// Shares the loaded TextKit surface with Markdown without changing its editing state.
+    package func setMarkdownSourceHighlighting(_ enabled: Bool) {
+        setSyntaxHighlightMode(enabled ? .markdown : nil)
+    }
+
+    func finishSyntaxHighlighting() async {
+        await syntaxHighlighter?.finish()
+    }
+
     func finishMarkdownHighlighting() async {
-        await markdownHighlighting?.finish()
+        await finishSyntaxHighlighting()
     }
 
     /// After an edit: waits out the typing debounce.
-    private func scheduleMarkdownHighlighting() {
-        guard canHighlightMarkdown else { return }
-        markdownHighlighting?.schedule()
+    private func scheduleSyntaxHighlighting() {
+        guard canHighlightSyntax else { return }
+        syntaxHighlighter?.schedule()
     }
 
     /// For text just loaded, or highlighting just turned on.
-    private func highlightShownMarkdown() {
-        guard canHighlightMarkdown else { return }
-        markdownHighlighting?.highlightNow()
+    private func highlightShownText() {
+        guard canHighlightSyntax else { return }
+        syntaxHighlighter?.highlightNow()
     }
 
-    private var canHighlightMarkdown: Bool {
-        guard highlightsMarkdown, case .loaded = loadState else { return false }
+    private var canHighlightSyntax: Bool {
+        guard syntaxHighlightMode != nil, case .loaded = loadState else { return false }
         return composition == nil && pendingMapEdit == nil
     }
     /// Set while `apply` changes the storage: the selection moves then are not announced
@@ -348,7 +362,7 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
             window.oldBytes.lowerBound == window.newBytes.lowerBound,
             window.newBytes.upperBound <= snapshot.length
         else { return false }
-        noteContentChange()
+        noteContentChange(invalidateSyntax: false)
         let thisContent = contentGeneration
         let encoding = loaded.detection.encoding
         let decoded = await Self.decodeWindowOffMain(
@@ -402,6 +416,7 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
             loaded.lineStarts.replaceRange(
                 units, withText: decoded.text, in: storage.mutableString)
         }
+        syntaxHighlighter?.shiftTokens(editedRange: NSRange(units), changeInLength: lengthChange)
         storage.beginEditing()
         storage.replaceCharacters(in: NSRange(units), with: replacement)
         storage.endEditing()
@@ -418,7 +433,7 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
         }
         isReplacingShownText = false
         fitWidthToLaidOutLines()
-        scheduleMarkdownHighlighting()
+        scheduleSyntaxHighlighting()
         onShownTextChange?()
         onSelectionChange?()
         return true
@@ -553,13 +568,13 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
 
     override public func viewDidLayout() {
         super.viewDidLayout()
-        markdownHighlighting?.viewportChanged()
+        syntaxHighlighter?.viewportChanged()
     }
 
     @objc private func viewportMoved(_ notification: Notification) {
         guard !isRestoringScroll else { return }
         fitWidthToLaidOutLines()
-        markdownHighlighting?.viewportChanged()
+        syntaxHighlighter?.viewportChanged()
         onViewportScroll?(topVisibleLine)
     }
 
@@ -864,7 +879,7 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
             let storage = textView.textStorage
         else { return }
         composition = nil
-        defer { scheduleMarkdownHighlighting() }
+        defer { scheduleSyntaxHighlighting() }
         let committedLength = started.units.length + storage.length - started.storageLength
         let committedRange = NSRange(location: started.units.location, length: committedLength)
         guard committedLength >= 0, NSMaxRange(committedRange) <= storage.length else {
@@ -928,7 +943,10 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
                     selectionAfter: cursorAfter..<cursorAfter)) ?? false
         guard accepted else { return false }
         acceptedEditCount += 1
-        noteContentChange()
+        noteContentChange(invalidateSyntax: false)
+        syntaxHighlighter?.shiftTokens(
+            editedRange: NSRange(units),
+            changeInLength: replacement.text.utf16.count - units.count)
         var lineEndingChange = LineEndingChange(of: edit, in: textView.string as NSString)
         if let finalLineEnding {
             lineEndingChange.include(LineEndingChange(adding: finalLineEnding))
@@ -968,7 +986,12 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
                     selectionAfter: cursorAfter..<cursorAfter)) ?? false
         guard accepted else { return false }
         acceptedEditCount += 1
-        noteContentChange()
+        noteContentChange(invalidateSyntax: false)
+        for part in edit.replacements.reversed() {
+            syntaxHighlighter?.shiftTokens(
+                editedRange: NSRange(part.range),
+                changeInLength: part.text.utf16.count - part.range.count)
+        }
         let characters = textView.string as NSString
         let lineEndingChange = LineEndingChange(of: edit, in: characters)
         lineNumberRuler?.releaseLineStarts()
@@ -1005,7 +1028,7 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
         }
         pendingMapEdit = nil
         fitWidthToLaidOutLines()
-        scheduleMarkdownHighlighting()
+        scheduleSyntaxHighlighting()
         onShownTextChange?()
         onSelectionChange?()
     }
@@ -1152,9 +1175,9 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
         lineNumberRuler?.lineStarts = loadedText?.lineStarts
     }
 
-    private func noteContentChange() {
+    private func noteContentChange(invalidateSyntax: Bool = true) {
         contentGeneration += 1
-        markdownHighlighting?.invalidate()
+        if invalidateSyntax { syntaxHighlighter?.invalidate() }
         clearHighlights()
         onContentChange?()
     }
@@ -1197,7 +1220,7 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
         updateEditability()
         lineNumberRuler?.lineStarts = file.loaded.lineStarts
         fitWidthToLaidOutLines()
-        highlightShownMarkdown()
+        highlightShownText()
         onShownTextChange?()
     }
 
