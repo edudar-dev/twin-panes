@@ -103,6 +103,7 @@ final class SettingsWindowController: NSWindowController, NSTextFieldDelegate {
         var colorRows: [[NSView]] = []
         for role in ColorRole.allCases {
             let well = NSColorWell(frame: NSRect(x: 0, y: 0, width: 44, height: 22))
+            well.supportsAlpha = false
             well.tag = role.rawValue
             well.target = self
             well.action = #selector(colorWellChanged(_:))
