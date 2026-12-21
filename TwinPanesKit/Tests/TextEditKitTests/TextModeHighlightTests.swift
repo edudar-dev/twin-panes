@@ -1,5 +1,7 @@
 import AppKit
 import Testing
+import TwinPanesCore
+import WorkspaceKit
 
 @testable import TextEditKit
 
@@ -185,5 +187,29 @@ struct TextModeHighlightTests {
         let fixture = try await WindowFixture(utf8(windowLines))
         fixture.controller.select(units: 6..<11)
         #expect(fixture.controller.selectedUnits == 6..<11)
+    }
+
+    @Test func darkCustomFindHighlightKeepsWhiteTextUnderSyntaxHighlighting() async throws {
+        let fixture = try await WindowFixture(utf8("# Heading\n\nBody text with alpha match\n"))
+        let darkColors = EditorColors(
+            overrides: EditorColorOverrides(findHighlight: EditorRGBColor(hex: 0x102030)))
+        fixture.controller.applyAppearance(font: fixture.controller.editorFont, colors: darkColors)
+        fixture.controller.setSyntaxHighlightMode(.markdown)
+        await fixture.controller.finishSyntaxHighlighting()
+
+        let match = (fixture.storageText as NSString).range(of: "Heading")
+        fixture.controller.highlight([match.location..<(match.location + match.length)])
+        // Trigger a fresh syntax paint pass to confirm SyntaxHighlighter uses editorColors.findHighlightText.
+        fixture.controller.setSyntaxHighlightMode(nil)
+        fixture.controller.setSyntaxHighlightMode(.markdown)
+        await fixture.controller.finishSyntaxHighlighting()
+
+        let layout = try #require(fixture.textView.textLayoutManager)
+        layout.textViewportLayoutController.layoutViewport()
+        let foregrounds = highlightForegrounds(in: fixture)
+        #expect(!foregrounds.isEmpty)
+        for color in foregrounds {
+            #expect(color == .white)
+        }
     }
 }

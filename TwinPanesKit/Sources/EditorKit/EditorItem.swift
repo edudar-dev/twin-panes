@@ -117,6 +117,10 @@ public final class EditorItem: WorkspaceItem {
     var editableTextByteLimit: UInt64 {
         editorPreferences?.settings.editableTextByteLimit ?? TextModeLimits.fileByteCount
     }
+    /// Editable-text byte limit captured on entering Text mode so lowering the preference
+    /// never ejects an already-open editable tab on Undo/Redo or session sync, and raising
+    /// it never rewrites an already-open read-only banner to contradict the file's size.
+    var activeEditableTextByteLimit: UInt64 = TextModeLimits.fileByteCount
 
     /// Opens `url` in a new session. Throws `ByteSourceError` for anything but a readable
     /// regular file.

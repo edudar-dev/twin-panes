@@ -82,12 +82,35 @@ import TwinPanesCore
         #expect(item.largeText != nil)
         #expect(item.largeText?.editableTextByteLimit == 1 * EditorSettings.bytesPerMiB)
 
-        // Raising the threshold and switching Hex -> Text lets it open in editable Text.
+        // Raising the threshold keeps the open read-only banner accurate until mode switch.
         editorPrefs.settings.editableTextLimitMiB = 4
+        #expect(item.largeText?.editableTextByteLimit == 1 * EditorSettings.bytesPerMiB)
+
+        // Switching Hex -> Text re-evaluates using the new 4 MiB threshold.
         item.setMode(.hex)
         item.setMode(.text)
         await item.finishTextLoad()
         #expect(item.largeText == nil)
         #expect(item.textView != nil)
+
+        // Lowering the threshold below an already-open editable file must not eject it on Undo/Redo.
+        let textView = try #require(item.textView)
+        textView.setSelectedRange(NSRange(location: 0, length: 1))
+        textView.insertText("Z", replacementRange: NSRange(location: 0, length: 1))
+        #expect(item.isDirty)
+        #expect(item.canUndo)
+
+        editorPrefs.settings.editableTextLimitMiB = 1
+        item.undoInText()
+        await item.finishTextLoad()
+        #expect(item.largeText == nil)
+        #expect(item.textView != nil)
+        #expect(!item.isDirty)
+
+        item.redoInText()
+        await item.finishTextLoad()
+        #expect(item.largeText == nil)
+        #expect(item.textView != nil)
+        #expect(item.isDirty)
     }
 }

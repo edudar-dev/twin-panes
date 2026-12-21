@@ -127,6 +127,9 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
                 let styling = SyntaxHighlighter(
                     textView: textView, mode: mode, pause: syntaxTypingPause)
                 styling.findHighlights = { [weak self] in self?.highlightedUnits ?? [] }
+                styling.findHighlightTextColor = { [weak self] in
+                    self?.editorColors.findHighlightText ?? Self.findHighlightText
+                }
                 syntaxHighlighter = styling
                 if hasHighlightValidator { installHighlightValidator() }
             }
@@ -273,7 +276,7 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
     }
 
     var lineNumberRuler: LineNumberRuler? {
-        (view as? NSScrollView)?.verticalRulerView as? LineNumberRuler
+        (viewIfLoaded as? NSScrollView)?.verticalRulerView as? LineNumberRuler
     }
 
     private var textAttributes: [NSAttributedString.Key: Any] {
@@ -287,29 +290,47 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
     /// dirty state, selection, or undo history.
     public func applyAppearance(font: NSFont, colors: EditorColors) {
         let fontChanged = editorFont != font
+        let textColorChanged = editorColors.text != colors.text
         let colorsChanged = editorColors != colors
         guard fontChanged || colorsChanged else { return }
         let highlightChanged =
             editorColors.findHighlight != colors.findHighlight
             || editorColors.findHighlightText != colors.findHighlightText
+        let needsHighlightRepaint = highlightChanged && !highlightedUnits.isEmpty
         editorFont = font
         editorColors = colors
         textView.backgroundColor = colors.background
         textView.drawsBackground = true
         textView.insertionPointColor = colors.text
         textView.typingAttributes = textAttributes
-        if let storage = textView.textStorage, storage.length > 0 {
+        if (fontChanged || textColorChanged), let storage = textView.textStorage, storage.length > 0
+        {
+            let layout = textView.textLayoutManager
+            let anchor = layout.flatMap { topVisibleFragment(in: $0) }
+            if needsHighlightRepaint, let layout {
+                if !hasHighlightValidator { installHighlightValidator() }
+                layout.removeRenderingAttribute(.backgroundColor, for: layout.documentRange)
+                layout.removeRenderingAttribute(.foregroundColor, for: layout.documentRange)
+            }
             let fullRange = NSRange(location: 0, length: storage.length)
             storage.beginEditing()
             if fontChanged { storage.addAttribute(.font, value: font, range: fullRange) }
-            if colorsChanged {
+            if textColorChanged {
                 storage.addAttribute(.foregroundColor, value: colors.text, range: fullRange)
             }
+            if needsHighlightRepaint {
+                storage.edited(.editedAttributes, range: fullRange, changeInLength: 0)
+            }
             storage.endEditing()
+            if let anchor, let layout { restoreScroll(to: anchor, in: layout) }
+        } else if needsHighlightRepaint {
+            repaintHighlights()
         }
         lineNumberRuler?.gutterTextColor = colors.gutterText
-        if highlightChanged, !highlightedUnits.isEmpty { repaintHighlights() }
-        if fontChanged { fitWidthToLaidOutLines() }
+        if fontChanged {
+            lineNumberRuler?.needsDisplay = true
+            fitWidthToLaidOutLines()
+        }
         textView.needsDisplay = true
     }
 
