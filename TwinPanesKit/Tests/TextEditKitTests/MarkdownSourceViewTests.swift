@@ -114,7 +114,7 @@ struct MarkdownSourceViewTests {
         let fixture = try await WindowFixture(utf8(initial))
         let gate = DispatchSemaphore(value: 0)
         let (started, events) = AsyncStream<Void>.makeStream()
-        let highlighting = MarkdownHighlighting(textView: fixture.textView) { source in
+        let highlighting = SyntaxHighlighter(textView: fixture.textView) { source in
             if source == initial {
                 events.yield(())
                 events.finish()

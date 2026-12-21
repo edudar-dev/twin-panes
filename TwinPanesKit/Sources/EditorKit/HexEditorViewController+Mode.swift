@@ -31,7 +31,7 @@ extension HexEditorViewController {
         modeControl.selectedSegment =
             item?.mode == .text ? Self.textSegment : Self.hexSegment
         syncMarkdownAvailability()
-        textController?.setMarkdownSourceHighlighting(item?.isMarkdownHighlightingEnabled == true)
+        textController?.setSyntaxHighlightMode(item?.syntaxHighlightMode)
     }
 
     func syncMarkdownAvailability() {
@@ -177,7 +177,7 @@ extension HexEditorViewController {
         let step = StepTiming.start("build text view")
         defer { step?.end() }
         let text = TextModeViewController()
-        text.setMarkdownSourceHighlighting(item?.isMarkdownHighlightingEnabled == true)
+        text.setSyntaxHighlightMode(item?.syntaxHighlightMode)
         text.setWrapsLines(item?.wrapsLines ?? true)
         text.canEdit = item?.isTextEditable ?? false
         text.onEdit = { [weak self] in self?.item?.applyTextEdit($0) ?? false }

@@ -8,8 +8,11 @@ public enum EditorMode: String, Codable, Sendable {
 }
 
 extension EditorMode {
+    /// The maximum file size that receives viewport syntax coloring in editable Text mode
+    /// (both Markdown source and structured formats).
+    static let syntaxHighlightByteLimit: UInt64 = 3 * 1024 * 1024
     /// The maximum file size that can use Markdown source highlighting and live preview.
-    static let markdownByteLimit: UInt64 = 3 * 1024 * 1024
+    static let markdownByteLimit: UInt64 = syntaxHighlightByteLimit
 
     var usesTextSurface: Bool { self == .text }
 

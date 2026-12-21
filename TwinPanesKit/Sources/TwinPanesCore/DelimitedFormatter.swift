@@ -28,6 +28,78 @@ enum DelimitedFormatter {
         return (aligned, tokens, true, nil)
     }
 
+    /// Tokenizes raw delimited text into UTF-16 `NSRange` syntax tokens (header row,
+    /// alternating data columns, and unquoted delimiters) without reformatting.
+    static func tokenize(_ text: String, delimiter: Character) -> [SyntaxToken] {
+        guard let delimiterUnit = delimiter.utf16.first else { return [] }
+        let units = Array(text.utf16)
+        var tokens: [SyntaxToken] = []
+        var i = 0
+        var rowIndex = 0
+        var colIndex = 0
+
+        while i < units.count {
+            let fieldStart = i
+            if units[i] == 0x22 {  // '"'
+                i += 1
+                while i < units.count {
+                    if units[i] == 0x22 {
+                        if i + 1 < units.count && units[i + 1] == 0x22 {
+                            i += 2
+                        } else {
+                            i += 1
+                            break
+                        }
+                    } else {
+                        i += 1
+                    }
+                }
+                while i < units.count && units[i] != delimiterUnit
+                    && units[i] != 0x0A && units[i] != 0x0D
+                {
+                    i += 1
+                }
+            } else {
+                while i < units.count && units[i] != delimiterUnit
+                    && units[i] != 0x0A && units[i] != 0x0D
+                {
+                    i += 1
+                }
+            }
+
+            if i > fieldStart {
+                if rowIndex == 0 {
+                    tokens.append(
+                        SyntaxToken(
+                            range: NSRange(location: fieldStart, length: i - fieldStart),
+                            kind: .header))
+                } else if colIndex % 2 == 1 {
+                    tokens.append(
+                        SyntaxToken(
+                            range: NSRange(location: fieldStart, length: i - fieldStart),
+                            kind: .columnAlt))
+                }
+            }
+
+            guard i < units.count else { break }
+            if units[i] == delimiterUnit {
+                tokens.append(
+                    SyntaxToken(range: NSRange(location: i, length: 1), kind: .punctuation))
+                i += 1
+                colIndex += 1
+            } else if units[i] == 0x0D {
+                i += (i + 1 < units.count && units[i + 1] == 0x0A) ? 2 : 1
+                rowIndex += 1
+                colIndex = 0
+            } else if units[i] == 0x0A {
+                i += 1
+                rowIndex += 1
+                colIndex = 0
+            }
+        }
+        return tokens
+    }
+
     static func parseRows(_ text: String, delimiter: Character) -> (rows: [[String]], valid: Bool) {
         var rows: [[String]] = []
         var index = text.startIndex

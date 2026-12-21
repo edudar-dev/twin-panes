@@ -166,6 +166,76 @@ extension SmokeTest {
         }
     }
 
+    func structuredTextHighlighting(_ check: (Bool, String) -> Void, folder: URL) async {
+        let workDir = folder.appendingPathComponent(
+            "smoke-structured-\(UUID().uuidString)", isDirectory: true)
+        guard
+            (try? FileManager.default.createDirectory(
+                at: workDir, withIntermediateDirectories: true)) != nil
+        else { return check(false, "create the structured Text smoke directory") }
+        defer { try? FileManager.default.removeItem(at: workDir) }
+
+        let yamlURL = workDir.appendingPathComponent("config.yaml")
+        let yamlSource = "# Service config\nname: \"twin-panes\"\nport: 8080\nenabled: true\n"
+        let jsonURL = workDir.appendingPathComponent("sample.json")
+        // Non-canonical spacing verifies saving preserves untouched bytes verbatim.
+        let jsonSource = "{\n  \"title\":   \"alpha\",\n  \"untouched\":   [1,  2,  3]\n}\n"
+        do {
+            try Data(yamlSource.utf8).write(to: yamlURL, options: .withoutOverwriting)
+            try Data(jsonSource.utf8).write(to: jsonURL, options: .withoutOverwriting)
+        } catch {
+            return check(false, "write the YAML and JSON smoke fixtures")
+        }
+
+        await verifyStructuredFixture(
+            check, url: yamlURL, expectedMode: .structured(.yaml), label: "YAML", edit: nil)
+        await verifyStructuredFixture(
+            check, url: jsonURL, expectedMode: .structured(.json), label: "JSON",
+            edit: (replace: "alpha", with: "beta"))
+    }
+
+    private func verifyStructuredFixture(
+        _ check: (Bool, String) -> Void, url: URL, expectedMode: SyntaxHighlightMode,
+        label: String, edit: (replace: String, with: String)?
+    ) async {
+        guard let item = app.openFile(url),
+            let host = app.controller(containing: item.id), let window = host.window
+        else { return check(false, "open the \(label) smoke fixture in the editor") }
+        defer {
+            item.willClose()
+            host.layout.remove(item.id)
+        }
+        await item.finishTextLoad()
+        window.layoutIfNeeded()
+        guard item.mode == .text, item.syntaxHighlightMode == expectedMode,
+            let text = item.textView, window.makeFirstResponder(text)
+        else {
+            return check(false, "\(label) opens in Text mode with structured highlighting")
+        }
+        let colored = await waitUntil { self.markdownHasColorAttributes(text) }
+        check(colored, "\(label) computes structured syntax colors in Text mode")
+        check(markdownHeadingIsColored(text), "\(label) draws structured syntax colors")
+
+        guard let edit else { return }
+        let original = text.string
+        let targetRange = (original as NSString).range(of: edit.replace)
+        guard targetRange.location != NSNotFound else {
+            return check(false, "find target text in \(label) fixture")
+        }
+        text.insertText(edit.with, replacementRange: targetRange)
+        let expected = original.replacingOccurrences(of: edit.replace, with: edit.with)
+        do {
+            try await item.save()
+            await item.finishSaving()
+            let saved = try Data(contentsOf: url)
+            check(
+                saved == Data(expected.utf8),
+                "saving edited \(label) preserves untouched bytes verbatim")
+        } catch {
+            check(false, "save edited \(label): \(error.localizedDescription)")
+        }
+    }
+
     /// Runs before any check that draws the text view itself, which would hide stale pixels.
     private func markdownColorsReachTheScreen(
         _ check: (Bool, String) -> Void, text: NSTextView, when moment: String
