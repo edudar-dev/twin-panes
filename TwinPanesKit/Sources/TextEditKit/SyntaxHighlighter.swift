@@ -51,6 +51,10 @@ final class SyntaxHighlighter {
     /// Find All's highlighted units, sorted: their text keeps the find color, not the
     /// syntax color, so a match stays readable on the find background.
     var findHighlights: @MainActor () -> [Range<Int>] = { [] }
+    /// Foreground color painted over Find All matches, adapting to custom Find Highlight colors.
+    var findHighlightTextColor: @MainActor () -> NSColor = {
+        TextModeViewController.findHighlightText
+    }
     /// Called right after a paint, before any display pass can clear the redraw flags.
     var didPaint: @MainActor () -> Void = {}
 
@@ -279,7 +283,7 @@ final class SyntaxHighlighter {
                 let range = NSTextRange(location: from, end: to)
             {
                 layout.addRenderingAttribute(
-                    .foregroundColor, value: TextModeViewController.findHighlightText, for: range)
+                    .foregroundColor, value: findHighlightTextColor(), for: range)
             }
             low += 1
         }

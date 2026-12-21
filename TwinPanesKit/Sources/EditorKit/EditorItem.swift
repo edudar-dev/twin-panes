@@ -107,27 +107,42 @@ public final class EditorItem: WorkspaceItem {
     var modeSwitchCount = 0
 
     let preferences: HexViewPreferences?
+    let editorPreferences: EditorPreferences?
     let largeTextIndexer: BackgroundLineIndexer?
     lazy var controller = StepTiming.measure("build editor controller") {
-        HexEditorViewController(item: self, preferences: preferences)
+        HexEditorViewController(
+            item: self, preferences: preferences, editorPreferences: editorPreferences)
     }
+
+    var editableTextByteLimit: UInt64 {
+        editorPreferences?.settings.editableTextByteLimit ?? TextModeLimits.fileByteCount
+    }
+    /// Editable-text byte limit captured on entering Text mode so lowering the preference
+    /// never ejects an already-open editable tab on Undo/Redo or session sync, and raising
+    /// it never rewrites an already-open read-only banner to contradict the file's size.
+    var activeEditableTextByteLimit: UInt64 = TextModeLimits.fileByteCount
 
     /// Opens `url` in a new session. Throws `ByteSourceError` for anything but a readable
     /// regular file.
     public convenience init(
-        url: URL, scope: SecurityScope? = nil, preferences: HexViewPreferences? = nil
+        url: URL, scope: SecurityScope? = nil, preferences: HexViewPreferences? = nil,
+        editorPreferences: EditorPreferences? = nil
     ) throws {
-        self.init(session: try EditorSession(url: url, scope: scope), preferences: preferences)
+        self.init(
+            session: try EditorSession(url: url, scope: scope), preferences: preferences,
+            editorPreferences: editorPreferences)
     }
 
     /// A tab showing `session`, optionally syncing display options and supplying its indexer.
     /// An indexer belongs to one tab: starting another run on it cancels the first.
     public init(
         session: EditorSession, preferences: HexViewPreferences? = nil,
+        editorPreferences: EditorPreferences? = nil,
         largeTextIndexer: BackgroundLineIndexer? = nil
     ) {
         self.session = session
         self.preferences = preferences
+        self.editorPreferences = editorPreferences
         self.largeTextIndexer = largeTextIndexer
         session.observe(self) { [weak self] change in self?.sessionChanged(change) }
     }

@@ -7,12 +7,17 @@ import WorkspaceKit
 /// which can't import this one (D56, docs/spec/README.md#module-architecture-and-dependency-rules).
 @MainActor
 public final class StructuredVirtualTextViewerFactory: VirtualTextViewerFactory {
-    public init() {}
+    private let editorPreferences: EditorPreferences?
+
+    public init(editorPreferences: EditorPreferences? = nil) {
+        self.editorPreferences = editorPreferences
+    }
 
     public func makeVirtualTextViewer() -> any VirtualTextPreviewing {
         StructuredVirtualTextAdapter(
             preparationQueue: DispatchQueue(
-                label: "TwinPanes.StructuredPreparation", qos: .userInitiated))
+                label: "TwinPanes.StructuredPreparation", qos: .userInitiated),
+            editorPreferences: editorPreferences)
     }
 }
 
@@ -28,19 +33,37 @@ final class StructuredVirtualTextAdapter: NSViewController, VirtualTextPreviewin
     private var wrapping = false
     private var measuredWidth: CGFloat?
 
+    private let editorPreferences: EditorPreferences?
+
     init(
         queue: DispatchQueue = DispatchQueue(
             label: "TwinPanes.StructuredVirtualText", qos: .userInitiated),
         shapingQueue: DispatchQueue? = nil,
-        preparationQueue: DispatchQueue? = nil
+        preparationQueue: DispatchQueue? = nil,
+        editorPreferences: EditorPreferences? = nil
     ) {
         self.queue = queue
         self.preparationQueue = preparationQueue ?? queue
+        self.editorPreferences = editorPreferences
         textView = VirtualTextView(shapingQueue: shapingQueue)
         super.init(nibName: nil, bundle: nil)
         textView.setAccessibilityIdentifier("structuredPreviewTextView")
         textView.showsGutter = false
         textView.onTextWidthChange = { [weak self] width in self?.reflow(width) }
+        applyEditorSettings(editorPreferences?.settings ?? .default)
+        editorPreferences?.observe(self) { [weak self] settings in
+            self?.applyEditorSettings(settings)
+        }
+    }
+
+    private func applyEditorSettings(_ settings: EditorSettings) {
+        let nextFont = EditorAppearance.font(for: settings)
+        let fontChanged = textView.font != nextFont
+        textView.font = nextFont
+        textView.colors = EditorAppearance.colors(for: settings)
+        if fontChanged, let document {
+            prepare(document, width: availableWidth, preservingPosition: true)
+        }
     }
 
     @available(*, unavailable)
@@ -84,7 +107,7 @@ final class StructuredVirtualTextAdapter: NSViewController, VirtualTextPreviewin
     private func prepare(_ document: StructuredDocument, width: CGFloat, preservingPosition: Bool) {
         measuredWidth = width
         let request = requests.next()
-        let font = ImmutableFont(VirtualTextView.font)
+        let font = ImmutableFont(textView.font)
         let wrapping = wrapping
         let display: @MainActor @Sendable (WrappedStructuredTextContent) -> Void = {
             [weak self] prepared in

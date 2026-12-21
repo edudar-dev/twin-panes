@@ -26,6 +26,8 @@ public final class ReadOnlyHexViewController: NSViewController, HexPreviewing, H
     private let sessions: SessionRegistry
     private let cloudDownloads: any CloudDownloads
     let preferences: HexViewPreferences?
+    let editorPreferences: EditorPreferences?
+    private let style: HexViewerStyle
     nonisolated private let generation = Mutex<UInt64>(0)
     private let ioQueue = DispatchQueue(
         label: "TwinPanes.ReadOnlyHexViewController.io", qos: .userInitiated)
@@ -45,16 +47,19 @@ public final class ReadOnlyHexViewController: NSViewController, HexPreviewing, H
         style: HexViewerStyle,
         sessions: SessionRegistry,
         cloudDownloads: any CloudDownloads = RealCloudDownloads(),
-        preferences: HexViewPreferences? = nil
+        preferences: HexViewPreferences? = nil,
+        editorPreferences: EditorPreferences? = nil
     ) {
+        self.style = style
         self.sessions = sessions
         self.cloudDownloads = cloudDownloads
         self.preferences = preferences
+        self.editorPreferences = editorPreferences
         self.downloadButton = NSButton(title: "Download", target: nil, action: nil)
         self.placeholderStack = NSStackView(views: [placeholderLabel, downloadButton])
         super.init(nibName: nil, bundle: nil)
         hexView.options = preferences?.options ?? HexViewOptions()
-        hexView.font = .monospacedSystemFont(ofSize: style == .regular ? 13 : 11, weight: .regular)
+        applyEditorSettings(editorPreferences?.settings ?? .default)
         hexView.delegate = self
         hexView.dataSource = self
         hexView.setAccessibilityIdentifier("readOnlyHexView")
@@ -71,6 +76,15 @@ public final class ReadOnlyHexViewController: NSViewController, HexPreviewing, H
         placeholderStack.isHidden = true
         sessions.observe(self) { [weak self] session in self?.sessionDidRegister(session) }
         preferences?.observe(self) { [weak self] options in self?.hexView.options = options }
+        editorPreferences?.observe(self) { [weak self] settings in
+            self?.applyEditorSettings(settings)
+        }
+    }
+
+    private func applyEditorSettings(_ settings: EditorSettings) {
+        let sizeOffset: CGFloat = style == .regular ? 0 : -2
+        hexView.font = EditorAppearance.font(for: settings, sizeOffset: sizeOffset)
+        hexView.colors = EditorAppearance.colors(for: settings)
     }
 
     @available(*, unavailable)

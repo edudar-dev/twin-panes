@@ -34,7 +34,7 @@ extension EditorItem {
     func syncTextWithSession() {
         enforceMarkdownBudget()
         guard textSync == nil else { return }
-        if !EditorMode.mayLoadText(byteCount: length) {
+        if !EditorMode.mayLoadText(byteCount: length, limit: activeEditableTextByteLimit) {
             routeText(.fileTooLarge)
             return showInViewer(currentVersion)
         }
@@ -66,7 +66,8 @@ extension EditorItem {
             let revision = contentRevision
             let target = currentVersion
             enforceMarkdownBudget()
-            if !EditorMode.mayLoadText(byteCount: target.snapshot.length) {
+            let limit = activeEditableTextByteLimit
+            if !EditorMode.mayLoadText(byteCount: target.snapshot.length, limit: limit) {
                 routeText(.fileTooLarge)
                 return showInViewer(target)
             }
@@ -74,7 +75,8 @@ extension EditorItem {
             let encoding = recorded?.encoding ?? encodingOverride
             let reason: LargeTextReadOnlyReason?
             do {
-                reason = try await Self.textReason(target.snapshot, encoding: encoding)
+                reason = try await Self.textReason(
+                    target.snapshot, encoding: encoding, detectionLimit: limit)
             } catch {
                 guard mode.usesTextSurface, !Task.isCancelled else { return }
                 if revision != contentRevision { continue }
@@ -104,7 +106,7 @@ extension EditorItem {
 
     /// Picks a surface only after scanning the current version off the main actor.
     private nonisolated static func textReason(
-        _ snapshot: EditSnapshot, encoding: TextEncoding?
+        _ snapshot: EditSnapshot, encoding: TextEncoding?, detectionLimit: UInt64
     ) async throws -> LargeTextReadOnlyReason? {
         try await withCheckedThrowingContinuation { continuation in
             lineScanQueue.async {
@@ -112,7 +114,7 @@ extension EditorItem {
                     with: Result {
                         let detection =
                             try encoding.map { try EncodingDetector.detect(snapshot, as: $0) }
-                            ?? EncodingDetector.detect(snapshot)
+                            ?? EncodingDetector.detect(snapshot, limit: detectionLimit)
                         let longest = try TextLineScanner.longestLineUnitCount(
                             of: snapshot, as: detection)
                         return longest > TextModeLimits.lineByteCount ? .lineTooLong : nil

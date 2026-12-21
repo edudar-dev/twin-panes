@@ -1,5 +1,6 @@
 import AppKit
 import TwinPanesCore
+import WorkspaceKit
 
 /// A file's text as the view shows it: the encoding it was decoded with and the map
 /// between the view's UTF-16 offsets and the file's bytes after the byte order mark (D-d).
@@ -68,7 +69,7 @@ public enum TextLoadState: Sendable {
 @MainActor
 public final class TextModeViewController: NSViewController, NSTextViewDelegate {
     /// The hex view's default font size, so switching modes keeps the text's size.
-    static let fontSize: CGFloat = 13
+    static let fontSize: CGFloat = CGFloat(EditorSettings.defaultFontSize)
     /// Semantic, so it follows Light and Dark Mode; set as a storage attribute, so it is
     /// resolved when drawn.
     /// Behind every match of Find All.
@@ -77,6 +78,13 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
     /// label color would be unreadable on it.
     static let findHighlightText = NSColor.black
     static let placeholderBackground = NSColor.systemOrange.withAlphaComponent(0.3)
+
+    /// Active font and colors applied to this text surface; updated live from `EditorPreferences`.
+    public private(set) var editorFont: NSFont = .monospacedSystemFont(
+        ofSize: TextModeViewController.fontSize, weight: .regular)
+    public private(set) var editorColors = EditorColors.system
+    /// Maximum file size scanned during automatic encoding detection.
+    public var detectionByteLimit: UInt64 = TextModeLimits.fileByteCount
     /// Leaves room at the line ends. Unwrapped, TextKit 2 sizes the view without the line
     /// fragment padding (spike finding), so the inset replaces the padding.
     private static let textInset = NSSize(width: 5, height: 0)
@@ -119,6 +127,9 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
                 let styling = SyntaxHighlighter(
                     textView: textView, mode: mode, pause: syntaxTypingPause)
                 styling.findHighlights = { [weak self] in self?.highlightedUnits ?? [] }
+                styling.findHighlightTextColor = { [weak self] in
+                    self?.editorColors.findHighlightText ?? Self.findHighlightText
+                }
                 syntaxHighlighter = styling
                 if hasHighlightValidator { installHighlightValidator() }
             }
@@ -251,7 +262,9 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
         let scrollView = NSScrollView()
         scrollView.hasVerticalScroller = true
         scrollView.documentView = textView
-        scrollView.verticalRulerView = LineNumberRuler(textView: textView, scrollView: scrollView)
+        let ruler = LineNumberRuler(textView: textView, scrollView: scrollView)
+        ruler.gutterTextColor = editorColors.gutterText
+        scrollView.verticalRulerView = ruler
         scrollView.hasVerticalRuler = true
         scrollView.rulersVisible = true
         view = scrollView
@@ -266,11 +279,63 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
         (view as? NSScrollView)?.verticalRulerView as? LineNumberRuler
     }
 
-    private static var textAttributes: [NSAttributedString.Key: Any] {
+    private var loadedLineNumberRuler: LineNumberRuler? {
+        (viewIfLoaded as? NSScrollView)?.verticalRulerView as? LineNumberRuler
+    }
+
+    private var textAttributes: [NSAttributedString.Key: Any] {
         [
-            .font: NSFont.monospacedSystemFont(ofSize: fontSize, weight: .regular),
-            .foregroundColor: NSColor.textColor,
+            .font: editorFont,
+            .foregroundColor: editorColors.text,
         ]
+    }
+
+    /// Applies updated font and color preferences live without modifying the session,
+    /// dirty state, selection, or undo history.
+    public func applyAppearance(font: NSFont, colors: EditorColors) {
+        let fontChanged = editorFont != font
+        let textColorChanged = editorColors.text != colors.text
+        let colorsChanged = editorColors != colors
+        guard fontChanged || colorsChanged else { return }
+        let highlightChanged =
+            editorColors.findHighlight != colors.findHighlight
+            || editorColors.findHighlightText != colors.findHighlightText
+        let needsHighlightRepaint = highlightChanged && !highlightedUnits.isEmpty
+        editorFont = font
+        editorColors = colors
+        textView.backgroundColor = colors.background
+        textView.drawsBackground = true
+        textView.insertionPointColor = colors.text
+        textView.typingAttributes = textAttributes
+        if (fontChanged || textColorChanged), let storage = textView.textStorage, storage.length > 0
+        {
+            let layout = textView.textLayoutManager
+            let anchor = layout.flatMap { topVisibleFragment(in: $0) }
+            if needsHighlightRepaint, let layout {
+                if !hasHighlightValidator { installHighlightValidator() }
+                layout.removeRenderingAttribute(.backgroundColor, for: layout.documentRange)
+                layout.removeRenderingAttribute(.foregroundColor, for: layout.documentRange)
+            }
+            let fullRange = NSRange(location: 0, length: storage.length)
+            storage.beginEditing()
+            if fontChanged { storage.addAttribute(.font, value: font, range: fullRange) }
+            if textColorChanged {
+                storage.addAttribute(.foregroundColor, value: colors.text, range: fullRange)
+            }
+            if needsHighlightRepaint {
+                storage.edited(.editedAttributes, range: fullRange, changeInLength: 0)
+            }
+            storage.endEditing()
+            if let anchor, let layout { restoreScroll(to: anchor, in: layout) }
+        } else if needsHighlightRepaint {
+            repaintHighlights()
+        }
+        loadedLineNumberRuler?.gutterTextColor = colors.gutterText
+        if fontChanged {
+            loadedLineNumberRuler?.needsDisplay = true
+            fitWidthToLaidOutLines()
+        }
+        textView.needsDisplay = true
     }
 
     private func configureTextView() {
@@ -287,7 +352,10 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
         textView.isAutomaticLinkDetectionEnabled = false
         textView.usesFindBar = false
         textView.usesFindPanel = false
-        textView.typingAttributes = Self.textAttributes
+        textView.backgroundColor = editorColors.background
+        textView.drawsBackground = true
+        textView.insertionPointColor = editorColors.text
+        textView.typingAttributes = textAttributes
         textView.isVerticallyResizable = true
         textView.isHorizontallyResizable = false
         textView.autoresizingMask = [.width]
@@ -318,7 +386,8 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
         let thisLoad = latestLoad
         loadState = .loading
         updateEditability()
-        let result = await Self.decodeOffMain(source, request: request)
+        let limit = detectionByteLimit
+        let result = await Self.decodeOffMain(source, request: request, detectionLimit: limit)
         guard thisLoad == latestLoad else { return }
         switch result {
         case .success(let file): show(file)
@@ -404,7 +473,7 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
         let selections = textView.selectedRanges.map { $0.rangeValue }
         let clipView = scrollView?.contentView
         let scrollOrigin = clipView?.bounds.origin
-        let replacement = Self.attributedText(of: decoded)
+        let replacement = attributedText(of: decoded)
         let lengthChange = decoded.text.utf16.count - units.count
 
         let lineEndingChange = TextEdit([TextReplacement(units, with: decoded.text)])
@@ -475,21 +544,24 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
     /// Runs on a dispatch queue, not Swift concurrency's few threads: reading blocks on
     /// disk I/O.
     private nonisolated static func decodeOffMain(
-        _ source: any ByteReading, request: EncodingRequest
+        _ source: any ByteReading, request: EncodingRequest, detectionLimit: UInt64
     ) async -> Result<DecodedFile, any Error> {
         await withCheckedContinuation { continuation in
             DispatchQueue.global(qos: .userInitiated).async {
-                continuation.resume(returning: Result { try decode(source, request: request) })
+                continuation.resume(
+                    returning: Result {
+                        try decode(source, request: request, detectionLimit: detectionLimit)
+                    })
             }
         }
     }
 
     private nonisolated static func decode(
-        _ source: any ByteReading, request: EncodingRequest
+        _ source: any ByteReading, request: EncodingRequest, detectionLimit: UInt64
     ) throws -> DecodedFile {
         let detection: EncodingDetection
         switch request {
-        case .detect: detection = try EncodingDetector.detect(source)
+        case .detect: detection = try EncodingDetector.detect(source, limit: detectionLimit)
         case .given(let given): detection = given
         case .forced(let encoding): detection = try EncodingDetector.detect(source, as: encoding)
         }
@@ -755,9 +827,9 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
                 let textRange = NSTextRange(location: from, end: to)
             {
                 layout.addRenderingAttribute(
-                    .backgroundColor, value: Self.findHighlight, for: textRange)
+                    .backgroundColor, value: editorColors.findHighlight, for: textRange)
                 layout.addRenderingAttribute(
-                    .foregroundColor, value: Self.findHighlightText, for: textRange)
+                    .foregroundColor, value: editorColors.findHighlightText, for: textRange)
             }
             low += 1
         }
@@ -795,7 +867,7 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
             return false
         }
         // The cursor's neighbours may be placeholders, whose tint typed text mustn't take.
-        textView.typingAttributes = Self.textAttributes
+        textView.typingAttributes = textAttributes
         if composition != nil { return true }
         if composingView.isSettingMarkedText { return beginComposition(over: affectedRanges) }
         let translator = TextEditTranslator(
@@ -1091,7 +1163,7 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
         updateLineStarts(replacing: end..<end, with: replacement, translator: translator)
         storage.replaceCharacters(
             in: NSRange(location: end, length: 0),
-            with: NSAttributedString(string: ending, attributes: Self.textAttributes))
+            with: NSAttributedString(string: ending, attributes: textAttributes))
         let characters = textView.string as NSString
         editLoadedText { loaded in
             translator.updateMap(
@@ -1197,11 +1269,11 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
     }
 
     /// The text with the placeholders on their tinted background.
-    private static func attributedText(of decoded: DecodedText) -> NSAttributedString {
+    private func attributedText(of decoded: DecodedText) -> NSAttributedString {
         let text = NSMutableAttributedString(string: decoded.text, attributes: textAttributes)
         for placeholder in decoded.placeholders {
             text.addAttribute(
-                .backgroundColor, value: placeholderBackground,
+                .backgroundColor, value: Self.placeholderBackground,
                 range: NSRange(location: placeholder.unitOffset, length: 1))
         }
         return text
@@ -1210,7 +1282,7 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
     private func show(_ file: DecodedFile) {
         let step = StepTiming.start("show loaded text")
         defer { step?.end() }
-        textView.textStorage?.setAttributedString(Self.attributedText(of: file.text))
+        textView.textStorage?.setAttributedString(attributedText(of: file.text))
         // TextKit 2 on macOS 15/26 can retain stale viewport layout after a reload
         // following composition and undo, then loop in ensureLayoutForBounds.
         if let layout = textView.textLayoutManager {

@@ -17,8 +17,10 @@ extension EditorMode {
     var usesTextSurface: Bool { self == .text }
 
     /// Whether a file of `byteCount` bytes may be decoded for the text mode at all.
-    static func mayLoadText(byteCount: UInt64) -> Bool {
-        byteCount <= TextModeLimits.fileByteCount
+    static func mayLoadText(
+        byteCount: UInt64, limit: UInt64 = TextModeLimits.fileByteCount
+    ) -> Bool {
+        byteCount <= limit
     }
 
     /// Recognized text and Markdown files open in Text mode (#130).

@@ -36,7 +36,7 @@ extension VirtualTextView {
             .font: font,
             NSAttributedString.Key(kCTForegroundColorFromContextAttributeName as String): true,
         ]
-        context.setFillColor(NSColor.secondaryLabelColor.cgColor)
+        context.setFillColor(colors.gutterText.cgColor)
         // The view is flipped.
         context.textMatrix = CGAffineTransform(scaleX: 1, y: -1)
         let digitHeight = Double(font.ascender - font.descender)

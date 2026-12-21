@@ -129,6 +129,13 @@ public final class HexView: NSView {
         }
     }
 
+    public var colors = EditorColors.system {
+        didSet {
+            guard colors != oldValue else { return }
+            needsDisplay = true
+        }
+    }
+
     public internal(set) var layout = HexLayout(options: HexViewOptions(), length: 0)
     public internal(set) var selection = HexSelection(length: 0) {
         didSet { clipboardDestinationRevision &+= 1 }

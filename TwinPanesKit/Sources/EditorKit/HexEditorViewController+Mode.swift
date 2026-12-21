@@ -1,6 +1,7 @@
 import AppKit
 import TextEditKit
 import TwinPanesCore
+import WorkspaceKit
 
 /// The mode switcher (D69, docs/spec/editors.md#editor-item-and-mode-routing): this controller hosts the text view over
 /// the hex view's frame and keeps the header, find bar and status line for both modes.
@@ -126,6 +127,8 @@ extension HexEditorViewController {
     private func unhideTextSurface() -> NSView {
         if let reason = item?.viewerReason {
             let viewer = prepareLargeText()
+            viewer.editableTextByteLimit =
+                item?.activeEditableTextByteLimit ?? TextModeLimits.fileByteCount
             viewer.readOnlyReason = reason
             viewer.view.isHidden = false
             (markdownController?.view ?? textController?.view)?.isHidden = true
@@ -154,6 +157,12 @@ extension HexEditorViewController {
         let viewer =
             item?.largeTextIndexer.map { LargeTextViewController(indexer: $0) }
             ?? LargeTextViewController()
+        let settings = editorPreferences?.settings ?? .default
+        viewer.editableTextByteLimit =
+            item?.activeEditableTextByteLimit ?? TextModeLimits.fileByteCount
+        viewer.applyAppearance(
+            font: EditorAppearance.font(for: settings),
+            colors: EditorAppearance.colors(for: settings))
         viewer.canSave = item?.canSave ?? false
         viewer.wrapsLines = item?.wrapsLargeTextLines ?? false
         viewer.onSwitchToHex = { [weak self] in self?.item?.setMode(.hex) }
@@ -177,6 +186,11 @@ extension HexEditorViewController {
         let step = StepTiming.start("build text view")
         defer { step?.end() }
         let text = TextModeViewController()
+        let settings = editorPreferences?.settings ?? .default
+        text.detectionByteLimit = item?.activeEditableTextByteLimit ?? TextModeLimits.fileByteCount
+        text.applyAppearance(
+            font: EditorAppearance.font(for: settings),
+            colors: EditorAppearance.colors(for: settings))
         text.setSyntaxHighlightMode(item?.syntaxHighlightMode)
         text.setWrapsLines(item?.wrapsLines ?? true)
         text.canEdit = item?.isTextEditable ?? false

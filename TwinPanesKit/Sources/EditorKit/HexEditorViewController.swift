@@ -50,6 +50,7 @@ import WorkspaceKit
 final class HexEditorViewController: NSViewController, CommandScopeProviding, HexViewDelegate {
     weak var item: EditorItem?
     let preferences: HexViewPreferences?
+    let editorPreferences: EditorPreferences?
     let hexView = HexView(frame: NSRect(x: 0, y: 0, width: 600, height: 400))
     let findBar = FindBarView(frame: NSRect(x: 0, y: 0, width: 600, height: 32))
     let inspector = InspectorView(frame: NSRect(x: 0, y: 0, width: 280, height: 400))
@@ -122,9 +123,13 @@ final class HexEditorViewController: NSViewController, CommandScopeProviding, He
 
     enum OutsideChangeChoice { case keepMine, reload, saveAs }
 
-    init(item: EditorItem, preferences: HexViewPreferences? = nil) {
+    init(
+        item: EditorItem, preferences: HexViewPreferences? = nil,
+        editorPreferences: EditorPreferences? = nil
+    ) {
         self.item = item
         self.preferences = preferences
+        self.editorPreferences = editorPreferences
         super.init(nibName: nil, bundle: nil)
         hexView.isInsertMode = true
         if let preferences {
@@ -135,6 +140,19 @@ final class HexEditorViewController: NSViewController, CommandScopeProviding, He
                 self.viewIfLoaded?.window?.invalidateRestorableState()
             }
         }
+        applyEditorSettings(editorPreferences?.settings ?? .default)
+        editorPreferences?.observe(self) { [weak self] settings in
+            self?.applyEditorSettings(settings)
+        }
+    }
+
+    func applyEditorSettings(_ settings: EditorSettings) {
+        let font = EditorAppearance.font(for: settings)
+        let colors = EditorAppearance.colors(for: settings)
+        hexView.font = font
+        hexView.colors = colors
+        textController?.applyAppearance(font: font, colors: colors)
+        largeTextController?.applyAppearance(font: font, colors: colors)
     }
 
     @available(*, unavailable)

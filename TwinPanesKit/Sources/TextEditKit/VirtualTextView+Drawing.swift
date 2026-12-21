@@ -13,7 +13,7 @@ extension VirtualTextView {
     override func draw(_ dirtyRect: NSRect) {
         let step = StepTiming.start("draw virtual text")
         defer { step?.end() }
-        NSColor.textBackgroundColor.setFill()
+        colors.background.setFill()
         dirtyRect.intersection(bounds).fill()
         guard let viewport, let context = NSGraphicsContext.current?.cgContext else { return }
         if showsGutter { drawGutter(in: context) }
@@ -23,7 +23,7 @@ extension VirtualTextView {
 
         // Resolved once a frame: a palette color is made anew each time it is asked for,
         // and a colored view has thousands of runs.
-        var colors: [VirtualTextColorRole?: CGColor] = [:]
+        var roleColors: [VirtualTextColorRole?: CGColor] = [:]
         let originX = textRect.minX + inset.left - horizontalOffset
         let visibleX = CGFloat(textRect.minX - originX)..<CGFloat(textRect.maxX - originX)
         // Only cache hits: drawing never waits for a read or for shaping.
@@ -43,9 +43,9 @@ extension VirtualTextView {
             }
         }
         // Opaque, so that it covers a placeholder's tint.
-        let findHighlight = TextModeViewController.findHighlight
+        let findHighlight = colors.findHighlight
         let highlight =
-            NSColor.textBackgroundColor.blended(
+            colors.background.blended(
                 withFraction: Self.highlightStrength, of: findHighlight) ?? findHighlight
         // Every background before any glyph, so that none covers a mark reaching out of its
         // run or row.
@@ -69,7 +69,7 @@ extension VirtualTextView {
         }
         for row in rows {
             if let caret = row.caret {
-                NSColor.textColor.setFill()
+                colors.text.setFill()
                 caret.offsetBy(dx: originX, dy: 0).fill(using: .sourceOver)
             }
             for (run, glyphs) in row.glyphs {
@@ -80,8 +80,8 @@ extension VirtualTextView {
                 context.translateBy(x: 0, y: row.top + baselineOffset)
                 context.scaleBy(x: 1, y: -1)
                 context.textPosition = CGPoint(x: originX, y: 0)
-                let color = colors[run.role] ?? Self.textColor(for: run.role).cgColor
-                colors[run.role] = color
+                let color = roleColors[run.role] ?? textColor(for: run.role).cgColor
+                roleColors[run.role] = color
                 context.setFillColor(color)
                 CTRunDraw(
                     run.glyphs, context,
@@ -91,10 +91,10 @@ extension VirtualTextView {
         }
     }
 
-    private static func textColor(for role: VirtualTextColorRole?) -> NSColor {
+    private func textColor(for role: VirtualTextColorRole?) -> NSColor {
         switch role {
         case .syntax(let kind): StructuredSyntaxPalette.color(for: kind)
-        case .placeholder, nil: .textColor
+        case .placeholder, nil: colors.text
         }
     }
 }

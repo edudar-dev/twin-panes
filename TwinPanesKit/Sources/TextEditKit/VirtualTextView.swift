@@ -76,13 +76,30 @@ final class VirtualTextView: NSView {
     var dragState: VirtualTextDragState?
     var autoscrollTimer: Timer?
 
-    static var font: NSFont {
+    static var defaultFont: NSFont {
         .monospacedSystemFont(ofSize: TextModeViewController.fontSize, weight: .regular)
     }
+    var font: NSFont = VirtualTextView.defaultFont {
+        didSet {
+            guard font != oldValue else { return }
+            updateFontMetrics()
+            if let current = installedContent {
+                replaceContentPreservingPosition(current)
+            } else {
+                fitToBounds()
+            }
+        }
+    }
+    var colors = EditorColors.system {
+        didSet {
+            guard colors != oldValue else { return }
+            needsDisplay = true
+        }
+    }
     private static let rowSpacing = 3.0
-    let rowHeight: Double
+    private(set) var rowHeight: Double = 16
     /// From a row's top.
-    let baselineOffset: Double
+    private(set) var baselineOffset: Double = 12
     let inset = NSEdgeInsets(top: 4, left: 8, bottom: 4, right: 4)
     private static let wheelStepRows = 3.0
 
@@ -97,11 +114,8 @@ final class VirtualTextView: NSView {
     ) {
         self.shapingQueue = shapingQueue
         self.scrollers = scrollers
-        let font = Self.font
-        let glyphHeight = Double(font.ascender - font.descender)
-        rowHeight = (glyphHeight + Double(font.leading)).rounded(.up) + Self.rowSpacing
-        baselineOffset = ((rowHeight - glyphHeight) / 2 + Double(font.ascender)).rounded()
         super.init(frame: frame)
+        updateFontMetrics()
         // Views don't clip by default; partly scrolled rows would paint outside.
         clipsToBounds = true
         scrollers.attach(
@@ -151,6 +165,12 @@ final class VirtualTextView: NSView {
         if wraps { onTextWidthChange?(max(1, viewportWidth - inset.left - inset.right)) }
     }
 
+    private func updateFontMetrics() {
+        let glyphHeight = Double(font.ascender - font.descender)
+        rowHeight = (glyphHeight + Double(font.leading)).rounded(.up) + Self.rowSpacing
+        baselineOffset = ((rowHeight - glyphHeight) / 2 + Double(font.ascender)).rounded()
+    }
+
     private func showContent() {
         horizontalOffset = 0
         widestRow = 0
@@ -161,7 +181,7 @@ final class VirtualTextView: NSView {
         selection = .caret(at: content?.extent.textBytes.lowerBound ?? 0)
         viewport = content.map {
             VirtualTextViewport(
-                content: $0, font: Self.font, rowHeight: rowHeight, shapingQueue: shapingQueue)
+                content: $0, font: font, rowHeight: rowHeight, shapingQueue: shapingQueue)
         }
         viewport?.onChange = { [weak self] in self?.viewportDidChange() }
         viewport?.onReadFailure = { [weak self] in self?.onReadFailure?($0) }

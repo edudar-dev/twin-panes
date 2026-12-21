@@ -6,7 +6,7 @@ extension HexView {
     public override func draw(_ dirtyRect: NSRect) {
         let step = StepTiming.start("draw hex")
         defer { step?.end() }
-        NSColor.textBackgroundColor.setFill()
+        colors.background.setFill()
         dirtyRect.intersection(bounds).fill()
 
         guard let context = NSGraphicsContext.current?.cgContext else { return }
@@ -76,13 +76,13 @@ extension HexView {
         guard layout.length > 0 || isInsertMode else { return }
         let rowRange = layout.rowStart(row)..<(layout.rowStart(row) + UInt64(layout.bytesPerRow))
         // Changed bytes, under the find highlights and the selection.
-        NSColor.controlAccentColor.withAlphaComponent(0.2).setFill()
+        colors.modifiedBytes.withAlphaComponent(0.2).setFill()
         var change = modified.partitioningIndex { $0.upperBound > rowRange.lowerBound }
         while change < modified.count, modified[change].lowerBound < rowRange.upperBound {
             fill(modified[change].clamped(to: rowRange), in: rowRange, y: y)
             change += 1
         }
-        NSColor.findHighlightColor.withAlphaComponent(0.6).setFill()
+        colors.findHighlight.withAlphaComponent(0.6).setFill()
         var match = highlights.partitioningIndex { $0.upperBound > rowRange.lowerBound }
         while match < highlights.count, highlights[match].lowerBound < rowRange.upperBound {
             fill(highlights[match].clamped(to: rowRange), in: rowRange, y: y)
@@ -155,7 +155,7 @@ extension HexView {
             offsetGlyphs.append(glyphTable.glyph(for: byte))
             offsetPositions.append(CGPoint(x: x(cell: cell), y: 0))
         }
-        context.setFillColor(NSColor.secondaryLabelColor.cgColor)
+        context.setFillColor(colors.gutterText.cgColor)
         drawGlyphs(offsetGlyphs, at: offsetPositions, baseline: baselineY, in: context)
 
         guard count > 0 else { return }
@@ -185,7 +185,7 @@ extension HexView {
                 dataPositions.append(CGPoint(x: x(cell: textCell), y: 0))
             }
         }
-        let color = bytes == nil ? NSColor.tertiaryLabelColor : NSColor.labelColor
+        let color = bytes == nil ? NSColor.tertiaryLabelColor : colors.hexText
         context.setFillColor(color.cgColor)
         drawGlyphs(dataGlyphs, at: dataPositions, baseline: baselineY, in: context)
     }
