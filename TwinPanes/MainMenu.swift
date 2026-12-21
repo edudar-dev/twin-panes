@@ -39,6 +39,8 @@ enum MainMenu {
             [
                 command(.about),
                 .separator(),
+                command(.settings),
+                .separator(),
                 standard("Hide Twin Panes", #selector(NSApplication.hide(_:)), "h"),
                 standard(
                     "Hide Others", #selector(NSApplication.hideOtherApplications(_:)), "h",

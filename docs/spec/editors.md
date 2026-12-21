@@ -20,7 +20,7 @@
 
 ## Editable Text Mode
 
-- **Thresholds:** Available for files `<= 16 MiB` (`TextModeLimits.fileByteCount`) whose longest line is `<= 64 KiB` (`TextModeLimits.lineByteCount`, measured in UTF-8 bytes of decoded text).
+- **Thresholds:** Available for files `<= 16 MiB` by default (configurable from `1` to `64 MiB` in `Settings…`, defaulting to `TextModeLimits.fileByteCount`) whose longest line is `<= 64 KiB` (`TextModeLimits.lineByteCount`, measured in UTF-8 bytes of decoded text).
 - **TextKit 2 surface (`D71`):** Uses `NSTextView` with `NSTextContentStorage`, `NSTextLayoutManager`, an `NSRulerView` line-number gutter backed by incremental `LineStarts`, `Wrap Long Lines` toggle, and file-drop forwarding to the window. Smart substitutions, spell checking, system find bar, and `NSTextView`'s native undo manager are disabled so `EditorSession.UndoStack` remains the sole history.
 - **Encodings and lossless invalid bytes (`D70`):** Supports UTF-8, UTF-16 LE/BE, Windows-1252, ISO Latin-1, and Mac Roman. Detection checks BOM and full UTF-8 validity up to the 16 MiB text limit (or a 64 KiB prefix in the large-text viewer), then samples up to 64 KiB in order: BOM-less UTF-16 null-byte heuristic -> mostly valid UTF-8 -> Foundation heuristic -> Windows-1252 fallback. Undecodable bytes display as tinted `U+FFFD` placeholders mapped back to original bytes via `TextByteMap`; untouched invalid bytes survive edits and saves verbatim.
 - **Encoding & line-ending commands (`D72`, `D73`):** `Text › Encoding` and the header pop-up reinterpret the same bytes (recorded per version in `RecordedEncodings`). Typing or pasting unrepresentable characters beeps and offers `Convert to UTF-8…`. `Convert to UTF-8…` (refused on UTF-16 files containing placeholders) and `Line Endings` (`LF` / `CRLF` / `CR`) rewrite the file as one undoable edit.
@@ -62,3 +62,15 @@ Files exceeding `16 MiB` or containing any line over `64 KiB` open inside Text m
 - **Text & Markdown Find/Replace:** Source and Split layouts support plain text, case-insensitive, whole-word, and regex searches. Replace All applies `<= 5,000` matches as one multi-range edit and `> 5,000` matches as one off-main-actor `SpanRewrite` (`D72`). Text Replace refuses matches containing invalid-byte placeholders. In Markdown **Preview**-only layout, Find searches rendered content via `WKWebView.find` (supporting Ignore Case, hiding Whole Word, Regular Expression, Find All, and the replace row, and reporting `"Found"` or `"Not found"`).
 
 > **Intentional limitations:** Text Replace All planning rescans `TextByteMap` per match ([#147](https://github.com/edudar-dev/twin-panes/issues/147)).
+
+## Editor and Display Preferences
+
+`Settings…` (`⌘,`, `app.settings`, `SettingsWindowController`) configures global editor and display choices persisted in `UserDefaults` via `EditorPreferences` (`TwinPanesCore`), `EditorAppearance` (`WorkspaceKit`), and `HexViewPreferences` (`HexViewKit`) (`D81`):
+
+- **Global settings (applied live without discarding open files, edits, or undo history):**
+  - **Editor font:** Fixed-pitch font family (`nil` = System Monospaced) and size (`9...32` pt, default `13` pt; compact preview panes scale by `-2` pt down to `9` pt). Unknown persisted font names fall back to System Monospaced.
+  - **Default Hex bytes per row:** `8`, `16` (default), `32`, or `Fit Window` (`.autoFit`), synced bidirectionally with `View › Bytes per Row` and `HexViewPreferences` across open Hex editors and Quick Views.
+  - **Colors:** Optional 24-bit sRGB overrides (`EditorColorOverrides`) for Text, Background, Offsets & Line Numbers, Modified Bytes, and Find Highlight. Unset entries (`nil`, default) resolve to Light/Dark-adaptive semantic `NSColor`s; custom Find Highlight colors pick white or black foreground text by relative luminance.
+  - **Editable-text size threshold:** `1...64` MiB (default `16` MiB), bounded to keep TextKit 2's ~6.5× memory footprint bounded per tab. Changes govern subsequent file opens and Text mode switches while leaving already-open editable tabs, their unsaved edits, and undo history intact.
+- **Per-view settings (kept per tab and persisted in window restoration state):** Active mode (`Text` / `Hex`), Markdown layout and split ratio, `Wrap Long Lines`, `Insert` / `Overwrite` mode, encoding override, selection, and scroll position.
+- **Validation and reset:** Out-of-range or malformed stored values clamp or fall back to defaults on load; **Restore Defaults** resets all `EditorPreferences` fields and default bytes per row (`16`) live. Appearance overrides/themes and key binding reassignment are tracked separately in [#16](https://github.com/edudar-dev/twin-panes/issues/16) and [#17](https://github.com/edudar-dev/twin-panes/issues/17).
