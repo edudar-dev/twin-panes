@@ -151,9 +151,7 @@ final class HexEditorViewController: NSViewController, CommandScopeProviding, He
         let colors = EditorAppearance.colors(for: settings)
         hexView.font = font
         hexView.colors = colors
-        textController?.detectionByteLimit = settings.editableTextByteLimit
         textController?.applyAppearance(font: font, colors: colors)
-        largeTextController?.editableTextByteLimit = settings.editableTextByteLimit
         largeTextController?.applyAppearance(font: font, colors: colors)
     }
 

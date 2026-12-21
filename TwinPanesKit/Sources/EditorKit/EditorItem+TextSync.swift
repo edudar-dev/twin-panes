@@ -34,7 +34,7 @@ extension EditorItem {
     func syncTextWithSession() {
         enforceMarkdownBudget()
         guard textSync == nil else { return }
-        if !EditorMode.mayLoadText(byteCount: length, limit: editableTextByteLimit) {
+        if !EditorMode.mayLoadText(byteCount: length, limit: activeEditableTextByteLimit) {
             routeText(.fileTooLarge)
             return showInViewer(currentVersion)
         }
@@ -66,7 +66,7 @@ extension EditorItem {
             let revision = contentRevision
             let target = currentVersion
             enforceMarkdownBudget()
-            let limit = editableTextByteLimit
+            let limit = activeEditableTextByteLimit
             if !EditorMode.mayLoadText(byteCount: target.snapshot.length, limit: limit) {
                 routeText(.fileTooLarge)
                 return showInViewer(target)

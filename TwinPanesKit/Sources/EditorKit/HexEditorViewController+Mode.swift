@@ -127,6 +127,8 @@ extension HexEditorViewController {
     private func unhideTextSurface() -> NSView {
         if let reason = item?.viewerReason {
             let viewer = prepareLargeText()
+            viewer.editableTextByteLimit =
+                item?.activeEditableTextByteLimit ?? TextModeLimits.fileByteCount
             viewer.readOnlyReason = reason
             viewer.view.isHidden = false
             (markdownController?.view ?? textController?.view)?.isHidden = true
@@ -156,7 +158,8 @@ extension HexEditorViewController {
             item?.largeTextIndexer.map { LargeTextViewController(indexer: $0) }
             ?? LargeTextViewController()
         let settings = editorPreferences?.settings ?? .default
-        viewer.editableTextByteLimit = settings.editableTextByteLimit
+        viewer.editableTextByteLimit =
+            item?.activeEditableTextByteLimit ?? TextModeLimits.fileByteCount
         viewer.applyAppearance(
             font: EditorAppearance.font(for: settings),
             colors: EditorAppearance.colors(for: settings))
@@ -184,7 +187,7 @@ extension HexEditorViewController {
         defer { step?.end() }
         let text = TextModeViewController()
         let settings = editorPreferences?.settings ?? .default
-        text.detectionByteLimit = settings.editableTextByteLimit
+        text.detectionByteLimit = item?.activeEditableTextByteLimit ?? TextModeLimits.fileByteCount
         text.applyAppearance(
             font: EditorAppearance.font(for: settings),
             colors: EditorAppearance.colors(for: settings))
