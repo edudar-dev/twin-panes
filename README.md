@@ -58,12 +58,17 @@ Twin Panes is early and changing quickly. Right now it offers:
   Delete remove bytes in the default insert mode; overwrite mode zeroes them. Cut and
   Paste support hex and text selections. Edit › Insert Mode, the Insert key or the
   editor header switcher changes the mode; saves show percentage progress.
-- **Text editing:** Text mode has line numbers and optional wrapping. Files over 16 MiB
-  or with very long lines open in the read-only large-text viewer. `⌃⌘T` and `⌃⌘H` switch
-  between Text and Hex over the same edits and undo history. Reads UTF-8, UTF-16,
-  Windows-1252, ISO Latin-1 and Mac Roman, keeps bytes that aren't valid text exactly as
-  they were, converts to UTF-8 and between LF, CRLF and CR line endings, and goes to a
-  line with `⌘L`.
+- **Text editing:** Text mode has line numbers and optional wrapping. Files over the
+  configurable editable-text limit (default 16 MiB, adjustable from 1 to 64 MiB in
+  **Settings…**, `⌘,`) or with very long lines open in the read-only large-text viewer.
+  `⌃⌘T` and `⌃⌘H` switch between Text and Hex over the same edits and undo history.
+  Reads UTF-8, UTF-16, Windows-1252, ISO Latin-1 and Mac Roman, keeps bytes that aren't
+  valid text exactly as they were, converts to UTF-8 and between LF, CRLF and CR line
+  endings, and goes to a line with `⌘L`.
+- **Editor and display settings:** **Twin Panes › Settings…** (`⌘,`) configures editor
+  font and size, default Hex bytes per row, optional editor colors (defaulting to native
+  Light and Dark semantic colors), and the editable-text file-size limit, applying changes
+  live without discarding open files, edits, or undo history.
 - **Markdown editing and live preview:** Recognized Markdown files up to 3 MiB open in
   Text mode with syntax-colored source and a **Source · Split · Preview** control (`⇧⌘P`).
   Split and Preview render GitHub-flavored Markdown in a sandboxed, JS-disabled web view

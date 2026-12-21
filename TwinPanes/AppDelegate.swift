@@ -54,12 +54,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         })
     /// Shared hex display options across editors and Quick Views; isolated in smoke/bench runs.
     lazy var hexViewPreferences = HexViewPreferences(defaults: preferences)
+    /// Global editor font, color, and editable-text threshold preferences; isolated in smoke/bench runs.
+    lazy var editorPreferences = EditorPreferences(defaults: preferences)
     /// One preview web view kept ready for whichever Markdown tab previews next.
     let markdownWebViewSpare = MarkdownWebViewSpare()
     /// Factory for read-only hex previews sharing live sessions (D56, D57, docs/spec/browser.md#preview-pane-and-quick-view).
     lazy var viewerFactory = SessionHexViewerFactory(
-        sessions: sessions, preferences: hexViewPreferences)
-    lazy var virtualTextFactory = StructuredVirtualTextViewerFactory()
+        sessions: sessions, preferences: hexViewPreferences, editorPreferences: editorPreferences)
+    lazy var virtualTextFactory = StructuredVirtualTextViewerFactory(
+        editorPreferences: editorPreferences)
     /// Maps each following `QuickViewItem.id` to the `BrowserItem.id` it follows.
     var quickViewSources: [ItemID: ItemID] = [:]
     /// How many times the app became active since launch; isolated runs must keep it at
@@ -190,7 +193,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
             let (session, _) = try? sessions.open(url, scope: SecurityScope(url: url)),
             editorItem(showing: session) == nil
         else { return nil }
-        let item = EditorItem(session: session, preferences: hexViewPreferences)
+        let item = EditorItem(
+            session: session, preferences: hexViewPreferences, editorPreferences: editorPreferences)
         configureEditor(item)
         item.restoreView(saved)
         return item
@@ -233,6 +237,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     private var launchRecovery: LaunchRecovery?
     /// Created on first use and reused, so About never opens a second window.
     var aboutWindow: AboutWindowController?
+    /// Created on first use and reused, so Settings never opens a second window.
+    var settingsWindow: SettingsWindowController?
 
     /// Reopens, as dirty tabs, the sessions that crashed with unsaved edits, and deletes
     /// the folders of sessions that closed (D15, D47, docs/spec/storage.md#crash-recovery-and-external-change-detection). A folder that can't
@@ -256,7 +262,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     @discardableResult
     func showRecovered(_ recovered: [EditorSession]) -> [EditorItem] {
         recovered.map { session in
-            let item = EditorItem(session: session, preferences: hexViewPreferences)
+            let item = EditorItem(
+                session: session, preferences: hexViewPreferences,
+                editorPreferences: editorPreferences)
             configureEditor(item)
             show(item)
             item.openInDefaultMode()
@@ -599,6 +607,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
             let item = StepTiming.measure("make editor item") {
                 EditorItem(
                     session: session, preferences: hexViewPreferences,
+                    editorPreferences: editorPreferences,
                     largeTextIndexer: largeTextIndexer)
             }
             configureEditor(item)

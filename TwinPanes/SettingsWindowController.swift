@@ -1,0 +1,445 @@
+import AppKit
+import HexViewKit
+import TwinPanesCore
+import WorkspaceKit
+
+/// Native macOS Settings window for global editor and display preferences (#15).
+///
+/// Global choices (font, colors, default hex bytes per row, and editable-text size limit)
+/// persist in `UserDefaults` and apply live without discarding open files, unsaved edits,
+/// or undo history. Per-view choices (mode, wrap, insert/overwrite, encoding override,
+/// selection, scroll) stay on each tab.
+@MainActor
+final class SettingsWindowController: NSWindowController, NSTextFieldDelegate {
+    private static let margin: CGFloat = 20
+    private static let sectionSpacing: CGFloat = 14
+    private static let rowSpacing: CGFloat = 8
+    private static let columnSpacing: CGFloat = 10
+    private static let labelWidth: CGFloat = 156
+    private static let windowWidth: CGFloat = 468
+
+    private let editorPreferences: EditorPreferences
+    private let hexViewPreferences: HexViewPreferences
+    private var isSyncingControls = false
+
+    let fontPopUp = NSPopUpButton(frame: .zero, pullsDown: false)
+    let fontSizeField = NSTextField(string: "")
+    let fontSizeStepper = NSStepper()
+    let bytesPerRowPopUp = NSPopUpButton(frame: .zero, pullsDown: false)
+    let editableLimitField = NSTextField(string: "")
+    let editableLimitStepper = NSStepper()
+    let restoreDefaultsButton = NSButton(title: "Restore Defaults", target: nil, action: nil)
+
+    enum ColorRole: Int, CaseIterable {
+        case text, background, gutterText, modifiedBytes, findHighlight
+
+        var label: String {
+            switch self {
+            case .text: "Text:"
+            case .background: "Background:"
+            case .gutterText: "Offsets & Line Numbers:"
+            case .modifiedBytes: "Modified Bytes:"
+            case .findHighlight: "Find Highlight:"
+            }
+        }
+
+        var accessibilityID: String {
+            switch self {
+            case .text: "settingsColorText"
+            case .background: "settingsColorBackground"
+            case .gutterText: "settingsColorGutter"
+            case .modifiedBytes: "settingsColorModifiedBytes"
+            case .findHighlight: "settingsColorFindHighlight"
+            }
+        }
+    }
+
+    private(set) var colorWells: [ColorRole: NSColorWell] = [:]
+    private(set) var colorResetButtons: [ColorRole: NSButton] = [:]
+
+    init(editorPreferences: EditorPreferences, hexViewPreferences: HexViewPreferences) {
+        self.editorPreferences = editorPreferences
+        self.hexViewPreferences = hexViewPreferences
+        let window = NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: Self.windowWidth, height: 420),
+            styleMask: [.titled, .closable], backing: .buffered, defer: true)
+        window.title = "Settings"
+        window.isReleasedWhenClosed = false
+        window.isRestorable = false
+        super.init(window: window)
+        let content = makeContent()
+        window.contentView = content
+        let fitting = content.fittingSize
+        window.setContentSize(
+            NSSize(width: max(Self.windowWidth, fitting.width), height: fitting.height))
+        window.center()
+        syncControls()
+        editorPreferences.observe(self) { [weak self] _ in self?.syncControls() }
+        hexViewPreferences.observe(self) { [weak self] _ in self?.syncControls() }
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("not used") }
+
+    // MARK: Layout
+
+    private func makeContent() -> NSView {
+        configureFontControls()
+        configureHexControls()
+        configureLimitControls()
+        restoreDefaultsButton.target = self
+        restoreDefaultsButton.action = #selector(restoreDefaults(_:))
+        restoreDefaultsButton.setAccessibilityIdentifier("settingsRestoreDefaults")
+
+        let editorGrid = makeGrid(rows: [
+            [rowLabel("Font:"), fontPopUp],
+            [
+                rowLabel("Font Size:"),
+                numberRow(field: fontSizeField, stepper: fontSizeStepper, unit: "pt"),
+            ],
+            [rowLabel("Hex Bytes per Row:"), bytesPerRowPopUp],
+        ])
+
+        var colorRows: [[NSView]] = []
+        for role in ColorRole.allCases {
+            let well = NSColorWell(frame: NSRect(x: 0, y: 0, width: 44, height: 22))
+            well.supportsAlpha = false
+            well.tag = role.rawValue
+            well.target = self
+            well.action = #selector(colorWellChanged(_:))
+            well.setAccessibilityIdentifier(role.accessibilityID)
+            well.widthAnchor.constraint(equalToConstant: 44).isActive = true
+            well.heightAnchor.constraint(equalToConstant: 22).isActive = true
+
+            let reset = NSButton(title: "Default", target: self, action: #selector(resetColor(_:)))
+            reset.controlSize = .small
+            reset.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
+            reset.tag = role.rawValue
+            reset.setAccessibilityIdentifier("\(role.accessibilityID)Reset")
+
+            colorWells[role] = well
+            colorResetButtons[role] = reset
+            let control = NSStackView(views: [well, reset, NSView()])
+            control.orientation = .horizontal
+            control.alignment = .centerY
+            control.spacing = 8
+            colorRows.append([rowLabel(role.label), control])
+        }
+        let colorGrid = makeGrid(rows: colorRows)
+        let colorCaption = caption(
+            "Unset colors follow macOS Light and Dark Mode automatically.")
+
+        let limitGrid = makeGrid(rows: [
+            [
+                rowLabel("Editable Text Limit:"),
+                numberRow(field: editableLimitField, stepper: editableLimitStepper, unit: "MiB"),
+            ]
+        ])
+        let limitCaption = caption(
+            "Files above this open in the read-only viewer (~6.5× memory in TextKit 2; "
+                + "\(EditorSettings.minEditableTextLimitMiB)–\(EditorSettings.maxEditableTextLimitMiB) MiB). "
+                + "Open tabs keep their edits and undo history.")
+
+        let footer = NSStackView(views: [
+            caption("Changes apply live to open editors."),
+            NSView(),
+            restoreDefaultsButton,
+        ])
+        footer.orientation = .horizontal
+        footer.alignment = .centerY
+
+        let stack = NSStackView(views: [
+            sectionHeading("Editor & Hex Display"),
+            editorGrid,
+            separator(),
+            sectionHeading("Colors"),
+            colorGrid,
+            colorCaption,
+            separator(),
+            sectionHeading("Large Files"),
+            limitGrid,
+            limitCaption,
+            separator(),
+            footer,
+        ])
+        stack.orientation = .vertical
+        stack.alignment = .leading
+        stack.spacing = Self.rowSpacing
+        stack.setCustomSpacing(Self.sectionSpacing, after: editorGrid)
+        stack.setCustomSpacing(Self.sectionSpacing, after: colorCaption)
+        stack.setCustomSpacing(Self.sectionSpacing, after: limitCaption)
+
+        let container = NSView()
+        stack.translatesAutoresizingMaskIntoConstraints = false
+        container.addSubview(stack)
+        NSLayoutConstraint.activate([
+            stack.topAnchor.constraint(equalTo: container.topAnchor, constant: Self.margin),
+            stack.leadingAnchor.constraint(equalTo: container.leadingAnchor, constant: Self.margin),
+            stack.trailingAnchor.constraint(
+                equalTo: container.trailingAnchor, constant: -Self.margin),
+            stack.bottomAnchor.constraint(equalTo: container.bottomAnchor, constant: -Self.margin),
+            footer.widthAnchor.constraint(equalTo: stack.widthAnchor),
+        ])
+        for view in stack.views where view is NSBox {
+            view.widthAnchor.constraint(equalTo: stack.widthAnchor).isActive = true
+        }
+        return container
+    }
+
+    private func configureFontControls() {
+        fontPopUp.removeAllItems()
+        let systemItem = NSMenuItem(
+            title: "System Monospaced", action: nil, keyEquivalent: "")
+        systemItem.representedObject = nil
+        fontPopUp.menu?.addItem(systemItem)
+        let families = EditorAppearance.availableMonospacedFontFamilies()
+        if !families.isEmpty {
+            fontPopUp.menu?.addItem(.separator())
+            for family in families {
+                let item = NSMenuItem(title: family, action: nil, keyEquivalent: "")
+                item.representedObject = family
+                fontPopUp.menu?.addItem(item)
+            }
+        }
+        fontPopUp.target = self
+        fontPopUp.action = #selector(fontChanged(_:))
+        fontPopUp.setAccessibilityIdentifier("settingsFontPopUp")
+        fontPopUp.widthAnchor.constraint(greaterThanOrEqualToConstant: 210).isActive = true
+
+        fontSizeField.delegate = self
+        fontSizeField.alignment = .right
+        fontSizeField.widthAnchor.constraint(equalToConstant: 56).isActive = true
+        fontSizeField.setAccessibilityIdentifier("settingsFontSizeField")
+
+        fontSizeStepper.minValue = EditorSettings.minFontSize
+        fontSizeStepper.maxValue = EditorSettings.maxFontSize
+        fontSizeStepper.increment = 1
+        fontSizeStepper.valueWraps = false
+        fontSizeStepper.target = self
+        fontSizeStepper.action = #selector(fontSizeStepperChanged(_:))
+        fontSizeStepper.setAccessibilityIdentifier("settingsFontSizeStepper")
+    }
+
+    private func configureHexControls() {
+        bytesPerRowPopUp.removeAllItems()
+        for (title, value) in [("8", 8), ("16", 16), ("32", 32), ("Fit Window", 0)] {
+            let item = NSMenuItem(title: title, action: nil, keyEquivalent: "")
+            item.representedObject = value
+            bytesPerRowPopUp.menu?.addItem(item)
+        }
+        bytesPerRowPopUp.target = self
+        bytesPerRowPopUp.action = #selector(bytesPerRowChanged(_:))
+        bytesPerRowPopUp.setAccessibilityIdentifier("settingsBytesPerRowPopUp")
+        bytesPerRowPopUp.widthAnchor.constraint(greaterThanOrEqualToConstant: 140).isActive = true
+    }
+
+    private func configureLimitControls() {
+        editableLimitField.delegate = self
+        editableLimitField.alignment = .right
+        editableLimitField.widthAnchor.constraint(equalToConstant: 56).isActive = true
+        editableLimitField.setAccessibilityIdentifier("settingsEditableLimitField")
+
+        editableLimitStepper.minValue = Double(EditorSettings.minEditableTextLimitMiB)
+        editableLimitStepper.maxValue = Double(EditorSettings.maxEditableTextLimitMiB)
+        editableLimitStepper.increment = 1
+        editableLimitStepper.valueWraps = false
+        editableLimitStepper.target = self
+        editableLimitStepper.action = #selector(editableLimitStepperChanged(_:))
+        editableLimitStepper.setAccessibilityIdentifier("settingsEditableLimitStepper")
+    }
+
+    private func makeGrid(rows: [[NSView]]) -> NSGridView {
+        let grid = NSGridView(views: rows)
+        grid.rowSpacing = Self.rowSpacing
+        grid.columnSpacing = Self.columnSpacing
+        grid.column(at: 0).xPlacement = .trailing
+        grid.column(at: 0).width = Self.labelWidth
+        grid.yPlacement = .center
+        return grid
+    }
+
+    private func numberRow(field: NSTextField, stepper: NSStepper, unit: String) -> NSView {
+        let unitLabel = NSTextField(labelWithString: unit)
+        unitLabel.textColor = .secondaryLabelColor
+        let row = NSStackView(views: [field, stepper, unitLabel, NSView()])
+        row.orientation = .horizontal
+        row.alignment = .centerY
+        row.spacing = 6
+        return row
+    }
+
+    private func sectionHeading(_ text: String) -> NSTextField {
+        let field = NSTextField(labelWithString: text)
+        field.font = .boldSystemFont(ofSize: NSFont.systemFontSize)
+        return field
+    }
+
+    private func rowLabel(_ text: String) -> NSTextField {
+        let field = NSTextField(labelWithString: text)
+        field.alignment = .right
+        return field
+    }
+
+    private func caption(_ text: String) -> NSTextField {
+        let field = NSTextField(wrappingLabelWithString: text)
+        field.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
+        field.textColor = .secondaryLabelColor
+        field.preferredMaxLayoutWidth = Self.windowWidth - 2 * Self.margin
+        return field
+    }
+
+    private func separator() -> NSBox {
+        let box = NSBox()
+        box.boxType = .separator
+        return box
+    }
+
+    // MARK: Sync
+
+    func syncControls() {
+        isSyncingControls = true
+        defer { isSyncingControls = false }
+
+        let settings = editorPreferences.settings
+        if let fontName = settings.fontName {
+            if let index = fontPopUp.itemArray.firstIndex(where: {
+                ($0.representedObject as? String) == fontName
+            }) {
+                fontPopUp.selectItem(at: index)
+            } else {
+                let custom = NSMenuItem(title: fontName, action: nil, keyEquivalent: "")
+                custom.representedObject = fontName
+                fontPopUp.menu?.addItem(custom)
+                fontPopUp.select(custom)
+            }
+        } else {
+            fontPopUp.selectItem(at: 0)
+        }
+
+        fontSizeField.stringValue = Self.formatFontSize(settings.fontSize)
+        fontSizeStepper.doubleValue = settings.fontSize
+
+        let bytesValue: Int
+        if case .fixed(let count) = hexViewPreferences.options.bytesPerRow {
+            bytesValue = count
+        } else {
+            bytesValue = 0
+        }
+        if let index = bytesPerRowPopUp.itemArray.firstIndex(where: {
+            ($0.representedObject as? Int) == bytesValue
+        }) {
+            bytesPerRowPopUp.selectItem(at: index)
+        }
+
+        let resolvedColors = EditorAppearance.colors(for: settings)
+        for role in ColorRole.allCases {
+            let overrideColor = override(for: role, in: settings.colors)
+            colorWells[role]?.color = resolvedColor(for: role, in: resolvedColors)
+            colorResetButtons[role]?.isEnabled = overrideColor != nil
+        }
+
+        editableLimitField.stringValue = "\(settings.editableTextLimitMiB)"
+        editableLimitStepper.integerValue = settings.editableTextLimitMiB
+
+        let isAllDefault =
+            settings == .default && hexViewPreferences.options.bytesPerRow == .fixed(16)
+        restoreDefaultsButton.isEnabled = !isAllDefault
+    }
+
+    private func override(
+        for role: ColorRole, in overrides: EditorColorOverrides
+    ) -> EditorRGBColor? {
+        switch role {
+        case .text: overrides.text
+        case .background: overrides.background
+        case .gutterText: overrides.gutterText
+        case .modifiedBytes: overrides.modifiedBytes
+        case .findHighlight: overrides.findHighlight
+        }
+    }
+
+    private func resolvedColor(for role: ColorRole, in colors: EditorColors) -> NSColor {
+        switch role {
+        case .text: colors.text
+        case .background: colors.background
+        case .gutterText: colors.gutterText
+        case .modifiedBytes: colors.modifiedBytes
+        case .findHighlight: colors.findHighlight
+        }
+    }
+
+    private static func formatFontSize(_ size: Double) -> String {
+        size.rounded() == size ? "\(Int(size))" : String(format: "%.1f", size)
+    }
+
+    // MARK: Actions
+
+    @objc private func fontChanged(_ sender: NSPopUpButton) {
+        guard !isSyncingControls else { return }
+        editorPreferences.settings.fontName = sender.selectedItem?.representedObject as? String
+    }
+
+    @objc private func fontSizeStepperChanged(_ sender: NSStepper) {
+        guard !isSyncingControls else { return }
+        editorPreferences.settings.fontSize = sender.doubleValue
+    }
+
+    @objc private func bytesPerRowChanged(_ sender: NSPopUpButton) {
+        guard !isSyncingControls,
+            let raw = sender.selectedItem?.representedObject as? Int
+        else { return }
+        hexViewPreferences.options.bytesPerRow = raw == 0 ? .autoFit : .fixed(raw)
+    }
+
+    @objc private func colorWellChanged(_ sender: NSColorWell) {
+        guard !isSyncingControls,
+            let role = ColorRole(rawValue: sender.tag),
+            let rgb = EditorAppearance.rgbColor(from: sender.color)
+        else { return }
+        setOverride(rgb, for: role)
+    }
+
+    @objc private func resetColor(_ sender: NSButton) {
+        guard !isSyncingControls, let role = ColorRole(rawValue: sender.tag) else { return }
+        setOverride(nil, for: role)
+    }
+
+    private func setOverride(_ value: EditorRGBColor?, for role: ColorRole) {
+        switch role {
+        case .text: editorPreferences.settings.colors.text = value
+        case .background: editorPreferences.settings.colors.background = value
+        case .gutterText: editorPreferences.settings.colors.gutterText = value
+        case .modifiedBytes: editorPreferences.settings.colors.modifiedBytes = value
+        case .findHighlight: editorPreferences.settings.colors.findHighlight = value
+        }
+    }
+
+    @objc private func editableLimitStepperChanged(_ sender: NSStepper) {
+        guard !isSyncingControls else { return }
+        editorPreferences.settings.editableTextLimitMiB = sender.integerValue
+    }
+
+    @objc func restoreDefaults(_ sender: Any?) {
+        editorPreferences.resetToDefaults()
+        hexViewPreferences.options.bytesPerRow = .fixed(16)
+    }
+
+    func controlTextDidEndEditing(_ obj: Notification) {
+        guard !isSyncingControls, let field = obj.object as? NSTextField else { return }
+        if field === fontSizeField {
+            if let parsed = Double(
+                field.stringValue.trimmingCharacters(in: .whitespacesAndNewlines))
+            {
+                editorPreferences.settings.fontSize = parsed
+            }
+            syncControls()
+        } else if field === editableLimitField {
+            if let parsed = Int(
+                field.stringValue.trimmingCharacters(in: .whitespacesAndNewlines))
+            {
+                editorPreferences.settings.editableTextLimitMiB = parsed
+            }
+            syncControls()
+        }
+    }
+}
