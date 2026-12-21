@@ -20,6 +20,7 @@ extension VirtualTextView {
         context.saveGState()
         defer { context.restoreGState() }
         context.clip(to: textRect)
+        Self.configureFontRendering(in: context)
 
         // Resolved once a frame: a palette color is made anew each time it is asked for,
         // and a colored view has thousands of runs.
@@ -96,5 +97,18 @@ extension VirtualTextView {
         case .syntax(let kind): StructuredSyntaxPalette.color(for: kind)
         case .placeholder, nil: colors.text
         }
+    }
+
+    /// Configures CoreText font antialiasing, smoothing, and subpixel positioning to match
+    /// AppKit TextKit 2 (`NSTextView`) rendering across opaque layers and offscreen bitmaps.
+    static func configureFontRendering(in context: CGContext) {
+        context.setAllowsAntialiasing(true)
+        context.setShouldAntialias(true)
+        context.setAllowsFontSmoothing(true)
+        context.setShouldSmoothFonts(true)
+        context.setAllowsFontSubpixelPositioning(true)
+        context.setShouldSubpixelPositionFonts(true)
+        context.setAllowsFontSubpixelQuantization(true)
+        context.setShouldSubpixelQuantizeFonts(true)
     }
 }
