@@ -276,6 +276,10 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
     }
 
     var lineNumberRuler: LineNumberRuler? {
+        (view as? NSScrollView)?.verticalRulerView as? LineNumberRuler
+    }
+
+    private var loadedLineNumberRuler: LineNumberRuler? {
         (viewIfLoaded as? NSScrollView)?.verticalRulerView as? LineNumberRuler
     }
 
@@ -326,9 +330,9 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
         } else if needsHighlightRepaint {
             repaintHighlights()
         }
-        lineNumberRuler?.gutterTextColor = colors.gutterText
+        loadedLineNumberRuler?.gutterTextColor = colors.gutterText
         if fontChanged {
-            lineNumberRuler?.needsDisplay = true
+            loadedLineNumberRuler?.needsDisplay = true
             fitWidthToLaidOutLines()
         }
         textView.needsDisplay = true
