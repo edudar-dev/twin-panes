@@ -9,6 +9,8 @@ final class FileListTableView: NSTableView, CommandScopeProviding {
     var commandScopes: [BindingScope] { [.item(.browser, part: "fileList")] }
     /// The icons drawn for the rows no longer match: a new appearance or screen scale.
     var iconsChanged: (() -> Void)?
+    /// The effective appearance changed: stripes and themed surfaces need a redraw.
+    var appearanceChanged: (() -> Void)?
     /// Locale or time zone changed: Size and Date Modified cells need reformatting.
     var formattingChanged: (() -> Void)?
     nonisolated(unsafe) private var formattingObservers: [NSObjectProtocol] = []
@@ -45,11 +47,31 @@ final class FileListTableView: NSTableView, CommandScopeProviding {
         super.viewDidChangeEffectiveAppearance()
         FileCell.styleVersion += 1
         iconsChanged?()
+        appearanceChanged?()
     }
 
     override func viewDidChangeBackingProperties() {
         super.viewDidChangeBackingProperties()
         iconsChanged?()
+    }
+}
+
+/// Row view that paints the active theme's selection color when non-system, or delegates
+/// to AppKit's native selection highlight for `.system`.
+final class ThemedTableRowView: NSTableRowView {
+    var browserColors = BrowserColors.system {
+        didSet { if browserColors != oldValue { needsDisplay = true } }
+    }
+
+    override func drawSelection(in dirtyRect: NSRect) {
+        guard selectionHighlightStyle != .none else { return }
+        let custom = isEmphasized ? browserColors.selection : browserColors.unfocusedSelection
+        if let custom {
+            custom.setFill()
+            bounds.fill()
+        } else {
+            super.drawSelection(in: dirtyRect)
+        }
     }
 }
 
@@ -66,6 +88,9 @@ final class FileCell: NSTableCellView {
     }
     var alignment = NSTextAlignment.left {
         didSet { if alignment != oldValue { needsDisplay = true } }
+    }
+    var colors = BrowserColors.system {
+        didSet { if colors != oldValue { needsDisplay = true } }
     }
     let secondary: Bool
 
@@ -138,8 +163,8 @@ final class FileCell: NSTableCellView {
         let (line, width) = preparedLine(width: available)
         let color: NSColor =
             backgroundStyle == .emphasized
-            ? .alternateSelectedControlTextColor
-            : secondary ? .secondaryLabelColor : .labelColor
+            ? colors.selectionText
+            : secondary ? colors.secondaryText : colors.text
         context.saveGState()
         defer { context.restoreGState() }
         if isFlipped {
@@ -532,13 +557,19 @@ extension BrowserViewController: NSTableViewDataSource, NSTableViewDelegate {
         // whole clip rect, 100-180 ms of software drawing per navigation once a folder
         // had 100k rows (D44).
         tableView.usesAlternatingRowBackgroundColors = false
-        tableView.backgroundColor = NSColor.alternatingContentBackgroundColors[0]
+        tableView.backgroundColor = browserColors.background
         tableView.allowsMultipleSelection = true
         tableView.style = .fullWidth
         tableView.target = self
         tableView.doubleAction = #selector(browserOpen(_:))
         tableView.setAccessibilityIdentifier("fileList")
         tableView.iconsChanged = { [weak self] in self?.refreshIcons() }
+        tableView.appearanceChanged = { [weak self] in
+            guard let self else { return }
+            self.tableView.backgroundColor = self.browserColors.background
+            self.restripe()
+            self.tableView.needsDisplay = true
+        }
         tableView.formattingChanged = { [weak self] in self?.refreshFormatting() }
         if let iconObserver { NotificationCenter.default.removeObserver(iconObserver) }
         iconObserver = NotificationCenter.default.addObserver(
@@ -567,12 +598,18 @@ extension BrowserViewController: NSTableViewDataSource, NSTableViewDelegate {
 
     /// The background of the row view showing `row`.
     func stripe(_ row: Int) -> NSColor {
-        let colors = NSColor.alternatingContentBackgroundColors
-        return colors[row % colors.count]
+        browserColors.stripe(forRow: row)
+    }
+
+    func tableView(_ tableView: NSTableView, rowViewForRow row: Int) -> NSTableRowView? {
+        let rowView = ThemedTableRowView()
+        rowView.browserColors = browserColors
+        return rowView
     }
 
     func tableView(_ tableView: NSTableView, didAdd rowView: NSTableRowView, forRow row: Int) {
         rowView.backgroundColor = stripe(row)
+        (rowView as? ThemedTableRowView)?.browserColors = browserColors
         rowView.canDrawSubviewsIntoLayer = true
     }
 
@@ -580,7 +617,30 @@ extension BrowserViewController: NSTableViewDataSource, NSTableViewDelegate {
     func restripe() {
         tableView.enumerateAvailableRowViews { rowView, row in
             rowView.backgroundColor = stripe(row)
+            (rowView as? ThemedTableRowView)?.browserColors = browserColors
         }
+    }
+
+    /// Applies updated theme colors live without reloading the folder or losing selection.
+    func applyBrowserColors(_ colors: BrowserColors) {
+        browserColors = colors
+        tableView.backgroundColor = colors.background
+        let columnCount = tableView.numberOfColumns
+        tableView.enumerateAvailableRowViews { rowView, row in
+            rowView.backgroundColor = stripe(row)
+            (rowView as? ThemedTableRowView)?.browserColors = colors
+            for column in 0..<columnCount {
+                if let cell = rowView.view(atColumn: column) as? FileCell {
+                    cell.colors = colors
+                } else if let cell = rowView.view(atColumn: column) as? NSTableCellView,
+                    cell.identifier?.rawValue == "parent"
+                {
+                    cell.textField?.textColor = colors.text
+                }
+            }
+            rowView.needsDisplay = true
+        }
+        tableView.needsDisplay = true
     }
 
     func numberOfRows(in tableView: NSTableView) -> Int {
@@ -608,6 +668,7 @@ extension BrowserViewController: NSTableViewDataSource, NSTableViewDelegate {
         cell.text = text(for: entry, column)
         cell.icon = column == .name ? icon(for: entry) : nil
         cell.alignment = column == .size ? .right : .left
+        cell.colors = browserColors
         cell.toolTip =
             column == .name && entry.isBrokenSymbolicLink
             ? "Broken symbolic link (target does not exist)" : nil
@@ -631,7 +692,10 @@ extension BrowserViewController: NSTableViewDataSource, NSTableViewDelegate {
     private func parentCell(_ column: Column) -> NSView? {
         guard column == .name else { return nil }
         let identifier = NSUserInterfaceItemIdentifier("parent")
-        if let cell = tableView.makeView(withIdentifier: identifier, owner: self) {
+        if let cell = tableView.makeView(withIdentifier: identifier, owner: self)
+            as? NSTableCellView
+        {
+            cell.textField?.textColor = browserColors.text
             return cell
         }
         let cell = NSTableCellView()
@@ -642,6 +706,7 @@ extension BrowserViewController: NSTableViewDataSource, NSTableViewDelegate {
         imageView.translatesAutoresizingMaskIntoConstraints = false
         let textField = NSTextField(labelWithString: "..")
         textField.font = FileCell.font
+        textField.textColor = browserColors.text
         textField.lineBreakMode = .byTruncatingMiddle
         textField.setAccessibilityLabel("Parent folder")
         textField.translatesAutoresizingMaskIntoConstraints = false

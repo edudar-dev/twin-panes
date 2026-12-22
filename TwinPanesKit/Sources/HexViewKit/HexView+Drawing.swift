@@ -88,10 +88,7 @@ extension HexView {
             fill(highlights[match].clamped(to: rowRange), in: rowRange, y: y)
             match += 1
         }
-        let fill =
-            focused
-            ? NSColor.selectedTextBackgroundColor
-            : NSColor.unemphasizedSelectedTextBackgroundColor
+        let fill = focused ? colors.selection : colors.unfocusedSelection
         fill.setFill()
         self.fill(selection.range.clamped(to: rowRange), in: rowRange, y: y)
         guard rowRange.contains(selection.cursor) else { return }
@@ -106,7 +103,7 @@ extension HexView {
         let textBox = NSRect(
             x: x(cell: layout.textCell(index)), y: y, width: charWidth, height: rowHeight)
         for (box, active) in [(hexBox, activeColumn == .hex), (textBox, activeColumn == .text)] {
-            (active ? NSColor.controlAccentColor : NSColor.tertiaryLabelColor).setStroke()
+            (active ? colors.accent : NSColor.tertiaryLabelColor).setStroke()
             let path = NSBezierPath(rect: box.insetBy(dx: 0.5, dy: 0.5))
             path.lineWidth = active ? 1.5 : 1
             path.stroke()
@@ -119,7 +116,7 @@ extension HexView {
         let hexX = x(cell: layout.hexCell(index)) - 2
         let textX = x(cell: layout.textCell(index)) - 1
         for (barX, active) in [(hexX, activeColumn == .hex), (textX, activeColumn == .text)] {
-            (active ? NSColor.controlAccentColor : NSColor.tertiaryLabelColor).setFill()
+            (active ? colors.accent : NSColor.tertiaryLabelColor).setFill()
             NSRect(x: barX, y: y, width: active ? 2 : 1, height: rowHeight).fill()
         }
     }

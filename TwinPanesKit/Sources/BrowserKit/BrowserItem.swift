@@ -62,6 +62,7 @@ public final class BrowserItem: WorkspaceItem {
 
     public var home = DirectoryReader.realHomeDirectory
     public let grants: FolderGrants
+    public let editorPreferences: EditorPreferences?
     /// Opens a file in an editor tab; supplied by the app so BrowserKit doesn't
     /// import EditorKit (D20, docs/spec/README.md#module-architecture-and-dependency-rules). The scope covers the file's folder, if one was needed.
     public let openFile: (URL, SecurityScope?) -> Void
@@ -153,11 +154,18 @@ public final class BrowserItem: WorkspaceItem {
     }
 
     public init(
-        folder: URL, grants: FolderGrants, openFile: @escaping (URL, SecurityScope?) -> Void
+        folder: URL, grants: FolderGrants,
+        editorPreferences: EditorPreferences? = nil,
+        openFile: @escaping (URL, SecurityScope?) -> Void
     ) {
         self.folder = folder.standardizedFileURL
         self.grants = grants
+        self.editorPreferences = editorPreferences
         self.openFile = openFile
+        editorPreferences?.observe(self) { [weak self] settings in
+            self?.loadedController?.applyBrowserColors(
+                EditorAppearance.browserColors(for: settings))
+        }
     }
 
     deinit {

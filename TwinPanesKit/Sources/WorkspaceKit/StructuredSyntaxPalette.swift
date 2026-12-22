@@ -1,12 +1,24 @@
 import AppKit
 import TwinPanesCore
 
-/// The syntax colors of structured text, shared by Quick View and the virtualized text
-/// viewer, which sit in modules that can't import each other.
+/// The syntax colors of structured text and Markdown source highlighting, shared by
+/// Quick View, editable Text mode, and the virtualized text viewer.
 public enum StructuredSyntaxPalette {
-    /// Returns an opaque syntax color that adapts to the drawing appearance.
+    /// Returns an opaque syntax color for the default (System) theme that adapts to the
+    /// current drawing appearance.
     public static func color(for kind: SyntaxTokenKind) -> NSColor {
-        // Nord-inspired accents, deepened in Light Mode for the native text background.
+        color(for: kind, theme: .system)
+    }
+
+    /// Returns an opaque syntax color for `kind` under `theme`, adapting automatically to
+    /// Light and Dark drawing appearances.
+    public static func color(for kind: SyntaxTokenKind, theme: AppTheme) -> NSColor {
+        if let palette = theme.palette {
+            let light = palette.light.syntax.color(for: kind)
+            let dark = palette.dark.syntax.color(for: kind)
+            return dynamicColor(light: light, dark: dark)
+        }
+        // System theme: Nord-inspired accents deepened in Light Mode for native text background.
         let shades: (light: UInt32, dark: UInt32)
         switch kind {
         case .key: shades = (0x466784, 0x81A1C1)
@@ -17,14 +29,14 @@ public enum StructuredSyntaxPalette {
         case .comment, .punctuation: return .secondaryLabelColor
         case .header: return .labelColor
         }
-        return NSColor(name: nil) { appearance in
-            let hex =
-                appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
-                ? shades.dark : shades.light
-            return NSColor(
-                srgbRed: CGFloat((hex >> 16) & 0xFF) / 255,
-                green: CGFloat((hex >> 8) & 0xFF) / 255,
-                blue: CGFloat(hex & 0xFF) / 255, alpha: 1)
+        return dynamicColor(
+            light: EditorRGBColor(hex: shades.light), dark: EditorRGBColor(hex: shades.dark))
+    }
+
+    static func dynamicColor(light: EditorRGBColor, dark: EditorRGBColor) -> NSColor {
+        NSColor(name: nil) { appearance in
+            let rgb = appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua ? dark : light
+            return EditorAppearance.color(from: rgb)
         }
     }
 }

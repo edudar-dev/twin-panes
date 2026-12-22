@@ -40,6 +40,13 @@ public struct EditorRGBColor: Equatable, Hashable, Sendable {
         }
         return 0.2126 * linearize(red) + 0.7152 * linearize(green) + 0.0722 * linearize(blue)
     }
+
+    /// WCAG 2.1 contrast ratio against `other`, in `1.0...21.0`.
+    public func contrastRatio(with other: EditorRGBColor) -> Double {
+        let l1 = max(relativeLuminance, other.relativeLuminance)
+        let l2 = min(relativeLuminance, other.relativeLuminance)
+        return (l1 + 0.05) / (l2 + 0.05)
+    }
 }
 
 /// Optional sRGB color overrides for editor surfaces. Any `nil` entry falls back to the
@@ -104,7 +111,13 @@ public struct EditorSettings: Equatable, Sendable {
         didSet { editableTextLimitMiB = Self.valid(editableTextLimitMiB: editableTextLimitMiB) }
     }
 
-    /// Optional custom colors for editor surfaces; `nil` fields use semantic system colors.
+    /// App-wide appearance mode (System, Light, or Dark).
+    public var appearance: AppAppearance
+
+    /// Selected built-in theme palette applied across browser, editors, syntax, and previews.
+    public var theme: AppTheme
+
+    /// Optional custom colors for editor surfaces; `nil` fields use the active theme's colors.
     public var colors: EditorColorOverrides
 
     public var editableTextByteLimit: UInt64 {
@@ -115,11 +128,15 @@ public struct EditorSettings: Equatable, Sendable {
         fontName: String? = nil,
         fontSize: Double = EditorSettings.defaultFontSize,
         editableTextLimitMiB: Int = EditorSettings.defaultEditableTextLimitMiB,
+        appearance: AppAppearance = .system,
+        theme: AppTheme = .system,
         colors: EditorColorOverrides = EditorColorOverrides()
     ) {
         self.fontName = Self.valid(fontName: fontName)
         self.fontSize = Self.valid(fontSize: fontSize)
         self.editableTextLimitMiB = Self.valid(editableTextLimitMiB: editableTextLimitMiB)
+        self.appearance = appearance
+        self.theme = theme
         self.colors = colors
     }
 

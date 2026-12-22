@@ -152,6 +152,7 @@ final class HexEditorViewController: NSViewController, CommandScopeProviding, He
         hexView.font = font
         hexView.colors = colors
         textController?.applyAppearance(font: font, colors: colors)
+        markdownController?.theme = settings.theme
         largeTextController?.applyAppearance(font: font, colors: colors)
     }
 

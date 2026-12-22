@@ -23,6 +23,107 @@
     }
 }
 
+:root[data-tp-theme="nord"] {
+    --bg: #eceff4;
+    --fg: #2e3440;
+    --muted: #4c566a;
+    --border: #d8dee9;
+    --surface: #e5e9f0;
+    --link: #3b6289;
+    --selection-bg: #c8d6e8;
+    --selection-fg: #2e3440;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root[data-tp-theme="nord"] {
+        --bg: #2e3440;
+        --fg: #eceff4;
+        --muted: #a5b1c2;
+        --border: #434c5e;
+        --surface: #353c4a;
+        --link: #88c0d0;
+        --selection-bg: #434c5e;
+        --selection-fg: #eceff4;
+    }
+}
+
+:root[data-tp-theme="solarized"] {
+    --bg: #fdf6e3;
+    --fg: #465a61;
+    --muted: #586e75;
+    --border: #ddd6c1;
+    --surface: #eee8d5;
+    --link: #1e6fa8;
+    --selection-bg: #d5e2d9;
+    --selection-fg: #073642;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root[data-tp-theme="solarized"] {
+        --bg: #002b36;
+        --fg: #b5c2c2;
+        --muted: #839496;
+        --border: #0b3c49;
+        --surface: #073642;
+        --link: #4ba3e3;
+        --selection-bg: #164b58;
+        --selection-fg: #fdf6e3;
+    }
+}
+
+:root[data-tp-theme="gruvbox"] {
+    --bg: #fbf1c7;
+    --fg: #3c3836;
+    --muted: #665c54;
+    --border: #d5c4a1;
+    --surface: #f2e5bc;
+    --link: #076678;
+    --selection-bg: #d5c4a1;
+    --selection-fg: #282828;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root[data-tp-theme="gruvbox"] {
+        --bg: #282828;
+        --fg: #ebdbb2;
+        --muted: #bdae93;
+        --border: #504945;
+        --surface: #32302f;
+        --link: #83a598;
+        --selection-bg: #504945;
+        --selection-fg: #fbf1c7;
+    }
+}
+
+:root[data-tp-theme="highContrast"] {
+    --bg: #ffffff;
+    --fg: #000000;
+    --muted: #3a3a3c;
+    --border: #8e8e93;
+    --surface: #f2f2f7;
+    --link: #003b99;
+    --selection-bg: #b3d4ff;
+    --selection-fg: #000000;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root[data-tp-theme="highContrast"] {
+        --bg: #000000;
+        --fg: #ffffff;
+        --muted: #d1d1d6;
+        --border: #636366;
+        --surface: #141418;
+        --link: #70c8ff;
+        --selection-bg: #1f4e8c;
+        --selection-fg: #ffffff;
+    }
+}
+
+:root[data-tp-theme] ::selection {
+    background: var(--selection-bg);
+    color: var(--selection-fg);
+}
+
 html, body {
     margin: 0;
     padding: 0;

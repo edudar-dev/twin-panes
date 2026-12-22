@@ -25,6 +25,13 @@ final class LineNumberRuler: NSRulerView {
         }
     }
 
+    var gutterBackgroundColor: NSColor = .windowBackgroundColor {
+        didSet {
+            guard gutterBackgroundColor != oldValue else { return }
+            needsDisplay = true
+        }
+    }
+
     private var shownLineStarts: LineStarts?
 
     /// Lets go of the index so its owner can edit its own copy in place; set `lineStarts`
@@ -140,7 +147,7 @@ final class LineNumberRuler: NSRulerView {
     override func draw(_ dirtyRect: NSRect) {
         let step = StepTiming.start("draw line numbers")
         defer { step?.end() }
-        NSColor.windowBackgroundColor.setFill()
+        gutterBackgroundColor.setFill()
         bounds.fill()
         NSColor.separatorColor.setFill()
         NSRect(x: bounds.maxX - 1, y: bounds.minY, width: 1, height: bounds.height).fill()

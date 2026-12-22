@@ -46,6 +46,9 @@ public final class MarkdownModeViewController: NSViewController, NSSplitViewDele
     public var hasParentFolderGrant: (@MainActor () -> Bool)? {
         didSet { previewView?.hasParentFolderGrant = hasParentFolderGrant }
     }
+    public var theme: AppTheme = .system {
+        didSet { previewView?.theme = theme }
+    }
 
     private var parentFolder: URL
     private var grantAccess: @Sendable (URL) -> (allowed: Bool, scope: SecurityScope?)
@@ -192,6 +195,7 @@ public final class MarkdownModeViewController: NSViewController, NSSplitViewDele
         preview.onOpenRelativeLink = onOpenRelativeLink
         preview.onRequestFolderGrant = onRequestFolderGrant
         preview.hasParentFolderGrant = hasParentFolderGrant
+        preview.theme = theme
         preview.onPreviewScrollToLine = { [weak self] line in
             guard let self, self.layout == .split else { return }
             self.isSyncingFromPreview = true

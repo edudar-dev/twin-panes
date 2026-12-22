@@ -113,4 +113,34 @@ import TwinPanesCore
         #expect(item.textView != nil)
         #expect(item.isDirty)
     }
+
+    @Test func liveThemeSwitchUpdatesHexTextAndMarkdownPreservingState() async throws {
+        let (url, dir) = try makeTempFile(named: "readme.md", data: Data("# Title\n\nBody\n".utf8))
+        defer { try? FileManager.default.removeItem(at: dir) }
+
+        let editorPrefs = EditorPreferences()
+        let item = try EditorItem(url: url, editorPreferences: editorPrefs)
+        defer { item.willClose() }
+
+        item.openInDefaultMode()
+        await item.finishTextLoad()
+        let textView = try #require(item.textView)
+
+        textView.setSelectedRange(NSRange(location: 0, length: 7))
+        textView.insertText("# Edited", replacementRange: NSRange(location: 0, length: 7))
+        #expect(item.isDirty)
+        #expect(item.canUndo)
+
+        editorPrefs.settings.theme = .solarized
+        #expect(item.hexView.colors.theme == .solarized)
+        #expect(item.controller.markdownController?.theme == .solarized)
+        #expect(item.isDirty)
+        #expect(item.canUndo)
+        #expect(textView.string == "# Edited\n\nBody\n")
+
+        let html = MarkdownHTML.fullPageHTML(bodyHTML: "<p>hi</p>", theme: .solarized)
+        #expect(html.contains("data-tp-theme=\"solarized\""))
+        let systemHTML = MarkdownHTML.fullPageHTML(bodyHTML: "<p>hi</p>", theme: .system)
+        #expect(!systemHTML.contains("data-tp-theme"))
+    }
 }

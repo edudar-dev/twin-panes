@@ -46,6 +46,7 @@ extension BrowserItem {
     /// that's gone opens its nearest existing ancestor and says so in the status line.
     public static func restored(
         from state: ItemState, grants: FolderGrants,
+        editorPreferences: EditorPreferences? = nil,
         openFile: @escaping (URL, SecurityScope?) -> Void
     ) -> BrowserItem? {
         // Nil is the restorer's "can't use this state": the tab is skipped.
@@ -56,7 +57,9 @@ extension BrowserItem {
         else { return nil }
         let wanted = URL(fileURLWithPath: saved.folder, isDirectory: true).standardizedFileURL
         let folder = nearestFolderThere(at: wanted, grants: grants)
-        let item = BrowserItem(folder: folder, grants: grants, openFile: openFile)
+        let item = BrowserItem(
+            folder: folder, grants: grants, editorPreferences: editorPreferences, openFile: openFile
+        )
         // A column this build doesn't know sorts by name rather than losing the tab.
         let column = ListingOrder.Column(rawValue: saved.sortColumn) ?? .name
         item.order = ListingOrder(

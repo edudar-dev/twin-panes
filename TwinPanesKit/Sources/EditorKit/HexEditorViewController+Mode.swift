@@ -221,6 +221,7 @@ extension HexEditorViewController {
             let md = MarkdownModeViewController(
                 textController: text, parentFolder: item.url.deletingLastPathComponent())
             md.webViewSpare = item.markdownWebViewSpare
+            md.theme = settings.theme
             md.onWillShowPreview = { [weak self] in self?.updateMarkdownDocumentLocation() }
             md.splitFraction = item.markdownSplitFraction
             md.onLayoutChange = { [weak self] newLayout in

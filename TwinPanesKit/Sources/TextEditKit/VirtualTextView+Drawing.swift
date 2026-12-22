@@ -93,7 +93,7 @@ extension VirtualTextView {
 
     private func textColor(for role: VirtualTextColorRole?) -> NSColor {
         switch role {
-        case .syntax(let kind): StructuredSyntaxPalette.color(for: kind)
+        case .syntax(let kind): colors.syntaxColor(for: kind)
         case .placeholder, nil: colors.text
         }
     }

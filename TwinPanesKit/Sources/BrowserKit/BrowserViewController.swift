@@ -33,6 +33,7 @@ final class BrowserViewController: NSViewController, CommandScopeProviding, NSMe
     private let accessPrompt = NSStackView()
     private let accessLabel = NSTextField(wrappingLabelWithString: "")
     let grantButton = NSButton()
+    var browserColors = BrowserColors.system
     nonisolated(unsafe) var iconObserver: NSObjectProtocol?
 
     init(item: BrowserItem) {
@@ -64,6 +65,8 @@ final class BrowserViewController: NSViewController, CommandScopeProviding, NSMe
         pathField.suggestionsDelegate = pathSuggestions
         configurePathBar()
 
+        browserColors = EditorAppearance.browserColors(
+            for: item?.editorPreferences?.settings ?? .default)
         configureTable()
         if let item { showSortIndicator(item.order) }
         scrollView.documentView = tableView
