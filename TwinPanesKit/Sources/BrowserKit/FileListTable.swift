@@ -9,8 +9,6 @@ final class FileListTableView: NSTableView, CommandScopeProviding {
     var commandScopes: [BindingScope] { [.item(.browser, part: "fileList")] }
     /// The icons drawn for the rows no longer match: a new appearance or screen scale.
     var iconsChanged: (() -> Void)?
-    /// The effective appearance changed: stripes and themed surfaces need a redraw.
-    var appearanceChanged: (() -> Void)?
     /// Locale or time zone changed: Size and Date Modified cells need reformatting.
     var formattingChanged: (() -> Void)?
     nonisolated(unsafe) private var formattingObservers: [NSObjectProtocol] = []
@@ -47,7 +45,6 @@ final class FileListTableView: NSTableView, CommandScopeProviding {
         super.viewDidChangeEffectiveAppearance()
         FileCell.styleVersion += 1
         iconsChanged?()
-        appearanceChanged?()
     }
 
     override func viewDidChangeBackingProperties() {
@@ -564,12 +561,6 @@ extension BrowserViewController: NSTableViewDataSource, NSTableViewDelegate {
         tableView.doubleAction = #selector(browserOpen(_:))
         tableView.setAccessibilityIdentifier("fileList")
         tableView.iconsChanged = { [weak self] in self?.refreshIcons() }
-        tableView.appearanceChanged = { [weak self] in
-            guard let self else { return }
-            self.tableView.backgroundColor = self.browserColors.background
-            self.restripe()
-            self.tableView.needsDisplay = true
-        }
         tableView.formattingChanged = { [weak self] in self?.refreshFormatting() }
         if let iconObserver { NotificationCenter.default.removeObserver(iconObserver) }
         iconObserver = NotificationCenter.default.addObserver(
@@ -602,7 +593,15 @@ extension BrowserViewController: NSTableViewDataSource, NSTableViewDelegate {
     }
 
     func tableView(_ tableView: NSTableView, rowViewForRow row: Int) -> NSTableRowView? {
+        guard browserColors.selection != nil else { return nil }
+        let id = NSUserInterfaceItemIdentifier("themedRow")
+        if let existing = tableView.makeView(withIdentifier: id, owner: self) as? ThemedTableRowView
+        {
+            existing.browserColors = browserColors
+            return existing
+        }
         let rowView = ThemedTableRowView()
+        rowView.identifier = id
         rowView.browserColors = browserColors
         return rowView
     }

@@ -29,6 +29,7 @@ extension VirtualTextView {
         context.saveGState()
         defer { context.restoreGState() }
         context.clip(to: CGRect(x: 0, y: 0, width: gutterWidth, height: textRect.height))
+        Self.configureFontRendering(in: context)
         // CoreText lines, not `NSString.draw`, which took 1.8 ms of main-thread CPU for 80
         // labels instead of 0.6 ms (Debug).
         let font = LineNumbering.digitFont
