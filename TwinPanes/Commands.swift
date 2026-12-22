@@ -51,6 +51,7 @@ extension CommandID {
     static let deleteSelection: CommandID = "edit.delete"
     static let copyAsHex: CommandID = "editor.copyAsHex"
     static let copyAsText: CommandID = "editor.copyAsText"
+    static let insertFromFile: CommandID = "editor.insertFromFile"
     static let saveSelection: CommandID = "editor.saveSelection"
     static let save: CommandID = "file.save"
     static let revertToSaved: CommandID = "file.revertToSaved"
@@ -176,6 +177,9 @@ enum DefaultCommands {
             .copyAsHex, "Copy as Hex", #selector(HexEditorActions.copyAsHex(_:)), scope: editor)
         add(
             .copyAsText, "Copy as Text", #selector(HexEditorActions.copyAsText(_:)), scope: editor)
+        add(
+            .insertFromFile, "Insert from File…", #selector(HexEditorActions.insertFromFile(_:)),
+            scope: editor)
         add(.save, "Save", #selector(HexEditorActions.editorSave(_:)), scope: editor)
         add(.saveAs, "Save As…", #selector(HexEditorActions.editorSaveAs(_:)), scope: editor)
         add(

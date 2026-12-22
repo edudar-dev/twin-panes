@@ -16,7 +16,7 @@ extension HexEditorViewController {
         return written
     }
 
-    func hexViewCanEdit(_ view: HexView) -> Bool { item?.canSave == true }
+    func hexViewCanEdit(_ view: HexView) -> Bool { item?.canSave == true && !isStreamingInput }
 
     func hexView(_ view: HexView, didRefuseClipboard message: String) {
         item?.host?.showStatus(message)

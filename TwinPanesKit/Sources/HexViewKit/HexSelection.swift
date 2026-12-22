@@ -89,6 +89,10 @@ public enum HexCopy {
     /// as hex it would be ~3 bytes of text per byte, about 48 MB here.
     public static let maxBytes = 16 * 1024 * 1024
 
+    /// Raw pasteboard UTF-8 payloads larger than this stream off the main actor into the
+    /// add buffer via `SpanRewrite` instead of decoding into an in-memory buffer.
+    public static let streamPasteThreshold = 256 * 1024
+
     public enum Format: Sendable {
         /// "4F 2A 9C" — space-separated pairs.
         case hex

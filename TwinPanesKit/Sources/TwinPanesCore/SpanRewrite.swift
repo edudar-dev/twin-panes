@@ -47,6 +47,13 @@ public struct SpanRewrite: Sendable {
         /// Where the new bytes are in the add buffer.
         public let added: Range<UInt64>
         let add: AddBuffer
+
+        /// Returns a copy targeting a different span in the same `base` tree (used when
+        /// the replaced range's length is only known after streaming, such as overwrite paste).
+        public func replacing(_ newSpan: Range<UInt64>) -> Written {
+            precondition(newSpan.upperBound <= base.length, "a span past the end")
+            return Written(base: base, span: newSpan, added: added, add: add)
+        }
     }
 
     public let snapshot: EditSnapshot
@@ -54,7 +61,7 @@ public struct SpanRewrite: Sendable {
     let add: AddBuffer
     /// Free bytes on the add buffer's volume when the rewrite was made; nil if unknown.
     let availableSpace: UInt64?
-    let chunkSize: Int
+    public let chunkSize: Int
     let now: @Sendable () -> ContinuousClock.Instant
 
     /// A rewrite of `span` (which must lie in `snapshot`) into `add`, the add buffer

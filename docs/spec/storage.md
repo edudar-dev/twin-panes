@@ -20,7 +20,7 @@ The editor opens regular files only (`D14`); directories, packages, sockets, pip
 - **Piece sources:** Pieces reference `.original` (the opened file or its APFS clone), `.add` (the append-only add buffer), or implicit `.zeros` (zeroed byte ranges from overwrite-mode deletion without allocating add-buffer storage, `D66`). Adjacent contiguous pieces in the same source merge automatically.
 - **O(1) snapshots:** `EditBuffer.snapshot()` returns an immutable `Sendable` `EditSnapshot` (`ByteReading`) used concurrently by background search, saving, line indexing, and live Quick View dirty previews while `@MainActor` edits continue.
 - **Append-only add buffer:** `AddBuffer` (`D27`) is created lazily on the first edit inside the session folder. Bytes written to it never mutate; reads use the open tail page plus a 64-page (4 MiB) LRU cache of 64 KiB pages.
-- **Bounded piece count:** Bulk replacements above `SpanRewrite.matchThreshold` (`5,000` matches) stream a single contiguous replacement region into `AddBuffer` off `@MainActor` and swap the span in as one piece (`D72`).
+- **Bounded piece count:** Bulk replacements above `SpanRewrite.matchThreshold` (`5,000` matches), UTF-8 / line-ending rewrites, `Insert from File…`, and streamed large pastes (`> 256 KiB`) stream a single contiguous byte run into `AddBuffer` off `@MainActor` via `SpanRewrite` and swap the target span in as one piece (`D72`).
 
 > **Intentional limitation:** `AddBuffer` writes do not yet route through the `FileSystem` fault-injection seam ([#144](https://github.com/edudar-dev/twin-panes/issues/144)).
 

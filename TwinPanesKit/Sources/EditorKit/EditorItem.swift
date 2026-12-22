@@ -276,10 +276,11 @@ public final class EditorItem: WorkspaceItem {
         host?.showStatus(statusText)
     }
 
-    /// Stops a running search, which would otherwise keep scanning (and keep the file
-    /// open) after the tab is gone, and closes the session.
+    /// Stops a running search or streamed input, which would otherwise keep scanning (and
+    /// keep the file open) after the tab is gone, and closes the session.
     public func willClose() {
         controller.cancelSearch()
+        controller.cancelStreamInput()
         controller.textController?.setSyntaxHighlightMode(nil)
         controller.markdownController?.tearDownPreview()
         textRewrite?.cancel()

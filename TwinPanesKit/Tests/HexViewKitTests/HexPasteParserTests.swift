@@ -71,4 +71,74 @@ import Testing
             try HexPasteParser.parse(atLimit + "é", as: .text(.latin1))
         }
     }
+
+    @Test func streamParseMatchesParseForHexAndTextAcrossSmallChunks() throws {
+        for input in ["4F 2a 9C", "0x4F, 0X2a, 0x9C,", "4F\u{2003}2a,9C"] {
+            var chunks: [Data] = []
+            let count = try HexPasteParser.streamParse(
+                Data(input.utf8), as: .hex, chunkSize: 2
+            ) { chunks.append($0) }
+            #expect(count == 3)
+            #expect(chunks.map(\.count) == [2, 1])
+            #expect(Data(chunks.joined()) == Data([0x4F, 0x2A, 0x9C]))
+        }
+
+        var latinChunks: [Data] = []
+        let latinCount = try HexPasteParser.streamParse(
+            Data("Hello éÿ!".utf8), as: .text(.latin1), chunkSize: 3
+        ) { latinChunks.append($0) }
+        #expect(latinCount == 9)
+        #expect(
+            Data(latinChunks.joined())
+                == Data([0x48, 0x65, 0x6C, 0x6C, 0x6F, 0x20, 0xE9, 0xFF, 0x21]))
+    }
+
+    @Test func streamParseAllowsInputsAbove16MiB() throws {
+        let totalBytes = HexCopy.maxBytes + 64
+        let input = Data(repeating: 0x41, count: totalBytes)  // ASCII 'A'
+        var chunkCount = 0
+        var received: UInt64 = 0
+        let parsed = try HexPasteParser.streamParse(
+            input, as: .text(.ascii), chunkSize: 4 * 1024 * 1024
+        ) { chunk in
+            chunkCount += 1
+            received += UInt64(chunk.count)
+        }
+        #expect(parsed == UInt64(totalBytes))
+        #expect(received == UInt64(totalBytes))
+        #expect(chunkCount == 5)
+    }
+
+    @Test func streamParseEnforcesErrorsOverwriteCapAndCancellation() throws {
+        #expect(throws: HexPasteParser.Failure.invalidHex) {
+            try HexPasteParser.streamParse(Data("4F 2".utf8), as: .hex, chunkSize: 1) { _ in }
+        }
+        #expect(throws: HexPasteParser.Failure.unencodable("é")) {
+            try HexPasteParser.streamParse(Data("oké".utf8), as: .text(.ascii), chunkSize: 2) { _ in
+            }
+        }
+        #expect(throws: HexPasteParser.Failure.unencodable("🙂")) {
+            try HexPasteParser.streamParse(Data("ok🙂".utf8), as: .text(.latin1), chunkSize: 2) {
+                _ in
+            }
+        }
+        let combining = try #require("e\u{301}".first)
+        #expect(throws: HexPasteParser.Failure.unencodable(combining)) {
+            try HexPasteParser.streamParse(Data("e\u{301}".utf8), as: .text(.latin1), chunkSize: 2)
+            { _ in }
+        }
+        #expect(throws: HexPasteParser.Failure.runsPastEnd) {
+            try HexPasteParser.streamParse(
+                Data("4F 2A 9C".utf8), as: .hex, maxBytes: 2, chunkSize: 1
+            ) { _ in }
+        }
+        var chunksBeforeCancel = 0
+        #expect(throws: CancellationError.self) {
+            try HexPasteParser.streamParse(
+                Data(repeating: 0x41, count: 10), as: .text(.ascii), chunkSize: 3,
+                isCancelled: { chunksBeforeCancel >= 1 }
+            ) { _ in chunksBeforeCancel += 1 }
+        }
+        #expect(chunksBeforeCancel == 1)
+    }
 }
