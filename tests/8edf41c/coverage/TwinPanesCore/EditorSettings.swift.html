@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TwinPanesCore/EditorSettings.swift · Twin Panes</title>
+<link rel="stylesheet" href="../../report.css">
+</head>
+<body class="source-page">
+<header class="page-header">
+<div class="site-heading"><h1 class="site-title">Twin Panes</h1><span class="run">8edf41c · Text &amp; Quick View: align line spacing and typography rendering (#215) (#220)</span></div>
+<nav class="tabs" aria-label="Report"><a href="../../index.html" aria-current="page">Coverage</a><a href="../../tests.html">Tests</a><a href="../../../index.html">History</a></nav>
+<p class="path">TwinPanesCore/EditorSettings.swift</p>
+<p class="totals"><span class="percent high">93.9%</span> 62 of 66 lines · 4 missed · 0 partly covered · <span class="percent medium">86.1%</span> 31 of 36 regions · 5 missed</p>
+</header>
+<main>
+<table class="source">
+<tbody>
+<tr id="L1" class="plain"><td class="number"><a href="#L1">1</a></td><td class="count"></td><td class="code"><code>import Foundation</code></td></tr>
+<tr id="L2" class="plain"><td class="number"><a href="#L2">2</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L3" class="plain"><td class="number"><a href="#L3">3</a></td><td class="count"></td><td class="code"><code>/// A 24-bit sRGB color stored as `0xRRGGBB`, used for optional editor color overrides.</code></td></tr>
+<tr id="L4" class="plain"><td class="number"><a href="#L4">4</a></td><td class="count"></td><td class="code"><code>public struct EditorRGBColor: Equatable, Hashable, Sendable {</code></td></tr>
+<tr id="L5" class="plain"><td class="number"><a href="#L5">5</a></td><td class="count"></td><td class="code"><code>    public let hex: UInt32</code></td></tr>
+<tr id="L6" class="plain"><td class="number"><a href="#L6">6</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L7" class="covered"><td class="number"><a href="#L7">7</a></td><td class="count">18</td><td class="code"><code>    public init(hex: UInt32) {</code></td></tr>
+<tr id="L8" class="covered"><td class="number"><a href="#L8">8</a></td><td class="count">18</td><td class="code"><code>        self.hex = hex &amp; 0x00FF_FFFF</code></td></tr>
+<tr id="L9" class="covered"><td class="number"><a href="#L9">9</a></td><td class="count">18</td><td class="code"><code>    }</code></td></tr>
+<tr id="L10" class="plain"><td class="number"><a href="#L10">10</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L11" class="covered"><td class="number"><a href="#L11">11</a></td><td class="count">14</td><td class="code"><code>    public init?(hexString: String) {</code></td></tr>
+<tr id="L12" class="covered"><td class="number"><a href="#L12">12</a></td><td class="count">14</td><td class="code"><code>        var trimmed = hexString.trimmingCharacters(in: .whitespacesAndNewlines)</code></td></tr>
+<tr id="L13" class="covered"><td class="number"><a href="#L13">13</a></td><td class="count">14</td><td class="code"><code>        if trimmed.hasPrefix(&quot;#&quot;) { trimmed.removeFirst() }</code></td></tr>
+<tr id="L14" class="covered"><td class="number"><a href="#L14">14</a></td><td class="count">14</td><td class="code"><code>        guard trimmed.count == 6, let value = UInt32(trimmed, radix: 16) else { return nil }</code></td></tr>
+<tr id="L15" class="covered"><td class="number"><a href="#L15">15</a></td><td class="count">7</td><td class="code"><code>        self.hex = value &amp; 0x00FF_FFFF</code></td></tr>
+<tr id="L16" class="covered"><td class="number"><a href="#L16">16</a></td><td class="count">7</td><td class="code"><code>    }</code></td></tr>
+<tr id="L17" class="plain"><td class="number"><a href="#L17">17</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L18" class="covered"><td class="number"><a href="#L18">18</a></td><td class="count">2</td><td class="code"><code>    public init(red: Double, green: Double, blue: Double) {</code></td></tr>
+<tr id="L19" class="covered"><td class="number"><a href="#L19">19</a></td><td class="count">6</td><td class="code"><code>        func channel(_ value: Double) -&gt; UInt32 {</code></td></tr>
+<tr id="L20" class="covered"><td class="number"><a href="#L20">20</a></td><td class="count">6</td><td class="code"><code>            guard value.isFinite else { return 0 }</code></td></tr>
+<tr id="L21" class="covered"><td class="number"><a href="#L21">21</a></td><td class="count">5</td><td class="code"><code>            let clamped = min(max(value, 0), 1)</code></td></tr>
+<tr id="L22" class="covered"><td class="number"><a href="#L22">22</a></td><td class="count">5</td><td class="code"><code>            return UInt32((clamped * 255).rounded())</code></td></tr>
+<tr id="L23" class="covered"><td class="number"><a href="#L23">23</a></td><td class="count">6</td><td class="code"><code>        }</code></td></tr>
+<tr id="L24" class="covered"><td class="number"><a href="#L24">24</a></td><td class="count">2</td><td class="code"><code>        self.hex = (channel(red) &lt;&lt; 16) | (channel(green) &lt;&lt; 8) | channel(blue)</code></td></tr>
+<tr id="L25" class="covered"><td class="number"><a href="#L25">25</a></td><td class="count">2</td><td class="code"><code>    }</code></td></tr>
+<tr id="L26" class="plain"><td class="number"><a href="#L26">26</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L27" class="covered"><td class="number"><a href="#L27">27</a></td><td class="count">15</td><td class="code"><code>    public var red: Double { Double((hex &gt;&gt; 16) &amp; 0xFF) / 255 }</code></td></tr>
+<tr id="L28" class="covered"><td class="number"><a href="#L28">28</a></td><td class="count">15</td><td class="code"><code>    public var green: Double { Double((hex &gt;&gt; 8) &amp; 0xFF) / 255 }</code></td></tr>
+<tr id="L29" class="covered"><td class="number"><a href="#L29">29</a></td><td class="count">15</td><td class="code"><code>    public var blue: Double { Double(hex &amp; 0xFF) / 255 }</code></td></tr>
+<tr id="L30" class="plain"><td class="number"><a href="#L30">30</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L31" class="covered"><td class="number"><a href="#L31">31</a></td><td class="count">6</td><td class="code"><code>    public var hexString: String {</code></td></tr>
+<tr id="L32" class="covered"><td class="number"><a href="#L32">32</a></td><td class="count">6</td><td class="code"><code>        String(format: &quot;#%06X&quot;, hex)</code></td></tr>
+<tr id="L33" class="covered"><td class="number"><a href="#L33">33</a></td><td class="count">6</td><td class="code"><code>    }</code></td></tr>
+<tr id="L34" class="plain"><td class="number"><a href="#L34">34</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L35" class="plain"><td class="number"><a href="#L35">35</a></td><td class="count"></td><td class="code"><code>    /// Approximate sRGB relative luminance in `0...1` (WCAG 2.1), used to pick readable</code></td></tr>
+<tr id="L36" class="plain"><td class="number"><a href="#L36">36</a></td><td class="count"></td><td class="code"><code>    /// foreground contrast over custom highlight colors.</code></td></tr>
+<tr id="L37" class="covered"><td class="number"><a href="#L37">37</a></td><td class="count">6</td><td class="code"><code>    public var relativeLuminance: Double {</code></td></tr>
+<tr id="L38" class="covered"><td class="number"><a href="#L38">38</a></td><td class="count">18</td><td class="code"><code>        func linearize(_ channel: Double) -&gt; Double {</code></td></tr>
+<tr id="L39" class="covered"><td class="number"><a href="#L39">39</a></td><td class="count">18</td><td class="code"><code>            channel &lt;= 0.03928 ? channel / 12.92 : pow((channel + 0.055) / 1.055, 2.4)</code></td></tr>
+<tr id="L40" class="covered"><td class="number"><a href="#L40">40</a></td><td class="count">18</td><td class="code"><code>        }</code></td></tr>
+<tr id="L41" class="covered"><td class="number"><a href="#L41">41</a></td><td class="count">6</td><td class="code"><code>        return 0.2126 * linearize(red) + 0.7152 * linearize(green) + 0.0722 * linearize(blue)</code></td></tr>
+<tr id="L42" class="covered"><td class="number"><a href="#L42">42</a></td><td class="count">6</td><td class="code"><code>    }</code></td></tr>
+<tr id="L43" class="plain"><td class="number"><a href="#L43">43</a></td><td class="count"></td><td class="code"><code>}</code></td></tr>
+<tr id="L44" class="plain"><td class="number"><a href="#L44">44</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L45" class="plain"><td class="number"><a href="#L45">45</a></td><td class="count"></td><td class="code"><code>/// Optional sRGB color overrides for editor surfaces. Any `nil` entry falls back to the</code></td></tr>
+<tr id="L46" class="plain"><td class="number"><a href="#L46">46</a></td><td class="count"></td><td class="code"><code>/// native Light/Dark-adaptive semantic `NSColor`.</code></td></tr>
+<tr id="L47" class="plain"><td class="number"><a href="#L47">47</a></td><td class="count"></td><td class="code"><code>public struct EditorColorOverrides: Equatable, Sendable {</code></td></tr>
+<tr id="L48" class="plain"><td class="number"><a href="#L48">48</a></td><td class="count"></td><td class="code"><code>    public var text: EditorRGBColor?</code></td></tr>
+<tr id="L49" class="plain"><td class="number"><a href="#L49">49</a></td><td class="count"></td><td class="code"><code>    public var background: EditorRGBColor?</code></td></tr>
+<tr id="L50" class="plain"><td class="number"><a href="#L50">50</a></td><td class="count"></td><td class="code"><code>    public var gutterText: EditorRGBColor?</code></td></tr>
+<tr id="L51" class="plain"><td class="number"><a href="#L51">51</a></td><td class="count"></td><td class="code"><code>    public var modifiedBytes: EditorRGBColor?</code></td></tr>
+<tr id="L52" class="plain"><td class="number"><a href="#L52">52</a></td><td class="count"></td><td class="code"><code>    public var findHighlight: EditorRGBColor?</code></td></tr>
+<tr id="L53" class="plain"><td class="number"><a href="#L53">53</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L54" class="plain"><td class="number"><a href="#L54">54</a></td><td class="count"></td><td class="code"><code>    public init(</code></td></tr>
+<tr id="L55" class="plain"><td class="number"><a href="#L55">55</a></td><td class="count"></td><td class="code"><code>        text: EditorRGBColor? = nil,</code></td></tr>
+<tr id="L56" class="plain"><td class="number"><a href="#L56">56</a></td><td class="count"></td><td class="code"><code>        background: EditorRGBColor? = nil,</code></td></tr>
+<tr id="L57" class="plain"><td class="number"><a href="#L57">57</a></td><td class="count"></td><td class="code"><code>        gutterText: EditorRGBColor? = nil,</code></td></tr>
+<tr id="L58" class="plain"><td class="number"><a href="#L58">58</a></td><td class="count"></td><td class="code"><code>        modifiedBytes: EditorRGBColor? = nil,</code></td></tr>
+<tr id="L59" class="plain"><td class="number"><a href="#L59">59</a></td><td class="count"></td><td class="code"><code>        findHighlight: EditorRGBColor? = nil</code></td></tr>
+<tr id="L60" class="covered"><td class="number"><a href="#L60">60</a></td><td class="count">23</td><td class="code"><code>    ) {</code></td></tr>
+<tr id="L61" class="covered"><td class="number"><a href="#L61">61</a></td><td class="count">23</td><td class="code"><code>        self.text = text</code></td></tr>
+<tr id="L62" class="covered"><td class="number"><a href="#L62">62</a></td><td class="count">23</td><td class="code"><code>        self.background = background</code></td></tr>
+<tr id="L63" class="covered"><td class="number"><a href="#L63">63</a></td><td class="count">23</td><td class="code"><code>        self.gutterText = gutterText</code></td></tr>
+<tr id="L64" class="covered"><td class="number"><a href="#L64">64</a></td><td class="count">23</td><td class="code"><code>        self.modifiedBytes = modifiedBytes</code></td></tr>
+<tr id="L65" class="covered"><td class="number"><a href="#L65">65</a></td><td class="count">23</td><td class="code"><code>        self.findHighlight = findHighlight</code></td></tr>
+<tr id="L66" class="covered"><td class="number"><a href="#L66">66</a></td><td class="count">23</td><td class="code"><code>    }</code></td></tr>
+<tr id="L67" class="plain"><td class="number"><a href="#L67">67</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L68" class="missed"><td class="number"><a href="#L68">68</a></td><td class="count">0</td><td class="code"><code>    public var isDefault: Bool {</code></td></tr>
+<tr id="L69" class="missed"><td class="number"><a href="#L69">69</a></td><td class="count">0</td><td class="code"><code>        text == nil &amp;&amp; background == nil &amp;&amp; gutterText == nil &amp;&amp; modifiedBytes == nil</code></td></tr>
+<tr id="L70" class="missed"><td class="number"><a href="#L70">70</a></td><td class="count">0</td><td class="code"><code>            &amp;&amp; findHighlight == nil</code></td></tr>
+<tr id="L71" class="missed"><td class="number"><a href="#L71">71</a></td><td class="count">0</td><td class="code"><code>    }</code></td></tr>
+<tr id="L72" class="plain"><td class="number"><a href="#L72">72</a></td><td class="count"></td><td class="code"><code>}</code></td></tr>
+<tr id="L73" class="plain"><td class="number"><a href="#L73">73</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L74" class="plain"><td class="number"><a href="#L74">74</a></td><td class="count"></td><td class="code"><code>/// Global editor and display preferences persisted across launches.</code></td></tr>
+<tr id="L75" class="plain"><td class="number"><a href="#L75">75</a></td><td class="count"></td><td class="code"><code>///</code></td></tr>
+<tr id="L76" class="plain"><td class="number"><a href="#L76">76</a></td><td class="count"></td><td class="code"><code>/// Safety bounds for `editableTextLimitMiB` (`1...64` MiB, default `16` MiB) are grounded</code></td></tr>
+<tr id="L77" class="plain"><td class="number"><a href="#L77">77</a></td><td class="count"></td><td class="code"><code>/// in TextKit 2 profiling (~6.5× memory multiplier: 16 MiB ≈ 109 MiB, 32 MiB ≈ 202 MiB,</code></td></tr>
+<tr id="L78" class="plain"><td class="number"><a href="#L78">78</a></td><td class="count"></td><td class="code"><code>/// 64 MiB ≈ ~416 MiB) so raising the limit stays within bounded per-tab memory.</code></td></tr>
+<tr id="L79" class="plain"><td class="number"><a href="#L79">79</a></td><td class="count"></td><td class="code"><code>public struct EditorSettings: Equatable, Sendable {</code></td></tr>
+<tr id="L80" class="plain"><td class="number"><a href="#L80">80</a></td><td class="count"></td><td class="code"><code>    public static let defaultFontSize: Double = 13</code></td></tr>
+<tr id="L81" class="plain"><td class="number"><a href="#L81">81</a></td><td class="count"></td><td class="code"><code>    public static let minFontSize: Double = 9</code></td></tr>
+<tr id="L82" class="plain"><td class="number"><a href="#L82">82</a></td><td class="count"></td><td class="code"><code>    public static let maxFontSize: Double = 32</code></td></tr>
+<tr id="L83" class="plain"><td class="number"><a href="#L83">83</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L84" class="plain"><td class="number"><a href="#L84">84</a></td><td class="count"></td><td class="code"><code>    public static let bytesPerMiB: UInt64 = 1024 * 1024</code></td></tr>
+<tr id="L85" class="plain"><td class="number"><a href="#L85">85</a></td><td class="count"></td><td class="code"><code>    public static let defaultEditableTextLimitMiB: Int =</code></td></tr>
+<tr id="L86" class="plain"><td class="number"><a href="#L86">86</a></td><td class="count"></td><td class="code"><code>        Int(TextModeLimits.fileByteCount / bytesPerMiB)</code></td></tr>
+<tr id="L87" class="plain"><td class="number"><a href="#L87">87</a></td><td class="count"></td><td class="code"><code>    public static let minEditableTextLimitMiB: Int = 1</code></td></tr>
+<tr id="L88" class="plain"><td class="number"><a href="#L88">88</a></td><td class="count"></td><td class="code"><code>    public static let maxEditableTextLimitMiB: Int = 64</code></td></tr>
+<tr id="L89" class="plain"><td class="number"><a href="#L89">89</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L90" class="plain"><td class="number"><a href="#L90">90</a></td><td class="count"></td><td class="code"><code>    public static let `default` = EditorSettings()</code></td></tr>
+<tr id="L91" class="plain"><td class="number"><a href="#L91">91</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L92" class="plain"><td class="number"><a href="#L92">92</a></td><td class="count"></td><td class="code"><code>    /// Preferred monospaced font family or PostScript name; `nil` uses System Monospaced.</code></td></tr>
+<tr id="L93" class="plain"><td class="number"><a href="#L93">93</a></td><td class="count"></td><td class="code"><code>    public var fontName: String? {</code></td></tr>
+<tr id="L94" class="covered"><td class="number"><a href="#L94">94</a></td><td class="count">4</td><td class="code"><code>        didSet { fontName = Self.valid(fontName: fontName) }</code></td></tr>
+<tr id="L95" class="plain"><td class="number"><a href="#L95">95</a></td><td class="count"></td><td class="code"><code>    }</code></td></tr>
+<tr id="L96" class="plain"><td class="number"><a href="#L96">96</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L97" class="plain"><td class="number"><a href="#L97">97</a></td><td class="count"></td><td class="code"><code>    /// Editor font size in points, clamped to `9...32`.</code></td></tr>
+<tr id="L98" class="plain"><td class="number"><a href="#L98">98</a></td><td class="count"></td><td class="code"><code>    public var fontSize: Double {</code></td></tr>
+<tr id="L99" class="covered"><td class="number"><a href="#L99">99</a></td><td class="count">5</td><td class="code"><code>        didSet { fontSize = Self.valid(fontSize: fontSize) }</code></td></tr>
+<tr id="L100" class="plain"><td class="number"><a href="#L100">100</a></td><td class="count"></td><td class="code"><code>    }</code></td></tr>
+<tr id="L101" class="plain"><td class="number"><a href="#L101">101</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L102" class="plain"><td class="number"><a href="#L102">102</a></td><td class="count"></td><td class="code"><code>    /// Maximum file size (in MiB) opened in editable Text mode, clamped to `1...64`.</code></td></tr>
+<tr id="L103" class="plain"><td class="number"><a href="#L103">103</a></td><td class="count"></td><td class="code"><code>    public var editableTextLimitMiB: Int {</code></td></tr>
+<tr id="L104" class="covered"><td class="number"><a href="#L104">104</a></td><td class="count">6</td><td class="code"><code>        didSet { editableTextLimitMiB = Self.valid(editableTextLimitMiB: editableTextLimitMiB) }</code></td></tr>
+<tr id="L105" class="plain"><td class="number"><a href="#L105">105</a></td><td class="count"></td><td class="code"><code>    }</code></td></tr>
+<tr id="L106" class="plain"><td class="number"><a href="#L106">106</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L107" class="plain"><td class="number"><a href="#L107">107</a></td><td class="count"></td><td class="code"><code>    /// Optional custom colors for editor surfaces; `nil` fields use semantic system colors.</code></td></tr>
+<tr id="L108" class="plain"><td class="number"><a href="#L108">108</a></td><td class="count"></td><td class="code"><code>    public var colors: EditorColorOverrides</code></td></tr>
+<tr id="L109" class="plain"><td class="number"><a href="#L109">109</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L110" class="covered"><td class="number"><a href="#L110">110</a></td><td class="count">4</td><td class="code"><code>    public var editableTextByteLimit: UInt64 {</code></td></tr>
+<tr id="L111" class="covered"><td class="number"><a href="#L111">111</a></td><td class="count">4</td><td class="code"><code>        UInt64(editableTextLimitMiB) * Self.bytesPerMiB</code></td></tr>
+<tr id="L112" class="covered"><td class="number"><a href="#L112">112</a></td><td class="count">4</td><td class="code"><code>    }</code></td></tr>
+<tr id="L113" class="plain"><td class="number"><a href="#L113">113</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L114" class="plain"><td class="number"><a href="#L114">114</a></td><td class="count"></td><td class="code"><code>    public init(</code></td></tr>
+<tr id="L115" class="plain"><td class="number"><a href="#L115">115</a></td><td class="count"></td><td class="code"><code>        fontName: String? = nil,</code></td></tr>
+<tr id="L116" class="plain"><td class="number"><a href="#L116">116</a></td><td class="count"></td><td class="code"><code>        fontSize: Double = EditorSettings.defaultFontSize,</code></td></tr>
+<tr id="L117" class="plain"><td class="number"><a href="#L117">117</a></td><td class="count"></td><td class="code"><code>        editableTextLimitMiB: Int = EditorSettings.defaultEditableTextLimitMiB,</code></td></tr>
+<tr id="L118" class="plain"><td class="number"><a href="#L118">118</a></td><td class="count"></td><td class="code"><code>        colors: EditorColorOverrides = EditorColorOverrides()</code></td></tr>
+<tr id="L119" class="covered"><td class="number"><a href="#L119">119</a></td><td class="count">14</td><td class="code"><code>    ) {</code></td></tr>
+<tr id="L120" class="covered"><td class="number"><a href="#L120">120</a></td><td class="count">14</td><td class="code"><code>        self.fontName = Self.valid(fontName: fontName)</code></td></tr>
+<tr id="L121" class="covered"><td class="number"><a href="#L121">121</a></td><td class="count">14</td><td class="code"><code>        self.fontSize = Self.valid(fontSize: fontSize)</code></td></tr>
+<tr id="L122" class="covered"><td class="number"><a href="#L122">122</a></td><td class="count">14</td><td class="code"><code>        self.editableTextLimitMiB = Self.valid(editableTextLimitMiB: editableTextLimitMiB)</code></td></tr>
+<tr id="L123" class="covered"><td class="number"><a href="#L123">123</a></td><td class="count">14</td><td class="code"><code>        self.colors = colors</code></td></tr>
+<tr id="L124" class="covered"><td class="number"><a href="#L124">124</a></td><td class="count">14</td><td class="code"><code>    }</code></td></tr>
+<tr id="L125" class="plain"><td class="number"><a href="#L125">125</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L126" class="covered"><td class="number"><a href="#L126">126</a></td><td class="count">21</td><td class="code"><code>    public static func valid(fontName: String?) -&gt; String? {</code></td></tr>
+<tr id="L127" class="covered"><td class="number"><a href="#L127">127</a></td><td class="count">21</td><td class="code"><code>        guard let trimmed = fontName?.trimmingCharacters(in: .whitespacesAndNewlines),</code></td></tr>
+<tr id="L128" class="covered"><td class="number"><a href="#L128">128</a></td><td class="count">21</td><td class="code"><code>            !trimmed.isEmpty</code></td></tr>
+<tr id="L129" class="covered"><td class="number"><a href="#L129">129</a></td><td class="count">21</td><td class="code"><code>        else { return nil }</code></td></tr>
+<tr id="L130" class="covered"><td class="number"><a href="#L130">130</a></td><td class="count">8</td><td class="code"><code>        return trimmed</code></td></tr>
+<tr id="L131" class="covered"><td class="number"><a href="#L131">131</a></td><td class="count">21</td><td class="code"><code>    }</code></td></tr>
+<tr id="L132" class="plain"><td class="number"><a href="#L132">132</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L133" class="covered"><td class="number"><a href="#L133">133</a></td><td class="count">22</td><td class="code"><code>    public static func valid(fontSize: Double) -&gt; Double {</code></td></tr>
+<tr id="L134" class="covered"><td class="number"><a href="#L134">134</a></td><td class="count">22</td><td class="code"><code>        guard fontSize.isFinite else { return defaultFontSize }</code></td></tr>
+<tr id="L135" class="covered"><td class="number"><a href="#L135">135</a></td><td class="count">21</td><td class="code"><code>        let clamped = min(max(fontSize, minFontSize), maxFontSize)</code></td></tr>
+<tr id="L136" class="covered"><td class="number"><a href="#L136">136</a></td><td class="count">21</td><td class="code"><code>        return (clamped * 2).rounded() / 2</code></td></tr>
+<tr id="L137" class="covered"><td class="number"><a href="#L137">137</a></td><td class="count">22</td><td class="code"><code>    }</code></td></tr>
+<tr id="L138" class="plain"><td class="number"><a href="#L138">138</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L139" class="covered"><td class="number"><a href="#L139">139</a></td><td class="count">23</td><td class="code"><code>    public static func valid(editableTextLimitMiB: Int) -&gt; Int {</code></td></tr>
+<tr id="L140" class="covered"><td class="number"><a href="#L140">140</a></td><td class="count">23</td><td class="code"><code>        min(max(editableTextLimitMiB, minEditableTextLimitMiB), maxEditableTextLimitMiB)</code></td></tr>
+<tr id="L141" class="covered"><td class="number"><a href="#L141">141</a></td><td class="count">23</td><td class="code"><code>    }</code></td></tr>
+<tr id="L142" class="plain"><td class="number"><a href="#L142">142</a></td><td class="count"></td><td class="code"><code>}</code></td></tr>
+</tbody>
+</table>
+</main>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title></title>
+<link rel="stylesheet" href="">
+</head>
+<body class="">
+<header class="page-header">
+
+</header>
+<main>
+<nav class="minimap" aria-label="Missed lines"><a class="mark missed" href="#L68" style="top: 47.18%; height: 2.82%"></a></nav>
+</main>
+</body>
+</html>
+
+<script>(() => {
+  const header = document.querySelector(".page-header");
+  const measureHeader = () =>
+    document.documentElement.style.setProperty("--header-height", header.offsetHeight + "px");
+  measureHeader();
+  addEventListener("resize", measureHeader);
+  if (location.hash) document.querySelector(location.hash)?.scrollIntoView();
+  const isMiss = row => row && (row.classList.contains("missed") || row.classList.contains("partly"));
+  const runs = [...document.querySelectorAll("tr.missed, tr.partly")]
+    .filter(row => !isMiss(row.previousElementSibling));
+  document.addEventListener("keydown", event => {
+    if (event.metaKey || event.ctrlKey || event.altKey || (event.key !== "n" && event.key !== "p")) return;
+    // Rows land a little below the sticky header, and "next" means below that spot,
+    // so pressing n again moves on instead of finding the same row.
+    const spot = header.getBoundingClientRect().bottom + 24;
+    const target = event.key === "n"
+      ? runs.find(row => row.getBoundingClientRect().top > spot + 2)
+      : runs.findLast(row => row.getBoundingClientRect().top < spot - 2);
+    if (!target) return;
+    event.preventDefault();
+    window.scrollBy(0, target.getBoundingClientRect().top - spot);
+    history.replaceState(null, "", "#" + target.id);
+  });
+})();</script>
+</body>
+</html>

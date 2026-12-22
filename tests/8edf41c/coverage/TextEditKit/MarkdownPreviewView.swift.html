@@ -1,0 +1,622 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TextEditKit/MarkdownPreviewView.swift · Twin Panes</title>
+<link rel="stylesheet" href="../../report.css">
+</head>
+<body class="source-page">
+<header class="page-header">
+<div class="site-heading"><h1 class="site-title">Twin Panes</h1><span class="run">8edf41c · Text &amp; Quick View: align line spacing and typography rendering (#215) (#220)</span></div>
+<nav class="tabs" aria-label="Report"><a href="../../index.html" aria-current="page">Coverage</a><a href="../../tests.html">Tests</a><a href="../../../index.html">History</a></nav>
+<p class="path">TextEditKit/MarkdownPreviewView.swift</p>
+<p class="totals"><span class="percent high">90.8%</span> 417 of 459 lines · 42 missed · 20 partly covered · <span class="percent medium">78.4%</span> 131 of 167 regions · 36 missed</p>
+</header>
+<main>
+<table class="source">
+<tbody>
+<tr id="L1" class="plain"><td class="number"><a href="#L1">1</a></td><td class="count"></td><td class="code"><code>import AppKit</code></td></tr>
+<tr id="L2" class="plain"><td class="number"><a href="#L2">2</a></td><td class="count"></td><td class="code"><code>import TwinPanesCore</code></td></tr>
+<tr id="L3" class="plain"><td class="number"><a href="#L3">3</a></td><td class="count"></td><td class="code"><code>import WebKit</code></td></tr>
+<tr id="L4" class="plain"><td class="number"><a href="#L4">4</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L5" class="plain"><td class="number"><a href="#L5">5</a></td><td class="count"></td><td class="code"><code>/// Hardened `WKWebView` Markdown preview with debounced off-main rendering, block-level</code></td></tr>
+<tr id="L6" class="plain"><td class="number"><a href="#L6">6</a></td><td class="count"></td><td class="code"><code>/// DOM patching, bidirectional scroll sync, `WKWebView.find`, and local-image grant banner.</code></td></tr>
+<tr id="L7" class="plain"><td class="number"><a href="#L7">7</a></td><td class="count"></td><td class="code"><code>@MainActor</code></td></tr>
+<tr id="L8" class="plain"><td class="number"><a href="#L8">8</a></td><td class="count"></td><td class="code"><code>public final class MarkdownPreviewView: NSView, WKNavigationDelegate {</code></td></tr>
+<tr id="L9" class="plain"><td class="number"><a href="#L9">9</a></td><td class="count"></td><td class="code"><code>    private static let renderDebounce: Duration = .milliseconds(200)</code></td></tr>
+<tr id="L10" class="plain"><td class="number"><a href="#L10">10</a></td><td class="count"></td><td class="code"><code>    private nonisolated static let renderQueue = DispatchQueue(</code></td></tr>
+<tr id="L11" class="plain"><td class="number"><a href="#L11">11</a></td><td class="count"></td><td class="code"><code>        label: &quot;TwinPanes.MarkdownPreview&quot;, qos: .userInitiated)</code></td></tr>
+<tr id="L12" class="plain"><td class="number"><a href="#L12">12</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L13" class="covered"><td class="number"><a href="#L13">13</a></td><td class="count">19</td><td class="code"><code>    public var onOpenExternalURL: (@MainActor (URL) -&gt; Void)? = { NSWorkspace.shared.open($0) }</code></td></tr>
+<tr id="L14" class="plain"><td class="number"><a href="#L14">14</a></td><td class="count"></td><td class="code"><code>    public var onOpenRelativeLink: (@MainActor (String) -&gt; Void)?</code></td></tr>
+<tr id="L15" class="plain"><td class="number"><a href="#L15">15</a></td><td class="count"></td><td class="code"><code>    public var onRequestFolderGrant: (@MainActor () -&gt; Void)?</code></td></tr>
+<tr id="L16" class="plain"><td class="number"><a href="#L16">16</a></td><td class="count"></td><td class="code"><code>    public var onPreviewScrollToLine: (@MainActor (Double) -&gt; Void)?</code></td></tr>
+<tr id="L17" class="plain"><td class="number"><a href="#L17">17</a></td><td class="count"></td><td class="code"><code>    public var hasParentFolderGrant: (@MainActor () -&gt; Bool)?</code></td></tr>
+<tr id="L18" class="plain"><td class="number"><a href="#L18">18</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L19" class="plain"><td class="number"><a href="#L19">19</a></td><td class="count"></td><td class="code"><code>    private let spare: MarkdownWebViewSpare?</code></td></tr>
+<tr id="L20" class="plain"><td class="number"><a href="#L20">20</a></td><td class="count"></td><td class="code"><code>    private var parentFolder: URL</code></td></tr>
+<tr id="L21" class="plain"><td class="number"><a href="#L21">21</a></td><td class="count"></td><td class="code"><code>    private var imageLoader: MarkdownImageLoader</code></td></tr>
+<tr id="L22" class="plain"><td class="number"><a href="#L22">22</a></td><td class="count"></td><td class="code"><code>    private var page: PreviewWebView?</code></td></tr>
+<tr id="L23" class="covered"><td class="number"><a href="#L23">23</a></td><td class="count">79</td><td class="code"><code>    private var webView: WKWebView? { page?.webView }</code></td></tr>
+<tr id="L24" class="plain"><td class="number"><a href="#L24">24</a></td><td class="count"></td><td class="code"><code>    /// The latest full page load; a spare's own blank load must not count as it.</code></td></tr>
+<tr id="L25" class="plain"><td class="number"><a href="#L25">25</a></td><td class="count"></td><td class="code"><code>    private var pageLoad: WKNavigation?</code></td></tr>
+<tr id="L26" class="plain"><td class="number"><a href="#L26">26</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L27" class="covered"><td class="number"><a href="#L27">27</a></td><td class="count">19</td><td class="code"><code>    private let rootStack = NSStackView()</code></td></tr>
+<tr id="L28" class="covered"><td class="number"><a href="#L28">28</a></td><td class="count">19</td><td class="code"><code>    private let banner = NSView()</code></td></tr>
+<tr id="L29" class="covered"><td class="number"><a href="#L29">29</a></td><td class="count">19</td><td class="code"><code>    private let bannerLabel = NSTextField(</code></td></tr>
+<tr id="L30" class="covered"><td class="number"><a href="#L30">30</a></td><td class="count">19</td><td class="code"><code>        labelWithString: &quot;Images next to this file need access to its folder&quot;)</code></td></tr>
+<tr id="L31" class="covered"><td class="number"><a href="#L31">31</a></td><td class="count">19</td><td class="code"><code>    private let grantButton = NSButton(</code></td></tr>
+<tr id="L32" class="covered"><td class="number"><a href="#L32">32</a></td><td class="count">19</td><td class="code"><code>        title: &quot;Grant Access…&quot;, target: nil, action: nil)</code></td></tr>
+<tr id="L33" class="plain"><td class="number"><a href="#L33">33</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L34" class="covered"><td class="number"><a href="#L34">34</a></td><td class="count">19</td><td class="code"><code>    private var latestSource = &quot;&quot;</code></td></tr>
+<tr id="L35" class="covered"><td class="number"><a href="#L35">35</a></td><td class="count">19</td><td class="code"><code>    private var revision = 0</code></td></tr>
+<tr id="L36" class="plain"><td class="number"><a href="#L36">36</a></td><td class="count"></td><td class="code"><code>    private var deadline: ContinuousClock.Instant?</code></td></tr>
+<tr id="L37" class="plain"><td class="number"><a href="#L37">37</a></td><td class="count"></td><td class="code"><code>    private var renderTask: Task&lt;Void, Never&gt;?</code></td></tr>
+<tr id="L38" class="plain"><td class="number"><a href="#L38">38</a></td><td class="count"></td><td class="code"><code>    private var debounceTask: Task&lt;Void, Never&gt;?</code></td></tr>
+<tr id="L39" class="covered"><td class="number"><a href="#L39">39</a></td><td class="count">19</td><td class="code"><code>    private var renderTaskID = 0</code></td></tr>
+<tr id="L40" class="covered"><td class="number"><a href="#L40">40</a></td><td class="count">19</td><td class="code"><code>    private var renderedBlocks: [MarkdownHTML.Block] = []</code></td></tr>
+<tr id="L41" class="covered"><td class="number"><a href="#L41">41</a></td><td class="count">19</td><td class="code"><code>    private var hasRelativeImages = false</code></td></tr>
+<tr id="L42" class="covered"><td class="number"><a href="#L42">42</a></td><td class="count">19</td><td class="code"><code>    private var hasCompletedInitialLoad = false</code></td></tr>
+<tr id="L43" class="covered"><td class="number"><a href="#L43">43</a></td><td class="count">19</td><td class="code"><code>    private var pageLoadWaiters: [CheckedContinuation&lt;Void, Never&gt;] = []</code></td></tr>
+<tr id="L44" class="covered"><td class="number"><a href="#L44">44</a></td><td class="count">19</td><td class="code"><code>    private var needsFullReload = true</code></td></tr>
+<tr id="L45" class="plain"><td class="number"><a href="#L45">45</a></td><td class="count"></td><td class="code"><code>    private var pendingScrollLine: Double?</code></td></tr>
+<tr id="L46" class="covered"><td class="number"><a href="#L46">46</a></td><td class="count">19</td><td class="code"><code>    private var lastPatchWallSeconds: Double = 0</code></td></tr>
+<tr id="L47" class="covered"><td class="number"><a href="#L47">47</a></td><td class="count">19</td><td class="code"><code>    private var failedImageCount = 0</code></td></tr>
+<tr id="L48" class="plain"><td class="number"><a href="#L48">48</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L49" class="plain"><td class="number"><a href="#L49">49</a></td><td class="count"></td><td class="code"><code>    /// Count of block-level DOM patches vs full page loads (exposed for tests/smoke).</code></td></tr>
+<tr id="L50" class="covered"><td class="number"><a href="#L50">50</a></td><td class="count">19</td><td class="code"><code>    public private(set) var domPatchCount = 0</code></td></tr>
+<tr id="L51" class="covered"><td class="number"><a href="#L51">51</a></td><td class="count">19</td><td class="code"><code>    public private(set) var fullLoadCount = 0</code></td></tr>
+<tr id="L52" class="covered"><td class="number"><a href="#L52">52</a></td><td class="count">26</td><td class="code"><code>    public var isWebViewCreated: Bool { webView != nil }</code></td></tr>
+<tr id="L53" class="covered"><td class="number"><a href="#L53">53</a></td><td class="count">3</td><td class="code"><code>    public var isGrantBannerVisible: Bool { !banner.isHidden }</code></td></tr>
+<tr id="L54" class="missed"><td class="number"><a href="#L54">54</a></td><td class="count">0</td><td class="code"><code>    public var lastRenderDurationSeconds: Double { lastPatchWallSeconds }</code></td></tr>
+<tr id="L55" class="missed"><td class="number"><a href="#L55">55</a></td><td class="count">0</td><td class="code"><code>    public var lastFailedImageCount: Int { failedImageCount }</code></td></tr>
+<tr id="L56" class="plain"><td class="number"><a href="#L56">56</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L57" class="plain"><td class="number"><a href="#L57">57</a></td><td class="count"></td><td class="code"><code>    public init(</code></td></tr>
+<tr id="L58" class="plain"><td class="number"><a href="#L58">58</a></td><td class="count"></td><td class="code"><code>        parentFolder: URL,</code></td></tr>
+<tr id="L59" class="plain"><td class="number"><a href="#L59">59</a></td><td class="count"></td><td class="code"><code>        spare: MarkdownWebViewSpare? = nil,</code></td></tr>
+<tr id="L60" class="covered"><td class="number"><a href="#L60">60</a></td><td class="count">2</td><td class="code"><code>        grantAccess: @escaping @Sendable (URL) -&gt; (allowed: Bool, scope: SecurityScope?) = { _ in</code></td></tr>
+<tr id="L61" class="covered"><td class="number"><a href="#L61">61</a></td><td class="count">2</td><td class="code"><code>            (false, nil)</code></td></tr>
+<tr id="L62" class="covered"><td class="number"><a href="#L62">62</a></td><td class="count">2</td><td class="code"><code>        }</code></td></tr>
+<tr id="L63" class="covered"><td class="number"><a href="#L63">63</a></td><td class="count">19</td><td class="code"><code>    ) {</code></td></tr>
+<tr id="L64" class="covered"><td class="number"><a href="#L64">64</a></td><td class="count">19</td><td class="code"><code>        self.spare = spare</code></td></tr>
+<tr id="L65" class="covered"><td class="number"><a href="#L65">65</a></td><td class="count">19</td><td class="code"><code>        self.parentFolder = parentFolder</code></td></tr>
+<tr id="L66" class="covered"><td class="number"><a href="#L66">66</a></td><td class="count">19</td><td class="code"><code>        self.imageLoader = MarkdownImageLoader(</code></td></tr>
+<tr id="L67" class="covered"><td class="number"><a href="#L67">67</a></td><td class="count">19</td><td class="code"><code>            parentFolder: parentFolder, grantAccess: grantAccess)</code></td></tr>
+<tr id="L68" class="covered"><td class="number"><a href="#L68">68</a></td><td class="count">19</td><td class="code"><code>        super.init(frame: .zero)</code></td></tr>
+<tr id="L69" class="covered"><td class="number"><a href="#L69">69</a></td><td class="count">19</td><td class="code"><code>        configureBanner()</code></td></tr>
+<tr id="L70" class="covered"><td class="number"><a href="#L70">70</a></td><td class="count">19</td><td class="code"><code>    }</code></td></tr>
+<tr id="L71" class="plain"><td class="number"><a href="#L71">71</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L72" class="plain"><td class="number"><a href="#L72">72</a></td><td class="count"></td><td class="code"><code>    @available(*, unavailable)</code></td></tr>
+<tr id="L73" class="plain"><td class="number"><a href="#L73">73</a></td><td class="count"></td><td class="code"><code>    required init?(coder: NSCoder) { fatalError(&quot;init(coder:) is not used&quot;) }</code></td></tr>
+<tr id="L74" class="plain"><td class="number"><a href="#L74">74</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L75" class="covered"><td class="number"><a href="#L75">75</a></td><td class="count">4</td><td class="code"><code>    override public var acceptsFirstResponder: Bool { true }</code></td></tr>
+<tr id="L76" class="plain"><td class="number"><a href="#L76">76</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L77" class="missed"><td class="number"><a href="#L77">77</a></td><td class="count">0</td><td class="code"><code>    override public func becomeFirstResponder() -&gt; Bool {</code></td></tr>
+<tr id="L78" class="missed"><td class="number"><a href="#L78">78</a></td><td class="count">0</td><td class="code"><code>        if let webView, let window { return window.makeFirstResponder(webView) }</code></td></tr>
+<tr id="L79" class="missed"><td class="number"><a href="#L79">79</a></td><td class="count">0</td><td class="code"><code>        return super.becomeFirstResponder()</code></td></tr>
+<tr id="L80" class="missed"><td class="number"><a href="#L80">80</a></td><td class="count">0</td><td class="code"><code>    }</code></td></tr>
+<tr id="L81" class="plain"><td class="number"><a href="#L81">81</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L82" class="covered"><td class="number"><a href="#L82">82</a></td><td class="count">2</td><td class="code"><code>    override public func viewDidChangeEffectiveAppearance() {</code></td></tr>
+<tr id="L83" class="covered"><td class="number"><a href="#L83">83</a></td><td class="count">2</td><td class="code"><code>        super.viewDidChangeEffectiveAppearance()</code></td></tr>
+<tr id="L84" class="covered"><td class="number"><a href="#L84">84</a></td><td class="count">2</td><td class="code"><code>        updateBannerAppearance()</code></td></tr>
+<tr id="L85" class="covered"><td class="number"><a href="#L85">85</a></td><td class="count">2</td><td class="code"><code>    }</code></td></tr>
+<tr id="L86" class="plain"><td class="number"><a href="#L86">86</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L87" class="covered"><td class="number"><a href="#L87">87</a></td><td class="count">21</td><td class="code"><code>    private func updateBannerAppearance() {</code></td></tr>
+<tr id="L88" class="covered"><td class="number"><a href="#L88">88</a></td><td class="count">21</td><td class="code"><code>        effectiveAppearance.performAsCurrentDrawingAppearance {</code></td></tr>
+<tr id="L89" class="covered"><td class="number"><a href="#L89">89</a></td><td class="count">21</td><td class="code"><code>            banner.layer?.backgroundColor = NSColor.controlBackgroundColor.cgColor</code></td></tr>
+<tr id="L90" class="covered"><td class="number"><a href="#L90">90</a></td><td class="count">21</td><td class="code"><code>        }</code></td></tr>
+<tr id="L91" class="covered"><td class="number"><a href="#L91">91</a></td><td class="count">21</td><td class="code"><code>    }</code></td></tr>
+<tr id="L92" class="plain"><td class="number"><a href="#L92">92</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L93" class="covered"><td class="number"><a href="#L93">93</a></td><td class="count">19</td><td class="code"><code>    private func configureBanner() {</code></td></tr>
+<tr id="L94" class="covered"><td class="number"><a href="#L94">94</a></td><td class="count">19</td><td class="code"><code>        rootStack.orientation = .vertical</code></td></tr>
+<tr id="L95" class="covered"><td class="number"><a href="#L95">95</a></td><td class="count">19</td><td class="code"><code>        rootStack.spacing = 0</code></td></tr>
+<tr id="L96" class="covered"><td class="number"><a href="#L96">96</a></td><td class="count">19</td><td class="code"><code>        rootStack.translatesAutoresizingMaskIntoConstraints = false</code></td></tr>
+<tr id="L97" class="covered"><td class="number"><a href="#L97">97</a></td><td class="count">19</td><td class="code"><code>        addSubview(rootStack)</code></td></tr>
+<tr id="L98" class="covered"><td class="number"><a href="#L98">98</a></td><td class="count">19</td><td class="code"><code>        NSLayoutConstraint.activate([</code></td></tr>
+<tr id="L99" class="covered"><td class="number"><a href="#L99">99</a></td><td class="count">19</td><td class="code"><code>            rootStack.topAnchor.constraint(equalTo: topAnchor),</code></td></tr>
+<tr id="L100" class="covered"><td class="number"><a href="#L100">100</a></td><td class="count">19</td><td class="code"><code>            rootStack.leadingAnchor.constraint(equalTo: leadingAnchor),</code></td></tr>
+<tr id="L101" class="covered"><td class="number"><a href="#L101">101</a></td><td class="count">19</td><td class="code"><code>            rootStack.trailingAnchor.constraint(equalTo: trailingAnchor),</code></td></tr>
+<tr id="L102" class="covered"><td class="number"><a href="#L102">102</a></td><td class="count">19</td><td class="code"><code>            rootStack.bottomAnchor.constraint(equalTo: bottomAnchor),</code></td></tr>
+<tr id="L103" class="covered"><td class="number"><a href="#L103">103</a></td><td class="count">19</td><td class="code"><code>        ])</code></td></tr>
+<tr id="L104" class="covered"><td class="number"><a href="#L104">104</a></td><td class="count">19</td><td class="code"><code></code></td></tr>
+<tr id="L105" class="covered"><td class="number"><a href="#L105">105</a></td><td class="count">19</td><td class="code"><code>        banner.wantsLayer = true</code></td></tr>
+<tr id="L106" class="covered"><td class="number"><a href="#L106">106</a></td><td class="count">19</td><td class="code"><code>        updateBannerAppearance()</code></td></tr>
+<tr id="L107" class="covered"><td class="number"><a href="#L107">107</a></td><td class="count">19</td><td class="code"><code>        banner.isHidden = true</code></td></tr>
+<tr id="L108" class="covered"><td class="number"><a href="#L108">108</a></td><td class="count">19</td><td class="code"><code>        banner.setContentHuggingPriority(.required, for: .vertical)</code></td></tr>
+<tr id="L109" class="covered"><td class="number"><a href="#L109">109</a></td><td class="count">19</td><td class="code"><code>        bannerLabel.font = .systemFont(ofSize: NSFont.smallSystemFontSize)</code></td></tr>
+<tr id="L110" class="covered"><td class="number"><a href="#L110">110</a></td><td class="count">19</td><td class="code"><code>        bannerLabel.textColor = .secondaryLabelColor</code></td></tr>
+<tr id="L111" class="covered"><td class="number"><a href="#L111">111</a></td><td class="count">19</td><td class="code"><code>        bannerLabel.lineBreakMode = .byTruncatingTail</code></td></tr>
+<tr id="L112" class="covered"><td class="number"><a href="#L112">112</a></td><td class="count">19</td><td class="code"><code>        bannerLabel.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)</code></td></tr>
+<tr id="L113" class="covered"><td class="number"><a href="#L113">113</a></td><td class="count">19</td><td class="code"><code>        grantButton.controlSize = .small</code></td></tr>
+<tr id="L114" class="covered"><td class="number"><a href="#L114">114</a></td><td class="count">19</td><td class="code"><code>        grantButton.bezelStyle = .rounded</code></td></tr>
+<tr id="L115" class="covered"><td class="number"><a href="#L115">115</a></td><td class="count">19</td><td class="code"><code>        grantButton.target = self</code></td></tr>
+<tr id="L116" class="covered"><td class="number"><a href="#L116">116</a></td><td class="count">19</td><td class="code"><code>        grantButton.action = #selector(requestGrant(_:))</code></td></tr>
+<tr id="L117" class="covered"><td class="number"><a href="#L117">117</a></td><td class="count">19</td><td class="code"><code>        grantButton.setAccessibilityIdentifier(&quot;markdownGrantAccess&quot;)</code></td></tr>
+<tr id="L118" class="covered"><td class="number"><a href="#L118">118</a></td><td class="count">19</td><td class="code"><code></code></td></tr>
+<tr id="L119" class="covered"><td class="number"><a href="#L119">119</a></td><td class="count">19</td><td class="code"><code>        let row = NSStackView(views: [bannerLabel, NSView(), grantButton])</code></td></tr>
+<tr id="L120" class="covered"><td class="number"><a href="#L120">120</a></td><td class="count">19</td><td class="code"><code>        row.orientation = .horizontal</code></td></tr>
+<tr id="L121" class="covered"><td class="number"><a href="#L121">121</a></td><td class="count">19</td><td class="code"><code>        row.alignment = .centerY</code></td></tr>
+<tr id="L122" class="covered"><td class="number"><a href="#L122">122</a></td><td class="count">19</td><td class="code"><code>        row.spacing = 8</code></td></tr>
+<tr id="L123" class="covered"><td class="number"><a href="#L123">123</a></td><td class="count">19</td><td class="code"><code>        row.edgeInsets = NSEdgeInsets(top: 6, left: 12, bottom: 6, right: 12)</code></td></tr>
+<tr id="L124" class="covered"><td class="number"><a href="#L124">124</a></td><td class="count">19</td><td class="code"><code>        row.translatesAutoresizingMaskIntoConstraints = false</code></td></tr>
+<tr id="L125" class="covered"><td class="number"><a href="#L125">125</a></td><td class="count">19</td><td class="code"><code>        let sep = NSBox()</code></td></tr>
+<tr id="L126" class="covered"><td class="number"><a href="#L126">126</a></td><td class="count">19</td><td class="code"><code>        sep.boxType = .separator</code></td></tr>
+<tr id="L127" class="covered"><td class="number"><a href="#L127">127</a></td><td class="count">19</td><td class="code"><code>        sep.translatesAutoresizingMaskIntoConstraints = false</code></td></tr>
+<tr id="L128" class="covered"><td class="number"><a href="#L128">128</a></td><td class="count">19</td><td class="code"><code>        banner.addSubview(row)</code></td></tr>
+<tr id="L129" class="covered"><td class="number"><a href="#L129">129</a></td><td class="count">19</td><td class="code"><code>        banner.addSubview(sep)</code></td></tr>
+<tr id="L130" class="covered"><td class="number"><a href="#L130">130</a></td><td class="count">19</td><td class="code"><code>        NSLayoutConstraint.activate([</code></td></tr>
+<tr id="L131" class="covered"><td class="number"><a href="#L131">131</a></td><td class="count">19</td><td class="code"><code>            row.topAnchor.constraint(equalTo: banner.topAnchor),</code></td></tr>
+<tr id="L132" class="covered"><td class="number"><a href="#L132">132</a></td><td class="count">19</td><td class="code"><code>            row.leadingAnchor.constraint(equalTo: banner.leadingAnchor),</code></td></tr>
+<tr id="L133" class="covered"><td class="number"><a href="#L133">133</a></td><td class="count">19</td><td class="code"><code>            row.trailingAnchor.constraint(equalTo: banner.trailingAnchor),</code></td></tr>
+<tr id="L134" class="covered"><td class="number"><a href="#L134">134</a></td><td class="count">19</td><td class="code"><code>            row.bottomAnchor.constraint(equalTo: sep.topAnchor),</code></td></tr>
+<tr id="L135" class="covered"><td class="number"><a href="#L135">135</a></td><td class="count">19</td><td class="code"><code>            sep.leadingAnchor.constraint(equalTo: banner.leadingAnchor),</code></td></tr>
+<tr id="L136" class="covered"><td class="number"><a href="#L136">136</a></td><td class="count">19</td><td class="code"><code>            sep.trailingAnchor.constraint(equalTo: banner.trailingAnchor),</code></td></tr>
+<tr id="L137" class="covered"><td class="number"><a href="#L137">137</a></td><td class="count">19</td><td class="code"><code>            sep.bottomAnchor.constraint(equalTo: banner.bottomAnchor),</code></td></tr>
+<tr id="L138" class="covered"><td class="number"><a href="#L138">138</a></td><td class="count">19</td><td class="code"><code>            sep.heightAnchor.constraint(equalToConstant: 1),</code></td></tr>
+<tr id="L139" class="covered"><td class="number"><a href="#L139">139</a></td><td class="count">19</td><td class="code"><code>        ])</code></td></tr>
+<tr id="L140" class="covered"><td class="number"><a href="#L140">140</a></td><td class="count">19</td><td class="code"><code>        rootStack.addArrangedSubview(banner)</code></td></tr>
+<tr id="L141" class="covered"><td class="number"><a href="#L141">141</a></td><td class="count">19</td><td class="code"><code>    }</code></td></tr>
+<tr id="L142" class="plain"><td class="number"><a href="#L142">142</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L143" class="covered"><td class="number"><a href="#L143">143</a></td><td class="count">21</td><td class="code"><code>    private func ensureWebView() -&gt; WKWebView {</code></td></tr>
+<tr id="L144" class="covered"><td class="number"><a href="#L144">144</a></td><td class="count">21</td><td class="code"><code>        if let webView { return webView }</code></td></tr>
+<tr id="L145" class="covered"><td class="number"><a href="#L145">145</a></td><td class="count">16</td><td class="code"><code>        let page = spare?.take() ?? PreviewWebView(loader: imageLoader)</code></td></tr>
+<tr id="L146" class="covered"><td class="number"><a href="#L146">146</a></td><td class="count">16</td><td class="code"><code>        page.schemeHandler.updateLoader(imageLoader)</code></td></tr>
+<tr id="L147" class="covered"><td class="number"><a href="#L147">147</a></td><td class="count">16</td><td class="code"><code>        page.onImageFailure = { [weak self] urlString, reason in</code></td></tr>
+<tr id="L148" class="covered"><td class="number"><a href="#L148">148</a></td><td class="count">2</td><td class="code"><code>            self?.handleFailedImage(urlString: urlString, reason: reason)</code></td></tr>
+<tr id="L149" class="covered"><td class="number"><a href="#L149">149</a></td><td class="count">2</td><td class="code"><code>        }</code></td></tr>
+<tr id="L150" class="covered"><td class="number"><a href="#L150">150</a></td><td class="count">16</td><td class="code"><code>        page.onScrollMessage = { [weak self] message in self?.handleScrollMessage(message) }</code></td></tr>
+<tr id="L151" class="covered"><td class="number"><a href="#L151">151</a></td><td class="count">16</td><td class="code"><code>        let wv = page.webView</code></td></tr>
+<tr id="L152" class="covered"><td class="number"><a href="#L152">152</a></td><td class="count">16</td><td class="code"><code>        wv.frame = bounds</code></td></tr>
+<tr id="L153" class="covered"><td class="number"><a href="#L153">153</a></td><td class="count">16</td><td class="code"><code>        wv.navigationDelegate = self</code></td></tr>
+<tr id="L154" class="covered"><td class="number"><a href="#L154">154</a></td><td class="count">16</td><td class="code"><code>        rootStack.addArrangedSubview(wv)</code></td></tr>
+<tr id="L155" class="covered"><td class="number"><a href="#L155">155</a></td><td class="count">16</td><td class="code"><code>        self.page = page</code></td></tr>
+<tr id="L156" class="covered"><td class="number"><a href="#L156">156</a></td><td class="count">16</td><td class="code"><code>        updateBannerVisibility()</code></td></tr>
+<tr id="L157" class="covered"><td class="number"><a href="#L157">157</a></td><td class="count">16</td><td class="code"><code>        return wv</code></td></tr>
+<tr id="L158" class="covered"><td class="number"><a href="#L158">158</a></td><td class="count">21</td><td class="code"><code>    }</code></td></tr>
+<tr id="L159" class="plain"><td class="number"><a href="#L159">159</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L160" class="plain"><td class="number"><a href="#L160">160</a></td><td class="count"></td><td class="code"><code>    public func updateDocumentLocation(</code></td></tr>
+<tr id="L161" class="plain"><td class="number"><a href="#L161">161</a></td><td class="count"></td><td class="code"><code>        parentFolder: URL,</code></td></tr>
+<tr id="L162" class="plain"><td class="number"><a href="#L162">162</a></td><td class="count"></td><td class="code"><code>        grantAccess: @escaping @Sendable (URL) -&gt; (allowed: Bool, scope: SecurityScope?)</code></td></tr>
+<tr id="L163" class="covered"><td class="number"><a href="#L163">163</a></td><td class="count">6</td><td class="code"><code>    ) {</code></td></tr>
+<tr id="L164" class="covered"><td class="number"><a href="#L164">164</a></td><td class="count">6</td><td class="code"><code>        let locationChanged = self.parentFolder != parentFolder</code></td></tr>
+<tr id="L165" class="covered"><td class="number"><a href="#L165">165</a></td><td class="count">6</td><td class="code"><code>        self.parentFolder = parentFolder</code></td></tr>
+<tr id="L166" class="covered"><td class="number"><a href="#L166">166</a></td><td class="count">6</td><td class="code"><code>        self.imageLoader = MarkdownImageLoader(</code></td></tr>
+<tr id="L167" class="covered"><td class="number"><a href="#L167">167</a></td><td class="count">6</td><td class="code"><code>            parentFolder: parentFolder, grantAccess: grantAccess)</code></td></tr>
+<tr id="L168" class="covered"><td class="number"><a href="#L168">168</a></td><td class="count">6</td><td class="code"><code>        page?.schemeHandler.updateLoader(imageLoader)</code></td></tr>
+<tr id="L169" class="partly"><td class="number"><a href="#L169">169</a></td><td class="count">6</td><td class="code"><code>        if locationChanged <span class="unrun">{ needsFullReload = true }</span></code></td></tr>
+<tr id="L170" class="covered"><td class="number"><a href="#L170">170</a></td><td class="count">6</td><td class="code"><code>        updateBannerVisibility()</code></td></tr>
+<tr id="L171" class="covered"><td class="number"><a href="#L171">171</a></td><td class="count">6</td><td class="code"><code>    }</code></td></tr>
+<tr id="L172" class="plain"><td class="number"><a href="#L172">172</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L173" class="plain"><td class="number"><a href="#L173">173</a></td><td class="count"></td><td class="code"><code>    /// Schedules a debounced off-main render of `source` (200 ms), dropping stale results.</code></td></tr>
+<tr id="L174" class="covered"><td class="number"><a href="#L174">174</a></td><td class="count">28</td><td class="code"><code>    public func update(source: String, immediate: Bool = false) {</code></td></tr>
+<tr id="L175" class="covered"><td class="number"><a href="#L175">175</a></td><td class="count">28</td><td class="code"><code>        latestSource = source</code></td></tr>
+<tr id="L176" class="covered"><td class="number"><a href="#L176">176</a></td><td class="count">28</td><td class="code"><code>        revision += 1</code></td></tr>
+<tr id="L177" class="covered"><td class="number"><a href="#L177">177</a></td><td class="count">28</td><td class="code"><code>        deadline = immediate ? .now : (.now + Self.renderDebounce)</code></td></tr>
+<tr id="L178" class="covered"><td class="number"><a href="#L178">178</a></td><td class="count">28</td><td class="code"><code>        if immediate {</code></td></tr>
+<tr id="L179" class="covered"><td class="number"><a href="#L179">179</a></td><td class="count">23</td><td class="code"><code>            debounceTask?.cancel()</code></td></tr>
+<tr id="L180" class="covered"><td class="number"><a href="#L180">180</a></td><td class="count">23</td><td class="code"><code>            debounceTask = nil</code></td></tr>
+<tr id="L181" class="covered"><td class="number"><a href="#L181">181</a></td><td class="count">23</td><td class="code"><code>        }</code></td></tr>
+<tr id="L182" class="covered"><td class="number"><a href="#L182">182</a></td><td class="count">28</td><td class="code"><code>        if renderTask == nil {</code></td></tr>
+<tr id="L183" class="covered"><td class="number"><a href="#L183">183</a></td><td class="count">28</td><td class="code"><code>            renderTaskID += 1</code></td></tr>
+<tr id="L184" class="covered"><td class="number"><a href="#L184">184</a></td><td class="count">28</td><td class="code"><code>            let taskID = renderTaskID</code></td></tr>
+<tr id="L185" class="covered"><td class="number"><a href="#L185">185</a></td><td class="count">28</td><td class="code"><code>            renderTask = Task { [weak self] in await self?.runRenderLoop(taskID: taskID) }</code></td></tr>
+<tr id="L186" class="covered"><td class="number"><a href="#L186">186</a></td><td class="count">28</td><td class="code"><code>        }</code></td></tr>
+<tr id="L187" class="covered"><td class="number"><a href="#L187">187</a></td><td class="count">28</td><td class="code"><code>    }</code></td></tr>
+<tr id="L188" class="plain"><td class="number"><a href="#L188">188</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L189" class="covered"><td class="number"><a href="#L189">189</a></td><td class="count">25</td><td class="code"><code>    public func finishUpdates() async {</code></td></tr>
+<tr id="L190" class="covered"><td class="number"><a href="#L190">190</a></td><td class="count">25</td><td class="code"><code>        await renderTask?.value</code></td></tr>
+<tr id="L191" class="covered"><td class="number"><a href="#L191">191</a></td><td class="count">25</td><td class="code"><code>    }</code></td></tr>
+<tr id="L192" class="plain"><td class="number"><a href="#L192">192</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L193" class="plain"><td class="number"><a href="#L193">193</a></td><td class="count"></td><td class="code"><code>    /// Returns once the pending render has issued its full page load and WebKit has finished</code></td></tr>
+<tr id="L194" class="plain"><td class="number"><a href="#L194">194</a></td><td class="count"></td><td class="code"><code>    /// (or abandoned) that load; returns at once when the page is already loaded.</code></td></tr>
+<tr id="L195" class="covered"><td class="number"><a href="#L195">195</a></td><td class="count">7</td><td class="code"><code>    public func waitForPageLoad() async {</code></td></tr>
+<tr id="L196" class="covered"><td class="number"><a href="#L196">196</a></td><td class="count">7</td><td class="code"><code>        await finishUpdates()</code></td></tr>
+<tr id="L197" class="covered"><td class="number"><a href="#L197">197</a></td><td class="count">7</td><td class="code"><code>        guard webView != nil, !hasCompletedInitialLoad else { return }</code></td></tr>
+<tr id="L198" class="covered"><td class="number"><a href="#L198">198</a></td><td class="count">5</td><td class="code"><code>        await withCheckedContinuation { pageLoadWaiters.append($0) }</code></td></tr>
+<tr id="L199" class="covered"><td class="number"><a href="#L199">199</a></td><td class="count">5</td><td class="code"><code>    }</code></td></tr>
+<tr id="L200" class="plain"><td class="number"><a href="#L200">200</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L201" class="covered"><td class="number"><a href="#L201">201</a></td><td class="count">15</td><td class="code"><code>    private func resumePageLoadWaiters() {</code></td></tr>
+<tr id="L202" class="covered"><td class="number"><a href="#L202">202</a></td><td class="count">15</td><td class="code"><code>        let waiters = pageLoadWaiters</code></td></tr>
+<tr id="L203" class="covered"><td class="number"><a href="#L203">203</a></td><td class="count">15</td><td class="code"><code>        pageLoadWaiters = []</code></td></tr>
+<tr id="L204" class="covered"><td class="number"><a href="#L204">204</a></td><td class="count">15</td><td class="code"><code>        for waiter in waiters { waiter.resume() }</code></td></tr>
+<tr id="L205" class="covered"><td class="number"><a href="#L205">205</a></td><td class="count">15</td><td class="code"><code>    }</code></td></tr>
+<tr id="L206" class="plain"><td class="number"><a href="#L206">206</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L207" class="plain"><td class="number"><a href="#L207">207</a></td><td class="count"></td><td class="code"><code>    /// Reloads the preview (for example after the user grants folder access).</code></td></tr>
+<tr id="L208" class="covered"><td class="number"><a href="#L208">208</a></td><td class="count">1</td><td class="code"><code>    public func reloadAfterGrantChange() {</code></td></tr>
+<tr id="L209" class="covered"><td class="number"><a href="#L209">209</a></td><td class="count">1</td><td class="code"><code>        imageLoader.resetBudget()</code></td></tr>
+<tr id="L210" class="covered"><td class="number"><a href="#L210">210</a></td><td class="count">1</td><td class="code"><code>        failedImageCount = 0</code></td></tr>
+<tr id="L211" class="covered"><td class="number"><a href="#L211">211</a></td><td class="count">1</td><td class="code"><code>        needsFullReload = true</code></td></tr>
+<tr id="L212" class="covered"><td class="number"><a href="#L212">212</a></td><td class="count">1</td><td class="code"><code>        updateBannerVisibility()</code></td></tr>
+<tr id="L213" class="covered"><td class="number"><a href="#L213">213</a></td><td class="count">1</td><td class="code"><code>        update(source: latestSource, immediate: true)</code></td></tr>
+<tr id="L214" class="covered"><td class="number"><a href="#L214">214</a></td><td class="count">1</td><td class="code"><code>    }</code></td></tr>
+<tr id="L215" class="plain"><td class="number"><a href="#L215">215</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L216" class="covered"><td class="number"><a href="#L216">216</a></td><td class="count">4</td><td class="code"><code>    public func hidePreview() {</code></td></tr>
+<tr id="L217" class="covered"><td class="number"><a href="#L217">217</a></td><td class="count">4</td><td class="code"><code>        cancelPendingRenderWork()</code></td></tr>
+<tr id="L218" class="covered"><td class="number"><a href="#L218">218</a></td><td class="count">4</td><td class="code"><code>        imageLoader.resetBudget()</code></td></tr>
+<tr id="L219" class="covered"><td class="number"><a href="#L219">219</a></td><td class="count">4</td><td class="code"><code>        if hasRelativeImages {</code></td></tr>
+<tr id="L220" class="covered"><td class="number"><a href="#L220">220</a></td><td class="count">1</td><td class="code"><code>            needsFullReload = true</code></td></tr>
+<tr id="L221" class="covered"><td class="number"><a href="#L221">221</a></td><td class="count">1</td><td class="code"><code>        }</code></td></tr>
+<tr id="L222" class="covered"><td class="number"><a href="#L222">222</a></td><td class="count">4</td><td class="code"><code>        webView?.configuration.websiteDataStore.removeData(</code></td></tr>
+<tr id="L223" class="covered"><td class="number"><a href="#L223">223</a></td><td class="count">4</td><td class="code"><code>            ofTypes: WKWebsiteDataStore.allWebsiteDataTypes(), modifiedSince: .distantPast</code></td></tr>
+<tr id="L224" class="covered"><td class="number"><a href="#L224">224</a></td><td class="count">4</td><td class="code"><code>        ) {}</code></td></tr>
+<tr id="L225" class="covered"><td class="number"><a href="#L225">225</a></td><td class="count">4</td><td class="code"><code>    }</code></td></tr>
+<tr id="L226" class="plain"><td class="number"><a href="#L226">226</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L227" class="covered"><td class="number"><a href="#L227">227</a></td><td class="count">10</td><td class="code"><code>    public func tearDown() {</code></td></tr>
+<tr id="L228" class="covered"><td class="number"><a href="#L228">228</a></td><td class="count">10</td><td class="code"><code>        cancelPendingRenderWork()</code></td></tr>
+<tr id="L229" class="covered"><td class="number"><a href="#L229">229</a></td><td class="count">10</td><td class="code"><code>        page?.discard()</code></td></tr>
+<tr id="L230" class="covered"><td class="number"><a href="#L230">230</a></td><td class="count">10</td><td class="code"><code>        page = nil</code></td></tr>
+<tr id="L231" class="covered"><td class="number"><a href="#L231">231</a></td><td class="count">10</td><td class="code"><code>        pageLoad = nil</code></td></tr>
+<tr id="L232" class="covered"><td class="number"><a href="#L232">232</a></td><td class="count">10</td><td class="code"><code>        renderedBlocks = []</code></td></tr>
+<tr id="L233" class="covered"><td class="number"><a href="#L233">233</a></td><td class="count">10</td><td class="code"><code>        hasRelativeImages = false</code></td></tr>
+<tr id="L234" class="covered"><td class="number"><a href="#L234">234</a></td><td class="count">10</td><td class="code"><code>        failedImageCount = 0</code></td></tr>
+<tr id="L235" class="covered"><td class="number"><a href="#L235">235</a></td><td class="count">10</td><td class="code"><code>        pendingScrollLine = nil</code></td></tr>
+<tr id="L236" class="covered"><td class="number"><a href="#L236">236</a></td><td class="count">10</td><td class="code"><code>        hasCompletedInitialLoad = false</code></td></tr>
+<tr id="L237" class="covered"><td class="number"><a href="#L237">237</a></td><td class="count">10</td><td class="code"><code>        needsFullReload = true</code></td></tr>
+<tr id="L238" class="covered"><td class="number"><a href="#L238">238</a></td><td class="count">10</td><td class="code"><code>        imageLoader.resetBudget()</code></td></tr>
+<tr id="L239" class="covered"><td class="number"><a href="#L239">239</a></td><td class="count">10</td><td class="code"><code>        updateBannerVisibility()</code></td></tr>
+<tr id="L240" class="covered"><td class="number"><a href="#L240">240</a></td><td class="count">10</td><td class="code"><code>        resumePageLoadWaiters()</code></td></tr>
+<tr id="L241" class="covered"><td class="number"><a href="#L241">241</a></td><td class="count">10</td><td class="code"><code>    }</code></td></tr>
+<tr id="L242" class="plain"><td class="number"><a href="#L242">242</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L243" class="covered"><td class="number"><a href="#L243">243</a></td><td class="count">14</td><td class="code"><code>    private func cancelPendingRenderWork() {</code></td></tr>
+<tr id="L244" class="covered"><td class="number"><a href="#L244">244</a></td><td class="count">14</td><td class="code"><code>        revision += 1</code></td></tr>
+<tr id="L245" class="covered"><td class="number"><a href="#L245">245</a></td><td class="count">14</td><td class="code"><code>        renderTaskID += 1</code></td></tr>
+<tr id="L246" class="covered"><td class="number"><a href="#L246">246</a></td><td class="count">14</td><td class="code"><code>        deadline = nil</code></td></tr>
+<tr id="L247" class="covered"><td class="number"><a href="#L247">247</a></td><td class="count">14</td><td class="code"><code>        debounceTask?.cancel()</code></td></tr>
+<tr id="L248" class="covered"><td class="number"><a href="#L248">248</a></td><td class="count">14</td><td class="code"><code>        debounceTask = nil</code></td></tr>
+<tr id="L249" class="covered"><td class="number"><a href="#L249">249</a></td><td class="count">14</td><td class="code"><code>        renderTask?.cancel()</code></td></tr>
+<tr id="L250" class="covered"><td class="number"><a href="#L250">250</a></td><td class="count">14</td><td class="code"><code>        renderTask = nil</code></td></tr>
+<tr id="L251" class="covered"><td class="number"><a href="#L251">251</a></td><td class="count">14</td><td class="code"><code>    }</code></td></tr>
+<tr id="L252" class="plain"><td class="number"><a href="#L252">252</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L253" class="covered"><td class="number"><a href="#L253">253</a></td><td class="count">15</td><td class="code"><code>    public func scrollToSourceLine(_ line: Double) {</code></td></tr>
+<tr id="L254" class="covered"><td class="number"><a href="#L254">254</a></td><td class="count">15</td><td class="code"><code>        guard hasCompletedInitialLoad, let webView,</code></td></tr>
+<tr id="L255" class="covered"><td class="number"><a href="#L255">255</a></td><td class="count">15</td><td class="code"><code>            let target = MarkdownPreviewPatch.scrollTarget(forLine: line, in: renderedBlocks)</code></td></tr>
+<tr id="L256" class="covered"><td class="number"><a href="#L256">256</a></td><td class="count">15</td><td class="code"><code>        else {</code></td></tr>
+<tr id="L257" class="covered"><td class="number"><a href="#L257">257</a></td><td class="count">12</td><td class="code"><code>            pendingScrollLine = line</code></td></tr>
+<tr id="L258" class="covered"><td class="number"><a href="#L258">258</a></td><td class="count">12</td><td class="code"><code>            return</code></td></tr>
+<tr id="L259" class="covered"><td class="number"><a href="#L259">259</a></td><td class="count">12</td><td class="code"><code>        }</code></td></tr>
+<tr id="L260" class="covered"><td class="number"><a href="#L260">260</a></td><td class="count">3</td><td class="code"><code>        pendingScrollLine = nil</code></td></tr>
+<tr id="L261" class="covered"><td class="number"><a href="#L261">261</a></td><td class="count">3</td><td class="code"><code>        Task { [weak webView] in</code></td></tr>
+<tr id="L262" class="partly"><td class="number"><a href="#L262">262</a></td><td class="count">3</td><td class="code"><code>            guard let webView else <span class="unrun">{ return }</span></code></td></tr>
+<tr id="L263" class="covered"><td class="number"><a href="#L263">263</a></td><td class="count">3</td><td class="code"><code>            _ = try? await webView.callAsyncJavaScript(</code></td></tr>
+<tr id="L264" class="covered"><td class="number"><a href="#L264">264</a></td><td class="count">3</td><td class="code"><code>                &quot;&quot;&quot;</code></td></tr>
+<tr id="L265" class="covered"><td class="number"><a href="#L265">265</a></td><td class="count">3</td><td class="code"><code>                const el = document.getElementById(id);</code></td></tr>
+<tr id="L266" class="covered"><td class="number"><a href="#L266">266</a></td><td class="count">3</td><td class="code"><code>                if (!el) return;</code></td></tr>
+<tr id="L267" class="covered"><td class="number"><a href="#L267">267</a></td><td class="count">3</td><td class="code"><code>                const next = nextId ? document.getElementById(nextId) : null;</code></td></tr>
+<tr id="L268" class="covered"><td class="number"><a href="#L268">268</a></td><td class="count">3</td><td class="code"><code>                const top = el.offsetTop;</code></td></tr>
+<tr id="L269" class="covered"><td class="number"><a href="#L269">269</a></td><td class="count">3</td><td class="code"><code>                const span = next ? Math.max(0, next.offsetTop - top) : el.offsetHeight;</code></td></tr>
+<tr id="L270" class="covered"><td class="number"><a href="#L270">270</a></td><td class="count">3</td><td class="code"><code>                const prevY = window.scrollY;</code></td></tr>
+<tr id="L271" class="covered"><td class="number"><a href="#L271">271</a></td><td class="count">3</td><td class="code"><code>                window.__tpMdSuppressScroll = true;</code></td></tr>
+<tr id="L272" class="covered"><td class="number"><a href="#L272">272</a></td><td class="count">3</td><td class="code"><code>                window.scrollTo(0, top + span * fraction);</code></td></tr>
+<tr id="L273" class="covered"><td class="number"><a href="#L273">273</a></td><td class="count">3</td><td class="code"><code>                if (Math.abs(window.scrollY - prevY) &lt; 0.5) {</code></td></tr>
+<tr id="L274" class="covered"><td class="number"><a href="#L274">274</a></td><td class="count">3</td><td class="code"><code>                    window.__tpMdSuppressScroll = false;</code></td></tr>
+<tr id="L275" class="covered"><td class="number"><a href="#L275">275</a></td><td class="count">3</td><td class="code"><code>                }</code></td></tr>
+<tr id="L276" class="covered"><td class="number"><a href="#L276">276</a></td><td class="count">3</td><td class="code"><code>                &quot;&quot;&quot;,</code></td></tr>
+<tr id="L277" class="covered"><td class="number"><a href="#L277">277</a></td><td class="count">3</td><td class="code"><code>                arguments: [</code></td></tr>
+<tr id="L278" class="covered"><td class="number"><a href="#L278">278</a></td><td class="count">3</td><td class="code"><code>                    &quot;id&quot;: target.id,</code></td></tr>
+<tr id="L279" class="partly"><td class="number"><a href="#L279">279</a></td><td class="count">3</td><td class="code"><code>                    &quot;nextId&quot;: target.nextID ?? <span class="unrun">&quot;&quot;</span>,</code></td></tr>
+<tr id="L280" class="covered"><td class="number"><a href="#L280">280</a></td><td class="count">3</td><td class="code"><code>                    &quot;fraction&quot;: target.fraction,</code></td></tr>
+<tr id="L281" class="covered"><td class="number"><a href="#L281">281</a></td><td class="count">3</td><td class="code"><code>                ],</code></td></tr>
+<tr id="L282" class="covered"><td class="number"><a href="#L282">282</a></td><td class="count">3</td><td class="code"><code>                in: nil, contentWorld: .defaultClient)</code></td></tr>
+<tr id="L283" class="covered"><td class="number"><a href="#L283">283</a></td><td class="count">3</td><td class="code"><code>        }</code></td></tr>
+<tr id="L284" class="covered"><td class="number"><a href="#L284">284</a></td><td class="count">3</td><td class="code"><code>    }</code></td></tr>
+<tr id="L285" class="plain"><td class="number"><a href="#L285">285</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L286" class="covered"><td class="number"><a href="#L286">286</a></td><td class="count">2</td><td class="code"><code>    public func find(_ text: String, backwards: Bool, ignoresCase: Bool) async -&gt; Bool {</code></td></tr>
+<tr id="L287" class="partly"><td class="number"><a href="#L287">287</a></td><td class="count">2</td><td class="code"><code>        guard let webView, !text.isEmpty else <span class="unrun">{ return false }</span></code></td></tr>
+<tr id="L288" class="covered"><td class="number"><a href="#L288">288</a></td><td class="count">2</td><td class="code"><code>        let config = WKFindConfiguration()</code></td></tr>
+<tr id="L289" class="covered"><td class="number"><a href="#L289">289</a></td><td class="count">2</td><td class="code"><code>        config.backwards = backwards</code></td></tr>
+<tr id="L290" class="covered"><td class="number"><a href="#L290">290</a></td><td class="count">2</td><td class="code"><code>        config.caseSensitive = !ignoresCase</code></td></tr>
+<tr id="L291" class="covered"><td class="number"><a href="#L291">291</a></td><td class="count">2</td><td class="code"><code>        config.wraps = true</code></td></tr>
+<tr id="L292" class="partly"><td class="number"><a href="#L292">292</a></td><td class="count">2</td><td class="code"><code>        return (try? await webView.find(text, configuration: config).matchFound) ?? <span class="unrun">false</span></code></td></tr>
+<tr id="L293" class="covered"><td class="number"><a href="#L293">293</a></td><td class="count">2</td><td class="code"><code>    }</code></td></tr>
+<tr id="L294" class="plain"><td class="number"><a href="#L294">294</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L295" class="covered"><td class="number"><a href="#L295">295</a></td><td class="count">7</td><td class="code"><code>    public func clearFindSelection() async {</code></td></tr>
+<tr id="L296" class="covered"><td class="number"><a href="#L296">296</a></td><td class="count">7</td><td class="code"><code>        guard let webView else { return }</code></td></tr>
+<tr id="L297" class="covered"><td class="number"><a href="#L297">297</a></td><td class="count">5</td><td class="code"><code>        _ = try? await webView.callAsyncJavaScript(</code></td></tr>
+<tr id="L298" class="covered"><td class="number"><a href="#L298">298</a></td><td class="count">5</td><td class="code"><code>            &quot;window.getSelection()?.removeAllRanges();&quot;,</code></td></tr>
+<tr id="L299" class="covered"><td class="number"><a href="#L299">299</a></td><td class="count">5</td><td class="code"><code>            arguments: [:], in: nil, contentWorld: .defaultClient)</code></td></tr>
+<tr id="L300" class="covered"><td class="number"><a href="#L300">300</a></td><td class="count">5</td><td class="code"><code>    }</code></td></tr>
+<tr id="L301" class="plain"><td class="number"><a href="#L301">301</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L302" class="plain"><td class="number"><a href="#L302">302</a></td><td class="count"></td><td class="code"><code>    /// Evaluates JS in `.defaultClient` (used by smoke tests to inspect rendered DOM state).</code></td></tr>
+<tr id="L303" class="covered"><td class="number"><a href="#L303">303</a></td><td class="count">4</td><td class="code"><code>    public func evaluatePreviewScript(_ script: String) async -&gt; Any? {</code></td></tr>
+<tr id="L304" class="partly"><td class="number"><a href="#L304">304</a></td><td class="count">4</td><td class="code"><code>        guard let webView else <span class="unrun">{ return nil }</span></code></td></tr>
+<tr id="L305" class="covered"><td class="number"><a href="#L305">305</a></td><td class="count">4</td><td class="code"><code>        return try? await webView.callAsyncJavaScript(</code></td></tr>
+<tr id="L306" class="covered"><td class="number"><a href="#L306">306</a></td><td class="count">4</td><td class="code"><code>            script, arguments: [:], in: nil, contentWorld: .defaultClient)</code></td></tr>
+<tr id="L307" class="covered"><td class="number"><a href="#L307">307</a></td><td class="count">4</td><td class="code"><code>    }</code></td></tr>
+<tr id="L308" class="plain"><td class="number"><a href="#L308">308</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L309" class="missed"><td class="number"><a href="#L309">309</a></td><td class="count">0</td><td class="code"><code>    @objc private func requestGrant(_ sender: Any?) {</code></td></tr>
+<tr id="L310" class="missed"><td class="number"><a href="#L310">310</a></td><td class="count">0</td><td class="code"><code>        onRequestFolderGrant?()</code></td></tr>
+<tr id="L311" class="missed"><td class="number"><a href="#L311">311</a></td><td class="count">0</td><td class="code"><code>    }</code></td></tr>
+<tr id="L312" class="plain"><td class="number"><a href="#L312">312</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L313" class="covered"><td class="number"><a href="#L313">313</a></td><td class="count">54</td><td class="code"><code>    private func updateBannerVisibility() {</code></td></tr>
+<tr id="L314" class="covered"><td class="number"><a href="#L314">314</a></td><td class="count">54</td><td class="code"><code>        let granted = hasParentFolderGrant?() ?? false</code></td></tr>
+<tr id="L315" class="covered"><td class="number"><a href="#L315">315</a></td><td class="count">54</td><td class="code"><code>        banner.isHidden = !(hasRelativeImages &amp;&amp; !granted)</code></td></tr>
+<tr id="L316" class="covered"><td class="number"><a href="#L316">316</a></td><td class="count">54</td><td class="code"><code>    }</code></td></tr>
+<tr id="L317" class="plain"><td class="number"><a href="#L317">317</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L318" class="covered"><td class="number"><a href="#L318">318</a></td><td class="count">24</td><td class="code"><code>    private func runRenderLoop(taskID: Int) async {</code></td></tr>
+<tr id="L319" class="covered"><td class="number"><a href="#L319">319</a></td><td class="count">24</td><td class="code"><code>        defer {</code></td></tr>
+<tr id="L320" class="covered"><td class="number"><a href="#L320">320</a></td><td class="count">24</td><td class="code"><code>            if renderTaskID == taskID {</code></td></tr>
+<tr id="L321" class="covered"><td class="number"><a href="#L321">321</a></td><td class="count">24</td><td class="code"><code>                renderTask = nil</code></td></tr>
+<tr id="L322" class="covered"><td class="number"><a href="#L322">322</a></td><td class="count">24</td><td class="code"><code>                debounceTask = nil</code></td></tr>
+<tr id="L323" class="covered"><td class="number"><a href="#L323">323</a></td><td class="count">24</td><td class="code"><code>            }</code></td></tr>
+<tr id="L324" class="covered"><td class="number"><a href="#L324">324</a></td><td class="count">24</td><td class="code"><code>        }</code></td></tr>
+<tr id="L325" class="covered"><td class="number"><a href="#L325">325</a></td><td class="count">45</td><td class="code"><code>        while !Task.isCancelled, renderTaskID == taskID, let pending = deadline {</code></td></tr>
+<tr id="L326" class="covered"><td class="number"><a href="#L326">326</a></td><td class="count">21</td><td class="code"><code>            if pending &gt; .now {</code></td></tr>
+<tr id="L327" class="covered"><td class="number"><a href="#L327">327</a></td><td class="count">1</td><td class="code"><code>                let sleepTask = Task&lt;Void, Never&gt; {</code></td></tr>
+<tr id="L328" class="covered"><td class="number"><a href="#L328">328</a></td><td class="count">1</td><td class="code"><code>                    try? await Task.sleep(until: pending, clock: .continuous)</code></td></tr>
+<tr id="L329" class="covered"><td class="number"><a href="#L329">329</a></td><td class="count">1</td><td class="code"><code>                }</code></td></tr>
+<tr id="L330" class="covered"><td class="number"><a href="#L330">330</a></td><td class="count">1</td><td class="code"><code>                debounceTask = sleepTask</code></td></tr>
+<tr id="L331" class="covered"><td class="number"><a href="#L331">331</a></td><td class="count">1</td><td class="code"><code>                await sleepTask.value</code></td></tr>
+<tr id="L332" class="covered"><td class="number"><a href="#L332">332</a></td><td class="count">1</td><td class="code"><code>                debounceTask = nil</code></td></tr>
+<tr id="L333" class="partly"><td class="number"><a href="#L333">333</a></td><td class="count">1</td><td class="code"><code>                guard !Task.isCancelled, renderTaskID == taskID else <span class="unrun">{ return }</span></code></td></tr>
+<tr id="L334" class="partly"><td class="number"><a href="#L334">334</a></td><td class="count">1</td><td class="code"><code>                if let current = deadline, current &gt; .now <span class="unrun">{ continue }</span></code></td></tr>
+<tr id="L335" class="covered"><td class="number"><a href="#L335">335</a></td><td class="count">21</td><td class="code"><code>            }</code></td></tr>
+<tr id="L336" class="covered"><td class="number"><a href="#L336">336</a></td><td class="count">21</td><td class="code"><code>            deadline = nil</code></td></tr>
+<tr id="L337" class="covered"><td class="number"><a href="#L337">337</a></td><td class="count">21</td><td class="code"><code>            await renderNow(latestSource, revision: revision)</code></td></tr>
+<tr id="L338" class="covered"><td class="number"><a href="#L338">338</a></td><td class="count">24</td><td class="code"><code>        }</code></td></tr>
+<tr id="L339" class="covered"><td class="number"><a href="#L339">339</a></td><td class="count">24</td><td class="code"><code>    }</code></td></tr>
+<tr id="L340" class="plain"><td class="number"><a href="#L340">340</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L341" class="covered"><td class="number"><a href="#L341">341</a></td><td class="count">21</td><td class="code"><code>    private func renderNow(_ source: String, revision targetRevision: Int) async {</code></td></tr>
+<tr id="L342" class="covered"><td class="number"><a href="#L342">342</a></td><td class="count">21</td><td class="code"><code>        let clock = ContinuousClock()</code></td></tr>
+<tr id="L343" class="covered"><td class="number"><a href="#L343">343</a></td><td class="count">21</td><td class="code"><code>        let start = clock.now</code></td></tr>
+<tr id="L344" class="covered"><td class="number"><a href="#L344">344</a></td><td class="count">21</td><td class="code"><code>        let result = await Self.renderOffMain(source)</code></td></tr>
+<tr id="L345" class="partly"><td class="number"><a href="#L345">345</a></td><td class="count">21</td><td class="code"><code>        guard !Task.isCancelled, targetRevision == revision else <span class="unrun">{ return }</span></code></td></tr>
+<tr id="L346" class="covered"><td class="number"><a href="#L346">346</a></td><td class="count">21</td><td class="code"><code>        hasRelativeImages = result.hasRelativeImages</code></td></tr>
+<tr id="L347" class="covered"><td class="number"><a href="#L347">347</a></td><td class="count">21</td><td class="code"><code>        updateBannerVisibility()</code></td></tr>
+<tr id="L348" class="covered"><td class="number"><a href="#L348">348</a></td><td class="count">21</td><td class="code"><code>        let wv = ensureWebView()</code></td></tr>
+<tr id="L349" class="covered"><td class="number"><a href="#L349">349</a></td><td class="count">21</td><td class="code"><code>        if needsFullReload || !hasCompletedInitialLoad {</code></td></tr>
+<tr id="L350" class="covered"><td class="number"><a href="#L350">350</a></td><td class="count">19</td><td class="code"><code>            needsFullReload = false</code></td></tr>
+<tr id="L351" class="covered"><td class="number"><a href="#L351">351</a></td><td class="count">19</td><td class="code"><code>            hasCompletedInitialLoad = false</code></td></tr>
+<tr id="L352" class="covered"><td class="number"><a href="#L352">352</a></td><td class="count">19</td><td class="code"><code>            imageLoader.resetBudget()</code></td></tr>
+<tr id="L353" class="covered"><td class="number"><a href="#L353">353</a></td><td class="count">19</td><td class="code"><code>            failedImageCount = 0</code></td></tr>
+<tr id="L354" class="covered"><td class="number"><a href="#L354">354</a></td><td class="count">19</td><td class="code"><code>            renderedBlocks = result.blocks</code></td></tr>
+<tr id="L355" class="covered"><td class="number"><a href="#L355">355</a></td><td class="count">19</td><td class="code"><code>            fullLoadCount += 1</code></td></tr>
+<tr id="L356" class="covered"><td class="number"><a href="#L356">356</a></td><td class="count">19</td><td class="code"><code>            pageLoad = wv.loadHTMLString(</code></td></tr>
+<tr id="L357" class="covered"><td class="number"><a href="#L357">357</a></td><td class="count">19</td><td class="code"><code>                MarkdownHTML.fullPageHTML(bodyHTML: result.bodyHTML), baseURL: MarkdownHTML.baseURL)</code></td></tr>
+<tr id="L358" class="covered"><td class="number"><a href="#L358">358</a></td><td class="count">19</td><td class="code"><code>        } else {</code></td></tr>
+<tr id="L359" class="covered"><td class="number"><a href="#L359">359</a></td><td class="count">2</td><td class="code"><code>            await applyPatch(</code></td></tr>
+<tr id="L360" class="covered"><td class="number"><a href="#L360">360</a></td><td class="count">2</td><td class="code"><code>                MarkdownPreviewPatch.plan(from: renderedBlocks, to: result.blocks),</code></td></tr>
+<tr id="L361" class="covered"><td class="number"><a href="#L361">361</a></td><td class="count">2</td><td class="code"><code>                newBlocks: result.blocks, in: wv, revision: targetRevision)</code></td></tr>
+<tr id="L362" class="covered"><td class="number"><a href="#L362">362</a></td><td class="count">2</td><td class="code"><code>        }</code></td></tr>
+<tr id="L363" class="partly"><td class="number"><a href="#L363">363</a></td><td class="count">21</td><td class="code"><code>        lastPatchWallSeconds = clock.now - start &gt; .zero ? durationSeconds(clock.now - start) : <span class="unrun">0</span></code></td></tr>
+<tr id="L364" class="covered"><td class="number"><a href="#L364">364</a></td><td class="count">21</td><td class="code"><code>    }</code></td></tr>
+<tr id="L365" class="plain"><td class="number"><a href="#L365">365</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L366" class="plain"><td class="number"><a href="#L366">366</a></td><td class="count"></td><td class="code"><code>    private func applyPatch(</code></td></tr>
+<tr id="L367" class="plain"><td class="number"><a href="#L367">367</a></td><td class="count"></td><td class="code"><code>        _ plan: MarkdownPreviewPatch.Plan, newBlocks: [MarkdownHTML.Block], in wv: WKWebView,</code></td></tr>
+<tr id="L368" class="plain"><td class="number"><a href="#L368">368</a></td><td class="count"></td><td class="code"><code>        revision targetRevision: Int</code></td></tr>
+<tr id="L369" class="covered"><td class="number"><a href="#L369">369</a></td><td class="count">2</td><td class="code"><code>    ) async {</code></td></tr>
+<tr id="L370" class="partly"><td class="number"><a href="#L370">370</a></td><td class="count">2</td><td class="code"><code>        guard !Task.isCancelled, targetRevision == revision, wv === self.webView else <span class="unrun">{ return }</span></code></td></tr>
+<tr id="L371" class="covered"><td class="number"><a href="#L371">371</a></td><td class="count">2</td><td class="code"><code>        do {</code></td></tr>
+<tr id="L372" class="covered"><td class="number"><a href="#L372">372</a></td><td class="count">2</td><td class="code"><code>            switch plan {</code></td></tr>
+<tr id="L373" class="covered"><td class="number"><a href="#L373">373</a></td><td class="count">2</td><td class="code"><code>            case .none:</code></td></tr>
+<tr id="L374" class="covered"><td class="number"><a href="#L374">374</a></td><td class="count">1</td><td class="code"><code>                return</code></td></tr>
+<tr id="L375" class="covered"><td class="number"><a href="#L375">375</a></td><td class="count">2</td><td class="code"><code>            case .patchBlocks(let patches):</code></td></tr>
+<tr id="L376" class="covered"><td class="number"><a href="#L376">376</a></td><td class="count">1</td><td class="code"><code>                let ids = patches.map(\.id)</code></td></tr>
+<tr id="L377" class="covered"><td class="number"><a href="#L377">377</a></td><td class="count">1</td><td class="code"><code>                let htmls = patches.map(\.html)</code></td></tr>
+<tr id="L378" class="covered"><td class="number"><a href="#L378">378</a></td><td class="count">1</td><td class="code"><code>                _ = try await wv.callAsyncJavaScript(</code></td></tr>
+<tr id="L379" class="covered"><td class="number"><a href="#L379">379</a></td><td class="count">1</td><td class="code"><code>                    &quot;&quot;&quot;</code></td></tr>
+<tr id="L380" class="covered"><td class="number"><a href="#L380">380</a></td><td class="count">1</td><td class="code"><code>                    for (let i = 0; i &lt; ids.length; i++) {</code></td></tr>
+<tr id="L381" class="covered"><td class="number"><a href="#L381">381</a></td><td class="count">1</td><td class="code"><code>                        const el = document.getElementById(ids[i]);</code></td></tr>
+<tr id="L382" class="covered"><td class="number"><a href="#L382">382</a></td><td class="count">1</td><td class="code"><code>                        if (el) el.outerHTML = htmls[i];</code></td></tr>
+<tr id="L383" class="covered"><td class="number"><a href="#L383">383</a></td><td class="count">1</td><td class="code"><code>                    }</code></td></tr>
+<tr id="L384" class="covered"><td class="number"><a href="#L384">384</a></td><td class="count">1</td><td class="code"><code>                    &quot;&quot;&quot;,</code></td></tr>
+<tr id="L385" class="covered"><td class="number"><a href="#L385">385</a></td><td class="count">1</td><td class="code"><code>                    arguments: [&quot;ids&quot;: ids, &quot;htmls&quot;: htmls],</code></td></tr>
+<tr id="L386" class="covered"><td class="number"><a href="#L386">386</a></td><td class="count">1</td><td class="code"><code>                    in: nil, contentWorld: .defaultClient)</code></td></tr>
+<tr id="L387" class="partly"><td class="number"><a href="#L387">387</a></td><td class="count">2</td><td class="code"><code>            <span class="unrun">case .replaceAll(let bodyHTML):</span></code></td></tr>
+<tr id="L388" class="missed"><td class="number"><a href="#L388">388</a></td><td class="count">0</td><td class="code"><code>                _ = try await wv.callAsyncJavaScript(</code></td></tr>
+<tr id="L389" class="missed"><td class="number"><a href="#L389">389</a></td><td class="count">0</td><td class="code"><code>                    &quot;&quot;&quot;</code></td></tr>
+<tr id="L390" class="missed"><td class="number"><a href="#L390">390</a></td><td class="count">0</td><td class="code"><code>                    const y = window.scrollY;</code></td></tr>
+<tr id="L391" class="missed"><td class="number"><a href="#L391">391</a></td><td class="count">0</td><td class="code"><code>                    const main = document.getElementById('tp-md-content');</code></td></tr>
+<tr id="L392" class="missed"><td class="number"><a href="#L392">392</a></td><td class="count">0</td><td class="code"><code>                    if (main) { main.innerHTML = body; window.scrollTo(0, y); }</code></td></tr>
+<tr id="L393" class="missed"><td class="number"><a href="#L393">393</a></td><td class="count">0</td><td class="code"><code>                    &quot;&quot;&quot;,</code></td></tr>
+<tr id="L394" class="missed"><td class="number"><a href="#L394">394</a></td><td class="count">0</td><td class="code"><code>                    arguments: [&quot;body&quot;: bodyHTML],</code></td></tr>
+<tr id="L395" class="missed"><td class="number"><a href="#L395">395</a></td><td class="count">0</td><td class="code"><code>                    in: nil, contentWorld: .defaultClient)</code></td></tr>
+<tr id="L396" class="covered"><td class="number"><a href="#L396">396</a></td><td class="count">2</td><td class="code"><code>            }</code></td></tr>
+<tr id="L397" class="partly"><td class="number"><a href="#L397">397</a></td><td class="count">1</td><td class="code"><code>            guard !Task.isCancelled, wv === self.webView, !needsFullReload else <span class="unrun">{ return }</span></code></td></tr>
+<tr id="L398" class="covered"><td class="number"><a href="#L398">398</a></td><td class="count">1</td><td class="code"><code>            domPatchCount += 1</code></td></tr>
+<tr id="L399" class="covered"><td class="number"><a href="#L399">399</a></td><td class="count">1</td><td class="code"><code>            renderedBlocks = newBlocks</code></td></tr>
+<tr id="L400" class="partly"><td class="number"><a href="#L400">400</a></td><td class="count">1</td><td class="code"><code>        } catch <span class="unrun">{</span></code></td></tr>
+<tr id="L401" class="missed"><td class="number"><a href="#L401">401</a></td><td class="count">0</td><td class="code"><code>            if wv === self.webView { needsFullReload = true }</code></td></tr>
+<tr id="L402" class="partly"><td class="number"><a href="#L402">402</a></td><td class="count">1</td><td class="code"><code><span class="unrun">        }</span></code></td></tr>
+<tr id="L403" class="covered"><td class="number"><a href="#L403">403</a></td><td class="count">1</td><td class="code"><code>    }</code></td></tr>
+<tr id="L404" class="plain"><td class="number"><a href="#L404">404</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L405" class="covered"><td class="number"><a href="#L405">405</a></td><td class="count">1</td><td class="code"><code>    private func handleFailedImage(urlString: String, reason: String) {</code></td></tr>
+<tr id="L406" class="covered"><td class="number"><a href="#L406">406</a></td><td class="count">1</td><td class="code"><code>        failedImageCount += 1</code></td></tr>
+<tr id="L407" class="partly"><td class="number"><a href="#L407">407</a></td><td class="count">1</td><td class="code"><code>        guard let webView else <span class="unrun">{ return }</span></code></td></tr>
+<tr id="L408" class="covered"><td class="number"><a href="#L408">408</a></td><td class="count">1</td><td class="code"><code>        Task {</code></td></tr>
+<tr id="L409" class="covered"><td class="number"><a href="#L409">409</a></td><td class="count">1</td><td class="code"><code>            _ = try? await webView.callAsyncJavaScript(</code></td></tr>
+<tr id="L410" class="covered"><td class="number"><a href="#L410">410</a></td><td class="count">1</td><td class="code"><code>                &quot;&quot;&quot;</code></td></tr>
+<tr id="L411" class="covered"><td class="number"><a href="#L411">411</a></td><td class="count">1</td><td class="code"><code>                const imgs = document.querySelectorAll('img[data-tp-md-local=&quot;1&quot;]');</code></td></tr>
+<tr id="L412" class="covered"><td class="number"><a href="#L412">412</a></td><td class="count">1</td><td class="code"><code>                for (const img of imgs) {</code></td></tr>
+<tr id="L413" class="covered"><td class="number"><a href="#L413">413</a></td><td class="count">1</td><td class="code"><code>                    if (img.getAttribute('src') === targetSrc || img.src === targetSrc) {</code></td></tr>
+<tr id="L414" class="covered"><td class="number"><a href="#L414">414</a></td><td class="count">1</td><td class="code"><code>                        const span = document.createElement('span');</code></td></tr>
+<tr id="L415" class="covered"><td class="number"><a href="#L415">415</a></td><td class="count">1</td><td class="code"><code>                        span.className = 'tp-md-img-placeholder';</code></td></tr>
+<tr id="L416" class="covered"><td class="number"><a href="#L416">416</a></td><td class="count">1</td><td class="code"><code>                        span.dataset.reason = reason;</code></td></tr>
+<tr id="L417" class="covered"><td class="number"><a href="#L417">417</a></td><td class="count">1</td><td class="code"><code>                        const alt = img.getAttribute('alt') || '';</code></td></tr>
+<tr id="L418" class="covered"><td class="number"><a href="#L418">418</a></td><td class="count">1</td><td class="code"><code>                        span.textContent = alt ? `${alt} (${reason})` : reason;</code></td></tr>
+<tr id="L419" class="covered"><td class="number"><a href="#L419">419</a></td><td class="count">1</td><td class="code"><code>                        img.replaceWith(span);</code></td></tr>
+<tr id="L420" class="covered"><td class="number"><a href="#L420">420</a></td><td class="count">1</td><td class="code"><code>                    }</code></td></tr>
+<tr id="L421" class="covered"><td class="number"><a href="#L421">421</a></td><td class="count">1</td><td class="code"><code>                }</code></td></tr>
+<tr id="L422" class="covered"><td class="number"><a href="#L422">422</a></td><td class="count">1</td><td class="code"><code>                &quot;&quot;&quot;,</code></td></tr>
+<tr id="L423" class="covered"><td class="number"><a href="#L423">423</a></td><td class="count">1</td><td class="code"><code>                arguments: [&quot;targetSrc&quot;: urlString, &quot;reason&quot;: reason],</code></td></tr>
+<tr id="L424" class="covered"><td class="number"><a href="#L424">424</a></td><td class="count">1</td><td class="code"><code>                in: nil, contentWorld: .defaultClient)</code></td></tr>
+<tr id="L425" class="covered"><td class="number"><a href="#L425">425</a></td><td class="count">1</td><td class="code"><code>        }</code></td></tr>
+<tr id="L426" class="covered"><td class="number"><a href="#L426">426</a></td><td class="count">1</td><td class="code"><code>    }</code></td></tr>
+<tr id="L427" class="plain"><td class="number"><a href="#L427">427</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L428" class="covered"><td class="number"><a href="#L428">428</a></td><td class="count">1</td><td class="code"><code>    private func handleScrollMessage(_ body: Any) {</code></td></tr>
+<tr id="L429" class="partly"><td class="number"><a href="#L429">429</a></td><td class="count">1</td><td class="code"><code>        guard let line = (body as? NSNumber)?.doubleValue else <span class="unrun">{ return }</span></code></td></tr>
+<tr id="L430" class="covered"><td class="number"><a href="#L430">430</a></td><td class="count">1</td><td class="code"><code>        onPreviewScrollToLine?(line)</code></td></tr>
+<tr id="L431" class="covered"><td class="number"><a href="#L431">431</a></td><td class="count">1</td><td class="code"><code>    }</code></td></tr>
+<tr id="L432" class="plain"><td class="number"><a href="#L432">432</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L433" class="covered"><td class="number"><a href="#L433">433</a></td><td class="count">5</td><td class="code"><code>    public func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {</code></td></tr>
+<tr id="L434" class="partly"><td class="number"><a href="#L434">434</a></td><td class="count">5</td><td class="code"><code>        guard navigation === pageLoad else <span class="unrun">{ return }</span></code></td></tr>
+<tr id="L435" class="covered"><td class="number"><a href="#L435">435</a></td><td class="count">5</td><td class="code"><code>        hasCompletedInitialLoad = true</code></td></tr>
+<tr id="L436" class="covered"><td class="number"><a href="#L436">436</a></td><td class="count">5</td><td class="code"><code>        installScrollListener(in: webView)</code></td></tr>
+<tr id="L437" class="covered"><td class="number"><a href="#L437">437</a></td><td class="count">5</td><td class="code"><code>        if let pendingScrollLine { scrollToSourceLine(pendingScrollLine) }</code></td></tr>
+<tr id="L438" class="covered"><td class="number"><a href="#L438">438</a></td><td class="count">5</td><td class="code"><code>        resumePageLoadWaiters()</code></td></tr>
+<tr id="L439" class="covered"><td class="number"><a href="#L439">439</a></td><td class="count">5</td><td class="code"><code>        // Refilled only now, so building it doesn't delay this preview.</code></td></tr>
+<tr id="L440" class="covered"><td class="number"><a href="#L440">440</a></td><td class="count">5</td><td class="code"><code>        spare?.prepare()</code></td></tr>
+<tr id="L441" class="covered"><td class="number"><a href="#L441">441</a></td><td class="count">5</td><td class="code"><code>    }</code></td></tr>
+<tr id="L442" class="plain"><td class="number"><a href="#L442">442</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L443" class="plain"><td class="number"><a href="#L443">443</a></td><td class="count"></td><td class="code"><code>    public func webView(</code></td></tr>
+<tr id="L444" class="plain"><td class="number"><a href="#L444">444</a></td><td class="count"></td><td class="code"><code>        _ webView: WKWebView, didFail navigation: WKNavigation!, withError error: any Error</code></td></tr>
+<tr id="L445" class="missed"><td class="number"><a href="#L445">445</a></td><td class="count">0</td><td class="code"><code>    ) {</code></td></tr>
+<tr id="L446" class="missed"><td class="number"><a href="#L446">446</a></td><td class="count">0</td><td class="code"><code>        guard navigation === pageLoad else { return }</code></td></tr>
+<tr id="L447" class="missed"><td class="number"><a href="#L447">447</a></td><td class="count">0</td><td class="code"><code>        resumePageLoadWaiters()</code></td></tr>
+<tr id="L448" class="missed"><td class="number"><a href="#L448">448</a></td><td class="count">0</td><td class="code"><code>    }</code></td></tr>
+<tr id="L449" class="plain"><td class="number"><a href="#L449">449</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L450" class="plain"><td class="number"><a href="#L450">450</a></td><td class="count"></td><td class="code"><code>    public func webView(</code></td></tr>
+<tr id="L451" class="plain"><td class="number"><a href="#L451">451</a></td><td class="count"></td><td class="code"><code>        _ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!,</code></td></tr>
+<tr id="L452" class="plain"><td class="number"><a href="#L452">452</a></td><td class="count"></td><td class="code"><code>        withError error: any Error</code></td></tr>
+<tr id="L453" class="missed"><td class="number"><a href="#L453">453</a></td><td class="count">0</td><td class="code"><code>    ) {</code></td></tr>
+<tr id="L454" class="missed"><td class="number"><a href="#L454">454</a></td><td class="count">0</td><td class="code"><code>        guard navigation === pageLoad else { return }</code></td></tr>
+<tr id="L455" class="missed"><td class="number"><a href="#L455">455</a></td><td class="count">0</td><td class="code"><code>        resumePageLoadWaiters()</code></td></tr>
+<tr id="L456" class="missed"><td class="number"><a href="#L456">456</a></td><td class="count">0</td><td class="code"><code>    }</code></td></tr>
+<tr id="L457" class="plain"><td class="number"><a href="#L457">457</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L458" class="plain"><td class="number"><a href="#L458">458</a></td><td class="count"></td><td class="code"><code>    public func webView(</code></td></tr>
+<tr id="L459" class="plain"><td class="number"><a href="#L459">459</a></td><td class="count"></td><td class="code"><code>        _ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction,</code></td></tr>
+<tr id="L460" class="plain"><td class="number"><a href="#L460">460</a></td><td class="count"></td><td class="code"><code>        decisionHandler: @escaping @MainActor @Sendable (WKNavigationActionPolicy) -&gt; Void</code></td></tr>
+<tr id="L461" class="covered"><td class="number"><a href="#L461">461</a></td><td class="count">9</td><td class="code"><code>    ) {</code></td></tr>
+<tr id="L462" class="covered"><td class="number"><a href="#L462">462</a></td><td class="count">9</td><td class="code"><code>        if !hasCompletedInitialLoad &amp;&amp; navigationAction.navigationType == .other {</code></td></tr>
+<tr id="L463" class="covered"><td class="number"><a href="#L463">463</a></td><td class="count">9</td><td class="code"><code>            decisionHandler(.allow)</code></td></tr>
+<tr id="L464" class="covered"><td class="number"><a href="#L464">464</a></td><td class="count">9</td><td class="code"><code>            return</code></td></tr>
+<tr id="L465" class="partly"><td class="number"><a href="#L465">465</a></td><td class="count">9</td><td class="code"><code>        }<span class="unrun"></span></code></td></tr>
+<tr id="L466" class="missed"><td class="number"><a href="#L466">466</a></td><td class="count">0</td><td class="code"><code>        decisionHandler(.cancel)</code></td></tr>
+<tr id="L467" class="missed"><td class="number"><a href="#L467">467</a></td><td class="count">0</td><td class="code"><code>        guard navigationAction.navigationType == .linkActivated,</code></td></tr>
+<tr id="L468" class="missed"><td class="number"><a href="#L468">468</a></td><td class="count">0</td><td class="code"><code>            let url = navigationAction.request.url</code></td></tr>
+<tr id="L469" class="missed"><td class="number"><a href="#L469">469</a></td><td class="count">0</td><td class="code"><code>        else { return }</code></td></tr>
+<tr id="L470" class="missed"><td class="number"><a href="#L470">470</a></td><td class="count">0</td><td class="code"><code>        routeClickedLink(url)</code></td></tr>
+<tr id="L471" class="missed"><td class="number"><a href="#L471">471</a></td><td class="count">0</td><td class="code"><code>    }</code></td></tr>
+<tr id="L472" class="plain"><td class="number"><a href="#L472">472</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L473" class="covered"><td class="number"><a href="#L473">473</a></td><td class="count">4</td><td class="code"><code>    func routeClickedLink(_ url: URL) {</code></td></tr>
+<tr id="L474" class="covered"><td class="number"><a href="#L474">474</a></td><td class="count">4</td><td class="code"><code>        if url.scheme == &quot;tp-md&quot;, url.host == &quot;doc&quot;,</code></td></tr>
+<tr id="L475" class="covered"><td class="number"><a href="#L475">475</a></td><td class="count">4</td><td class="code"><code>            let fragment = url.fragment(percentEncoded: false), !fragment.isEmpty</code></td></tr>
+<tr id="L476" class="covered"><td class="number"><a href="#L476">476</a></td><td class="count">4</td><td class="code"><code>        {</code></td></tr>
+<tr id="L477" class="covered"><td class="number"><a href="#L477">477</a></td><td class="count">1</td><td class="code"><code>            scrollToAnchor(fragment)</code></td></tr>
+<tr id="L478" class="covered"><td class="number"><a href="#L478">478</a></td><td class="count">1</td><td class="code"><code>            return</code></td></tr>
+<tr id="L479" class="covered"><td class="number"><a href="#L479">479</a></td><td class="count">3</td><td class="code"><code>        }</code></td></tr>
+<tr id="L480" class="covered"><td class="number"><a href="#L480">480</a></td><td class="count">3</td><td class="code"><code>        if url.scheme == &quot;tp-md&quot;, url.host == &quot;link&quot;,</code></td></tr>
+<tr id="L481" class="covered"><td class="number"><a href="#L481">481</a></td><td class="count">3</td><td class="code"><code>            let components = URLComponents(url: url, resolvingAgainstBaseURL: false),</code></td></tr>
+<tr id="L482" class="covered"><td class="number"><a href="#L482">482</a></td><td class="count">3</td><td class="code"><code>            let target = components.queryItems?.first(where: { $0.name == &quot;to&quot; })?.value</code></td></tr>
+<tr id="L483" class="covered"><td class="number"><a href="#L483">483</a></td><td class="count">3</td><td class="code"><code>        {</code></td></tr>
+<tr id="L484" class="covered"><td class="number"><a href="#L484">484</a></td><td class="count">1</td><td class="code"><code>            onOpenRelativeLink?(target)</code></td></tr>
+<tr id="L485" class="covered"><td class="number"><a href="#L485">485</a></td><td class="count">1</td><td class="code"><code>            return</code></td></tr>
+<tr id="L486" class="covered"><td class="number"><a href="#L486">486</a></td><td class="count">2</td><td class="code"><code>        }</code></td></tr>
+<tr id="L487" class="covered"><td class="number"><a href="#L487">487</a></td><td class="count">2</td><td class="code"><code>        if let scheme = url.scheme?.lowercased(), [&quot;http&quot;, &quot;https&quot;, &quot;mailto&quot;].contains(scheme) {</code></td></tr>
+<tr id="L488" class="covered"><td class="number"><a href="#L488">488</a></td><td class="count">1</td><td class="code"><code>            onOpenExternalURL?(url)</code></td></tr>
+<tr id="L489" class="covered"><td class="number"><a href="#L489">489</a></td><td class="count">1</td><td class="code"><code>        }</code></td></tr>
+<tr id="L490" class="covered"><td class="number"><a href="#L490">490</a></td><td class="count">2</td><td class="code"><code>    }</code></td></tr>
+<tr id="L491" class="plain"><td class="number"><a href="#L491">491</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L492" class="covered"><td class="number"><a href="#L492">492</a></td><td class="count">1</td><td class="code"><code>    private func scrollToAnchor(_ anchor: String) {</code></td></tr>
+<tr id="L493" class="partly"><td class="number"><a href="#L493">493</a></td><td class="count">1</td><td class="code"><code>        guard let webView else { return }<span class="unrun"></span></code></td></tr>
+<tr id="L494" class="missed"><td class="number"><a href="#L494">494</a></td><td class="count">0</td><td class="code"><code>        Task {</code></td></tr>
+<tr id="L495" class="missed"><td class="number"><a href="#L495">495</a></td><td class="count">0</td><td class="code"><code>            _ = try? await webView.callAsyncJavaScript(</code></td></tr>
+<tr id="L496" class="missed"><td class="number"><a href="#L496">496</a></td><td class="count">0</td><td class="code"><code>                &quot;&quot;&quot;</code></td></tr>
+<tr id="L497" class="missed"><td class="number"><a href="#L497">497</a></td><td class="count">0</td><td class="code"><code>                const el = document.getElementById(anchor) || document.getElementById(anchor.toLowerCase());</code></td></tr>
+<tr id="L498" class="missed"><td class="number"><a href="#L498">498</a></td><td class="count">0</td><td class="code"><code>                if (el) el.scrollIntoView();</code></td></tr>
+<tr id="L499" class="missed"><td class="number"><a href="#L499">499</a></td><td class="count">0</td><td class="code"><code>                &quot;&quot;&quot;,</code></td></tr>
+<tr id="L500" class="missed"><td class="number"><a href="#L500">500</a></td><td class="count">0</td><td class="code"><code>                arguments: [&quot;anchor&quot;: anchor],</code></td></tr>
+<tr id="L501" class="missed"><td class="number"><a href="#L501">501</a></td><td class="count">0</td><td class="code"><code>                in: nil, contentWorld: .defaultClient)</code></td></tr>
+<tr id="L502" class="missed"><td class="number"><a href="#L502">502</a></td><td class="count">0</td><td class="code"><code>        }</code></td></tr>
+<tr id="L503" class="missed"><td class="number"><a href="#L503">503</a></td><td class="count">0</td><td class="code"><code>    }</code></td></tr>
+<tr id="L504" class="plain"><td class="number"><a href="#L504">504</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L505" class="covered"><td class="number"><a href="#L505">505</a></td><td class="count">5</td><td class="code"><code>    private func installScrollListener(in webView: WKWebView) {</code></td></tr>
+<tr id="L506" class="covered"><td class="number"><a href="#L506">506</a></td><td class="count">5</td><td class="code"><code>        Task {</code></td></tr>
+<tr id="L507" class="covered"><td class="number"><a href="#L507">507</a></td><td class="count">5</td><td class="code"><code>            _ = try? await webView.callAsyncJavaScript(</code></td></tr>
+<tr id="L508" class="covered"><td class="number"><a href="#L508">508</a></td><td class="count">5</td><td class="code"><code>                &quot;&quot;&quot;</code></td></tr>
+<tr id="L509" class="covered"><td class="number"><a href="#L509">509</a></td><td class="count">5</td><td class="code"><code>                if (!window.__tpMdScrollInstalled) {</code></td></tr>
+<tr id="L510" class="covered"><td class="number"><a href="#L510">510</a></td><td class="count">5</td><td class="code"><code>                    window.__tpMdScrollInstalled = true;</code></td></tr>
+<tr id="L511" class="covered"><td class="number"><a href="#L511">511</a></td><td class="count">5</td><td class="code"><code>                    window.addEventListener('scroll', () =&gt; {</code></td></tr>
+<tr id="L512" class="covered"><td class="number"><a href="#L512">512</a></td><td class="count">5</td><td class="code"><code>                        if (window.__tpMdSuppressScroll) {</code></td></tr>
+<tr id="L513" class="covered"><td class="number"><a href="#L513">513</a></td><td class="count">5</td><td class="code"><code>                            window.__tpMdSuppressScroll = false;</code></td></tr>
+<tr id="L514" class="covered"><td class="number"><a href="#L514">514</a></td><td class="count">5</td><td class="code"><code>                            return;</code></td></tr>
+<tr id="L515" class="covered"><td class="number"><a href="#L515">515</a></td><td class="count">5</td><td class="code"><code>                        }</code></td></tr>
+<tr id="L516" class="covered"><td class="number"><a href="#L516">516</a></td><td class="count">5</td><td class="code"><code>                        const main = document.getElementById('tp-md-content');</code></td></tr>
+<tr id="L517" class="covered"><td class="number"><a href="#L517">517</a></td><td class="count">5</td><td class="code"><code>                        if (!main || main.children.length === 0) return;</code></td></tr>
+<tr id="L518" class="covered"><td class="number"><a href="#L518">518</a></td><td class="count">5</td><td class="code"><code>                        const y = window.scrollY;</code></td></tr>
+<tr id="L519" class="covered"><td class="number"><a href="#L519">519</a></td><td class="count">5</td><td class="code"><code>                        const children = main.children;</code></td></tr>
+<tr id="L520" class="covered"><td class="number"><a href="#L520">520</a></td><td class="count">5</td><td class="code"><code>                        let lo = 0, hi = children.length - 1;</code></td></tr>
+<tr id="L521" class="covered"><td class="number"><a href="#L521">521</a></td><td class="count">5</td><td class="code"><code>                        while (lo &lt; hi) {</code></td></tr>
+<tr id="L522" class="covered"><td class="number"><a href="#L522">522</a></td><td class="count">5</td><td class="code"><code>                            const mid = (lo + hi + 1) &gt;&gt; 1;</code></td></tr>
+<tr id="L523" class="covered"><td class="number"><a href="#L523">523</a></td><td class="count">5</td><td class="code"><code>                            if (children[mid].offsetTop &lt;= y) lo = mid; else hi = mid - 1;</code></td></tr>
+<tr id="L524" class="covered"><td class="number"><a href="#L524">524</a></td><td class="count">5</td><td class="code"><code>                        }</code></td></tr>
+<tr id="L525" class="covered"><td class="number"><a href="#L525">525</a></td><td class="count">5</td><td class="code"><code>                        const cur = children[lo];</code></td></tr>
+<tr id="L526" class="covered"><td class="number"><a href="#L526">526</a></td><td class="count">5</td><td class="code"><code>                        const next = lo + 1 &lt; children.length ? children[lo + 1] : null;</code></td></tr>
+<tr id="L527" class="covered"><td class="number"><a href="#L527">527</a></td><td class="count">5</td><td class="code"><code>                        const curLine = parseFloat(cur.dataset.line || '1');</code></td></tr>
+<tr id="L528" class="covered"><td class="number"><a href="#L528">528</a></td><td class="count">5</td><td class="code"><code>                        let line = curLine;</code></td></tr>
+<tr id="L529" class="covered"><td class="number"><a href="#L529">529</a></td><td class="count">5</td><td class="code"><code>                        if (next) {</code></td></tr>
+<tr id="L530" class="covered"><td class="number"><a href="#L530">530</a></td><td class="count">5</td><td class="code"><code>                            const nextLine = parseFloat(next.dataset.line || String(curLine));</code></td></tr>
+<tr id="L531" class="covered"><td class="number"><a href="#L531">531</a></td><td class="count">5</td><td class="code"><code>                            const span = Math.max(1, next.offsetTop - cur.offsetTop);</code></td></tr>
+<tr id="L532" class="covered"><td class="number"><a href="#L532">532</a></td><td class="count">5</td><td class="code"><code>                            const frac = Math.min(1, Math.max(0, (y - cur.offsetTop) / span));</code></td></tr>
+<tr id="L533" class="covered"><td class="number"><a href="#L533">533</a></td><td class="count">5</td><td class="code"><code>                            line = curLine + (nextLine - curLine) * frac;</code></td></tr>
+<tr id="L534" class="covered"><td class="number"><a href="#L534">534</a></td><td class="count">5</td><td class="code"><code>                        }</code></td></tr>
+<tr id="L535" class="covered"><td class="number"><a href="#L535">535</a></td><td class="count">5</td><td class="code"><code>                        window.webkit.messageHandlers.tpMdScroll.postMessage(line);</code></td></tr>
+<tr id="L536" class="covered"><td class="number"><a href="#L536">536</a></td><td class="count">5</td><td class="code"><code>                    }, { passive: true });</code></td></tr>
+<tr id="L537" class="covered"><td class="number"><a href="#L537">537</a></td><td class="count">5</td><td class="code"><code>                }</code></td></tr>
+<tr id="L538" class="covered"><td class="number"><a href="#L538">538</a></td><td class="count">5</td><td class="code"><code>                &quot;&quot;&quot;,</code></td></tr>
+<tr id="L539" class="covered"><td class="number"><a href="#L539">539</a></td><td class="count">5</td><td class="code"><code>                arguments: [:], in: nil, contentWorld: .defaultClient)</code></td></tr>
+<tr id="L540" class="covered"><td class="number"><a href="#L540">540</a></td><td class="count">5</td><td class="code"><code>        }</code></td></tr>
+<tr id="L541" class="covered"><td class="number"><a href="#L541">541</a></td><td class="count">5</td><td class="code"><code>    }</code></td></tr>
+<tr id="L542" class="plain"><td class="number"><a href="#L542">542</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L543" class="plain"><td class="number"><a href="#L543">543</a></td><td class="count"></td><td class="code"><code>    private nonisolated static func renderOffMain(</code></td></tr>
+<tr id="L544" class="plain"><td class="number"><a href="#L544">544</a></td><td class="count"></td><td class="code"><code>        _ source: String</code></td></tr>
+<tr id="L545" class="plain"><td class="number"><a href="#L545">545</a></td><td class="count"></td><td class="code"><code>    ) async</code></td></tr>
+<tr id="L546" class="plain"><td class="number"><a href="#L546">546</a></td><td class="count"></td><td class="code"><code>        -&gt; MarkdownHTML</code></td></tr>
+<tr id="L547" class="plain"><td class="number"><a href="#L547">547</a></td><td class="count"></td><td class="code"><code>        .DocumentResult</code></td></tr>
+<tr id="L548" class="covered"><td class="number"><a href="#L548">548</a></td><td class="count">21</td><td class="code"><code>    {</code></td></tr>
+<tr id="L549" class="covered"><td class="number"><a href="#L549">549</a></td><td class="count">21</td><td class="code"><code>        await withCheckedContinuation { continuation in</code></td></tr>
+<tr id="L550" class="covered"><td class="number"><a href="#L550">550</a></td><td class="count">21</td><td class="code"><code>            renderQueue.async { continuation.resume(returning: MarkdownHTML.render(source)) }</code></td></tr>
+<tr id="L551" class="covered"><td class="number"><a href="#L551">551</a></td><td class="count">21</td><td class="code"><code>        }</code></td></tr>
+<tr id="L552" class="covered"><td class="number"><a href="#L552">552</a></td><td class="count">21</td><td class="code"><code>    }</code></td></tr>
+<tr id="L553" class="plain"><td class="number"><a href="#L553">553</a></td><td class="count"></td><td class="code"><code></code></td></tr>
+<tr id="L554" class="covered"><td class="number"><a href="#L554">554</a></td><td class="count">21</td><td class="code"><code>    private func durationSeconds(_ d: Duration) -&gt; Double {</code></td></tr>
+<tr id="L555" class="covered"><td class="number"><a href="#L555">555</a></td><td class="count">21</td><td class="code"><code>        Double(d.components.seconds) + Double(d.components.attoseconds) / 1e18</code></td></tr>
+<tr id="L556" class="covered"><td class="number"><a href="#L556">556</a></td><td class="count">21</td><td class="code"><code>    }</code></td></tr>
+<tr id="L557" class="plain"><td class="number"><a href="#L557">557</a></td><td class="count"></td><td class="code"><code>}</code></td></tr>
+</tbody>
+</table>
+</main>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title></title>
+<link rel="stylesheet" href="">
+</head>
+<body class="">
+<header class="page-header">
+
+</header>
+<main>
+<nav class="minimap" aria-label="Missed lines"><a class="mark missed" href="#L54" style="top: 9.52%; height: 0.36%"></a><a class="mark missed" href="#L77" style="top: 13.64%; height: 0.72%"></a><a class="mark partly" href="#L169" style="top: 30.16%; height: 0.18%"></a><a class="mark partly" href="#L262" style="top: 46.86%; height: 0.18%"></a><a class="mark partly" href="#L279" style="top: 49.91%; height: 0.18%"></a><a class="mark partly" href="#L287" style="top: 51.35%; height: 0.18%"></a><a class="mark partly" href="#L292" style="top: 52.24%; height: 0.18%"></a><a class="mark partly" href="#L304" style="top: 54.40%; height: 0.18%"></a><a class="mark missed" href="#L309" style="top: 55.30%; height: 0.54%"></a><a class="mark partly" href="#L333" style="top: 59.61%; height: 0.36%"></a><a class="mark partly" href="#L345" style="top: 61.76%; height: 0.18%"></a><a class="mark partly" href="#L363" style="top: 64.99%; height: 0.18%"></a><a class="mark partly" href="#L370" style="top: 66.25%; height: 0.18%"></a><a class="mark missed" href="#L387" style="top: 69.30%; height: 1.62%"></a><a class="mark partly" href="#L397" style="top: 71.10%; height: 0.18%"></a><a class="mark missed" href="#L400" style="top: 71.63%; height: 0.54%"></a><a class="mark partly" href="#L407" style="top: 72.89%; height: 0.18%"></a><a class="mark partly" href="#L429" style="top: 76.84%; height: 0.18%"></a><a class="mark partly" href="#L434" style="top: 77.74%; height: 0.18%"></a><a class="mark missed" href="#L445" style="top: 79.71%; height: 0.72%"></a><a class="mark missed" href="#L453" style="top: 81.15%; height: 0.72%"></a><a class="mark missed" href="#L465" style="top: 83.30%; height: 1.26%"></a><a class="mark missed" href="#L493" style="top: 88.33%; height: 1.97%"></a></nav>
+</main>
+</body>
+</html>
+
+<script>(() => {
+  const header = document.querySelector(".page-header");
+  const measureHeader = () =>
+    document.documentElement.style.setProperty("--header-height", header.offsetHeight + "px");
+  measureHeader();
+  addEventListener("resize", measureHeader);
+  if (location.hash) document.querySelector(location.hash)?.scrollIntoView();
+  const isMiss = row => row && (row.classList.contains("missed") || row.classList.contains("partly"));
+  const runs = [...document.querySelectorAll("tr.missed, tr.partly")]
+    .filter(row => !isMiss(row.previousElementSibling));
+  document.addEventListener("keydown", event => {
+    if (event.metaKey || event.ctrlKey || event.altKey || (event.key !== "n" && event.key !== "p")) return;
+    // Rows land a little below the sticky header, and "next" means below that spot,
+    // so pressing n again moves on instead of finding the same row.
+    const spot = header.getBoundingClientRect().bottom + 24;
+    const target = event.key === "n"
+      ? runs.find(row => row.getBoundingClientRect().top > spot + 2)
+      : runs.findLast(row => row.getBoundingClientRect().top < spot - 2);
+    if (!target) return;
+    event.preventDefault();
+    window.scrollBy(0, target.getBoundingClientRect().top - spot);
+    history.replaceState(null, "", "#" + target.id);
+  });
+})();</script>
+</body>
+</html>
