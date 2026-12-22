@@ -29,11 +29,21 @@ public final class MenuBindingUpdater: NSObject, NSMenuDelegate {
         return item
     }
 
-    /// Makes this updater the delegate of `menu` and all its submenus.
+    /// Makes this updater the delegate of `menu` and all its submenus, and registers
+    /// non-catalog menu items' key equivalents on the registry as standard menu
+    /// shortcuts so conflict detection warns before shadowing them.
     public func attach(to menu: NSMenu) {
+        registry.clearStandardMenuShortcuts()
+        attachRecursively(to: menu)
+    }
+
+    private func attachRecursively(to menu: NSMenu) {
         menu.delegate = self
         for item in menu.items {
-            if let submenu = item.submenu { attach(to: submenu) }
+            if Self.commandID(of: item) == nil, let chord = KeyChord(menuItem: item) {
+                registry.registerStandardMenuShortcut(chord, title: item.title)
+            }
+            if let submenu = item.submenu { attachRecursively(to: submenu) }
         }
     }
 

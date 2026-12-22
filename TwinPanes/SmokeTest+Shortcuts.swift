@@ -207,6 +207,37 @@ extension SmokeTest {
                     == [KeyChord("g", .command), .function(3)],
             "bare printable key is rejected with explanation and does not mutate bindings")
 
+        // Standard AppKit menu shortcuts are registered from MainMenu and warn before shadowing.
+        let standardChords: [KeyChord] = [
+            KeyChord("h", .command),
+            KeyChord("h", [.command, .option]),
+            KeyChord("z", .command),
+            KeyChord("z", [.command, .shift]),
+            KeyChord("c", .command),
+            KeyChord("v", .command),
+            KeyChord("a", .command),
+            KeyChord("m", .command),
+        ]
+        check(
+            standardChords.allSatisfy { app.registry.standardMenuShortcuts[$0] != nil },
+            "all standard AppKit menu shortcuts are registered for conflict detection")
+        shortcuts.handleRecordedChord(KeyChord("c", .command))
+        check(
+            !shortcuts.bannerBox.isHidden
+                && !shortcuts.confirmConflictButton.isHidden
+                && shortcuts.confirmConflictButton.title == "Assign Anyway"
+                && shortcuts.bannerLabel.stringValue.contains("Copy")
+                && shortcuts.bannerLabel.stringValue.contains("shadow")
+                && app.registry.bindings(for: .editorFindNext, in: editorScope)
+                    == [KeyChord("g", .command), .function(3)],
+            "assigning standard menu shortcut ⌘C warns before shadowing Copy")
+        shortcuts.cancelConflictButton.performClick(nil)
+        check(
+            shortcuts.bannerBox.isHidden
+                && app.registry.bindings(for: .editorFindNext, in: editorScope)
+                    == [KeyChord("g", .command), .function(3)],
+            "cancelling standard menu shortcut conflict leaves bindings untouched")
+
         // Overlapping conflict detection: assigning F3 to browser.copy explains conflict with browser.view
         // BEFORE saving, and Cancel leaves both untouched.
         check(

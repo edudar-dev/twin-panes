@@ -396,16 +396,21 @@ final class ShortcutsSettingsViewController: NSViewController, NSTableViewDataSo
             let text = conflicts.map {
                 $0.explanation(assigningTo: entry.title, in: entry.scope)
             }.joined(separator: "\n")
-            showBanner(message: text, action: .assign(chord, entry))
+            let confirmTitle =
+                conflicts.allSatisfy(\.isStandardMenuShortcut) ? "Assign Anyway" : "Replace"
+            showBanner(message: text, action: .assign(chord, entry), confirmTitle: confirmTitle)
             return
         }
         clearBanner()
         _ = preferences.assign(chord, to: entry.commandID, in: entry.scope)
     }
 
-    private func showBanner(message: String, action: PendingAction?) {
+    private func showBanner(
+        message: String, action: PendingAction?, confirmTitle: String = "Replace"
+    ) {
         pendingAction = action
         bannerLabel.stringValue = message
+        confirmConflictButton.title = confirmTitle
         confirmConflictButton.isHidden = action == nil
         cancelConflictButton.title = action == nil ? "Dismiss" : "Cancel"
         bannerBox.isHidden = false

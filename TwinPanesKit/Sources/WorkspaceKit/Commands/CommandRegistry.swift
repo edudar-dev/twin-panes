@@ -25,25 +25,40 @@ public struct CommandBindingEntry: Equatable, Sendable {
 /// An overlapping shortcut conflict detected before assigning a `KeyChord`.
 public struct BindingConflict: Equatable, Sendable {
     public let chord: KeyChord
-    public let conflictingCommandID: CommandID
+    /// The conflicting registry command ID, or `nil` when `isStandardMenuShortcut` is `true`.
+    public let conflictingCommandID: CommandID?
     public let conflictingCommandTitle: String
     public let conflictingScope: BindingScope
     public let relationship: ScopeRelationship
+    /// `true` when the chord belongs to a standard AppKit main-menu item outside
+    /// `CommandRegistry` (such as Copy `⌘C` or Undo `⌘Z`). Assigning over it shadows
+    /// the standard menu action while the target scope has focus rather than unbinding it.
+    public let isStandardMenuShortcut: Bool
 
     public init(
-        chord: KeyChord, conflictingCommandID: CommandID, conflictingCommandTitle: String,
-        conflictingScope: BindingScope, relationship: ScopeRelationship
+        chord: KeyChord, conflictingCommandID: CommandID?, conflictingCommandTitle: String,
+        conflictingScope: BindingScope, relationship: ScopeRelationship,
+        isStandardMenuShortcut: Bool = false
     ) {
         self.chord = chord
         self.conflictingCommandID = conflictingCommandID
         self.conflictingCommandTitle = conflictingCommandTitle
         self.conflictingScope = conflictingScope
         self.relationship = relationship
+        self.isStandardMenuShortcut = isStandardMenuShortcut
     }
 
     /// Plain-language explanation of the conflict and what replacing it will do.
     public func explanation(assigningTo targetTitle: String, in targetScope: BindingScope) -> String
     {
+        if isStandardMenuShortcut {
+            if relationship == .same {
+                return
+                    "\(chord) is the standard menu shortcut for “\(conflictingCommandTitle)”. Assigning it to “\(targetTitle)” in \(targetScope.displayName) will shadow “\(conflictingCommandTitle)” across the app."
+            }
+            return
+                "\(chord) is the standard menu shortcut for “\(conflictingCommandTitle)”. Assigning it to “\(targetTitle)” in \(targetScope.displayName) will shadow “\(conflictingCommandTitle)” while \(targetScope.displayName) has focus."
+        }
         switch relationship {
         case .same:
             return
@@ -82,6 +97,9 @@ public final class CommandRegistry {
 
     private var defaultBindingsMap: [BindingScope: [KeyChord: CommandID]]?
     private var defaultBindingOrder: [BindingScope: [KeyChord]]?
+    /// Standard AppKit main-menu shortcuts registered outside the command catalog
+    /// (such as Copy `⌘C`, Paste `⌘V`, Undo `⌘Z`, Hide `⌘H`, and Minimize `⌘M`).
+    public private(set) var standardMenuShortcuts: [KeyChord: String] = [:]
     private var observers: [Observer] = []
     private var suppressNotifications = false
 
@@ -97,6 +115,17 @@ public final class CommandRegistry {
     public func command(_ id: CommandID) -> Command? { commands[id] }
 
     public var allCommands: [Command] { commands.values.sorted { $0.id.rawValue < $1.id.rawValue } }
+
+    /// Registers a standard (non-registry) main-menu shortcut so conflict detection
+    /// warns before a custom binding silently shadows it via pre-menu interception.
+    public func registerStandardMenuShortcut(_ chord: KeyChord, title: String) {
+        standardMenuShortcuts[chord] = title
+    }
+
+    /// Clears all registered standard main-menu shortcuts.
+    public func clearStandardMenuShortcuts() {
+        standardMenuShortcuts.removeAll()
+    }
 
     // MARK: Defaults & Observation
 
@@ -224,6 +253,19 @@ public final class CommandRegistry {
                     conflictingScope: existingScope,
                     relationship: relationship))
         }
+        if let standardTitle = standardMenuShortcuts[chord] {
+            let relationship = scope.relationship(to: .app)
+            if relationship.overlaps {
+                result.append(
+                    BindingConflict(
+                        chord: chord,
+                        conflictingCommandID: nil,
+                        conflictingCommandTitle: standardTitle,
+                        conflictingScope: .app,
+                        relationship: relationship,
+                        isStandardMenuShortcut: true))
+            }
+        }
         return result.sorted { lhs, rhs in
             if lhs.conflictingScope.displayOrder != rhs.conflictingScope.displayOrder {
                 return lhs.conflictingScope.displayOrder < rhs.conflictingScope.displayOrder
@@ -242,9 +284,10 @@ public final class CommandRegistry {
             for conflict in conflicts(assigning: chord, to: id, in: scope) {
                 let isBuiltInCrossScopeDefault =
                     conflict.relationship != .same
-                    && defaultBindings(
-                        for: conflict.conflictingCommandID, in: conflict.conflictingScope
-                    ).contains(conflict.chord)
+                    && (conflict.conflictingCommandID.map {
+                        defaultBindings(for: $0, in: conflict.conflictingScope).contains(
+                            conflict.chord)
+                    } ?? false)
                 if !isBuiltInCrossScopeDefault {
                     result.append(conflict)
                 }
@@ -276,7 +319,8 @@ public final class CommandRegistry {
         precondition(commands[id] != nil, "binding unknown command \(id)")
         batchUpdates {
             if resolvingConflicts {
-                for conflict in conflicts(assigning: chord, to: id, in: scope) {
+                for conflict in conflicts(assigning: chord, to: id, in: scope)
+                where !conflict.isStandardMenuShortcut {
                     unbind(chord, in: conflict.conflictingScope)
                 }
             }
@@ -298,7 +342,8 @@ public final class CommandRegistry {
         let defaults = defaultBindings(for: id, in: scope)
         batchUpdates {
             if resolvingConflicts {
-                for conflict in conflicts(restoring: id, in: scope) {
+                for conflict in conflicts(restoring: id, in: scope)
+                where !conflict.isStandardMenuShortcut {
                     unbind(conflict.chord, in: conflict.conflictingScope)
                 }
             }
