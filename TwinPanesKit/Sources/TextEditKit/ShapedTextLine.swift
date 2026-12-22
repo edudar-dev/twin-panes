@@ -50,7 +50,8 @@ struct ShapedTextLine: @unchecked Sendable {
             let units = span.units.clamped(to: 0..<text.length)
             text.addAttribute(.virtualTextColorRole, value: span.role, range: NSRange(units))
             if span.role == .syntax(.header) {
-                let bold = NSFont.monospacedSystemFont(ofSize: font.pointSize, weight: .bold)
+                let boldDescriptor = font.fontDescriptor.withSymbolicTraits(.bold)
+                let bold = NSFont(descriptor: boldDescriptor, size: font.pointSize) ?? font
                 text.addAttribute(.font, value: bold, range: NSRange(units))
             }
         }
