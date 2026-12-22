@@ -75,7 +75,8 @@ Twin Panes is early and changing quickly. Right now it offers:
   conflicts before saving, and lets you reassign, remove, or reset shortcuts with live menu and
   function-key bar updates.
 - **Markdown editing and live preview:** Recognized Markdown files up to 3 MiB open in
-  Text mode with syntax-colored source and a **Source · Split · Preview** control (`⇧⌘P`).
+  Text mode with syntax-colored source and a three-icon **Source · Split · Preview** control
+  (`⇧⌘P`), with layout names in the hover tooltips.
   Split and Preview render GitHub-flavored Markdown in a sandboxed, JS-disabled web view
   with Light/Dark styling, bidirectional scroll sync, block-level live updates, in-page
   Find, confined local raster images (with explicit parent-folder grants), and safe link

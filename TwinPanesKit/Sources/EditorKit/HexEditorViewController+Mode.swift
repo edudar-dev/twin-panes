@@ -42,6 +42,9 @@ extension HexEditorViewController {
         let reason = item?.markdownUnavailableReason
         markdownLayoutControl.isEnabled = reason == nil
         markdownLayoutControl.toolTip = reason
+        for (index, segment) in Self.markdownLayoutSegments.enumerated() {
+            markdownLayoutControl.setToolTip(reason ?? segment.label, forSegment: index)
+        }
         let layout = item?.markdownLayout ?? .source
         markdownLayoutControl.selectedSegment = Self.segment(for: layout)
     }

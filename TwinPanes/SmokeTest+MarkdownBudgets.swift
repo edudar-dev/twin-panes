@@ -22,6 +22,10 @@ extension SmokeTest {
                 Self.view(in: item.viewController.view, id: "editorMarkdownLayout")
                 as? NSSegmentedControl
             check(
+                control?.toolTip?.contains("3 MiB") == true
+                    && (0..<3).allSatisfy { control?.toolTip(forSegment: $0) == control?.toolTip },
+                "disabled Markdown layout segments explain the size limit")
+            check(
                 item.markdownLayout == .source && control?.isEnabled == false
                     && Self.firstSubview(
                         ofType: MarkdownPreviewView.self, in: item.viewController.view) == nil,
