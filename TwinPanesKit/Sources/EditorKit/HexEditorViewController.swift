@@ -57,9 +57,18 @@ final class HexEditorViewController: NSViewController, CommandScopeProviding, He
     let insertModeControl = NSSegmentedControl()
     let modeControl = NSSegmentedControl(
         labels: ["Text", "Hex"], trackingMode: .selectOne, target: nil, action: nil)
-    let markdownLayoutControl = NSSegmentedControl(
-        labels: HexEditorViewController.markdownLayoutSegments.map(\.label),
-        trackingMode: .selectOne, target: nil, action: nil)
+    let markdownLayoutControl: NSSegmentedControl = {
+        let control = NSSegmentedControl()
+        let segments = HexEditorViewController.markdownLayoutSegments
+        control.segmentCount = segments.count
+        control.trackingMode = .selectOne
+        for (index, segment) in segments.enumerated() {
+            control.setImage(
+                NSImage(systemSymbolName: segment.symbol, accessibilityDescription: segment.label),
+                forSegment: index)
+        }
+        return control
+    }()
     let encodingPopUp = NSPopUpButton(frame: .zero, pullsDown: false)
     let lineEndingPopUp = NSPopUpButton(frame: .zero, pullsDown: false)
     /// Built when Text is first shown, then kept while the tab lives.
@@ -73,8 +82,10 @@ final class HexEditorViewController: NSViewController, CommandScopeProviding, He
     static let textSegment = 0
     static let hexSegment = 1
     /// The layout control's segments in order; a segment's index is its position here.
-    static let markdownLayoutSegments: [(label: String, layout: MarkdownLayout)] = [
-        ("Source", .source), ("Split", .split), ("Preview", .preview),
+    static let markdownLayoutSegments: [(label: String, symbol: String, layout: MarkdownLayout)] = [
+        ("Source", "text.alignleft", .source),
+        ("Split", "rectangle.split.2x1", .split),
+        ("Preview", "doc.richtext", .preview),
     ]
     private let divider = NSBox()
     private let saveSelectionQueue = DispatchQueue(

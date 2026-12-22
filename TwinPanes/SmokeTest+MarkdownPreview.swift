@@ -30,6 +30,21 @@ extension SmokeTest {
             return nil
         }
 
+        window.layoutIfNeeded()
+        let segmentNames = ["Source", "Split", "Preview"]
+        check(
+            segmentNames.enumerated().allSatisfy { index, name in
+                layoutControl.image(forSegment: index) != nil
+                    && layoutControl.label(forSegment: index)?.isEmpty != false
+                    && layoutControl.toolTip(forSegment: index) == name
+            },
+            "Markdown layout segments show icons and name tooltips")
+        check(
+            layoutControl.bounds.width >= layoutControl.intrinsicContentSize.width
+                && layoutControl.bounds.height >= layoutControl.intrinsicContentSize.height
+                && layoutControl.visibleRect.contains(layoutControl.bounds),
+            "Markdown layout icons fit in the editor header")
+
         check(dispatch(Self.togglePreviewChord, in: window), "⇧⌘P opens Split from Source")
         await item.finishMarkdownPreviewUpdates()
         window.layoutIfNeeded()
@@ -142,8 +157,10 @@ extension SmokeTest {
 
         let viewMenu = NSApp.mainMenu?.item(withTitle: "View")?.submenu
         check(
-            viewMenu?.item(withTitle: "Markdown Layout")?.submenu != nil,
-            "View > Markdown Layout submenu exists")
+            ["Source", "Split", "Preview"].allSatisfy {
+                viewMenu?.item(withTitle: "Markdown Layout")?.submenu?.item(withTitle: $0) != nil
+            },
+            "View > Markdown Layout retains the three text titles")
         if let splitCmd = app.registry.command(.markdownLayoutSplit) {
             _ = app.dispatcher.perform(splitCmd, in: window)
         } else {

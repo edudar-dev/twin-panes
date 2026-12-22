@@ -46,6 +46,29 @@ import WorkspaceKit
         #expect(!txt.controller.commandScopes.contains(.item(.editor, part: "markdown")))
     }
 
+    @Test func layoutControlShowsSymbolsAndNames() async throws {
+        defer { cleanUp() }
+        let md = try await open("note.md")
+        let control = md.controller.markdownLayoutControl
+        let segments = [
+            ("text.alignleft", "Source"), ("rectangle.split.2x1", "Split"),
+            ("doc.richtext", "Preview"),
+        ]
+        #expect(control.segmentCount == segments.count)
+        for (index, segment) in segments.enumerated() {
+            let image = try #require(control.image(forSegment: index))
+            let expected = try #require(
+                NSImage(
+                    systemSymbolName: segment.0, accessibilityDescription: segment.1))
+            let expectedPixels = try #require(expected.tiffRepresentation)
+            #expect(image.tiffRepresentation == expectedPixels)
+            #expect(image.accessibilityDescription == segment.1)
+            #expect(control.label(forSegment: index)?.isEmpty != false)
+            #expect(control.toolTip(forSegment: index) == segment.1)
+        }
+        #expect(control.toolTip == nil)
+    }
+
     @Test func overThreeMiBMarkdownDisablesLayoutControlWithTooltip() async throws {
         defer { cleanUp() }
         let line = String(repeating: "a", count: 1023) + "\n"
@@ -56,6 +79,11 @@ import WorkspaceKit
         #expect(!ctrl.markdownLayoutControl.isHidden)
         #expect(!ctrl.markdownLayoutControl.isEnabled)
         #expect(ctrl.markdownLayoutControl.toolTip?.contains("3 MiB") == true)
+        for index in 0..<ctrl.markdownLayoutControl.segmentCount {
+            #expect(
+                ctrl.markdownLayoutControl.toolTip(forSegment: index)
+                    == ctrl.markdownLayoutControl.toolTip)
+        }
         #expect(!ctrl.commandScopes.contains(.item(.editor, part: "markdown")))
     }
 
