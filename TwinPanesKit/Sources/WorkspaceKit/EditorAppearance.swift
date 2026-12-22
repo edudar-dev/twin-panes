@@ -127,7 +127,6 @@ public struct EditorColors: Equatable, Sendable {
     public let accent: NSColor
     public let selection: NSColor
     public let unfocusedSelection: NSColor
-    public let usesCustomSelection: Bool
     public let modifiedBytes: NSColor
     public let findHighlight: NSColor
     public let findHighlightText: NSColor
@@ -151,7 +150,6 @@ public struct EditorColors: Equatable, Sendable {
         self.selection = base?.selection ?? .selectedTextBackgroundColor
         self.unfocusedSelection =
             base?.unfocusedSelection ?? .unemphasizedSelectedTextBackgroundColor
-        self.usesCustomSelection = base != nil
         self.modifiedBytes =
             overrides.modifiedBytes.map(EditorAppearance.color(from:))
             ?? base?.modifiedBytes ?? .controlAccentColor
