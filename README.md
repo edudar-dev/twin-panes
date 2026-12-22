@@ -1,5 +1,7 @@
 # Twin Panes
 
+[![coverage](https://edudar-dev.github.io/twin-panes/badge.svg)](https://edudar-dev.github.io/twin-panes/)
+
 **A fast, keyboard-first, two-panel file manager for macOS, with a hex editor
 built in.**
 
