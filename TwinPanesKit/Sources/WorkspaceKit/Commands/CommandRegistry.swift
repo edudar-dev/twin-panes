@@ -1,5 +1,66 @@
 import AppKit
 
+/// A command paired with one context (`BindingScope`) and its active/default shortcuts.
+public struct CommandBindingEntry: Equatable, Sendable {
+    public let commandID: CommandID
+    public let title: String
+    public let scope: BindingScope
+    public let chords: [KeyChord]
+    public let defaultChords: [KeyChord]
+
+    public var isCustomized: Bool { chords != defaultChords }
+
+    public init(
+        commandID: CommandID, title: String, scope: BindingScope, chords: [KeyChord],
+        defaultChords: [KeyChord]
+    ) {
+        self.commandID = commandID
+        self.title = title
+        self.scope = scope
+        self.chords = chords
+        self.defaultChords = defaultChords
+    }
+}
+
+/// An overlapping shortcut conflict detected before assigning a `KeyChord`.
+public struct BindingConflict: Equatable, Sendable {
+    public let chord: KeyChord
+    public let conflictingCommandID: CommandID
+    public let conflictingCommandTitle: String
+    public let conflictingScope: BindingScope
+    public let relationship: ScopeRelationship
+
+    public init(
+        chord: KeyChord, conflictingCommandID: CommandID, conflictingCommandTitle: String,
+        conflictingScope: BindingScope, relationship: ScopeRelationship
+    ) {
+        self.chord = chord
+        self.conflictingCommandID = conflictingCommandID
+        self.conflictingCommandTitle = conflictingCommandTitle
+        self.conflictingScope = conflictingScope
+        self.relationship = relationship
+    }
+
+    /// Plain-language explanation of the conflict and what replacing it will do.
+    public func explanation(assigningTo targetTitle: String, in targetScope: BindingScope) -> String
+    {
+        switch relationship {
+        case .same:
+            return
+                "\(chord) is already assigned to “\(conflictingCommandTitle)” in \(conflictingScope.displayName). Replacing will remove \(chord) from “\(conflictingCommandTitle)”."
+        case .narrower:
+            return
+                "\(chord) is already assigned to “\(conflictingCommandTitle)” in \(conflictingScope.displayName), which would be shadowed while \(targetScope.displayName) has focus. Replacing will remove \(chord) from “\(conflictingCommandTitle)”."
+        case .broader:
+            return
+                "\(chord) is already assigned to “\(conflictingCommandTitle)” in \(conflictingScope.displayName), which would shadow “\(targetTitle)” there. Replacing will remove \(chord) from “\(conflictingCommandTitle)”."
+        case .overlappingSibling, .disjoint:
+            return
+                "\(chord) is already assigned to “\(conflictingCommandTitle)” in \(conflictingScope.displayName), which overlaps with \(targetScope.displayName). Replacing will remove \(chord) from “\(conflictingCommandTitle)”."
+        }
+    }
+}
+
 /// The command catalog plus key bindings per scope (D21,
 /// docs/spec/workspace.md#command-registry-and-responder-chain).
 ///
@@ -8,11 +69,21 @@ import AppKit
 /// given the focus chain?" (for `MenuBindingUpdater`). It never performs anything.
 @MainActor
 public final class CommandRegistry {
+    private struct Observer {
+        weak var owner: AnyObject?
+        let handler: @MainActor () -> Void
+    }
+
     private var commands: [CommandID: Command] = [:]
     private var bindings: [BindingScope: [KeyChord: CommandID]] = [:]
     /// Insertion order of bindings per scope, so the first chord bound to a command is
     /// its primary shortcut in menus.
     private var bindingOrder: [BindingScope: [KeyChord]] = [:]
+
+    private var defaultBindingsMap: [BindingScope: [KeyChord: CommandID]]?
+    private var defaultBindingOrder: [BindingScope: [KeyChord]]?
+    private var observers: [Observer] = []
+    private var suppressNotifications = false
 
     public init() {}
 
@@ -27,6 +98,35 @@ public final class CommandRegistry {
 
     public var allCommands: [Command] { commands.values.sorted { $0.id.rawValue < $1.id.rawValue } }
 
+    // MARK: Defaults & Observation
+
+    /// Captures the currently registered bindings as the default baseline for reset and
+    /// override diffing. Safe to call once after registering all default bindings.
+    public func snapshotDefaults() {
+        defaultBindingsMap = bindings
+        defaultBindingOrder = bindingOrder
+    }
+
+    /// Calls `handler` on the main actor whenever bindings change, while `owner` is alive.
+    public func observe(_ owner: AnyObject, _ handler: @escaping @MainActor () -> Void) {
+        observers.removeAll { $0.owner == nil }
+        observers.append(Observer(owner: owner, handler: handler))
+    }
+
+    private func notifyObservers() {
+        guard !suppressNotifications else { return }
+        observers.removeAll { $0.owner == nil }
+        for observer in observers where observer.owner != nil { observer.handler() }
+    }
+
+    private func batchUpdates(_ body: () -> Void) {
+        let wasSuppressed = suppressNotifications
+        suppressNotifications = true
+        body()
+        suppressNotifications = wasSuppressed
+        if !wasSuppressed { notifyObservers() }
+    }
+
     // MARK: Bindings
 
     /// Binds `chord` to `id` in `scope`, replacing any earlier binding of that chord there.
@@ -38,12 +138,191 @@ public final class CommandRegistry {
             order.append(chord)
             bindingOrder[scope] = order
         }
+        notifyObservers()
     }
 
     public func unbind(_ chord: KeyChord, in scope: BindingScope) {
+        guard bindings[scope]?[chord] != nil else { return }
         bindings[scope]?[chord] = nil
         bindingOrder[scope]?.removeAll { $0 == chord }
+        if bindings[scope]?.isEmpty == true {
+            bindings[scope] = nil
+            bindingOrder[scope] = nil
+        }
+        notifyObservers()
     }
+
+    /// All chords currently bound to `id` in `scope`, in priority order.
+    public func bindings(for id: CommandID, in scope: BindingScope) -> [KeyChord] {
+        (bindingOrder[scope] ?? []).filter { bindings[scope]?[$0] == id }
+    }
+
+    /// All default chords for `id` in `scope` from the last `snapshotDefaults()` call.
+    public func defaultBindings(for id: CommandID, in scope: BindingScope) -> [KeyChord] {
+        let map = defaultBindingsMap ?? bindings
+        let order = defaultBindingOrder ?? bindingOrder
+        return (order[scope] ?? []).filter { map[scope]?[$0] == id }
+    }
+
+    /// Lists every `(command, scope)` entry for Settings discovery and editing, sorted by
+    /// context and readable command title.
+    public func allEntries(includeNonConfigurable: Bool = false) -> [CommandBindingEntry] {
+        var entries: [CommandBindingEntry] = []
+        let defaultsMap = defaultBindingsMap ?? bindings
+        for command in commands.values {
+            guard includeNonConfigurable || command.isUserConfigurable else { continue }
+            var scopes = Set<BindingScope>()
+            for (scope, map) in defaultsMap where map.values.contains(command.id) {
+                scopes.insert(scope)
+            }
+            for (scope, map) in bindings where map.values.contains(command.id) {
+                scopes.insert(scope)
+            }
+            if scopes.isEmpty {
+                scopes.insert(command.defaultScope)
+            }
+            for scope in scopes {
+                entries.append(
+                    CommandBindingEntry(
+                        commandID: command.id,
+                        title: command.title,
+                        scope: scope,
+                        chords: bindings(for: command.id, in: scope),
+                        defaultChords: defaultBindings(for: command.id, in: scope)))
+            }
+        }
+        return entries.sorted { lhs, rhs in
+            if lhs.scope.displayOrder != rhs.scope.displayOrder {
+                return lhs.scope.displayOrder < rhs.scope.displayOrder
+            }
+            if lhs.scope.displayName != rhs.scope.displayName {
+                return lhs.scope.displayName.localizedCaseInsensitiveCompare(rhs.scope.displayName)
+                    == .orderedAscending
+            }
+            let titleOrder = lhs.title.localizedCaseInsensitiveCompare(rhs.title)
+            if titleOrder != .orderedSame { return titleOrder == .orderedAscending }
+            return lhs.commandID.rawValue < rhs.commandID.rawValue
+        }
+    }
+
+    /// Detects existing bindings in overlapping scopes that would conflict with assigning
+    /// `chord` to `id` in `scope`.
+    public func conflicts(
+        assigning chord: KeyChord, to id: CommandID, in scope: BindingScope
+    ) -> [BindingConflict] {
+        var result: [BindingConflict] = []
+        for (existingScope, map) in bindings {
+            let relationship = scope.relationship(to: existingScope)
+            guard relationship.overlaps, let existingID = map[chord] else { continue }
+            if existingID == id && existingScope == scope { continue }
+            guard let existingCommand = commands[existingID] else { continue }
+            result.append(
+                BindingConflict(
+                    chord: chord,
+                    conflictingCommandID: existingID,
+                    conflictingCommandTitle: existingCommand.title,
+                    conflictingScope: existingScope,
+                    relationship: relationship))
+        }
+        return result.sorted { lhs, rhs in
+            if lhs.conflictingScope.displayOrder != rhs.conflictingScope.displayOrder {
+                return lhs.conflictingScope.displayOrder < rhs.conflictingScope.displayOrder
+            }
+            return lhs.conflictingCommandTitle.localizedCaseInsensitiveCompare(
+                rhs.conflictingCommandTitle) == .orderedAscending
+        }
+    }
+
+    /// Detects conflicts that would arise from restoring `id`'s default bindings in `scope`,
+    /// excluding untouched built-in cross-scope factory defaults (such as `⇧⌘P` in `.app` and
+    /// `item.editor.markdown`, or `Esc` in `.mainFrame` and `item.editor.findBar`).
+    public func conflicts(restoring id: CommandID, in scope: BindingScope) -> [BindingConflict] {
+        var result: [BindingConflict] = []
+        for chord in defaultBindings(for: id, in: scope) {
+            for conflict in conflicts(assigning: chord, to: id, in: scope) {
+                let isBuiltInCrossScopeDefault =
+                    conflict.relationship != .same
+                    && defaultBindings(
+                        for: conflict.conflictingCommandID, in: conflict.conflictingScope
+                    ).contains(conflict.chord)
+                if !isBuiltInCrossScopeDefault {
+                    result.append(conflict)
+                }
+            }
+        }
+        return result
+    }
+
+    /// Replaces all bindings for `id` in `scope` with `chords` (preserving order and
+    /// deduplicating). Does not alter other scopes.
+    public func setBindings(_ chords: [KeyChord], for id: CommandID, in scope: BindingScope) {
+        precondition(commands[id] != nil, "binding unknown command \(id)")
+        batchUpdates {
+            let existing = bindings(for: id, in: scope)
+            for chord in existing { unbind(chord, in: scope) }
+            var seen = Set<KeyChord>()
+            for chord in chords where seen.insert(chord).inserted {
+                unbind(chord, in: scope)
+                bind(chord, to: id, in: scope)
+            }
+        }
+    }
+
+    /// Assigns `chord` as the binding for `id` in `scope`, optionally clearing `chord` from
+    /// any conflicting commands in overlapping scopes.
+    public func assign(
+        _ chord: KeyChord, to id: CommandID, in scope: BindingScope, resolvingConflicts: Bool = true
+    ) {
+        precondition(commands[id] != nil, "binding unknown command \(id)")
+        batchUpdates {
+            if resolvingConflicts {
+                for conflict in conflicts(assigning: chord, to: id, in: scope) {
+                    unbind(chord, in: conflict.conflictingScope)
+                }
+            }
+            setBindings([chord], for: id, in: scope)
+        }
+    }
+
+    /// Removes all bindings for `id` in `scope`.
+    public func removeBindings(for id: CommandID, in scope: BindingScope) {
+        setBindings([], for: id, in: scope)
+    }
+
+    /// Restores default bindings for `id` in `scope`, optionally clearing conflicting
+    /// user-reassigned or same-scope bindings on those default chords while keeping untouched
+    /// built-in cross-scope factory defaults intact.
+    public func resetBindings(
+        for id: CommandID, in scope: BindingScope, resolvingConflicts: Bool = true
+    ) {
+        let defaults = defaultBindings(for: id, in: scope)
+        batchUpdates {
+            if resolvingConflicts {
+                for conflict in conflicts(restoring: id, in: scope) {
+                    unbind(conflict.chord, in: conflict.conflictingScope)
+                }
+            }
+            setBindings(defaults, for: id, in: scope)
+        }
+    }
+
+    /// Restores every scope to the last snapshotted defaults.
+    public func resetAllBindings() {
+        guard let defaultBindingsMap, let defaultBindingOrder else { return }
+        bindings = defaultBindingsMap
+        bindingOrder = defaultBindingOrder
+        notifyObservers()
+    }
+
+    public func isCustomized(commandID: CommandID, in scope: BindingScope) -> Bool {
+        bindings(for: commandID, in: scope) != defaultBindings(for: commandID, in: scope)
+    }
+
+    public var hasCustomBindings: Bool {
+        allEntries(includeNonConfigurable: true).contains(where: \.isCustomized)
+    }
+
+    // MARK: Resolution
 
     /// Commands `chord` could mean, most specific scope first. `chain` is ordered from
     /// the focused view outwards; `.app` is always consulted last.

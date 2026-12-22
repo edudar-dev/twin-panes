@@ -53,6 +53,10 @@ public final class FunctionKeyBar: NSView {
             button.action = #selector(keyClicked(_:))
         }
         setAccessibilityIdentifier("functionKeyBar")
+        dispatcher.registry.observe(self) { [weak self] in
+            guard let self, !self.isHidden, let window = self.window else { return }
+            self.update(for: window)
+        }
     }
 
     @available(*, unavailable)
