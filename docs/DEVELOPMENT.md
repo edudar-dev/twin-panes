@@ -210,22 +210,28 @@ Sandboxed workers still use the reduced workflow in `AGENTS.md`.
 
 [.github/workflows/ci.yml](../.github/workflows/ci.yml) is the source of truth for CI on
 pull requests and `main` (running on `xcode-27`, arm64, with parallel `Package tests`,
-`App & smoke`, and `Thread Sanitizer` jobs, plus `Publish to gh-pages` on `main` pushes).
+`App & smoke`, and `Thread Sanitizer` jobs, plus `Publish` on `main` pushes).
 `main` builds from scratch and seeds baseline caches for PRs; PRs run one fuzz seed by
 default while `main` sets `ALL_FUZZ_SEEDS=1`. CodeQL analysis for `actions`, `python`,
 and `swift` is configured in [.github/workflows/codeql.yml](../.github/workflows/codeql.yml):
 it runs daily on `main` (skipping when `main` has not moved since the last successful run)
 and on manual dispatch, not on pushes or pull requests.
 
-To generate a local [Covane](https://github.com/edudar/covane) coverage and JUnit HTML
-report from the same checkout:
+`Package tests` builds the tests, times them with `covane time` and uses the
+[Covane](https://github.com/edudar-dev/covane) report Action, which uploads the
+`covane-report` artifact. On `main` pushes, `Publish` adds it to the run history on the
+`covane-data` branch and deploys the site to GitHub Pages. The report's hue and icon are
+set in [.covane.json](../.covane.json).
+
+To generate a local coverage and JUnit HTML report from the same checkout, install
+Covane (`brew install edudar-dev/covane/covane`) and run from the repository root:
 
 ```bash
 mkdir -p build/report && swift test --parallel --enable-code-coverage --xunit-output build/report/tests.xml --package-path TwinPanesKit
 ```
 
 ```bash
-(cd TwinPanesKit && covane --output ../build/report/site --junit unit=../build/report --title "Twin Panes" --summary ../build/report/summary.md)
+covane --package-path TwinPanesKit --output build/report/site --junit unit=build/report --title "Twin Panes" --summary build/report/summary.md
 ```
 
 ## Commits
