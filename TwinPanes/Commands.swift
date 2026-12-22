@@ -124,55 +124,79 @@ extension ItemKind {
 enum DefaultCommands {
     static func makeRegistry() -> CommandRegistry {
         let registry = CommandRegistry()
-        func add(_ id: CommandID, _ title: String, _ action: Selector) {
-            registry.register(Command(id, title: title, action: action))
+        let browser = BindingScope.item(.browser)
+        let fileList = BindingScope.item(.browser, part: "fileList")
+        let pathField = BindingScope.item(.browser, part: "pathField")
+        let editor = BindingScope.item(.editor)
+        let markdownEditor = BindingScope.item(.editor, part: "markdown")
+        let findBar = BindingScope.item(.editor, part: "findBar")
+        let quickView = BindingScope.item(.quickView)
+
+        func add(
+            _ id: CommandID, _ title: String, _ action: Selector,
+            scope: BindingScope = .app, configurable: Bool = true
+        ) {
+            registry.register(
+                Command(
+                    id, title: title, action: action, defaultScope: scope,
+                    isUserConfigurable: configurable))
         }
         add(.about, "About Twin Panes", #selector(AppActions.showAbout(_:)))
         add(.settings, "Settings…", #selector(AppActions.showSettings(_:)))
         add(.quit, "Quit Twin Panes", #selector(NSApplication.terminate(_:)))
         add(.newWindow, "New Window", #selector(AppActions.newMainWindow(_:)))
         add(.openFile, "Open…", #selector(NSDocumentController.openDocument(_:)))
-        add(.goToOffset, "Go to Offset…", #selector(HexEditorActions.goToOffset(_:)))
-        add(.editorInsertMode, "Insert Mode", #selector(HexEditorActions.toggleInsertMode(_:)))
-        add(.editorModeText, "Text", #selector(HexEditorActions.showTextMode(_:)))
-        add(.editorModeHex, "Hex", #selector(HexEditorActions.showHexMode(_:)))
+        add(.goToOffset, "Go to Offset…", #selector(HexEditorActions.goToOffset(_:)), scope: editor)
+        add(
+            .editorInsertMode, "Insert Mode", #selector(HexEditorActions.toggleInsertMode(_:)),
+            scope: editor)
+        add(.editorModeText, "Text", #selector(HexEditorActions.showTextMode(_:)), scope: editor)
+        add(.editorModeHex, "Hex", #selector(HexEditorActions.showHexMode(_:)), scope: editor)
         add(
             .markdownTogglePreview, "Show Markdown Preview",
-            #selector(HexEditorActions.toggleMarkdownPreview(_:)))
+            #selector(HexEditorActions.toggleMarkdownPreview(_:)), scope: markdownEditor)
         add(
             .markdownLayoutSource, "Source",
-            #selector(HexEditorActions.showMarkdownSource(_:)))
+            #selector(HexEditorActions.showMarkdownSource(_:)), scope: markdownEditor)
         add(
             .markdownLayoutSplit, "Split",
-            #selector(HexEditorActions.showMarkdownSplit(_:)))
+            #selector(HexEditorActions.showMarkdownSplit(_:)), scope: markdownEditor)
         add(
             .markdownLayoutPreview, "Preview",
-            #selector(HexEditorActions.showMarkdownPreview(_:)))
+            #selector(HexEditorActions.showMarkdownPreview(_:)), scope: markdownEditor)
         add(
-            .editorTextWrapLines, "Wrap Long Lines", #selector(HexEditorActions.toggleWrapLines(_:))
-        )
+            .editorTextWrapLines, "Wrap Long Lines",
+            #selector(HexEditorActions.toggleWrapLines(_:)), scope: editor)
         add(
             .editorTextConvertToUTF8, "Convert to UTF-8…",
-            #selector(HexEditorActions.convertToUTF8(_:)))
+            #selector(HexEditorActions.convertToUTF8(_:)), scope: editor)
         add(.cut, "Cut", #selector(NSText.cut(_:)))
         add(.deleteSelection, "Delete", #selector(NSText.delete(_:)))
-        add(.copyAsHex, "Copy as Hex", #selector(HexEditorActions.copyAsHex(_:)))
-        add(.copyAsText, "Copy as Text", #selector(HexEditorActions.copyAsText(_:)))
-        add(.save, "Save", #selector(HexEditorActions.editorSave(_:)))
-        add(.saveAs, "Save As…", #selector(HexEditorActions.editorSaveAs(_:)))
+        add(
+            .copyAsHex, "Copy as Hex", #selector(HexEditorActions.copyAsHex(_:)), scope: editor)
+        add(
+            .copyAsText, "Copy as Text", #selector(HexEditorActions.copyAsText(_:)), scope: editor)
+        add(.save, "Save", #selector(HexEditorActions.editorSave(_:)), scope: editor)
+        add(.saveAs, "Save As…", #selector(HexEditorActions.editorSaveAs(_:)), scope: editor)
         add(
             .revertToSaved, "Revert to Saved",
-            #selector(HexEditorActions.editorRevertToSaved(_:)))
-        add(.saveSelection, "Save Selection…", #selector(HexEditorActions.saveSelection(_:)))
+            #selector(HexEditorActions.editorRevertToSaved(_:)), scope: editor)
+        add(
+            .saveSelection, "Save Selection…", #selector(HexEditorActions.saveSelection(_:)),
+            scope: editor)
         add(.newBrowserTab, "New Browser Tab", #selector(AppActions.newBrowserTab(_:)))
         add(.newEditorTab, "New Editor Tab", #selector(AppActions.newEditorTab(_:)))
-        add(.newEditorView, "New View of This Editor", #selector(AppActions.newEditorView(_:)))
+        add(
+            .newEditorView, "New View of This Editor", #selector(AppActions.newEditorView(_:)),
+            scope: editor)
         add(.closeTab, "Close Tab", #selector(MainFrameViewController.closeTab(_:)))
         add(.closeWindow, "Close Window", #selector(NSWindow.performClose(_:)))
         add(
             .toggleZoom, "Enter Single Pane Mode", #selector(MainFrameViewController.toggleZoom(_:))
         )
-        add(.exitZoom, "Exit Single Pane Mode", #selector(MainFrameViewController.exitZoom(_:)))
+        add(
+            .exitZoom, "Exit Single Pane Mode", #selector(MainFrameViewController.exitZoom(_:)),
+            scope: .mainFrame)
         add(.nextTab, "Show Next Tab", #selector(MainFrameViewController.selectNextTab(_:)))
         add(
             .previousTab, "Show Previous Tab",
@@ -186,32 +210,40 @@ enum DefaultCommands {
         add(
             .toggleFunctionKeys, "Show Function Keys",
             #selector(AppActions.toggleFunctionKeys(_:)))
-        add(.switchPanel, "Switch Panel", #selector(MainFrameViewController.switchPanel(_:)))
+        add(
+            .switchPanel, "Switch Panel", #selector(MainFrameViewController.switchPanel(_:)),
+            scope: fileList)
         add(
             .moveTabToOtherPanel, "Move Tab to Other Panel",
-            #selector(MainFrameViewController.moveTabToOtherPanel(_:)))
-        add(.browserView, "View", #selector(BrowserActions.browserView(_:)))
+            #selector(MainFrameViewController.moveTabToOtherPanel(_:)), scope: .mainFrame)
+        add(.browserView, "View", #selector(BrowserActions.browserView(_:)), scope: browser)
         add(
             .browserViewInSamePanel, "View in This Panel",
-            #selector(BrowserActions.browserViewInSamePanel(_:)))
-        add(.browserEdit, "Edit", #selector(BrowserActions.browserEdit(_:)))
-        add(.browserOpen, "Open", #selector(BrowserActions.browserOpen(_:)))
+            #selector(BrowserActions.browserViewInSamePanel(_:)), scope: browser)
+        add(.browserEdit, "Edit", #selector(BrowserActions.browserEdit(_:)), scope: browser)
+        add(.browserOpen, "Open", #selector(BrowserActions.browserOpen(_:)), scope: browser)
         add(
             .browserOpenInEditor, "Open in Hex Editor",
-            #selector(BrowserActions.browserOpenInEditor(_:)))
-        add(.browserParent, "Enclosing Folder", #selector(BrowserActions.browserParent(_:)))
+            #selector(BrowserActions.browserOpenInEditor(_:)), scope: pathField)
+        add(
+            .browserParent, "Enclosing Folder", #selector(BrowserActions.browserParent(_:)),
+            scope: browser)
         add(
             .browserSelectFirst, "Select First Item",
-            #selector(BrowserActions.browserSelectFirst(_:)))
+            #selector(BrowserActions.browserSelectFirst(_:)), scope: fileList)
         add(
             .browserSelectLast, "Select Last Item",
-            #selector(BrowserActions.browserSelectLast(_:)))
-        add(.browserGoToFolder, "Go to Folder…", #selector(BrowserActions.browserGoToFolder(_:)))
-        add(.browserBack, "Back", #selector(BrowserActions.browserBack(_:)))
+            #selector(BrowserActions.browserSelectLast(_:)), scope: fileList)
+        add(
+            .browserGoToFolder, "Go to Folder…", #selector(BrowserActions.browserGoToFolder(_:)),
+            scope: browser)
+        add(.browserBack, "Back", #selector(BrowserActions.browserBack(_:)), scope: browser)
         add(
             .browserShowPackageContents, "Show Package Contents",
-            #selector(BrowserActions.browserShowPackageContents(_:)))
-        add(.browserForward, "Forward", #selector(BrowserActions.browserForward(_:)))
+            #selector(BrowserActions.browserShowPackageContents(_:)), scope: browser)
+        add(
+            .browserForward, "Forward", #selector(BrowserActions.browserForward(_:)), scope: browser
+        )
         add(.goHome, "Home", #selector(AppActions.goHome(_:)))
         add(.goDesktop, "Desktop", #selector(AppActions.goDesktop(_:)))
         add(.goDocuments, "Documents", #selector(AppActions.goDocuments(_:)))
@@ -219,59 +251,77 @@ enum DefaultCommands {
         add(.goApplications, "Applications", #selector(AppActions.goApplications(_:)))
         add(.goUtilities, "Utilities", #selector(AppActions.goUtilities(_:)))
         // File operations (D51, D52, docs/spec/browser.md#file-operations-queue-and-undo); short titles, since the F-key bar shows them.
-        add(.browserRename, "Rename…", #selector(FileCommandActions.browserRename(_:)))
+        add(
+            .browserRename, "Rename…", #selector(FileCommandActions.browserRename(_:)),
+            scope: browser)
         add(
             .browserCopyToOtherPanel, "Copy…",
-            #selector(FileCommandActions.browserCopyToOtherPanel(_:)))
+            #selector(FileCommandActions.browserCopyToOtherPanel(_:)), scope: browser)
         add(
             .browserMoveToOtherPanel, "Move…",
-            #selector(FileCommandActions.browserMoveToOtherPanel(_:)))
-        add(.browserNewFolder, "New Folder…", #selector(FileCommandActions.browserNewFolder(_:)))
-        add(.browserNewFile, "New File…", #selector(FileCommandActions.browserNewFile(_:)))
-        add(.browserTrash, "Move to Trash", #selector(FileCommandActions.browserTrash(_:)))
+            #selector(FileCommandActions.browserMoveToOtherPanel(_:)), scope: browser)
+        add(
+            .browserNewFolder, "New Folder…", #selector(FileCommandActions.browserNewFolder(_:)),
+            scope: browser)
+        add(
+            .browserNewFile, "New File…", #selector(FileCommandActions.browserNewFile(_:)),
+            scope: browser)
+        add(
+            .browserTrash, "Move to Trash", #selector(FileCommandActions.browserTrash(_:)),
+            scope: browser)
         add(
             .browserDeletePermanently, "Delete Immediately…",
-            #selector(FileCommandActions.browserDeletePermanently(_:)))
+            #selector(FileCommandActions.browserDeletePermanently(_:)), scope: browser)
         add(
             .browserToggleHidden, "Show Hidden Files",
-            #selector(BrowserActions.browserToggleHidden(_:)))
-        add(.editorFind, "Find…", #selector(HexEditorActions.editorFind(_:)))
-        add(.editorFindNext, "Find Next", #selector(HexEditorActions.editorFindNext(_:)))
+            #selector(BrowserActions.browserToggleHidden(_:)), scope: browser)
+        add(.editorFind, "Find…", #selector(HexEditorActions.editorFind(_:)), scope: editor)
+        add(
+            .editorFindNext, "Find Next", #selector(HexEditorActions.editorFindNext(_:)),
+            scope: editor)
         add(
             .editorFindPrevious, "Find Previous",
-            #selector(HexEditorActions.editorFindPrevious(_:)))
-        add(.editorFindAll, "Find All", #selector(HexEditorActions.editorFindAll(_:)))
+            #selector(HexEditorActions.editorFindPrevious(_:)), scope: editor)
+        add(
+            .editorFindAll, "Find All", #selector(HexEditorActions.editorFindAll(_:)), scope: editor
+        )
         add(
             .editorUseSelectionForFind, "Use Selection for Find",
-            #selector(HexEditorActions.editorUseSelectionForFind(_:)))
-        add(.editorCloseFind, "Close Find Bar", #selector(HexEditorActions.editorCloseFind(_:)))
+            #selector(HexEditorActions.editorUseSelectionForFind(_:)), scope: editor)
+        add(
+            .editorCloseFind, "Close Find Bar", #selector(HexEditorActions.editorCloseFind(_:)),
+            scope: findBar)
         add(
             .editorShowReplace, "Find and Replace…",
-            #selector(HexEditorActions.editorShowReplace(_:)))
-        add(.editorReplace, "Replace", #selector(HexEditorActions.editorReplace(_:)))
+            #selector(HexEditorActions.editorShowReplace(_:)), scope: editor)
+        add(.editorReplace, "Replace", #selector(HexEditorActions.editorReplace(_:)), scope: editor)
         add(
             .editorReplaceAndFind, "Replace & Find",
-            #selector(HexEditorActions.editorReplaceAndFind(_:)))
-        add(.editorReplaceAll, "Replace All", #selector(HexEditorActions.editorReplaceAll(_:)))
-        add(.toggleInspector, "Show Inspector", #selector(HexEditorActions.toggleInspector(_:)))
-        add(.showTestSheet, "Show Test Sheet", #selector(AppActions.showTestSheet(_:)))
-        add(.probeFile, "Probe a Test File…", #selector(AppActions.probeFile(_:)))
-        add(.probeFolder, "Probe a Folder…", #selector(AppActions.probeFolder(_:)))
+            #selector(HexEditorActions.editorReplaceAndFind(_:)), scope: editor)
+        add(
+            .editorReplaceAll, "Replace All", #selector(HexEditorActions.editorReplaceAll(_:)),
+            scope: editor)
+        add(
+            .toggleInspector, "Show Inspector", #selector(HexEditorActions.toggleInspector(_:)),
+            scope: editor)
+        add(
+            .showTestSheet, "Show Test Sheet", #selector(AppActions.showTestSheet(_:)),
+            configurable: false)
+        add(
+            .probeFile, "Probe a Test File…", #selector(AppActions.probeFile(_:)),
+            configurable: false)
+        add(
+            .probeFolder, "Probe a Folder…", #selector(AppActions.probeFolder(_:)),
+            configurable: false)
         add(
             .resolveBookmarks, "Resolve Saved Bookmarks",
-            #selector(AppActions.resolveSavedBookmarks(_:)))
-        add(.showSpikeReport, "Show Spike Report", #selector(AppActions.showSpikeReport(_:)))
+            #selector(AppActions.resolveSavedBookmarks(_:)), configurable: false)
+        add(
+            .showSpikeReport, "Show Spike Report", #selector(AppActions.showSpikeReport(_:)),
+            configurable: false)
         add(
             .exportSpikeReport, "Export Spike Report…",
-            #selector(AppActions.exportSpikeReport(_:)))
-
-        let browser = BindingScope.item(.browser)
-        let fileList = BindingScope.item(.browser, part: "fileList")
-        let pathField = BindingScope.item(.browser, part: "pathField")
-        let editor = BindingScope.item(.editor)
-        let markdownEditor = BindingScope.item(.editor, part: "markdown")
-        let findBar = BindingScope.item(.editor, part: "findBar")
-        let quickView = BindingScope.item(.quickView)
+            #selector(AppActions.exportSpikeReport(_:)), configurable: false)
 
         registry.bind(KeyChord("x", .command), to: .cut)
         registry.bind(.insert, to: .editorInsertMode, in: editor)
@@ -286,7 +336,7 @@ enum DefaultCommands {
         registry.bind(KeyChord("l", [.command, .option]), to: .goDownloads)
         registry.bind(KeyChord("a", [.command, .shift]), to: .goApplications)
         registry.bind(KeyChord("u", [.command, .shift]), to: .goUtilities)
-        // ⌘L is Finder's "Make Alias"; user-editable key bindings are tracked in #17.
+        // Scoped to editor (matching Xcode Go to Line), leaving ⌘L free in browser.
         registry.bind(KeyChord("l", .command), to: .goToOffset, in: editor)
         registry.bind(KeyChord("t", .command), to: .newBrowserTab)
         registry.bind(KeyChord("t", [.command, .option]), to: .newEditorTab)

@@ -7,7 +7,8 @@ extension AppDelegate {
             settingsWindow
             ?? SettingsWindowController(
                 editorPreferences: editorPreferences,
-                hexViewPreferences: hexViewPreferences)
+                hexViewPreferences: hexViewPreferences,
+                keyBindingPreferences: keyBindingPreferences)
         settingsWindow = controller
         if Self.isIsolatedRun { controller.window?.level = Self.isolatedWindowLevel }
         controller.showWindow(sender)
