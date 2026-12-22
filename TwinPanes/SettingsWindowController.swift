@@ -17,10 +17,29 @@ final class SettingsWindowController: NSWindowController, NSTextFieldDelegate {
     private static let columnSpacing: CGFloat = 10
     private static let labelWidth: CGFloat = 156
     private static let windowWidth: CGFloat = 468
+    private static let shortcutsWindowSize = NSSize(width: 660, height: 500)
+
+    enum Tab: Int, CaseIterable {
+        case general = 0
+        case shortcuts = 1
+
+        var title: String {
+            switch self {
+            case .general: "General"
+            case .shortcuts: "Shortcuts"
+            }
+        }
+    }
 
     private let editorPreferences: EditorPreferences
     private let hexViewPreferences: HexViewPreferences
     private var isSyncingControls = false
+    private var generalContentSize = NSSize(width: windowWidth, height: 500)
+
+    let tabControl = NSSegmentedControl(
+        labels: Tab.allCases.map(\.title), trackingMode: .selectOne, target: nil, action: nil)
+    let tabView = NSTabView()
+    let shortcutsController: ShortcutsSettingsViewController
 
     let appearanceControl = NSSegmentedControl(
         labels: AppAppearance.allCases.map(\.displayName),
@@ -61,21 +80,31 @@ final class SettingsWindowController: NSWindowController, NSTextFieldDelegate {
     private(set) var colorWells: [ColorRole: NSColorWell] = [:]
     private(set) var colorResetButtons: [ColorRole: NSButton] = [:]
 
-    init(editorPreferences: EditorPreferences, hexViewPreferences: HexViewPreferences) {
+    init(
+        editorPreferences: EditorPreferences,
+        hexViewPreferences: HexViewPreferences,
+        keyBindingPreferences: KeyBindingPreferences
+    ) {
         self.editorPreferences = editorPreferences
         self.hexViewPreferences = hexViewPreferences
+        self.shortcutsController = ShortcutsSettingsViewController(
+            preferences: keyBindingPreferences)
         let window = NSWindow(
             contentRect: NSRect(x: 0, y: 0, width: Self.windowWidth, height: 420),
-            styleMask: [.titled, .closable], backing: .buffered, defer: true)
+            styleMask: [.titled, .closable, .resizable], backing: .buffered, defer: true)
         window.title = "Settings"
+        window.minSize = NSSize(width: Self.windowWidth, height: 420)
         window.isReleasedWhenClosed = false
         window.isRestorable = false
         super.init(window: window)
-        let content = makeContent()
-        window.contentView = content
-        let fitting = content.fittingSize
-        window.setContentSize(
-            NSSize(width: max(Self.windowWidth, fitting.width), height: fitting.height))
+        let generalContent = makeContent()
+        let generalFitting = generalContent.fittingSize
+        generalContentSize = NSSize(
+            width: max(Self.windowWidth, generalFitting.width),
+            height: generalFitting.height + 46)
+        let root = makeTabbedRoot(generalView: generalContent)
+        window.contentView = root
+        window.setContentSize(generalContentSize)
         window.center()
         syncControls()
         editorPreferences.observe(self) { [weak self] _ in self?.syncControls() }
@@ -84,6 +113,68 @@ final class SettingsWindowController: NSWindowController, NSTextFieldDelegate {
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("not used") }
+
+    func selectTab(_ tab: Tab) {
+        if tab != .shortcuts { shortcutsController.stopRecording() }
+        tabControl.selectedSegment = tab.rawValue
+        tabView.selectTabViewItem(at: tab.rawValue)
+        guard let window else { return }
+        let targetSize = tab == .general ? generalContentSize : Self.shortcutsWindowSize
+        window.setContentSize(targetSize)
+    }
+
+    @objc private func tabChanged(_ sender: NSSegmentedControl) {
+        guard let tab = Tab(rawValue: sender.selectedSegment) else { return }
+        selectTab(tab)
+    }
+
+    private func makeTabbedRoot(generalView: NSView) -> NSView {
+        tabControl.segmentStyle = .automatic
+        tabControl.selectedSegment = Tab.general.rawValue
+        tabControl.target = self
+        tabControl.action = #selector(tabChanged(_:))
+        tabControl.setAccessibilityIdentifier("settingsTabControl")
+
+        let header = NSView()
+        tabControl.translatesAutoresizingMaskIntoConstraints = false
+        header.addSubview(tabControl)
+        let divider = separator()
+        divider.translatesAutoresizingMaskIntoConstraints = false
+        header.addSubview(divider)
+
+        tabView.tabViewType = .noTabsNoBorder
+        let generalItem = NSTabViewItem(identifier: "general")
+        generalItem.label = Tab.general.title
+        generalItem.view = generalView
+        let shortcutsItem = NSTabViewItem(identifier: "shortcuts")
+        shortcutsItem.label = Tab.shortcuts.title
+        shortcutsItem.view = shortcutsController.view
+        tabView.addTabViewItem(generalItem)
+        tabView.addTabViewItem(shortcutsItem)
+        tabView.selectTabViewItem(at: Tab.general.rawValue)
+
+        let root = NSView()
+        header.translatesAutoresizingMaskIntoConstraints = false
+        tabView.translatesAutoresizingMaskIntoConstraints = false
+        root.addSubview(header)
+        root.addSubview(tabView)
+        NSLayoutConstraint.activate([
+            header.topAnchor.constraint(equalTo: root.topAnchor),
+            header.leadingAnchor.constraint(equalTo: root.leadingAnchor),
+            header.trailingAnchor.constraint(equalTo: root.trailingAnchor),
+            tabControl.centerXAnchor.constraint(equalTo: header.centerXAnchor),
+            tabControl.topAnchor.constraint(equalTo: header.topAnchor, constant: 10),
+            tabControl.bottomAnchor.constraint(equalTo: divider.topAnchor, constant: -10),
+            divider.leadingAnchor.constraint(equalTo: header.leadingAnchor),
+            divider.trailingAnchor.constraint(equalTo: header.trailingAnchor),
+            divider.bottomAnchor.constraint(equalTo: header.bottomAnchor),
+            tabView.topAnchor.constraint(equalTo: header.bottomAnchor),
+            tabView.leadingAnchor.constraint(equalTo: root.leadingAnchor),
+            tabView.trailingAnchor.constraint(equalTo: root.trailingAnchor),
+            tabView.bottomAnchor.constraint(equalTo: root.bottomAnchor),
+        ])
+        return root
+    }
 
     // MARK: Layout
 

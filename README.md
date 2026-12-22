@@ -65,12 +65,15 @@ Twin Panes is early and changing quickly. Right now it offers:
   Reads UTF-8, UTF-16, Windows-1252, ISO Latin-1 and Mac Roman, keeps bytes that aren't
   valid text exactly as they were, converts to UTF-8 and between LF, CRLF and CR line
   endings, and goes to a line with `⌘L`.
-- **Appearance, themes, and editor settings:** **Twin Panes › Settings…** (`⌘,`) lets you
-  choose **System**, **Light**, or **Dark** appearance and a coherent color theme (**System**,
-  **Nord**, **Solarized**, **Gruvbox**, or **High Contrast**) applied live across the file
-  browser, Hex/Text editors, syntax highlighting, selections, and previews, alongside editor
-  font and size, default Hex bytes per row, optional editor color overrides, and the
-  editable-text file-size limit—without discarding open files, edits, or undo history.
+- **Appearance, themes, editor settings, and key bindings:** **Twin Panes › Settings…** (`⌘,`)
+  lets you choose **System**, **Light**, or **Dark** appearance and a coherent color theme
+  (**System**, **Nord**, **Solarized**, **Gruvbox**, or **High Contrast**) applied live across
+  the file browser, Hex/Text editors, syntax highlighting, selections, and previews, alongside
+  editor font and size, default Hex bytes per row, optional editor color overrides, and the
+  editable-text file-size limit—without discarding open files, edits, or undo history. The
+  **Shortcuts** tab lists commands by readable name and context, detects overlapping-scope
+  conflicts before saving, and lets you reassign, remove, or reset shortcuts with live menu and
+  function-key bar updates.
 - **Markdown editing and live preview:** Recognized Markdown files up to 3 MiB open in
   Text mode with syntax-colored source and a **Source · Split · Preview** control (`⇧⌘P`).
   Split and Preview render GitHub-flavored Markdown in a sandboxed, JS-disabled web view
@@ -116,8 +119,7 @@ and saved positions between Text and Hex. Encoding choices reinterpret the same 
 
 In rough order:
 
-1. **Polish:** Preferences, customizable key bindings, more text encodings in the hex
-   view, and bookmarks within a file.
+1. **Polish:** More text encodings in the hex view and bookmarks within a file.
 2. **Power-user workspace:** Multiple windows and a built-in terminal.
 3. **More file-manager features:** Dragging files between panels and Finder, remote
    connections, folder compare and sync, batch rename, archives, and Norton

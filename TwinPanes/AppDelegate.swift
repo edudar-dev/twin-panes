@@ -56,6 +56,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     lazy var hexViewPreferences = HexViewPreferences(defaults: preferences)
     /// Global editor font, color, and editable-text threshold preferences; isolated in smoke/bench runs.
     lazy var editorPreferences = EditorPreferences(defaults: preferences)
+    /// User-configurable key bindings backed by `registry` and `preferences`; isolated in smoke/bench runs.
+    lazy var keyBindingPreferences = KeyBindingPreferences(
+        registry: registry, defaults: preferences)
     /// One preview web view kept ready for whichever Markdown tab previews next.
     let markdownWebViewSpare = MarkdownWebViewSpare()
     /// Factory for read-only hex previews sharing live sessions (D56, D57, docs/spec/browser.md#preview-pane-and-quick-view).
@@ -230,6 +233,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     /// recovered file gets its session, edits and all (D47, docs/spec/workspace.md#state-restoration-vs-crash-recovery). The smoke
     /// test runs recovery itself, on its own folders.
     func applicationWillFinishLaunching(_ notification: Notification) {
+        _ = keyBindingPreferences
+        keyBindingPreferences.observe(self) { [weak self] in
+            self?.refreshMenusForActiveMainWindow()
+        }
         applyAppearance(editorPreferences.settings.appearance)
         editorPreferences.observe(self) { [weak self] settings in
             self?.applyAppearance(settings.appearance)
@@ -237,6 +244,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         NSApp.mainMenu = MainMenu.build(updater: menuUpdater, recentFiles: recentFiles)
         guard !Self.isIsolatedRun else { return }
         launchRecovery = LaunchRecovery(crashedSessions(), registry: sessions)
+    }
+
+    private func refreshMenusForActiveMainWindow() {
+        guard let menu = NSApp.mainMenu else { return }
+        let targetWindow =
+            windowControllers.first(where: { $0.window === NSApp.mainWindow })?.window
+            ?? windowControllers.first?.window
+        menuUpdater.refresh(menu, for: targetWindow)
     }
 
     private func applyAppearance(_ appearance: AppAppearance) {
