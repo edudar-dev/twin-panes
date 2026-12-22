@@ -54,11 +54,7 @@ public final class KeyBindingPreferences {
     }
 
     public func conflicts(restoring id: CommandID, in scope: BindingScope) -> [BindingConflict] {
-        var result: [BindingConflict] = []
-        for chord in registry.defaultBindings(for: id, in: scope) {
-            result.append(contentsOf: registry.conflicts(assigning: chord, to: id, in: scope))
-        }
-        return result
+        registry.conflicts(restoring: id, in: scope)
     }
 
     /// Assigns `chord` to `id` in `scope`, persists the override diff, and notifies

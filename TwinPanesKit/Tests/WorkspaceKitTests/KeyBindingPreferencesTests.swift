@@ -340,6 +340,72 @@ import Testing
         #expect(KeyChord("\u{7f}", .command).description == "⌘⌫")
         #expect(KeyChord(" ", .command).description == "⌘Space")
     }
+
+    @Test func resetBindingsPreservesBuiltInCrossScopeDefaultPairs() {
+        let registry = CommandRegistry()
+        registry.register(
+            Command(
+                "view.togglePreviewPane", title: "Show Preview",
+                action: #selector(ReassignmentTarget.view(_:)), defaultScope: .app))
+        registry.register(
+            Command(
+                "editor.markdown.togglePreview", title: "Show Markdown Preview",
+                action: #selector(ReassignmentTarget.find(_:)), defaultScope: markdown))
+        registry.register(
+            Command(
+                "editor.replace", title: "Replace",
+                action: #selector(ReassignmentTarget.replace(_:)), defaultScope: editor))
+        let shiftCmdP = KeyChord("p", [.command, .shift])
+        registry.bind(shiftCmdP, to: "view.togglePreviewPane", in: .app)
+        registry.bind(shiftCmdP, to: "editor.markdown.togglePreview", in: markdown)
+        let prefs = KeyBindingPreferences(registry: registry)
+
+        // Customize markdown toggle, then reset it: untouched .app default must not conflict or be unbound.
+        #expect(
+            prefs.assign(
+                KeyChord("m", [.command, .option]), to: "editor.markdown.togglePreview",
+                in: markdown) == nil)
+        #expect(prefs.conflicts(restoring: "editor.markdown.togglePreview", in: markdown).isEmpty)
+        prefs.resetBindings(for: "editor.markdown.togglePreview", in: markdown)
+        #expect(
+            registry.bindings(for: "editor.markdown.togglePreview", in: markdown) == [shiftCmdP])
+        #expect(registry.bindings(for: "view.togglePreviewPane", in: .app) == [shiftCmdP])
+
+        // If another command was user-reassigned to ⇧⌘P in an overlapping scope, restoring DOES flag & resolve it.
+        #expect(
+            prefs.assign(shiftCmdP, to: "editor.replace", in: editor, resolvingConflicts: false)
+                == nil)
+        prefs.removeBindings(for: "editor.markdown.togglePreview", in: markdown)
+        let restoreConflicts = prefs.conflicts(
+            restoring: "editor.markdown.togglePreview", in: markdown)
+        #expect(restoreConflicts.map(\.conflictingCommandID) == ["editor.replace"])
+        prefs.resetBindings(
+            for: "editor.markdown.togglePreview", in: markdown, resolvingConflicts: true)
+        #expect(registry.bindings(for: "editor.replace", in: editor).isEmpty)
+        #expect(
+            registry.bindings(for: "editor.markdown.togglePreview", in: markdown) == [shiftCmdP])
+        #expect(registry.bindings(for: "view.togglePreviewPane", in: .app) == [shiftCmdP])
+    }
+
+    @Test func setBindingsPreservesExactChordOrderWhenReclaimingChordFromAnotherCommand() {
+        let registry = makeSampleRegistry()
+        let prefs = KeyBindingPreferences(registry: registry)
+
+        // Reassign F3 to browser.copy (so F3 sits before ⌘Y or stays in bindingOrder for browser.copy).
+        #expect(
+            prefs.assign(.function(3), to: "browser.copy", in: browser, resolvingConflicts: true)
+                == nil)
+        #expect(registry.bindings(for: "browser.view", in: browser) == [KeyChord("y", .command)])
+
+        // Restoring browser.view's defaults [⌘Y, F3] must preserve ⌘Y first, F3 second.
+        registry.setBindings(
+            [KeyChord("y", .command), .function(3)], for: "browser.view", in: browser)
+        #expect(
+            registry.bindings(for: "browser.view", in: browser)
+                == [KeyChord("y", .command), .function(3)])
+        #expect(registry.binding(for: "browser.view", chain: [browser]) == KeyChord("y", .command))
+        #expect(!registry.isCustomized(commandID: "browser.view", in: browser))
+    }
 }
 
 @MainActor
