@@ -79,6 +79,9 @@ public protocol HexViewDelegate: AnyObject {
     /// Applies the replacement before returning true; the data source must expose its
     /// new length and bytes immediately. False refuses the edit. Defaults to read-only.
     func hexView(_ view: HexView, apply request: HexEditRequest) -> Bool
+    /// Handles a large paste payload (UTF-8 bytes from the pasteboard) by streaming it off
+    /// the main actor into the add buffer. Return true if the delegate took ownership.
+    func hexView(_ view: HexView, streamPaste utf8Data: Data, format: HexCopy.Format) -> Bool
     /// A character typed in the text column that its encoding can't represent.
     func hexView(_ view: HexView, cannotEncode character: Character)
     /// The active column switched between hex and text (e.g. via Tab).
@@ -94,6 +97,9 @@ extension HexViewDelegate {
     public func hexViewCanEdit(_ view: HexView) -> Bool { false }
     public func hexView(_ view: HexView, didRefuseClipboard message: String) {}
     public func hexView(_ view: HexView, apply request: HexEditRequest) -> Bool { false }
+    public func hexView(
+        _ view: HexView, streamPaste utf8Data: Data, format: HexCopy.Format
+    ) -> Bool { false }
     public func hexView(_ view: HexView, cannotEncode character: Character) {}
     public func hexViewDidChangeColumn(_ view: HexView) {}
     public func hexViewDidScroll(_ view: HexView) {}

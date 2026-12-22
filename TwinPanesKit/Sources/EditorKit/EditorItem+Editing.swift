@@ -9,6 +9,14 @@ extension EditorItem {
     static let typingPause: Duration = .seconds(2)
 
     public var isDirty: Bool { session.isDirty }
+    /// Whether a streamed Insert from File or large Paste is currently running.
+    public var isStreamingInput: Bool { controller.isStreamingInput }
+    /// Streams `url` into the hex editor at the current cursor/selection as one undo step.
+    public func insertFile(at url: URL, scope: SecurityScope? = nil) {
+        controller.insertFile(at: url, scope: scope)
+    }
+    /// Cancels an active streamed Insert from File or large Paste.
+    public func cancelStreamInput() { controller.cancelStreamInput() }
     /// A read-only file can't be saved; its close sheet offers only Discard.
     public var canSave: Bool { session.access.isWritable }
     public var isSaving: Bool { session.isSaving }
