@@ -96,7 +96,6 @@ final class VirtualTextView: NSView {
             needsDisplay = true
         }
     }
-    private static let rowSpacing = 3.0
     private(set) var rowHeight: Double = 16
     /// From a row's top.
     private(set) var baselineOffset: Double = 12
@@ -131,6 +130,10 @@ final class VirtualTextView: NSView {
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
 
     override var isFlipped: Bool { true }
+    /// Always fills `bounds` with an opaque background color; declaring opacity lets
+    /// AppKit back the view with an opaque layer so CoreText font smoothing matches
+    /// `NSTextView`.
+    override var isOpaque: Bool { true }
 
     override func viewDidChangeEffectiveAppearance() {
         super.viewDidChangeEffectiveAppearance()
@@ -166,9 +169,8 @@ final class VirtualTextView: NSView {
     }
 
     private func updateFontMetrics() {
-        let glyphHeight = Double(font.ascender - font.descender)
-        rowHeight = (glyphHeight + Double(font.leading)).rounded(.up) + Self.rowSpacing
-        baselineOffset = ((rowHeight - glyphHeight) / 2 + Double(font.ascender)).rounded()
+        rowHeight = TextLineMetrics.lineHeight(for: font)
+        baselineOffset = TextLineMetrics.baselineOffset(for: font)
     }
 
     private func showContent() {

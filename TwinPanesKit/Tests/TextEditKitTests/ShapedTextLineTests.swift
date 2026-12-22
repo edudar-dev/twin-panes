@@ -122,3 +122,19 @@ private func inkColor(
     let font = try #require(attributes[NSAttributedString.Key.font] as? NSFont)
     #expect(font.fontDescriptor.symbolicTraits.contains(.bold))
 }
+
+@Test func headerSpansPreserveCustomFontFamily() throws {
+    let menlo = try #require(NSFont(name: "Menlo-Regular", size: 14))
+    let line = ShapedTextLine(
+        VirtualTextRow(
+            id: 0, text: "[section] body",
+            spans: [VirtualTextSpan(units: 0..<9, role: .syntax(.header))],
+            label: .pending),
+        font: menlo)
+    let header = try #require(line.runs.first)
+    let attributes = CTRunGetAttributes(header.glyphs) as NSDictionary
+    let headerFont = try #require(attributes[NSAttributedString.Key.font] as? NSFont)
+    #expect(headerFont.familyName == menlo.familyName)
+    #expect(headerFont.pointSize == menlo.pointSize)
+    #expect(headerFont.fontDescriptor.symbolicTraits.contains(.bold))
+}

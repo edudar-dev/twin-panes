@@ -85,9 +85,11 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
     public private(set) var editorColors = EditorColors.system
     /// Maximum file size scanned during automatic encoding detection.
     public var detectionByteLimit: UInt64 = TextModeLimits.fileByteCount
-    /// Leaves room at the line ends. Unwrapped, TextKit 2 sizes the view without the line
-    /// fragment padding (spike finding), so the inset replaces the padding.
-    private static let textInset = NSSize(width: 5, height: 0)
+    /// Matches `VirtualTextView.inset` (top/bottom 4 pt, leading 8 pt) so switching between
+    /// Quick View, Large-Text, and editable Text mode keeps consistent margins. Unwrapped,
+    /// TextKit 2 sizes the view without the line fragment padding (spike finding), so the
+    /// horizontal inset replaces the padding.
+    private static let textInset = NSSize(width: 8, height: 4)
     /// A text container's size in the direction it doesn't limit.
     private static let unlimited = CGFloat.greatestFiniteMagnitude
 
@@ -287,6 +289,7 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
         [
             .font: editorFont,
             .foregroundColor: editorColors.text,
+            .paragraphStyle: TextLineMetrics.paragraphStyle(for: editorFont),
         ]
     }
 
@@ -306,6 +309,7 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
         textView.backgroundColor = colors.background
         textView.drawsBackground = true
         textView.insertionPointColor = colors.text
+        textView.defaultParagraphStyle = TextLineMetrics.paragraphStyle(for: font)
         textView.typingAttributes = textAttributes
         if (fontChanged || textColorChanged), let storage = textView.textStorage, storage.length > 0
         {
@@ -318,7 +322,12 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
             }
             let fullRange = NSRange(location: 0, length: storage.length)
             storage.beginEditing()
-            if fontChanged { storage.addAttribute(.font, value: font, range: fullRange) }
+            if fontChanged {
+                storage.addAttribute(.font, value: font, range: fullRange)
+                storage.addAttribute(
+                    .paragraphStyle, value: TextLineMetrics.paragraphStyle(for: font),
+                    range: fullRange)
+            }
             if textColorChanged {
                 storage.addAttribute(.foregroundColor, value: colors.text, range: fullRange)
             }
@@ -355,6 +364,7 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
         textView.backgroundColor = editorColors.background
         textView.drawsBackground = true
         textView.insertionPointColor = editorColors.text
+        textView.defaultParagraphStyle = TextLineMetrics.paragraphStyle(for: editorFont)
         textView.typingAttributes = textAttributes
         textView.isVerticallyResizable = true
         textView.isHorizontallyResizable = false
@@ -752,11 +762,12 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
 
     private func topVisibleFragment(in layout: NSTextLayoutManager) -> ScrollAnchor? {
         let top = textView.visibleRect.minY
-        let point = CGPoint(x: 0, y: top - textView.textContainerOrigin.y)
+        let containerY = top - textView.textContainerOrigin.y
+        let point = CGPoint(x: 0, y: max(0, containerY))
         guard let fragment = layout.textLayoutFragment(for: point) else { return nil }
         return ScrollAnchor(
             location: fragment.rangeInElement.location,
-            offset: point.y - fragment.layoutFragmentFrame.minY)
+            offset: containerY - fragment.layoutFragmentFrame.minY)
     }
 
     /// Scroll-position corrections allowed while the estimated fragment heights settle.
