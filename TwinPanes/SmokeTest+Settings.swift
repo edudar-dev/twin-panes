@@ -121,7 +121,11 @@ extension SmokeTest {
             settingsController.themePopUp.sendAction(
                 settingsController.themePopUp.action, to: settingsController.themePopUp.target)
         }
-        try? await Task.sleep(for: .milliseconds(50))
+        let previewHasNord = await waitUntil {
+            await preview?.evaluatePreviewScript(
+                "return document.documentElement.dataset.tpTheme || '';") as? String
+                == AppTheme.nord.rawValue
+        }
         var darkTextBG: EditorRGBColor?
         var darkBrowserBG: EditorRGBColor?
         mainWindow.effectiveAppearance.performAsCurrentDrawingAppearance {
@@ -130,15 +134,12 @@ extension SmokeTest {
                 darkBrowserBG = EditorAppearance.rgbColor(from: table.backgroundColor)
             }
         }
-        let previewTheme =
-            await preview?.evaluatePreviewScript(
-                "return document.documentElement.dataset.tpTheme || '';") as? String
         check(
             app.editorPreferences.settings.theme == .nord
                 && editor.hexView.colors.theme == .nord
                 && darkTextBG == ThemePalette.nord.dark.background
                 && darkBrowserBG == ThemePalette.nord.dark.background
-                && previewTheme == AppTheme.nord.rawValue
+                && previewHasNord
                 && editor.isDirty && editor.canUndo && textView.string == "# Alpha\n\ngamma beta\n",
             "Nord theme applies live across browser, hex/text editors, and Markdown preview preserving edits and undo"
         )
