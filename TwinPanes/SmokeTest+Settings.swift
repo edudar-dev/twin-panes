@@ -1,6 +1,8 @@
 import AppKit
+import BrowserKit
 import EditorKit
 import HexViewKit
+import TextEditKit
 import TwinPanesCore
 import WorkspaceKit
 
@@ -26,8 +28,8 @@ extension SmokeTest {
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: dir) }
 
-        let smallURL = dir.appendingPathComponent("settings-note.txt")
-        try? Data("alpha beta\n".utf8).write(to: smallURL)
+        let smallURL = dir.appendingPathComponent("settings-note.md")
+        try? Data("# Alpha\n\nalpha beta\n".utf8).write(to: smallURL)
         let mediumLine = String(repeating: "x", count: 63) + "\n"
         let mediumURL = dir.appendingPathComponent("settings-medium.txt")
         try? Data(String(repeating: mediumLine, count: 24 * 1024).utf8).write(to: mediumURL)
@@ -40,6 +42,7 @@ extension SmokeTest {
             }
             app.editorPreferences.resetToDefaults()
             app.hexViewPreferences.options = HexViewOptions()
+            NSApp.appearance = nil
             app.settingsWindow?.window?.close()
         }
         guard let editor else {
@@ -51,10 +54,10 @@ extension SmokeTest {
             check(false, "settings check text file loaded in editable Text mode")
             return
         }
-        textView.setSelectedRange(NSRange(location: 0, length: 5))
-        textView.insertText("gamma", replacementRange: NSRange(location: 0, length: 5))
+        textView.setSelectedRange(NSRange(location: 9, length: 5))
+        textView.insertText("gamma", replacementRange: NSRange(location: 9, length: 5))
         check(
-            editor.isDirty && editor.canUndo && textView.string == "gamma beta\n",
+            editor.isDirty && editor.canUndo && textView.string == "# Alpha\n\ngamma beta\n",
             "temp editor has unsaved edit and undo history before changing settings")
 
         app.showSettings(nil)
@@ -69,10 +72,93 @@ extension SmokeTest {
                 && settingsWindow.level == AppDelegate.isolatedWindowLevel,
             "Settings window is visible at isolated level")
         check(
-            settingsController.fontSizeField.stringValue == "13"
+            settingsController.appearanceControl.selectedSegment == 0
+                && settingsController.themePopUp.indexOfSelectedItem == 0
+                && settingsController.fontSizeField.stringValue == "13"
                 && settingsController.editableLimitField.stringValue == "16"
                 && !settingsController.restoreDefaultsButton.isEnabled,
             "Settings window opens with default values")
+
+        // Switch Appearance to Light and Dark, verifying NSApp.appearance and window appearance.
+        if let lightIndex = AppAppearance.allCases.firstIndex(of: .light),
+            let darkIndex = AppAppearance.allCases.firstIndex(of: .dark)
+        {
+            settingsController.appearanceControl.selectedSegment = lightIndex
+            settingsController.appearanceControl.sendAction(
+                settingsController.appearanceControl.action,
+                to: settingsController.appearanceControl.target)
+            mainWindow.layoutIfNeeded()
+            check(
+                app.editorPreferences.settings.appearance == .light
+                    && NSApp.appearance?.name == .aqua
+                    && mainWindow.effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .aqua,
+                "Settings Appearance switches running app to Light Mode")
+
+            settingsController.appearanceControl.selectedSegment = darkIndex
+            settingsController.appearanceControl.sendAction(
+                settingsController.appearanceControl.action,
+                to: settingsController.appearanceControl.target)
+            mainWindow.layoutIfNeeded()
+            check(
+                app.editorPreferences.settings.appearance == .dark
+                    && NSApp.appearance?.name == .darkAqua
+                    && mainWindow.effectiveAppearance.bestMatch(from: [.aqua, .darkAqua])
+                        == .darkAqua,
+                "Settings Appearance switches running app to Dark Mode")
+        }
+
+        // Open Markdown Split preview and switch Theme to Nord across browser, editor, and preview.
+        editor.setMarkdownLayout(.split)
+        await editor.finishMarkdownPreviewUpdates()
+        let preview = Self.firstSubview(
+            ofType: MarkdownPreviewView.self, in: editor.viewController.view)
+        await preview?.waitForPageLoad()
+        let leftBrowser = controller.layout.selectedItem(in: .leftPanel) as? BrowserItem
+        if let nordIndex = settingsController.themePopUp.itemArray.firstIndex(where: {
+            ($0.representedObject as? String) == AppTheme.nord.rawValue
+        }) {
+            settingsController.themePopUp.selectItem(at: nordIndex)
+            settingsController.themePopUp.sendAction(
+                settingsController.themePopUp.action, to: settingsController.themePopUp.target)
+        }
+        let previewHasNord = await waitUntil {
+            await preview?.evaluatePreviewScript(
+                "return document.documentElement.dataset.tpTheme || '';") as? String
+                == AppTheme.nord.rawValue
+        }
+        var darkTextBG: EditorRGBColor?
+        var darkBrowserBG: EditorRGBColor?
+        mainWindow.effectiveAppearance.performAsCurrentDrawingAppearance {
+            darkTextBG = EditorAppearance.rgbColor(from: textView.backgroundColor)
+            if let table = leftBrowser?.preferredFirstResponder as? NSTableView {
+                darkBrowserBG = EditorAppearance.rgbColor(from: table.backgroundColor)
+            }
+        }
+        check(
+            app.editorPreferences.settings.theme == .nord
+                && editor.hexView.colors.theme == .nord
+                && darkTextBG == ThemePalette.nord.dark.background
+                && darkBrowserBG == ThemePalette.nord.dark.background
+                && previewHasNord
+                && editor.isDirty && editor.canUndo && textView.string == "# Alpha\n\ngamma beta\n",
+            "Nord theme applies live across browser, hex/text editors, and Markdown preview preserving edits and undo"
+        )
+
+        // Switch Appearance back to Light while Nord is active and verify Light palette resolves.
+        if let lightIndex = AppAppearance.allCases.firstIndex(of: .light) {
+            settingsController.appearanceControl.selectedSegment = lightIndex
+            settingsController.appearanceControl.sendAction(
+                settingsController.appearanceControl.action,
+                to: settingsController.appearanceControl.target)
+            mainWindow.layoutIfNeeded()
+        }
+        var lightTextBG: EditorRGBColor?
+        mainWindow.effectiveAppearance.performAsCurrentDrawingAppearance {
+            lightTextBG = EditorAppearance.rgbColor(from: textView.backgroundColor)
+        }
+        check(
+            lightTextBG == ThemePalette.nord.light.background,
+            "Active theme redraws with Light palette when switching Appearance to Light")
 
         // Font size change via stepper applies live without discarding edits or undo.
         settingsController.fontSizeStepper.doubleValue = 16
@@ -85,7 +171,7 @@ extension SmokeTest {
             app.editorPreferences.settings.fontSize == 16
                 && editor.hexView.font.pointSize == 16
                 && appliedFont?.pointSize == 16
-                && editor.isDirty && editor.canUndo && textView.string == "gamma beta\n",
+                && editor.isDirty && editor.canUndo && textView.string == "# Alpha\n\ngamma beta\n",
             "Settings font size change applies live across Hex and Text preserving edits and undo")
 
         // Bytes per row change via pop-up syncs live with HexViewPreferences and open hex view.
@@ -121,7 +207,7 @@ extension SmokeTest {
             to: settingsController.editableLimitStepper.target)
         check(
             app.editorPreferences.settings.editableTextLimitMiB == 1
-                && editor.isDirty && editor.canUndo && textView.string == "gamma beta\n",
+                && editor.isDirty && editor.canUndo && textView.string == "# Alpha\n\ngamma beta\n",
             "Lowering editable-text limit preserves open dirty tab")
 
         let mediumEditor = app.openFile(mediumURL, in: controller, slot: .rightPanel)
@@ -151,6 +237,7 @@ extension SmokeTest {
         settingsController.restoreDefaultsButton.performClick(nil)
         check(
             app.editorPreferences.settings == .default
+                && NSApp.appearance == nil
                 && app.hexViewPreferences.options.bytesPerRow == .fixed(16)
                 && editor.hexView.font.pointSize == CGFloat(EditorSettings.defaultFontSize)
                 && editor.isDirty && editor.canUndo,

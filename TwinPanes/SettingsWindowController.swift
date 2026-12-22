@@ -22,6 +22,10 @@ final class SettingsWindowController: NSWindowController, NSTextFieldDelegate {
     private let hexViewPreferences: HexViewPreferences
     private var isSyncingControls = false
 
+    let appearanceControl = NSSegmentedControl(
+        labels: AppAppearance.allCases.map(\.displayName),
+        trackingMode: .selectOne, target: nil, action: nil)
+    let themePopUp = NSPopUpButton(frame: .zero, pullsDown: false)
     let fontPopUp = NSPopUpButton(frame: .zero, pullsDown: false)
     let fontSizeField = NSTextField(string: "")
     let fontSizeStepper = NSStepper()
@@ -84,12 +88,21 @@ final class SettingsWindowController: NSWindowController, NSTextFieldDelegate {
     // MARK: Layout
 
     private func makeContent() -> NSView {
+        configureAppearanceControls()
         configureFontControls()
         configureHexControls()
         configureLimitControls()
         restoreDefaultsButton.target = self
         restoreDefaultsButton.action = #selector(restoreDefaults(_:))
         restoreDefaultsButton.setAccessibilityIdentifier("settingsRestoreDefaults")
+
+        let appearanceGrid = makeGrid(rows: [
+            [rowLabel("Appearance:"), appearanceControl],
+            [rowLabel("Theme:"), themePopUp],
+        ])
+        let appearanceCaption = caption(
+            "Appearance chooses System, Light, or Dark Mode; Theme sets colors across "
+                + "browser, editors, syntax highlighting, and previews.")
 
         let editorGrid = makeGrid(rows: [
             [rowLabel("Font:"), fontPopUp],
@@ -127,7 +140,7 @@ final class SettingsWindowController: NSWindowController, NSTextFieldDelegate {
         }
         let colorGrid = makeGrid(rows: colorRows)
         let colorCaption = caption(
-            "Unset colors follow macOS Light and Dark Mode automatically.")
+            "Unset colors follow the active theme and Light/Dark Mode automatically.")
 
         let limitGrid = makeGrid(rows: [
             [
@@ -149,6 +162,10 @@ final class SettingsWindowController: NSWindowController, NSTextFieldDelegate {
         footer.alignment = .centerY
 
         let stack = NSStackView(views: [
+            sectionHeading("Appearance"),
+            appearanceGrid,
+            appearanceCaption,
+            separator(),
             sectionHeading("Editor & Hex Display"),
             editorGrid,
             separator(),
@@ -165,6 +182,7 @@ final class SettingsWindowController: NSWindowController, NSTextFieldDelegate {
         stack.orientation = .vertical
         stack.alignment = .leading
         stack.spacing = Self.rowSpacing
+        stack.setCustomSpacing(Self.sectionSpacing, after: appearanceCaption)
         stack.setCustomSpacing(Self.sectionSpacing, after: editorGrid)
         stack.setCustomSpacing(Self.sectionSpacing, after: colorCaption)
         stack.setCustomSpacing(Self.sectionSpacing, after: limitCaption)
@@ -184,6 +202,24 @@ final class SettingsWindowController: NSWindowController, NSTextFieldDelegate {
             view.widthAnchor.constraint(equalTo: stack.widthAnchor).isActive = true
         }
         return container
+    }
+
+    private func configureAppearanceControls() {
+        appearanceControl.segmentStyle = .automatic
+        appearanceControl.target = self
+        appearanceControl.action = #selector(appearanceChanged(_:))
+        appearanceControl.setAccessibilityIdentifier("settingsAppearanceControl")
+
+        themePopUp.removeAllItems()
+        for theme in AppTheme.allCases {
+            let item = NSMenuItem(title: theme.displayName, action: nil, keyEquivalent: "")
+            item.representedObject = theme.rawValue
+            themePopUp.menu?.addItem(item)
+        }
+        themePopUp.target = self
+        themePopUp.action = #selector(themeChanged(_:))
+        themePopUp.setAccessibilityIdentifier("settingsThemePopUp")
+        themePopUp.widthAnchor.constraint(greaterThanOrEqualToConstant: 210).isActive = true
     }
 
     private func configureFontControls() {
@@ -301,6 +337,14 @@ final class SettingsWindowController: NSWindowController, NSTextFieldDelegate {
         defer { isSyncingControls = false }
 
         let settings = editorPreferences.settings
+        if let index = AppAppearance.allCases.firstIndex(of: settings.appearance) {
+            appearanceControl.selectedSegment = index
+        }
+        if let index = themePopUp.itemArray.firstIndex(where: {
+            ($0.representedObject as? String) == settings.theme.rawValue
+        }) {
+            themePopUp.selectItem(at: index)
+        }
         if let fontName = settings.fontName {
             if let index = fontPopUp.itemArray.firstIndex(where: {
                 ($0.representedObject as? String) == fontName
@@ -373,6 +417,21 @@ final class SettingsWindowController: NSWindowController, NSTextFieldDelegate {
     }
 
     // MARK: Actions
+
+    @objc private func appearanceChanged(_ sender: NSSegmentedControl) {
+        guard !isSyncingControls,
+            AppAppearance.allCases.indices.contains(sender.selectedSegment)
+        else { return }
+        editorPreferences.settings.appearance = AppAppearance.allCases[sender.selectedSegment]
+    }
+
+    @objc private func themeChanged(_ sender: NSPopUpButton) {
+        guard !isSyncingControls,
+            let raw = sender.selectedItem?.representedObject as? String,
+            let theme = AppTheme(rawValue: raw)
+        else { return }
+        editorPreferences.settings.theme = theme
+    }
 
     @objc private func fontChanged(_ sender: NSPopUpButton) {
         guard !isSyncingControls else { return }

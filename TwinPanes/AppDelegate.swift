@@ -166,7 +166,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         var restorer = ItemRestorer()
         restorer.register(.browser, newestVersion: BrowserItem.stateVersion) { state in
             weak var created: BrowserItem?
-            let browser = BrowserItem.restored(from: state, grants: self.folderGrants) {
+            let browser = BrowserItem.restored(
+                from: state, grants: self.folderGrants, editorPreferences: self.editorPreferences
+            ) {
                 url, scope in
                 if let created {
                     self.openFileFromBrowser(created, url: url, scope: scope)
@@ -228,9 +230,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     /// recovered file gets its session, edits and all (D47, docs/spec/workspace.md#state-restoration-vs-crash-recovery). The smoke
     /// test runs recovery itself, on its own folders.
     func applicationWillFinishLaunching(_ notification: Notification) {
+        applyAppearance(editorPreferences.settings.appearance)
+        editorPreferences.observe(self) { [weak self] settings in
+            self?.applyAppearance(settings.appearance)
+        }
         NSApp.mainMenu = MainMenu.build(updater: menuUpdater, recentFiles: recentFiles)
         guard !Self.isIsolatedRun else { return }
         launchRecovery = LaunchRecovery(crashedSessions(), registry: sessions)
+    }
+
+    private func applyAppearance(_ appearance: AppAppearance) {
+        let nsAppearance = appearance.nsAppearance
+        NSApp.appearance = nsAppearance
+        for window in NSApp.windows {
+            window.appearance = nsAppearance
+        }
     }
 
     /// Holds the sessions recovered at launch until restored tabs have claimed theirs.
@@ -502,7 +516,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         weak var created: BrowserItem?
         let browser = BrowserItem(
             folder: folder ?? current?.folder ?? home,
-            grants: folderGrants
+            grants: folderGrants,
+            editorPreferences: editorPreferences
         ) { [weak self] url, scope in
             if let created {
                 self?.openFileFromBrowser(created, url: url, scope: scope)
