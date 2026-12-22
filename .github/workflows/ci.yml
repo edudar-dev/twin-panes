@@ -1,5 +1,7 @@
-# Three parallel jobs on GitHub's macOS 27 image (`xcode-27`, arm64) for pull requests and `main` — 
-# package tests + lint + coverage, sandboxed app build + smoke test, and Thread Sanitizer tests. 
+# Parallel jobs on GitHub's macOS 27 image (`xcode-27`, arm64): package tests + lint + coverage,
+# sandboxed app build + smoke test, and Thread Sanitizer tests. macOS runners are scarce, so
+# Thread Sanitizer runs on `main` and on pull requests labelled `run-tsan`, and pull requests
+# that change only documentation run no macOS job.
 # `main` always builds from scratch and seeds baseline caches for pull requests; pushes to `main`
 # add the report to the `covane-data` branch and deploy it to GitHub Pages.
 
@@ -25,8 +27,37 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  changes:
+    name: Changes & docs
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      code: ${{ steps.files.outputs.code }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # HEAD^1 is the target base on pull_request merge commits.
+          fetch-depth: 2
+
+      - name: Documentation check
+        run: python3 scripts/check-docs.py
+
+      # `main` always builds: it publishes the report and seeds the caches.
+      - name: Look for changes outside documentation
+        id: files
+        shell: bash
+        run: |
+          code=true
+          if [[ "${{ github.event_name }}" == "pull_request" ]]; then
+            files=$(git diff --name-only --no-renames HEAD^1 HEAD)
+            grep -qvE '^(docs/|[^/]+\.md$)' <<< "$files" || code=false
+          fi
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+
   package-tests:
     name: Package tests
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: xcode-27
     timeout-minutes: 25
     steps:
@@ -147,6 +178,8 @@ jobs:
 
   app-smoke:
     name: App & smoke
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: xcode-27
     timeout-minutes: 20
     env:
@@ -240,6 +273,11 @@ jobs:
 
   tsan-tests:
     name: Thread Sanitizer
+    needs: changes
+    # The label takes effect from the next push to the pull request.
+    if: >-
+      needs.changes.outputs.code == 'true' && (github.event_name == 'push' ||
+      contains(github.event.pull_request.labels.*.name, 'run-tsan'))
     runs-on: xcode-27
     timeout-minutes: 25
     steps:
