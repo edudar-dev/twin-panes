@@ -25,7 +25,9 @@ enum TextLineMetrics {
     /// (wrapped or unwrapped) without clipping taller fallback glyphs such as emoji or CJK.
     static func paragraphStyle(for font: NSFont) -> NSParagraphStyle {
         let style = NSMutableParagraphStyle()
-        style.minimumLineHeight = lineHeight(for: font)
+        // TextKit 2 adds positive font leading on top of minimumLineHeight, while
+        // lineHeight(for:) already includes it.
+        style.minimumLineHeight = max(0, lineHeight(for: font) - Double(max(0, font.leading)))
         return style
     }
 }

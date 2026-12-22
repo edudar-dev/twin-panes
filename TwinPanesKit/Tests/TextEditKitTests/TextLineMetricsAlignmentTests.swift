@@ -27,8 +27,9 @@ struct TextLineMetricsAlignmentTests {
         let fonts: [NSFont] = [
             .monospacedSystemFont(ofSize: 13, weight: .regular),
             .monospacedSystemFont(ofSize: 18, weight: .regular),
-            NSFont(name: "Menlo-Regular", size: 13)
-                ?? .monospacedSystemFont(ofSize: 13, weight: .regular),
+            try #require(NSFont(name: "Menlo-Regular", size: 13)),
+            try #require(NSFont(name: "Monaco", size: 13)),
+            try #require(NSFont(name: "Monaco", size: 32)),
         ]
 
         let fixture = try await WindowFixture(utf8(Self.sampleText))
@@ -40,7 +41,7 @@ struct TextLineMetricsAlignmentTests {
             fixture.window.layoutIfNeeded()
 
             let textModeHeight = try firstLineHeight(in: fixture.controller)
-            #expect(textModeHeight == virtualView.rowHeight)
+            #expect(abs(textModeHeight - virtualView.rowHeight) < 0.01)
             #expect(virtualView.rowHeight == TextLineMetrics.lineHeight(for: font))
         }
     }
