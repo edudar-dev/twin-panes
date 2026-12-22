@@ -103,6 +103,18 @@ public struct KeyChord: Hashable, Sendable, Codable, CustomStringConvertible {
         self.init(chars, modifiers)
     }
 
+    /// Builds a `KeyChord` from a menu item's key equivalent and modifier mask,
+    /// or `nil` if the menu item has no key equivalent.
+    public init?(menuItem: NSMenuItem) {
+        let key = menuItem.keyEquivalent
+        guard !key.isEmpty else { return nil }
+        var modifiers = Modifiers(menuItem.keyEquivalentModifierMask)
+        if key.lowercased() != key {
+            modifiers.insert(.shift)
+        }
+        self.init(key, modifiers)
+    }
+
     /// Menu item representation (`keyEquivalent`, `keyEquivalentModifierMask`).
     public var menuKeyEquivalent: (key: String, mask: NSEvent.ModifierFlags) {
         // AppKit has no menu glyph for Insert; dispatch still uses the original key.

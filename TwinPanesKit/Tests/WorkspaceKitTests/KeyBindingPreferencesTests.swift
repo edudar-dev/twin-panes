@@ -406,6 +406,83 @@ import Testing
         #expect(registry.binding(for: "browser.view", chain: [browser]) == KeyChord("y", .command))
         #expect(!registry.isCustomized(commandID: "browser.view", in: browser))
     }
+
+    @Test func detectsStandardMenuShortcutConflictsFromAttachedMenu() {
+        let registry = makeSampleRegistry()
+        let prefs = KeyBindingPreferences(registry: registry)
+        let updater = MenuBindingUpdater(registry: registry)
+
+        let main = NSMenu()
+        let editMenu = NSMenu(title: "Edit")
+        let copyItem = NSMenuItem(
+            title: "Copy", action: #selector(NSText.copy(_:)), keyEquivalent: "c")
+        copyItem.keyEquivalentModifierMask = .command
+        let redoItem = NSMenuItem(title: "Redo", action: nil, keyEquivalent: "Z")
+        redoItem.keyEquivalentModifierMask = .command
+        let zoomItem = NSMenuItem(title: "Zoom", action: nil, keyEquivalent: "")
+        editMenu.addItem(copyItem)
+        editMenu.addItem(redoItem)
+        editMenu.addItem(zoomItem)
+        editMenu.addItem(updater.menuItem(for: "app.settings"))
+
+        let editHolder = NSMenuItem(title: "Edit", action: nil, keyEquivalent: "")
+        editHolder.submenu = editMenu
+        main.addItem(editHolder)
+        updater.attach(to: main)
+
+        // Non-catalog items with key equivalents are registered; empty & catalog items are not.
+        #expect(registry.standardMenuShortcuts[KeyChord("c", .command)] == "Copy")
+        #expect(registry.standardMenuShortcuts[KeyChord("z", [.command, .shift])] == "Redo")
+        #expect(registry.standardMenuShortcuts[KeyChord(",", .command)] == nil)
+        #expect(registry.standardMenuShortcuts.count == 2)
+
+        // Narrower scope (Editor) detects standard menu shortcut and explains shadowing in scope.
+        let editorConflicts = prefs.conflicts(
+            assigning: KeyChord("c", .command), to: "editor.replace", in: editor)
+        #expect(editorConflicts.count == 1)
+        #expect(editorConflicts.first?.isStandardMenuShortcut == true)
+        #expect(editorConflicts.first?.conflictingCommandID == nil)
+        #expect(editorConflicts.first?.conflictingCommandTitle == "Copy")
+        #expect(editorConflicts.first?.conflictingScope == .app)
+        #expect(editorConflicts.first?.relationship == .narrower)
+        let editorExplanation =
+            editorConflicts.first?.explanation(assigningTo: "Replace", in: editor) ?? ""
+        #expect(editorExplanation.contains("Copy"))
+        #expect(editorExplanation.contains("shadow"))
+        #expect(editorExplanation.contains("Editor"))
+
+        // Global scope (.app) detects standard menu shortcut and explains app-wide shadowing.
+        let globalConflicts = prefs.conflicts(
+            assigning: KeyChord("z", [.command, .shift]), to: "app.settings", in: .app)
+        #expect(globalConflicts.count == 1)
+        #expect(globalConflicts.first?.isStandardMenuShortcut == true)
+        #expect(globalConflicts.first?.relationship == .same)
+        let globalExplanation =
+            globalConflicts.first?.explanation(assigningTo: "Settings…", in: .app) ?? ""
+        #expect(globalExplanation.contains("Redo"))
+        #expect(globalExplanation.contains("across the app"))
+
+        // Confirming assignment shadows the standard shortcut without erasing it from the registry.
+        #expect(
+            prefs.assign(
+                KeyChord("c", .command), to: "editor.replace", in: editor, resolvingConflicts: true)
+                == nil)
+        #expect(registry.bindings(for: "editor.replace", in: editor) == [KeyChord("c", .command)])
+        #expect(registry.standardMenuShortcuts[KeyChord("c", .command)] == "Copy")
+
+        // A later assignment to another editor command reports both Copy and Replace.
+        let combinedConflicts = prefs.conflicts(
+            assigning: KeyChord("c", .command), to: "editor.findNext", in: editor)
+        #expect(combinedConflicts.count == 2)
+        #expect(
+            combinedConflicts.contains {
+                $0.isStandardMenuShortcut && $0.conflictingCommandTitle == "Copy"
+            })
+        #expect(
+            combinedConflicts.contains {
+                !$0.isStandardMenuShortcut && $0.conflictingCommandID == "editor.replace"
+            })
+    }
 }
 
 @MainActor
