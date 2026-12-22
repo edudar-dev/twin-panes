@@ -63,7 +63,6 @@ import TwinPanesCore
         for theme in AppTheme.allCases where theme != .system {
             let palette = theme.palette!
             let colors = EditorColors(theme: theme, overrides: EditorColorOverrides())
-            #expect(colors.usesCustomSelection)
 
             light.performAsCurrentDrawingAppearance {
                 #expect(

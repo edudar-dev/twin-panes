@@ -19,7 +19,8 @@ struct BrowserThemeTests {
         try Data("b".utf8).write(to: dir.appendingPathComponent("beta.txt"))
 
         let prefs = EditorPreferences()
-        let grants = FolderGrants(defaults: UserDefaults())
+        let suite = dir.appendingPathComponent("prefs.plist").path
+        let grants = FolderGrants(defaults: try #require(UserDefaults(suiteName: suite)))
         let item = BrowserItem(folder: dir, grants: grants, editorPreferences: prefs) { _, _ in }
         defer { item.willClose() }
 
@@ -30,8 +31,12 @@ struct BrowserThemeTests {
         item.go(to: dir)
         await item.listed()
         vc.tableView.reloadData()
+        vc.view.layoutSubtreeIfNeeded()
         vc.tableView.selectRowIndexes(IndexSet(integer: 1), byExtendingSelection: false)
         let selectedBefore = vc.tableView.selectedRowIndexes
+        let initialRowView = try #require(
+            vc.tableView.rowView(atRow: 1, makeIfNecessary: true) as? ThemedTableRowView)
+        #expect(initialRowView.browserColors == .system)
 
         #expect(vc.browserColors == .system)
 
@@ -39,6 +44,10 @@ struct BrowserThemeTests {
         #expect(vc.browserColors.theme == .nord)
         #expect(vc.tableView.backgroundColor == vc.browserColors.background)
         #expect(vc.tableView.selectedRowIndexes == selectedBefore)
+        let rowView = try #require(
+            vc.tableView.rowView(atRow: 1, makeIfNecessary: false) as? ThemedTableRowView)
+        #expect(rowView === initialRowView)
+        #expect(rowView.browserColors.theme == .nord)
 
         let light = NSAppearance(named: .aqua)!
         light.performAsCurrentDrawingAppearance {

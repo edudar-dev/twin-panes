@@ -97,12 +97,6 @@ final class SyntaxHighlighter {
         paintViewport(force: true)
     }
 
-    /// Marks the text view and its TextKit 2 paragraph subviews for display after an
-    /// appearance change so dynamic syntax colors redraw cleanly.
-    func repaintForAppearanceChange() {
-        redrawText()
-    }
-
     /// Drops old ranges before a full reload, mode change, or input-method composition.
     func invalidate() {
         revision += 1

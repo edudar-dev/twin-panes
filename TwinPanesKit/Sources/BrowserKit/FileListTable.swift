@@ -593,7 +593,6 @@ extension BrowserViewController: NSTableViewDataSource, NSTableViewDelegate {
     }
 
     func tableView(_ tableView: NSTableView, rowViewForRow row: Int) -> NSTableRowView? {
-        guard browserColors.selection != nil else { return nil }
         let id = NSUserInterfaceItemIdentifier("themedRow")
         if let existing = tableView.makeView(withIdentifier: id, owner: self) as? ThemedTableRowView
         {
