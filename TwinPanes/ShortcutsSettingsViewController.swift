@@ -68,14 +68,18 @@ final class ShortcutsSettingsViewController: NSViewController, NSTableViewDataSo
         scrollView.hasVerticalScroller = true
         scrollView.borderType = .bezelBorder
         scrollView.autohidesScrollers = true
+        scrollView.setContentHuggingPriority(.defaultLow, for: .vertical)
+        scrollView.setContentCompressionResistancePriority(.defaultLow, for: .vertical)
 
         let topRow = NSStackView(views: [searchField, contextPopUp])
         topRow.orientation = .horizontal
         topRow.alignment = .centerY
         topRow.spacing = 10
 
+        let actionsSpacer = NSView()
+        actionsSpacer.setContentHuggingPriority(NSLayoutConstraint.Priority(1), for: .horizontal)
         let actionsRow = NSStackView(views: [
-            recordButton, removeButton, resetButton, NSView(), resetAllButton,
+            recordButton, removeButton, resetButton, actionsSpacer, resetAllButton,
         ])
         actionsRow.orientation = .horizontal
         actionsRow.alignment = .centerY
@@ -87,6 +91,8 @@ final class ShortcutsSettingsViewController: NSViewController, NSTableViewDataSo
         )
         caption.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
         caption.textColor = .secondaryLabelColor
+        caption.preferredMaxLayoutWidth = 600
+        caption.setContentCompressionResistancePriority(.required, for: .vertical)
 
         let stack = NSStackView(views: [topRow, scrollView, bannerBox, actionsRow, caption])
         stack.orientation = .vertical
@@ -103,7 +109,7 @@ final class ShortcutsSettingsViewController: NSViewController, NSTableViewDataSo
             stack.bottomAnchor.constraint(equalTo: container.bottomAnchor, constant: -16),
             topRow.widthAnchor.constraint(equalTo: stack.widthAnchor),
             scrollView.widthAnchor.constraint(equalTo: stack.widthAnchor),
-            scrollView.heightAnchor.constraint(greaterThanOrEqualToConstant: 260),
+            scrollView.heightAnchor.constraint(greaterThanOrEqualToConstant: 180),
             bannerBox.widthAnchor.constraint(equalTo: stack.widthAnchor),
             actionsRow.widthAnchor.constraint(equalTo: stack.widthAnchor),
             caption.widthAnchor.constraint(equalTo: stack.widthAnchor),
@@ -123,11 +129,14 @@ final class ShortcutsSettingsViewController: NSViewController, NSTableViewDataSo
         searchField.placeholderString = "Filter commands or shortcuts…"
         searchField.delegate = self
         searchField.setAccessibilityIdentifier("shortcutsSearchField")
-        searchField.setContentHuggingPriority(.defaultLow, for: .horizontal)
+        searchField.setContentHuggingPriority(NSLayoutConstraint.Priority(1), for: .horizontal)
+        searchField.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
 
         contextPopUp.target = self
         contextPopUp.action = #selector(contextFilterChanged(_:))
         contextPopUp.setAccessibilityIdentifier("shortcutsContextPopUp")
+        contextPopUp.setContentHuggingPriority(.required, for: .horizontal)
+        contextPopUp.setContentCompressionResistancePriority(.required, for: .horizontal)
         contextPopUp.widthAnchor.constraint(greaterThanOrEqualToConstant: 170).isActive = true
     }
 
@@ -150,10 +159,12 @@ final class ShortcutsSettingsViewController: NSViewController, NSTableViewDataSo
         tableView.addTableColumn(commandColumn)
         tableView.addTableColumn(contextColumn)
         tableView.addTableColumn(shortcutColumn)
+        tableView.style = .plain
         tableView.usesAlternatingRowBackgroundColors = true
         tableView.rowSizeStyle = .small
         tableView.allowsMultipleSelection = false
         tableView.columnAutoresizingStyle = .uniformColumnAutoresizingStyle
+        tableView.autoresizingMask = [.width]
         tableView.dataSource = self
         tableView.delegate = self
         tableView.target = self
@@ -167,12 +178,14 @@ final class ShortcutsSettingsViewController: NSViewController, NSTableViewDataSo
         bannerBox.borderWidth = 1
         bannerBox.borderColor = .separatorColor
         bannerBox.fillColor = .controlBackgroundColor
-        bannerBox.contentViewMargins = NSSize(width: 10, height: 8)
+        bannerBox.contentViewMargins = .zero
         bannerBox.isHidden = true
         bannerBox.setAccessibilityIdentifier("shortcutsBannerBox")
 
         bannerLabel.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
         bannerLabel.textColor = .labelColor
+        bannerLabel.preferredMaxLayoutWidth = 580
+        bannerLabel.setContentCompressionResistancePriority(.required, for: .vertical)
         bannerLabel.setAccessibilityIdentifier("shortcutsBannerLabel")
 
         confirmConflictButton.target = self
@@ -186,7 +199,11 @@ final class ShortcutsSettingsViewController: NSViewController, NSTableViewDataSo
         cancelConflictButton.controlSize = .small
         cancelConflictButton.setAccessibilityIdentifier("shortcutsCancelConflict")
 
-        let buttons = NSStackView(views: [NSView(), cancelConflictButton, confirmConflictButton])
+        let bannerSpacer = NSView()
+        bannerSpacer.setContentHuggingPriority(NSLayoutConstraint.Priority(1), for: .horizontal)
+        let buttons = NSStackView(views: [
+            bannerSpacer, cancelConflictButton, confirmConflictButton,
+        ])
         buttons.orientation = .horizontal
         buttons.spacing = 8
 
@@ -195,15 +212,18 @@ final class ShortcutsSettingsViewController: NSViewController, NSTableViewDataSo
         content.alignment = .leading
         content.spacing = 6
         content.translatesAutoresizingMaskIntoConstraints = false
-        bannerBox.contentView = content
-        NSLayoutConstraint.activate([
-            content.topAnchor.constraint(equalTo: bannerBox.topAnchor, constant: 8),
-            content.leadingAnchor.constraint(equalTo: bannerBox.leadingAnchor, constant: 10),
-            content.trailingAnchor.constraint(equalTo: bannerBox.trailingAnchor, constant: -10),
-            content.bottomAnchor.constraint(equalTo: bannerBox.bottomAnchor, constant: -8),
-            bannerLabel.widthAnchor.constraint(equalTo: content.widthAnchor),
-            buttons.widthAnchor.constraint(equalTo: content.widthAnchor),
-        ])
+        if let boxContent = bannerBox.contentView {
+            boxContent.addSubview(content)
+            NSLayoutConstraint.activate([
+                content.topAnchor.constraint(equalTo: boxContent.topAnchor, constant: 8),
+                content.leadingAnchor.constraint(equalTo: boxContent.leadingAnchor, constant: 10),
+                content.trailingAnchor.constraint(
+                    equalTo: boxContent.trailingAnchor, constant: -10),
+                content.bottomAnchor.constraint(equalTo: boxContent.bottomAnchor, constant: -8),
+                bannerLabel.widthAnchor.constraint(equalTo: content.widthAnchor),
+                buttons.widthAnchor.constraint(equalTo: content.widthAnchor),
+            ])
+        }
     }
 
     private func configureActionButtons() {
