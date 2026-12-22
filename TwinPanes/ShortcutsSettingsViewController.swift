@@ -38,6 +38,10 @@ final class ShortcutsSettingsViewController: NSViewController, NSTableViewDataSo
     let bannerLabel = NSTextField(wrappingLabelWithString: "")
     let confirmConflictButton = NSButton(title: "Replace", target: nil, action: nil)
     let cancelConflictButton = NSButton(title: "Cancel", target: nil, action: nil)
+    private let captionLabel = NSTextField(
+        wrappingLabelWithString:
+            "Double-click a command or click Record Shortcut to assign a key. Changes apply live to menus, windows, and the function-key bar."
+    )
 
     init(preferences: KeyBindingPreferences) {
         self.preferences = preferences
@@ -85,16 +89,11 @@ final class ShortcutsSettingsViewController: NSViewController, NSTableViewDataSo
         actionsRow.alignment = .centerY
         actionsRow.spacing = 8
 
-        let caption = NSTextField(
-            wrappingLabelWithString:
-                "Double-click a command or click Record Shortcut to assign a key. Changes apply live to menus, windows, and the function-key bar."
-        )
-        caption.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
-        caption.textColor = .secondaryLabelColor
-        caption.preferredMaxLayoutWidth = 600
-        caption.setContentCompressionResistancePriority(.required, for: .vertical)
+        captionLabel.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
+        captionLabel.textColor = .secondaryLabelColor
+        captionLabel.setContentCompressionResistancePriority(.required, for: .vertical)
 
-        let stack = NSStackView(views: [topRow, scrollView, bannerBox, actionsRow, caption])
+        let stack = NSStackView(views: [topRow, scrollView, bannerBox, actionsRow, captionLabel])
         stack.orientation = .vertical
         stack.alignment = .leading
         stack.spacing = 10
@@ -112,10 +111,17 @@ final class ShortcutsSettingsViewController: NSViewController, NSTableViewDataSo
             scrollView.heightAnchor.constraint(greaterThanOrEqualToConstant: 180),
             bannerBox.widthAnchor.constraint(equalTo: stack.widthAnchor),
             actionsRow.widthAnchor.constraint(equalTo: stack.widthAnchor),
-            caption.widthAnchor.constraint(equalTo: stack.widthAnchor),
+            captionLabel.widthAnchor.constraint(equalTo: stack.widthAnchor),
         ])
 
         reloadEntries(preservingSelection: false)
+    }
+
+    override func viewDidLayout() {
+        super.viewDidLayout()
+        let contentWidth = max(200, view.bounds.width - 40)
+        captionLabel.preferredMaxLayoutWidth = contentWidth
+        bannerLabel.preferredMaxLayoutWidth = max(180, contentWidth - 20)
     }
 
     override func viewWillDisappear() {
@@ -184,7 +190,6 @@ final class ShortcutsSettingsViewController: NSViewController, NSTableViewDataSo
 
         bannerLabel.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
         bannerLabel.textColor = .labelColor
-        bannerLabel.preferredMaxLayoutWidth = 580
         bannerLabel.setContentCompressionResistancePriority(.required, for: .vertical)
         bannerLabel.setAccessibilityIdentifier("shortcutsBannerLabel")
 
@@ -348,6 +353,12 @@ final class ShortcutsSettingsViewController: NSViewController, NSTableViewDataSo
             guard let self, self.isRecording, event.window === self.view.window else {
                 return event
             }
+            if let editor = self.searchField.currentEditor(),
+                self.view.window?.firstResponder === editor
+            {
+                self.stopRecording()
+                return event
+            }
             if let chord = KeyChord(event: event) {
                 if chord == .escape {
                     self.stopRecording()
@@ -482,6 +493,7 @@ final class ShortcutsSettingsViewController: NSViewController, NSTableViewDataSo
     func controlTextDidChange(_ obj: Notification) {
         guard obj.object as? NSSearchField === searchField else { return }
         stopRecording()
+        clearBanner()
         applyFilter(selecting: selectedEntry)
     }
 

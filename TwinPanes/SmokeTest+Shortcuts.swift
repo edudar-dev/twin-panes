@@ -314,6 +314,29 @@ extension SmokeTest {
             app.registry.bindings(for: .editorFindNext, in: editorScope).isEmpty,
             "Remove clears selected command's bindings")
 
+        // Per-command Reset on a built-in cross-scope default pair (⇧⌘P) preserves the untouched sibling.
+        let markdownScope = BindingScope.item(.editor, part: "markdown")
+        let shiftCmdP = KeyChord("p", [.command, .shift])
+        check(
+            shortcuts.selectEntry(commandID: .markdownTogglePreview, scope: markdownScope),
+            "selected editor.markdown.togglePreview in Shortcuts table")
+        shortcuts.removeButton.performClick(nil)
+        shortcuts.resetButton.performClick(nil)
+        check(
+            shortcuts.bannerBox.isHidden
+                && app.registry.bindings(for: .markdownTogglePreview, in: markdownScope)
+                    == [shiftCmdP]
+                && app.registry.bindings(for: .togglePreviewPane, in: .app) == [shiftCmdP],
+            "per-command Reset on Markdown Preview preserves Show Preview's built-in ⇧⌘P default")
+
+        // Closing Settings while recording stops the local key monitor cleanly.
+        shortcuts.startRecording()
+        check(shortcuts.isRecording, "shortcut recording started")
+        settingsController.window?.close()
+        check(!shortcuts.isRecording, "closing Settings window stops shortcut recording")
+        app.showSettings(nil)
+        settingsController.selectTab(.shortcuts)
+
         // Reset All Shortcuts restores defaults across registry, menu, and F-key bar.
         shortcuts.resetAllButton.performClick(nil)
         if let table = leftBrowser?.preferredFirstResponder {

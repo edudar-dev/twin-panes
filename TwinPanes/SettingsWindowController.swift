@@ -10,7 +10,7 @@ import WorkspaceKit
 /// or undo history. Per-view choices (mode, wrap, insert/overwrite, encoding override,
 /// selection, scroll) stay on each tab.
 @MainActor
-final class SettingsWindowController: NSWindowController, NSTextFieldDelegate {
+final class SettingsWindowController: NSWindowController, NSTextFieldDelegate, NSWindowDelegate {
     private static let margin: CGFloat = 20
     private static let sectionSpacing: CGFloat = 14
     private static let rowSpacing: CGFloat = 8
@@ -105,6 +105,7 @@ final class SettingsWindowController: NSWindowController, NSTextFieldDelegate {
         let root = makeTabbedRoot(generalView: generalContent)
         window.contentView = root
         window.setContentSize(generalContentSize)
+        window.delegate = self
         window.center()
         syncControls()
         editorPreferences.observe(self) { [weak self] _ in self?.syncControls() }
@@ -120,7 +121,26 @@ final class SettingsWindowController: NSWindowController, NSTextFieldDelegate {
         tabView.selectTabViewItem(at: tab.rawValue)
         guard let window else { return }
         let targetSize = tab == .general ? generalContentSize : Self.shortcutsWindowSize
-        window.setContentSize(targetSize)
+        window.minSize =
+            tab == .shortcuts
+            ? NSSize(width: 580, height: 420)
+            : NSSize(width: Self.windowWidth, height: 420)
+        let currentFrame = window.frame
+        let newFrame = window.frameRect(forContentRect: NSRect(origin: .zero, size: targetSize))
+        let anchored = NSRect(
+            x: currentFrame.origin.x,
+            y: currentFrame.maxY - newFrame.height,
+            width: newFrame.width,
+            height: newFrame.height)
+        window.setFrame(anchored, display: true)
+    }
+
+    func windowWillClose(_ notification: Notification) {
+        shortcutsController.stopRecording()
+    }
+
+    func windowDidResignKey(_ notification: Notification) {
+        shortcutsController.stopRecording()
     }
 
     @objc private func tabChanged(_ sender: NSSegmentedControl) {
