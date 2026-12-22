@@ -15,6 +15,12 @@ public final class MarkdownPreviewView: NSView, WKNavigationDelegate {
     public var onRequestFolderGrant: (@MainActor () -> Void)?
     public var onPreviewScrollToLine: (@MainActor (Double) -> Void)?
     public var hasParentFolderGrant: (@MainActor () -> Bool)?
+    public var theme: AppTheme = .system {
+        didSet {
+            guard theme != oldValue else { return }
+            applyThemeToLoadedPage()
+        }
+    }
 
     private let spare: MarkdownWebViewSpare?
     private var parentFolder: URL
@@ -354,7 +360,8 @@ public final class MarkdownPreviewView: NSView, WKNavigationDelegate {
             renderedBlocks = result.blocks
             fullLoadCount += 1
             pageLoad = wv.loadHTMLString(
-                MarkdownHTML.fullPageHTML(bodyHTML: result.bodyHTML), baseURL: MarkdownHTML.baseURL)
+                MarkdownHTML.fullPageHTML(bodyHTML: result.bodyHTML, theme: theme),
+                baseURL: MarkdownHTML.baseURL)
         } else {
             await applyPatch(
                 MarkdownPreviewPatch.plan(from: renderedBlocks, to: result.blocks),
@@ -433,11 +440,30 @@ public final class MarkdownPreviewView: NSView, WKNavigationDelegate {
     public func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         guard navigation === pageLoad else { return }
         hasCompletedInitialLoad = true
+        applyThemeToLoadedPage()
         installScrollListener(in: webView)
         if let pendingScrollLine { scrollToSourceLine(pendingScrollLine) }
         resumePageLoadWaiters()
         // Refilled only now, so building it doesn't delay this preview.
         spare?.prepare()
+    }
+
+    private func applyThemeToLoadedPage() {
+        guard hasCompletedInitialLoad, let webView else { return }
+        let themeValue = theme == .system ? "" : theme.rawValue
+        Task { [weak webView] in
+            guard let webView else { return }
+            _ = try? await webView.callAsyncJavaScript(
+                """
+                if (theme) {
+                    document.documentElement.dataset.tpTheme = theme;
+                } else {
+                    delete document.documentElement.dataset.tpTheme;
+                }
+                """,
+                arguments: ["theme": themeValue],
+                in: nil, contentWorld: .defaultClient)
+        }
     }
 
     public func webView(

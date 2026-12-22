@@ -128,6 +128,7 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
             } else {
                 let styling = SyntaxHighlighter(
                     textView: textView, mode: mode, pause: syntaxTypingPause)
+                styling.setTheme(editorColors.theme)
                 styling.findHighlights = { [weak self] in self?.highlightedUnits ?? [] }
                 styling.findHighlightTextColor = { [weak self] in
                     self?.editorColors.findHighlightText ?? Self.findHighlightText
@@ -266,6 +267,7 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
         scrollView.documentView = textView
         let ruler = LineNumberRuler(textView: textView, scrollView: scrollView)
         ruler.gutterTextColor = editorColors.gutterText
+        ruler.gutterBackgroundColor = editorColors.gutterBackground
         scrollView.verticalRulerView = ruler
         scrollView.hasVerticalRuler = true
         scrollView.rulersVisible = true
@@ -298,6 +300,7 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
     public func applyAppearance(font: NSFont, colors: EditorColors) {
         let fontChanged = editorFont != font
         let textColorChanged = editorColors.text != colors.text
+        let themeChanged = editorColors.theme != colors.theme
         let colorsChanged = editorColors != colors
         guard fontChanged || colorsChanged else { return }
         let highlightChanged =
@@ -309,6 +312,7 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
         textView.backgroundColor = colors.background
         textView.drawsBackground = true
         textView.insertionPointColor = colors.text
+        textView.selectedTextAttributes = [.backgroundColor: colors.selection]
         textView.defaultParagraphStyle = TextLineMetrics.paragraphStyle(for: font)
         textView.typingAttributes = textAttributes
         if (fontChanged || textColorChanged), let storage = textView.textStorage, storage.length > 0
@@ -339,7 +343,11 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
         } else if needsHighlightRepaint {
             repaintHighlights()
         }
+        if themeChanged {
+            syntaxHighlighter?.setTheme(colors.theme)
+        }
         loadedLineNumberRuler?.gutterTextColor = colors.gutterText
+        loadedLineNumberRuler?.gutterBackgroundColor = colors.gutterBackground
         if fontChanged {
             loadedLineNumberRuler?.needsDisplay = true
             fitWidthToLaidOutLines()
@@ -364,6 +372,7 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
         textView.backgroundColor = editorColors.background
         textView.drawsBackground = true
         textView.insertionPointColor = editorColors.text
+        textView.selectedTextAttributes = [.backgroundColor: editorColors.selection]
         textView.defaultParagraphStyle = TextLineMetrics.paragraphStyle(for: editorFont)
         textView.typingAttributes = textAttributes
         textView.isVerticallyResizable = true

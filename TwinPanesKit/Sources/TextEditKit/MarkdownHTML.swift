@@ -1,4 +1,5 @@
 import Foundation
+import TwinPanesCore
 import cmark_gfm
 import cmark_gfm_extensions
 
@@ -64,22 +65,25 @@ public enum MarkdownHTML {
     }
 
     /// Wraps `bodyHTML` in a complete HTML5 document with strict CSP and bundled stylesheet.
-    public static func fullPageHTML(bodyHTML: String) -> String {
-        """
-        <!DOCTYPE html>
-        <html>
-        <head>
-        <meta charset="utf-8">
-        <meta http-equiv="Content-Security-Policy" content="\(contentSecurityPolicy)">
-        <link rel="stylesheet" href="\(stylesheetURL.absoluteString)">
-        </head>
-        <body>
-        <main id="tp-md-content">
-        \(bodyHTML)
-        </main>
-        </body>
-        </html>
-        """
+    public static func fullPageHTML(bodyHTML: String, theme: AppTheme = .system) -> String {
+        let htmlOpen =
+            theme == .system
+            ? "<html>" : "<html data-tp-theme=\"\(escapeAttribute(theme.rawValue))\">"
+        return """
+            <!DOCTYPE html>
+            \(htmlOpen)
+            <head>
+            <meta charset="utf-8">
+            <meta http-equiv="Content-Security-Policy" content="\(contentSecurityPolicy)">
+            <link rel="stylesheet" href="\(stylesheetURL.absoluteString)">
+            </head>
+            <body>
+            <main id="tp-md-content">
+            \(bodyHTML)
+            </main>
+            </body>
+            </html>
+            """
     }
 
     /// Builds a GitHub-style heading slug for `#anchor` links.

@@ -49,4 +49,68 @@ import TwinPanesCore
             from: EditorAppearance.color(from: EditorRGBColor(hex: 0x336699)))
         #expect(roundTrip == EditorRGBColor(hex: 0x336699))
     }
+
+    @Test func appAppearanceMapsToNSAppearance() {
+        #expect(AppAppearance.system.nsAppearance == nil)
+        #expect(AppAppearance.light.nsAppearance?.name == .aqua)
+        #expect(AppAppearance.dark.nsAppearance?.name == .darkAqua)
+    }
+
+    @Test func themesResolveDynamicColorsAcrossLightAndDarkAndLayerOverrides() {
+        let light = NSAppearance(named: .aqua)!
+        let dark = NSAppearance(named: .darkAqua)!
+
+        for theme in AppTheme.allCases where theme != .system {
+            let palette = theme.palette!
+            let colors = EditorColors(theme: theme, overrides: EditorColorOverrides())
+
+            light.performAsCurrentDrawingAppearance {
+                #expect(
+                    EditorAppearance.rgbColor(from: colors.background) == palette.light.background)
+                #expect(EditorAppearance.rgbColor(from: colors.text) == palette.light.text)
+                #expect(
+                    EditorAppearance.rgbColor(from: colors.selection) == palette.light.selection)
+                #expect(
+                    EditorAppearance.rgbColor(from: colors.syntaxColor(for: .key))
+                        == palette.light.syntax.key)
+            }
+            dark.performAsCurrentDrawingAppearance {
+                #expect(
+                    EditorAppearance.rgbColor(from: colors.background) == palette.dark.background)
+                #expect(EditorAppearance.rgbColor(from: colors.text) == palette.dark.text)
+                #expect(EditorAppearance.rgbColor(from: colors.selection) == palette.dark.selection)
+                #expect(
+                    EditorAppearance.rgbColor(from: colors.syntaxColor(for: .key))
+                        == palette.dark.syntax.key)
+            }
+
+            let browser = BrowserColors(theme: theme)
+            #expect(browser.selection != nil)
+            light.performAsCurrentDrawingAppearance {
+                #expect(
+                    EditorAppearance.rgbColor(from: browser.stripe(forRow: 0))
+                        == palette.light.background)
+                #expect(
+                    EditorAppearance.rgbColor(from: browser.stripe(forRow: 1))
+                        == palette.light.alternateBackground)
+            }
+            dark.performAsCurrentDrawingAppearance {
+                #expect(
+                    EditorAppearance.rgbColor(from: browser.stripe(forRow: 0))
+                        == palette.dark.background)
+                #expect(
+                    EditorAppearance.rgbColor(from: browser.stripe(forRow: 1))
+                        == palette.dark.alternateBackground)
+            }
+        }
+
+        // Individual color overrides layer on top of the active theme.
+        let customBG = EditorRGBColor(hex: 0x112233)
+        let layered = EditorColors(
+            theme: .nord, overrides: EditorColorOverrides(background: customBG))
+        light.performAsCurrentDrawingAppearance {
+            #expect(EditorAppearance.rgbColor(from: layered.background) == customBG)
+            #expect(EditorAppearance.rgbColor(from: layered.text) == ThemePalette.nord.light.text)
+        }
+    }
 }

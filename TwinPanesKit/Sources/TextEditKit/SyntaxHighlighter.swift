@@ -55,6 +55,8 @@ final class SyntaxHighlighter {
     var findHighlightTextColor: @MainActor () -> NSColor = {
         TextModeViewController.findHighlightText
     }
+    /// Active syntax theme; changing it repaints the viewport without re-tokenizing.
+    private(set) var theme: AppTheme = .system
     /// Called right after a paint, before any display pass can clear the redraw flags.
     var didPaint: @MainActor () -> Void = {}
 
@@ -82,6 +84,17 @@ final class SyntaxHighlighter {
     /// Swaps the tokenizer (for example after Save As changes file type).
     func setTokenizer(_ parse: @escaping @Sendable (String) -> [SyntaxToken]) {
         self.parse = parse
+    }
+
+    /// Updates the syntax palette and repaints the visible viewport without re-tokenizing.
+    func setTheme(_ newTheme: AppTheme) {
+        guard newTheme != theme else { return }
+        theme = newTheme
+        paintedViewport = nil
+        if let layout = textView?.textLayoutManager {
+            layout.removeRenderingAttribute(.foregroundColor, for: layout.documentRange)
+        }
+        paintViewport(force: true)
     }
 
     /// Drops old ranges before a full reload, mode change, or input-method composition.
@@ -250,7 +263,8 @@ final class SyntaxHighlighter {
                     let range = NSTextRange(location: from, end: to)
                 {
                     layout.addRenderingAttribute(
-                        .foregroundColor, value: StructuredSyntaxPalette.color(for: token.kind),
+                        .foregroundColor,
+                        value: StructuredSyntaxPalette.color(for: token.kind, theme: theme),
                         for: range)
                 }
                 index += 1

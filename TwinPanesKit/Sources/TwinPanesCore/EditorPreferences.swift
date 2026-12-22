@@ -4,6 +4,8 @@ import Foundation
 /// and observed live by open editor and preview views on `@MainActor`.
 @MainActor
 public final class EditorPreferences {
+    public static let appearanceKey = "app.appearance"
+    public static let themeKey = "app.theme"
     public static let fontNameKey = "editor.fontName"
     public static let fontSizeKey = "editor.fontSize"
     public static let editableTextLimitMiBKey = "editor.editableTextLimitMiB"
@@ -56,6 +58,16 @@ public final class EditorPreferences {
         from defaults: UserDefaults, fallback: EditorSettings
     ) -> EditorSettings {
         var loaded = fallback
+        if let rawAppearance = defaults.string(forKey: appearanceKey),
+            let parsed = AppAppearance(rawValue: rawAppearance)
+        {
+            loaded.appearance = parsed
+        }
+        if let rawTheme = defaults.string(forKey: themeKey),
+            let parsed = AppTheme(rawValue: rawTheme)
+        {
+            loaded.theme = parsed
+        }
         if defaults.object(forKey: fontNameKey) != nil {
             loaded.fontName = EditorSettings.valid(fontName: defaults.string(forKey: fontNameKey))
         }
@@ -94,6 +106,8 @@ public final class EditorPreferences {
 
     private func save(_ settings: EditorSettings) {
         guard let defaults else { return }
+        defaults.set(settings.appearance.rawValue, forKey: Self.appearanceKey)
+        defaults.set(settings.theme.rawValue, forKey: Self.themeKey)
         if let fontName = settings.fontName {
             defaults.set(fontName, forKey: Self.fontNameKey)
         } else {

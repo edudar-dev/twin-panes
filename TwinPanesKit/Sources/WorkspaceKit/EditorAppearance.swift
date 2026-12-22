@@ -1,40 +1,176 @@
 import AppKit
 import TwinPanesCore
 
-/// Resolved AppKit colors for editor surfaces. Unoverridden roles keep semantic `NSColor`s
-/// so they adapt automatically to Light and Dark Mode.
+extension AppAppearance {
+    /// AppKit appearance corresponding to this preference; `nil` follows macOS appearance.
+    public var nsAppearance: NSAppearance? {
+        switch self {
+        case .system: nil
+        case .light: NSAppearance(named: .aqua)
+        case .dark: NSAppearance(named: .darkAqua)
+        }
+    }
+}
+
+/// Cached dynamic `NSColor` set for a built-in `AppTheme` so value equality is stable and
+/// drawing never allocates new dynamic-color providers.
+private struct ResolvedThemeColors: Sendable {
+    let text: NSColor
+    let secondaryText: NSColor
+    let background: NSColor
+    let alternateBackground: NSColor
+    let gutterText: NSColor
+    let gutterBackground: NSColor
+    let accent: NSColor
+    let selection: NSColor
+    let selectionText: NSColor
+    let unfocusedSelection: NSColor
+    let modifiedBytes: NSColor
+    let findHighlight: NSColor
+    let findHighlightText: NSColor
+
+    init(palette: ThemePalette) {
+        func pair(_ path: KeyPath<ThemeSurfaceColors, EditorRGBColor>) -> NSColor {
+            StructuredSyntaxPalette.dynamicColor(
+                light: palette.light[keyPath: path], dark: palette.dark[keyPath: path])
+        }
+        self.text = pair(\.text)
+        self.secondaryText = pair(\.secondaryText)
+        self.background = pair(\.background)
+        self.alternateBackground = pair(\.alternateBackground)
+        self.gutterText = pair(\.gutterText)
+        self.gutterBackground = pair(\.gutterBackground)
+        self.accent = pair(\.accent)
+        self.selection = pair(\.selection)
+        self.selectionText = pair(\.selectionText)
+        self.unfocusedSelection = pair(\.unfocusedSelection)
+        self.modifiedBytes = pair(\.modifiedBytes)
+        self.findHighlight = pair(\.findHighlight)
+        let lightText: EditorRGBColor =
+            palette.light.findHighlight.relativeLuminance < 0.45
+            ? EditorRGBColor(hex: 0xFFFFFF) : EditorRGBColor(hex: 0x000000)
+        let darkText: EditorRGBColor =
+            palette.dark.findHighlight.relativeLuminance < 0.45
+            ? EditorRGBColor(hex: 0xFFFFFF) : EditorRGBColor(hex: 0x000000)
+        self.findHighlightText = StructuredSyntaxPalette.dynamicColor(
+            light: lightText, dark: darkText)
+    }
+
+    static let nord = ResolvedThemeColors(palette: .nord)
+    static let solarized = ResolvedThemeColors(palette: .solarized)
+    static let gruvbox = ResolvedThemeColors(palette: .gruvbox)
+    static let highContrast = ResolvedThemeColors(palette: .highContrast)
+
+    static func forTheme(_ theme: AppTheme) -> ResolvedThemeColors? {
+        switch theme {
+        case .system: nil
+        case .nord: .nord
+        case .solarized: .solarized
+        case .gruvbox: .gruvbox
+        case .highContrast: .highContrast
+        }
+    }
+}
+
+/// Resolved AppKit colors for the file browser list and cells. For `.system`, native
+/// semantic colors and standard AppKit selection emphasis are used.
+public struct BrowserColors: Equatable, Sendable {
+    public let theme: AppTheme
+    public let background: NSColor
+    public let alternateBackground: NSColor
+    public let text: NSColor
+    public let secondaryText: NSColor
+    /// Custom selection background for non-system themes; `nil` lets AppKit draw native selection.
+    public let selection: NSColor?
+    public let selectionText: NSColor
+    public let unfocusedSelection: NSColor?
+
+    public static let system = BrowserColors(theme: .system)
+
+    public init(theme: AppTheme) {
+        self.theme = theme
+        if let resolved = ResolvedThemeColors.forTheme(theme) {
+            self.background = resolved.background
+            self.alternateBackground = resolved.alternateBackground
+            self.text = resolved.text
+            self.secondaryText = resolved.secondaryText
+            self.selection = resolved.selection
+            self.selectionText = resolved.selectionText
+            self.unfocusedSelection = resolved.unfocusedSelection
+        } else {
+            let alternating = NSColor.alternatingContentBackgroundColors
+            self.background = alternating.first ?? .textBackgroundColor
+            self.alternateBackground = alternating.count > 1 ? alternating[1] : self.background
+            self.text = .labelColor
+            self.secondaryText = .secondaryLabelColor
+            self.selection = nil
+            self.selectionText = .alternateSelectedControlTextColor
+            self.unfocusedSelection = nil
+        }
+    }
+
+    public func stripe(forRow row: Int) -> NSColor {
+        row.isMultiple(of: 2) ? background : alternateBackground
+    }
+}
+
+/// Resolved AppKit colors for editor surfaces. Individual color overrides layer on top of
+/// the active `AppTheme`; unoverridden roles inherit the theme (or native Light/Dark-adaptive
+/// semantic `NSColor`s for `.system`).
 public struct EditorColors: Equatable, Sendable {
+    public let theme: AppTheme
     public let text: NSColor
     public let hexText: NSColor
     public let background: NSColor
     public let gutterText: NSColor
+    public let gutterBackground: NSColor
+    public let accent: NSColor
+    public let selection: NSColor
+    public let unfocusedSelection: NSColor
     public let modifiedBytes: NSColor
     public let findHighlight: NSColor
     public let findHighlightText: NSColor
 
-    public static let system = EditorColors(overrides: EditorColorOverrides())
+    public static let system = EditorColors(theme: .system, overrides: EditorColorOverrides())
 
-    public init(overrides: EditorColorOverrides) {
+    public init(theme: AppTheme = .system, overrides: EditorColorOverrides) {
+        self.theme = theme
+        let base = ResolvedThemeColors.forTheme(theme)
         let customText = overrides.text.map(EditorAppearance.color(from:))
-        self.text = customText ?? .textColor
-        self.hexText = customText ?? .labelColor
+        self.text = customText ?? base?.text ?? .textColor
+        self.hexText = customText ?? base?.text ?? .labelColor
         self.background =
-            overrides.background.map(EditorAppearance.color(from:)) ?? .textBackgroundColor
+            overrides.background.map(EditorAppearance.color(from:))
+            ?? base?.background ?? .textBackgroundColor
         self.gutterText =
-            overrides.gutterText.map(EditorAppearance.color(from:)) ?? .secondaryLabelColor
+            overrides.gutterText.map(EditorAppearance.color(from:))
+            ?? base?.gutterText ?? .secondaryLabelColor
+        self.gutterBackground = base?.gutterBackground ?? .windowBackgroundColor
+        self.accent = base?.accent ?? .controlAccentColor
+        self.selection = base?.selection ?? .selectedTextBackgroundColor
+        self.unfocusedSelection =
+            base?.unfocusedSelection ?? .unemphasizedSelectedTextBackgroundColor
         self.modifiedBytes =
-            overrides.modifiedBytes.map(EditorAppearance.color(from:)) ?? .controlAccentColor
+            overrides.modifiedBytes.map(EditorAppearance.color(from:))
+            ?? base?.modifiedBytes ?? .controlAccentColor
         if let highlight = overrides.findHighlight {
             self.findHighlight = EditorAppearance.color(from: highlight)
             self.findHighlightText = highlight.relativeLuminance < 0.45 ? .white : .black
+        } else if let base {
+            self.findHighlight = base.findHighlight
+            self.findHighlightText = base.findHighlightText
         } else {
             self.findHighlight = .findHighlightColor
             self.findHighlightText = .black
         }
     }
+
+    public func syntaxColor(for kind: SyntaxTokenKind) -> NSColor {
+        StructuredSyntaxPalette.color(for: kind, theme: theme)
+    }
 }
 
-/// Resolves `EditorSettings` into AppKit `NSFont` and `EditorColors` values.
+/// Resolves `EditorSettings` into AppKit `NSFont`, `EditorColors`, and `BrowserColors` values.
 @MainActor
 public enum EditorAppearance {
     /// Resolves the configured editor font, falling back to System Monospaced when unset
@@ -55,7 +191,11 @@ public enum EditorAppearance {
     }
 
     public static func colors(for settings: EditorSettings) -> EditorColors {
-        EditorColors(overrides: settings.colors)
+        EditorColors(theme: settings.theme, overrides: settings.colors)
+    }
+
+    public static func browserColors(for settings: EditorSettings) -> BrowserColors {
+        BrowserColors(theme: settings.theme)
     }
 
     public nonisolated static func color(from rgb: EditorRGBColor) -> NSColor {

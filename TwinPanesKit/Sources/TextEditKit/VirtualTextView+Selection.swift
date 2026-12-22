@@ -91,6 +91,6 @@ extension VirtualTextView {
     }
 
     var selectionColor: NSColor {
-        isActive ? .selectedTextBackgroundColor : .unemphasizedSelectedTextBackgroundColor
+        isActive ? colors.selection : colors.unfocusedSelection
     }
 }

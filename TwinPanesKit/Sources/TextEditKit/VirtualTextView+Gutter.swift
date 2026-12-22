@@ -22,7 +22,7 @@ extension VirtualTextView {
     /// scroller; its labels stop where the rows do.
     func drawGutter(in context: CGContext) {
         let strip = NSRect(x: 0, y: 0, width: gutterWidth, height: bounds.height)
-        NSColor.windowBackgroundColor.setFill()
+        colors.gutterBackground.setFill()
         strip.fill()
         NSColor.separatorColor.setFill()
         NSRect(x: strip.maxX - 1, y: 0, width: 1, height: strip.height).fill(using: .sourceOver)
