@@ -233,6 +233,26 @@ public final class CommandRegistry {
         }
     }
 
+    /// Detects conflicts that would arise from restoring `id`'s default bindings in `scope`,
+    /// excluding untouched built-in cross-scope factory defaults (such as `⇧⌘P` in `.app` and
+    /// `item.editor.markdown`, or `Esc` in `.mainFrame` and `item.editor.findBar`).
+    public func conflicts(restoring id: CommandID, in scope: BindingScope) -> [BindingConflict] {
+        var result: [BindingConflict] = []
+        for chord in defaultBindings(for: id, in: scope) {
+            for conflict in conflicts(assigning: chord, to: id, in: scope) {
+                let isBuiltInCrossScopeDefault =
+                    conflict.relationship != .same
+                    && defaultBindings(
+                        for: conflict.conflictingCommandID, in: conflict.conflictingScope
+                    ).contains(conflict.chord)
+                if !isBuiltInCrossScopeDefault {
+                    result.append(conflict)
+                }
+            }
+        }
+        return result
+    }
+
     /// Replaces all bindings for `id` in `scope` with `chords` (preserving order and
     /// deduplicating). Does not alter other scopes.
     public func setBindings(_ chords: [KeyChord], for id: CommandID, in scope: BindingScope) {
@@ -242,6 +262,7 @@ public final class CommandRegistry {
             for chord in existing { unbind(chord, in: scope) }
             var seen = Set<KeyChord>()
             for chord in chords where seen.insert(chord).inserted {
+                unbind(chord, in: scope)
                 bind(chord, to: id, in: scope)
             }
         }
@@ -269,17 +290,16 @@ public final class CommandRegistry {
     }
 
     /// Restores default bindings for `id` in `scope`, optionally clearing conflicting
-    /// bindings on those default chords in overlapping scopes.
+    /// user-reassigned or same-scope bindings on those default chords while keeping untouched
+    /// built-in cross-scope factory defaults intact.
     public func resetBindings(
         for id: CommandID, in scope: BindingScope, resolvingConflicts: Bool = true
     ) {
         let defaults = defaultBindings(for: id, in: scope)
         batchUpdates {
             if resolvingConflicts {
-                for chord in defaults {
-                    for conflict in conflicts(assigning: chord, to: id, in: scope) {
-                        unbind(chord, in: conflict.conflictingScope)
-                    }
+                for conflict in conflicts(restoring: id, in: scope) {
+                    unbind(conflict.chord, in: conflict.conflictingScope)
                 }
             }
             setBindings(defaults, for: id, in: scope)
