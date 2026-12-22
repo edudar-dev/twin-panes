@@ -32,7 +32,6 @@ final class StreamProgressBarView: NSView {
         cancelButton.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
         cancelButton.target = self
         cancelButton.action = #selector(cancelClicked(_:))
-        cancelButton.keyEquivalent = "\u{1b}"
         cancelButton.setAccessibilityIdentifier("streamProgressCancel")
 
         let row = NSStackView(views: [statusLabel, progress, cancelButton])

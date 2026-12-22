@@ -321,6 +321,14 @@ final class HexEditorViewController: NSViewController, CommandScopeProviding, He
         updateInspector()
     }
 
+    override func cancelOperation(_ sender: Any?) {
+        if isStreamingInput {
+            cancelStreamInput()
+        } else {
+            nextResponder?.doCommand(by: #selector(cancelOperation(_:)))
+        }
+    }
+
     // MARK: HexViewDelegate
 
     func hexViewSelectionDidChange(_ view: HexView) {

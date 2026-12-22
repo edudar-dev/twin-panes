@@ -4,6 +4,10 @@ import Foundation
 public enum HexPasteParser {
     /// Output buffer size flushed per chunk when streaming into the add buffer.
     public static let defaultStreamChunkSize = 1 * 1024 * 1024
+    /// Input-byte stride between cancellation and progress checks.
+    private static let progressCheckStride = 65_536
+    /// Maximum UTF-8 window decoded when isolating a single grapheme cluster.
+    private static let graphemeWindowBytes = 64
 
     public enum Failure: Error, Equatable, LocalizedError {
         case empty
@@ -99,13 +103,13 @@ public enum HexPasteParser {
             var out = Data()
             out.reserveCapacity(min(chunkSize, max(1, count / 2)))
             var totalWritten: UInt64 = 0
-            var nextCheck = 65_536
+            var nextCheck = progressCheckStride
 
             while let first = try nextScalar(in: raw, index: &index, error: .invalidHex) {
                 if index >= nextCheck {
                     if isCancelled() { throw CancellationError() }
                     onProgress(Double(index) / Double(count))
-                    nextCheck = index + 65_536
+                    nextCheck = index + progressCheckStride
                 }
                 if first == "," || isWhitespace(first) { continue }
                 var high = first
@@ -148,13 +152,13 @@ public enum HexPasteParser {
             var out = Data()
             out.reserveCapacity(min(chunkSize, count))
             var totalWritten: UInt64 = 0
-            var nextCheck = 65_536
+            var nextCheck = progressCheckStride
 
             while index < count {
                 if index >= nextCheck {
                     if isCancelled() { throw CancellationError() }
                     onProgress(Double(index) / Double(count))
-                    nextCheck = index + 65_536
+                    nextCheck = index + progressCheckStride
                 }
                 let b0 = raw[index]
                 if b0 >= 0x20, b0 <= 0x7E, index + 1 == count || raw[index + 1] < 0x80 {
@@ -222,7 +226,7 @@ public enum HexPasteParser {
     private static func decodeFirstCharacter(
         in raw: UnsafeRawBufferPointer, at index: Int
     ) throws -> (Character, Int) {
-        let maxWindow = min(raw.count - index, 64)
+        let maxWindow = min(raw.count - index, graphemeWindowBytes)
         var sliceEnd = index + maxWindow
         // Back off any trailing incomplete UTF-8 sequence at the window boundary.
         if sliceEnd < raw.count {

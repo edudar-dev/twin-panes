@@ -51,7 +51,7 @@ extension HexEditorViewController {
                 let selectionAfter = self.selectionAfterStreamEdit(
                     start: start, replacedCount: written.span.upperBound - written.span.lowerBound,
                     insertedCount: inserted, isInsertMode: isInsertMode,
-                    currentLength: item.length)
+                    currentLength: written.base.length)
                 try item.session.finishSpanRewrite(
                     written, selectionBefore: selectionBefore, selectionAfter: selectionAfter)
                 self.hexView.select(selectionAfter)
@@ -86,12 +86,12 @@ extension HexEditorViewController {
             NSSound.beep()
             return true
         }
-        let expectedSpace: UInt64
+        let rawBound: UInt64
         switch format {
-        case .hex: expectedSpace = UInt64(utf8Data.count / 3)
-        case .text(.ascii): expectedSpace = UInt64(utf8Data.count)
-        case .text(.latin1): expectedSpace = UInt64(utf8Data.count / 2)
+        case .hex: rawBound = UInt64(utf8Data.count / 2)
+        case .text(.ascii), .text(.latin1): rawBound = UInt64(utf8Data.count)
         }
+        let expectedSpace = maxBytes.map { min(rawBound, $0) } ?? rawBound
         runStreamInput(title: "Pasting…") { token, progress in
             let written = try rewrite.write(
                 expectedLength: expectedSpace, cancellation: token, progress: progress
@@ -112,7 +112,7 @@ extension HexEditorViewController {
                 let selectionAfter = self.selectionAfterStreamEdit(
                     start: start, replacedCount: written.span.upperBound - written.span.lowerBound,
                     insertedCount: pasted, isInsertMode: isInsertMode,
-                    currentLength: item.length)
+                    currentLength: written.base.length)
                 try item.session.finishSpanRewrite(
                     written, selectionBefore: selectionBefore, selectionAfter: selectionAfter)
                 self.hexView.select(selectionAfter)

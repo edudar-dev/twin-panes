@@ -178,4 +178,48 @@ private final class RecordingHost: WorkspaceHost {
         #expect(bar.frame.minY >= item.controller.findBar.frame.maxY - 0.5)
         #expect(item.controller.findBar.frame.minY >= hex.frame.maxY - 0.5)
     }
+
+    @Test func concurrentShrinkDuringStreamingReportsFileEditedWithoutTrapping() async throws {
+        defer { cleanUp() }
+        let bigTarget = folder.appendingPathComponent("shrink-target.bin")
+        try Data(repeating: 0x33, count: 100).write(to: bigTarget)
+        let payloadURL = folder.appendingPathComponent("shrink-payload.bin")
+        try Data(repeating: 0x77, count: 1024).write(to: payloadURL)
+
+        let session = try EditorSession(
+            url: bigTarget, sessionsRoot: folder.appendingPathComponent("Sessions"))
+        let item = EditorItem(session: session)
+        let host = RecordingHost()
+        item.host = host
+        _ = item.viewController.view
+
+        // Select 80 bytes of the 100-byte file, start Insert from File, then shrink the file
+        // below 80 bytes (without appending to AddBuffer) while the background write runs.
+        item.hexView.select(10..<90)
+        item.insertFile(at: payloadURL)
+        try session.replace(0..<95, with: Data(), selectionBefore: 0..<95, selectionAfter: 0..<0)
+        #expect(item.length == 5)
+
+        await awaitStreamInput(item)
+        #expect(item.length == 5)
+        #expect(host.statuses.last == "The file was edited; Insert from File stopped")
+        #expect(item.controller.streamProgressBar.isHidden)
+    }
+
+    @Test func cancelOperationCancelsActiveStreamAndLeavesSessionCoherent() async throws {
+        defer { cleanUp() }
+        let (item, host) = try makeItem()
+        let largeRaw = Data(repeating: 0x41, count: 20 * 1024 * 1024)
+        let handled = item.controller.hexView(
+            item.hexView, streamPaste: largeRaw, format: .text(.ascii))
+        #expect(handled)
+        #expect(item.isStreamingInput)
+        #expect(!item.controller.streamProgressBar.isHidden)
+
+        item.controller.cancelOperation(nil)
+        #expect(!item.isStreamingInput)
+        #expect(item.controller.streamProgressBar.isHidden)
+        #expect(item.length == 10 && !item.isDirty && !item.canUndo)
+        #expect(host.statuses.last == "Cancelled")
+    }
 }
