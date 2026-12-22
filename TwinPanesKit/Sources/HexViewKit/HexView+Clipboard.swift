@@ -8,7 +8,25 @@ extension HexView {
 
     @objc public func cut(_ sender: Any?) { _ = cutSelection() }
     @objc public func paste(_ sender: Any?) {
+        let format: HexCopy.Format = activeColumn == .hex ? .hex : .text(options.textEncoding)
+        if let rawData = pasteboard.data(forType: .string) {
+            if rawData.count > HexCopy.streamPasteThreshold, canEditClipboard,
+                delegate?.hexView(self, streamPaste: rawData, format: format) == true
+            {
+                return
+            }
+            if let text = String(data: rawData, encoding: .utf8) {
+                _ = pasteString(text)
+                return
+            }
+        }
         guard let text = pasteboard.string(forType: .string) else { return }
+        if text.utf8.count > HexCopy.streamPasteThreshold, canEditClipboard,
+            let rawData = text.data(using: .utf8),
+            delegate?.hexView(self, streamPaste: rawData, format: format) == true
+        {
+            return
+        }
         _ = pasteString(text)
     }
 

@@ -15,6 +15,7 @@ import WorkspaceKit
     @objc optional func copyAsHex(_ sender: Any?)
     @objc optional func copyAsText(_ sender: Any?)
     @objc optional func saveSelection(_ sender: Any?)
+    @objc optional func insertFromFile(_ sender: Any?)
     @objc optional func editorFind(_ sender: Any?)
     @objc optional func editorFindNext(_ sender: Any?)
     @objc optional func editorFindPrevious(_ sender: Any?)
@@ -52,6 +53,7 @@ final class HexEditorViewController: NSViewController, CommandScopeProviding, He
     let preferences: HexViewPreferences?
     let editorPreferences: EditorPreferences?
     let hexView = HexView(frame: NSRect(x: 0, y: 0, width: 600, height: 400))
+    let streamProgressBar = StreamProgressBarView(frame: NSRect(x: 0, y: 0, width: 600, height: 30))
     let findBar = FindBarView(frame: NSRect(x: 0, y: 0, width: 600, height: 32))
     let inspector = InspectorView(frame: NSRect(x: 0, y: 0, width: 280, height: 400))
     let insertModeControl = NSSegmentedControl()
@@ -79,11 +81,20 @@ final class HexEditorViewController: NSViewController, CommandScopeProviding, He
     private let divider = NSBox()
     private let saveSelectionQueue = DispatchQueue(
         label: "TwinPanes.HexEditorViewController.saveSelection", qos: .userInitiated)
-    /// Switched by `applyVisibility()` as the find bar and inspector come and go.
+    /// Switched by `applyVisibility()` as the stream progress bar, find bar, and inspector come and go.
+    private var findBarBelowTop: NSLayoutConstraint?
+    private var findBarBelowStreamBar: NSLayoutConstraint?
     private var hexBelowTop: NSLayoutConstraint?
+    private var hexBelowStreamBar: NSLayoutConstraint?
     private var hexBelowFindBar: NSLayoutConstraint?
     private var hexToEdge: NSLayoutConstraint?
     private var hexToInspector: NSLayoutConstraint?
+
+    // Streamed input state (HexEditorViewController+StreamInput.swift).
+    var streamInputTask: Task<Void, Never>?
+    var streamInputGeneration = 0
+    /// Internal test seam called on the main actor when a streamed input finishes or cancels.
+    var onStreamInputFinished: (@MainActor () -> Void)?
 
     // Find state (HexEditorViewController+Find.swift).
     /// Internal test seam so search tests can inject a deterministic `ByteReading`.
@@ -171,6 +182,8 @@ final class HexEditorViewController: NSViewController, CommandScopeProviding, He
         hexView.dataSource = item
         hexView.setAccessibilityIdentifier("hexView")
         // Both panels appear on demand: ⌘F for the find bar, ⌥⌘I for the inspector.
+        streamProgressBar.isHidden = true
+        streamProgressBar.onCancel = { [weak self] in self?.cancelStreamInput() }
         findBar.isHidden = true
         inspector.isHidden = true
         configureFindBar()
@@ -217,11 +230,15 @@ final class HexEditorViewController: NSViewController, CommandScopeProviding, He
         headerDivider.translatesAutoresizingMaskIntoConstraints = false
         root.addSubview(header)
         root.addSubview(headerDivider)
-        for child in [findBar, hexView, divider, inspector] as [NSView] {
+        for child in [streamProgressBar, findBar, hexView, divider, inspector] as [NSView] {
             child.translatesAutoresizingMaskIntoConstraints = false
             root.addSubview(child)
         }
+        findBarBelowTop = findBar.topAnchor.constraint(equalTo: headerDivider.bottomAnchor)
+        findBarBelowStreamBar = findBar.topAnchor.constraint(
+            equalTo: streamProgressBar.bottomAnchor)
         hexBelowTop = hexView.topAnchor.constraint(equalTo: headerDivider.bottomAnchor)
+        hexBelowStreamBar = hexView.topAnchor.constraint(equalTo: streamProgressBar.bottomAnchor)
         hexBelowFindBar = hexView.topAnchor.constraint(equalTo: findBar.bottomAnchor)
         hexToEdge = hexView.trailingAnchor.constraint(equalTo: root.trailingAnchor)
         hexToInspector = hexView.trailingAnchor.constraint(equalTo: divider.leadingAnchor)
@@ -233,7 +250,9 @@ final class HexEditorViewController: NSViewController, CommandScopeProviding, He
             headerDivider.leadingAnchor.constraint(equalTo: root.leadingAnchor),
             headerDivider.trailingAnchor.constraint(equalTo: root.trailingAnchor),
             headerDivider.heightAnchor.constraint(equalToConstant: 1),
-            findBar.topAnchor.constraint(equalTo: headerDivider.bottomAnchor),
+            streamProgressBar.topAnchor.constraint(equalTo: headerDivider.bottomAnchor),
+            streamProgressBar.leadingAnchor.constraint(equalTo: root.leadingAnchor),
+            streamProgressBar.trailingAnchor.constraint(equalTo: root.trailingAnchor),
             findBar.leadingAnchor.constraint(equalTo: root.leadingAnchor),
             findBar.trailingAnchor.constraint(equalTo: root.trailingAnchor),
             hexView.leadingAnchor.constraint(equalTo: root.leadingAnchor),
@@ -256,17 +275,29 @@ final class HexEditorViewController: NSViewController, CommandScopeProviding, He
         insertModeControl.selectedSegment = hexView.isInsertMode ? 0 : 1
     }
 
-    /// Puts the hex view below the find bar and left of the inspector when they show.
+    /// Puts the hex view below the stream progress bar / find bar and left of the inspector when they show.
     func applyVisibility() {
         divider.isHidden = inspector.isHidden
-        let pairs = [
-            (hexBelowTop, hexBelowFindBar, findBar.isHidden),
-            (hexToEdge, hexToInspector, inspector.isHidden),
-        ]
-        for (whenHidden, whenShown, hidden) in pairs {
-            (hidden ? whenShown : whenHidden)?.isActive = false
-            (hidden ? whenHidden : whenShown)?.isActive = true
+        let showStream = !streamProgressBar.isHidden
+        let showFind = !findBar.isHidden
+        let showInspector = !inspector.isHidden
+
+        // Deactivate outgoing constraints before activating incoming ones to avoid transient conflicts.
+        for constraint in [
+            findBarBelowTop, findBarBelowStreamBar, hexBelowTop, hexBelowStreamBar,
+            hexBelowFindBar, hexToEdge, hexToInspector,
+        ] {
+            constraint?.isActive = false
         }
+        (showStream ? findBarBelowStreamBar : findBarBelowTop)?.isActive = true
+        if showFind {
+            hexBelowFindBar?.isActive = true
+        } else if showStream {
+            hexBelowStreamBar?.isActive = true
+        } else {
+            hexBelowTop?.isActive = true
+        }
+        (showInspector ? hexToInspector : hexToEdge)?.isActive = true
     }
 
     override func viewDidLayout() {

@@ -340,6 +340,7 @@ struct SmokeTest {
         }
 
         await hexEditor(check, window: window)
+        await streamInput(check, in: first)
         await hexPerformance(check)
 
         // Checked while the windows are still up: by the end of the run none is visible.
