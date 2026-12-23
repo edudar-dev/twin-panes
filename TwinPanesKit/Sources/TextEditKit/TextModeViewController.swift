@@ -679,7 +679,8 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
         onViewportScroll?(topVisibleLine)
     }
 
-    /// 1-based line number at the top edge of the visible viewport.
+    /// The position at the top edge of the viewport: the 1-based line number, plus how far
+    /// down that line's height the edge is, so a wrapped line advances as it scrolls.
     public var topVisibleLine: Double {
         guard case .loaded(let loaded) = loadState,
             let layout = textView.textLayoutManager,
@@ -688,32 +689,57 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
         if !textView.visibleRect.isEmpty {
             layout.textViewportLayoutController.layoutViewport()
         }
-        guard let viewport = layout.textViewportLayoutController.viewportRange else { return 1 }
-        let offset = content.offset(from: layout.documentRange.location, to: viewport.location)
-        return Double(loaded.lineStarts.lineIndex(forUnit: offset) + 1)
+        let top = textView.visibleRect.minY - textView.textContainerOrigin.y
+        let point = CGPoint(x: textView.textContainer?.lineFragmentPadding ?? 0, y: max(0, top))
+        guard let fragment = layout.textLayoutFragment(for: point) else { return 1 }
+        let offset = content.offset(
+            from: layout.documentRange.location, to: fragment.rangeInElement.location)
+        let lineIndex = loaded.lineStarts.lineIndex(forUnit: offset)
+        guard let extent = verticalExtent(ofLine: lineIndex, in: loaded.lineStarts),
+            extent.upperBound > extent.lowerBound
+        else { return Double(lineIndex + 1) }
+        let fraction = (top - extent.lowerBound) / (extent.upperBound - extent.lowerBound)
+        return Double(lineIndex + 1) + Double(min(max(0, fraction), 1))
     }
 
-    /// Scrolls the viewport to `line` (1-based) without moving the caret.
+    /// Scrolls the viewport to a position in `topVisibleLine`'s terms without moving the caret.
     public func scrollToLine(_ line: Double) {
-        guard line.isFinite, case .loaded(let loaded) = loadState,
-            let scrollView, let layout = textView.textLayoutManager,
-            let content = layout.textContentManager
-        else { return }
-        let clampedLine = min(max(1, line), Double(max(1, loaded.lineStarts.lineCount)))
-        let wholeLine = Int(floor(clampedLine))
-        let fraction = max(0, min(1, clampedLine - Double(wholeLine)))
-        let lineIndex = wholeLine - 1
-        guard let unit = loaded.lineStarts.lineStart(of: lineIndex),
-            let loc = content.location(layout.documentRange.location, offsetBy: unit)
-        else { return }
-        layout.ensureLayout(for: NSTextRange(location: loc))
-        guard let frame = layout.textLayoutFragment(for: loc)?.layoutFragmentFrame else { return }
-        let targetY = frame.minY + frame.height * fraction
+        guard line.isFinite, case .loaded(let loaded) = loadState, let scrollView else { return }
+        let lineCount = max(1, loaded.lineStarts.lineCount)
+        let clampedLine = min(max(1, line), Double(lineCount + 1))
+        let wholeLine = min(Int(clampedLine), lineCount)
+        let fraction = clampedLine - Double(wholeLine)
+        guard let extent = verticalExtent(ofLine: wholeLine - 1, in: loaded.lineStarts) else {
+            return
+        }
+        let targetY =
+            textView.textContainerOrigin.y + extent.lowerBound
+            + (extent.upperBound - extent.lowerBound) * fraction
         let clipView = scrollView.contentView
         let maxY = max(0, textView.frame.height - clipView.bounds.height)
         let clampedY = min(max(0, targetY), maxY)
         clipView.scroll(to: NSPoint(x: clipView.bounds.origin.x, y: clampedY))
         scrollView.reflectScrolledClipView(clipView)
+    }
+
+    /// The top and bottom of line `lineIndex` in text container coordinates, laying out its
+    /// first and last paragraphs. A line holds several when it contains U+2029.
+    private func verticalExtent(
+        ofLine lineIndex: Int, in lineStarts: LineStarts
+    ) -> ClosedRange<CGFloat>? {
+        guard let layout = textView.textLayoutManager,
+            let content = layout.textContentManager,
+            let start = lineStarts.lineStart(of: lineIndex)
+        else { return nil }
+        func frame(atUnit unit: Int) -> CGRect? {
+            guard let location = content.location(layout.documentRange.location, offsetBy: unit)
+            else { return nil }
+            layout.ensureLayout(for: NSTextRange(location: location))
+            return layout.textLayoutFragment(for: location)?.layoutFragmentFrame
+        }
+        guard let first = frame(atUnit: start) else { return nil }
+        let last = lineStarts.lineStart(of: lineIndex + 1).flatMap { frame(atUnit: $0 - 1) }
+        return first.minY...max(first.maxY, last?.maxY ?? first.maxY)
     }
 
     // MARK: Find (docs/spec/editors.md#in-file-find-and-replace)
