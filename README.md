@@ -74,9 +74,9 @@ Twin Panes is early and changing quickly. Right now it offers:
   shows new lines as another process writes them, like `tail -f`; scroll up to pause.
 - **Appearance, themes, editor settings, and key bindings:** **Twin Panes › Settings…** (`⌘,`)
   lets you choose **System**, **Light**, or **Dark** appearance and a coherent color theme
-  (**System**, **Paper**, **Graphite**, **Harbor**, **Ledger**, **Nord**, **Solarized**,
-  **Gruvbox**, or **High Contrast**) applied live across the file browser, Hex/Text editors,
-  syntax highlighting, selections, and previews, alongside editor font and size, default Hex
+  (**System**, **Paper**, **Graphite**, **Harbor**, **Ledger**, **Lichen**, **Kiln**,
+  **Nord**, **Solarized**, **Gruvbox**, or **High Contrast**) applied live across the file
+  browser, Hex/Text editors, syntax highlighting, selections, and previews, alongside editor font and size, default Hex
   bytes per row, optional editor color overrides, and the editable-text file-size
   limit—without discarding open files, edits, or undo history. The
   **Shortcuts** tab lists commands by readable name and context, detects overlapping-scope

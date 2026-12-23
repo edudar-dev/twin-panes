@@ -13,7 +13,7 @@ extension SmokeTest {
     func calmThemesFlow(
         _ check: (Bool, String) -> Void, in controller: MainWindowController
     ) async {
-        let themes: [AppTheme] = [.paper, .graphite, .harbor, .ledger]
+        let themes: [AppTheme] = [.paper, .graphite, .harbor, .ledger, .lichen, .kiln]
         guard let window = controller.window,
             let browser = controller.layout.selectedItem(in: .leftPanel) as? BrowserItem,
             let table = browser.preferredFirstResponder as? NSTableView
