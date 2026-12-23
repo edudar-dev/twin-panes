@@ -187,3 +187,16 @@ test("typing in the right of two editors stays in the right one", async () => {
   mock.type("typed on the right");
   assert.equal(document.activeElement, mock.area(1));
 });
+
+test("the find field searches its own panel after a click in the other one", async () => {
+  const mock = await mountMock();
+  mock.clickRow(0, "Lost and Found.json");
+  mock.click({ act: "edit" }); // Opens in the right panel.
+  mock.key("f", { metaKey: true });
+  mock.clickRow(0, "Room Service.json");
+  const field = Object.assign(mock.$(`.panel[data-i="1"] #mock-find`), { value: "a" });
+  field.closest = () => ({ dataset: { i: "1" } });
+  mock.root.fire("focusin", { target: field });
+  mock.root.fire("input", { target: field });
+  assert.match(mock.view(1), /1 of \d+/);
+});

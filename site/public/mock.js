@@ -668,7 +668,7 @@ root.addEventListener("change", e => {
 });
 root.addEventListener("focusin", e => {
   const panel = e.target.closest(".panel");
-  if (e.target.id === "mock-text" && S.active !== +panel.dataset.i) { S.active = +panel.dataset.i; render(); }
+  if (["mock-text", "mock-find"].includes(e.target.id) && S.active !== +panel.dataset.i) { S.active = +panel.dataset.i; render(); }
 });
 root.addEventListener("input", e => {
   const tab = tabOf(S.active);
