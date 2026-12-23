@@ -259,7 +259,9 @@ extension ThemePalette {
             selection: EditorRGBColor(hex: 0xEED2C7),
             selectionText: EditorRGBColor(hex: 0x3A3431),
             unfocusedSelection: EditorRGBColor(hex: 0xEAE1DC),
-            modifiedBytes: EditorRGBColor(hex: 0xA25834),
+            // The key color: Kiln's warm clay tint under a modified byte read as the
+            // selection (#275). Dark does the same.
+            modifiedBytes: EditorRGBColor(hex: 0x396888),
             findHighlight: EditorRGBColor(hex: 0xF0D17D),
             syntax: ThemeSyntaxColors(
                 key: EditorRGBColor(hex: 0x396888),
@@ -282,7 +284,7 @@ extension ThemePalette {
             selection: EditorRGBColor(hex: 0x4D372F),
             selectionText: EditorRGBColor(hex: 0xDAD3CE),
             unfocusedSelection: EditorRGBColor(hex: 0x37302C),
-            modifiedBytes: EditorRGBColor(hex: 0xD58661),
+            modifiedBytes: EditorRGBColor(hex: 0x97CDF1),
             findHighlight: EditorRGBColor(hex: 0xD9BB66),
             syntax: ThemeSyntaxColors(
                 key: EditorRGBColor(hex: 0x97CDF1),

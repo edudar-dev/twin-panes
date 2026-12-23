@@ -1,5 +1,6 @@
 import AppKit
 import Testing
+import TwinPanesCore
 import WorkspaceKit
 
 @testable import HexViewKit
@@ -73,6 +74,51 @@ import WorkspaceKit
         #expect(try inkedPixels(in: bar, appearance: .aqua) == 0)
         view.isInsertMode = true
         #expect(try inkedPixels(in: bar, appearance: .aqua) > 10)
+    }
+
+    /// Kiln's clay selections sit close to a warm tint, so what is drawn under a modified
+    /// byte has to differ from both of them and from the plain background (#275).
+    @Test(arguments: [NSAppearance.Name.aqua, .darkAqua])
+    func kilnModifiedBytesStandApartFromSelections(appearance: NSAppearance.Name) throws {
+        // About the difference between Kiln's two selections, far above a just
+        // noticeable one (2.3).
+        let minimumColorDifference = 7.0
+        let minimumTextContrast = 7.0
+        let palette = try #require(AppTheme.kiln.palette)
+        let surface = appearance == .aqua ? palette.light : palette.dark
+        view.colors = EditorColors(theme: .kiln, overrides: EditorColorOverrides())
+        view.appearance = NSAppearance(named: appearance)
+        source.modified = [0x20..<0x30]  // row 2; the cursor stays on row 0
+        // Drawn into sRGB, so that reading it back converts nothing.
+        let rep = try #require(
+            view.bitmapImageRepForCachingDisplay(in: view.bounds)?.retagging(with: .sRGB))
+        view.cacheDisplay(in: view.bounds, to: rep)
+        let scale = Double(rep.pixelsWide) / view.bounds.width
+        // Just left of a row's first hex digit: inside the fill, clear of the glyph.
+        func fill(row: Int) -> EditorRGBColor {
+            let x = view.inset.left + Double(view.layout.hexCell(0)) * view.charWidth - 1
+            let y = view.inset.top + Double(row) * view.rowHeight + 1
+            // Not `colorAt`, which reports the bitmap's values as generic RGB.
+            var pixel = [Int](repeating: 0, count: 5)
+            rep.getPixel(&pixel, atX: Int(x * scale), y: Int(y * scale))
+            return EditorRGBColor(
+                red: Double(pixel[0]) / 255, green: Double(pixel[1]) / 255,
+                blue: Double(pixel[2]) / 255)
+        }
+
+        // Guards the sampling: the plain row reads back as the palette's background.
+        #expect(fill(row: 3) == surface.background)
+        let modified = fill(row: 2)
+        let others = [
+            ("unmodified bytes", fill(row: 3)),
+            ("active selection", surface.selection),
+            ("inactive selection", surface.unfocusedSelection),
+        ]
+        for (name, other) in others {
+            let difference = colorDifference(modified, other)
+            #expect(difference >= minimumColorDifference, "\(name): \(difference)")
+        }
+        #expect(surface.text.contrastRatio(with: modified) >= minimumTextContrast)
     }
 
     /// An `NSScroller` takes its orientation from the frame it's created with; one made
@@ -161,4 +207,22 @@ import WorkspaceKit
         scrollers.hideIdleOverlay(for: .vertical, animated: false)
         #expect(try scrollerTrackInk() == 0)
     }
+}
+
+/// CIE76: the distance between two sRGB colors in CIELAB (D65).
+private func colorDifference(_ a: EditorRGBColor, _ b: EditorRGBColor) -> Double {
+    func lab(_ color: EditorRGBColor) -> [Double] {
+        let linear = [color.red, color.green, color.blue].map {
+            $0 <= 0.04045 ? $0 / 12.92 : pow(($0 + 0.055) / 1.055, 2.4)
+        }
+        func axis(_ weights: [Double], white: Double) -> Double {
+            let t = zip(weights, linear).map(*).reduce(0, +) / white
+            return t > 0.008856 ? cbrt(t) : 7.787 * t + 16 / 116
+        }
+        let x = axis([0.4124, 0.3576, 0.1805], white: 0.95047)
+        let y = axis([0.2126, 0.7152, 0.0722], white: 1)
+        let z = axis([0.0193, 0.1192, 0.9505], white: 1.08883)
+        return [116 * y - 16, 500 * (x - y), 200 * (y - z)]
+    }
+    return zip(lab(a), lab(b)).map { ($0 - $1) * ($0 - $1) }.reduce(0, +).squareRoot()
 }
