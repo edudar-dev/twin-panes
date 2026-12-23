@@ -158,6 +158,15 @@ import TextEditKit
         #expect(text.staysAtEnd && text.isScrolledToEnd)
     }
 
+    @Test func followIsAnIconToggle() async throws {
+        let (item, window) = try await makeItem()
+        defer { close(item, window) }
+        let button = item.controller.followButton
+        #expect(button.image != nil && button.imagePosition == .imageOnly)
+        #expect(button.bezelStyle == .push && button.accessibilityLabel() == "Follow")
+        #expect(button.toolTip?.isEmpty == false)
+    }
+
     @Test func followIsForTextOnly() async throws {
         let (item, window) = try await makeItem()
         defer { close(item, window) }

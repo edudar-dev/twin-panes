@@ -13,8 +13,9 @@ final class QuickViewViewController: NSViewController, CommandScopeProviding, NS
     private let formatButton = NSPopUpButton(frame: .zero, pullsDown: true)
     private var shownModes: [PreviewMode] = []
     private let editButton = NSButton(title: "Edit", target: nil, action: nil)
-    private let followButton = NSButton(checkboxWithTitle: "Follow", target: nil, action: nil)
-    private let pinButton = NSButton(title: "Keep", target: nil, action: nil)
+    private let followButton = HeaderToggleButton.make(
+        symbol: "arrow.down.to.line", label: "Follow")
+    private let pinButton = HeaderToggleButton.make(symbol: "pin", label: "Keep")
     private let bodyContainer = NSView()
     private let placeholderStack = NSStackView()
     private let placeholderIcon = NSImageView()
@@ -155,16 +156,11 @@ final class QuickViewViewController: NSViewController, CommandScopeProviding, NS
         editButton.action = #selector(browserEdit(_:))
         editButton.setAccessibilityIdentifier("quickViewEditButton")
 
-        followButton.controlSize = .small
+        followButton.toolTip = "Follow the end of the file"
         followButton.target = self
         followButton.action = #selector(toggleFollow(_:))
-        // A narrow panel clips the header rather than holding the divider.
-        followButton.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         followButton.setAccessibilityIdentifier("quickViewFollow")
 
-        pinButton.controlSize = .small
-        pinButton.bezelStyle = .push
-        pinButton.setButtonType(.pushOnPushOff)
         pinButton.target = self
         pinButton.action = #selector(pinClicked(_:))
         pinButton.setAccessibilityIdentifier("quickViewPinButton")
@@ -360,8 +356,8 @@ final class QuickViewViewController: NSViewController, CommandScopeProviding, NS
         pinButton.state = item.isPinned ? .on : .off
         pinButton.toolTip =
             item.isPinned
-            ? "Keeping this file — click to follow selection"
-            : "Keep this file open (stop following selection)"
+            ? "Keeping this file — click to preview the selection again"
+            : "Keep this file in Quick View when the selection changes"
     }
 
     func tearDown() {

@@ -248,6 +248,25 @@ import WorkspaceKit
         #expect(item.currentURL == fileB.url)
     }
 
+    @Test func followAndKeepAreMatchingIconToggles() throws {
+        defer { cleanUp() }
+        let (item, _, _) = makeItem()
+        defer { item.willClose() }
+        let root = item.viewController.view
+        let follow: NSButton = try #require(view(withID: "quickViewFollow", in: root))
+        let keep: NSButton = try #require(view(withID: "quickViewPinButton", in: root))
+
+        for button in [follow, keep] {
+            #expect(button.image != nil && button.imagePosition == .imageOnly)
+            #expect(button.controlSize == .small && button.bezelStyle == .push)
+            #expect(button.toolTip?.isEmpty == false)
+        }
+        #expect(follow.accessibilityLabel() == "Follow" && keep.accessibilityLabel() == "Keep")
+        #expect(keep.toolTip?.localizedCaseInsensitiveContains("follow") == false)
+        item.pin()
+        #expect(keep.toolTip?.localizedCaseInsensitiveContains("follow") == false)
+    }
+
     @Test func headerControlsUseConsistentSizeAndShape() throws {
         defer { cleanUp() }
         let (item, _, _) = makeItem(factory: FakeHexViewerFactory())

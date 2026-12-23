@@ -67,7 +67,8 @@ Twin Panes is early and changing quickly. Right now it offers:
   Reads UTF-8, UTF-16, Windows-1252, ISO Latin-1 and Mac Roman, keeps bytes that aren't
   valid text exactly as they were, converts to UTF-8 and between LF, CRLF and CR line
   endings, and goes to a line with `⌘L`.
-- **Following logs:** **Follow** in the editor or Quick View header (or **View › Follow**)
+- **Following logs:** the **Follow** button in the editor or Quick View header (or
+  **View › Follow**)
   shows new lines as another process writes them, like `tail -f`; scroll up to pause.
 - **Appearance, themes, editor settings, and key bindings:** **Twin Panes › Settings…** (`⌘,`)
   lets you choose **System**, **Light**, or **Dark** appearance and a coherent color theme
