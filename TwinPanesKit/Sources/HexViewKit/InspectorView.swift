@@ -15,12 +15,18 @@ public final class InspectorView: NSView, NSTableViewDataSource, NSTableViewDele
         action: nil)
     let table = NSTableView()
 
-    /// The editor's colors, so the panel is part of the themed window.
+    /// The editor's theme, so the panel is part of the themed window. A custom editor
+    /// background is left out: the labels keep system colors and could not be read on it.
     public var colors = EditorColors.system {
         didSet {
             let isSystem = colors.theme == .system
+            let background =
+                isSystem
+                ? .controlBackgroundColor
+                : EditorColors(theme: colors.theme, overrides: EditorColorOverrides()).background
             table.usesAlternatingRowBackgroundColors = isSystem
-            table.backgroundColor = isSystem ? .controlBackgroundColor : colors.background
+            table.backgroundColor = background
+            table.enclosingScrollView?.backgroundColor = background
             table.reloadData()
         }
     }

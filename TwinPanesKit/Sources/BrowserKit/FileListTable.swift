@@ -568,6 +568,12 @@ extension BrowserViewController: NSTableViewDataSource, NSTableViewDelegate {
         ) { [weak self] _ in MainActor.assumeIsolated { self?.refreshIcons() } }
     }
 
+    /// A legacy scroller draws its track over the scroll view's background, not the table's.
+    func fillScroller() {
+        tableView.enclosingScrollView?.backgroundColor =
+            browserColors.theme == .system ? .controlBackgroundColor : browserColors.background
+    }
+
     /// The header's sort indicator, matching `order`.
     func showSortIndicator(_ order: ListingOrder) {
         let wanted = [NSSortDescriptor(key: order.column.rawValue, ascending: order.ascending)]
@@ -623,6 +629,7 @@ extension BrowserViewController: NSTableViewDataSource, NSTableViewDelegate {
     func applyBrowserColors(_ colors: BrowserColors) {
         browserColors = colors
         tableView.backgroundColor = colors.background
+        fillScroller()
         let columnCount = tableView.numberOfColumns
         tableView.enumerateAvailableRowViews { rowView, row in
             rowView.backgroundColor = stripe(row)

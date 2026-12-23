@@ -25,8 +25,21 @@ import WorkspaceKit
         inspector.colors = nord
         #expect(inspector.table.backgroundColor == nord.background)
         #expect(!inspector.table.usesAlternatingRowBackgroundColors)
+        #expect(inspector.table.enclosingScrollView?.backgroundColor == nord.background)
         inspector.colors = .system
         #expect(inspector.table.backgroundColor == .controlBackgroundColor)
         #expect(inspector.table.usesAlternatingRowBackgroundColors)
+        #expect(inspector.table.enclosingScrollView?.backgroundColor == .controlBackgroundColor)
+    }
+
+    /// The labels keep system colors, so a custom editor background must not reach them.
+    @Test func customEditorBackgroundDoesNotReachTheInspector() {
+        let inspector = InspectorView(frame: NSRect(x: 0, y: 0, width: 300, height: 400))
+        inspector.colors = EditorColors(
+            theme: .nord,
+            overrides: EditorColorOverrides(background: EditorRGBColor(hex: 0xFFFFFF)))
+        let themed = EditorColors(theme: .nord, overrides: EditorColorOverrides())
+        #expect(inspector.table.backgroundColor == themed.background)
+        #expect(inspector.table.enclosingScrollView?.backgroundColor == themed.background)
     }
 }

@@ -70,6 +70,7 @@ final class BrowserViewController: NSViewController, CommandScopeProviding, NSMe
         configureTable()
         if let item { showSortIndicator(item.order) }
         scrollView.documentView = tableView
+        fillScroller()
         scrollView.hasVerticalScroller = true
         scrollView.autohidesScrollers = true
 

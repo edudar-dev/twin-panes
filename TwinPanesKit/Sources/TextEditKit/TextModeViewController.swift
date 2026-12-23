@@ -265,6 +265,7 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
         let scrollView = NSScrollView()
         scrollView.hasVerticalScroller = true
         scrollView.documentView = textView
+        fillScroller(of: scrollView)
         let ruler = LineNumberRuler(textView: textView, scrollView: scrollView)
         ruler.gutterTextColor = editorColors.gutterText
         ruler.gutterBackgroundColor = editorColors.gutterBackground
@@ -277,6 +278,14 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
         NotificationCenter.default.addObserver(
             self, selector: #selector(viewportMoved), name: NSView.boundsDidChangeNotification,
             object: scrollView.contentView)
+    }
+
+    /// A legacy scroller draws its track over the scroll view's background, not the text's.
+    private func fillScroller(of scrollView: NSScrollView) {
+        let color: NSColor =
+            editorColors.theme == .system ? .controlBackgroundColor : editorColors.background
+        // Assigning even the same color invalidates the clip view behind a large text.
+        if scrollView.backgroundColor != color { scrollView.backgroundColor = color }
     }
 
     var lineNumberRuler: LineNumberRuler? {
@@ -310,6 +319,7 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
         editorFont = font
         editorColors = colors
         textView.backgroundColor = colors.background
+        if let scrollView { fillScroller(of: scrollView) }
         textView.drawsBackground = true
         textView.insertionPointColor = colors.text
         textView.selectedTextAttributes = [.backgroundColor: colors.selection]

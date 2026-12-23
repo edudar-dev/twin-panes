@@ -50,7 +50,11 @@ import TwinPanesCore
         #expect(roundTrip == EditorRGBColor(hex: 0x336699))
     }
 
-    @Test func chromeFollowsTheThemeAndKeepsLabelsReadable() throws {
+    /// The chrome's labels keep system colors, which are translucent.
+    @Test func chromeFollowsTheThemeAndKeepsSystemLabelsReadable() throws {
+        let minimumLabelContrast = 4.5
+        // Just under what System itself gives in Light (3.1).
+        let minimumSecondaryLabelContrast = 2.9
         #expect(EditorAppearance.chromeBackground(for: .system) == .windowBackgroundColor)
         for theme in AppTheme.allCases {
             guard let palette = theme.palette else { continue }
@@ -58,16 +62,33 @@ import TwinPanesCore
                 (NSAppearance.Name.aqua, palette.light), (.darkAqua, palette.dark),
             ] {
                 var chrome: EditorRGBColor?
+                var label: EditorRGBColor?
+                var secondaryLabel: EditorRGBColor?
                 NSAppearance(named: name)?.performAsCurrentDrawingAppearance {
-                    chrome = EditorAppearance.rgbColor(
-                        from: EditorAppearance.chromeBackground(for: theme))
+                    let background = EditorAppearance.chromeBackground(for: theme)
+                    chrome = EditorAppearance.rgbColor(from: background)
+                    label = blend(.labelColor, over: background)
+                    secondaryLabel = blend(.secondaryLabelColor, over: background)
                 }
                 let background = try #require(chrome)
                 #expect(background == surface.gutterBackground)
-                #expect(surface.text.contrastRatio(with: background) >= 4.5)
-                #expect(surface.secondaryText.contrastRatio(with: background) >= 4.0)
+                let labelContrast = try #require(label).contrastRatio(with: background)
+                #expect(labelContrast >= minimumLabelContrast, "\(theme) \(name.rawValue)")
+                let secondaryContrast = try #require(secondaryLabel)
+                    .contrastRatio(with: background)
+                #expect(
+                    secondaryContrast >= minimumSecondaryLabelContrast,
+                    "\(theme) \(name.rawValue)")
             }
         }
+    }
+
+    private func blend(_ color: NSColor, over background: NSColor) -> EditorRGBColor? {
+        guard let top = color.usingColorSpace(.sRGB),
+            let blended = background.usingColorSpace(.sRGB)?.blended(
+                withFraction: top.alphaComponent, of: top.withAlphaComponent(1))
+        else { return nil }
+        return EditorAppearance.rgbColor(from: blended)
     }
 
     @Test func appAppearanceMapsToNSAppearance() {
