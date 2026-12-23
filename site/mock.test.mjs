@@ -108,3 +108,33 @@ test("undoing a file operation keeps what was saved since", async () => {
   assert.ok(rows(mock, 0).includes("Laundry Tickets.tsv"));
   assert.match(reopened(mock, "Lost and Found.json"), />saved later</);
 });
+
+test("an open file can be saved after it is renamed", async () => {
+  const mock = await mountMock();
+  mock.clickRow(0, "Lost and Found.json");
+  mock.click({ act: "edit" });
+  mock.click({ act: "sort", panel: "0", key: "name" }, 0);
+  mock.click({ act: "sort", panel: "0", key: "name" }, 0);
+  mock.key("F2");
+  await mock.answer("Rename", "Found.json");
+  mock.click({ act: "tab", panel: "1", k: "2" }, 1);
+  mock.type("after the rename");
+  mock.key("s", { metaKey: true });
+  assert.equal(mock.said(), "Saved “Found.json”.");
+  assert.match(mock.tabs(1), /Found\.json/);
+});
+
+test("a file in the Trash is not silently dropped on save", async () => {
+  const mock = await mountMock();
+  mock.clickRow(0, "Lost and Found.json");
+  mock.click({ act: "edit" });
+  mock.click({ act: "sort", panel: "0", key: "name" }, 0);
+  mock.click({ act: "sort", panel: "0", key: "name" }, 0);
+  mock.key("F8");
+  mock.click({ act: "tab", panel: "1", k: "2" }, 1);
+  mock.type("unsaved");
+  mock.click({ act: "close", panel: "1", k: "2" }, 1);
+  await mock.answer("Save");
+  assert.match(mock.view(1), />unsaved</);
+  assert.equal(mock.said(), "“Lost and Found.json” is no longer on the disk, so it wasn’t saved.");
+});

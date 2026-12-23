@@ -346,8 +346,26 @@ function write(file, body) {
   [disk, ...undo, ...redo].forEach(visit);
 }
 function remember() { undo.push(clone(disk)); redo = []; if (undo.length > 40) undo.shift(); }
+/** Where a file is now, found by its contents, which a rename or move carries along. */
+function whereIs(body, n = disk, path = []) {
+  if (!n.dir) return n.body === body ? path : null;
+  for (const kid of n.kids) { const found = whereIs(body, kid, [...path, kid.name]); if (found) return found; }
+  return null;
+}
+/** Points open files at their new paths. */
+function follow() {
+  for (const t of S.panels.flatMap(p => p.tabs)) if (t.file) t.path = whereIs(t.file) ?? t.path;
+}
+/** Saves an editor's contents, or says why it can't. */
+function save(tab) {
+  if (!whereIs(tab.file)) { say(`“${nameOf(tab.path)}” is no longer on the disk, so it wasn’t saved.`); return false; }
+  write(node(tab.path), tab.bytes.slice());
+  tab.file = node(tab.path).body; tab.dirty = false; tab.changed.clear(); say(`Saved “${nameOf(tab.path)}”.`);
+  return true;
+}
 /** Drop cursors and viewers whose files are gone. */
 function settle() {
+  follow();
   for (const p of S.panels) for (const t of p.tabs) if (t.type === "browser") {
     while (!node(t.path)) t.path = t.path.slice(0, -1);
     const names = listing(t).map(n => n.name);
@@ -445,7 +463,7 @@ function openInEditor(path) {
     const k = p.tabs.findIndex(t => t.type === "editor" && t.path.join("/") === path.join("/"));
     if (k >= 0) { p.at = k; S.active = i; return p.tabs[k]; }
   }
-  const n = node(path), tab = { id: ++ids, type: "editor", path, bytes: n.body.slice(), mode: ext(n.name) === "wav" ? "Hex" : "Text", pos: 0, undo: [], redo: [], changed: new Set(), over: false };
+  const n = node(path), tab = { id: ++ids, type: "editor", path, file: n.body, bytes: n.body.slice(), mode: ext(n.name) === "wav" ? "Hex" : "Text", pos: 0, undo: [], redo: [], changed: new Set(), over: false };
   return tab;
 }
 function show(tab, i) {
@@ -551,10 +569,8 @@ const DO = {
   undo() { if (!undo.length) return say("Nothing to undo."); redo.push(clone(disk)); disk = undo.pop(); settle(); say("Undid the last file operation."); },
   redo() { if (!redo.length) return; undo.push(clone(disk)); disk = redo.pop(); settle(); },
   save() {
-    const tab = tabOf(S.active), n = tab.type === "editor" && node(tab.path);
-    if (!n || !tab.dirty) return;
-    write(n, tab.bytes.slice());
-    tab.dirty = false; tab.changed.clear(); say(`Saved “${n.name}”.`);
+    const tab = tabOf(S.active);
+    if (tab.type === "editor" && tab.dirty) save(tab);
   },
   next() {
     const tab = tabOf(S.active);
@@ -563,7 +579,7 @@ const DO = {
     findIn(tab, 1); render(); selectHit(tab);
   },
   "find-done"() { tabOf(S.active).find = null; },
-  keep() { const t = [0, 1].map(tabOf).find(t => t.type === "quick" && !t.path), n = quickNode(t); t.path = [...t.follow.path, n.name]; },
+  keep() { const t = [0, 1].map(tabOf).find(t => t.type === "quick" && !t.path), n = quickNode(t); t.path = [...t.follow.path, n.name]; t.file = n.body; },
   go(d) { const t = tabOf(+d.panel), from = t.path; S.active = +d.panel; visit(t, from.slice(0, +d.depth), from[+d.depth]); },
   favorite(d) { const t = source(); if (t) visit(t, FAVORITES[+d.i]); },
   location() { const t = source(); if (t) visit(t, HOME); },
@@ -574,7 +590,7 @@ const DO = {
     if (t.dirty) {
       const a = await ask({ message: `Do you want to save the changes made to “${titleOf(t)}”?`, buttons: ["Save", "Don’t Save", "Cancel"] });
       if (a.button === "Cancel" || !a.button) return;
-      if (a.button === "Save" && node(t.path)) write(node(t.path), t.bytes.slice());
+      if (a.button === "Save" && !save(t)) return;
     }
     close(+d.panel, +d.k); render();
   },
