@@ -1,8 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="100 100 824 824">
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <g transform="translate(760 112) scale(1.2427) translate(-743 -226)">
   <rect x="644" y="188" width="198" height="76" rx="38" fill="#FFB020"/>
   <g fill="none" stroke="#082220" stroke-width="9" stroke-linecap="round" stroke-linejoin="round">
     <path d="M 688 209 L 688 243 M 688 209 L 700 209 C 710 209 714 216 714 226 C 714 236 710 243 700 243 L 688 243"/>
     <path d="M 754 209 L 732 209 L 732 243 L 754 243 M 732 226 L 750 226"/>
     <path d="M 772 209 L 785 243 L 798 209"/>
+  </g>
   </g>
 </svg>
