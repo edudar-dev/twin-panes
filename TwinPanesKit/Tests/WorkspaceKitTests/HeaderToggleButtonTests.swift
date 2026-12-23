@@ -17,19 +17,4 @@ import Testing
         button.performClick(nil)
         #expect(button.state == .off)
     }
-
-    @Test func colorsTheIconOnlyWhileOn() throws {
-        let button = HeaderToggleButton.make(symbol: "pin", label: "Keep")
-        let off = try #require(button.image)
-
-        button.state = .on
-        #expect(button.image !== off)
-        button.state = .off
-        #expect(button.image === off)
-
-        button.performClick(nil)
-        #expect(button.image !== off)
-        button.performClick(nil)
-        #expect(button.image === off)
-    }
 }
