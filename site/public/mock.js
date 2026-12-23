@@ -338,6 +338,13 @@ function answer(button) {
 }
 
 // ---- File operations ----
+/** A file of its own for a copy, so that saving one leaves the other alone. */
+const duplicate = n => n.dir ? { ...n, kids: n.kids.map(duplicate) } : { ...n, body: n.body.slice() };
+/** Writes a file's contents in the disk and in every undo step, which undo file operations, not saves. */
+function write(file, body) {
+  const old = file.body, visit = n => { if (n.dir) n.kids.forEach(visit); else if (n.body === old) { n.body = body; n.date = new Date(); } };
+  [disk, ...undo, ...redo].forEach(visit);
+}
 function remember() { undo.push(clone(disk)); redo = []; if (undo.length > 40) undo.shift(); }
 /** Drop cursors and viewers whose files are gone. */
 function settle() {
@@ -384,7 +391,7 @@ async function transfer(move) {
       if (a.button === "Skip") continue;
       how = a.button;
     }
-    jobs.push({ n: clone(n), how });
+    jobs.push({ n: move ? clone(n) : duplicate(n), how });
   }
   if (!jobs.length) return;
   run({
@@ -546,7 +553,7 @@ const DO = {
   save() {
     const tab = tabOf(S.active), n = tab.type === "editor" && node(tab.path);
     if (!n || !tab.dirty) return;
-    n.body = tab.bytes.slice(); n.date = new Date();
+    write(n, tab.bytes.slice());
     tab.dirty = false; tab.changed.clear(); say(`Saved “${n.name}”.`);
   },
   next() {
@@ -567,7 +574,7 @@ const DO = {
     if (t.dirty) {
       const a = await ask({ message: `Do you want to save the changes made to “${titleOf(t)}”?`, buttons: ["Save", "Don’t Save", "Cancel"] });
       if (a.button === "Cancel" || !a.button) return;
-      if (a.button === "Save") node(t.path) && (node(t.path).body = t.bytes.slice());
+      if (a.button === "Save" && node(t.path)) write(node(t.path), t.bytes.slice());
     }
     close(+d.panel, +d.k); render();
   },

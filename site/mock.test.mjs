@@ -82,3 +82,29 @@ test("the first edit in Text mode can be undone and redone", async () => {
   mock.key("z", { metaKey: true, shiftKey: true }, area);
   assert.match(mock.view(1), />changed<\/textarea>/);
 });
+
+/** Opens a file from the left panel in the right one, replaces its text and saves it. */
+function editAndSave(mock, name, text) {
+  mock.clickRow(0, name);
+  mock.click({ act: "edit" });
+  mock.type(text);
+  mock.key("s", { metaKey: true });
+}
+/** Reopens a file from the left panel's folder after closing its editor. */
+function reopened(mock, name) {
+  mock.click({ act: "close", panel: "1", k: "2" }, 1);
+  mock.clickRow(0, name);
+  mock.click({ act: "edit" });
+  return mock.view(1);
+}
+
+test("undoing a file operation keeps what was saved since", async () => {
+  const mock = await mountMock();
+  mock.clickRow(0, "Laundry Tickets.tsv");
+  mock.key("F8");
+  editAndSave(mock, "Lost and Found.json", "saved later");
+  mock.clickRow(0, "Elevator Service Record.txt");
+  mock.key("z", { metaKey: true });
+  assert.ok(rows(mock, 0).includes("Laundry Tickets.tsv"));
+  assert.match(reopened(mock, "Lost and Found.json"), />saved later</);
+});
