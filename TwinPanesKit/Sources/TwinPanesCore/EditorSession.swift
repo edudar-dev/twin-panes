@@ -80,6 +80,15 @@ public final class EditorSession {
     public internal(set) var fileState = FileState.unchanged
     /// Watches the file for outside changes (made at init, stopped at close).
     var watcher: FileWatcher?
+    /// Watches instead of `watcher` while the session follows its file.
+    var follower: FileFollower?
+    /// The loaded version's ends, to tell an append from a rewrite; nil until looked at.
+    var appendProbe: AppendProbe?
+    /// The look at a followed file under way.
+    var followLook: Task<Void, Never>?
+    var changeArrivedWhileLooking = false
+    /// How long writes are gathered before a followed file is read; tests shorten it.
+    var followInterval = FileFollower.interval
     /// A change arrived during a save; it's looked at when the save is done.
     var changeArrivedWhileSaving = false
     /// The outside change last reported, so one change is reported once.
@@ -351,6 +360,8 @@ public final class EditorSession {
     }
 
     func notify(_ change: Change) {
+        // Undoing or saving may leave the session clean, so following takes up again.
+        defer { if change == .edited || change == .saved { lookForFollowedChanges() } }
         observers.removeAll { $0.owner == nil }
         for observer in observers where observer.owner != nil { observer.handler(change) }
     }

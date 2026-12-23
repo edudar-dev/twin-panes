@@ -17,10 +17,11 @@ final class FileWatcher {
 
     /// Starts watching the file now at `url` (stopping any earlier watch); a file that
     /// isn't there isn't watched.
-    func watch(_ url: URL) {
+    @discardableResult
+    func watch(_ url: URL) -> Bool {
         stop()
         let descriptor = open(url.path, O_EVTONLY | O_CLOEXEC)
-        guard descriptor >= 0 else { return }
+        guard descriptor >= 0 else { return false }
         let source = DispatchSource.makeFileSystemObjectSource(
             fileDescriptor: descriptor,
             eventMask: [.write, .extend, .delete, .rename, .revoke, .attrib], queue: .main)
@@ -29,6 +30,7 @@ final class FileWatcher {
         source.setCancelHandler { Darwin.close(descriptor) }
         source.resume()
         self.source = source
+        return true
     }
 
     func stop() {
