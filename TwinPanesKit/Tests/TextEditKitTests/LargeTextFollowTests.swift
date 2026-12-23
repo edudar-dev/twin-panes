@@ -80,11 +80,25 @@ private let shapingQueue = DispatchQueue(label: "LargeTextFollowTests.shaping")
         #expect(after == before + UInt64(lineCount * lineByteCount))
     }
 
+    @Test func aResizedViewKeepsFollowing() async throws {
+        let controller = makeController()
+        controller.followsEnd = true
+        try await read(lines: lineCount, into: controller)
+
+        controller.view.setFrameSize(NSSize(width: viewSize.width, height: viewSize.height / 2))
+        controller.view.layoutSubtreeIfNeeded()
+        #expect(controller.textView.isAtTextEnd)
+        try await read(lines: lineCount * 2, into: controller)
+
+        #expect(controller.textView.isAtTextEnd)
+    }
+
     @Test func scrollingAwayHoldsThePosition() async throws {
         let controller = makeController()
         controller.followsEnd = true
         try await read(lines: lineCount, into: controller)
         controller.textView.viewport?.move { $0.scroll(by: -$0.viewHeight * 2) }
+        controller.textView.onUserNavigation?()
         try await settle(controller)
         let top = controller.textView.viewport?.topByte
 

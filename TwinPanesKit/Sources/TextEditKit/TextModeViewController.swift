@@ -275,6 +275,10 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
         view = scrollView
         applyWrapping()
         scrollView.contentView.postsBoundsChangedNotifications = true
+        scrollView.contentView.postsFrameChangedNotifications = true
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(viewResized), name: NSView.frameDidChangeNotification,
+            object: scrollView.contentView)
         NotificationCenter.default.addObserver(
             self, selector: #selector(viewportMoved), name: NSView.boundsDidChangeNotification,
             object: scrollView.contentView)
@@ -673,6 +677,7 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
     }
 
     @objc private func viewportMoved(_ notification: Notification) {
+        trackEnd()
         guard !isRestoringScroll else { return }
         fitWidthToLaidOutLines()
         syntaxHighlighter?.viewportChanged()
@@ -714,6 +719,41 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
         let clampedY = min(max(0, targetY), maxY)
         clipView.scroll(to: NSPoint(x: clipView.bounds.origin.x, y: clampedY))
         scrollView.reflectScrolledClipView(clipView)
+    }
+
+    /// While set, scrolling decides whether the view stays at the end; a resize does not.
+    package var followsEnd = false {
+        didSet {
+            guard followsEnd != oldValue else { return }
+            staysAtEnd = followsEnd
+            trackedViewSize = scrollView?.contentView.bounds.size ?? .zero
+        }
+    }
+    /// Whether text that arrives is to be scrolled to.
+    package private(set) var staysAtEnd = false
+    private var trackedViewSize = NSSize.zero
+
+    private func trackEnd() {
+        guard followsEnd, let size = scrollView?.contentView.bounds.size,
+            size == trackedViewSize
+        else { return }
+        staysAtEnd = isScrolledToEnd
+    }
+
+    /// A resize moves the end out of view without anyone having scrolled.
+    @objc private func viewResized(_ notification: Notification) {
+        guard followsEnd, let size = scrollView?.contentView.bounds.size,
+            size != trackedViewSize
+        else { return }
+        trackedViewSize = size
+        guard staysAtEnd else { return }
+        scrollToEnd()
+        // Once more after the text has wrapped to its new width.
+        DispatchQueue.main.async { [weak self] in
+            MainActor.assumeIsolated {
+                if self?.staysAtEnd == true { self?.scrollToEnd() }
+            }
+        }
     }
 
     /// Whether the last line is in view, to within a line.

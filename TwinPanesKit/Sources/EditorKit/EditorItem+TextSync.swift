@@ -89,9 +89,10 @@ extension EditorItem {
             if largeText != nil { return showInViewer(target) }
             let text = controller.prepareText()
             // A replaced file is followed from its end; an appended one, only from there.
+            text.followsEnd = isFollowing
             let followsEnd =
                 isFollowing
-                && (shownText?.buffer.lineage != target.buffer.lineage || text.isScrolledToEnd)
+                && (shownText?.buffer.lineage != target.buffer.lineage || text.staysAtEnd)
             await bringText(text, to: target)
             guard mode.usesTextSurface, !Task.isCancelled else { return }
             if followsEnd { text.scrollToEnd() }
