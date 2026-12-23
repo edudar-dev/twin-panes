@@ -5,6 +5,9 @@
 **A fast, keyboard-first, two-panel file manager for macOS, with a hex editor
 built in.**
 
+[twin-panes.edudar.dev](https://twin-panes.edudar.dev) introduces the app, with a mock you
+can try in the browser.
+
 Twin Panes is for people who live in Norton Commander, Total Commander or
 ForkLift and want that on a modern Mac. It has two panels side by side, tabs in
 each, and F-keys for everything. Viewing and editing files happens in a tab of
