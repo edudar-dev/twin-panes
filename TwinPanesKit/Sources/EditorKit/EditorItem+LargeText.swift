@@ -36,7 +36,7 @@ extension EditorItem {
         guard let bytes = pendingTextSelection, let largeText else { return }
         pendingTextSelection = nil
         guard bytes != largeText.place.selectedBytes else { return }
-        largeText.place = LargeTextPlace(selectedBytes: bytes, topByte: bytes.lowerBound)
+        largeText.showSelection(bytes)
     }
 
     /// The viewer's selection, or nil while it doesn't read the session's current bytes.

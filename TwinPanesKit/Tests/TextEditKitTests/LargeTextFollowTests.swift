@@ -145,6 +145,21 @@ private let shapingQueue = DispatchQueue(label: "LargeTextFollowTests.shaping")
         #expect(controller.textView.isAtTextEnd)
     }
 
+    @Test func choosingAnEncodingKeepsFollowing() async throws {
+        let controller = makeController()
+        controller.followsEnd = true
+        try await read(lines: lineCount, into: controller)
+        let place = controller.place
+        controller.read(try version(lines: lineCount), as: .windowsLatin1)
+        controller.place = place
+        try await settle(controller)
+
+        controller.read(try version(lines: lineCount * 2), as: .windowsLatin1)
+        try await settle(controller)
+
+        #expect(controller.textView.isAtTextEnd)
+    }
+
     @Test func aFindMatchHoldsTheViewAsTheTextGrows() async throws {
         let controller = makeController()
         controller.followsEnd = true
