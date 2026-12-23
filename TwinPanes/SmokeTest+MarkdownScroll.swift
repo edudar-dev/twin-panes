@@ -77,6 +77,35 @@ extension SmokeTest {
         check(
             previewFollowed,
             "source scroll syncs the preview viewport (\(scrollAfter) -> \(previewAfter))")
+        await verifyContentAddedAbove(check, tab: tab, preview: preview)
+    }
+
+    /// Adds a long wrapped paragraph above the preview's viewport: the page must not scroll
+    /// itself, which Split sync would send back to the source.
+    private func verifyContentAddedAbove(
+        _ check: (Bool, String) -> Void, tab: MarkdownSmokeTab, preview: MarkdownPreviewView
+    ) async {
+        let text = tab.text
+        let listStart = (text.string as NSString).range(of: "1. **Task**")
+        guard listStart.location != NSNotFound, let scrollView = text.enclosingScrollView else {
+            return check(false, "the source has a place for a wrapped paragraph")
+        }
+        let paragraph = String(
+            repeating: "a long wrapped paragraph ", count: MarkdownSmoke.wrappedPhraseRepeats)
+        let patchesBefore = preview.domPatchCount
+        let insertAt = NSRange(location: listStart.location, length: 0)
+        text.setSelectedRange(insertAt)
+        text.insertText(paragraph + "\n\n", replacementRange: insertAt)
+        let sourceBeforePatch = scrollView.contentView.bounds.origin.y
+        await tab.item.finishMarkdownPreviewUpdates()
+        let patched = await waitUntil { preview.domPatchCount > patchesBefore }
+        // Long enough for a scroll made by the patched page to reach the source.
+        await settle(milliseconds: MarkdownSmoke.echoSettleMilliseconds)
+        let sourceAfterPatch = scrollView.contentView.bounds.origin.y
+        check(
+            patched && sourceAfterPatch == sourceBeforePatch,
+            "content added above the preview viewport doesn't move the source "
+                + "(\(sourceBeforePatch) -> \(sourceAfterPatch))")
     }
 
     static func previewScrollY(_ preview: MarkdownPreviewView) async -> Double {
