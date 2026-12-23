@@ -9,9 +9,8 @@ const REPO = "https://github.com/edudar-dev/twin-panes";
 const bars = (x, fill, widths, on) => widths.map((w, i) => `<rect x="${x}" y="${12 + i * 11}" width="${w}" height="7" fill="${i === on ? "#FF7A45" : fill}"/>`).join("");
 const ICON = `<svg class="icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="10" fill="#1B2358"/><rect x="29" width="6" height="64" fill="#3A4690"/><rect x="29" y="23" width="6" height="18" fill="#8FA2FF"/>${bars(8, "#E4E8FF", [13, 17, 10, 15], 1)}${bars(39, "#6F80DA", [17, 11, 15, 9], -1)}</svg>`;
 const MONO = `<svg class="mark" viewBox="0 0 64 64" fill="currentColor" aria-hidden="true"><path d="M29 2h6v60h-6zM4 9h16v8H4zM4 22h20v8H4zM4 35h12v8H4zM4 48h18v8H4zM40 9h20v8H40zM40 22h13v8H40zM40 35h18v8H40zM40 48h11v8H40z"/></svg>`;
-// The app's own icon, from TwinPanes/AppIcon.icon.
-const L = (x, list, c) => `<g stroke="${c}" stroke-width="16" stroke-linecap="round">${list.map(([y, x2]) => `<path d="M${x} ${y}H${x2}"/>`).join("")}</g>`;
-const APP_ICON = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="88 88 848 848" aria-hidden="true"><defs><linearGradient id="g" x2="0" y2="1"><stop stop-color="#3F55C8"/><stop offset="1" stop-color="#2B3FA6"/></linearGradient></defs><rect x="100" y="100" width="824" height="824" rx="186" fill="url(#g)"/><g fill="#0B1242" stroke-width="10"><rect x="196" y="226" width="300" height="512" rx="34" stroke="#FF8A57"/><rect x="528" y="226" width="300" height="512" rx="34" stroke="#33449A"/></g>${L(240, [[300, 430], [362, 390], [486, 410], [548, 360], [610, 420], [672, 380]], "#9FB0FF")}${L(572, [[300, 760], [362, 700], [424, 740], [486, 680], [548, 750], [610, 710], [672, 730]], "#4F62B8")}<rect x="216" y="396" width="260" height="58" rx="16" fill="#FF7A45"/><path d="M240 425H400" stroke="#0B1242" stroke-width="16" stroke-linecap="round"/><rect x="196" y="780" width="88" height="40" rx="12" fill="#FF7A45"/><g fill="#5468cf">${[304, 412, 520, 628, 736].map(x => `<rect x="${x}" y="780" width="88" height="40" rx="12"/>`).join("")}</g></svg>`;
+// The app icon (TwinPanes/AppIcon.icon): the same mark, with the corners macOS gives it.
+const APP_ICON = ICON.replace(' class="icon"', "").replace('rx="10"', 'rx="14"').replace('viewBox="0 0 64 64"', 'viewBox="-1 -1 66 66"');
 
 const stroke = `viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"`;
 const GITHUB = `<path d="M12 0a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2.3c-3.34.72-4.04-1.42-4.04-1.42-.55-1.39-1.34-1.76-1.34-1.76-1.09-.74.08-.73.08-.73 1.21.08 1.84 1.24 1.84 1.24 1.07 1.83 2.81 1.3 3.5.99.1-.78.41-1.31.76-1.61-2.67-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.12-.3-.54-1.52.12-3.18 0 0 1.01-.32 3.3 1.23a11.5 11.5 0 0 1 6.01 0c2.29-1.55 3.3-1.23 3.3-1.23.66 1.66.24 2.88.12 3.18a4.63 4.63 0 0 1 1.24 3.22c0 4.61-2.81 5.62-5.48 5.92.43.37.81 1.1.81 2.22v3.38c0 .32.22.71.83.59A12 12 0 0 0 12 0Z"/>`;
@@ -153,7 +152,7 @@ scripts/install-local.sh</code></pre>
 <p>The script builds a Release copy and puts <b>Twin Panes.app</b> in <code>/Applications</code>. To work on the code instead, see the <a href="${REPO}/blob/main/docs/DEVELOPMENT.md">development guide</a>.</p>
 </div>
 <input type="radio" name="method" id="dmg"><label for="dmg">Download${soon}</label>
-<div><div class="app">${APP_ICON.replaceAll('"g"', '"g2"').replace("url(#g)", "url(#g2)")}<div><h3 style="margin:0">Disk image ${soon}</h3><p>A signed and notarized disk image will come with the first release. There’s nothing to download yet. <a href="${REPO}/issues/42">Follow the release work</a>.</p></div></div></div>
+<div><div class="app">${APP_ICON}<div><h3 style="margin:0">Disk image ${soon}</h3><p>A signed and notarized disk image will come with the first release. There’s nothing to download yet. <a href="${REPO}/issues/42">Follow the release work</a>.</p></div></div></div>
 <input type="radio" name="method" id="homebrew"><label for="homebrew">Homebrew${soon}</label>
 <div><p style="margin-top:.8rem">A Homebrew cask will follow the first release. The install command will appear here once it works.</p></div>
 </div>

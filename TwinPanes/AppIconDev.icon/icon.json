@@ -20,12 +20,20 @@
           "name" : "badge"
         },
         {
-          "image-name" : "cursor.svg",
-          "name" : "cursor"
+          "image-name" : "accent.svg",
+          "name" : "accent",
+          "fill-specializations" : [
+            {
+              "appearance" : "tinted",
+              "value" : {
+                "solid" : "extended-gray:0.45000,1.00000"
+              }
+            }
+          ]
         },
         {
-          "image-name" : "keys.svg",
-          "name" : "keys"
+          "image-name" : "handle.svg",
+          "name" : "handle"
         }
       ],
       "name" : "Accents",
@@ -35,8 +43,8 @@
       },
       "specular" : true,
       "translucency" : {
-        "enabled" : true,
-        "value" : 0.3
+        "enabled" : false,
+        "value" : 0.5
       }
     },
     {
@@ -51,26 +59,27 @@
         "kind" : "neutral",
         "opacity" : 0.3
       },
+      "specular" : true,
       "translucency" : {
-        "enabled" : true,
-        "value" : 0.3
+        "enabled" : false,
+        "value" : 0.5
       }
     },
     {
       "layers" : [
         {
-          "image-name" : "panes.svg",
-          "name" : "panes"
+          "image-name" : "divider.svg",
+          "name" : "divider"
         }
       ],
-      "name" : "Panes",
+      "name" : "Divider",
       "shadow" : {
         "kind" : "neutral",
         "opacity" : 0.5
       },
       "specular" : true,
       "translucency" : {
-        "enabled" : true,
+        "enabled" : false,
         "value" : 0.5
       }
     }

@@ -35,7 +35,7 @@ the first time; each grant is saved as a security-scoped bookmark.
 identifier `io.github.edudar.twinpanes.dev`, display name `Twin Panes Dev`, and
 `TwinPanes/AppIconDev.icon` (teal and amber with a `DEV` badge). `Release` builds use
 `io.github.edudar.twinpanes`, display name `Twin Panes`, and `TwinPanes/AppIcon.icon`
-(navy and coral). Both configurations keep `PRODUCT_NAME = Twin Panes` (`Twin Panes.app`).
+(navy and orange). Both configurations keep `PRODUCT_NAME = Twin Panes` (`Twin Panes.app`).
 This keeps development runs visually distinct in the Dock and Cmd+Tab and isolates their
 sandbox container (`~/Library/Containers/io.github.edudar.twinpanes.dev`), `UserDefaults`,
 recent files, security-scoped bookmarks, and window state from an installed Release copy.
