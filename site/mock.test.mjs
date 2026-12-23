@@ -138,3 +138,10 @@ test("a file in the Trash is not silently dropped on save", async () => {
   assert.match(mock.view(1), />unsaved</);
   assert.equal(mock.said(), "“Lost and Found.json” is no longer on the disk, so it wasn’t saved.");
 });
+
+test("the keys for permanent deletion don't move files to the Trash", async () => {
+  const mock = await mountMock();
+  mock.clickRow(0, "Lost and Found.json");
+  mock.key("Backspace", { metaKey: true, altKey: true });
+  assert.ok(rows(mock, 0).includes("Lost and Found.json"));
+});

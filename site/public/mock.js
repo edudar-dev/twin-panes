@@ -714,7 +714,7 @@ root.addEventListener("keydown", e => {
   if (tab.type !== "browser") return;
   if ((mac || e.ctrlKey) && e.key.toLowerCase() === "z") return go(e.shiftKey ? "redo" : "undo");
   if (mac && e.key === "y") return go("view");
-  if (mac && e.key === "Backspace") return go("trash");
+  if (mac && e.key === "Backspace" && !e.altKey) return go("trash"); // ⌥⌘⌫ deletes, which the mock leaves out.
   if (e.key === "Tab") return go("switch");
   const rows = listing(tab).map(n => n.name), k = rows.indexOf(tab.cur);
   const to = { ArrowDown: k + 1, ArrowUp: k - 1, PageDown: k + 10, PageUp: k - 10, Home: 0, End: rows.length - 1, ...(mac ? { ArrowLeft: 0, ArrowRight: rows.length - 1 } : {}) }[e.key];
