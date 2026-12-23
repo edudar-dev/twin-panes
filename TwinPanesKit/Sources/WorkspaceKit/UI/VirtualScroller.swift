@@ -175,7 +175,8 @@ private final class OverlayScrollerPaintView: NSView {
                 let trackRadius = min(trackRect.width, trackRect.height) / 2
                 let trackPath = NSBezierPath(
                     roundedRect: trackRect, xRadius: trackRadius, yRadius: trackRadius)
-                NSColor.textBackgroundColor.withAlphaComponent(Self.activeTrackAlpha).setFill()
+                scroller.chromeFill(orSystem: .textBackgroundColor)
+                    .withAlphaComponent(Self.activeTrackAlpha).setFill()
                 trackPath.fill()
                 NSColor.separatorColor.withAlphaComponent(Self.activeTrackBorderAlpha).setStroke()
                 trackPath.lineWidth = 1

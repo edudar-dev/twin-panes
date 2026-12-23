@@ -44,6 +44,9 @@ struct BrowserThemeTests {
         #expect(vc.browserColors.theme == .nord)
         #expect(vc.tableView.backgroundColor == vc.browserColors.background)
         #expect(vc.tableView.selectedRowIndexes == selectedBefore)
+        // A legacy scroller's track is drawn over the scroll view, not the table.
+        let scrollView = try #require(vc.tableView.enclosingScrollView)
+        #expect(scrollView.backgroundColor == vc.browserColors.background)
         let rowView = try #require(
             vc.tableView.rowView(atRow: 1, makeIfNecessary: false) as? ThemedTableRowView)
         #expect(rowView === initialRowView)
@@ -60,6 +63,7 @@ struct BrowserThemeTests {
 
         prefs.settings.theme = .system
         #expect(vc.browserColors == .system)
+        #expect(scrollView.backgroundColor == .controlBackgroundColor)
         #expect(vc.tableView.selectedRowIndexes == selectedBefore)
     }
 }

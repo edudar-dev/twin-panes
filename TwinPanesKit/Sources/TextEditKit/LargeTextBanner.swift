@@ -1,5 +1,6 @@
 import AppKit
 import TwinPanesCore
+import WorkspaceKit
 
 /// Why a text is shown in the read-only viewer and not in the editor
 /// (D75, docs/spec/editors.md#read-only-large-text-viewer).
@@ -82,7 +83,7 @@ final class LargeTextBanner: NSView {
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
 
     override func draw(_ dirtyRect: NSRect) {
-        NSColor.windowBackgroundColor.setFill()
+        chromeFill(orSystem: .windowBackgroundColor).setFill()
         dirtyRect.intersection(bounds).fill()
     }
 

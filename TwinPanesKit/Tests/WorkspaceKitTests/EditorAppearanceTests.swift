@@ -50,6 +50,56 @@ import TwinPanesCore
         #expect(roundTrip == EditorRGBColor(hex: 0x336699))
     }
 
+    /// The chrome's labels keep system colors, which are translucent.
+    @Test func chromeFollowsTheThemeAndKeepsSystemLabelsReadable() throws {
+        let minimumLabelContrast = 4.5
+        // Just under what System itself gives in Light (3.95).
+        let minimumSecondaryLabelContrast = 3.6
+        #expect(EditorAppearance.chromeBackground(for: .system) == .windowBackgroundColor)
+        for theme in AppTheme.allCases {
+            guard let palette = theme.palette else { continue }
+            for (name, surface) in [
+                (NSAppearance.Name.aqua, palette.light), (.darkAqua, palette.dark),
+            ] {
+                var chrome: EditorRGBColor?
+                var label: EditorRGBColor?
+                var secondaryLabel: EditorRGBColor?
+                NSAppearance(named: name)?.performAsCurrentDrawingAppearance {
+                    let background = EditorAppearance.chromeBackground(for: theme)
+                    chrome = EditorAppearance.rgbColor(from: background)
+                    label = blend(.labelColor, over: background)
+                    secondaryLabel = blend(.secondaryLabelColor, over: background)
+                }
+                let background = try #require(chrome)
+                #expect(background == surface.gutterBackground)
+                let labelContrast = try #require(label).contrastRatio(with: background)
+                #expect(labelContrast >= minimumLabelContrast, "\(theme) \(name.rawValue)")
+                let secondaryContrast = try #require(secondaryLabel)
+                    .contrastRatio(with: background)
+                #expect(
+                    secondaryContrast >= minimumSecondaryLabelContrast,
+                    "\(theme) \(name.rawValue)")
+            }
+        }
+    }
+
+    private func blend(_ color: NSColor, over background: NSColor) -> EditorRGBColor? {
+        // Mixed by component, as drawing into sRGB does; `blended(withFraction:of:)`
+        // mixes in Generic RGB.
+        guard let top = color.usingColorSpace(.sRGB),
+            let bottom = background.usingColorSpace(.sRGB)
+        else { return nil }
+        let alpha = top.alphaComponent
+        func mix(_ over: CGFloat, _ under: CGFloat) -> CGFloat {
+            over * alpha + under * (1 - alpha)
+        }
+        return EditorAppearance.rgbColor(
+            from: NSColor(
+                srgbRed: mix(top.redComponent, bottom.redComponent),
+                green: mix(top.greenComponent, bottom.greenComponent),
+                blue: mix(top.blueComponent, bottom.blueComponent), alpha: 1))
+    }
+
     @Test func appAppearanceMapsToNSAppearance() {
         #expect(AppAppearance.system.nsAppearance == nil)
         #expect(AppAppearance.light.nsAppearance?.name == .aqua)

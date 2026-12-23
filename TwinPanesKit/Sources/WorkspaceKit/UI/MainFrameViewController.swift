@@ -33,7 +33,10 @@ public final class MainFrameViewController: NSViewController, WorkspaceHost,
     /// The split controller hosting the sidebar and the panel area so AppKit gives the
     /// sidebar full-height system material and toolbar tracking.
     private let splitViewController = SidebarSplitViewController()
-    private let sidebarHostController = ContainerViewController()
+    /// Fills only under a named theme: the sidebar's material would otherwise keep
+    /// system colors (on macOS 15 it blends with the desktop, not the window).
+    private let sidebarHostController = ContainerViewController(
+        view: ChromeFillView(system: .clear))
     private let contentController = ContainerViewController()
     private let previewHostController = ContainerViewController()
     private lazy var sidebarItem: NSSplitViewItem = {
@@ -1067,5 +1070,15 @@ private final class SidebarSplitViewController: NSSplitViewController {
 
 @MainActor
 private final class ContainerViewController: NSViewController {
-    override func loadView() { view = NSView() }
+    private let container: NSView
+
+    init(view: NSView = NSView()) {
+        container = view
+        super.init(nibName: nil, bundle: nil)
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
+
+    override func loadView() { view = container }
 }

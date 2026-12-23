@@ -189,6 +189,16 @@ struct TextModeHighlightTests {
         #expect(fixture.controller.selectedUnits == 6..<11)
     }
 
+    @Test func scrollViewFollowsTheThemeSoTheScrollerTrackDoes() async throws {
+        let fixture = try await WindowFixture(utf8("text\n"))
+        let scrollView = try #require(fixture.textView.enclosingScrollView)
+        let nord = EditorColors(theme: .nord, overrides: EditorColorOverrides())
+        fixture.controller.applyAppearance(font: fixture.controller.editorFont, colors: nord)
+        #expect(scrollView.backgroundColor == nord.background)
+        fixture.controller.applyAppearance(font: fixture.controller.editorFont, colors: .system)
+        #expect(scrollView.backgroundColor == .controlBackgroundColor)
+    }
+
     @Test func darkCustomFindHighlightKeepsWhiteTextUnderSyntaxHighlighting() async throws {
         let fixture = try await WindowFixture(utf8("# Heading\n\nBody text with alpha match\n"))
         let darkColors = EditorColors(
