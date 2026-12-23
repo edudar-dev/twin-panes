@@ -1211,4 +1211,4 @@ html:has(> .history-page) { scrollbar-gutter: stable; }
   }
   input[type="search"], #test-search { font-size: 16px; }
 }
-:root { --brand-hue: 269; }
+:root { --brand-hue: 272; }

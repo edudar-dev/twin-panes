@@ -1,0 +1,1541 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>TwinPanesCore/FolderWatcher.swift · Coverage · 3607c21 · App icon: adopt the website's mark (#278) · Twin Panes</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDI0IDEwMjQiPgogIDwhLS0gRmxhdHRlbmVkIGZyb20gdGhlIGxheWVycyBvZiBUd2luUGFuZXMvQXBwSWNvbi5pY29uLCBib3R0b20gbGF5ZXIgZmlyc3QuIC0tPgogIDxyZWN0IHdpZHRoPSIxMDI0IiBoZWlnaHQ9IjEwMjQiIHJ4PSIyMzAiIGZpbGw9IiMxQjIzNTgiLz4KICA8cmVjdCB4PSI0NjQiIHk9IjAiIHdpZHRoPSI5NiIgaGVpZ2h0PSIxMDI0IiBmaWxsPSIjM0E0NjkwIi8+CiAgPHJlY3QgeD0iNjI0IiB5PSIxOTIiIHdpZHRoPSIyNzIiIGhlaWdodD0iMTEyIiBmaWxsPSIjNkY4MERBIi8+CiAgPHJlY3QgeD0iNjI0IiB5PSIzNjgiIHdpZHRoPSIxNzYiIGhlaWdodD0iMTEyIiBmaWxsPSIjNkY4MERBIi8+CiAgPHJlY3QgeD0iNjI0IiB5PSI1NDQiIHdpZHRoPSIyNDAiIGhlaWdodD0iMTEyIiBmaWxsPSIjNkY4MERBIi8+CiAgPHJlY3QgeD0iNjI0IiB5PSI3MjAiIHdpZHRoPSIxNDQiIGhlaWdodD0iMTEyIiBmaWxsPSIjNkY4MERBIi8+CiAgPHJlY3QgeD0iMTI4IiB5PSIxOTIiIHdpZHRoPSIyMDgiIGhlaWdodD0iMTEyIiBmaWxsPSIjRTRFOEZGIi8+CiAgPHJlY3QgeD0iMTI4IiB5PSI1NDQiIHdpZHRoPSIxNjAiIGhlaWdodD0iMTEyIiBmaWxsPSIjRTRFOEZGIi8+CiAgPHJlY3QgeD0iMTI4IiB5PSI3MjAiIHdpZHRoPSIyNDAiIGhlaWdodD0iMTEyIiBmaWxsPSIjRTRFOEZGIi8+CiAgPHJlY3QgeD0iNDY0IiB5PSIzNjgiIHdpZHRoPSI5NiIgaGVpZ2h0PSIyODgiIGZpbGw9IiM4RkEyRkYiLz4KICA8cmVjdCB4PSIxMjgiIHk9IjM2OCIgd2lkdGg9IjI3MiIgaGVpZ2h0PSIxMTIiIGZpbGw9IiNGRjdBNDUiLz4KPC9zdmc+Cg==">
+    <link rel="stylesheet" href="../../report.css">
+  </head>
+  <body class="source-page has-gaps">
+    <div class="page">
+      <header class="page-header">
+        
+          <div class="identity">
+  <img class="covane-logo" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDI0IDEwMjQiPgogIDwhLS0gRmxhdHRlbmVkIGZyb20gdGhlIGxheWVycyBvZiBUd2luUGFuZXMvQXBwSWNvbi5pY29uLCBib3R0b20gbGF5ZXIgZmlyc3QuIC0tPgogIDxyZWN0IHdpZHRoPSIxMDI0IiBoZWlnaHQ9IjEwMjQiIHJ4PSIyMzAiIGZpbGw9IiMxQjIzNTgiLz4KICA8cmVjdCB4PSI0NjQiIHk9IjAiIHdpZHRoPSI5NiIgaGVpZ2h0PSIxMDI0IiBmaWxsPSIjM0E0NjkwIi8+CiAgPHJlY3QgeD0iNjI0IiB5PSIxOTIiIHdpZHRoPSIyNzIiIGhlaWdodD0iMTEyIiBmaWxsPSIjNkY4MERBIi8+CiAgPHJlY3QgeD0iNjI0IiB5PSIzNjgiIHdpZHRoPSIxNzYiIGhlaWdodD0iMTEyIiBmaWxsPSIjNkY4MERBIi8+CiAgPHJlY3QgeD0iNjI0IiB5PSI1NDQiIHdpZHRoPSIyNDAiIGhlaWdodD0iMTEyIiBmaWxsPSIjNkY4MERBIi8+CiAgPHJlY3QgeD0iNjI0IiB5PSI3MjAiIHdpZHRoPSIxNDQiIGhlaWdodD0iMTEyIiBmaWxsPSIjNkY4MERBIi8+CiAgPHJlY3QgeD0iMTI4IiB5PSIxOTIiIHdpZHRoPSIyMDgiIGhlaWdodD0iMTEyIiBmaWxsPSIjRTRFOEZGIi8+CiAgPHJlY3QgeD0iMTI4IiB5PSI1NDQiIHdpZHRoPSIxNjAiIGhlaWdodD0iMTEyIiBmaWxsPSIjRTRFOEZGIi8+CiAgPHJlY3QgeD0iMTI4IiB5PSI3MjAiIHdpZHRoPSIyNDAiIGhlaWdodD0iMTEyIiBmaWxsPSIjRTRFOEZGIi8+CiAgPHJlY3QgeD0iNDY0IiB5PSIzNjgiIHdpZHRoPSI5NiIgaGVpZ2h0PSIyODgiIGZpbGw9IiM4RkEyRkYiLz4KICA8cmVjdCB4PSIxMjgiIHk9IjM2OCIgd2lkdGg9IjI3MiIgaGVpZ2h0PSIxMTIiIGZpbGw9IiNGRjdBNDUiLz4KPC9zdmc+Cg==" alt="" width="64" height="64">
+  
+  <h1 class="site-title">Twin Panes</h1>
+  <span class="subtitle">Test &amp; coverage report</span>
+</div>
+<nav class="tabs" aria-label="Report">
+  <a href="../../index.html" aria-current="page"><svg class="tab-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2a6 6 0 1 0 6 6H8Z M10.5 1.8a5 5 0 0 1 3.7 3.7h-3.7Z"/></svg><span class="tab-label">Coverage</span></a><a href="../../tests.html"><svg class="tab-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8a6 6 0 1 0 12 0a6 6 0 1 0-12 0Z M5.3 8.2l1.9 1.9 3.6-3.9"/></svg><span class="tab-label">Tests</span></a><a href="../../../index.html"><svg class="tab-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 8a5.5 5.5 0 1 0 1.8-4.1 M2.5 2v2.5H5 M8 5v3.2l2.2 1.4"/></svg><span class="tab-label">History</span></a>
+</nav>
+        
+      </header>
+      
+        <script>// Keeps the name and tabs on one line: the subtitle gives way first, then a long
+// name wraps between its words, and only then do icons replace the tab words.
+// Measured here because it depends on the project's name and on which tabs there are.
+(() => {
+  const header = document.querySelector(".page-header");
+  const title = header.querySelector(".site-title");
+  const overflows = () =>
+    header.scrollWidth > header.clientWidth || title.scrollWidth > title.clientWidth;
+  const fit = () => {
+    for (const level of ["full", "compact", "wrapped", "icons"]) {
+      header.dataset.fit = level;
+      if (!overflows()) break;
+    }
+  };
+  addEventListener("resize", fit);
+  addEventListener("pageshow", fit);
+  fit();
+})();</script>
+      
+      
+        
+  <div class="byline">
+    <span class="revision">3607c21</span>
+    <span class="subject">App icon: adopt the website's mark (#278)</span>
+    <time class="stamp" datetime="2026-12-23T23:40:00Z">23 Dec 2026 · 23:40 UTC</time>
+  </div>
+
+      
+      
+        <div class="file-heading">
+          <div class="file-head">
+  <a class="back" href="../../index.html">&larr; All files</a>
+  <h2 class="path"><span class="dir">TwinPanesCore/</span><span class="file">FolderWatcher.swift</span></h2>
+</div>
+<section class="file-totals" aria-label="File coverage">
+  <div class="total">
+    <h3>Lines</h3>
+    <p class="value percent high">93.5%</p>
+    <p class="detail">145 of 155 lines · 10 missed · 9 partly covered</p>
+  </div>
+  
+    <div class="total">
+      <h3>Regions</h3>
+      <p class="value percent medium">89.9%</p>
+      <p class="detail">89 of 99 regions · 10 missed</p>
+    </div>
+  
+</section>
+        </div>
+      
+      
+        <div class="gap-bar" role="group" aria-label="Gaps in this file">
+  <p class="gap-count">6 gaps</p>
+  
+    <button type="button" class="gap-button" data-gap="previous" aria-keyshortcuts="p" hidden>Previous <kbd>P</kbd></button>
+    <button type="button" class="gap-button" data-gap="next" aria-keyshortcuts="n" hidden>Next <kbd>N</kbd></button>
+  
+</div>
+      
+      <main>
+        <table class="source" style="--line-digits: 3">
+  <tbody>
+    
+      <tr id="L1" class="plain">
+        <td class="number"><a href="#L1">1</a></td>
+        <td class="count"></td>
+        <td class="code"><code>import CoreServices</code></td>
+      </tr>
+    
+      <tr id="L2" class="plain">
+        <td class="number"><a href="#L2">2</a></td>
+        <td class="count"></td>
+        <td class="code"><code>import Darwin</code></td>
+      </tr>
+    
+      <tr id="L3" class="plain">
+        <td class="number"><a href="#L3">3</a></td>
+        <td class="count"></td>
+        <td class="code"><code>import Foundation</code></td>
+      </tr>
+    
+      <tr id="L4" class="plain">
+        <td class="number"><a href="#L4">4</a></td>
+        <td class="count"></td>
+        <td class="code"><code>import Synchronization</code></td>
+      </tr>
+    
+      <tr id="L5" class="plain">
+        <td class="number"><a href="#L5">5</a></td>
+        <td class="count"></td>
+        <td class="code"><code></code></td>
+      </tr>
+    
+      <tr id="L6" class="plain">
+        <td class="number"><a href="#L6">6</a></td>
+        <td class="count"></td>
+        <td class="code"><code>/// Watches one folder for changes to its entries with FSEvents (D40,</code></td>
+      </tr>
+    
+      <tr id="L7" class="plain">
+        <td class="number"><a href="#L7">7</a></td>
+        <td class="count"></td>
+        <td class="code"><code>/// docs/spec/browser.md#folder-listing-sorting-and-live-updates).</code></td>
+      </tr>
+    
+      <tr id="L8" class="plain">
+        <td class="number"><a href="#L8">8</a></td>
+        <td class="count"></td>
+        <td class="code"><code>/// Events below the folder's own entries are ignored; what's left is coalesced over the</code></td>
+      </tr>
+    
+      <tr id="L9" class="plain">
+        <td class="number"><a href="#L9">9</a></td>
+        <td class="count"></td>
+        <td class="code"><code>/// stream's latency into the set of names that changed, or into a request to list the</code></td>
+      </tr>
+    
+      <tr id="L10" class="plain">
+        <td class="number"><a href="#L10">10</a></td>
+        <td class="count"></td>
+        <td class="code"><code>/// folder again when FSEvents dropped events or too much changed at once.</code></td>
+      </tr>
+    
+      <tr id="L11" class="plain">
+        <td class="number"><a href="#L11">11</a></td>
+        <td class="count"></td>
+        <td class="code"><code>///</code></td>
+      </tr>
+    
+      <tr id="L12" class="plain">
+        <td class="number"><a href="#L12">12</a></td>
+        <td class="count"></td>
+        <td class="code"><code>/// Changes arrive on the main actor. After `stop()` (on the main actor) none arrive.</code></td>
+      </tr>
+    
+      <tr id="L13" class="plain">
+        <td class="number"><a href="#L13">13</a></td>
+        <td class="count"></td>
+        <td class="code"><code>public final class FolderWatcher: Sendable {</code></td>
+      </tr>
+    
+      <tr id="L14" class="plain">
+        <td class="number"><a href="#L14">14</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    public enum Change: Sendable, Equatable {</code></td>
+      </tr>
+    
+      <tr id="L15" class="plain">
+        <td class="number"><a href="#L15">15</a></td>
+        <td class="count"></td>
+        <td class="code"><code>        /// These entries were created, removed, renamed or modified: read them again.</code></td>
+      </tr>
+    
+      <tr id="L16" class="plain">
+        <td class="number"><a href="#L16">16</a></td>
+        <td class="count"></td>
+        <td class="code"><code>        case names(Set&lt;String&gt;)</code></td>
+      </tr>
+    
+      <tr id="L17" class="plain">
+        <td class="number"><a href="#L17">17</a></td>
+        <td class="count"></td>
+        <td class="code"><code>        /// List the whole folder again.</code></td>
+      </tr>
+    
+      <tr id="L18" class="plain">
+        <td class="number"><a href="#L18">18</a></td>
+        <td class="count"></td>
+        <td class="code"><code>        case relist</code></td>
+      </tr>
+    
+      <tr id="L19" class="plain">
+        <td class="number"><a href="#L19">19</a></td>
+        <td class="count"></td>
+        <td class="code"><code>        /// The folder itself was deleted, moved or unmounted.</code></td>
+      </tr>
+    
+      <tr id="L20" class="plain">
+        <td class="number"><a href="#L20">20</a></td>
+        <td class="count"></td>
+        <td class="code"><code>        case folderGone</code></td>
+      </tr>
+    
+      <tr id="L21" class="plain">
+        <td class="number"><a href="#L21">21</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    }</code></td>
+      </tr>
+    
+      <tr id="L22" class="plain">
+        <td class="number"><a href="#L22">22</a></td>
+        <td class="count"></td>
+        <td class="code"><code></code></td>
+      </tr>
+    
+      <tr id="L23" class="plain">
+        <td class="number"><a href="#L23">23</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    public let folder: URL</code></td>
+      </tr>
+    
+      <tr id="L24" class="plain">
+        <td class="number"><a href="#L24">24</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    /// The folder's path as FSEvents reports it: `realpath`, since</code></td>
+      </tr>
+    
+      <tr id="L25" class="plain">
+        <td class="number"><a href="#L25">25</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    /// `resolvingSymlinksInPath` turns /private/var back into /var.</code></td>
+      </tr>
+    
+      <tr id="L26" class="plain">
+        <td class="number"><a href="#L26">26</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    let path: String</code></td>
+      </tr>
+    
+      <tr id="L27" class="plain">
+        <td class="number"><a href="#L27">27</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    let overflow: Int</code></td>
+      </tr>
+    
+      <tr id="L28" class="plain">
+        <td class="number"><a href="#L28">28</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    private let handler: @MainActor @Sendable (Change) -&gt; Void</code></td>
+      </tr>
+    
+      <tr id="L29" class="covered">
+        <td class="number"><a href="#L29">29</a></td>
+        <td class="count">337</td>
+        <td class="code"><code>    private let state = Mutex(State())</code></td>
+      </tr>
+    
+      <tr id="L30" class="covered">
+        <td class="number"><a href="#L30">30</a></td>
+        <td class="count">337</td>
+        <td class="code"><code>    private let queue = DispatchQueue(label: &quot;FolderWatcher&quot;, qos: .utility)</code></td>
+      </tr>
+    
+      <tr id="L31" class="plain">
+        <td class="number"><a href="#L31">31</a></td>
+        <td class="count"></td>
+        <td class="code"><code></code></td>
+      </tr>
+    
+      <tr id="L32" class="plain">
+        <td class="number"><a href="#L32">32</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    private struct State: @unchecked Sendable {</code></td>
+      </tr>
+    
+      <tr id="L33" class="plain">
+        <td class="number"><a href="#L33">33</a></td>
+        <td class="count"></td>
+        <td class="code"><code>        var stream: FSEventStreamRef?</code></td>
+      </tr>
+    
+      <tr id="L34" class="plain">
+        <td class="number"><a href="#L34">34</a></td>
+        <td class="count"></td>
+        <td class="code"><code>        var relay: Unmanaged&lt;Relay&gt;?</code></td>
+      </tr>
+    
+      <tr id="L35" class="covered">
+        <td class="number"><a href="#L35">35</a></td>
+        <td class="count">337</td>
+        <td class="code"><code>        var stopped = false</code></td>
+      </tr>
+    
+      <tr id="L36" class="plain">
+        <td class="number"><a href="#L36">36</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    }</code></td>
+      </tr>
+    
+      <tr id="L37" class="plain">
+        <td class="number"><a href="#L37">37</a></td>
+        <td class="count"></td>
+        <td class="code"><code></code></td>
+      </tr>
+    
+      <tr id="L38" class="plain">
+        <td class="number"><a href="#L38">38</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    /// What the stream's callback holds: the watcher, weakly, so the watcher can go away</code></td>
+      </tr>
+    
+      <tr id="L39" class="plain">
+        <td class="number"><a href="#L39">39</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    /// while the stream still runs; released on the stream's queue after it stops.</code></td>
+      </tr>
+    
+      <tr id="L40" class="plain">
+        <td class="number"><a href="#L40">40</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    private final class Relay {</code></td>
+      </tr>
+    
+      <tr id="L41" class="plain">
+        <td class="number"><a href="#L41">41</a></td>
+        <td class="count"></td>
+        <td class="code"><code>        weak var watcher: FolderWatcher?</code></td>
+      </tr>
+    
+      <tr id="L42" class="covered">
+        <td class="number"><a href="#L42">42</a></td>
+        <td class="count">326</td>
+        <td class="code"><code>        init(_ watcher: FolderWatcher) { self.watcher = watcher }</code></td>
+      </tr>
+    
+      <tr id="L43" class="plain">
+        <td class="number"><a href="#L43">43</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    }</code></td>
+      </tr>
+    
+      <tr id="L44" class="plain">
+        <td class="number"><a href="#L44">44</a></td>
+        <td class="count"></td>
+        <td class="code"><code></code></td>
+      </tr>
+    
+      <tr id="L45" class="plain">
+        <td class="number"><a href="#L45">45</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    /// More changed names than `overflow` in one delivery become `.relist`.</code></td>
+      </tr>
+    
+      <tr id="L46" class="plain">
+        <td class="number"><a href="#L46">46</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    public init(</code></td>
+      </tr>
+    
+      <tr id="L47" class="plain">
+        <td class="number"><a href="#L47">47</a></td>
+        <td class="count"></td>
+        <td class="code"><code>        folder: URL, overflow: Int = 1_000,</code></td>
+      </tr>
+    
+      <tr id="L48" class="plain">
+        <td class="number"><a href="#L48">48</a></td>
+        <td class="count"></td>
+        <td class="code"><code>        handler: @escaping @MainActor @Sendable (Change) -&gt; Void</code></td>
+      </tr>
+    
+      <tr id="L49" class="covered">
+        <td class="number"><a href="#L49">49</a></td>
+        <td class="count">337</td>
+        <td class="code"><code>    ) {</code></td>
+      </tr>
+    
+      <tr id="L50" class="covered">
+        <td class="number"><a href="#L50">50</a></td>
+        <td class="count">337</td>
+        <td class="code"><code>        self.folder = folder</code></td>
+      </tr>
+    
+      <tr id="L51" class="partly">
+        <td class="number"><a href="#L51">51</a></td>
+        <td class="count">337</td>
+        <td class="code"><code>        path = Self.realPath(folder.path) ?? <span class="unrun">folder.path</span></code></td>
+      </tr>
+    
+      <tr id="L52" class="covered">
+        <td class="number"><a href="#L52">52</a></td>
+        <td class="count">337</td>
+        <td class="code"><code>        self.overflow = overflow</code></td>
+      </tr>
+    
+      <tr id="L53" class="covered">
+        <td class="number"><a href="#L53">53</a></td>
+        <td class="count">337</td>
+        <td class="code"><code>        self.handler = handler</code></td>
+      </tr>
+    
+      <tr id="L54" class="covered">
+        <td class="number"><a href="#L54">54</a></td>
+        <td class="count">337</td>
+        <td class="code"><code>    }</code></td>
+      </tr>
+    
+      <tr id="L55" class="plain">
+        <td class="number"><a href="#L55">55</a></td>
+        <td class="count"></td>
+        <td class="code"><code></code></td>
+      </tr>
+    
+      <tr id="L56" class="covered">
+        <td class="number"><a href="#L56">56</a></td>
+        <td class="count">337</td>
+        <td class="code"><code>    deinit { stop() }</code></td>
+      </tr>
+    
+      <tr id="L57" class="plain">
+        <td class="number"><a href="#L57">57</a></td>
+        <td class="count"></td>
+        <td class="code"><code></code></td>
+      </tr>
+    
+      <tr id="L58" class="covered">
+        <td class="number"><a href="#L58">58</a></td>
+        <td class="count">337</td>
+        <td class="code"><code>    static func realPath(_ path: String) -&gt; String? {</code></td>
+      </tr>
+    
+      <tr id="L59" class="covered">
+        <td class="number"><a href="#L59">59</a></td>
+        <td class="count">337</td>
+        <td class="code"><code>        let fd = open(path, O_RDONLY | O_CLOEXEC)</code></td>
+      </tr>
+    
+      <tr id="L60" class="covered">
+        <td class="number"><a href="#L60">60</a></td>
+        <td class="count">337</td>
+        <td class="code"><code>        if fd &gt;= 0 {</code></td>
+      </tr>
+    
+      <tr id="L61" class="covered">
+        <td class="number"><a href="#L61">61</a></td>
+        <td class="count">337</td>
+        <td class="code"><code>            defer { Darwin.close(fd) }</code></td>
+      </tr>
+    
+      <tr id="L62" class="covered">
+        <td class="number"><a href="#L62">62</a></td>
+        <td class="count">337</td>
+        <td class="code"><code>            var buf = [UInt8](repeating: 0, count: Int(MAXPATHLEN))</code></td>
+      </tr>
+    
+      <tr id="L63" class="covered">
+        <td class="number"><a href="#L63">63</a></td>
+        <td class="count">337</td>
+        <td class="code"><code>            if fcntl(fd, F_GETPATH, &amp;buf) != -1 {</code></td>
+      </tr>
+    
+      <tr id="L64" class="covered">
+        <td class="number"><a href="#L64">64</a></td>
+        <td class="count">38.6k</td>
+        <td class="code"><code>                return String(decoding: buf.prefix(while: { $0 != 0 }), as: UTF8.self)</code></td>
+      </tr>
+    
+      <tr id="L65" class="partly">
+        <td class="number"><a href="#L65">65</a></td>
+        <td class="count">337</td>
+        <td class="code"><code>            }<span class="unrun"></span></code></td>
+      </tr>
+    
+      <tr id="L66" class="missed">
+        <td class="number"><a href="#L66">66</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>        }</code></td>
+      </tr>
+    
+      <tr id="L67" class="missed">
+        <td class="number"><a href="#L67">67</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>        guard let resolved = realpath(path, nil) else { return nil }</code></td>
+      </tr>
+    
+      <tr id="L68" class="missed">
+        <td class="number"><a href="#L68">68</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>        defer { free(resolved) }</code></td>
+      </tr>
+    
+      <tr id="L69" class="missed">
+        <td class="number"><a href="#L69">69</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>        return String(cString: resolved)</code></td>
+      </tr>
+    
+      <tr id="L70" class="covered">
+        <td class="number"><a href="#L70">70</a></td>
+        <td class="count">337</td>
+        <td class="code"><code>    }</code></td>
+      </tr>
+    
+      <tr id="L71" class="plain">
+        <td class="number"><a href="#L71">71</a></td>
+        <td class="count"></td>
+        <td class="code"><code></code></td>
+      </tr>
+    
+      <tr id="L72" class="plain">
+        <td class="number"><a href="#L72">72</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    /// Starts the stream; false if already started, stopped, or FSEvents refused it.</code></td>
+      </tr>
+    
+      <tr id="L73" class="plain">
+        <td class="number"><a href="#L73">73</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    @discardableResult</code></td>
+      </tr>
+    
+      <tr id="L74" class="covered">
+        <td class="number"><a href="#L74">74</a></td>
+        <td class="count">327</td>
+        <td class="code"><code>    public func start(latency: TimeInterval = 0.2) -&gt; Bool {</code></td>
+      </tr>
+    
+      <tr id="L75" class="covered">
+        <td class="number"><a href="#L75">75</a></td>
+        <td class="count">327</td>
+        <td class="code"><code>        let canStart = state.withLock { !$0.stopped &amp;&amp; $0.stream == nil }</code></td>
+      </tr>
+    
+      <tr id="L76" class="covered">
+        <td class="number"><a href="#L76">76</a></td>
+        <td class="count">327</td>
+        <td class="code"><code>        guard canStart else { return false }</code></td>
+      </tr>
+    
+      <tr id="L77" class="covered">
+        <td class="number"><a href="#L77">77</a></td>
+        <td class="count">326</td>
+        <td class="code"><code>        let relay = Unmanaged.passRetained(Relay(self))</code></td>
+      </tr>
+    
+      <tr id="L78" class="covered">
+        <td class="number"><a href="#L78">78</a></td>
+        <td class="count">326</td>
+        <td class="code"><code>        var context = FSEventStreamContext(</code></td>
+      </tr>
+    
+      <tr id="L79" class="covered">
+        <td class="number"><a href="#L79">79</a></td>
+        <td class="count">326</td>
+        <td class="code"><code>            version: 0, info: relay.toOpaque(), retain: nil, release: nil,</code></td>
+      </tr>
+    
+      <tr id="L80" class="covered">
+        <td class="number"><a href="#L80">80</a></td>
+        <td class="count">326</td>
+        <td class="code"><code>            copyDescription: nil)</code></td>
+      </tr>
+    
+      <tr id="L81" class="covered">
+        <td class="number"><a href="#L81">81</a></td>
+        <td class="count">326</td>
+        <td class="code"><code>        let flags = FSEventStreamCreateFlags(</code></td>
+      </tr>
+    
+      <tr id="L82" class="covered">
+        <td class="number"><a href="#L82">82</a></td>
+        <td class="count">326</td>
+        <td class="code"><code>            kFSEventStreamCreateFlagFileEvents | kFSEventStreamCreateFlagUseCFTypes</code></td>
+      </tr>
+    
+      <tr id="L83" class="covered">
+        <td class="number"><a href="#L83">83</a></td>
+        <td class="count">326</td>
+        <td class="code"><code>                | kFSEventStreamCreateFlagWatchRoot | kFSEventStreamCreateFlagNoDefer)</code></td>
+      </tr>
+    
+      <tr id="L84" class="covered">
+        <td class="number"><a href="#L84">84</a></td>
+        <td class="count">326</td>
+        <td class="code"><code>        guard</code></td>
+      </tr>
+    
+      <tr id="L85" class="covered">
+        <td class="number"><a href="#L85">85</a></td>
+        <td class="count">326</td>
+        <td class="code"><code>            let stream = FSEventStreamCreate(</code></td>
+      </tr>
+    
+      <tr id="L86" class="covered">
+        <td class="number"><a href="#L86">86</a></td>
+        <td class="count">326</td>
+        <td class="code"><code>                nil, Self.callback, &amp;context, [path] as CFArray,</code></td>
+      </tr>
+    
+      <tr id="L87" class="covered">
+        <td class="number"><a href="#L87">87</a></td>
+        <td class="count">326</td>
+        <td class="code"><code>                FSEventStreamEventId(kFSEventStreamEventIdSinceNow), latency, flags)</code></td>
+      </tr>
+    
+      <tr id="L88" class="partly">
+        <td class="number"><a href="#L88">88</a></td>
+        <td class="count">326</td>
+        <td class="code"><code>        else <span class="unrun">{</span></code></td>
+      </tr>
+    
+      <tr id="L89" class="missed">
+        <td class="number"><a href="#L89">89</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>            relay.release()</code></td>
+      </tr>
+    
+      <tr id="L90" class="missed">
+        <td class="number"><a href="#L90">90</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>            return false</code></td>
+      </tr>
+    
+      <tr id="L91" class="partly">
+        <td class="number"><a href="#L91">91</a></td>
+        <td class="count">326</td>
+        <td class="code"><code><span class="unrun">        }</span></code></td>
+      </tr>
+    
+      <tr id="L92" class="covered">
+        <td class="number"><a href="#L92">92</a></td>
+        <td class="count">326</td>
+        <td class="code"><code>        FSEventStreamSetDispatchQueue(stream, queue)</code></td>
+      </tr>
+    
+      <tr id="L93" class="partly">
+        <td class="number"><a href="#L93">93</a></td>
+        <td class="count">326</td>
+        <td class="code"><code>        guard FSEventStreamStart(stream) else <span class="unrun">{</span></code></td>
+      </tr>
+    
+      <tr id="L94" class="missed">
+        <td class="number"><a href="#L94">94</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>            FSEventStreamInvalidate(stream)</code></td>
+      </tr>
+    
+      <tr id="L95" class="missed">
+        <td class="number"><a href="#L95">95</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>            FSEventStreamRelease(stream)</code></td>
+      </tr>
+    
+      <tr id="L96" class="missed">
+        <td class="number"><a href="#L96">96</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>            relay.release()</code></td>
+      </tr>
+    
+      <tr id="L97" class="missed">
+        <td class="number"><a href="#L97">97</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>            return false</code></td>
+      </tr>
+    
+      <tr id="L98" class="partly">
+        <td class="number"><a href="#L98">98</a></td>
+        <td class="count">326</td>
+        <td class="code"><code><span class="unrun">        }</span></code></td>
+      </tr>
+    
+      <tr id="L99" class="covered">
+        <td class="number"><a href="#L99">99</a></td>
+        <td class="count">326</td>
+        <td class="code"><code>        let kept = state.withLock { state -&gt; Bool in</code></td>
+      </tr>
+    
+      <tr id="L100" class="covered">
+        <td class="number"><a href="#L100">100</a></td>
+        <td class="count">326</td>
+        <td class="code"><code>            guard !state.stopped, state.stream == nil else { return false }</code></td>
+      </tr>
+    
+      <tr id="L101" class="covered">
+        <td class="number"><a href="#L101">101</a></td>
+        <td class="count">234</td>
+        <td class="code"><code>            state.stream = stream</code></td>
+      </tr>
+    
+      <tr id="L102" class="covered">
+        <td class="number"><a href="#L102">102</a></td>
+        <td class="count">234</td>
+        <td class="code"><code>            state.relay = relay</code></td>
+      </tr>
+    
+      <tr id="L103" class="covered">
+        <td class="number"><a href="#L103">103</a></td>
+        <td class="count">234</td>
+        <td class="code"><code>            return true</code></td>
+      </tr>
+    
+      <tr id="L104" class="covered">
+        <td class="number"><a href="#L104">104</a></td>
+        <td class="count">326</td>
+        <td class="code"><code>        }</code></td>
+      </tr>
+    
+      <tr id="L105" class="covered">
+        <td class="number"><a href="#L105">105</a></td>
+        <td class="count">326</td>
+        <td class="code"><code>        if !kept {</code></td>
+      </tr>
+    
+      <tr id="L106" class="covered">
+        <td class="number"><a href="#L106">106</a></td>
+        <td class="count">92</td>
+        <td class="code"><code>            nonisolated(unsafe) let box = relay</code></td>
+      </tr>
+    
+      <tr id="L107" class="covered">
+        <td class="number"><a href="#L107">107</a></td>
+        <td class="count">92</td>
+        <td class="code"><code>            nonisolated(unsafe) let streamRef = stream</code></td>
+      </tr>
+    
+      <tr id="L108" class="covered">
+        <td class="number"><a href="#L108">108</a></td>
+        <td class="count">92</td>
+        <td class="code"><code>            queue.async {</code></td>
+      </tr>
+    
+      <tr id="L109" class="covered">
+        <td class="number"><a href="#L109">109</a></td>
+        <td class="count">92</td>
+        <td class="code"><code>                FSEventStreamStop(streamRef)</code></td>
+      </tr>
+    
+      <tr id="L110" class="covered">
+        <td class="number"><a href="#L110">110</a></td>
+        <td class="count">92</td>
+        <td class="code"><code>                FSEventStreamInvalidate(streamRef)</code></td>
+      </tr>
+    
+      <tr id="L111" class="covered">
+        <td class="number"><a href="#L111">111</a></td>
+        <td class="count">92</td>
+        <td class="code"><code>                FSEventStreamRelease(streamRef)</code></td>
+      </tr>
+    
+      <tr id="L112" class="covered">
+        <td class="number"><a href="#L112">112</a></td>
+        <td class="count">92</td>
+        <td class="code"><code>                box.release()</code></td>
+      </tr>
+    
+      <tr id="L113" class="covered">
+        <td class="number"><a href="#L113">113</a></td>
+        <td class="count">92</td>
+        <td class="code"><code>            }</code></td>
+      </tr>
+    
+      <tr id="L114" class="covered">
+        <td class="number"><a href="#L114">114</a></td>
+        <td class="count">92</td>
+        <td class="code"><code>        }</code></td>
+      </tr>
+    
+      <tr id="L115" class="covered">
+        <td class="number"><a href="#L115">115</a></td>
+        <td class="count">326</td>
+        <td class="code"><code>        return kept</code></td>
+      </tr>
+    
+      <tr id="L116" class="covered">
+        <td class="number"><a href="#L116">116</a></td>
+        <td class="count">327</td>
+        <td class="code"><code>    }</code></td>
+      </tr>
+    
+      <tr id="L117" class="plain">
+        <td class="number"><a href="#L117">117</a></td>
+        <td class="count"></td>
+        <td class="code"><code></code></td>
+      </tr>
+    
+      <tr id="L118" class="plain">
+        <td class="number"><a href="#L118">118</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    /// Starts the stream on the watcher's queue instead of here: FSEventStreamStart</code></td>
+      </tr>
+    
+      <tr id="L119" class="plain">
+        <td class="number"><a href="#L119">119</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    /// waits on fseventsd, which took up to 240 ms on a busy system (M4 smoke test).</code></td>
+      </tr>
+    
+      <tr id="L120" class="plain">
+        <td class="number"><a href="#L120">120</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    /// Changes made before it's running aren't reported.</code></td>
+      </tr>
+    
+      <tr id="L121" class="plain">
+        <td class="number"><a href="#L121">121</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    /// `started` hears, on the watcher's queue, whether the stream is running.</code></td>
+      </tr>
+    
+      <tr id="L122" class="plain">
+        <td class="number"><a href="#L122">122</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    public func startSoon(</code></td>
+      </tr>
+    
+      <tr id="L123" class="plain">
+        <td class="number"><a href="#L123">123</a></td>
+        <td class="count"></td>
+        <td class="code"><code>        latency: TimeInterval = 0.2, started: (@Sendable (Bool) -&gt; Void)? = nil</code></td>
+      </tr>
+    
+      <tr id="L124" class="covered">
+        <td class="number"><a href="#L124">124</a></td>
+        <td class="count">322</td>
+        <td class="code"><code>    ) {</code></td>
+      </tr>
+    
+      <tr id="L125" class="covered">
+        <td class="number"><a href="#L125">125</a></td>
+        <td class="count">322</td>
+        <td class="code"><code>        queue.async { [self] in</code></td>
+      </tr>
+    
+      <tr id="L126" class="covered">
+        <td class="number"><a href="#L126">126</a></td>
+        <td class="count">322</td>
+        <td class="code"><code>            let running = !isStopped &amp;&amp; start(latency: latency)</code></td>
+      </tr>
+    
+      <tr id="L127" class="covered">
+        <td class="number"><a href="#L127">127</a></td>
+        <td class="count">322</td>
+        <td class="code"><code>            started?(running)</code></td>
+      </tr>
+    
+      <tr id="L128" class="covered">
+        <td class="number"><a href="#L128">128</a></td>
+        <td class="count">322</td>
+        <td class="code"><code>        }</code></td>
+      </tr>
+    
+      <tr id="L129" class="covered">
+        <td class="number"><a href="#L129">129</a></td>
+        <td class="count">322</td>
+        <td class="code"><code>    }</code></td>
+      </tr>
+    
+      <tr id="L130" class="plain">
+        <td class="number"><a href="#L130">130</a></td>
+        <td class="count"></td>
+        <td class="code"><code></code></td>
+      </tr>
+    
+      <tr id="L131" class="plain">
+        <td class="number"><a href="#L131">131</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    /// Stops the stream; no change is delivered afterwards.</code></td>
+      </tr>
+    
+      <tr id="L132" class="covered">
+        <td class="number"><a href="#L132">132</a></td>
+        <td class="count">668</td>
+        <td class="code"><code>    public func stop() {</code></td>
+      </tr>
+    
+      <tr id="L133" class="covered">
+        <td class="number"><a href="#L133">133</a></td>
+        <td class="count">668</td>
+        <td class="code"><code>        let (stream, relay) = state.withLock { state in</code></td>
+      </tr>
+    
+      <tr id="L134" class="covered">
+        <td class="number"><a href="#L134">134</a></td>
+        <td class="count">668</td>
+        <td class="code"><code>            state.stopped = true</code></td>
+      </tr>
+    
+      <tr id="L135" class="covered">
+        <td class="number"><a href="#L135">135</a></td>
+        <td class="count">668</td>
+        <td class="code"><code>            defer { (state.stream, state.relay) = (nil, nil) }</code></td>
+      </tr>
+    
+      <tr id="L136" class="covered">
+        <td class="number"><a href="#L136">136</a></td>
+        <td class="count">668</td>
+        <td class="code"><code>            return (state.stream, state.relay)</code></td>
+      </tr>
+    
+      <tr id="L137" class="covered">
+        <td class="number"><a href="#L137">137</a></td>
+        <td class="count">668</td>
+        <td class="code"><code>        }</code></td>
+      </tr>
+    
+      <tr id="L138" class="covered">
+        <td class="number"><a href="#L138">138</a></td>
+        <td class="count">668</td>
+        <td class="code"><code>        guard let stream, let relay else { return }</code></td>
+      </tr>
+    
+      <tr id="L139" class="covered">
+        <td class="number"><a href="#L139">139</a></td>
+        <td class="count">234</td>
+        <td class="code"><code>        // Tear down on the stream's serial queue so stop() never blocks @MainActor on</code></td>
+      </tr>
+    
+      <tr id="L140" class="covered">
+        <td class="number"><a href="#L140">140</a></td>
+        <td class="count">234</td>
+        <td class="code"><code>        // fseventsd IPC; deliver() already drops events once stopped is true.</code></td>
+      </tr>
+    
+      <tr id="L141" class="covered">
+        <td class="number"><a href="#L141">141</a></td>
+        <td class="count">234</td>
+        <td class="code"><code>        nonisolated(unsafe) let box = relay</code></td>
+      </tr>
+    
+      <tr id="L142" class="covered">
+        <td class="number"><a href="#L142">142</a></td>
+        <td class="count">234</td>
+        <td class="code"><code>        nonisolated(unsafe) let streamRef = stream</code></td>
+      </tr>
+    
+      <tr id="L143" class="covered">
+        <td class="number"><a href="#L143">143</a></td>
+        <td class="count">234</td>
+        <td class="code"><code>        queue.async {</code></td>
+      </tr>
+    
+      <tr id="L144" class="covered">
+        <td class="number"><a href="#L144">144</a></td>
+        <td class="count">234</td>
+        <td class="code"><code>            FSEventStreamStop(streamRef)</code></td>
+      </tr>
+    
+      <tr id="L145" class="covered">
+        <td class="number"><a href="#L145">145</a></td>
+        <td class="count">234</td>
+        <td class="code"><code>            FSEventStreamInvalidate(streamRef)</code></td>
+      </tr>
+    
+      <tr id="L146" class="covered">
+        <td class="number"><a href="#L146">146</a></td>
+        <td class="count">234</td>
+        <td class="code"><code>            FSEventStreamRelease(streamRef)</code></td>
+      </tr>
+    
+      <tr id="L147" class="covered">
+        <td class="number"><a href="#L147">147</a></td>
+        <td class="count">234</td>
+        <td class="code"><code>            box.release()</code></td>
+      </tr>
+    
+      <tr id="L148" class="covered">
+        <td class="number"><a href="#L148">148</a></td>
+        <td class="count">234</td>
+        <td class="code"><code>        }</code></td>
+      </tr>
+    
+      <tr id="L149" class="covered">
+        <td class="number"><a href="#L149">149</a></td>
+        <td class="count">234</td>
+        <td class="code"><code>    }</code></td>
+      </tr>
+    
+      <tr id="L150" class="plain">
+        <td class="number"><a href="#L150">150</a></td>
+        <td class="count"></td>
+        <td class="code"><code></code></td>
+      </tr>
+    
+      <tr id="L151" class="covered">
+        <td class="number"><a href="#L151">151</a></td>
+        <td class="count">462</td>
+        <td class="code"><code>    private var isStopped: Bool { state.withLock { $0.stopped } }</code></td>
+      </tr>
+    
+      <tr id="L152" class="plain">
+        <td class="number"><a href="#L152">152</a></td>
+        <td class="count"></td>
+        <td class="code"><code></code></td>
+      </tr>
+    
+      <tr id="L153" class="covered">
+        <td class="number"><a href="#L153">153</a></td>
+        <td class="count">2048</td>
+        <td class="code"><code>    private static let callback: FSEventStreamCallback = { _, info, count, paths, flags, _ in</code></td>
+      </tr>
+    
+      <tr id="L154" class="partly">
+        <td class="number"><a href="#L154">154</a></td>
+        <td class="count">2048</td>
+        <td class="code"><code>        guard let info else <span class="unrun">{ return }</span></code></td>
+      </tr>
+    
+      <tr id="L155" class="covered">
+        <td class="number"><a href="#L155">155</a></td>
+        <td class="count">2048</td>
+        <td class="code"><code>        guard let watcher = Unmanaged&lt;Relay&gt;.fromOpaque(info).takeUnretainedValue().watcher</code></td>
+      </tr>
+    
+      <tr id="L156" class="partly">
+        <td class="number"><a href="#L156">156</a></td>
+        <td class="count">2048</td>
+        <td class="code"><code>        else <span class="unrun">{ return }</span></code></td>
+      </tr>
+    
+      <tr id="L157" class="partly">
+        <td class="number"><a href="#L157">157</a></td>
+        <td class="count">2048</td>
+        <td class="code"><code>        let paths = unsafeBitCast(paths, to: NSArray.self) as? [String] ?? <span class="unrun">[]</span></code></td>
+      </tr>
+    
+      <tr id="L158" class="covered">
+        <td class="number"><a href="#L158">158</a></td>
+        <td class="count">51.9k</td>
+        <td class="code"><code>        let flags = (0..&lt;count).map { flags[$0] }</code></td>
+      </tr>
+    
+      <tr id="L159" class="covered">
+        <td class="number"><a href="#L159">159</a></td>
+        <td class="count">2048</td>
+        <td class="code"><code>        if let change = watcher.change(paths: paths, flags: flags) { watcher.deliver(change) }</code></td>
+      </tr>
+    
+      <tr id="L160" class="covered">
+        <td class="number"><a href="#L160">160</a></td>
+        <td class="count">2048</td>
+        <td class="code"><code>    }</code></td>
+      </tr>
+    
+      <tr id="L161" class="plain">
+        <td class="number"><a href="#L161">161</a></td>
+        <td class="count"></td>
+        <td class="code"><code></code></td>
+      </tr>
+    
+      <tr id="L162" class="plain">
+        <td class="number"><a href="#L162">162</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    /// What one delivery of events means for the folder; nil if nothing of it.</code></td>
+      </tr>
+    
+      <tr id="L163" class="covered">
+        <td class="number"><a href="#L163">163</a></td>
+        <td class="count">2057</td>
+        <td class="code"><code>    func change(paths: [String], flags: [FSEventStreamEventFlags]) -&gt; Change? {</code></td>
+      </tr>
+    
+      <tr id="L164" class="covered">
+        <td class="number"><a href="#L164">164</a></td>
+        <td class="count">2057</td>
+        <td class="code"><code>        var names = Set&lt;String&gt;()</code></td>
+      </tr>
+    
+      <tr id="L165" class="covered">
+        <td class="number"><a href="#L165">165</a></td>
+        <td class="count">2057</td>
+        <td class="code"><code>        var relist = false</code></td>
+      </tr>
+    
+      <tr id="L166" class="covered">
+        <td class="number"><a href="#L166">166</a></td>
+        <td class="count">51.9k</td>
+        <td class="code"><code>        for (path, flag) in zip(paths, flags) {</code></td>
+      </tr>
+    
+      <tr id="L167" class="covered">
+        <td class="number"><a href="#L167">167</a></td>
+        <td class="count">51.9k</td>
+        <td class="code"><code>            let flag = Int(flag)</code></td>
+      </tr>
+    
+      <tr id="L168" class="covered">
+        <td class="number"><a href="#L168">168</a></td>
+        <td class="count">51.9k</td>
+        <td class="code"><code>            if flag &amp; kFSEventStreamEventFlagRootChanged != 0 {</code></td>
+      </tr>
+    
+      <tr id="L169" class="covered">
+        <td class="number"><a href="#L169">169</a></td>
+        <td class="count">35</td>
+        <td class="code"><code>                return .folderGone</code></td>
+      </tr>
+    
+      <tr id="L170" class="covered">
+        <td class="number"><a href="#L170">170</a></td>
+        <td class="count">51.9k</td>
+        <td class="code"><code>            }</code></td>
+      </tr>
+    
+      <tr id="L171" class="covered">
+        <td class="number"><a href="#L171">171</a></td>
+        <td class="count">51.9k</td>
+        <td class="code"><code>            if flag &amp; kFSEventStreamEventFlagUnmount != 0 {</code></td>
+      </tr>
+    
+      <tr id="L172" class="covered">
+        <td class="number"><a href="#L172">172</a></td>
+        <td class="count">3</td>
+        <td class="code"><code>                let eventPath =</code></td>
+      </tr>
+    
+      <tr id="L173" class="covered">
+        <td class="number"><a href="#L173">173</a></td>
+        <td class="count">3</td>
+        <td class="code"><code>                    path.count &gt; 1 &amp;&amp; path.hasSuffix(&quot;/&quot;) ? String(path.dropLast()) : path</code></td>
+      </tr>
+    
+      <tr id="L174" class="covered">
+        <td class="number"><a href="#L174">174</a></td>
+        <td class="count">3</td>
+        <td class="code"><code>                let matchesSelf = eventPath == self.path || eventPath == &quot;/&quot;</code></td>
+      </tr>
+    
+      <tr id="L175" class="covered">
+        <td class="number"><a href="#L175">175</a></td>
+        <td class="count">3</td>
+        <td class="code"><code>                if matchesSelf || self.path.hasPrefix(eventPath + &quot;/&quot;) {</code></td>
+      </tr>
+    
+      <tr id="L176" class="covered">
+        <td class="number"><a href="#L176">176</a></td>
+        <td class="count">2</td>
+        <td class="code"><code>                    return .folderGone</code></td>
+      </tr>
+    
+      <tr id="L177" class="covered">
+        <td class="number"><a href="#L177">177</a></td>
+        <td class="count">2</td>
+        <td class="code"><code>                }</code></td>
+      </tr>
+    
+      <tr id="L178" class="covered">
+        <td class="number"><a href="#L178">178</a></td>
+        <td class="count">1</td>
+        <td class="code"><code>                let url = URL(fileURLWithPath: eventPath)</code></td>
+      </tr>
+    
+      <tr id="L179" class="covered">
+        <td class="number"><a href="#L179">179</a></td>
+        <td class="count">1</td>
+        <td class="code"><code>                if url.deletingLastPathComponent().path == self.path {</code></td>
+      </tr>
+    
+      <tr id="L180" class="covered">
+        <td class="number"><a href="#L180">180</a></td>
+        <td class="count">1</td>
+        <td class="code"><code>                    names.insert(url.lastPathComponent)</code></td>
+      </tr>
+    
+      <tr id="L181" class="covered">
+        <td class="number"><a href="#L181">181</a></td>
+        <td class="count">1</td>
+        <td class="code"><code>                }</code></td>
+      </tr>
+    
+      <tr id="L182" class="covered">
+        <td class="number"><a href="#L182">182</a></td>
+        <td class="count">1</td>
+        <td class="code"><code>                continue</code></td>
+      </tr>
+    
+      <tr id="L183" class="covered">
+        <td class="number"><a href="#L183">183</a></td>
+        <td class="count">51.9k</td>
+        <td class="code"><code>            }</code></td>
+      </tr>
+    
+      <tr id="L184" class="covered">
+        <td class="number"><a href="#L184">184</a></td>
+        <td class="count">51.9k</td>
+        <td class="code"><code>            if flag &amp; (kFSEventStreamEventFlagUserDropped | kFSEventStreamEventFlagKernelDropped)</code></td>
+      </tr>
+    
+      <tr id="L185" class="covered">
+        <td class="number"><a href="#L185">185</a></td>
+        <td class="count">51.9k</td>
+        <td class="code"><code>                != 0</code></td>
+      </tr>
+    
+      <tr id="L186" class="covered">
+        <td class="number"><a href="#L186">186</a></td>
+        <td class="count">51.9k</td>
+        <td class="code"><code>            {</code></td>
+      </tr>
+    
+      <tr id="L187" class="covered">
+        <td class="number"><a href="#L187">187</a></td>
+        <td class="count">1</td>
+        <td class="code"><code>                relist = true</code></td>
+      </tr>
+    
+      <tr id="L188" class="covered">
+        <td class="number"><a href="#L188">188</a></td>
+        <td class="count">51.9k</td>
+        <td class="code"><code>            } else if flag &amp; kFSEventStreamEventFlagMustScanSubDirs != 0 {</code></td>
+      </tr>
+    
+      <tr id="L189" class="covered">
+        <td class="number"><a href="#L189">189</a></td>
+        <td class="count">3</td>
+        <td class="code"><code>                // &quot;Rescan this path and below&quot;: only the folder's business when the path</code></td>
+      </tr>
+    
+      <tr id="L190" class="covered">
+        <td class="number"><a href="#L190">190</a></td>
+        <td class="count">3</td>
+        <td class="code"><code>                // is the folder or above it, not one of its subfolders.</code></td>
+      </tr>
+    
+      <tr id="L191" class="covered">
+        <td class="number"><a href="#L191">191</a></td>
+        <td class="count">3</td>
+        <td class="code"><code>                let scan = path.hasSuffix(&quot;/&quot;) ? String(path.dropLast()) : path</code></td>
+      </tr>
+    
+      <tr id="L192" class="covered">
+        <td class="number"><a href="#L192">192</a></td>
+        <td class="count">3</td>
+        <td class="code"><code>                if self.path == scan || self.path.hasPrefix(scan + &quot;/&quot;) || scan.isEmpty {</code></td>
+      </tr>
+    
+      <tr id="L193" class="covered">
+        <td class="number"><a href="#L193">193</a></td>
+        <td class="count">2</td>
+        <td class="code"><code>                    relist = true</code></td>
+      </tr>
+    
+      <tr id="L194" class="covered">
+        <td class="number"><a href="#L194">194</a></td>
+        <td class="count">2</td>
+        <td class="code"><code>                }</code></td>
+      </tr>
+    
+      <tr id="L195" class="covered">
+        <td class="number"><a href="#L195">195</a></td>
+        <td class="count">3</td>
+        <td class="code"><code>            }</code></td>
+      </tr>
+    
+      <tr id="L196" class="covered">
+        <td class="number"><a href="#L196">196</a></td>
+        <td class="count">51.9k</td>
+        <td class="code"><code>            let url = URL(fileURLWithPath: path)</code></td>
+      </tr>
+    
+      <tr id="L197" class="covered">
+        <td class="number"><a href="#L197">197</a></td>
+        <td class="count">51.9k</td>
+        <td class="code"><code>            if url.path == self.path {</code></td>
+      </tr>
+    
+      <tr id="L198" class="covered">
+        <td class="number"><a href="#L198">198</a></td>
+        <td class="count">51</td>
+        <td class="code"><code>                var isDir: ObjCBool = false</code></td>
+      </tr>
+    
+      <tr id="L199" class="covered">
+        <td class="number"><a href="#L199">199</a></td>
+        <td class="count">51</td>
+        <td class="code"><code>                if !FileManager.default.fileExists(atPath: self.path, isDirectory: &amp;isDir)</code></td>
+      </tr>
+    
+      <tr id="L200" class="covered">
+        <td class="number"><a href="#L200">200</a></td>
+        <td class="count">51</td>
+        <td class="code"><code>                    || !isDir.boolValue</code></td>
+      </tr>
+    
+      <tr id="L201" class="covered">
+        <td class="number"><a href="#L201">201</a></td>
+        <td class="count">51</td>
+        <td class="code"><code>                {</code></td>
+      </tr>
+    
+      <tr id="L202" class="covered">
+        <td class="number"><a href="#L202">202</a></td>
+        <td class="count">3</td>
+        <td class="code"><code>                    return .folderGone</code></td>
+      </tr>
+    
+      <tr id="L203" class="covered">
+        <td class="number"><a href="#L203">203</a></td>
+        <td class="count">48</td>
+        <td class="code"><code>                }</code></td>
+      </tr>
+    
+      <tr id="L204" class="covered">
+        <td class="number"><a href="#L204">204</a></td>
+        <td class="count">51.8k</td>
+        <td class="code"><code>            } else if url.deletingLastPathComponent().path == self.path {</code></td>
+      </tr>
+    
+      <tr id="L205" class="covered">
+        <td class="number"><a href="#L205">205</a></td>
+        <td class="count">306</td>
+        <td class="code"><code>                names.insert(url.lastPathComponent)</code></td>
+      </tr>
+    
+      <tr id="L206" class="covered">
+        <td class="number"><a href="#L206">206</a></td>
+        <td class="count">51.9k</td>
+        <td class="code"><code>            }</code></td>
+      </tr>
+    
+      <tr id="L207" class="covered">
+        <td class="number"><a href="#L207">207</a></td>
+        <td class="count">51.9k</td>
+        <td class="code"><code>        }</code></td>
+      </tr>
+    
+      <tr id="L208" class="covered">
+        <td class="number"><a href="#L208">208</a></td>
+        <td class="count">2017</td>
+        <td class="code"><code>        if relist || names.count &gt; overflow { return .relist }</code></td>
+      </tr>
+    
+      <tr id="L209" class="covered">
+        <td class="number"><a href="#L209">209</a></td>
+        <td class="count">2013</td>
+        <td class="code"><code>        return names.isEmpty ? nil : .names(names)</code></td>
+      </tr>
+    
+      <tr id="L210" class="covered">
+        <td class="number"><a href="#L210">210</a></td>
+        <td class="count">2057</td>
+        <td class="code"><code>    }</code></td>
+      </tr>
+    
+      <tr id="L211" class="plain">
+        <td class="number"><a href="#L211">211</a></td>
+        <td class="count"></td>
+        <td class="code"><code></code></td>
+      </tr>
+    
+      <tr id="L212" class="covered">
+        <td class="number"><a href="#L212">212</a></td>
+        <td class="count">140</td>
+        <td class="code"><code>    private func deliver(_ change: Change) {</code></td>
+      </tr>
+    
+      <tr id="L213" class="covered">
+        <td class="number"><a href="#L213">213</a></td>
+        <td class="count">140</td>
+        <td class="code"><code>        DispatchQueue.main.async { [self] in</code></td>
+      </tr>
+    
+      <tr id="L214" class="covered">
+        <td class="number"><a href="#L214">214</a></td>
+        <td class="count">140</td>
+        <td class="code"><code>            MainActor.assumeIsolated {</code></td>
+      </tr>
+    
+      <tr id="L215" class="covered">
+        <td class="number"><a href="#L215">215</a></td>
+        <td class="count">140</td>
+        <td class="code"><code>                if !isStopped { handler(change) }</code></td>
+      </tr>
+    
+      <tr id="L216" class="covered">
+        <td class="number"><a href="#L216">216</a></td>
+        <td class="count">140</td>
+        <td class="code"><code>            }</code></td>
+      </tr>
+    
+      <tr id="L217" class="covered">
+        <td class="number"><a href="#L217">217</a></td>
+        <td class="count">140</td>
+        <td class="code"><code>        }</code></td>
+      </tr>
+    
+      <tr id="L218" class="covered">
+        <td class="number"><a href="#L218">218</a></td>
+        <td class="count">140</td>
+        <td class="code"><code>    }</code></td>
+      </tr>
+    
+      <tr id="L219" class="plain">
+        <td class="number"><a href="#L219">219</a></td>
+        <td class="count"></td>
+        <td class="code"><code>}</code></td>
+      </tr>
+    
+  </tbody>
+</table>
+      </main>
+      <footer class="page-footer">
+        <p>
+<svg class="covane-logo covane-logo-tight" aria-hidden="true" viewBox="0 0 64 64" width="64" height="64">
+  <rect x="4" y="4" width="8" height="56" fill="#263A4B" />
+  <rect x="4" y="4" width="8" height="26" class="logo-accent" fill="#76B1E3" />
+  <rect x="4" y="50" width="8" height="10" class="logo-accent" fill="#76B1E3" />
+  <rect x="18" y="4" width="42" height="10" class="logo-bars" fill="#E5ECF3" />
+  <rect x="26" y="19.3" width="26" height="10" class="logo-bars" fill="#E5ECF3" />
+  <rect x="26" y="34.7" width="18" height="10" class="logo-bars" fill="#E5ECF3" />
+  <rect x="18" y="50" width="34" height="10" class="logo-bars" fill="#E5ECF3" />
+</svg><span>Generated by <a href="https://covane.edudar.dev">covane</a></span></p>
+      </footer>
+    </div>
+    
+      <!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title></title>
+    
+    <link rel="stylesheet" href="">
+  </head>
+  <body class="">
+    <div class="page">
+      <header class="page-header">
+        
+      </header>
+      
+      
+      
+      
+      <main>
+        <nav class="minimap" aria-label="Missed lines">
+  
+    <a class="mark partly" href="#L51" aria-label="Jump to line 51" style="top: 22.83%; height: 0.46%"></a>
+  
+    <a class="mark missed" href="#L65" aria-label="Jump to line 65" style="top: 29.22%; height: 2.28%"></a>
+  
+    <a class="mark missed" href="#L88" aria-label="Jump to line 88" style="top: 39.73%; height: 1.83%"></a>
+  
+    <a class="mark missed" href="#L93" aria-label="Jump to line 93" style="top: 42.01%; height: 2.74%"></a>
+  
+    <a class="mark partly" href="#L154" aria-label="Jump to line 154" style="top: 69.86%; height: 0.46%"></a>
+  
+    <a class="mark partly" href="#L156" aria-label="Jump to line 156" style="top: 70.78%; height: 0.91%"></a>
+  
+</nav>
+      </main>
+      <footer class="page-footer">
+        <p>
+<svg class="covane-logo covane-logo-tight" aria-hidden="true" viewBox="0 0 64 64" width="64" height="64">
+  <rect x="4" y="4" width="8" height="56" fill="#263A4B" />
+  <rect x="4" y="4" width="8" height="26" class="logo-accent" fill="#76B1E3" />
+  <rect x="4" y="50" width="8" height="10" class="logo-accent" fill="#76B1E3" />
+  <rect x="18" y="4" width="42" height="10" class="logo-bars" fill="#E5ECF3" />
+  <rect x="26" y="19.3" width="26" height="10" class="logo-bars" fill="#E5ECF3" />
+  <rect x="26" y="34.7" width="18" height="10" class="logo-bars" fill="#E5ECF3" />
+  <rect x="18" y="50" width="34" height="10" class="logo-bars" fill="#E5ECF3" />
+</svg><span>Generated by <a href="https://covane.edudar.dev">covane</a></span></p>
+      </footer>
+    </div>
+    
+    
+    
+  </body>
+</html>
+    
+    
+      <script>(() => {
+  const format = new Intl.DateTimeFormat(undefined, { dateStyle: "short", timeStyle: "short" });
+  for (const time of document.querySelectorAll("time[datetime]")) {
+    time.textContent = format.format(new Date(time.dateTime));
+  }
+})();</script>
+    
+    
+      <script>(() => {
+  // Where a row lands below the top of the window: the stylesheet's token, in pixels.
+  const topMargin = parseFloat(
+    getComputedStyle(document.documentElement).getPropertyValue("--source-top-margin"));
+  // Rows within this many pixels of the landing spot count as being on it.
+  const tolerance = 2;
+  if (location.hash) document.querySelector(location.hash)?.scrollIntoView();
+  const isMiss = row => row && (row.classList.contains("missed") || row.classList.contains("partly"));
+  // A gap is a run of missed or partly covered lines; its first row stands for it.
+  const gaps = [...document.querySelectorAll("tr.missed, tr.partly")]
+    .filter(row => !isMiss(row.previousElementSibling));
+  const count = document.querySelector(".gap-count");
+  const buttons = [...document.querySelectorAll("button[data-gap]")];
+  const top = row => row.getBoundingClientRect().top;
+  // "Next" means below the spot where rows land, so pressing n again moves on
+  // instead of finding the same row.
+  const find = direction => direction === "next"
+    ? gaps.find(row => top(row) > topMargin + tolerance)
+    : gaps.findLast(row => top(row) < topMargin - tolerance);
+  const jumpTo = row => {
+    window.scrollBy(0, top(row) - topMargin);
+    history.replaceState(null, "", "#" + row.id);
+    update();
+  };
+  const update = () => {
+    const position = gaps.filter(row => top(row) <= topMargin + tolerance).length;
+    if (count && gaps.length > 0) {
+      count.textContent = position > 0
+        ? `Gap ${position} of ${gaps.length}`
+        : `${gaps.length} ${gaps.length === 1 ? "gap" : "gaps"}`;
+    }
+    for (const button of buttons) button.disabled = !find(button.dataset.gap);
+  };
+  for (const button of buttons) {
+    button.hidden = false;
+    button.addEventListener("click", () => {
+      const row = find(button.dataset.gap);
+      if (row) jumpTo(row);
+    });
+  }
+  document.addEventListener("keydown", event => {
+    const key = event.key.toLowerCase();
+    if (event.metaKey || event.ctrlKey || event.altKey || (key !== "n" && key !== "p")) return;
+    const row = find(key === "n" ? "next" : "previous");
+    if (!row) return;
+    event.preventDefault();
+    jumpTo(row);
+  });
+  let isUpdateQueued = false;
+  window.addEventListener("scroll", () => {
+    if (isUpdateQueued) return;
+    isUpdateQueued = true;
+    requestAnimationFrame(() => { isUpdateQueued = false; update(); });
+  }, { passive: true });
+  update();
+})();</script>
+    
+  </body>
+</html>
