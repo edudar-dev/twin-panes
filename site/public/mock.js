@@ -499,7 +499,7 @@ const DO = {
       if (!n || n.dir) return;
       const tab = openInEditor(front.path ?? [...front.follow.path, n.name]), p = S.panels[i];
       if (front.shown === "Hex" && !tab.undo.length) tab.mode = "Hex";
-      p.tabs.splice(p.tabs.indexOf(front), 1);
+      close(i, p.tabs.indexOf(front)); // Keeps the panel on a tab that still exists.
       show(tab, sideOf(tab) >= 0 ? sideOf(tab) : i);
       S.active = sideOf(tab);
     } else {

@@ -55,3 +55,16 @@ test("the Activity popover keeps its buttons in place while an operation runs", 
   assert.equal(popover.writes, writes);
   assert.match(popover.querySelector(`[data-progress="${id}"]`).value + "", /^0\.\d+/);
 });
+
+test("Edit in Quick View goes to a file already open in the other panel", async () => {
+  const mock = await mountMock();
+  mock.clickRow(0, "Room Service.json");
+  mock.key("F4"); // The editor opens in the right panel.
+  mock.click({ act: "tab", panel: "1", k: "1" }, 1);
+  mock.click({ act: "favorite", i: "1" }); // The same folder, on the right.
+  mock.clickRow(1, "Room Service.json");
+  mock.key("F3"); // Quick View opens in the left panel.
+  mock.click({ act: "edit" }, 0);
+  assert.match(mock.view(1), /id="mock-text"/);
+  assert.ok(rows(mock, 0).includes("Room Service.json"), "the left panel shows its folder again");
+});
