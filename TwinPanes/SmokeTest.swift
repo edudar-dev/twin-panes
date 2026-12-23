@@ -183,6 +183,8 @@ struct SmokeTest {
         aboutPanelShowsBuildInfo(check)
         await settingsPreferencesFlow(check, in: first)
         await calmThemesFlow(check, in: first)
+        // The theme checks put the folder back as they return; later ones need it listed.
+        await browser.listed()
         await keyBindingSettingsFlow(check, in: first)
         await selectionAndFunctionKeys(check, browser: browser, table: table, controller: first)
         await previewAndQuickView(check, in: first)
