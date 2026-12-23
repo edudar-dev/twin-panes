@@ -313,7 +313,7 @@ function rewind(tab, from, to) {
   splice(tab, e.i, e.put.length, e.cut, false);
   tab[to].push({ i: e.i, cut: e.put, put: e.cut, pos: tab.pos });
   tab.pos = Math.min(e.pos, tab.bytes.length); tab.low = false;
-  tab.dirty = tab.undo.length > 0;
+  tab.dirty = tab.bytes.length !== tab.file.length || tab.bytes.some((v, i) => v !== tab.file[i]); // Differs from what was saved.
   if (!tab.dirty) tab.changed.clear();
 }
 

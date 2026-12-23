@@ -145,3 +145,17 @@ test("the keys for permanent deletion don't move files to the Trash", async () =
   mock.key("Backspace", { metaKey: true, altKey: true });
   assert.ok(rows(mock, 0).includes("Lost and Found.json"));
 });
+
+test("undoing past a save in Hex leaves the tab with unsaved changes", async () => {
+  const mock = await mountMock();
+  mock.clickRow(0, "Lost and Found.json");
+  mock.click({ act: "edit" });
+  mock.click({ act: "editor-mode", v: "Hex" });
+  mock.key("a");
+  mock.key("a");
+  mock.key("s", { metaKey: true });
+  mock.key("z", { metaKey: true });
+  assert.match(mock.tabs(1), /● Lost and Found/);
+  mock.key("z", { metaKey: true, shiftKey: true });
+  assert.doesNotMatch(mock.tabs(1), /●/);
+});
