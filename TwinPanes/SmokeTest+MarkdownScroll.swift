@@ -77,18 +77,22 @@ extension SmokeTest {
         check(
             previewFollowed,
             "source scroll syncs the preview viewport (\(scrollAfter) -> \(previewAfter))")
-        await verifyContentAddedAbove(check, tab: tab, preview: preview)
+        guard let paragraph = await verifyContentAddedAbove(check, tab: tab, preview: preview)
+        else { return }
+        await verifyScrollThroughWrappedLine(
+            check, tab: tab, preview: preview, paragraph: paragraph)
     }
 
     /// Adds a long wrapped paragraph above the preview's viewport: the page must not scroll
-    /// itself, which Split sync would send back to the source.
+    /// itself, which Split sync would send back to the source. Returns where it starts.
     private func verifyContentAddedAbove(
         _ check: (Bool, String) -> Void, tab: MarkdownSmokeTab, preview: MarkdownPreviewView
-    ) async {
+    ) async -> Int? {
         let text = tab.text
         let listStart = (text.string as NSString).range(of: "1. **Task**")
         guard listStart.location != NSNotFound, let scrollView = text.enclosingScrollView else {
-            return check(false, "the source has a place for a wrapped paragraph")
+            check(false, "the source has a place for a wrapped paragraph")
+            return nil
         }
         let paragraph = String(
             repeating: "a long wrapped paragraph ", count: MarkdownSmoke.wrappedPhraseRepeats)
@@ -106,6 +110,44 @@ extension SmokeTest {
             patched && sourceAfterPatch == sourceBeforePatch,
             "content added above the preview viewport doesn't move the source "
                 + "(\(sourceBeforePatch) -> \(sourceAfterPatch))")
+        return patched ? insertAt.location : nil
+    }
+
+    /// The preview keeps moving while the source scrolls through one wrapped line.
+    private func verifyScrollThroughWrappedLine(
+        _ check: (Bool, String) -> Void, tab: MarkdownSmokeTab, preview: MarkdownPreviewView,
+        paragraph: Int
+    ) async {
+        let text = tab.text
+        guard let scrollView = text.enclosingScrollView,
+            let layout = text.textLayoutManager, let content = layout.textContentManager,
+            let location = content.location(layout.documentRange.location, offsetBy: paragraph)
+        else { return check(false, "locate the wrapped paragraph") }
+        layout.ensureLayout(for: NSTextRange(location: location))
+        guard let frame = layout.textLayoutFragment(for: location)?.layoutFragmentFrame
+        else { return check(false, "lay out the wrapped paragraph") }
+
+        let clip = scrollView.contentView
+        var offsets: [Double] = []
+        var sourceStayed = true
+        for step in 0..<MarkdownSmoke.wrappedScrollSteps {
+            let fraction = Double(step) / Double(MarkdownSmoke.wrappedScrollSteps)
+            let targetY = text.textContainerOrigin.y + frame.minY + frame.height * fraction
+            let previous = offsets.last
+            clip.scroll(to: NSPoint(x: 0, y: targetY))
+            scrollView.reflectScrolledClipView(clip)
+            let sourceY = clip.bounds.origin.y
+            _ = await waitUntil {
+                let offset = await Self.previewScrollY(preview)
+                return previous.map { offset > $0 } ?? true
+            }
+            offsets.append(await Self.previewScrollY(preview))
+            sourceStayed = sourceStayed && clip.bounds.origin.y == sourceY
+        }
+        check(
+            zip(offsets, offsets.dropFirst()).allSatisfy { $0 < $1 },
+            "the preview advances at each step through a wrapped source line (\(offsets))")
+        check(sourceStayed, "the preview's scroll doesn't move the source back")
     }
 
     static func previewScrollY(_ preview: MarkdownPreviewView) async -> Double {

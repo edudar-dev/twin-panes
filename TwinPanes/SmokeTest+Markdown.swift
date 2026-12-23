@@ -28,9 +28,10 @@ enum MarkdownSmoke {
     static let scrollMinimumMove = 50.0
     static let scrollTolerance = 30.0
     static let bottomMargin = 20.0
-    /// The paragraph added above the preview's viewport repeats a phrase this often, and the
-    /// page then has this long to send a scroll of its own to the source.
+    /// The scroll-through check's paragraph repeats this phrase often enough to wrap onto
+    /// many rows, and is scrolled in this many equal steps.
     static let wrappedPhraseRepeats = 120
+    static let wrappedScrollSteps = 6
     static let echoSettleMilliseconds = 300
 }
 
