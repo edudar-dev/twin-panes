@@ -684,6 +684,8 @@ root.addEventListener("keydown", e => {
     return document.getElementById("app-end").focus({ preventScroll: true });
   }
   if (e.target.id === "mock-find" && e.key === "Enter") { e.preventDefault(); findIn(tab, 1); return render(); }
+  // The page replaces the text area as it redraws, which drops the browser's own undo.
+  if (e.target.id === "mock-text" && (mac || e.ctrlKey) && e.key.toLowerCase() === "z") { e.preventDefault(); return travel(tab, e.shiftKey); }
   if (inField || e.target !== root) return;
   if (tab.type === "editor") return hexKeys(e, tab);
   if (tab.type !== "browser") return;
@@ -708,9 +710,13 @@ root.addEventListener("keydown", e => {
     if (found) { tab.cur = found; tab.sel = new Set([found]); render(); }
   }
 });
+function travel(tab, forward) {
+  rewind(tab, ...(forward ? ["redo", "undo"] : ["undo", "redo"]));
+  showByte(tab); render();
+}
 function hexKeys(e, tab) {
   if (tab.mode !== "Hex") return;
-  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "z") { e.preventDefault(); rewind(tab, ...(e.shiftKey ? ["redo", "undo"] : ["undo", "redo"])); showByte(tab); return render(); }
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "z") { e.preventDefault(); return travel(tab, e.shiftKey); }
   if (e.metaKey || e.ctrlKey || e.altKey) return;
   const step = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: tab.cols, ArrowUp: -tab.cols, PageDown: tab.cols * 16, PageUp: -tab.cols * 16 }[e.key];
   if (step) { tab.pos = Math.max(0, Math.min(tab.bytes.length, tab.pos + step)); tab.low = false; }

@@ -68,3 +68,17 @@ test("Edit in Quick View goes to a file already open in the other panel", async 
   assert.match(mock.view(1), /id="mock-text"/);
   assert.ok(rows(mock, 0).includes("Room Service.json"), "the left panel shows its folder again");
 });
+
+test("the first edit in Text mode can be undone and redone", async () => {
+  const mock = await mountMock();
+  mock.clickRow(0, "Lost and Found.json");
+  mock.click({ act: "edit" });
+  const original = mock.view(1);
+  const area = mock.type("changed");
+  area.matches = () => true;
+  assert.match(mock.view(1), />changed<\/textarea>/);
+  mock.key("z", { metaKey: true }, area);
+  assert.equal(mock.view(1), original);
+  mock.key("z", { metaKey: true, shiftKey: true }, area);
+  assert.match(mock.view(1), />changed<\/textarea>/);
+});
