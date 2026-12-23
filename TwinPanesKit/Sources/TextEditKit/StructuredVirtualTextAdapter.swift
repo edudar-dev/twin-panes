@@ -147,11 +147,15 @@ final class StructuredVirtualTextAdapter: NSViewController, VirtualTextPreviewin
         let request = requests.next()
         let font = ImmutableFont(textView.font)
         let wrapping = wrapping
+        let requestedTop = textView.viewport?.topByte
         let display: @MainActor @Sendable (WrappedStructuredTextContent) -> Void = {
             [weak self] prepared in
             guard let self, requests.isLatest(request) else { return }
             let step = StepTiming.start("show structured text")
             defer { step?.end() }
+            // Moving away while this was prepared keeps the place; a view not moved jumps.
+            let jumps =
+                placement == .end && (followsEnd || textView.viewport?.topByte == requestedTop)
             textView.copyLimit = UInt64(prepared.extent.textBytes.count)
             if placement != .start, textView.content != nil {
                 textView.replaceContentPreservingPosition(prepared, wrapping: wrapping)
@@ -159,7 +163,11 @@ final class StructuredVirtualTextAdapter: NSViewController, VirtualTextPreviewin
                 textView.wraps = wrapping
                 textView.content = prepared
             }
-            if placement == .end { textView.scrollToTextEnd() }
+            if jumps {
+                followsEnd = true
+                textView.scrollToTextEnd()
+                if let held { follow(held, jumping: false) }
+            }
         }
         preparationQueue.async { [requests, queue] in
             guard requests.isLatest(request) else { return }

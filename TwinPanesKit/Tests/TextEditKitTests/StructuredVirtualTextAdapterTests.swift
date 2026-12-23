@@ -98,6 +98,35 @@ private let settleRoundLimit = 50
         #expect(visibleTexts(adapter).contains("line 119\n"))
     }
 
+    @Test func scrollingUpWhileATailIsPreparedKeepsThePlace() async {
+        let adapter = makeAdapter()
+        let view = adapter.textView
+        adapter.follow(numbered(0..<100), jumping: true)
+        await settle { visibleTexts(adapter).contains("line 99\n") }
+
+        adapter.follow(numbered(0..<120), jumping: false)
+        view.viewport?.move { $0.scroll(by: -$0.viewHeight * 2) }
+        view.onUserNavigation?()
+        let top = view.viewport?.topByte
+        await settle()
+
+        #expect(view.viewport?.topByte == top)
+        #expect(!view.isAtTextEnd)
+    }
+
+    /// Such as Select All, which leaves the view where it is.
+    @Test func actingBeforeTheFirstJumpLandsKeepsFollowing() async {
+        let adapter = makeAdapter()
+        adapter.show(numbered(0..<100))
+        await settle()
+        adapter.follow(numbered(0..<100), jumping: true)
+        adapter.textView.onUserNavigation?()
+        await settle()
+        adapter.follow(numbered(0..<120), jumping: false)
+        await settle { visibleTexts(adapter).contains("line 119\n") }
+        #expect(visibleTexts(adapter).contains("line 119\n"))
+    }
+
     @Test func aChangeBeforeTheFirstJumpLandsIsShown() async {
         let adapter = makeAdapter()
         adapter.show(numbered(0..<100))
