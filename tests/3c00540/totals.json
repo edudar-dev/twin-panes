@@ -1,0 +1,23 @@
+{
+  "commit" : "3c00540",
+  "date" : "2026-12-23T05:20:36Z",
+  "formatVersion" : 1,
+  "hasTestsPage" : true,
+  "lines" : {
+    "covered" : 0,
+    "total" : 0
+  },
+  "modules" : [
+
+  ],
+  "subject" : "Markdown Split: make the preview follow source scrolling smoothly (#250)",
+  "testGroups" : [
+
+  ],
+  "tests" : {
+    "failed" : 0,
+    "skipped" : 0,
+    "total" : 0
+  },
+  "unavailable" : "The package tests did not run"
+}
