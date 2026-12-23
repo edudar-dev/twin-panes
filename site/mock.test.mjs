@@ -41,3 +41,17 @@ test("Escape on a name conflict stops the copy, as in the app", async t => {
   finish(t);
   assert.deepEqual(rows(mock, 1), before);
 });
+
+test("the Activity popover keeps its buttons in place while an operation runs", async t => {
+  t.mock.timers.enable({ apis: ["setInterval"] });
+  const mock = await mountMock();
+  mock.clickRow(0, "Guest Ledger 1989.csv");
+  mock.key("F5");
+  await mock.answer("Copy", "/Volumes/Twin Peaks");
+  mock.click({ act: "activity" });
+  const popover = mock.$(".popover"), writes = popover.writes;
+  const id = popover.innerHTML.match(/data-progress="(\d+)"/)[1];
+  t.mock.timers.tick(200);
+  assert.equal(popover.writes, writes);
+  assert.match(popover.querySelector(`[data-progress="${id}"]`).value + "", /^0\.\d+/);
+});

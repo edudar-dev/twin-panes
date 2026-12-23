@@ -177,8 +177,9 @@ function previewPane() {
   const rows = [["Kind", kindOf(n)], ["Size", bytes(size)], ["Modified", when(n.date)], ["Permissions", n.dir ? "drwxr-xr-x (755)" : "-rw-r--r-- (644)"], ["Owner", "cooper : staff"]];
   return `<div class="look">${look}</div><div class="meta"><h4>${esc(n.name)}</h4><dl>${rows.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join("")}</dl></div>`;
 }
+const amount = o => `${bytes(Math.round(o.total * o.done))} of ${bytes(o.total)}`;
 function operations() {
-  return S.ops.length ? S.ops.slice(-4).reverse().map(o => `<div class="op"><span>${esc(o.title())}</span>${o.state === "running" || o.state === "paused" ? `<progress max="1" value="${o.done}"></progress><small>${o.state === "paused" ? "Paused" : `${bytes(Math.round(o.total * o.done))} of ${bytes(o.total)}`}</small><button class="btn" data-act="pause" data-op="${o.id}">${o.state === "paused" ? "Resume" : "Pause"}</button><button class="btn" data-act="cancel" data-op="${o.id}">Cancel</button>` : ""}</div>`).join("") : `<div class="op"><span>No recent operations</span></div>`;
+  return S.ops.length ? S.ops.slice(-4).reverse().map(o => `<div class="op"><span>${esc(o.title())}</span>${o.state === "running" || o.state === "paused" ? `<progress data-progress="${o.id}" max="1" value="${o.done}"></progress><small data-amount="${o.id}">${o.state === "paused" ? "Paused" : amount(o)}</small><button class="btn" data-act="pause" data-op="${o.id}">${o.state === "paused" ? "Resume" : "Pause"}</button><button class="btn" data-act="cancel" data-op="${o.id}">Cancel</button>` : ""}</div>`).join("") : `<div class="op"><span>No recent operations</span></div>`;
 }
 function sheetView() {
   const s = S.sheet;
@@ -228,7 +229,17 @@ function progress() {
   $(".strip").hidden = !live;
   if (live) set(".strip", `<span>${esc(live.title())}</span><progress max="1" value="${live.done}"></progress>`);
   $(".popover").hidden = !S.popover;
-  if (S.popover) set(".popover", operations());
+  if (S.popover) showOperations();
+}
+/** Redraws the popover only when its buttons change: replacing one mid-press loses the click. */
+function showOperations() {
+  const box = $(".popover"), shown = S.ops.slice(-4).map(o => o.id + o.state).join();
+  if (box.dataset.shown !== shown) { box.dataset.shown = shown; box.innerHTML = operations(); return; }
+  for (const o of S.ops.slice(-4)) {
+    if (o.state !== "running") continue;
+    box.querySelector(`[data-progress="${o.id}"]`).value = o.done;
+    box.querySelector(`[data-amount="${o.id}"]`).textContent = amount(o);
+  }
 }
 function reveal(list) {
   const tab = S.panels.flatMap(p => p.tabs).find(t => String(t.id) === list.dataset.keep);
