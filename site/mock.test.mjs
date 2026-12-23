@@ -177,3 +177,12 @@ test("undo puts the earlier text back into a text area that was typed in", async
   mock.key("z", { metaKey: true }, area);
   assert.equal(area.value, "a");
 });
+
+test("typing in the right of two editors stays in the right one", async () => {
+  const mock = await mountMock();
+  mock.clickRow(0, "Lost and Found.json");
+  mock.click({ act: "edit" }); // Opens in the right panel.
+  mock.area(1).focus();
+  mock.type("typed on the right");
+  assert.equal(document.activeElement, mock.area(1));
+});

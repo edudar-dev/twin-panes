@@ -228,7 +228,9 @@ function render() {
   $('[data-act="sidebar"]').setAttribute("aria-pressed", S.sidebar);
   $('[data-act="preview"]').setAttribute("aria-pressed", S.preview);
   $(".leave-single").hidden = !S.single;
-  if (caret && $("#" + caret[0])) { const f = $("#" + caret[0]); f.focus({ preventScroll: true }); f.setSelectionRange(caret[1], caret[2]); }
+  // The sheet's field is outside the panels.
+  const again = caret && (ownField(tabOf(S.active), caret[0]) ?? $("#" + caret[0]));
+  if (again) { again.focus({ preventScroll: true }); again.setSelectionRange(caret[1], caret[2]); }
 }
 function progress() {
   const live = S.ops.find(o => o.state === "running" || o.state === "paused");
@@ -498,7 +500,7 @@ function findIn(tab, step) {
   showByte(tab);
 }
 function selectHit(tab) {
-  const f = tab.find, area = $("#mock-text");
+  const f = tab.find, area = ownField(tab, "mock-text");
   if (tab.mode !== "Text" || !f?.hits.length || !area) return;
   const start = dec.decode(tab.bytes.slice(0, f.hits[f.i])).length;
   area.focus({ preventScroll: true }); area.setSelectionRange(start, start + f.q.length);
@@ -581,7 +583,7 @@ const DO = {
   next() {
     const tab = tabOf(S.active);
     if (tab.type !== "editor") return;
-    if (!tab.find?.q) { tab.find ??= { q: "", hits: [], i: -1 }; render(); $("#mock-find").focus({ preventScroll: true }); return; }
+    if (!tab.find?.q) { tab.find ??= { q: "", hits: [], i: -1 }; render(); ownField(tab, "mock-find").focus({ preventScroll: true }); return; }
     findIn(tab, 1); render(); selectHit(tab);
   },
   "find-done"() { tabOf(S.active).find = null; },
@@ -692,7 +694,7 @@ root.addEventListener("keydown", e => {
   const tab = tabOf(S.active), mac = e.metaKey, inField = e.target.matches("textarea, input, select");
   const go = name => { e.preventDefault(); act(name); if (!S.sheet && !inField && name !== "next") root.focus({ preventScroll: true }); };
   if (tab.type === "editor" && (e.key === "F3" || mac && e.key === "g")) return go("next");
-  if (tab.type === "editor" && mac && e.key === "f" && !e.ctrlKey) { e.preventDefault(); tab.find ??= { q: "", hits: [], i: -1 }; render(); $("#mock-find").focus({ preventScroll: true }); return; }
+  if (tab.type === "editor" && mac && e.key === "f" && !e.ctrlKey) { e.preventDefault(); tab.find ??= { q: "", hits: [], i: -1 }; render(); ownField(tab, "mock-find").focus({ preventScroll: true }); return; }
   if ((mac || e.ctrlKey) && e.key === "s" && tab.type === "editor") return go("save");
   if (e.ctrlKey && mac && "th".includes(e.key) && tab.type === "editor" && ext(nameOf(tab.path)) !== "wav") { e.preventDefault(); return act("editor-mode", { v: e.key === "t" ? "Text" : "Hex" }); }
   if (e.key === "F8" && e.shiftKey) return;
