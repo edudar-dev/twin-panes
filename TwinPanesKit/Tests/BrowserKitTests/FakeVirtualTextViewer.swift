@@ -8,7 +8,12 @@ final class FakeVirtualTextViewer: NSViewController, VirtualTextPreviewing {
     private(set) var wrapping = false
     override func loadView() { view = FocusablePreview() }
     var viewController: NSViewController { self }
+    private(set) var jumps = 0
     func setWrapping(_ wraps: Bool) { wrapping = wraps }
+    func follow(_ document: StructuredDocument, jumping: Bool) {
+        self.document = document
+        if jumping { jumps += 1 }
+    }
     func show(_ document: StructuredDocument?, wrapping: Bool) {
         self.document = document
         self.wrapping = wrapping

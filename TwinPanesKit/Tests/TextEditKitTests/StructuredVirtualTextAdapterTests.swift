@@ -54,6 +54,29 @@ private let settleRoundLimit = 50
         (adapter.textView.viewport?.visibleRows ?? []).compactMap { $0?.text }
     }
 
+    @Test func aFollowedViewScrolledAwayHoldsUntilScrolledBack() async {
+        let adapter = makeAdapter()
+        let view = adapter.textView
+        let lines = { (count: Int) in
+            StructuredDocument(text: (0..<count).map { "line \($0)\n" }.joined())
+        }
+        adapter.follow(lines(100), jumping: true)
+        await settle { visibleTexts(adapter).contains("line 99\n") }
+        #expect(visibleTexts(adapter).contains("line 99\n"))
+
+        view.viewport?.move { $0.scroll(by: -$0.viewHeight * 2) }
+        let top = view.viewport?.topByte
+        adapter.follow(lines(120), jumping: false)
+        await settle()
+        #expect(view.viewport?.topByte == top)
+        #expect(!view.isAtTextEnd)
+
+        view.scrollToTextEnd()
+        view.onUserNavigation?()
+        await settle { visibleTexts(adapter).contains("line 119\n") }
+        #expect(visibleTexts(adapter).contains("line 119\n"))
+    }
+
     @Test func aShownDocumentAppearsOnExactRowsWithItsColors() async {
         let adapter = makeAdapter()
         let token = SyntaxToken(range: NSRange(location: 0, length: 3), kind: .key)
