@@ -1,4 +1,5 @@
 import AppKit
+import WorkspaceKit
 
 /// Compact inline progress bar shown while a streamed Insert from File or large Paste
 /// writes into the add buffer off the main actor.
@@ -55,7 +56,7 @@ final class StreamProgressBarView: NSView {
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
 
     override func draw(_ dirtyRect: NSRect) {
-        NSColor.windowBackgroundColor.setFill()
+        chromeFill(orSystem: .windowBackgroundColor).setFill()
         bounds.fill()
         NSColor.separatorColor.setFill()
         NSRect(x: 0, y: 0, width: bounds.width, height: 1).fill()

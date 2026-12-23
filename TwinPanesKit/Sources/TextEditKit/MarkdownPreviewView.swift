@@ -1,6 +1,7 @@
 import AppKit
 import TwinPanesCore
 import WebKit
+import WorkspaceKit
 
 /// Hardened `WKWebView` Markdown preview with debounced off-main rendering, block-level
 /// DOM patching, bidirectional scroll sync, `WKWebView.find`, and local-image grant banner.
@@ -31,7 +32,7 @@ public final class MarkdownPreviewView: NSView, WKNavigationDelegate {
     private var pageLoad: WKNavigation?
 
     private let rootStack = NSStackView()
-    private let banner = NSView()
+    private let banner = ChromeFillView(system: .controlBackgroundColor)
     private let bannerLabel = NSTextField(
         labelWithString: "Images next to this file need access to its folder")
     private let grantButton = NSButton(
@@ -85,17 +86,6 @@ public final class MarkdownPreviewView: NSView, WKNavigationDelegate {
         return super.becomeFirstResponder()
     }
 
-    override public func viewDidChangeEffectiveAppearance() {
-        super.viewDidChangeEffectiveAppearance()
-        updateBannerAppearance()
-    }
-
-    private func updateBannerAppearance() {
-        effectiveAppearance.performAsCurrentDrawingAppearance {
-            banner.layer?.backgroundColor = NSColor.controlBackgroundColor.cgColor
-        }
-    }
-
     private func configureBanner() {
         rootStack.orientation = .vertical
         rootStack.spacing = 0
@@ -108,8 +98,6 @@ public final class MarkdownPreviewView: NSView, WKNavigationDelegate {
             rootStack.bottomAnchor.constraint(equalTo: bottomAnchor),
         ])
 
-        banner.wantsLayer = true
-        updateBannerAppearance()
         banner.isHidden = true
         banner.setContentHuggingPriority(.required, for: .vertical)
         bannerLabel.font = .systemFont(ofSize: NSFont.smallSystemFontSize)

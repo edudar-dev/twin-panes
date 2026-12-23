@@ -114,6 +114,8 @@ extension SmokeTest {
             ofType: MarkdownPreviewView.self, in: editor.viewController.view)
         await preview?.waitForPageLoad()
         let leftBrowser = controller.layout.selectedItem(in: .leftPanel) as? BrowserItem
+        let selectionBefore = textView.selectedRange()
+        let responderBefore = mainWindow.firstResponder
         if let nordIndex = settingsController.themePopUp.itemArray.firstIndex(where: {
             ($0.representedObject as? String) == AppTheme.nord.rawValue
         }) {
@@ -143,6 +145,16 @@ extension SmokeTest {
                 && editor.isDirty && editor.canUndo && textView.string == "# Alpha\n\ngamma beta\n",
             "Nord theme applies live across browser, hex/text editors, and Markdown preview preserving edits and undo"
         )
+        var darkChrome: EditorRGBColor?
+        mainWindow.effectiveAppearance.performAsCurrentDrawingAppearance {
+            darkChrome = EditorAppearance.rgbColor(from: mainWindow.backgroundColor)
+        }
+        check(
+            mainWindow.titlebarAppearsTransparent
+                && darkChrome == ThemePalette.nord.dark.gutterBackground
+                && textView.selectedRange() == selectionBefore
+                && mainWindow.firstResponder === responderBefore,
+            "Nord theme colors the window chrome, keeping selection and focus")
 
         // Switch Appearance back to Light while Nord is active and verify Light palette resolves.
         if let lightIndex = AppAppearance.allCases.firstIndex(of: .light) {
@@ -242,6 +254,10 @@ extension SmokeTest {
                 && editor.hexView.font.pointSize == CGFloat(EditorSettings.defaultFontSize)
                 && editor.isDirty && editor.canUndo,
             "Restore Defaults resets preferences live without discarding open edits or undo")
+        check(
+            !mainWindow.titlebarAppearsTransparent
+                && mainWindow.backgroundColor == .windowBackgroundColor,
+            "System theme puts the window's own chrome back")
     }
 
     private func settingsTextFields(in view: NSView?) -> [NSTextField] {

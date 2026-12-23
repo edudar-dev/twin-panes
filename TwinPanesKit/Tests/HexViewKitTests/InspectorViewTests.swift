@@ -1,5 +1,7 @@
 import AppKit
 import Testing
+import TwinPanesCore
+import WorkspaceKit
 
 @testable import HexViewKit
 
@@ -15,5 +17,16 @@ import Testing
         #expect(inspector.endianness == .big)
         #expect(value("UInt16") == "256")
         #expect(value("UInt32") == nil)
+    }
+
+    @Test func namedThemeColorsTheTableAndSystemRestoresStripes() {
+        let inspector = InspectorView(frame: NSRect(x: 0, y: 0, width: 300, height: 400))
+        let nord = EditorColors(theme: .nord, overrides: EditorColorOverrides())
+        inspector.colors = nord
+        #expect(inspector.table.backgroundColor == nord.background)
+        #expect(!inspector.table.usesAlternatingRowBackgroundColors)
+        inspector.colors = .system
+        #expect(inspector.table.backgroundColor == .controlBackgroundColor)
+        #expect(inspector.table.usesAlternatingRowBackgroundColors)
     }
 }

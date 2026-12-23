@@ -1,5 +1,6 @@
 import AppKit
 import Testing
+import TwinPanesCore
 
 @testable import WorkspaceKit
 
@@ -74,6 +75,28 @@ private final class ScopedResponderView: NSView, CommandScopeProviding, NSMenuIt
             with: .keyDown, location: .zero, modifierFlags: flags, timestamp: 1,
             windowNumber: window.windowNumber, context: nil, characters: chars,
             charactersIgnoringModifiers: chars, isARepeat: false, keyCode: 0)!
+    }
+
+    @Test func namedThemeColorsTheWholeWindowAndSystemRestoresIt() {
+        let window = makeWindow()
+        for theme in AppTheme.allCases where theme != .system {
+            window.theme = theme
+            #expect(window.titlebarAppearsTransparent)
+            #expect(window.backgroundColor == EditorAppearance.chromeBackground(for: theme))
+            #expect(window.backgroundColor != .windowBackgroundColor)
+        }
+        window.theme = .system
+        #expect(!window.titlebarAppearsTransparent)
+        #expect(window.backgroundColor == .windowBackgroundColor)
+    }
+
+    @Test func selfFillingViewsFollowTheWindowOnlyUnderANamedTheme() {
+        let window = makeWindow()
+        let view = NSView()
+        window.contentView?.addSubview(view)
+        #expect(view.chromeFill(orSystem: .textBackgroundColor) == .textBackgroundColor)
+        window.theme = .nord
+        #expect(view.chromeFill(orSystem: .textBackgroundColor) == window.backgroundColor)
     }
 
     @Test func exposesDraggingDestinationSelectorsToAppKit() {

@@ -240,6 +240,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         applyAppearance(editorPreferences.settings.appearance)
         editorPreferences.observe(self) { [weak self] settings in
             self?.applyAppearance(settings.appearance)
+            self?.applyWindowTheme(settings.theme)
         }
         NSApp.mainMenu = MainMenu.build(updater: menuUpdater, recentFiles: recentFiles)
         guard !Self.isIsolatedRun else { return }
@@ -259,6 +260,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         NSApp.appearance = nsAppearance
         for window in NSApp.windows {
             window.appearance = nsAppearance
+        }
+    }
+
+    private func applyWindowTheme(_ theme: AppTheme) {
+        for controller in windowControllers {
+            (controller.window as? MainWindow)?.theme = theme
         }
     }
 
@@ -411,6 +418,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
             mainWindow.onFocusChange = { [weak self] window in
                 if let menu = NSApp.mainMenu { self?.menuUpdater.refresh(menu, for: window) }
             }
+            mainWindow.theme = editorPreferences.settings.theme
         }
         if let window = controller.window {
             window.isRestorable = !Self.isIsolatedRun

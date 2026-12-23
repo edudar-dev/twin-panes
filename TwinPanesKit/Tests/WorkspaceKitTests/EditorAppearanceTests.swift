@@ -50,6 +50,26 @@ import TwinPanesCore
         #expect(roundTrip == EditorRGBColor(hex: 0x336699))
     }
 
+    @Test func chromeFollowsTheThemeAndKeepsLabelsReadable() throws {
+        #expect(EditorAppearance.chromeBackground(for: .system) == .windowBackgroundColor)
+        for theme in AppTheme.allCases {
+            guard let palette = theme.palette else { continue }
+            for (name, surface) in [
+                (NSAppearance.Name.aqua, palette.light), (.darkAqua, palette.dark),
+            ] {
+                var chrome: EditorRGBColor?
+                NSAppearance(named: name)?.performAsCurrentDrawingAppearance {
+                    chrome = EditorAppearance.rgbColor(
+                        from: EditorAppearance.chromeBackground(for: theme))
+                }
+                let background = try #require(chrome)
+                #expect(background == surface.gutterBackground)
+                #expect(surface.text.contrastRatio(with: background) >= 4.5)
+                #expect(surface.secondaryText.contrastRatio(with: background) >= 4.0)
+            }
+        }
+    }
+
     @Test func appAppearanceMapsToNSAppearance() {
         #expect(AppAppearance.system.nsAppearance == nil)
         #expect(AppAppearance.light.nsAppearance?.name == .aqua)

@@ -1,5 +1,6 @@
 import AppKit
 import TwinPanesCore
+import WorkspaceKit
 
 /// The data inspector panel (docs/spec/editors.md#hex-mode): the bytes at the cursor decoded as
 /// integers, floats, characters and timestamps, in the chosen byte order.
@@ -12,7 +13,17 @@ public final class InspectorView: NSView, NSTableViewDataSource, NSTableViewDele
     let order = NSSegmentedControl(
         labels: ["Little Endian", "Big Endian"], trackingMode: .selectOne, target: nil,
         action: nil)
-    private let table = NSTableView()
+    let table = NSTableView()
+
+    /// The editor's colors, so the panel is part of the themed window.
+    public var colors = EditorColors.system {
+        didSet {
+            let isSystem = colors.theme == .system
+            table.usesAlternatingRowBackgroundColors = isSystem
+            table.backgroundColor = isSystem ? .controlBackgroundColor : colors.background
+            table.reloadData()
+        }
+    }
 
     public override init(frame: NSRect) {
         super.init(frame: frame)

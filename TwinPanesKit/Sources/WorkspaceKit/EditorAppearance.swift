@@ -198,6 +198,12 @@ public enum EditorAppearance {
         BrowserColors(theme: settings.theme)
     }
 
+    /// The surface behind the main window's chrome: title bar, sidebar, bars, headers
+    /// and footers.
+    public static func chromeBackground(for theme: AppTheme) -> NSColor {
+        ResolvedThemeColors.forTheme(theme)?.gutterBackground ?? .windowBackgroundColor
+    }
+
     public nonisolated static func color(from rgb: EditorRGBColor) -> NSColor {
         NSColor(srgbRed: rgb.red, green: rgb.green, blue: rgb.blue, alpha: 1)
     }

@@ -10,6 +10,13 @@ Twin Panes embeds all browsing, viewing, and editing inside an AppKit-native mai
 - **Single Pane Mode (`⇧⌘↩`):** Expands the active item across the panel area; `View › Exit Single Pane Mode` or `Esc` restores the dual-panel split. Focusing an already-open file via `F4` exits Single Pane Mode and selects its tab.
 - **Split ratio preservation (`D59`):** Toggling the sidebar or preview pane preserves the inner panel split ratio, restoring it once window width allows unless the user manually drags the divider.
 
+## Window Chrome and Themes
+
+- Under a named theme (`D82`), `MainWindow.theme` makes the title bar transparent and sets the window's background to the theme's Light or Dark chrome color (`EditorAppearance.chromeBackground(for:)`, the gutter background). Views that draw no surface of their own (toolbar, tab bars, path bars, pane headers, footers, function-key bar, editor headers, find bars and preview pane) show it.
+- A view that paints its own surface fills with `NSView.chromeFill(orSystem:)`: the sidebar, the stream progress bar, the large-text banner, the Markdown grant banner and the hovered scroller track. The hex Data Inspector takes the editor's background.
+- Control bezels, text fields, icons and labels keep system colors, which follow the window's Light or Dark appearance. Menus, sheets, dialogs, popovers and the Settings window are not themed.
+- `System` leaves every surface as AppKit draws it.
+
 ## Focus, Item Hosting, and Multi-Window Behavior
 
 - **Focus routing (`D46`):** `MainWindow` tracks first responder changes so clicking or tabbing into a panel activates it without stealing focus from nested controls (Find bar, `PathField`). `Tab`/`⇧Tab` switches panels only in file-list scope.
