@@ -166,3 +166,14 @@ test("screen readers are told which row is current", async () => {
   const id = mock.root.getAttribute("aria-activedescendant");
   assert.match(mock.view(0), new RegExp(`id="${id}"[^>]*data-row="Lost and Found\\.json"`));
 });
+
+test("undo puts the earlier text back into a text area that was typed in", async () => {
+  const mock = await mountMock();
+  mock.clickRow(0, "Lost and Found.json");
+  mock.click({ act: "edit" });
+  mock.type("a");
+  const area = mock.type("ab");
+  area.matches = () => true;
+  mock.key("z", { metaKey: true }, area);
+  assert.equal(area.value, "a");
+});

@@ -89,6 +89,8 @@ function source() {
   return theirs.type === "browser" ? theirs : null;
 }
 const sideOf = tab => S.panels.findIndex(p => p.tabs.includes(tab));
+/** A tab's own field: both panels can show an editor, so an id alone may find the other one. */
+const ownField = (tab, id) => $(`.panel[data-i="${sideOf(tab)}"] #${id}`);
 
 // ---- Icons ----
 const FOLDER = `<svg class="ic" viewBox="0 0 16 13" aria-hidden="true"><path fill="#3fa9dc" d="M1 2q0-1 1-1h4l1.500 1.500H14q1 0 1 1V11q0 1-1 1H2q-1 0-1-1z"/><path fill="#6cc8f0" d="M1 4.500h14V11q0 1-1 1H2q-1 0-1-1z"/></svg>`;
@@ -740,6 +742,9 @@ root.addEventListener("keydown", e => {
 function travel(tab, forward) {
   rewind(tab, ...(forward ? ["redo", "undo"] : ["undo", "redo"]));
   showByte(tab); render();
+  // An unchanged panel is not redrawn, though its text area may have been typed in since.
+  const area = ownField(tab, "mock-text"), text = dec.decode(tab.bytes);
+  if (tab.mode === "Text" && area && area.value !== text) area.value = text;
 }
 function hexKeys(e, tab) {
   if (tab.mode !== "Hex") return;

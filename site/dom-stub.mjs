@@ -12,7 +12,7 @@ function element() {
     querySelector(selector) {
       // The hex view exists only while the panel's markup contains one.
       if (selector === ".hex" && !found.get(".view")?.innerHTML.includes('class="hex"')) return null;
-      if (!found.has(selector)) found.set(selector, element());
+      if (!found.has(selector)) found.set(selector, Object.assign(element(), { id: selector.match(/#([\w-]+)$/)?.[1] ?? "" }));
       return found.get(selector);
     },
     querySelectorAll: () => [],
@@ -22,7 +22,7 @@ function element() {
     getAttribute: name => attributes[name] ?? null,
     removeAttribute(name) { delete attributes[name]; },
     getBoundingClientRect: () => ({ top: 0, bottom: 0, left: 0, width: 1000 }),
-    matches: () => false, contains: () => true, focus() {}, setSelectionRange() {}, scrollIntoView() {}
+    matches: () => false, contains: () => true, focus() { document.activeElement = el; }, setSelectionRange() {}, scrollIntoView() {}
   };
   return el;
 }
@@ -70,8 +70,9 @@ export async function mountMock() {
     key(key, modifiers = {}, target = root) {
       root.fire("keydown", { key, target, preventDefault() {}, ...modifiers });
     },
-    type(text) {
-      const area = Object.assign($("#mock-text"), { id: "mock-text", value: text, previousElementSibling: {} });
+    area: i => $(`.panel[data-i="${i}"] #mock-text`),
+    type(text, i = 1) {
+      const area = Object.assign($(`.panel[data-i="${i}"] #mock-text`), { value: text, previousElementSibling: {} });
       area.closest = () => null;
       root.fire("input", { target: area });
       return area;
