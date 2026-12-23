@@ -71,6 +71,54 @@
     }
 }
 
+:root[data-tp-theme="harbor"] {
+    --bg: #f6f9fd;
+    --fg: #32363a;
+    --muted: #5c6269;
+    --border: #c8dbf0;
+    --surface: #e8edf3;
+    --link: #41769a;
+    --selection-bg: #c8dbf0;
+    --selection-fg: #32363a;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root[data-tp-theme="harbor"] {
+        --bg: #151c24;
+        --fg: #cbd5df;
+        --muted: #8e9dac;
+        --border: #2f3f4f;
+        --surface: #1f262e;
+        --link: #aac6f0;
+        --selection-bg: #2f3f4f;
+        --selection-fg: #cbd5df;
+    }
+}
+
+:root[data-tp-theme="ledger"] {
+    --bg: #f8f9fa;
+    --fg: #353537;
+    --muted: #606265;
+    --border: #cadbf1;
+    --surface: #ebedef;
+    --link: #426da5;
+    --selection-bg: #cadbf1;
+    --selection-fg: #353537;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root[data-tp-theme="ledger"] {
+        --bg: #1b1c1e;
+        --fg: #d3d4d7;
+        --muted: #999b9f;
+        --border: #313e4f;
+        --surface: #242527;
+        --link: #6e9cd6;
+        --selection-bg: #313e4f;
+        --selection-fg: #d3d4d7;
+    }
+}
+
 :root[data-tp-theme="nord"] {
     --bg: #eceff4;
     --fg: #2e3440;

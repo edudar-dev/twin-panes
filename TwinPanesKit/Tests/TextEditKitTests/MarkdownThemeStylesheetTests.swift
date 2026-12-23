@@ -28,6 +28,8 @@ import TwinPanesCore
             }
             let link = try #require(variables["--link"])
             #expect(link.contrastRatio(with: surface.background) >= linkMinimum, "--link")
+            // Links are not underlined, so only their color sets them apart.
+            #expect(link != surface.text, "--link")
         }
     }
 
