@@ -2,12 +2,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { mountMock } from "./dom-stub.mjs";
-import { esc, PRETTY } from "./public/formats.js";
+import { esc, PRETTY, markdownView } from "./public/formats.js";
 
 const HOSTILE = `<img src=x onerror="alert(1)">`;
 
 test("text shown as markup is escaped", () => {
-  for (const output of [esc(HOSTILE), PRETTY.json(JSON.stringify({ a: HOSTILE })), PRETTY.yaml("a: " + HOSTILE), PRETTY.csv("a\n" + HOSTILE)]) {
+  const markdown = ["", "# ", "- ", "> ", "```\n", "|a|\n|-|\n|"].map(before => markdownView(before + HOSTILE, "Split", "text", "label"));
+  for (const output of [esc(HOSTILE), PRETTY.json(JSON.stringify({ a: HOSTILE })), PRETTY.yaml("a: " + HOSTILE), PRETTY.csv("a\n" + HOSTILE), ...markdown]) {
     assert.doesNotMatch(output, /<img/);
   }
 });
