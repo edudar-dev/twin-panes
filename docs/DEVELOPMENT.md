@@ -214,8 +214,8 @@ pull requests and `main` (running on `xcode-27`, arm64, with parallel `Package t
 `App & smoke`, and `Thread Sanitizer` jobs, plus `Publish` on `main` pushes).
 `Thread Sanitizer` runs on `main` and on pull requests labelled `run-tsan` (from the next
 push after labelling); label a pull request that changes concurrency. Pull requests that
-change only `docs/` or root Markdown files run the documentation check on Linux and no
-macOS job.
+change only `docs/`, `site/` or root Markdown files run the documentation check and website
+tests on Linux and no macOS job.
 `main` builds from scratch and seeds baseline caches for PRs; PRs run one fuzz seed by
 default while `main` sets `ALL_FUZZ_SEEDS=1`. CodeQL analysis for `actions`, `python`,
 and `swift` is configured in [.github/workflows/codeql.yml](../.github/workflows/codeql.yml):
