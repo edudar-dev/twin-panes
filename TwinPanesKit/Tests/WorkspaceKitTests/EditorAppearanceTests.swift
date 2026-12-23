@@ -157,10 +157,10 @@ import TwinPanesCore
         // Individual color overrides layer on top of the active theme.
         let customBG = EditorRGBColor(hex: 0x112233)
         let layered = EditorColors(
-            theme: .nord, overrides: EditorColorOverrides(background: customBG))
+            theme: .harbor, overrides: EditorColorOverrides(background: customBG))
         light.performAsCurrentDrawingAppearance {
             #expect(EditorAppearance.rgbColor(from: layered.background) == customBG)
-            #expect(EditorAppearance.rgbColor(from: layered.text) == ThemePalette.nord.light.text)
+            #expect(EditorAppearance.rgbColor(from: layered.text) == ThemePalette.harbor.light.text)
         }
     }
 }

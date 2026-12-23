@@ -95,7 +95,7 @@ private final class ScopedResponderView: NSView, CommandScopeProviding, NSMenuIt
         let view = NSView()
         window.contentView?.addSubview(view)
         #expect(view.chromeFill(orSystem: .textBackgroundColor) == .textBackgroundColor)
-        window.theme = .nord
+        window.theme = .harbor
         #expect(view.chromeFill(orSystem: .textBackgroundColor) == window.backgroundColor)
     }
 

@@ -131,15 +131,15 @@ import TwinPanesCore
         #expect(item.isDirty)
         #expect(item.canUndo)
 
-        editorPrefs.settings.theme = .solarized
-        #expect(item.hexView.colors.theme == .solarized)
-        #expect(item.controller.markdownController?.theme == .solarized)
+        editorPrefs.settings.theme = .harbor
+        #expect(item.hexView.colors.theme == .harbor)
+        #expect(item.controller.markdownController?.theme == .harbor)
         #expect(item.isDirty)
         #expect(item.canUndo)
         #expect(textView.string == "# Edited\n\nBody\n")
 
-        let html = MarkdownHTML.fullPageHTML(bodyHTML: "<p>hi</p>", theme: .solarized)
-        #expect(html.contains("data-tp-theme=\"solarized\""))
+        let html = MarkdownHTML.fullPageHTML(bodyHTML: "<p>hi</p>", theme: .harbor)
+        #expect(html.contains("data-tp-theme=\"harbor\""))
         let systemHTML = MarkdownHTML.fullPageHTML(bodyHTML: "<p>hi</p>", theme: .system)
         #expect(!systemHTML.contains("data-tp-theme"))
     }

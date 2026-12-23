@@ -130,11 +130,11 @@ struct AppThemeTests {
         #expect(prefs.settings.theme == .system)
 
         prefs.settings.appearance = .dark
-        prefs.settings.theme = .solarized
+        prefs.settings.theme = .harbor
 
         let reloaded = EditorPreferences(defaults: defaults)
         #expect(reloaded.settings.appearance == .dark)
-        #expect(reloaded.settings.theme == .solarized)
+        #expect(reloaded.settings.theme == .harbor)
 
         // Malformed values fall back to .system.
         defaults.set("neon-invalid", forKey: EditorPreferences.themeKey)

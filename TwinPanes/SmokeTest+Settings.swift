@@ -107,7 +107,7 @@ extension SmokeTest {
                 "Settings Appearance switches running app to Dark Mode")
         }
 
-        // Open Markdown Split preview and switch Theme to Nord across browser, editor, and preview.
+        // Open Markdown Split preview and switch Theme to Harbor across browser, editor, and preview.
         editor.setMarkdownLayout(.split)
         await editor.finishMarkdownPreviewUpdates()
         let preview = Self.firstSubview(
@@ -116,17 +116,17 @@ extension SmokeTest {
         let leftBrowser = controller.layout.selectedItem(in: .leftPanel) as? BrowserItem
         let selectionBefore = textView.selectedRange()
         let responderBefore = mainWindow.firstResponder
-        if let nordIndex = settingsController.themePopUp.itemArray.firstIndex(where: {
-            ($0.representedObject as? String) == AppTheme.nord.rawValue
+        if let harborIndex = settingsController.themePopUp.itemArray.firstIndex(where: {
+            ($0.representedObject as? String) == AppTheme.harbor.rawValue
         }) {
-            settingsController.themePopUp.selectItem(at: nordIndex)
+            settingsController.themePopUp.selectItem(at: harborIndex)
             settingsController.themePopUp.sendAction(
                 settingsController.themePopUp.action, to: settingsController.themePopUp.target)
         }
-        let previewHasNord = await waitUntil {
+        let previewHasHarbor = await waitUntil {
             await preview?.evaluatePreviewScript(
                 "return document.documentElement.dataset.tpTheme || '';") as? String
-                == AppTheme.nord.rawValue
+                == AppTheme.harbor.rawValue
         }
         var darkTextBG: EditorRGBColor?
         var darkBrowserBG: EditorRGBColor?
@@ -137,13 +137,13 @@ extension SmokeTest {
             }
         }
         check(
-            app.editorPreferences.settings.theme == .nord
-                && editor.hexView.colors.theme == .nord
-                && darkTextBG == ThemePalette.nord.dark.background
-                && darkBrowserBG == ThemePalette.nord.dark.background
-                && previewHasNord
+            app.editorPreferences.settings.theme == .harbor
+                && editor.hexView.colors.theme == .harbor
+                && darkTextBG == ThemePalette.harbor.dark.background
+                && darkBrowserBG == ThemePalette.harbor.dark.background
+                && previewHasHarbor
                 && editor.isDirty && editor.canUndo && textView.string == "# Alpha\n\ngamma beta\n",
-            "Nord theme applies live across browser, hex/text editors, and Markdown preview preserving edits and undo"
+            "Harbor theme applies live across browser, hex/text editors, and Markdown preview preserving edits and undo"
         )
         var darkChrome: EditorRGBColor?
         mainWindow.effectiveAppearance.performAsCurrentDrawingAppearance {
@@ -151,12 +151,12 @@ extension SmokeTest {
         }
         check(
             mainWindow.titlebarAppearsTransparent
-                && darkChrome == ThemePalette.nord.dark.gutterBackground
+                && darkChrome == ThemePalette.harbor.dark.gutterBackground
                 && textView.selectedRange() == selectionBefore
                 && mainWindow.firstResponder === responderBefore,
-            "Nord theme colors the window chrome, keeping selection and focus")
+            "Harbor theme colors the window chrome, keeping selection and focus")
 
-        // Switch Appearance back to Light while Nord is active and verify Light palette resolves.
+        // Switch Appearance back to Light while Harbor is active and verify Light palette resolves.
         if let lightIndex = AppAppearance.allCases.firstIndex(of: .light) {
             settingsController.appearanceControl.selectedSegment = lightIndex
             settingsController.appearanceControl.sendAction(
@@ -169,7 +169,7 @@ extension SmokeTest {
             lightTextBG = EditorAppearance.rgbColor(from: textView.backgroundColor)
         }
         check(
-            lightTextBG == ThemePalette.nord.light.background,
+            lightTextBG == ThemePalette.harbor.light.background,
             "Active theme redraws with Light palette when switching Appearance to Light")
 
         // Font size change via stepper applies live without discarding edits or undo.

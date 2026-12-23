@@ -21,11 +21,11 @@ import WorkspaceKit
 
     @Test func namedThemeColorsTheTableAndSystemRestoresStripes() {
         let inspector = InspectorView(frame: NSRect(x: 0, y: 0, width: 300, height: 400))
-        let nord = EditorColors(theme: .nord, overrides: EditorColorOverrides())
-        inspector.colors = nord
-        #expect(inspector.table.backgroundColor == nord.background)
+        let harbor = EditorColors(theme: .harbor, overrides: EditorColorOverrides())
+        inspector.colors = harbor
+        #expect(inspector.table.backgroundColor == harbor.background)
         #expect(!inspector.table.usesAlternatingRowBackgroundColors)
-        #expect(inspector.table.enclosingScrollView?.backgroundColor == nord.background)
+        #expect(inspector.table.enclosingScrollView?.backgroundColor == harbor.background)
         inspector.colors = .system
         #expect(inspector.table.backgroundColor == .controlBackgroundColor)
         #expect(inspector.table.usesAlternatingRowBackgroundColors)
@@ -36,9 +36,9 @@ import WorkspaceKit
     @Test func customEditorBackgroundDoesNotReachTheInspector() {
         let inspector = InspectorView(frame: NSRect(x: 0, y: 0, width: 300, height: 400))
         inspector.colors = EditorColors(
-            theme: .nord,
+            theme: .harbor,
             overrides: EditorColorOverrides(background: EditorRGBColor(hex: 0xFFFFFF)))
-        let themed = EditorColors(theme: .nord, overrides: EditorColorOverrides())
+        let themed = EditorColors(theme: .harbor, overrides: EditorColorOverrides())
         #expect(inspector.table.backgroundColor == themed.background)
         #expect(inspector.table.enclosingScrollView?.backgroundColor == themed.background)
     }
