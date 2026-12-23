@@ -20,6 +20,7 @@ function element() {
     fire(type, event) { handlers[type]?.(event); },
     setAttribute(name, value) { attributes[name] = String(value); },
     getAttribute: name => attributes[name] ?? null,
+    removeAttribute(name) { delete attributes[name]; },
     getBoundingClientRect: () => ({ top: 0, bottom: 0, left: 0, width: 1000 }),
     matches: () => false, contains: () => true, focus() {}, setSelectionRange() {}, scrollIntoView() {}
   };
@@ -57,6 +58,7 @@ export async function mountMock() {
     }
   });
   return {
+    root,
     $,
     view: i => $(`.panel[data-i="${i}"] .view`).innerHTML,
     tabs: i => $(`.panel[data-i="${i}"] .tabs`).innerHTML,

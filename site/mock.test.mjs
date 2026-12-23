@@ -159,3 +159,10 @@ test("undoing past a save in Hex leaves the tab with unsaved changes", async () 
   mock.key("z", { metaKey: true, shiftKey: true });
   assert.doesNotMatch(mock.tabs(1), /●/);
 });
+
+test("screen readers are told which row is current", async () => {
+  const mock = await mountMock();
+  mock.clickRow(0, "Lost and Found.json");
+  const id = mock.root.getAttribute("aria-activedescendant");
+  assert.match(mock.view(0), new RegExp(`id="${id}"[^>]*data-row="Lost and Found\\.json"`));
+});

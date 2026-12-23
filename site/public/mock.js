@@ -105,13 +105,14 @@ function pathBar(tab, i) {
   return `<div class="path">${["/", ...tab.path].map((p, k) =>
     `<button data-act="go" data-panel="${i}" data-depth="${k}">${PATH_ICON}<span>${esc(p)}</span></button>`).join("<b>›</b>")}</div>`;
 }
+const rowId = (tab, k) => `mock-row-${tab.id}-${k}`;
 function browserView(tab, i) {
   const rows = listing(tab), focus = i === S.active;
   const head = (key, title) => `<button data-act="sort" data-key="${key}" data-panel="${i}">${title}${tab.sort === key ? `<b>${tab.up ? "⌃" : "⌄"}</b>` : ""}</button>`;
   return `${pathBar(tab, i)}
 <div class="cols">${head("name", "Name")}${head("size", "Size")}${head("date", "Date Modified")}${head("kind", "Kind")}</div>
-<div class="list${focus ? " focus" : ""}" role="listbox" aria-label="${esc(nameOf(tab.path))}" data-keep="${tab.id}">${rows.map(n =>
-    `<div class="row-item" role="option" aria-selected="${tab.sel.has(n.name)}" data-row="${esc(n.name)}" data-panel="${i}"><span>${icon(n)}<em>${esc(n.name)}</em></span><span>${n.dir ? "--" : bytes(n.body.length)}</span><span>${n.date ? when(n.date) : ""}</span><span>${n.parent ? "" : kindOf(n)}</span></div>`).join("")}</div>`;
+<div class="list${focus ? " focus" : ""}" role="listbox" aria-label="${esc(nameOf(tab.path))}" data-keep="${tab.id}">${rows.map((n, k) =>
+    `<div class="row-item" id="${rowId(tab, k)}" role="option" aria-selected="${tab.sel.has(n.name)}" data-row="${esc(n.name)}" data-panel="${i}"><span>${icon(n)}<em>${esc(n.name)}</em></span><span>${n.dir ? "--" : bytes(n.body.length)}</span><span>${n.date ? when(n.date) : ""}</span><span>${n.parent ? "" : kindOf(n)}</span></div>`).join("")}</div>`;
 }
 function modesOf(tab, n) {
   const f = tab.format ?? FORMATS[ext(n.name)];
@@ -213,6 +214,9 @@ function render() {
   }
   root.querySelectorAll("[data-keep]").forEach(el => { if (kept[el.dataset.keep]) el.scrollTop = kept[el.dataset.keep]; });
   root.querySelectorAll(".list").forEach(reveal);
+  const front = tabOf(S.active); // The window keeps focus, so it names the current row.
+  if (front.type === "browser") root.setAttribute("aria-activedescendant", rowId(front, listing(front).findIndex(n => n.name === front.cur)));
+  else root.removeAttribute("aria-activedescendant");
   set(".preview", S.preview ? previewPane() : "");
   progress();
   const editing = tabOf(S.active).type === "editor";
