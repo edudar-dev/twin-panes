@@ -6,7 +6,7 @@ import cmark_gfm_extensions
 /// Pure CommonMark/GFM to hardened HTML renderer for Markdown preview (D78,
 /// docs/spec/editors.md). Parses in a single `cmark-gfm` pass guarded by an iterative
 /// 128-ancestor depth check, emits top-level blocks with stable IDs and `data-line`
-/// attributes, strips raw HTML, and rewrites links and images for sandboxed `WKWebView`.
+/// and `data-end-line` attributes, strips raw HTML, and rewrites links and images for sandboxed `WKWebView`.
 public enum MarkdownHTML {
     public static let maximumSyntaxDepth = 128
     public static let contentSecurityPolicy =
@@ -163,9 +163,12 @@ private struct HTMLRenderer {
             appendBlock(current, into: &inner)
             guard !inner.isEmpty else { continue }
             let startLine = max(1, Int(cmark_node_get_start_line(current)))
+            let endLine = max(startLine, Int(cmark_node_get_end_line(current)))
             let id = "tp-md-b\(blockIndex)"
             blockIndex += 1
-            let wrapped = "<div id=\"\(id)\" data-line=\"\(startLine)\">\(inner)</div>"
+            let wrapped =
+                "<div id=\"\(id)\" data-line=\"\(startLine)\" data-end-line=\"\(endLine)\">"
+                + "\(inner)</div>"
             blocks.append(MarkdownHTML.Block(id: id, startLine: startLine, html: wrapped))
         }
         return MarkdownHTML.DocumentResult(

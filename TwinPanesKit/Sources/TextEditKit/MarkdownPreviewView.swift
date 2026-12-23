@@ -50,6 +50,7 @@ public final class MarkdownPreviewView: NSView, WKNavigationDelegate {
     private var pageLoadWaiters: [CheckedContinuation<Void, Never>] = []
     private var needsFullReload = true
     private var pendingScrollLine: Double?
+    private var scrollTask: Task<Void, Never>?
     private var lastPatchWallSeconds: Double = 0
     private var failedImageCount = 0
 
@@ -244,36 +245,23 @@ public final class MarkdownPreviewView: NSView, WKNavigationDelegate {
         renderTask = nil
     }
 
+    /// Returns once the latest `scrollToSourceLine` has reached the page.
+    func finishScrolling() async {
+        await scrollTask?.value
+    }
+
     public func scrollToSourceLine(_ line: Double) {
-        guard hasCompletedInitialLoad, let webView,
-            let target = MarkdownPreviewPatch.scrollTarget(forLine: line, in: renderedBlocks)
-        else {
+        guard hasCompletedInitialLoad, let webView else {
             pendingScrollLine = line
             return
         }
         pendingScrollLine = nil
-        Task { [weak webView] in
+        scrollTask = Task { [weak webView] in
             guard let webView else { return }
+            // A failure means the page is going away, and the next load scrolls again.
             _ = try? await webView.callAsyncJavaScript(
-                """
-                const el = document.getElementById(id);
-                if (!el) return;
-                const next = nextId ? document.getElementById(nextId) : null;
-                const top = el.offsetTop;
-                const span = next ? Math.max(0, next.offsetTop - top) : el.offsetHeight;
-                const prevY = window.scrollY;
-                window.__tpMdSuppressScroll = true;
-                window.scrollTo(0, top + span * fraction);
-                if (Math.abs(window.scrollY - prevY) < 0.5) {
-                    window.__tpMdSuppressScroll = false;
-                }
-                """,
-                arguments: [
-                    "id": target.id,
-                    "nextId": target.nextID ?? "",
-                    "fraction": target.fraction,
-                ],
-                in: nil, contentWorld: .defaultClient)
+                MarkdownScrollScript.scrollToLine, arguments: ["line": line], in: nil,
+                contentWorld: .defaultClient)
         }
     }
 
@@ -519,38 +507,8 @@ public final class MarkdownPreviewView: NSView, WKNavigationDelegate {
     private func installScrollListener(in webView: WKWebView) {
         Task {
             _ = try? await webView.callAsyncJavaScript(
-                """
-                if (!window.__tpMdScrollInstalled) {
-                    window.__tpMdScrollInstalled = true;
-                    window.addEventListener('scroll', () => {
-                        if (window.__tpMdSuppressScroll) {
-                            window.__tpMdSuppressScroll = false;
-                            return;
-                        }
-                        const main = document.getElementById('tp-md-content');
-                        if (!main || main.children.length === 0) return;
-                        const y = window.scrollY;
-                        const children = main.children;
-                        let lo = 0, hi = children.length - 1;
-                        while (lo < hi) {
-                            const mid = (lo + hi + 1) >> 1;
-                            if (children[mid].offsetTop <= y) lo = mid; else hi = mid - 1;
-                        }
-                        const cur = children[lo];
-                        const next = lo + 1 < children.length ? children[lo + 1] : null;
-                        const curLine = parseFloat(cur.dataset.line || '1');
-                        let line = curLine;
-                        if (next) {
-                            const nextLine = parseFloat(next.dataset.line || String(curLine));
-                            const span = Math.max(1, next.offsetTop - cur.offsetTop);
-                            const frac = Math.min(1, Math.max(0, (y - cur.offsetTop) / span));
-                            line = curLine + (nextLine - curLine) * frac;
-                        }
-                        window.webkit.messageHandlers.tpMdScroll.postMessage(line);
-                    }, { passive: true });
-                }
-                """,
-                arguments: [:], in: nil, contentWorld: .defaultClient)
+                MarkdownScrollScript.installListener, arguments: [:], in: nil,
+                contentWorld: .defaultClient)
         }
     }
 
