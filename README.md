@@ -69,10 +69,11 @@ Twin Panes is early and changing quickly. Right now it offers:
   endings, and goes to a line with `⌘L`.
 - **Appearance, themes, editor settings, and key bindings:** **Twin Panes › Settings…** (`⌘,`)
   lets you choose **System**, **Light**, or **Dark** appearance and a coherent color theme
-  (**System**, **Paper**, **Nord**, **Solarized**, **Gruvbox**, or **High Contrast**) applied live
-  across the file browser, Hex/Text editors, syntax highlighting, selections, and previews, alongside
-  editor font and size, default Hex bytes per row, optional editor color overrides, and the
-  editable-text file-size limit—without discarding open files, edits, or undo history. The
+  (**System**, **Paper**, **Graphite**, **Nord**, **Solarized**, **Gruvbox**, or
+  **High Contrast**) applied live across the file browser, Hex/Text editors, syntax
+  highlighting, selections, and previews, alongside editor font and size, default Hex bytes
+  per row, optional editor color overrides, and the editable-text file-size limit—without
+  discarding open files, edits, or undo history. The
   **Shortcuts** tab lists commands by readable name and context, detects overlapping-scope
   conflicts before saving, and lets you reassign, remove, or reset shortcuts with live menu and
   function-key bar updates.
@@ -150,7 +151,9 @@ how the source is organized.
 
 ## Credits
 
-The Paper theme is based on [Flexoki](https://stephango.com/flexoki) (MIT).
+The Paper theme is based on [Flexoki](https://stephango.com/flexoki), and the Graphite theme on
+[Squirrelsong Light](https://github.com/sapegin/squirrelsong) and
+[Kanagawa Dragon](https://github.com/rebelot/kanagawa.nvim). All three are MIT licensed.
 
 ## License
 
