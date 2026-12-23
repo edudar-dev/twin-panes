@@ -10,18 +10,25 @@ extension EditorSession {
         guard following != isFollowing, !isClosed else { return }
         if following {
             watcher?.stop()
-            let follower = FileFollower(
-                interval: followInterval, missingPollInterval: followInterval
-            ) { [weak self] in self?.fileMayHaveChanged() }
+            let follower = FileFollower(interval: followInterval) { [weak self] in
+                self?.fileMayHaveChanged()
+            }
             self.follower = follower
             follower.follow(url)
             lookForFollowedChanges()
         } else {
-            follower?.stop()
-            follower = nil
-            appendProbe = nil
+            stopFollowing()
             watcher?.watch(url)
+            // The follower may not have reported the last write yet.
+            fileMayHaveChanged()
         }
+    }
+
+    /// Stops the follower without looking at the file.
+    func stopFollowing() {
+        follower?.stop()
+        follower = nil
+        appendProbe = nil
     }
 
     /// Reads the file as it is now, unless a look is under way: then one more follows it.
@@ -36,7 +43,9 @@ extension EditorSession {
             }
             self.followLook = nil
             // Edited, saved or reloaded meanwhile: what was found may be out of date.
-            if self.buffer === buffer && self.url == url { self.take(found) }
+            if self.buffer === buffer && self.url == url && self.identity == expected {
+                self.take(found)
+            }
             if self.changeArrivedWhileLooking {
                 self.changeArrivedWhileLooking = false
                 self.lookForFollowedChanges()
@@ -64,7 +73,10 @@ extension EditorSession {
         }
         fileState = .unchanged
         lastOutsideChange = nil
-        adopt(source, keepingLineage: found.isAppend)
+        // After a save the buffer's original pieces still read the file as it was opened,
+        // which the saved file, and so an append to it, need not continue.
+        let isFromOpened = savedTree.isSameVersion(as: buffer.openedTree)
+        adopt(source, keepingLineage: found.isAppend && isFromOpened)
     }
 }
 

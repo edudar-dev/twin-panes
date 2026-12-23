@@ -13,7 +13,7 @@ extension EditorSession {
 
     /// Stops watching (the tab closed).
     public func stopWatching() {
-        setFollowing(false)
+        stopFollowing()
         watcher?.stop()
         watcher = nil
     }
