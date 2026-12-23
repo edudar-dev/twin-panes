@@ -1,5 +1,5 @@
 // The low-color themes for long sessions (D82). Paper is based on Flexoki; Graphite on
-// Squirrelsong Light and Kanagawa Dragon; Harbor and Ledger are original.
+// Squirrelsong Light and Kanagawa Dragon; Harbor, Ledger, Lichen and Kiln are original.
 
 extension ThemePalette {
     public static let paper = ThemePalette(
@@ -194,6 +194,104 @@ extension ThemePalette {
                 tag: EditorRGBColor(hex: 0x95979B),
                 comment: EditorRGBColor(hex: 0x8C8E93),
                 header: EditorRGBColor(hex: 0xD3D4D7)
+            )
+        )
+    )
+
+    public static let lichen = ThemePalette(
+        light: ThemeSurfaceColors(
+            text: EditorRGBColor(hex: 0x323732),
+            secondaryText: EditorRGBColor(hex: 0x5B655B),
+            background: EditorRGBColor(hex: 0xF6FBF6),
+            alternateBackground: EditorRGBColor(hex: 0xEFF6EF),
+            gutterText: EditorRGBColor(hex: 0x616A61),
+            gutterBackground: EditorRGBColor(hex: 0xE7F0E7),
+            accent: EditorRGBColor(hex: 0x277A55),
+            selection: EditorRGBColor(hex: 0xC6E1D1),
+            selectionText: EditorRGBColor(hex: 0x323732),
+            unfocusedSelection: EditorRGBColor(hex: 0xDDE6DD),
+            modifiedBytes: EditorRGBColor(hex: 0xA35835),
+            findHighlight: EditorRGBColor(hex: 0xF0D17D),
+            syntax: ThemeSyntaxColors(
+                key: EditorRGBColor(hex: 0x377687),
+                string: EditorRGBColor(hex: 0x3E5220),
+                number: EditorRGBColor(hex: 0x8B664F),
+                keyword: EditorRGBColor(hex: 0x716221),
+                tag: EditorRGBColor(hex: 0x0B5941),
+                comment: EditorRGBColor(hex: 0x626C61),
+                header: EditorRGBColor(hex: 0x323732)
+            )
+        ),
+        dark: ThemeSurfaceColors(
+            text: EditorRGBColor(hex: 0xCFD7CE),
+            secondaryText: EditorRGBColor(hex: 0x929E92),
+            background: EditorRGBColor(hex: 0x181E18),
+            alternateBackground: EditorRGBColor(hex: 0x1C221C),
+            gutterText: EditorRGBColor(hex: 0x889487),
+            gutterBackground: EditorRGBColor(hex: 0x212721),
+            accent: EditorRGBColor(hex: 0x5AA981),
+            selection: EditorRGBColor(hex: 0x2D4337),
+            selectionText: EditorRGBColor(hex: 0xCFD7CE),
+            unfocusedSelection: EditorRGBColor(hex: 0x2C342C),
+            modifiedBytes: EditorRGBColor(hex: 0xD68662),
+            findHighlight: EditorRGBColor(hex: 0xD9BB66),
+            syntax: ThemeSyntaxColors(
+                key: EditorRGBColor(hex: 0x90D1D9),
+                string: EditorRGBColor(hex: 0x9FB58C),
+                number: EditorRGBColor(hex: 0xC29167),
+                keyword: EditorRGBColor(hex: 0xDACB9A),
+                tag: EditorRGBColor(hex: 0x6EA79F),
+                comment: EditorRGBColor(hex: 0x859284),
+                header: EditorRGBColor(hex: 0xCFD7CE)
+            )
+        )
+    )
+
+    public static let kiln = ThemePalette(
+        light: ThemeSurfaceColors(
+            text: EditorRGBColor(hex: 0x3A3431),
+            secondaryText: EditorRGBColor(hex: 0x6A605A),
+            background: EditorRGBColor(hex: 0xFDF8F5),
+            alternateBackground: EditorRGBColor(hex: 0xF9F2EE),
+            gutterText: EditorRGBColor(hex: 0x6F655F),
+            gutterBackground: EditorRGBColor(hex: 0xF4EBE5),
+            accent: EditorRGBColor(hex: 0x9F593E),
+            selection: EditorRGBColor(hex: 0xEED2C7),
+            selectionText: EditorRGBColor(hex: 0x3A3431),
+            unfocusedSelection: EditorRGBColor(hex: 0xEAE1DC),
+            modifiedBytes: EditorRGBColor(hex: 0xA25834),
+            findHighlight: EditorRGBColor(hex: 0xF0D17D),
+            syntax: ThemeSyntaxColors(
+                key: EditorRGBColor(hex: 0x396888),
+                string: EditorRGBColor(hex: 0x04534E),
+                number: EditorRGBColor(hex: 0x864A32),
+                keyword: EditorRGBColor(hex: 0x7C5268),
+                tag: EditorRGBColor(hex: 0x5A4505),
+                comment: EditorRGBColor(hex: 0x726760),
+                header: EditorRGBColor(hex: 0x3A3431)
+            )
+        ),
+        dark: ThemeSurfaceColors(
+            text: EditorRGBColor(hex: 0xDAD3CE),
+            secondaryText: EditorRGBColor(hex: 0xA39992),
+            background: EditorRGBColor(hex: 0x201B17),
+            alternateBackground: EditorRGBColor(hex: 0x241F1B),
+            gutterText: EditorRGBColor(hex: 0x998E87),
+            gutterBackground: EditorRGBColor(hex: 0x292421),
+            accent: EditorRGBColor(hex: 0xD1876A),
+            selection: EditorRGBColor(hex: 0x4D372F),
+            selectionText: EditorRGBColor(hex: 0xDAD3CE),
+            unfocusedSelection: EditorRGBColor(hex: 0x37302C),
+            modifiedBytes: EditorRGBColor(hex: 0xD58661),
+            findHighlight: EditorRGBColor(hex: 0xD9BB66),
+            syntax: ThemeSyntaxColors(
+                key: EditorRGBColor(hex: 0x97CDF1),
+                string: EditorRGBColor(hex: 0x6BB0A3),
+                number: EditorRGBColor(hex: 0xF3C4AA),
+                keyword: EditorRGBColor(hex: 0xD1A4CA),
+                tag: EditorRGBColor(hex: 0xC0BB77),
+                comment: EditorRGBColor(hex: 0x978C84),
+                header: EditorRGBColor(hex: 0xDAD3CE)
             )
         )
     )

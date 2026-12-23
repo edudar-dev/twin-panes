@@ -24,6 +24,8 @@ public enum AppTheme: String, CaseIterable, Equatable, Hashable, Sendable {
     case graphite
     case harbor
     case ledger
+    case lichen
+    case kiln
     case nord
     case solarized
     case gruvbox
@@ -36,6 +38,8 @@ public enum AppTheme: String, CaseIterable, Equatable, Hashable, Sendable {
         case .graphite: "Graphite"
         case .harbor: "Harbor"
         case .ledger: "Ledger"
+        case .lichen: "Lichen"
+        case .kiln: "Kiln"
         case .nord: "Nord"
         case .solarized: "Solarized"
         case .gruvbox: "Gruvbox"
@@ -52,6 +56,8 @@ public enum AppTheme: String, CaseIterable, Equatable, Hashable, Sendable {
         case .graphite: .graphite
         case .harbor: .harbor
         case .ledger: .ledger
+        case .lichen: .lichen
+        case .kiln: .kiln
         case .nord: .nord
         case .solarized: .solarized
         case .gruvbox: .gruvbox
