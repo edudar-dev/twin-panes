@@ -124,6 +124,12 @@
     color: var(--selection-fg);
 }
 
+/* Only the source and the user scroll the preview: WebKit's scroll anchoring would move it
+   when a patch adds content above, and Split sync would send that back to the source. */
+html {
+    overflow-anchor: none;
+}
+
 html, body {
     margin: 0;
     padding: 0;

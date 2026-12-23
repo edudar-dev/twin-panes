@@ -24,10 +24,10 @@ struct SmokeTest {
         // Flush every check immediately when stdout is piped (CI's `tee`), so a hang still
         // shows the last step that ran.
         setbuf(stdout, nil)
-        // A guard against hangs, not a performance gate: the full run takes 2 to over 4
+        // A guard against hangs, not a performance gate: the full run takes 4 to over 7
         // minutes on hosted runners, so the limit leaves room for a slow one.
         // scripts/verify.sh's step timeout must stay above both deadlines.
-        let hangLimit = 420
+        let hangLimit = 540
         // Lets the main queue's guard, which also cleans up, report first.
         let blockedMainThreadGrace = 10
         let started = ContinuousClock.now

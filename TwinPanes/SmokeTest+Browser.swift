@@ -179,8 +179,10 @@ extension SmokeTest {
                 && !browser.entries.contains { $0.name == "f000000.txt" }
                 && !browser.entries.contains { $0.name == "f000050.swift" },
             "outside creates, renames and deletes show up without a reload")
-        // Deleting in Finder moves the folder to the Trash: one rename, not 100k unlinks
-        // (those are a known stall, #145).
+        await unlinkedOutside(check, browser: browser, copying: folder, stalls: stalls)
+        browser.go(to: folder)
+        await browser.listed()
+        // Deleting in Finder moves the folder to the Trash: one rename, not 100k unlinks.
         await gate("the shown 100k folder moved away") {
             // Off the main thread, as another app would: FileManager's move took 23-26 ms
             // of this thread's time on the dev Mac, counted against the tab.
@@ -192,8 +194,7 @@ extension SmokeTest {
         check(
             browser.folder.path == folder.deletingLastPathComponent().standardizedFileURL.path,
             "a folder moved away sends the tab to its parent")
-        // ⇧F8 on a 100k folder the tab shows: 100k unlinks streamed in as live updates
-        // stalled the tab when another app did them (#145).
+        // ⇧F8 on a 100k folder the tab shows: its unlinks stream in as live updates.
         browser.go(to: trashed)
         await browser.listed()
         await gate("deleting the shown 100k folder for good") {
@@ -212,6 +213,56 @@ extension SmokeTest {
                     == trashed.deletingLastPathComponent().standardizedFileURL.path,
             "deleting the shown folder sends the tab to its parent")
         await Task.detached { try? FileManager.default.removeItem(at: trashed) }.value
+    }
+
+    /// Another app unlinking the files of a shown 100k folder: first slowly enough that
+    /// each FSEvents delivery names its files, then as fast as it can, which re-lists.
+    private func unlinkedOutside(
+        _ check: (Bool, String) -> Void, browser: BrowserItem, copying folder: URL,
+        stalls: StallGate
+    ) async {
+        let copy = folder.deletingLastPathComponent()
+            .appendingPathComponent("unlinked-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: copy) }
+        // One clonefile of the whole folder: FileManager copies file by file, which took
+        // a minute of the smoke test's hang guard on a CI runner.
+        let cloned = await Task.detached { clonefile(folder.path, copy.path, 0) == 0 }.value
+        guard cloned else { return check(false, "copy the 100k folder") }
+        browser.go(to: copy)
+        await browser.listed()
+        let before = browser.entries.count
+        let folders = 50
+        await stalls.check("another app unlinking the files of the shown 100k folder", check) {
+            await Task.detached { Self.unlinkFiles(in: copy) }.value
+            // Not `waitFor`: the last re-list can take more than its 10 s on a slow runner.
+            for _ in 0..<Self.unlinkedPolls where browser.entries.count != folders {
+                await settle(milliseconds: 25)
+            }
+            await browser.listed()
+        }
+        check(
+            before > folders && browser.entries.count == folders,
+            "only the folders are left: \(browser.entries.count) of \(before)")
+    }
+
+    /// 60 s of 25 ms polls.
+    private nonisolated static let unlinkedPolls = 2_400
+    /// The first files go a chunk at a time, so that a 0.2 s delivery holds fewer names
+    /// than the 1,000 that make a re-list.
+    private nonisolated static let slowlyUnlinkedFiles = 6_000
+    private nonisolated static let slowUnlinkChunk = 300
+    private nonisolated static let slowUnlinkPauseMicroseconds: useconds_t = 100_000
+
+    /// Unlinks every file (not the folders) in `folder`, in directory order as `rm` does.
+    nonisolated static func unlinkFiles(in folder: URL) {
+        let fm = FileManager.default
+        guard let names = try? fm.contentsOfDirectory(atPath: folder.path) else { return }
+        for (index, name) in names.enumerated() {
+            unlink(folder.appendingPathComponent(name).path)  // fails on the folders
+            if index < slowlyUnlinkedFiles, (index + 1) % slowUnlinkChunk == 0 {
+                usleep(slowUnlinkPauseMicroseconds)
+            }
+        }
     }
 
     static func milliseconds(_ duration: Duration) -> Double {
