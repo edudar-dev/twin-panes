@@ -42,8 +42,8 @@ jobs:
       - name: Documentation check
         run: python3 scripts/check-docs.py
 
-      - name: Website Worker tests
-        run: node --test site/worker.test.mjs
+      - name: Website tests
+        run: node --test site/*.test.mjs
 
       # `main` always builds: it publishes the report and seeds the caches.
       - name: Look for changes outside documentation

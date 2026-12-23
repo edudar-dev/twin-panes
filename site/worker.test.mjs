@@ -59,5 +59,7 @@ test("downloads are marked coming soon and offer nothing that would fail", async
 });
 
 test("nothing from the mockup's review bar is left", async () => {
-  assert.doesNotMatch(await page(), /postMessage|addEventListener\("message"/);
+  const scripts = loaded(await page()).filter(source => source.endsWith(".js"))
+    .map(source => readFileSync(asset(source.slice(1)), "utf8"));
+  for (const text of [await page(), ...scripts]) assert.doesNotMatch(text, /postMessage|addEventListener\("message"/);
 });

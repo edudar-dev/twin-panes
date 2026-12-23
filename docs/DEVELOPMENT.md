@@ -250,7 +250,7 @@ The page's interactive window is a mock. When the app gains or changes a behavio
 shows, update `site/` with it; unshipped features are labelled "coming soon".
 
 ```sh
-node --test site/worker.test.mjs   # tests, also run by CI
+node --test site/*.test.mjs        # tests, also run by CI
 cd site && npx wrangler dev        # local preview
 cd site && npx wrangler deploy     # publish; needs access to the Cloudflare account
 ```
