@@ -155,6 +155,7 @@ inside Seatbelt.
 | `TwinPanesKit/` | Single Swift package holding every library module (`Sources/`) and its test target (`Tests/`). |
 | `scripts/` | Verification wrapper (`verify.sh`), affected-target selector (`verification-selection.py`), docs linter (`check-docs.py`), timeout runner (`run-with-timeout.pl`), test-run check (`check-test-runs.sh`), and their Python unit tests. |
 | `docs/` | Active documentation ([spec/](spec/README.md), [DECISIONS.md](DECISIONS.md), [DEVELOPMENT.md](DEVELOPMENT.md), [SANDBOX-SPIKE.md](SANDBOX-SPIKE.md)), visual assets (`assets/`), and frozen historical records ([archive/](archive/README.md)). |
+| `site/` | The website Worker, its tests and static files; see [Website](#website). |
 | `.github/` | CI workflows (`workflows/ci.yml`, `workflows/codeql.yml`) and issue/PR templates. |
 
 Library targets and their one-way dependency graph are enforced in
@@ -236,6 +237,22 @@ mkdir -p build/report && swift test --parallel --enable-code-coverage --xunit-ou
 
 ```bash
 covane --package-path TwinPanesKit --output build/report/site --junit unit=build/report --title "Twin Panes" --summary build/report/summary.md
+```
+
+## Website
+
+`site/` is the Cloudflare Worker `twin-panes-site` for `twin-panes.edudar.dev`. `page.js`
+holds the page's copy, `edition.js` is the layout shared with the other project sites, and
+`public/` holds the scripts, styles and images served as static files. There is no build
+step, and the page loads nothing from other origins.
+
+The page's interactive window is a mock. When the app gains or changes a behavior the page
+shows, update `site/` with it; unshipped features are labelled "coming soon".
+
+```sh
+node --test site/worker.test.mjs   # tests, also run by CI
+cd site && npx wrangler dev        # local preview
+cd site && npx wrangler deploy     # publish; needs access to the Cloudflare account
 ```
 
 ## Commits

@@ -1,0 +1,63 @@
+// Run with: node --test site/worker.test.mjs
+import assert from "node:assert/strict";
+import { existsSync, readFileSync } from "node:fs";
+import { test } from "node:test";
+import worker from "./worker.js";
+
+const ORIGIN = "https://twin-panes.edudar.dev";
+const INDEX = ["try", "formats", "markdown", "hex", "themes", "keyboard", "install", "next"];
+
+const request = (path, method = "GET") => worker.fetch(new Request(ORIGIN + path, { method }));
+const page = async () => (await request("/")).text();
+const asset = name => new URL("./public/" + name, import.meta.url);
+/** Every address the browser would load, as opposed to one a visitor may follow. */
+const loaded = html => [...html.matchAll(/<(?:script|img)\b[^>]*?\ssrc="([^"]*)"|<link\b[^>]*?\shref="([^"]*)"/g)]
+  .map(match => match[1] ?? match[2]);
+
+test("the page is served at / and /index.html, cached for five minutes", async () => {
+  for (const path of ["/", "/index.html"]) {
+    const response = await request(path);
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get("content-type"), "text/html; charset=utf-8");
+    assert.equal(response.headers.get("cache-control"), "public, max-age=300");
+  }
+});
+
+test("HEAD has no body, other methods are refused and other paths are not found", async () => {
+  const head = await request("/", "HEAD");
+  assert.equal(head.status, 200);
+  assert.equal(await head.text(), "");
+  assert.equal((await request("/", "POST")).status, 405);
+  assert.equal((await request("/install.sh")).status, 404);
+});
+
+test("the eight index entries each lead to a section", async () => {
+  const html = await page();
+  assert.match(html, /Eight paws\.<br><em>Built for the keyboard\.<\/em>/);
+  assert.deepEqual([...html.matchAll(/<a href="#([\w-]+)"><b>\d\d<\/b>/g)].map(m => m[1]), INDEX);
+  for (const id of INDEX) assert.ok(html.includes(`<section id="${id}">`), id);
+});
+
+test("the page loads only its own files, and each one exists", async () => {
+  const sources = loaded(await page()).filter(source => !source.startsWith("data:"));
+  assert.ok(sources.includes("/mock.js"));
+  for (const source of sources) {
+    assert.match(source, /^\/[\w-]+\.\w+$/);
+    assert.ok(existsSync(asset(source.slice(1))), source);
+  }
+  for (const name of ["mock.js", "samples.js", "gutters.js", "formats.js", "mock.css", "page.css"]) {
+    assert.doesNotMatch(readFileSync(asset(name), "utf8"), /url\(["']?https?:|\bfetch\(|from "https?:/, name);
+  }
+});
+
+test("downloads are marked coming soon and offer nothing that would fail", async () => {
+  const html = await page();
+  assert.match(html, /Download<span class="soon">coming soon<\/span>/);
+  assert.match(html, /Homebrew<span class="soon">coming soon<\/span>/);
+  assert.doesNotMatch(html, /brew install|\.dmg"|releases\/download/);
+  assert.match(html, /macOS 15 Sequoia or later/);
+});
+
+test("nothing from the mockup's review bar is left", async () => {
+  assert.doesNotMatch(await page(), /postMessage|addEventListener\("message"/);
+});
