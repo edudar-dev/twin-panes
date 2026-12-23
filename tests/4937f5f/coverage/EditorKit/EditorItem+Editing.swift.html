@@ -1,0 +1,1297 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>EditorKit/EditorItem+Editing.swift · Coverage · 4937f5f · CI: scan site JavaScript, skip macOS for site-onl… · Twin Panes</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjEwMCAxMDAgODI0IDgyNCI+CiAgPCEtLSBGbGF0dGVuZWQgZnJvbSB0aGUgbGF5ZXJzIG9mIFR3aW5QYW5lcy9BcHBJY29uLmljb24sIGJvdHRvbSBsYXllciBmaXJzdC4gLS0+CiAgPHJlY3QgeD0iMTAwIiB5PSIxMDAiIHdpZHRoPSI4MjQiIGhlaWdodD0iODI0IiByeD0iMTg1IiBmaWxsPSIjMkIzRkE2Ii8+CiAgPHJlY3QgeD0iMTk2IiB5PSIyMjYiIHdpZHRoPSIzMDAiIGhlaWdodD0iNTEyIiByeD0iMzQiIGZpbGw9IiMwQjEyNDIiIHN0cm9rZT0iI0ZGOEE1NyIgc3Ryb2tlLXdpZHRoPSIxMCIvPgogIDxyZWN0IHg9IjUyOCIgeT0iMjI2IiB3aWR0aD0iMzAwIiBoZWlnaHQ9IjUxMiIgcng9IjM0IiBmaWxsPSIjMEIxMjQyIiBzdHJva2U9IiMzMzQ0OUEiIHN0cm9rZS13aWR0aD0iMTAiLz4KICA8ZyBzdHJva2U9IiM5RkIwRkYiIHN0cm9rZS13aWR0aD0iMTYiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCI+CiAgICA8bGluZSB4MT0iMjQwIiB5MT0iMzAwIiB4Mj0iNDMwIiB5Mj0iMzAwIi8+CiAgICA8bGluZSB4MT0iMjQwIiB5MT0iMzYyIiB4Mj0iMzkwIiB5Mj0iMzYyIi8+CiAgICA8bGluZSB4MT0iMjQwIiB5MT0iNDg2IiB4Mj0iNDEwIiB5Mj0iNDg2Ii8+CiAgICA8bGluZSB4MT0iMjQwIiB5MT0iNTQ4IiB4Mj0iMzYwIiB5Mj0iNTQ4Ii8+CiAgICA8bGluZSB4MT0iMjQwIiB5MT0iNjEwIiB4Mj0iNDIwIiB5Mj0iNjEwIi8+CiAgICA8bGluZSB4MT0iMjQwIiB5MT0iNjcyIiB4Mj0iMzgwIiB5Mj0iNjcyIi8+CiAgPC9nPgogIDxnIHN0cm9rZT0iIzRGNjJCOCIgc3Ryb2tlLXdpZHRoPSIxNiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIj4KICAgIDxsaW5lIHgxPSI1NzIiIHkxPSIzMDAiIHgyPSI3NjAiIHkyPSIzMDAiLz4KICAgIDxsaW5lIHgxPSI1NzIiIHkxPSIzNjIiIHgyPSI3MDAiIHkyPSIzNjIiLz4KICAgIDxsaW5lIHgxPSI1NzIiIHkxPSI0MjQiIHgyPSI3NDAiIHkyPSI0MjQiLz4KICAgIDxsaW5lIHgxPSI1NzIiIHkxPSI0ODYiIHgyPSI2ODAiIHkyPSI0ODYiLz4KICAgIDxsaW5lIHgxPSI1NzIiIHkxPSI1NDgiIHgyPSI3NTAiIHkyPSI1NDgiLz4KICAgIDxsaW5lIHgxPSI1NzIiIHkxPSI2MTAiIHgyPSI3MTAiIHkyPSI2MTAiLz4KICAgIDxsaW5lIHgxPSI1NzIiIHkxPSI2NzIiIHgyPSI3MzAiIHkyPSI2NzIiLz4KICA8L2c+CiAgPHJlY3QgeD0iMTk2IiB5PSI3ODAiIHdpZHRoPSI4OCIgaGVpZ2h0PSI0MCIgcng9IjEyIiBmaWxsPSIjRkY3QTQ1Ii8+CiAgPGcgZmlsbD0iIzMzNDQ5QSI+CiAgICA8cmVjdCB4PSIzMDQiIHk9Ijc4MCIgd2lkdGg9Ijg4IiBoZWlnaHQ9IjQwIiByeD0iMTIiLz4KICAgIDxyZWN0IHg9IjQxMiIgeT0iNzgwIiB3aWR0aD0iODgiIGhlaWdodD0iNDAiIHJ4PSIxMiIvPgogICAgPHJlY3QgeD0iNTIwIiB5PSI3ODAiIHdpZHRoPSI4OCIgaGVpZ2h0PSI0MCIgcng9IjEyIi8+CiAgICA8cmVjdCB4PSI2MjgiIHk9Ijc4MCIgd2lkdGg9Ijg4IiBoZWlnaHQ9IjQwIiByeD0iMTIiLz4KICAgIDxyZWN0IHg9IjczNiIgeT0iNzgwIiB3aWR0aD0iODgiIGhlaWdodD0iNDAiIHJ4PSIxMiIvPgogIDwvZz4KICA8cmVjdCB4PSIyMTYiIHk9IjM5NiIgd2lkdGg9IjI2MCIgaGVpZ2h0PSI1OCIgcng9IjE2IiBmaWxsPSIjRkY3QTQ1Ii8+CiAgPGxpbmUgeDE9IjI0MCIgeTE9IjQyNSIgeDI9IjQwMCIgeTI9IjQyNSIgc3Ryb2tlPSIjMEIxMjQyIiBzdHJva2Utd2lkdGg9IjE2IiBzdHJva2UtbGluZWNhcD0icm91bmQiLz4KPC9zdmc+Cg==">
+    <link rel="stylesheet" href="../../report.css">
+  </head>
+  <body class="source-page has-gaps">
+    <div class="page">
+      <header class="page-header">
+        
+          <div class="identity">
+  <img class="covane-logo" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjEwMCAxMDAgODI0IDgyNCI+CiAgPCEtLSBGbGF0dGVuZWQgZnJvbSB0aGUgbGF5ZXJzIG9mIFR3aW5QYW5lcy9BcHBJY29uLmljb24sIGJvdHRvbSBsYXllciBmaXJzdC4gLS0+CiAgPHJlY3QgeD0iMTAwIiB5PSIxMDAiIHdpZHRoPSI4MjQiIGhlaWdodD0iODI0IiByeD0iMTg1IiBmaWxsPSIjMkIzRkE2Ii8+CiAgPHJlY3QgeD0iMTk2IiB5PSIyMjYiIHdpZHRoPSIzMDAiIGhlaWdodD0iNTEyIiByeD0iMzQiIGZpbGw9IiMwQjEyNDIiIHN0cm9rZT0iI0ZGOEE1NyIgc3Ryb2tlLXdpZHRoPSIxMCIvPgogIDxyZWN0IHg9IjUyOCIgeT0iMjI2IiB3aWR0aD0iMzAwIiBoZWlnaHQ9IjUxMiIgcng9IjM0IiBmaWxsPSIjMEIxMjQyIiBzdHJva2U9IiMzMzQ0OUEiIHN0cm9rZS13aWR0aD0iMTAiLz4KICA8ZyBzdHJva2U9IiM5RkIwRkYiIHN0cm9rZS13aWR0aD0iMTYiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCI+CiAgICA8bGluZSB4MT0iMjQwIiB5MT0iMzAwIiB4Mj0iNDMwIiB5Mj0iMzAwIi8+CiAgICA8bGluZSB4MT0iMjQwIiB5MT0iMzYyIiB4Mj0iMzkwIiB5Mj0iMzYyIi8+CiAgICA8bGluZSB4MT0iMjQwIiB5MT0iNDg2IiB4Mj0iNDEwIiB5Mj0iNDg2Ii8+CiAgICA8bGluZSB4MT0iMjQwIiB5MT0iNTQ4IiB4Mj0iMzYwIiB5Mj0iNTQ4Ii8+CiAgICA8bGluZSB4MT0iMjQwIiB5MT0iNjEwIiB4Mj0iNDIwIiB5Mj0iNjEwIi8+CiAgICA8bGluZSB4MT0iMjQwIiB5MT0iNjcyIiB4Mj0iMzgwIiB5Mj0iNjcyIi8+CiAgPC9nPgogIDxnIHN0cm9rZT0iIzRGNjJCOCIgc3Ryb2tlLXdpZHRoPSIxNiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIj4KICAgIDxsaW5lIHgxPSI1NzIiIHkxPSIzMDAiIHgyPSI3NjAiIHkyPSIzMDAiLz4KICAgIDxsaW5lIHgxPSI1NzIiIHkxPSIzNjIiIHgyPSI3MDAiIHkyPSIzNjIiLz4KICAgIDxsaW5lIHgxPSI1NzIiIHkxPSI0MjQiIHgyPSI3NDAiIHkyPSI0MjQiLz4KICAgIDxsaW5lIHgxPSI1NzIiIHkxPSI0ODYiIHgyPSI2ODAiIHkyPSI0ODYiLz4KICAgIDxsaW5lIHgxPSI1NzIiIHkxPSI1NDgiIHgyPSI3NTAiIHkyPSI1NDgiLz4KICAgIDxsaW5lIHgxPSI1NzIiIHkxPSI2MTAiIHgyPSI3MTAiIHkyPSI2MTAiLz4KICAgIDxsaW5lIHgxPSI1NzIiIHkxPSI2NzIiIHgyPSI3MzAiIHkyPSI2NzIiLz4KICA8L2c+CiAgPHJlY3QgeD0iMTk2IiB5PSI3ODAiIHdpZHRoPSI4OCIgaGVpZ2h0PSI0MCIgcng9IjEyIiBmaWxsPSIjRkY3QTQ1Ii8+CiAgPGcgZmlsbD0iIzMzNDQ5QSI+CiAgICA8cmVjdCB4PSIzMDQiIHk9Ijc4MCIgd2lkdGg9Ijg4IiBoZWlnaHQ9IjQwIiByeD0iMTIiLz4KICAgIDxyZWN0IHg9IjQxMiIgeT0iNzgwIiB3aWR0aD0iODgiIGhlaWdodD0iNDAiIHJ4PSIxMiIvPgogICAgPHJlY3QgeD0iNTIwIiB5PSI3ODAiIHdpZHRoPSI4OCIgaGVpZ2h0PSI0MCIgcng9IjEyIi8+CiAgICA8cmVjdCB4PSI2MjgiIHk9Ijc4MCIgd2lkdGg9Ijg4IiBoZWlnaHQ9IjQwIiByeD0iMTIiLz4KICAgIDxyZWN0IHg9IjczNiIgeT0iNzgwIiB3aWR0aD0iODgiIGhlaWdodD0iNDAiIHJ4PSIxMiIvPgogIDwvZz4KICA8cmVjdCB4PSIyMTYiIHk9IjM5NiIgd2lkdGg9IjI2MCIgaGVpZ2h0PSI1OCIgcng9IjE2IiBmaWxsPSIjRkY3QTQ1Ii8+CiAgPGxpbmUgeDE9IjI0MCIgeTE9IjQyNSIgeDI9IjQwMCIgeTI9IjQyNSIgc3Ryb2tlPSIjMEIxMjQyIiBzdHJva2Utd2lkdGg9IjE2IiBzdHJva2UtbGluZWNhcD0icm91bmQiLz4KPC9zdmc+Cg==" alt="" width="64" height="64">
+  
+  <h1 class="site-title">Twin Panes</h1>
+  <span class="subtitle">Test &amp; coverage report</span>
+</div>
+<nav class="tabs" aria-label="Report">
+  <a href="../../index.html" aria-current="page"><svg class="tab-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2a6 6 0 1 0 6 6H8Z M10.5 1.8a5 5 0 0 1 3.7 3.7h-3.7Z"/></svg><span class="tab-label">Coverage</span></a><a href="../../tests.html"><svg class="tab-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8a6 6 0 1 0 12 0a6 6 0 1 0-12 0Z M5.3 8.2l1.9 1.9 3.6-3.9"/></svg><span class="tab-label">Tests</span></a><a href="../../../index.html"><svg class="tab-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 8a5.5 5.5 0 1 0 1.8-4.1 M2.5 2v2.5H5 M8 5v3.2l2.2 1.4"/></svg><span class="tab-label">History</span></a>
+</nav>
+        
+      </header>
+      
+        <script>// Keeps the name and tabs on one line: the subtitle gives way first, then a long
+// name wraps between its words, and only then do icons replace the tab words.
+// Measured here because it depends on the project's name and on which tabs there are.
+(() => {
+  const header = document.querySelector(".page-header");
+  const title = header.querySelector(".site-title");
+  const overflows = () =>
+    header.scrollWidth > header.clientWidth || title.scrollWidth > title.clientWidth;
+  const fit = () => {
+    for (const level of ["full", "compact", "wrapped", "icons"]) {
+      header.dataset.fit = level;
+      if (!overflows()) break;
+    }
+  };
+  addEventListener("resize", fit);
+  addEventListener("pageshow", fit);
+  fit();
+})();</script>
+      
+      
+        
+  <div class="byline">
+    <span class="revision">4937f5f</span>
+    <span class="subject">CI: scan site JavaScript, skip macOS for site-only PRs (#256)</span>
+    <time class="stamp" datetime="2026-12-23T20:25:37Z">23 Dec 2026 · 20:25 UTC</time>
+  </div>
+
+      
+      
+        <div class="file-heading">
+          <div class="file-head">
+  <a class="back" href="../../index.html">&larr; All files</a>
+  <h2 class="path"><span class="dir">EditorKit/</span><span class="file">EditorItem+Editing.swift</span></h2>
+</div>
+<section class="file-totals" aria-label="File coverage">
+  <div class="total">
+    <h3>Lines</h3>
+    <p class="value percent high">92.6%</p>
+    <p class="detail">125 of 135 lines · 10 missed · 3 partly covered</p>
+  </div>
+  
+    <div class="total">
+      <h3>Regions</h3>
+      <p class="value percent high">93.0%</p>
+      <p class="detail">80 of 86 regions · 6 missed</p>
+    </div>
+  
+</section>
+        </div>
+      
+      
+        <div class="gap-bar" role="group" aria-label="Gaps in this file">
+  <p class="gap-count">4 gaps</p>
+  
+    <button type="button" class="gap-button" data-gap="previous" aria-keyshortcuts="p" hidden>Previous <kbd>P</kbd></button>
+    <button type="button" class="gap-button" data-gap="next" aria-keyshortcuts="n" hidden>Next <kbd>N</kbd></button>
+  
+</div>
+      
+      <main>
+        <table class="source" style="--line-digits: 3">
+  <tbody>
+    
+      <tr id="L1" class="plain">
+        <td class="number"><a href="#L1">1</a></td>
+        <td class="count"></td>
+        <td class="code"><code>import Foundation</code></td>
+      </tr>
+    
+      <tr id="L2" class="plain">
+        <td class="number"><a href="#L2">2</a></td>
+        <td class="count"></td>
+        <td class="code"><code>import HexViewKit</code></td>
+      </tr>
+    
+      <tr id="L3" class="plain">
+        <td class="number"><a href="#L3">3</a></td>
+        <td class="count"></td>
+        <td class="code"><code>import TwinPanesCore</code></td>
+      </tr>
+    
+      <tr id="L4" class="plain">
+        <td class="number"><a href="#L4">4</a></td>
+        <td class="count"></td>
+        <td class="code"><code></code></td>
+      </tr>
+    
+      <tr id="L5" class="plain">
+        <td class="number"><a href="#L5">5</a></td>
+        <td class="count"></td>
+        <td class="code"><code>/// Editing and undo for the tab (D62, docs/spec/storage.md#sessions-registry-and-first-edit-protection), through its session.</code></td>
+      </tr>
+    
+      <tr id="L6" class="plain">
+        <td class="number"><a href="#L6">6</a></td>
+        <td class="count"></td>
+        <td class="code"><code>extension EditorItem {</code></td>
+      </tr>
+    
+      <tr id="L7" class="plain">
+        <td class="number"><a href="#L7">7</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    /// Typing within this long of the last keystroke, right where it left the cursor and</code></td>
+      </tr>
+    
+      <tr id="L8" class="plain">
+        <td class="number"><a href="#L8">8</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    /// in the same column, joins the same undo step.</code></td>
+      </tr>
+    
+      <tr id="L9" class="plain">
+        <td class="number"><a href="#L9">9</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    static let typingPause: Duration = .seconds(2)</code></td>
+      </tr>
+    
+      <tr id="L10" class="plain">
+        <td class="number"><a href="#L10">10</a></td>
+        <td class="count"></td>
+        <td class="code"><code></code></td>
+      </tr>
+    
+      <tr id="L11" class="covered">
+        <td class="number"><a href="#L11">11</a></td>
+        <td class="count">609</td>
+        <td class="code"><code>    public var isDirty: Bool { session.isDirty }</code></td>
+      </tr>
+    
+      <tr id="L12" class="plain">
+        <td class="number"><a href="#L12">12</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    /// Whether a streamed Insert from File or large Paste is currently running.</code></td>
+      </tr>
+    
+      <tr id="L13" class="covered">
+        <td class="number"><a href="#L13">13</a></td>
+        <td class="count">8</td>
+        <td class="code"><code>    public var isStreamingInput: Bool { controller.isStreamingInput }</code></td>
+      </tr>
+    
+      <tr id="L14" class="plain">
+        <td class="number"><a href="#L14">14</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    /// Streams `url` into the hex editor at the current cursor/selection as one undo step.</code></td>
+      </tr>
+    
+      <tr id="L15" class="covered">
+        <td class="number"><a href="#L15">15</a></td>
+        <td class="count">2</td>
+        <td class="code"><code>    public func insertFile(at url: URL, scope: SecurityScope? = nil) {</code></td>
+      </tr>
+    
+      <tr id="L16" class="covered">
+        <td class="number"><a href="#L16">16</a></td>
+        <td class="count">2</td>
+        <td class="code"><code>        controller.insertFile(at: url, scope: scope)</code></td>
+      </tr>
+    
+      <tr id="L17" class="covered">
+        <td class="number"><a href="#L17">17</a></td>
+        <td class="count">2</td>
+        <td class="code"><code>    }</code></td>
+      </tr>
+    
+      <tr id="L18" class="plain">
+        <td class="number"><a href="#L18">18</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    /// Cancels an active streamed Insert from File or large Paste.</code></td>
+      </tr>
+    
+      <tr id="L19" class="missed">
+        <td class="number"><a href="#L19">19</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>    public func cancelStreamInput() { controller.cancelStreamInput() }</code></td>
+      </tr>
+    
+      <tr id="L20" class="plain">
+        <td class="number"><a href="#L20">20</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    /// A read-only file can't be saved; its close sheet offers only Discard.</code></td>
+      </tr>
+    
+      <tr id="L21" class="covered">
+        <td class="number"><a href="#L21">21</a></td>
+        <td class="count">29.8k</td>
+        <td class="code"><code>    public var canSave: Bool { session.access.isWritable }</code></td>
+      </tr>
+    
+      <tr id="L22" class="covered">
+        <td class="number"><a href="#L22">22</a></td>
+        <td class="count">4</td>
+        <td class="code"><code>    public var isSaving: Bool { session.isSaving }</code></td>
+      </tr>
+    
+      <tr id="L23" class="covered">
+        <td class="number"><a href="#L23">23</a></td>
+        <td class="count">376</td>
+        <td class="code"><code>    public func finishSaving() async { await session.finishSaving() }</code></td>
+      </tr>
+    
+      <tr id="L24" class="plain">
+        <td class="number"><a href="#L24">24</a></td>
+        <td class="count"></td>
+        <td class="code"><code></code></td>
+      </tr>
+    
+      <tr id="L25" class="plain">
+        <td class="number"><a href="#L25">25</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    /// Saves the session (File › Save, and Save in the close sheet).</code></td>
+      </tr>
+    
+      <tr id="L26" class="covered">
+        <td class="number"><a href="#L26">26</a></td>
+        <td class="count">380</td>
+        <td class="code"><code>    public func save() async throws { try await session.save() }</code></td>
+      </tr>
+    
+      <tr id="L27" class="plain">
+        <td class="number"><a href="#L27">27</a></td>
+        <td class="count"></td>
+        <td class="code"><code></code></td>
+      </tr>
+    
+      <tr id="L28" class="plain">
+        <td class="number"><a href="#L28">28</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    /// Saves the session to `url` and keeps editing that file (File › Save As…).</code></td>
+      </tr>
+    
+      <tr id="L29" class="covered">
+        <td class="number"><a href="#L29">29</a></td>
+        <td class="count">6</td>
+        <td class="code"><code>    public func saveAs(to url: URL, scope: SecurityScope? = nil) async throws {</code></td>
+      </tr>
+    
+      <tr id="L30" class="covered">
+        <td class="number"><a href="#L30">30</a></td>
+        <td class="count">6</td>
+        <td class="code"><code>        try await session.saveAs(to: url, scope: scope)</code></td>
+      </tr>
+    
+      <tr id="L31" class="covered">
+        <td class="number"><a href="#L31">31</a></td>
+        <td class="count">5</td>
+        <td class="code"><code>        controller.updateMarkdownDocumentLocation()</code></td>
+      </tr>
+    
+      <tr id="L32" class="covered">
+        <td class="number"><a href="#L32">32</a></td>
+        <td class="count">5</td>
+        <td class="code"><code>        leaveMarkdownIfNoLongerMarkdown()</code></td>
+      </tr>
+    
+      <tr id="L33" class="covered">
+        <td class="number"><a href="#L33">33</a></td>
+        <td class="count">5</td>
+        <td class="code"><code>        controller.syncMode()</code></td>
+      </tr>
+    
+      <tr id="L34" class="covered">
+        <td class="number"><a href="#L34">34</a></td>
+        <td class="count">5</td>
+        <td class="code"><code>        didSaveAs?(url)</code></td>
+      </tr>
+    
+      <tr id="L35" class="covered">
+        <td class="number"><a href="#L35">35</a></td>
+        <td class="count">5</td>
+        <td class="code"><code>    }</code></td>
+      </tr>
+    
+      <tr id="L36" class="covered">
+        <td class="number"><a href="#L36">36</a></td>
+        <td class="count">3200</td>
+        <td class="code"><code>    public var canUndo: Bool { session.canUndo }</code></td>
+      </tr>
+    
+      <tr id="L37" class="covered">
+        <td class="number"><a href="#L37">37</a></td>
+        <td class="count">3035</td>
+        <td class="code"><code>    public var canRedo: Bool { session.canRedo }</code></td>
+      </tr>
+    
+      <tr id="L38" class="plain">
+        <td class="number"><a href="#L38">38</a></td>
+        <td class="count"></td>
+        <td class="code"><code></code></td>
+      </tr>
+    
+      <tr id="L39" class="plain">
+        <td class="number"><a href="#L39">39</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    /// Drops every edit and its history (the close prompt's Discard).</code></td>
+      </tr>
+    
+      <tr id="L40" class="covered">
+        <td class="number"><a href="#L40">40</a></td>
+        <td class="count">2</td>
+        <td class="code"><code>    public func discardChanges() { session.revert() }</code></td>
+      </tr>
+    
+      <tr id="L41" class="plain">
+        <td class="number"><a href="#L41">41</a></td>
+        <td class="count"></td>
+        <td class="code"><code></code></td>
+      </tr>
+    
+      <tr id="L42" class="plain">
+        <td class="number"><a href="#L42">42</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    /// Starts a new undo step on the next keystroke (after a cursor move or column switch).</code></td>
+      </tr>
+    
+      <tr id="L43" class="covered">
+        <td class="number"><a href="#L43">43</a></td>
+        <td class="count">8108</td>
+        <td class="code"><code>    func breakTypingBurst() { lastTyping = nil }</code></td>
+      </tr>
+    
+      <tr id="L44" class="plain">
+        <td class="number"><a href="#L44">44</a></td>
+        <td class="count"></td>
+        <td class="code"><code></code></td>
+      </tr>
+    
+      <tr id="L45" class="plain">
+        <td class="number"><a href="#L45">45</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    /// Checks readiness before an edit reads uncached bytes, surfacing the same status</code></td>
+      </tr>
+    
+      <tr id="L46" class="plain">
+        <td class="number"><a href="#L46">46</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    /// messages as `apply` and returning false if the edit must wait or fail.</code></td>
+      </tr>
+    
+      <tr id="L47" class="covered">
+        <td class="number"><a href="#L47">47</a></td>
+        <td class="count">2000</td>
+        <td class="code"><code>    func prepareForEdit() -&gt; Bool {</code></td>
+      </tr>
+    
+      <tr id="L48" class="covered">
+        <td class="number"><a href="#L48">48</a></td>
+        <td class="count">2000</td>
+        <td class="code"><code>        do {</code></td>
+      </tr>
+    
+      <tr id="L49" class="covered">
+        <td class="number"><a href="#L49">49</a></td>
+        <td class="count">2000</td>
+        <td class="code"><code>            try session.prepareForFirstEdit()</code></td>
+      </tr>
+    
+      <tr id="L50" class="covered">
+        <td class="number"><a href="#L50">50</a></td>
+        <td class="count">2000</td>
+        <td class="code"><code>            return true</code></td>
+      </tr>
+    
+      <tr id="L51" class="partly">
+        <td class="number"><a href="#L51">51</a></td>
+        <td class="count">2000</td>
+        <td class="code"><code>        } catch <span class="unrun">{</span></code></td>
+      </tr>
+    
+      <tr id="L52" class="missed">
+        <td class="number"><a href="#L52">52</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>            reportEditError(error, at: nil)</code></td>
+      </tr>
+    
+      <tr id="L53" class="missed">
+        <td class="number"><a href="#L53">53</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>            return false</code></td>
+      </tr>
+    
+      <tr id="L54" class="missed">
+        <td class="number"><a href="#L54">54</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>        }</code></td>
+      </tr>
+    
+      <tr id="L55" class="covered">
+        <td class="number"><a href="#L55">55</a></td>
+        <td class="count">2000</td>
+        <td class="code"><code>    }</code></td>
+      </tr>
+    
+      <tr id="L56" class="plain">
+        <td class="number"><a href="#L56">56</a></td>
+        <td class="count"></td>
+        <td class="code"><code></code></td>
+      </tr>
+    
+      <tr id="L57" class="plain">
+        <td class="number"><a href="#L57">57</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    /// Applies a view edit with undo and burst coalescing; false reports a refusal.</code></td>
+      </tr>
+    
+      <tr id="L58" class="plain">
+        <td class="number"><a href="#L58">58</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    func apply(</code></td>
+      </tr>
+    
+      <tr id="L59" class="plain">
+        <td class="number"><a href="#L59">59</a></td>
+        <td class="count"></td>
+        <td class="code"><code>        _ request: HexEditRequest, selectionBefore: Range&lt;UInt64&gt;,</code></td>
+      </tr>
+    
+      <tr id="L60" class="plain">
+        <td class="number"><a href="#L60">60</a></td>
+        <td class="count"></td>
+        <td class="code"><code>        now: ContinuousClock.Instant = .now</code></td>
+      </tr>
+    
+      <tr id="L61" class="covered">
+        <td class="number"><a href="#L61">61</a></td>
+        <td class="count">1898</td>
+        <td class="code"><code>    ) -&gt; Bool {</code></td>
+      </tr>
+    
+      <tr id="L62" class="covered">
+        <td class="number"><a href="#L62">62</a></td>
+        <td class="count">1898</td>
+        <td class="code"><code>        let continues =</code></td>
+      </tr>
+    
+      <tr id="L63" class="covered">
+        <td class="number"><a href="#L63">63</a></td>
+        <td class="count">1898</td>
+        <td class="code"><code>            lastTyping.map {</code></td>
+      </tr>
+    
+      <tr id="L64" class="covered">
+        <td class="number"><a href="#L64">64</a></td>
+        <td class="count">413</td>
+        <td class="code"><code>                request.kind != .selectionDeletion &amp;&amp; request.kind != .clipboard</code></td>
+      </tr>
+    
+      <tr id="L65" class="covered">
+        <td class="number"><a href="#L65">65</a></td>
+        <td class="count">413</td>
+        <td class="code"><code>                    &amp;&amp; $0.kind == request.kind</code></td>
+      </tr>
+    
+      <tr id="L66" class="covered">
+        <td class="number"><a href="#L66">66</a></td>
+        <td class="count">413</td>
+        <td class="code"><code>                    &amp;&amp; $0.column == request.column &amp;&amp; now - $0.time &lt; Self.typingPause</code></td>
+      </tr>
+    
+      <tr id="L67" class="covered">
+        <td class="number"><a href="#L67">67</a></td>
+        <td class="count">413</td>
+        <td class="code"><code>                    &amp;&amp; selectionBefore.count &lt;= 1 &amp;&amp; selectionBefore.lowerBound == $0.cursorAfter</code></td>
+      </tr>
+    
+      <tr id="L68" class="covered">
+        <td class="number"><a href="#L68">68</a></td>
+        <td class="count">1485</td>
+        <td class="code"><code>            } ?? false</code></td>
+      </tr>
+    
+      <tr id="L69" class="covered">
+        <td class="number"><a href="#L69">69</a></td>
+        <td class="count">1898</td>
+        <td class="code"><code>        let newLength: UInt64</code></td>
+      </tr>
+    
+      <tr id="L70" class="covered">
+        <td class="number"><a href="#L70">70</a></td>
+        <td class="count">1898</td>
+        <td class="code"><code>        switch request.replacement {</code></td>
+      </tr>
+    
+      <tr id="L71" class="covered">
+        <td class="number"><a href="#L71">71</a></td>
+        <td class="count">1898</td>
+        <td class="code"><code>        case .bytes(let bytes):</code></td>
+      </tr>
+    
+      <tr id="L72" class="covered">
+        <td class="number"><a href="#L72">72</a></td>
+        <td class="count">1345</td>
+        <td class="code"><code>            newLength = length - UInt64(request.range.count) + UInt64(bytes.count)</code></td>
+      </tr>
+    
+      <tr id="L73" class="covered">
+        <td class="number"><a href="#L73">73</a></td>
+        <td class="count">1898</td>
+        <td class="code"><code>        case .zeros: newLength = length</code></td>
+      </tr>
+    
+      <tr id="L74" class="covered">
+        <td class="number"><a href="#L74">74</a></td>
+        <td class="count">1898</td>
+        <td class="code"><code>        }</code></td>
+      </tr>
+    
+      <tr id="L75" class="covered">
+        <td class="number"><a href="#L75">75</a></td>
+        <td class="count">1898</td>
+        <td class="code"><code>        // The selection a lone cursor makes: its byte in overwrite mode, none in insert.</code></td>
+      </tr>
+    
+      <tr id="L76" class="covered">
+        <td class="number"><a href="#L76">76</a></td>
+        <td class="count">1898</td>
+        <td class="code"><code>        let after =</code></td>
+      </tr>
+    
+      <tr id="L77" class="covered">
+        <td class="number"><a href="#L77">77</a></td>
+        <td class="count">1898</td>
+        <td class="code"><code>            isInsertMode</code></td>
+      </tr>
+    
+      <tr id="L78" class="covered">
+        <td class="number"><a href="#L78">78</a></td>
+        <td class="count">1898</td>
+        <td class="code"><code>            ? request.cursorAfter..&lt;request.cursorAfter</code></td>
+      </tr>
+    
+      <tr id="L79" class="covered">
+        <td class="number"><a href="#L79">79</a></td>
+        <td class="count">1898</td>
+        <td class="code"><code>            : request.cursorAfter..&lt;min(request.cursorAfter + 1, newLength)</code></td>
+      </tr>
+    
+      <tr id="L80" class="covered">
+        <td class="number"><a href="#L80">80</a></td>
+        <td class="count">1898</td>
+        <td class="code"><code>        do {</code></td>
+      </tr>
+    
+      <tr id="L81" class="covered">
+        <td class="number"><a href="#L81">81</a></td>
+        <td class="count">1898</td>
+        <td class="code"><code>            switch request.replacement {</code></td>
+      </tr>
+    
+      <tr id="L82" class="covered">
+        <td class="number"><a href="#L82">82</a></td>
+        <td class="count">1898</td>
+        <td class="code"><code>            case .bytes(let bytes):</code></td>
+      </tr>
+    
+      <tr id="L83" class="covered">
+        <td class="number"><a href="#L83">83</a></td>
+        <td class="count">1345</td>
+        <td class="code"><code>                try session.replace(</code></td>
+      </tr>
+    
+      <tr id="L84" class="covered">
+        <td class="number"><a href="#L84">84</a></td>
+        <td class="count">1345</td>
+        <td class="code"><code>                    request.range, with: bytes,</code></td>
+      </tr>
+    
+      <tr id="L85" class="covered">
+        <td class="number"><a href="#L85">85</a></td>
+        <td class="count">1345</td>
+        <td class="code"><code>                    selectionBefore: selectionBefore, selectionAfter: after, coalescing: continues)</code></td>
+      </tr>
+    
+      <tr id="L86" class="covered">
+        <td class="number"><a href="#L86">86</a></td>
+        <td class="count">1898</td>
+        <td class="code"><code>            case .zeros:</code></td>
+      </tr>
+    
+      <tr id="L87" class="covered">
+        <td class="number"><a href="#L87">87</a></td>
+        <td class="count">553</td>
+        <td class="code"><code>                try session.zero(</code></td>
+      </tr>
+    
+      <tr id="L88" class="covered">
+        <td class="number"><a href="#L88">88</a></td>
+        <td class="count">553</td>
+        <td class="code"><code>                    request.range, selectionBefore: selectionBefore,</code></td>
+      </tr>
+    
+      <tr id="L89" class="covered">
+        <td class="number"><a href="#L89">89</a></td>
+        <td class="count">553</td>
+        <td class="code"><code>                    selectionAfter: after, coalescing: continues)</code></td>
+      </tr>
+    
+      <tr id="L90" class="covered">
+        <td class="number"><a href="#L90">90</a></td>
+        <td class="count">1898</td>
+        <td class="code"><code>            }</code></td>
+      </tr>
+    
+      <tr id="L91" class="covered">
+        <td class="number"><a href="#L91">91</a></td>
+        <td class="count">1894</td>
+        <td class="code"><code>        } catch {</code></td>
+      </tr>
+    
+      <tr id="L92" class="covered">
+        <td class="number"><a href="#L92">92</a></td>
+        <td class="count">4</td>
+        <td class="code"><code>            reportEditError(error, at: request.range.lowerBound)</code></td>
+      </tr>
+    
+      <tr id="L93" class="covered">
+        <td class="number"><a href="#L93">93</a></td>
+        <td class="count">4</td>
+        <td class="code"><code>            return false</code></td>
+      </tr>
+    
+      <tr id="L94" class="covered">
+        <td class="number"><a href="#L94">94</a></td>
+        <td class="count">1894</td>
+        <td class="code"><code>        }</code></td>
+      </tr>
+    
+      <tr id="L95" class="covered">
+        <td class="number"><a href="#L95">95</a></td>
+        <td class="count">1894</td>
+        <td class="code"><code>        lastTyping = Typing(</code></td>
+      </tr>
+    
+      <tr id="L96" class="covered">
+        <td class="number"><a href="#L96">96</a></td>
+        <td class="count">1894</td>
+        <td class="code"><code>            kind: request.kind, column: request.column,</code></td>
+      </tr>
+    
+      <tr id="L97" class="covered">
+        <td class="number"><a href="#L97">97</a></td>
+        <td class="count">1894</td>
+        <td class="code"><code>            cursorAfter: request.cursorAfter, time: now)</code></td>
+      </tr>
+    
+      <tr id="L98" class="covered">
+        <td class="number"><a href="#L98">98</a></td>
+        <td class="count">1894</td>
+        <td class="code"><code>        return true</code></td>
+      </tr>
+    
+      <tr id="L99" class="covered">
+        <td class="number"><a href="#L99">99</a></td>
+        <td class="count">1898</td>
+        <td class="code"><code>    }</code></td>
+      </tr>
+    
+      <tr id="L100" class="plain">
+        <td class="number"><a href="#L100">100</a></td>
+        <td class="count"></td>
+        <td class="code"><code></code></td>
+      </tr>
+    
+      <tr id="L101" class="plain">
+        <td class="number"><a href="#L101">101</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    /// Replaces `range` with `bytes` as its own undo step ending with `selecting` (Replace</code></td>
+      </tr>
+    
+      <tr id="L102" class="plain">
+        <td class="number"><a href="#L102">102</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    /// in the find bar, docs/spec/editors.md#in-file-find-and-replace); false reports a refusal.</code></td>
+      </tr>
+    
+      <tr id="L103" class="covered">
+        <td class="number"><a href="#L103">103</a></td>
+        <td class="count">16</td>
+        <td class="code"><code>    func replace(_ range: Range&lt;UInt64&gt;, with bytes: Data, selecting: Range&lt;UInt64&gt;) -&gt; Bool {</code></td>
+      </tr>
+    
+      <tr id="L104" class="covered">
+        <td class="number"><a href="#L104">104</a></td>
+        <td class="count">16</td>
+        <td class="code"><code>        do {</code></td>
+      </tr>
+    
+      <tr id="L105" class="covered">
+        <td class="number"><a href="#L105">105</a></td>
+        <td class="count">16</td>
+        <td class="code"><code>            try session.replace(</code></td>
+      </tr>
+    
+      <tr id="L106" class="covered">
+        <td class="number"><a href="#L106">106</a></td>
+        <td class="count">16</td>
+        <td class="code"><code>                range, with: bytes, selectionBefore: range, selectionAfter: selecting)</code></td>
+      </tr>
+    
+      <tr id="L107" class="covered">
+        <td class="number"><a href="#L107">107</a></td>
+        <td class="count">16</td>
+        <td class="code"><code>            return true</code></td>
+      </tr>
+    
+      <tr id="L108" class="partly">
+        <td class="number"><a href="#L108">108</a></td>
+        <td class="count">16</td>
+        <td class="code"><code>        } catch <span class="unrun">{</span></code></td>
+      </tr>
+    
+      <tr id="L109" class="missed">
+        <td class="number"><a href="#L109">109</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>            reportEditError(error, at: range.lowerBound)</code></td>
+      </tr>
+    
+      <tr id="L110" class="missed">
+        <td class="number"><a href="#L110">110</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>            return false</code></td>
+      </tr>
+    
+      <tr id="L111" class="missed">
+        <td class="number"><a href="#L111">111</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>        }</code></td>
+      </tr>
+    
+      <tr id="L112" class="covered">
+        <td class="number"><a href="#L112">112</a></td>
+        <td class="count">16</td>
+        <td class="code"><code>    }</code></td>
+      </tr>
+    
+      <tr id="L113" class="plain">
+        <td class="number"><a href="#L113">113</a></td>
+        <td class="count"></td>
+        <td class="code"><code></code></td>
+      </tr>
+    
+      <tr id="L114" class="covered">
+        <td class="number"><a href="#L114">114</a></td>
+        <td class="count">4</td>
+        <td class="code"><code>    func reportEditError(_ error: Error, at offset: UInt64?) {</code></td>
+      </tr>
+    
+      <tr id="L115" class="covered">
+        <td class="number"><a href="#L115">115</a></td>
+        <td class="count">4</td>
+        <td class="code"><code>        switch error {</code></td>
+      </tr>
+    
+      <tr id="L116" class="covered">
+        <td class="number"><a href="#L116">116</a></td>
+        <td class="count">4</td>
+        <td class="code"><code>        case EditorSessionError.readOnly(let reason):</code></td>
+      </tr>
+    
+      <tr id="L117" class="covered">
+        <td class="number"><a href="#L117">117</a></td>
+        <td class="count">1</td>
+        <td class="code"><code>            host?.showStatus(&quot;“\(title)” is read-only: \(reason)&quot;)</code></td>
+      </tr>
+    
+      <tr id="L118" class="covered">
+        <td class="number"><a href="#L118">118</a></td>
+        <td class="count">4</td>
+        <td class="code"><code>        case EditorSessionError.reloadedBeforeEdit:</code></td>
+      </tr>
+    
+      <tr id="L119" class="covered">
+        <td class="number"><a href="#L119">119</a></td>
+        <td class="count">1</td>
+        <td class="code"><code>            controller.bytesChanged()</code></td>
+      </tr>
+    
+      <tr id="L120" class="covered">
+        <td class="number"><a href="#L120">120</a></td>
+        <td class="count">1</td>
+        <td class="code"><code>            host?.showStatus(&quot;“\(title)” changed on disk and was reloaded&quot;)</code></td>
+      </tr>
+    
+      <tr id="L121" class="covered">
+        <td class="number"><a href="#L121">121</a></td>
+        <td class="count">4</td>
+        <td class="code"><code>        case EditorSessionError.downloadingBeforeEdit:</code></td>
+      </tr>
+    
+      <tr id="L122" class="covered">
+        <td class="number"><a href="#L122">122</a></td>
+        <td class="count">2</td>
+        <td class="code"><code>            host?.showStatus(&quot;“\(title)” is downloading from iCloud. Edit again once it’s here.&quot;)</code></td>
+      </tr>
+    
+      <tr id="L123" class="partly">
+        <td class="number"><a href="#L123">123</a></td>
+        <td class="count">4</td>
+        <td class="code"><code>        <span class="unrun">default:</span></code></td>
+      </tr>
+    
+      <tr id="L124" class="missed">
+        <td class="number"><a href="#L124">124</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>            let action =</code></td>
+      </tr>
+    
+      <tr id="L125" class="missed">
+        <td class="number"><a href="#L125">125</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>                offset.map { &quot;Can't change the byte at \(Self.hex($0))&quot; } ?? &quot;Can't edit “\(title)”&quot;</code></td>
+      </tr>
+    
+      <tr id="L126" class="missed">
+        <td class="number"><a href="#L126">126</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>            host?.showStatus(&quot;\(action): \(error)&quot;)</code></td>
+      </tr>
+    
+      <tr id="L127" class="covered">
+        <td class="number"><a href="#L127">127</a></td>
+        <td class="count">4</td>
+        <td class="code"><code>        }</code></td>
+      </tr>
+    
+      <tr id="L128" class="covered">
+        <td class="number"><a href="#L128">128</a></td>
+        <td class="count">4</td>
+        <td class="code"><code>    }</code></td>
+      </tr>
+    
+      <tr id="L129" class="plain">
+        <td class="number"><a href="#L129">129</a></td>
+        <td class="count"></td>
+        <td class="code"><code></code></td>
+      </tr>
+    
+      <tr id="L130" class="plain">
+        <td class="number"><a href="#L130">130</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    /// Goes back one undo step; returns the state to show, or nil if there's none.</code></td>
+      </tr>
+    
+      <tr id="L131" class="covered">
+        <td class="number"><a href="#L131">131</a></td>
+        <td class="count">676</td>
+        <td class="code"><code>    func undo() -&gt; UndoStack.State? { session.undo() }</code></td>
+      </tr>
+    
+      <tr id="L132" class="plain">
+        <td class="number"><a href="#L132">132</a></td>
+        <td class="count"></td>
+        <td class="code"><code></code></td>
+      </tr>
+    
+      <tr id="L133" class="plain">
+        <td class="number"><a href="#L133">133</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    /// Goes forward one step; returns the state to show, or nil if there's none.</code></td>
+      </tr>
+    
+      <tr id="L134" class="covered">
+        <td class="number"><a href="#L134">134</a></td>
+        <td class="count">57</td>
+        <td class="code"><code>    func redo() -&gt; UndoStack.State? { session.redo() }</code></td>
+      </tr>
+    
+      <tr id="L135" class="plain">
+        <td class="number"><a href="#L135">135</a></td>
+        <td class="count"></td>
+        <td class="code"><code></code></td>
+      </tr>
+    
+      <tr id="L136" class="plain">
+        <td class="number"><a href="#L136">136</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    /// The session changed, from this tab or elsewhere (a revert, later another view).</code></td>
+      </tr>
+    
+      <tr id="L137" class="plain">
+        <td class="number"><a href="#L137">137</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    /// This tab's own keystroke only needs the old find results gone and a redraw; the</code></td>
+      </tr>
+    
+      <tr id="L138" class="plain">
+        <td class="number"><a href="#L138">138</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    /// hex view then moves the cursor, which refreshes the status line and inspector</code></td>
+      </tr>
+    
+      <tr id="L139" class="plain">
+        <td class="number"><a href="#L139">139</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    /// once. Anything else also ends the typing burst and drops a half-typed byte.</code></td>
+      </tr>
+    
+      <tr id="L140" class="covered">
+        <td class="number"><a href="#L140">140</a></td>
+        <td class="count">6931</td>
+        <td class="code"><code>    func sessionChanged(_ change: EditorSession.Change) {</code></td>
+      </tr>
+    
+      <tr id="L141" class="covered">
+        <td class="number"><a href="#L141">141</a></td>
+        <td class="count">6931</td>
+        <td class="code"><code>        let wasTextCurrent = textRevision == contentRevision</code></td>
+      </tr>
+    
+      <tr id="L142" class="covered">
+        <td class="number"><a href="#L142">142</a></td>
+        <td class="count">6931</td>
+        <td class="code"><code>        if change != .saving { contentRevision &amp;+= 1 }</code></td>
+      </tr>
+    
+      <tr id="L143" class="covered">
+        <td class="number"><a href="#L143">143</a></td>
+        <td class="count">6931</td>
+        <td class="code"><code>        if change == .edited { dropUnreachableEncodings() }</code></td>
+      </tr>
+    
+      <tr id="L144" class="covered">
+        <td class="number"><a href="#L144">144</a></td>
+        <td class="count">6931</td>
+        <td class="code"><code>        guard change == .edited else {  // a save, or the file changing on disk</code></td>
+      </tr>
+    
+      <tr id="L145" class="covered">
+        <td class="number"><a href="#L145">145</a></td>
+        <td class="count">1642</td>
+        <td class="code"><code>            updateTextEditability()  // the file's access may have changed</code></td>
+      </tr>
+    
+      <tr id="L146" class="covered">
+        <td class="number"><a href="#L146">146</a></td>
+        <td class="count">1642</td>
+        <td class="code"><code>            if change == .fileChanged, session.fileState == .changed, session.readsLiveFile {</code></td>
+      </tr>
+    
+      <tr id="L147" class="covered">
+        <td class="number"><a href="#L147">147</a></td>
+        <td class="count">1</td>
+        <td class="code"><code>                outsideRewrites &amp;+= 1</code></td>
+      </tr>
+    
+      <tr id="L148" class="covered">
+        <td class="number"><a href="#L148">148</a></td>
+        <td class="count">1</td>
+        <td class="code"><code>                if mode.usesTextSurface { syncTextWithSession() }</code></td>
+      </tr>
+    
+      <tr id="L149" class="covered">
+        <td class="number"><a href="#L149">149</a></td>
+        <td class="count">1641</td>
+        <td class="code"><code>            } else if wasTextCurrent {</code></td>
+      </tr>
+    
+      <tr id="L150" class="covered">
+        <td class="number"><a href="#L150">150</a></td>
+        <td class="count">991</td>
+        <td class="code"><code>                markTextShown()  // the bytes are the same, only the revision moved on</code></td>
+      </tr>
+    
+      <tr id="L151" class="covered">
+        <td class="number"><a href="#L151">151</a></td>
+        <td class="count">991</td>
+        <td class="code"><code>            }</code></td>
+      </tr>
+    
+      <tr id="L152" class="covered">
+        <td class="number"><a href="#L152">152</a></td>
+        <td class="count">1642</td>
+        <td class="code"><code>            updateStatus()</code></td>
+      </tr>
+    
+      <tr id="L153" class="covered">
+        <td class="number"><a href="#L153">153</a></td>
+        <td class="count">1642</td>
+        <td class="code"><code>            onChange?()</code></td>
+      </tr>
+    
+      <tr id="L154" class="covered">
+        <td class="number"><a href="#L154">154</a></td>
+        <td class="count">1642</td>
+        <td class="code"><code>            if change == .fileChanged { Task { await controller.outsideChange() } }</code></td>
+      </tr>
+    
+      <tr id="L155" class="covered">
+        <td class="number"><a href="#L155">155</a></td>
+        <td class="count">1642</td>
+        <td class="code"><code>            return</code></td>
+      </tr>
+    
+      <tr id="L156" class="covered">
+        <td class="number"><a href="#L156">156</a></td>
+        <td class="count">5289</td>
+        <td class="code"><code>        }</code></td>
+      </tr>
+    
+      <tr id="L157" class="covered">
+        <td class="number"><a href="#L157">157</a></td>
+        <td class="count">5289</td>
+        <td class="code"><code>        if applyingTextEdit {</code></td>
+      </tr>
+    
+      <tr id="L158" class="covered">
+        <td class="number"><a href="#L158">158</a></td>
+        <td class="count">1985</td>
+        <td class="code"><code>            // The text view already shows this edit: bring the revision and the hex view</code></td>
+      </tr>
+    
+      <tr id="L159" class="covered">
+        <td class="number"><a href="#L159">159</a></td>
+        <td class="count">1985</td>
+        <td class="code"><code>            // along without reloading the text.</code></td>
+      </tr>
+    
+      <tr id="L160" class="covered">
+        <td class="number"><a href="#L160">160</a></td>
+        <td class="count">1985</td>
+        <td class="code"><code>            if textSync == nil { markTextShown() }</code></td>
+      </tr>
+    
+      <tr id="L161" class="covered">
+        <td class="number"><a href="#L161">161</a></td>
+        <td class="count">1985</td>
+        <td class="code"><code>            controller.syncHexWithSession()</code></td>
+      </tr>
+    
+      <tr id="L162" class="covered">
+        <td class="number"><a href="#L162">162</a></td>
+        <td class="count">1985</td>
+        <td class="code"><code>            onChange?()</code></td>
+      </tr>
+    
+      <tr id="L163" class="covered">
+        <td class="number"><a href="#L163">163</a></td>
+        <td class="count">1985</td>
+        <td class="code"><code>            return</code></td>
+      </tr>
+    
+      <tr id="L164" class="covered">
+        <td class="number"><a href="#L164">164</a></td>
+        <td class="count">3304</td>
+        <td class="code"><code>        }</code></td>
+      </tr>
+    
+      <tr id="L165" class="covered">
+        <td class="number"><a href="#L165">165</a></td>
+        <td class="count">3304</td>
+        <td class="code"><code>        if mode.usesTextSurface { syncTextWithSession() }</code></td>
+      </tr>
+    
+      <tr id="L166" class="covered">
+        <td class="number"><a href="#L166">166</a></td>
+        <td class="count">3304</td>
+        <td class="code"><code>        let ownTyping = controller.applyingTypingEdit</code></td>
+      </tr>
+    
+      <tr id="L167" class="covered">
+        <td class="number"><a href="#L167">167</a></td>
+        <td class="count">3304</td>
+        <td class="code"><code>        if !ownTyping { lastTyping = nil }</code></td>
+      </tr>
+    
+      <tr id="L168" class="covered">
+        <td class="number"><a href="#L168">168</a></td>
+        <td class="count">3304</td>
+        <td class="code"><code>        if controller.isViewLoaded {</code></td>
+      </tr>
+    
+      <tr id="L169" class="covered">
+        <td class="number"><a href="#L169">169</a></td>
+        <td class="count">3303</td>
+        <td class="code"><code>            if ownTyping {</code></td>
+      </tr>
+    
+      <tr id="L170" class="covered">
+        <td class="number"><a href="#L170">170</a></td>
+        <td class="count">1884</td>
+        <td class="code"><code>                controller.clearFindResults()</code></td>
+      </tr>
+    
+      <tr id="L171" class="covered">
+        <td class="number"><a href="#L171">171</a></td>
+        <td class="count">1884</td>
+        <td class="code"><code>                hexView.needsDisplay = true</code></td>
+      </tr>
+    
+      <tr id="L172" class="covered">
+        <td class="number"><a href="#L172">172</a></td>
+        <td class="count">1884</td>
+        <td class="code"><code>            } else {</code></td>
+      </tr>
+    
+      <tr id="L173" class="covered">
+        <td class="number"><a href="#L173">173</a></td>
+        <td class="count">1419</td>
+        <td class="code"><code>                hexView.clearPendingNibble()</code></td>
+      </tr>
+    
+      <tr id="L174" class="covered">
+        <td class="number"><a href="#L174">174</a></td>
+        <td class="count">1419</td>
+        <td class="code"><code>                controller.bytesChanged()</code></td>
+      </tr>
+    
+      <tr id="L175" class="covered">
+        <td class="number"><a href="#L175">175</a></td>
+        <td class="count">1419</td>
+        <td class="code"><code>            }</code></td>
+      </tr>
+    
+      <tr id="L176" class="covered">
+        <td class="number"><a href="#L176">176</a></td>
+        <td class="count">3303</td>
+        <td class="code"><code>        }</code></td>
+      </tr>
+    
+      <tr id="L177" class="covered">
+        <td class="number"><a href="#L177">177</a></td>
+        <td class="count">3304</td>
+        <td class="code"><code>        onChange?()</code></td>
+      </tr>
+    
+      <tr id="L178" class="covered">
+        <td class="number"><a href="#L178">178</a></td>
+        <td class="count">3304</td>
+        <td class="code"><code>    }</code></td>
+      </tr>
+    
+      <tr id="L179" class="plain">
+        <td class="number"><a href="#L179">179</a></td>
+        <td class="count"></td>
+        <td class="code"><code>}</code></td>
+      </tr>
+    
+  </tbody>
+</table>
+      </main>
+      <footer class="page-footer">
+        <p>
+<svg class="covane-logo covane-logo-tight" aria-hidden="true" viewBox="0 0 64 64" width="64" height="64">
+  <rect x="4" y="4" width="8" height="56" fill="#263A4B" />
+  <rect x="4" y="4" width="8" height="26" class="logo-accent" fill="#76B1E3" />
+  <rect x="4" y="50" width="8" height="10" class="logo-accent" fill="#76B1E3" />
+  <rect x="18" y="4" width="42" height="10" class="logo-bars" fill="#E5ECF3" />
+  <rect x="26" y="19.3" width="26" height="10" class="logo-bars" fill="#E5ECF3" />
+  <rect x="26" y="34.7" width="18" height="10" class="logo-bars" fill="#E5ECF3" />
+  <rect x="18" y="50" width="34" height="10" class="logo-bars" fill="#E5ECF3" />
+</svg><span>Generated by <a href="https://covane.edudar.dev">covane</a></span></p>
+      </footer>
+    </div>
+    
+      <!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title></title>
+    
+    <link rel="stylesheet" href="">
+  </head>
+  <body class="">
+    <div class="page">
+      <header class="page-header">
+        
+      </header>
+      
+      
+      
+      
+      <main>
+        <nav class="minimap" aria-label="Missed lines">
+  
+    <a class="mark missed" href="#L19" aria-label="Jump to line 19" style="top: 10.06%; height: 0.56%"></a>
+  
+    <a class="mark missed" href="#L51" aria-label="Jump to line 51" style="top: 27.93%; height: 2.23%"></a>
+  
+    <a class="mark missed" href="#L108" aria-label="Jump to line 108" style="top: 59.78%; height: 2.23%"></a>
+  
+    <a class="mark missed" href="#L123" aria-label="Jump to line 123" style="top: 68.16%; height: 2.23%"></a>
+  
+</nav>
+      </main>
+      <footer class="page-footer">
+        <p>
+<svg class="covane-logo covane-logo-tight" aria-hidden="true" viewBox="0 0 64 64" width="64" height="64">
+  <rect x="4" y="4" width="8" height="56" fill="#263A4B" />
+  <rect x="4" y="4" width="8" height="26" class="logo-accent" fill="#76B1E3" />
+  <rect x="4" y="50" width="8" height="10" class="logo-accent" fill="#76B1E3" />
+  <rect x="18" y="4" width="42" height="10" class="logo-bars" fill="#E5ECF3" />
+  <rect x="26" y="19.3" width="26" height="10" class="logo-bars" fill="#E5ECF3" />
+  <rect x="26" y="34.7" width="18" height="10" class="logo-bars" fill="#E5ECF3" />
+  <rect x="18" y="50" width="34" height="10" class="logo-bars" fill="#E5ECF3" />
+</svg><span>Generated by <a href="https://covane.edudar.dev">covane</a></span></p>
+      </footer>
+    </div>
+    
+    
+    
+  </body>
+</html>
+    
+    
+      <script>(() => {
+  const format = new Intl.DateTimeFormat(undefined, { dateStyle: "short", timeStyle: "short" });
+  for (const time of document.querySelectorAll("time[datetime]")) {
+    time.textContent = format.format(new Date(time.dateTime));
+  }
+})();</script>
+    
+    
+      <script>(() => {
+  // Where a row lands below the top of the window: the stylesheet's token, in pixels.
+  const topMargin = parseFloat(
+    getComputedStyle(document.documentElement).getPropertyValue("--source-top-margin"));
+  // Rows within this many pixels of the landing spot count as being on it.
+  const tolerance = 2;
+  if (location.hash) document.querySelector(location.hash)?.scrollIntoView();
+  const isMiss = row => row && (row.classList.contains("missed") || row.classList.contains("partly"));
+  // A gap is a run of missed or partly covered lines; its first row stands for it.
+  const gaps = [...document.querySelectorAll("tr.missed, tr.partly")]
+    .filter(row => !isMiss(row.previousElementSibling));
+  const count = document.querySelector(".gap-count");
+  const buttons = [...document.querySelectorAll("button[data-gap]")];
+  const top = row => row.getBoundingClientRect().top;
+  // "Next" means below the spot where rows land, so pressing n again moves on
+  // instead of finding the same row.
+  const find = direction => direction === "next"
+    ? gaps.find(row => top(row) > topMargin + tolerance)
+    : gaps.findLast(row => top(row) < topMargin - tolerance);
+  const jumpTo = row => {
+    window.scrollBy(0, top(row) - topMargin);
+    history.replaceState(null, "", "#" + row.id);
+    update();
+  };
+  const update = () => {
+    const position = gaps.filter(row => top(row) <= topMargin + tolerance).length;
+    if (count && gaps.length > 0) {
+      count.textContent = position > 0
+        ? `Gap ${position} of ${gaps.length}`
+        : `${gaps.length} ${gaps.length === 1 ? "gap" : "gaps"}`;
+    }
+    for (const button of buttons) button.disabled = !find(button.dataset.gap);
+  };
+  for (const button of buttons) {
+    button.hidden = false;
+    button.addEventListener("click", () => {
+      const row = find(button.dataset.gap);
+      if (row) jumpTo(row);
+    });
+  }
+  document.addEventListener("keydown", event => {
+    const key = event.key.toLowerCase();
+    if (event.metaKey || event.ctrlKey || event.altKey || (key !== "n" && key !== "p")) return;
+    const row = find(key === "n" ? "next" : "previous");
+    if (!row) return;
+    event.preventDefault();
+    jumpTo(row);
+  });
+  let isUpdateQueued = false;
+  window.addEventListener("scroll", () => {
+    if (isUpdateQueued) return;
+    isUpdateQueued = true;
+    requestAnimationFrame(() => { isUpdateQueued = false; update(); });
+  }, { passive: true });
+  update();
+})();</script>
+    
+  </body>
+</html>
