@@ -252,8 +252,13 @@ shows, update `site/` with it; unshipped features are labelled "coming soon".
 ```sh
 node --test site/*.test.mjs        # tests, also run by CI
 cd site && npx wrangler dev        # local preview
-cd site && npx wrangler deploy     # publish; needs access to the Cloudflare account
 ```
+
+Cloudflare Workers Builds, connected to this repository, deploys the Worker on each push to
+`main` that touches `site/`, so merging publishes. The build settings live in the Cloudflare
+dashboard: build command `node --test site/*.test.mjs`, which stops the deploy if a test
+fails, and deploy command `npx wrangler deploy --config site/wrangler.json`. Workers Builds
+does not wait for GitHub Actions; the pull request is what gates a deploy.
 
 ## Commits
 
