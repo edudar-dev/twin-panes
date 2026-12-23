@@ -182,6 +182,7 @@ struct SmokeTest {
         await parentRow(check, browser: browser, table: table, folder: folder, window: window)
         aboutPanelShowsBuildInfo(check)
         await settingsPreferencesFlow(check, in: first)
+        await calmThemesFlow(check, in: first)
         await keyBindingSettingsFlow(check, in: first)
         await selectionAndFunctionKeys(check, browser: browser, table: table, controller: first)
         await previewAndQuickView(check, in: first)
