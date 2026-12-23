@@ -217,8 +217,8 @@ push after labelling); label a pull request that changes concurrency. Pull reque
 change only `docs/`, `site/` or root Markdown files run the documentation check and website
 tests on Linux and no macOS job.
 `main` builds from scratch and seeds baseline caches for PRs; PRs run one fuzz seed by
-default while `main` sets `ALL_FUZZ_SEEDS=1`. CodeQL analysis for `actions`, `python`,
-and `swift` is configured in [.github/workflows/codeql.yml](../.github/workflows/codeql.yml):
+default while `main` sets `ALL_FUZZ_SEEDS=1`. CodeQL analysis for `actions`,
+`javascript-typescript`, `python` and `swift` is configured in [.github/workflows/codeql.yml](../.github/workflows/codeql.yml):
 it runs daily on `main` (skipping when `main` has not moved since the last successful run)
 and on manual dispatch, not on pushes or pull requests.
 
