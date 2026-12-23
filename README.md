@@ -69,8 +69,8 @@ Twin Panes is early and changing quickly. Right now it offers:
   endings, and goes to a line with `⌘L`.
 - **Appearance, themes, editor settings, and key bindings:** **Twin Panes › Settings…** (`⌘,`)
   lets you choose **System**, **Light**, or **Dark** appearance and a coherent color theme
-  (**System**, **Nord**, **Solarized**, **Gruvbox**, or **High Contrast**) applied live across
-  the file browser, Hex/Text editors, syntax highlighting, selections, and previews, alongside
+  (**System**, **Paper**, **Nord**, **Solarized**, **Gruvbox**, or **High Contrast**) applied live
+  across the file browser, Hex/Text editors, syntax highlighting, selections, and previews, alongside
   editor font and size, default Hex bytes per row, optional editor color overrides, and the
   editable-text file-size limit—without discarding open files, edits, or undo history. The
   **Shortcuts** tab lists commands by readable name and context, detects overlapping-scope
@@ -147,6 +147,10 @@ There are no downloadable releases yet. To try it, build it from source; see
 Issues and ideas are welcome. To work on the code, start with
 [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md), which covers building, testing and
 how the source is organized.
+
+## Credits
+
+The Paper theme is based on [Flexoki](https://stephango.com/flexoki) (MIT).
 
 ## License
 

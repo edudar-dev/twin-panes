@@ -2,7 +2,7 @@ import Foundation
 
 /// Semantic token categories emitted by structured format tokenizers (D61,
 /// docs/spec/browser.md#preview-pane-and-quick-view).
-public enum SyntaxTokenKind: Equatable, Sendable {
+public enum SyntaxTokenKind: CaseIterable, Equatable, Sendable {
     case key, string, number, keyword, comment, tag, attribute, punctuation, header, columnAlt
 }
 
