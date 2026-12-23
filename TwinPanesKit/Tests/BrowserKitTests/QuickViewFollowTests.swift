@@ -62,6 +62,34 @@ import WorkspaceKit
         #expect(surface.document?.text == "kept\n")
     }
 
+    @Test func anotherFileThatCannotBeReadShowsNothing() async {
+        let text = Mutex<String?>.Box("first\n")
+        let surface = FakeVirtualTextViewer()
+        let viewer = makeViewer(surface: surface, text: text)
+        await finishLoad(of: viewer) { viewer.follow(url, scope: nil, wrapping: nil) }
+
+        let other = URL(fileURLWithPath: "/other.log")
+        text.value.withLock { $0 = nil }
+        await finishLoad(of: viewer) { viewer.follow(other, scope: nil, wrapping: nil) }
+        #expect(surface.document == nil)
+
+        text.value.withLock { $0 = "second\n" }
+        await finishLoad(of: viewer) { viewer.refreshFollowed() }
+        #expect(surface.document?.text == "second\n")
+        #expect(surface.jumps == 2)
+    }
+
+    @Test func followingAfterPrettyWrapsAsTextDoes() async {
+        let text = Mutex<String?>.Box("a\n")
+        let surface = FakeVirtualTextViewer()
+        let viewer = makeViewer(surface: surface, text: text)
+        await finishLoad(of: viewer) {
+            viewer.show(url, format: .json, pretty: true, scope: nil)
+        }
+        await finishLoad(of: viewer) { viewer.follow(url, scope: nil, wrapping: nil) }
+        #expect(surface.wrapping)
+    }
+
     @Test func showingAgainStopsFollowing() async {
         let text = Mutex<String?>.Box("tail")
         let surface = FakeVirtualTextViewer()

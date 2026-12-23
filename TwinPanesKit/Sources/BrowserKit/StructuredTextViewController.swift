@@ -21,6 +21,10 @@ final class StructuredTextViewController: NSViewController {
     private(set) var wraps = false
     /// The file `follow(_:scope:)` keeps reading; nil while a document is shown once.
     private(set) var followedURL: URL?
+    /// The file whose text the viewer holds, followed or not.
+    private var shownURL: URL?
+    /// The next text read is to be shown from its end.
+    private var isJumpPending = false
     private var isReadingTail = false
     private var changedWhileReading = false
     /// Reads a followed file's end; a test stands in for it.
@@ -84,6 +88,7 @@ final class StructuredTextViewController: NSViewController {
     ) {
         wraps = wrapping ?? !pretty
         followedURL = nil
+        shownURL = url
         isReadingTail = false
         let expected = generation.withLock {
             $0 &+= 1
@@ -119,23 +124,30 @@ final class StructuredTextViewController: NSViewController {
     /// later ones read it again, keeping what is on screen until the new text is ready.
     func follow(_ url: URL, scope: SecurityScope?, wrapping: Bool?) {
         currentScope = scope
-        wraps = wrapping ?? wraps
-        guard followedURL != url else { return readTail(jumping: false) }
+        // Only Text mode is followed, so its default applies.
+        wraps = wrapping ?? true
+        guard followedURL != url else { return readTail() }
         generation.withLock { $0 &+= 1 }
         followedURL = url
         isReadingTail = false
+        isJumpPending = true
+        if shownURL != url {
+            shownURL = url
+            currentDocument = nil
+            render(nil)
+        }
         setNotice(nil)
         viewer.setWrapping(wraps)
-        readTail(jumping: true)
+        readTail()
     }
 
     /// The followed file changed.
     func refreshFollowed() {
-        readTail(jumping: false)
+        readTail()
     }
 
     /// One read at a time: a file written faster than it is read must still be shown.
-    private func readTail(jumping: Bool) {
+    private func readTail() {
         guard let url = followedURL else { return }
         guard !isReadingTail else { return changedWhileReading = true }
         isReadingTail = true
@@ -146,27 +158,26 @@ final class StructuredTextViewController: NSViewController {
             guard self?.generation.withLock({ $0 }) == expected else { return }
             let result = withExtendedLifetime(scope) { Result { try loadTail(url) } }
             Task { @MainActor [weak self] in
-                self?.finishTail(result, jumping: jumping, generation: expected)
+                self?.finishTail(result, generation: expected)
             }
         }
     }
 
-    private func finishTail(
-        _ result: Result<StructuredDocument, any Error>, jumping: Bool, generation: UInt64
-    ) {
+    private func finishTail(_ result: Result<StructuredDocument, any Error>, generation: UInt64) {
         guard generation == self.generation.withLock({ $0 }) else { return }
         isReadingTail = false
         switch result {
         case .success(let document):
             currentDocument = document
-            viewer.follow(document, jumping: jumping)
+            viewer.follow(document, jumping: isJumpPending)
+            isJumpPending = false
             setNotice(document.notice)
         case .failure(let error):
             // The text read last stays; a rotated file comes back.
             setNotice("Couldn't read this file: \(error.localizedDescription)")
         }
         onLoadFinished?()
-        if changedWhileReading { readTail(jumping: false) }
+        if changedWhileReading { readTail() }
     }
 
     private func finishLoad(_ result: Result<StructuredDocument, any Error>, generation: UInt64) {

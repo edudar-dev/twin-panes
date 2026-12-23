@@ -46,7 +46,9 @@ The collapsible leading sidebar (`⌃⌘S`, `D48`) displays:
   off by default, per tab, and not restored. Each change reads at most the last `128 KiB`,
   from the start of a line, off the main actor, one read at a time, so the cost does not grow
   with the file; a longer file says it is showing the end. A view scrolled away from the end
-  keeps its text until scrolled back. A truncated or rotated file is followed at its path
+  keeps its text until scrolled back;
+  resizing is not scrolling. A selection stays while text is only appended and is cleared once
+  the shown window slides. A truncated or rotated file is followed at its path
   ([storage](storage.md#following-a-file)); while it is missing, the text read last stays.
   The status line says `Following`.
 - **Read-only Hex Quick View (`D57`):** Injected via `WorkspaceKit.HexViewerFactory` (`ReadOnlyHexViewController`, `2 MiB` page cache, zero `EditorSession`s created). If `SessionRegistry` already holds a dirty session for the file, Quick View renders `session.snapshot` live with an unsaved-edits banner; dataless iCloud files show a `Download` placeholder.

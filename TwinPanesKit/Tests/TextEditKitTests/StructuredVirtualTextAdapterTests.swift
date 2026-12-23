@@ -65,6 +65,8 @@ private let settleRoundLimit = 50
         #expect(visibleTexts(adapter).contains("line 99\n"))
 
         view.viewport?.move { $0.scroll(by: -$0.viewHeight * 2) }
+        view.onUserNavigation?()
+        await settle()
         let top = view.viewport?.topByte
         adapter.follow(lines(120), jumping: false)
         await settle()
@@ -75,6 +77,49 @@ private let settleRoundLimit = 50
         view.onUserNavigation?()
         await settle { visibleTexts(adapter).contains("line 119\n") }
         #expect(visibleTexts(adapter).contains("line 119\n"))
+    }
+
+    private func numbered(_ numbers: Range<Int>) -> StructuredDocument {
+        StructuredDocument(text: numbers.map { "line \($0)\n" }.joined())
+    }
+
+    @Test(arguments: [false, true])
+    func aResizedFollowedViewKeepsFollowing(wrapping: Bool) async {
+        let adapter = makeAdapter()
+        adapter.setWrapping(wrapping)
+        adapter.follow(numbered(0..<100), jumping: true)
+        await settle { visibleTexts(adapter).contains("line 99\n") }
+
+        adapter.view.setFrameSize(NSSize(width: 200, height: viewSize.height - 100))
+        await settle()
+        #expect(adapter.textView.isAtTextEnd)
+        adapter.follow(numbered(0..<120), jumping: false)
+        await settle { visibleTexts(adapter).contains("line 119\n") }
+        #expect(visibleTexts(adapter).contains("line 119\n"))
+    }
+
+    @Test func aChangeBeforeTheFirstJumpLandsIsShown() async {
+        let adapter = makeAdapter()
+        adapter.show(numbered(0..<100))
+        await settle()
+        adapter.follow(numbered(0..<100), jumping: true)
+        adapter.follow(numbered(0..<120), jumping: false)
+        await settle { visibleTexts(adapter).contains("line 119\n") }
+        #expect(visibleTexts(adapter).contains("line 119\n"))
+    }
+
+    @Test func aSelectionIsKeptByAppendsAndDroppedWhenTheTextSlides() async {
+        let adapter = makeAdapter()
+        adapter.follow(numbered(0..<100), jumping: true)
+        await settle()
+        adapter.textView.select(0..<6)
+        adapter.follow(numbered(0..<101), jumping: false)
+        await settle()
+        #expect(adapter.textView.selectedBytes == 0..<6)
+
+        adapter.follow(numbered(1..<102), jumping: false)
+        await settle()
+        #expect(adapter.textView.selectedBytes.isEmpty)
     }
 
     @Test func aShownDocumentAppearsOnExactRowsWithItsColors() async {

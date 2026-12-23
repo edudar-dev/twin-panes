@@ -34,6 +34,11 @@ final class StructuredVirtualTextAdapter: NSViewController, VirtualTextPreviewin
     private var measuredWidth: CGFloat?
     /// A followed file's newer text, not shown while the view is scrolled away from the end.
     private var held: StructuredDocument?
+    private var isFollowed = false
+    /// Set by `follow` and by scrolling, never by a resize or by the text moving.
+    private var followsEnd = false {
+        didSet { textView.keepsTextEnd = followsEnd }
+    }
 
     /// Where newly prepared content is shown.
     private enum Placement { case start, kept, end }
@@ -57,7 +62,7 @@ final class StructuredVirtualTextAdapter: NSViewController, VirtualTextPreviewin
         textView.onTextWidthChange = { [weak self] width in self?.reflow(width) }
         // Looked at on the next turn, once the view has moved.
         textView.onUserNavigation = { [weak self] in
-            DispatchQueue.main.async { MainActor.assumeIsolated { self?.showHeldAtEnd() } }
+            DispatchQueue.main.async { MainActor.assumeIsolated { self?.trackEnd() } }
         }
         applyEditorSettings(editorPreferences?.settings ?? .default)
         editorPreferences?.observe(self) { [weak self] settings in
@@ -71,9 +76,11 @@ final class StructuredVirtualTextAdapter: NSViewController, VirtualTextPreviewin
         textView.font = nextFont
         textView.colors = EditorAppearance.colors(for: settings)
         if fontChanged, let document {
-            prepare(document, width: availableWidth, placement: .kept)
+            prepare(document, width: availableWidth, placement: keptPlacement)
         }
     }
+
+    private var keptPlacement: Placement { followsEnd ? .end : .kept }
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
@@ -87,6 +94,8 @@ final class StructuredVirtualTextAdapter: NSViewController, VirtualTextPreviewin
     func show(_ document: StructuredDocument?, wrapping: Bool) {
         self.document = document
         held = nil
+        isFollowed = false
+        followsEnd = false
         self.wrapping = wrapping
         measuredWidth = nil
         textView.wraps = wrapping
@@ -96,15 +105,22 @@ final class StructuredVirtualTextAdapter: NSViewController, VirtualTextPreviewin
     }
 
     func follow(_ document: StructuredDocument, jumping: Bool) {
-        guard jumping || textView.isAtTextEnd else { return held = document }
+        isFollowed = true
+        if jumping { followsEnd = true }
+        guard followsEnd else { return held = document }
         held = nil
+        // A tail that has slid puts other text at the selected bytes.
+        if let shown = self.document, !document.text.utf8.starts(with: shown.text.utf8) {
+            textView.select(0..<0)
+        }
         self.document = document
         prepare(document, width: availableWidth, placement: .end)
     }
 
-    private func showHeldAtEnd() {
-        guard let held, textView.isAtTextEnd else { return }
-        follow(held, jumping: true)
+    private func trackEnd() {
+        guard isFollowed else { return }
+        followsEnd = textView.isAtTextEnd
+        if followsEnd, let held { follow(held, jumping: true) }
     }
 
     func setWrapping(_ wraps: Bool) {
@@ -114,7 +130,7 @@ final class StructuredVirtualTextAdapter: NSViewController, VirtualTextPreviewin
             textView.wraps = wraps
             return
         }
-        prepare(document, width: availableWidth, placement: .kept)
+        prepare(document, width: availableWidth, placement: keptPlacement)
     }
 
     private var availableWidth: CGFloat {
@@ -123,7 +139,7 @@ final class StructuredVirtualTextAdapter: NSViewController, VirtualTextPreviewin
 
     private func reflow(_ width: CGFloat) {
         guard wrapping, let document, width != measuredWidth else { return }
-        prepare(document, width: width, placement: .kept)
+        prepare(document, width: width, placement: keptPlacement)
     }
 
     private func prepare(_ document: StructuredDocument, width: CGFloat, placement: Placement) {
