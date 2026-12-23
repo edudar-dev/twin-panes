@@ -1,0 +1,23 @@
+{
+  "commit" : "84908e7",
+  "date" : "2026-12-23T19:46:35Z",
+  "formatVersion" : 1,
+  "hasTestsPage" : true,
+  "lines" : {
+    "covered" : 0,
+    "total" : 0
+  },
+  "modules" : [
+
+  ],
+  "subject" : "Browser: add Follow to the Quick View text preview (#213, part 3) (#251)",
+  "testGroups" : [
+
+  ],
+  "tests" : {
+    "failed" : 0,
+    "skipped" : 0,
+    "total" : 0
+  },
+  "unavailable" : "The package tests did not run"
+}
