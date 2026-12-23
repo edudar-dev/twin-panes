@@ -9,6 +9,7 @@ import TwinPanesCore
     @Test(arguments: AppTheme.allCases.filter { $0 != .system })
     func previewColorsMatchThePalette(theme: AppTheme) throws {
         let linkMinimum = 4.5
+        let linkTextMinimum = 1.25
         let url = try #require(
             Bundle.module.url(forResource: "markdown-preview", withExtension: "css"))
         let css = try String(contentsOf: url, encoding: .utf8)
@@ -29,7 +30,7 @@ import TwinPanesCore
             let link = try #require(variables["--link"])
             #expect(link.contrastRatio(with: surface.background) >= linkMinimum, "--link")
             // Links are not underlined, so only their color sets them apart.
-            #expect(link != surface.text, "--link")
+            #expect(link.contrastRatio(with: surface.text) >= linkTextMinimum, "--link on text")
         }
     }
 
