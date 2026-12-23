@@ -181,9 +181,9 @@ With no arguments the wrapper runs `--full`.
 Lint runs first, followed by package tests. Thread Sanitizer,
 the Intel build and the app build then run concurrently, with separate build
 folders. All three must finish successfully before signed-entitlement and smoke
-checks run. Every step has a hard 480-second timeout, including smoke-lock waiting;
+checks run. Every step has a hard 600-second timeout, including smoke-lock waiting;
 set `VERIFY_STEP_TIMEOUT_SECONDS` to a positive integer to override it. The smoke test
-has its own 420-second hang guard, which the step timeout stays above. Timeouts
+has its own 540-second hang guard, which the step timeout stays above. Timeouts
 kill the step and every process descended from it (`scripts/run-with-timeout.pl`;
 test processes lead their own process groups), print the stacks of hung test
 processes or the app, return status 124 and print the last 40 log lines. CI runs its
