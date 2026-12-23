@@ -15,6 +15,11 @@ extension HexEditorViewController {
 
     @objc func showTextMode(_ sender: Any?) { item?.setMode(.text) }
     @objc func showHexMode(_ sender: Any?) { item?.setMode(.hex) }
+    @objc func toggleFollow(_ sender: Any?) {
+        guard let item else { return }
+        item.setFollowing(!item.isFollowing)
+        syncFollow()
+    }
     @objc func toggleMarkdownPreview(_ sender: Any?) { item?.toggleMarkdownPreview() }
     @objc func showMarkdownSource(_ sender: Any?) { item?.setMarkdownLayout(.source) }
     @objc func showMarkdownSplit(_ sender: Any?) { item?.setMarkdownLayout(.split) }
@@ -32,7 +37,13 @@ extension HexEditorViewController {
         modeControl.selectedSegment =
             item?.mode == .text ? Self.textSegment : Self.hexSegment
         syncMarkdownAvailability()
+        syncFollow()
         textController?.setSyntaxHighlightMode(item?.syntaxHighlightMode)
+    }
+
+    func syncFollow() {
+        followButton.isHidden = item?.mode.usesTextSurface != true
+        followButton.state = item?.isFollowing == true ? .on : .off
     }
 
     func syncMarkdownAvailability() {

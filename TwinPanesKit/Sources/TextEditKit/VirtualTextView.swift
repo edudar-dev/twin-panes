@@ -22,6 +22,8 @@ final class VirtualTextView: NSView {
     private var installedContent: (any VirtualTextContent)?
     var onReadFailure: (@MainActor (any Error) -> Void)?
     var onTextWidthChange: (@MainActor (CGFloat) -> Void)?
+    /// While set, a resize keeps the end of the text in view.
+    var keepsTextEnd = false
     var showsGutter = true { didSet { fitToBounds() } }
     var wraps = false {
         didSet {
@@ -201,6 +203,14 @@ final class VirtualTextView: NSView {
         if let top { viewport?.move { $0.jump(toByte: top) } }
     }
 
+    var isAtTextEnd: Bool { viewport?.scroll.isAtTextEnd ?? true }
+
+    /// Shows the end of the text without moving the selection.
+    func scrollToTextEnd() {
+        pendingRevealByte = nil
+        viewport?.move { $0.scrollToTextEnd() }
+    }
+
     private var leadingByte: UInt64? {
         guard horizontalOffset > 0, let viewport,
             let row = viewport.visibleRows.first.flatMap({ $0 }),
@@ -252,6 +262,7 @@ final class VirtualTextView: NSView {
         defer { step?.end() }
         super.resizeSubviews(withOldSize: oldSize)
         fitToBounds()
+        if keepsTextEnd { scrollToTextEnd() }
         onTextWidthChange?(max(1, viewportWidth - inset.left - inset.right))
     }
 

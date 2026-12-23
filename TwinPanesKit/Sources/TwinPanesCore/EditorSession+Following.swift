@@ -76,7 +76,9 @@ extension EditorSession {
         // After a save the buffer's original pieces still read the file as it was opened,
         // which the saved file, and so an append to it, need not continue.
         let isFromOpened = savedTree.isSameVersion(as: buffer.openedTree)
-        adopt(source, keepingLineage: found.isAppend && isFromOpened)
+        adopt(
+            source, keepingLineage: found.isAppend && isFromOpened,
+            keepingHistory: found.isAppend)
     }
 }
 

@@ -34,6 +34,7 @@ import WorkspaceKit
     @objc optional func showMarkdownSplit(_ sender: Any?)
     @objc optional func showMarkdownPreview(_ sender: Any?)
     @objc optional func toggleWrapLines(_ sender: Any?)
+    @objc optional func toggleFollow(_ sender: Any?)
     @objc optional func convertToUTF8(_ sender: Any?)
     /// Text › Encoding; the menu item's `representedObject` carries the encoding.
     @objc optional func readTextAsEncoding(_ sender: Any?)
@@ -57,6 +58,7 @@ final class HexEditorViewController: NSViewController, CommandScopeProviding, He
     let findBar = FindBarView(frame: NSRect(x: 0, y: 0, width: 600, height: 32))
     let inspector = InspectorView(frame: NSRect(x: 0, y: 0, width: 280, height: 400))
     let insertModeControl = NSSegmentedControl()
+    let followButton = NSButton(checkboxWithTitle: "Follow", target: nil, action: nil)
     let modeControl = NSSegmentedControl(
         labels: ["Text", "Hex"], trackingMode: .selectOne, target: nil, action: nil)
     let markdownLayoutControl: NSSegmentedControl = {
@@ -222,10 +224,15 @@ final class HexEditorViewController: NSViewController, CommandScopeProviding, He
         markdownLayoutControl.setAccessibilityIdentifier("editorMarkdownLayout")
         configureEncodingPopUp()
         configureLineEndingPopUp()
+        followButton.controlSize = .small
+        followButton.target = self
+        followButton.action = #selector(toggleFollow(_:))
+        followButton.setAccessibilityIdentifier("editorFollow")
+        syncFollow()
         let header = NSStackView(
             views: [
                 modeControl, encodingPopUp, lineEndingPopUp, insertModeControl, NSView(),
-                markdownLayoutControl,
+                followButton, markdownLayoutControl,
             ])
         header.orientation = .horizontal
         header.alignment = .centerY

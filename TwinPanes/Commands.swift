@@ -68,6 +68,7 @@ extension CommandID {
     static let toggleSidebar: CommandID = "view.toggleSidebar"
     static let togglePreviewPane: CommandID = "view.togglePreviewPane"
     static let toggleFunctionKeys: CommandID = "view.toggleFunctionKeys"
+    static let toggleFollow: CommandID = "view.follow"
     static let switchPanel: CommandID = "panel.switch"
     static let moveTabToOtherPanel: CommandID = "panel.moveTab"
     static let browserView: CommandID = "browser.view"
@@ -168,6 +169,7 @@ enum DefaultCommands {
         add(
             .editorTextWrapLines, "Wrap Long Lines",
             #selector(HexEditorActions.toggleWrapLines(_:)), scope: editor)
+        add(.toggleFollow, "Follow", #selector(HexEditorActions.toggleFollow(_:)), scope: editor)
         add(
             .editorTextConvertToUTF8, "Convert to UTF-8…",
             #selector(HexEditorActions.convertToUTF8(_:)), scope: editor)

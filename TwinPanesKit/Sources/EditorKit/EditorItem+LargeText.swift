@@ -13,6 +13,7 @@ extension EditorItem {
     func showInViewer(_ target: ShownText) {
         // Indexing a hidden file would be work for nothing; Text asks again.
         guard mode.usesTextSurface, let largeText else { return }
+        largeText.followsEnd = isFollowing
         if viewerText?.holdsSameBytes(as: target) != true {
             let version = LargeTextVersion(
                 snapshot: target.snapshot, buffer: target.buffer,
@@ -35,7 +36,7 @@ extension EditorItem {
         guard let bytes = pendingTextSelection, let largeText else { return }
         pendingTextSelection = nil
         guard bytes != largeText.place.selectedBytes else { return }
-        largeText.place = LargeTextPlace(selectedBytes: bytes, topByte: bytes.lowerBound)
+        largeText.showSelection(bytes)
     }
 
     /// The viewer's selection, or nil while it doesn't read the session's current bytes.

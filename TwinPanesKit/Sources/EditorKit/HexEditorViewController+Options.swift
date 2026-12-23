@@ -115,6 +115,9 @@ extension HexEditorViewController: NSMenuItemValidation {
             menuItem.state = item?.mode == .text ? .on : .off
         case #selector(showHexMode(_:)):
             menuItem.state = item?.mode == .hex ? .on : .off
+        case #selector(toggleFollow(_:)):
+            menuItem.state = item?.isFollowing == true ? .on : .off
+            return item?.mode.usesTextSurface == true
         case #selector(toggleMarkdownPreview(_:)):
             menuItem.title =
                 item?.markdownLayout == .source

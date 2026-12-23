@@ -242,6 +242,7 @@ public final class EditorItem: WorkspaceItem {
             parts.append(session.wasRecovered ? "Recovered unsaved changes" : "Modified")
         }
         if session.isNarrowed { parts.append("No crash recovery on this volume") }
+        if isFollowing && mode.usesTextSurface { parts.append("Following") }
         switch session.fileState {
         case .unchanged: break
         case .changed: parts.append("Changed on disk")
@@ -273,6 +274,7 @@ public final class EditorItem: WorkspaceItem {
         controller.syncMarkdownAvailability()
         controller.syncEncodingPopUp()
         controller.syncLineEndingPopUp()
+        controller.syncFollow()
         host?.showStatus(statusText)
     }
 

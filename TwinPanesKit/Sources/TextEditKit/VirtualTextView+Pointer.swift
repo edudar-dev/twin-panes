@@ -76,6 +76,7 @@ extension VirtualTextView {
             return
         }
         if distance.height != 0 {
+            onUserNavigation?()
             viewport?.move { $0.scroll(by: Self.autoscrollStep(distance.height)) }
             scrollers.reveal(.vertical)
         }

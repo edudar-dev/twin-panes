@@ -56,6 +56,25 @@ public final class LargeTextViewController: NSViewController {
         get { textView.wrapsLines }
         set { textView.wrapsLines = newValue }
     }
+    /// While set, a view at the end of the text stays there as it grows, and a text that is
+    /// replaced is shown from its end. Scrolling away from the end pauses the first.
+    public var followsEnd = false {
+        didSet { if followsEnd != oldValue { staysAtEnd = followsEnd } }
+    }
+    /// Set by scrolling, not by a resize, which keeps the end in view while this is set.
+    private var staysAtEnd = false {
+        didSet { textView.keepsTextEnd = staysAtEnd }
+    }
+
+    public var isAtTextEnd: Bool { textView.content != nil && textView.isAtTextEnd }
+
+    /// Shows the end of the text, also of one still to be read.
+    public func scrollToEnd() {
+        staysAtEnd = followsEnd
+        cancelLineJump()
+        textView.scrollToTextEnd()
+    }
+
     /// What takes the keyboard.
     public var textSurface: NSView { textView }
     /// The byte offset after any byte order mark in the current reading.
@@ -81,8 +100,15 @@ public final class LargeTextViewController: NSViewController {
 
     /// Selects a search match and reveals its position.
     public func selectSearchMatch(_ range: Range<UInt64>) {
-        place = LargeTextPlace(selectedBytes: range, topByte: range.lowerBound)
+        showSelection(range)
         textView.reveal(range.lowerBound)
+    }
+
+    /// Brings a selection made elsewhere to the top, which a followed text then keeps to,
+    /// unlike a `place` that only says where the view already was.
+    public func showSelection(_ range: Range<UInt64>) {
+        staysAtEnd = false
+        place = LargeTextPlace(selectedBytes: range, topByte: range.lowerBound)
     }
 
     /// Setting it before the text has been read says where that opens.
@@ -136,12 +162,15 @@ public final class LargeTextViewController: NSViewController {
         textView = VirtualTextView(shapingQueue: shapingQueue)
         super.init(nibName: nil, bundle: nil)
         reader.onContentChange = { [weak self] in self?.showContent() }
+        reader.onContentExtension = { [weak self] in self?.extendContent($0) }
         reader.onProgressChange = { [weak self] in self?.showProgress() }
         caretLookup.onAnswer = { [weak self] in self?.show($0) }
         lineJump.onEnd = { [weak self] in self?.finishLineJump($0) }
         textView.onUserNavigation = { [weak self] in
             self?.cancelLineJump()
             self?.viewIfLoaded?.window?.invalidateRestorableState()
+            // Looked at on the next turn, once the view has moved.
+            DispatchQueue.main.async { MainActor.assumeIsolated { self?.trackEnd() } }
         }
         textView.onSelectionChange = { [weak self] _ in self?.selectionDidChange() }
         textView.onCopyRefusal = { [weak self] in self?.status.copyRefusal = $0 }
@@ -177,10 +206,15 @@ public final class LargeTextViewController: NSViewController {
     public func read(_ version: LargeTextVersion, as encoding: TextEncoding?) {
         kept = currentPlace
         highlightedBytes = []
-        textView.content = nil
-        caretLookup.cancel()
-        lineJump.cancel()
-        status = LargeTextStatus()
+        // An appended version keeps the text on screen until it is ready.
+        if !reader.isAppend(version) {
+            textView.content = nil
+            caretLookup.cancel()
+            lineJump.cancel()
+            status = LargeTextStatus()
+        } else {
+            content?.highlight([])
+        }
         reader.read(version, as: encoding)
     }
 
@@ -223,6 +257,7 @@ public final class LargeTextViewController: NSViewController {
         status.awaitedLine = nil
         switch result {
         case .success(let caret?):
+            staysAtEnd = false
             textView.selection = .caret(at: caret)
             textView.reveal(caret)
         case .success(nil):
@@ -251,7 +286,21 @@ public final class LargeTextViewController: NSViewController {
         guard reader.content != nil else { return }
         textView.selection = kept.selection.clamped(to: textView.textBounds)
         // A new content is at the start already, on exact rows if it is indexed.
-        if kept.topByte > textView.textBounds.lowerBound { scroll(toByte: kept.topByte) }
+        if followsEnd && (reader.readsReplacement || staysAtEnd) {
+            staysAtEnd = true
+            textView.scrollToTextEnd()
+        } else if kept.topByte > textView.textBounds.lowerBound {
+            scroll(toByte: kept.topByte)
+        }
+    }
+
+    private func extendContent(_ extend: () -> Void) {
+        extend()
+        if staysAtEnd { textView.scrollToTextEnd() }
+    }
+
+    private func trackEnd() {
+        if followsEnd { staysAtEnd = textView.isAtTextEnd }
     }
 
     private func showProgress() {

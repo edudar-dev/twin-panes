@@ -19,6 +19,8 @@ struct ShapedTextLine: @unchecked Sendable {
     static let tabInterval: CGFloat = 28
 
     let line: CTLine
+    /// What was shaped: a row that grew keeps its id.
+    let sourceText: String
     /// Left to right, which for bidirectional text is not the order of the string.
     let runs: [Run]
     /// The row's highlighted units, as last measured.
@@ -37,6 +39,7 @@ struct ShapedTextLine: @unchecked Sendable {
 
     /// Pure computation that scales with the row: call it off the main actor.
     init(_ row: VirtualTextRow, font: NSFont) {
+        sourceText = row.text
         let tabs = NSMutableParagraphStyle()
         tabs.tabStops = []
         tabs.defaultTabInterval = Self.tabInterval
