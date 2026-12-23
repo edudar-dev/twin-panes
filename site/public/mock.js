@@ -368,8 +368,9 @@ async function transfer(move) {
     let how = "Copy";
     if (clash) {
       const both = clash.dir && n.dir;
-      const a = await ask({ message: `“${n.name}” already exists in “${nameOf(to)}”.`, buttons: [...(both ? ["Merge"] : []), "Replace", "Keep Both", "Skip"] });
-      if (a.button === "Skip" || !a.button) continue;
+      const a = await ask({ message: `“${n.name}” already exists in “${nameOf(to)}”.`, buttons: [...(both ? ["Merge"] : []), "Replace", "Keep Both", "Skip", "Stop"] });
+      if (a.button === "Stop") return;
+      if (a.button === "Skip") continue;
       how = a.button;
     }
     jobs.push({ n: clone(n), how });
@@ -641,7 +642,7 @@ const CHORDS = { r: "rename", v: "view", e: "edit", c: "copy", m: "move" };
 let typed = "", typedAt = 0;
 root.addEventListener("keydown", e => {
   if (S.sheet) {
-    if (e.key === "Escape") { e.preventDefault(); answer("Cancel"); }
+    if (e.key === "Escape") { e.preventDefault(); answer(S.sheet.buttons.at(-1)); } // Cancel, or Stop
     if (e.key === "Tab") { // Keep focus on the sheet, as a modal does.
       const all = [...$(".sheet").querySelectorAll("input, button")], k = all.indexOf(document.activeElement);
       e.preventDefault(); all[(k + (e.shiftKey ? all.length - 1 : 1)) % all.length].focus();
@@ -736,7 +737,7 @@ const TRY = {
   preview() { S.preview = !S.preview; S.single = false; if (narrow()) S.sidebar = false; render(); }
 };
 document.querySelectorAll("[data-try]").forEach(b => b.addEventListener("click", () => {
-  if (S.sheet) answer("Cancel");
+  if (S.sheet) answer(S.sheet.buttons.at(-1));
   TRY[b.dataset.try]();
   if (!S.sheet) root.focus({ preventScroll: true });
   const box = root.getBoundingClientRect();
