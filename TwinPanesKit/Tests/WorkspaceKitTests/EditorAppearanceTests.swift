@@ -53,8 +53,8 @@ import TwinPanesCore
     /// The chrome's labels keep system colors, which are translucent.
     @Test func chromeFollowsTheThemeAndKeepsSystemLabelsReadable() throws {
         let minimumLabelContrast = 4.5
-        // Just under what System itself gives in Light (3.1).
-        let minimumSecondaryLabelContrast = 2.9
+        // Just under what System itself gives in Light (3.95).
+        let minimumSecondaryLabelContrast = 3.6
         #expect(EditorAppearance.chromeBackground(for: .system) == .windowBackgroundColor)
         for theme in AppTheme.allCases {
             guard let palette = theme.palette else { continue }
@@ -84,11 +84,20 @@ import TwinPanesCore
     }
 
     private func blend(_ color: NSColor, over background: NSColor) -> EditorRGBColor? {
+        // Mixed by component, as drawing into sRGB does; `blended(withFraction:of:)`
+        // mixes in Generic RGB.
         guard let top = color.usingColorSpace(.sRGB),
-            let blended = background.usingColorSpace(.sRGB)?.blended(
-                withFraction: top.alphaComponent, of: top.withAlphaComponent(1))
+            let bottom = background.usingColorSpace(.sRGB)
         else { return nil }
-        return EditorAppearance.rgbColor(from: blended)
+        let alpha = top.alphaComponent
+        func mix(_ over: CGFloat, _ under: CGFloat) -> CGFloat {
+            over * alpha + under * (1 - alpha)
+        }
+        return EditorAppearance.rgbColor(
+            from: NSColor(
+                srgbRed: mix(top.redComponent, bottom.redComponent),
+                green: mix(top.greenComponent, bottom.greenComponent),
+                blue: mix(top.blueComponent, bottom.blueComponent), alpha: 1))
     }
 
     @Test func appAppearanceMapsToNSAppearance() {
