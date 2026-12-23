@@ -53,3 +53,11 @@ The editor opens regular files only (`D14`); directories, packages, sockets, pip
 - **External-change watching (`D36`):** `FileWatcher` monitors the file's vnode via `DispatchSource` (catching uncoordinated external writes). Events arriving during a save are deferred until save completion; events matching the session's current `FileIdentity` (own saves or metadata touches) are ignored. Clean sessions reload silently; dirty sessions mark `fileState` (`.changed` or `.deleted`) and prompt `Keep Mine` / `Reload` / `Save As…` while keeping unsaved edits safe on the clone.
 
 > **Intentional limitation:** Pending journal entries are not flushed explicitly on app deactivation beyond the 1 s debounce and save/close ([#144](https://github.com/edudar-dev/twin-panes/issues/144)).
+
+## Following a File
+
+A session can follow its file while another process writes it (`EditorSession.setFollowing`, `D84`), in place of the plain vnode watch:
+
+- **Watching (`FileFollower`):** writes are gathered and reported at most once per `100 ms`. The path is watched again after each report, so a replaced file is picked up, and a missing path is looked for every `500 ms` until it returns (`fileState` is `.deleted` meanwhile).
+- **Reading:** one look at a time opens the file off the main actor. A clean session takes what it finds; a dirty or saving one does not, keeps the existing external-change flow (reported once until the file state clears) and follows again once clean.
+- **Appends:** a file that is the same inode, longer, and unchanged in the first and last `4 KiB` of the loaded version (`AppendProbe`) keeps the buffer's `lineage`: equal places of the two versions hold equal bytes, so views can keep what they know of them. Anything else (truncation, replacement, rewrite) starts a new lineage, and so does the first append after a save, whose pieces would otherwise be read from the file as opened. A rewrite that keeps both samples and grows the file reads as an append.

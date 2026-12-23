@@ -14,7 +14,7 @@ extension EditorSession {
             try reloadFromDisk()
             fileState = .unchanged
             lastOutsideChange = nil
-            watcher?.watch(url)
+            rewatch()
             throw EditorSessionError.reloadedBeforeEdit
         }
         // Evicted to iCloud since it was opened: a clone would share no bytes.
@@ -86,9 +86,17 @@ extension EditorSession {
     /// Closes any old session folder only after opening the new file succeeds, so a failed
     /// reload never destroys the crash journal or clone.
     func reloadFromDisk() throws {
-        let source = try ByteSource(url: url)
+        adopt(try ByteSource(url: url), keepingLineage: false)
+    }
+
+    /// Makes `source`, the file as it is now, the session's content. `keepingLineage` says
+    /// the bytes of the version before are a prefix of it, so views may keep what they
+    /// know of them.
+    func adopt(_ source: ByteSource, keepingLineage: Bool) {
+        let lineage = buffer.lineage
         closeFolder()
         buffer = EditBuffer(original: source)
+        if keepingLineage { buffer.lineage = lineage }
         identity = source.identity
         savedTree = buffer.tree
         undoStack = UndoStack()

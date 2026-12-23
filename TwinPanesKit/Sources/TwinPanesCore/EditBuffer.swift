@@ -173,6 +173,10 @@ public final class EditBuffer {
     public private(set) var tree: PieceTree
     /// The version the file was opened with.
     public let openedTree: PieceTree
+    /// Shared by buffers over versions of one file where each is a prefix of the next, as
+    /// appends make (docs/spec/storage.md#following-a-file): equal places of their original
+    /// pieces hold equal bytes.
+    public internal(set) var lineage = UUID()
 
     /// A buffer that makes its add buffer, in the temporary folder, on the first edit.
     public init(original: ByteSource) {

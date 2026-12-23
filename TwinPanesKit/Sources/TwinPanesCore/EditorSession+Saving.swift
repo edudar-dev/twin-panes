@@ -131,6 +131,7 @@ extension EditorSession {
             changeArrivedWhileSaving = false
             fileMayHaveChanged()
         }
+        lookForFollowedChanges()
     }
 
     /// Saves the version current now: plans against the saved version (the whole file if
