@@ -13,6 +13,7 @@ final class QuickViewViewController: NSViewController, CommandScopeProviding, NS
     private let formatButton = NSPopUpButton(frame: .zero, pullsDown: true)
     private var shownModes: [PreviewMode] = []
     private let editButton = NSButton(title: "Edit", target: nil, action: nil)
+    private let followButton = NSButton(checkboxWithTitle: "Follow", target: nil, action: nil)
     private let pinButton = NSButton(title: "Keep", target: nil, action: nil)
     private let bodyContainer = NSView()
     private let placeholderStack = NSStackView()
@@ -72,7 +73,8 @@ final class QuickViewViewController: NSViewController, CommandScopeProviding, NS
         configurePlaceholder()
 
         let header = NSStackView(views: [
-            titleLabel, unsavedBadge, formatButton, modeControl, editButton, pinButton,
+            titleLabel, unsavedBadge, formatButton, followButton, modeControl, editButton,
+            pinButton,
         ])
         header.orientation = .horizontal
         header.alignment = .centerY
@@ -153,6 +155,13 @@ final class QuickViewViewController: NSViewController, CommandScopeProviding, NS
         editButton.action = #selector(browserEdit(_:))
         editButton.setAccessibilityIdentifier("quickViewEditButton")
 
+        followButton.controlSize = .small
+        followButton.target = self
+        followButton.action = #selector(toggleFollow(_:))
+        // A narrow panel clips the header rather than holding the divider.
+        followButton.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        followButton.setAccessibilityIdentifier("quickViewFollow")
+
         pinButton.controlSize = .small
         pinButton.bezelStyle = .push
         pinButton.setButtonType(.pushOnPushOff)
@@ -220,10 +229,14 @@ final class QuickViewViewController: NSViewController, CommandScopeProviding, NS
             hideHex()
             let structured = ensureStructuredController(for: item)
             structured.view.isHidden = false
-            structured.show(
-                entry.url, format: item.classification.structuredFormat,
-                pretty: item.activeMode == .pretty, scope: item.currentScope, wrapping: wrapOverride
-            )
+            if item.followsFile && item.canFollowFile {
+                structured.follow(entry.url, scope: item.currentScope, wrapping: wrapOverride)
+            } else {
+                structured.show(
+                    entry.url, format: item.classification.structuredFormat,
+                    pretty: item.activeMode == .pretty, scope: item.currentScope,
+                    wrapping: wrapOverride)
+            }
         case .preview:
             if item.isDataless {
                 clearViewers()
@@ -259,6 +272,8 @@ final class QuickViewViewController: NSViewController, CommandScopeProviding, NS
         syncModeControl(item)
         syncFormatButton(item, isRegularFile: isRegularFile)
         editButton.isEnabled = isRegularFile
+        followButton.isHidden = !item.canFollowFile
+        followButton.state = item.followsFile ? .on : .off
     }
 
     private static func label(for mode: PreviewMode) -> String {
@@ -476,6 +491,12 @@ final class QuickViewViewController: NSViewController, CommandScopeProviding, NS
         return structuredController
     }
 
+    @objc func toggleFollow(_ sender: Any?) {
+        guard let item else { return }
+        item.setFollowsFile(!item.followsFile)
+        syncHeader()
+    }
+
     @objc func toggleWrapLines(_ sender: Any?) {
         guard let structured = visibleStructuredText else { return }
         let wraps = !structured.wraps
@@ -497,6 +518,9 @@ final class QuickViewViewController: NSViewController, CommandScopeProviding, NS
             guard let structured = visibleStructuredText else { return false }
             menuItem.state = structured.wraps ? .on : .off
             return true
+        case #selector(toggleFollow(_:)):
+            menuItem.state = item?.followsFile == true ? .on : .off
+            return item?.canFollowFile == true
         case #selector(showTextMode(_:)):
             return validateModeItem(menuItem, for: .text)
         case #selector(showHexMode(_:)):

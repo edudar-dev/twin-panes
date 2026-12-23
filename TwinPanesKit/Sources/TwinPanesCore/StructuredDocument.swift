@@ -113,6 +113,56 @@ public enum StructuredPreviewLoader {
             notice: notice)
     }
 
+    /// The last `maxPrefixBytes` of `url`, from the start of a line, for a followed file
+    /// (docs/spec/browser.md#preview-pane-and-quick-view). The same bounded read whatever
+    /// the file's size. Runs synchronously; call off `@MainActor`.
+    public static func loadTail(
+        url: URL, maxPrefixBytes: Int = maxPrefixBytes
+    ) throws -> StructuredDocument {
+        let handle = try FileHandle(forReadingFrom: url)
+        defer { try? handle.close() }
+        let fileSize = try handle.seekToEnd()
+        try handle.seek(toOffset: 0)
+        let mark = try handle.read(upToCount: utf16MarkByteCount) ?? Data()
+        let isUTF16 = mark == Data([0xFE, 0xFF]) || mark == Data([0xFF, 0xFE])
+
+        var start = fileSize - min(fileSize, UInt64(maxPrefixBytes))
+        if isUTF16 { start -= start % UInt64(utf16MarkByteCount) }
+        try handle.seek(toOffset: start)
+        var data = try handle.read(upToCount: maxPrefixBytes + utf16MarkByteCount) ?? Data()
+        guard start > 0 else {
+            return StructuredDocument(text: decodeText(droppingPartialCharacter(data)))
+        }
+        // A UTF-16 tail needs the mark to be read as one; its first line is cut below.
+        if isUTF16 {
+            data = mark + data
+        } else if let newline = data.dropLast().firstIndex(of: UInt8(ascii: "\n")) {
+            data = Data(data[data.index(after: newline)...])
+        } else {
+            data = Data(data.drop { $0 & 0xC0 == 0x80 })
+        }
+        var text = decodeText(droppingPartialCharacter(data))
+        if isUTF16, let newline = text.dropLast().firstIndex(where: \.isNewline) {
+            text = String(text[text.index(after: newline)...])
+        }
+        let shown = ByteCountFormatter.string(
+            fromByteCount: Int64(maxPrefixBytes), countStyle: .file)
+        let total = ByteCountFormatter.string(
+            fromByteCount: Int64(clamping: fileSize), countStyle: .file)
+        return StructuredDocument(
+            text: text, isTruncated: true, notice: "Following the last \(shown) of \(total)")
+    }
+
+    private static let utf16MarkByteCount = 2
+
+    /// Without a character the writer has only partly written, which would otherwise have
+    /// the whole tail read as Latin-1. Bytes that are not UTF-8 either way are left alone.
+    private static func droppingPartialCharacter(_ data: Data) -> Data {
+        let trimmed = trimIncompleteTrailingSequence(data)
+        let isUTF16 = data.starts(with: [0xFE, 0xFF]) || data.starts(with: [0xFF, 0xFE])
+        return isUTF16 || String(data: trimmed, encoding: .utf8) != nil ? trimmed : data
+    }
+
     /// Decodes text bytes handling UTF-8 BOM, UTF-16LE/BE BOM, valid UTF-8, and Latin-1 fallback.
     public static func decodeText(_ data: Data) -> String {
         let boms: [([UInt8], String.Encoding)] = [

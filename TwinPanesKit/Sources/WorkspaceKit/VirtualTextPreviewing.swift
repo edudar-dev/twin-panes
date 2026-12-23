@@ -13,6 +13,10 @@ public protocol VirtualTextPreviewing: AnyObject {
     var viewController: NSViewController { get }
     /// Replaces the content, or clears it for nil; wrapping tracks the viewport width.
     func show(_ document: StructuredDocument?, wrapping: Bool)
+    /// Replaces the content of a followed file. A view at the end of the text, or any view
+    /// when `jumping`, shows the new end; one scrolled away keeps what it shows until it is
+    /// scrolled back to the end.
+    func follow(_ document: StructuredDocument, jumping: Bool)
     /// Changes wrapping in place, preserving the current selection and visible byte.
     func setWrapping(_ wraps: Bool)
 }

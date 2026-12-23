@@ -32,6 +32,16 @@ final class StructuredVirtualTextAdapter: NSViewController, VirtualTextPreviewin
     private var document: StructuredDocument?
     private var wrapping = false
     private var measuredWidth: CGFloat?
+    /// A followed file's newer text, not shown while the view is scrolled away from the end.
+    private var held: StructuredDocument?
+    private var isFollowed = false
+    /// Set by `follow` and by scrolling, never by a resize or by the text moving.
+    private var followsEnd = false {
+        didSet { textView.keepsTextEnd = followsEnd }
+    }
+
+    /// Where newly prepared content is shown.
+    private enum Placement { case start, kept, end }
 
     private let editorPreferences: EditorPreferences?
 
@@ -50,6 +60,10 @@ final class StructuredVirtualTextAdapter: NSViewController, VirtualTextPreviewin
         textView.setAccessibilityIdentifier("structuredPreviewTextView")
         textView.showsGutter = false
         textView.onTextWidthChange = { [weak self] width in self?.reflow(width) }
+        // Looked at on the next turn, once the view has moved.
+        textView.onUserNavigation = { [weak self] in
+            DispatchQueue.main.async { MainActor.assumeIsolated { self?.trackEnd() } }
+        }
         applyEditorSettings(editorPreferences?.settings ?? .default)
         editorPreferences?.observe(self) { [weak self] settings in
             self?.applyEditorSettings(settings)
@@ -62,9 +76,11 @@ final class StructuredVirtualTextAdapter: NSViewController, VirtualTextPreviewin
         textView.font = nextFont
         textView.colors = EditorAppearance.colors(for: settings)
         if fontChanged, let document {
-            prepare(document, width: availableWidth, preservingPosition: true)
+            prepare(document, width: availableWidth, placement: keptPlacement)
         }
     }
+
+    private var keptPlacement: Placement { followsEnd ? .end : .kept }
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
@@ -77,12 +93,34 @@ final class StructuredVirtualTextAdapter: NSViewController, VirtualTextPreviewin
 
     func show(_ document: StructuredDocument?, wrapping: Bool) {
         self.document = document
+        held = nil
+        isFollowed = false
+        followsEnd = false
         self.wrapping = wrapping
         measuredWidth = nil
         textView.wraps = wrapping
         textView.content = nil
         guard let document else { _ = requests.next(); return }
-        prepare(document, width: availableWidth, preservingPosition: false)
+        prepare(document, width: availableWidth, placement: .start)
+    }
+
+    func follow(_ document: StructuredDocument, jumping: Bool) {
+        isFollowed = true
+        if jumping { followsEnd = true }
+        guard followsEnd else { return held = document }
+        held = nil
+        // A tail that has slid puts other text at the selected bytes.
+        if let shown = self.document, !document.text.utf8.starts(with: shown.text.utf8) {
+            textView.select(0..<0)
+        }
+        self.document = document
+        prepare(document, width: availableWidth, placement: .end)
+    }
+
+    private func trackEnd() {
+        guard isFollowed else { return }
+        followsEnd = textView.isAtTextEnd
+        if followsEnd, let held { follow(held, jumping: true) }
     }
 
     func setWrapping(_ wraps: Bool) {
@@ -92,7 +130,7 @@ final class StructuredVirtualTextAdapter: NSViewController, VirtualTextPreviewin
             textView.wraps = wraps
             return
         }
-        prepare(document, width: availableWidth, preservingPosition: true)
+        prepare(document, width: availableWidth, placement: keptPlacement)
     }
 
     private var availableWidth: CGFloat {
@@ -101,25 +139,34 @@ final class StructuredVirtualTextAdapter: NSViewController, VirtualTextPreviewin
 
     private func reflow(_ width: CGFloat) {
         guard wrapping, let document, width != measuredWidth else { return }
-        prepare(document, width: width, preservingPosition: true)
+        prepare(document, width: width, placement: keptPlacement)
     }
 
-    private func prepare(_ document: StructuredDocument, width: CGFloat, preservingPosition: Bool) {
+    private func prepare(_ document: StructuredDocument, width: CGFloat, placement: Placement) {
         measuredWidth = width
         let request = requests.next()
         let font = ImmutableFont(textView.font)
         let wrapping = wrapping
+        let requestedTop = textView.viewport?.topByte
         let display: @MainActor @Sendable (WrappedStructuredTextContent) -> Void = {
             [weak self] prepared in
             guard let self, requests.isLatest(request) else { return }
             let step = StepTiming.start("show structured text")
             defer { step?.end() }
+            // Moving away while this was prepared keeps the place; a view not moved jumps.
+            let jumps =
+                placement == .end && (followsEnd || textView.viewport?.topByte == requestedTop)
             textView.copyLimit = UInt64(prepared.extent.textBytes.count)
-            if preservingPosition, textView.content != nil {
+            if placement != .start, textView.content != nil {
                 textView.replaceContentPreservingPosition(prepared, wrapping: wrapping)
             } else {
                 textView.wraps = wrapping
                 textView.content = prepared
+            }
+            if jumps {
+                followsEnd = true
+                textView.scrollToTextEnd()
+                if let held { follow(held, jumping: false) }
             }
         }
         preparationQueue.async { [requests, queue] in
