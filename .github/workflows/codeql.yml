@@ -1,5 +1,6 @@
-# CodeQL (advanced setup): analyzes `actions`, `python`, and `swift` on `main` daily and
-# on manual dispatch only, so pushes and pull requests don't wait on traced Swift builds.
+# CodeQL (advanced setup): analyzes `actions`, `javascript-typescript`, `python`, and `swift`
+# on `main` daily and on manual dispatch only, so pushes and pull requests don't wait on
+# traced Swift builds.
 # A scheduled run skips the analysis when `main` hasn't moved since the last successful
 # run of this workflow; a manual run always analyzes.
 # Default setup must stay off (Settings > Code security > CodeQL analysis): GitHub
@@ -65,6 +66,9 @@ jobs:
       matrix:
         include:
           - language: actions
+            build-mode: none
+            runner: ubuntu-24.04
+          - language: javascript-typescript
             build-mode: none
             runner: ubuntu-24.04
           - language: python
