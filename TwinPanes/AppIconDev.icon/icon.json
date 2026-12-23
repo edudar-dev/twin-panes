@@ -56,7 +56,7 @@
             {
               "appearance" : "tinted",
               "value" : {
-                "solid" : "extended-gray:0.38000,1.00000"
+                "solid" : "extended-gray:0.55000,1.00000"
               }
             }
           ]
@@ -68,7 +68,7 @@
             {
               "appearance" : "tinted",
               "value" : {
-                "solid" : "extended-gray:0.28000,1.00000"
+                "solid" : "extended-gray:0.45000,1.00000"
               }
             }
           ]
