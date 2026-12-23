@@ -100,8 +100,15 @@ public final class LargeTextViewController: NSViewController {
 
     /// Selects a search match and reveals its position.
     public func selectSearchMatch(_ range: Range<UInt64>) {
-        place = LargeTextPlace(selectedBytes: range, topByte: range.lowerBound)
+        showSelection(range)
         textView.reveal(range.lowerBound)
+    }
+
+    /// Brings a selection made elsewhere to the top, which a followed text then keeps to,
+    /// unlike a `place` that only says where the view already was.
+    public func showSelection(_ range: Range<UInt64>) {
+        staysAtEnd = false
+        place = LargeTextPlace(selectedBytes: range, topByte: range.lowerBound)
     }
 
     /// Setting it before the text has been read says where that opens.
@@ -112,8 +119,6 @@ public final class LargeTextViewController: NSViewController {
         }
         set {
             cancelLineJump()
-            // A place asked for, such as a Find match, is not the end.
-            staysAtEnd = false
             let selection = VirtualTextSelection(
                 anchor: newValue.selectedBytes.lowerBound,
                 head: newValue.selectedBytes.upperBound)
