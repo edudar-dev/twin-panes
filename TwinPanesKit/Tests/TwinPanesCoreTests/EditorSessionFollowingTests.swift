@@ -166,6 +166,40 @@ import Testing
         #expect(try text(of: session) == "one\ntwo\n" && session.fileState == .unchanged)
     }
 
+    /// The buffer still reads the file as opened, which an append to the saved one is no
+    /// longer a prefix of.
+    @Test func theFirstAppendAfterASaveStartsANewLineage() async throws {
+        let session = try EditorSession(
+            url: url, sessionsRoot: folder.appendingPathComponent("Sessions"))
+        defer { close(session) }
+        session.startWatching()
+        session.followInterval = Self.testInterval
+        try session.replace(
+            0..<2, with: Data(), selectionBefore: 0..<2, selectionAfter: 0..<0)
+        try await session.save()
+        session.setFollowing(true)
+        await firstLook(session)
+        let lineage = session.buffer.lineage
+        try append("two\n")
+        await wait(session) { session.length == 6 }
+        #expect(session.buffer.lineage != lineage)
+
+        let next = session.buffer.lineage
+        await firstLook(session)
+        try append("3\n")
+        await wait(session) { session.length == 8 }
+        #expect(session.buffer.lineage == next)
+    }
+
+    @Test func turningFollowingOffKeepsAChangeStillWaiting() async throws {
+        let session = try followingSession()
+        defer { close(session) }
+        await firstLook(session)
+        try append("two\n")
+        session.setFollowing(false)
+        await wait(session) { session.length == 8 }
+    }
+
     @Test func followingOffLeavesTheOrdinaryWatch() async throws {
         let session = try followingSession()
         defer { close(session) }
