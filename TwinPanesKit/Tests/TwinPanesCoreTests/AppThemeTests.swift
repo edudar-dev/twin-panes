@@ -53,6 +53,17 @@ struct AppThemeTests {
         }
     }
 
+    /// Ledger separates tokens by two hues only; these three read as plain text.
+    @Test("Ledger draws keys, keywords and headers in the text color")
+    func ledgerKeepsKeysKeywordsAndHeadersPlain() throws {
+        let palette = try #require(AppTheme.ledger.palette)
+        for surface in [palette.light, palette.dark] {
+            for kind in [SyntaxTokenKind.key, .keyword, .attribute, .header] {
+                #expect(surface.syntax.color(for: kind) == surface.text, "\(kind)")
+            }
+        }
+    }
+
     @Test("Every named theme meets readable contrast ratios in both Light and Dark variants")
     func namedThemeContrast() {
         let namedThemes = AppTheme.allCases.filter { $0 != .system }
