@@ -360,8 +360,8 @@ public final class EditorSession {
     }
 
     func notify(_ change: Change) {
-        // Undoing or saving may leave the session clean, so following takes up again.
-        defer { if change == .edited || change == .saved { lookForFollowedChanges() } }
+        // Undoing may leave the session clean, so following takes up again.
+        defer { if change == .edited { lookForFollowedChanges() } }
         observers.removeAll { $0.owner == nil }
         for observer in observers where observer.owner != nil { observer.handler(change) }
     }
