@@ -123,6 +123,41 @@ import TextEditKit
         #expect(text.isScrolledToEnd)
     }
 
+    @Test func theFirstAppendAfterASaveKeepsAPausedPlace() async throws {
+        let (item, window) = try await makeItem()
+        defer { close(item, window) }
+        item.setFollowing(true)
+        let text = try #require(item.textEditor)
+        await item.session.followLook?.value
+        text.scrollToLine(10)
+        try item.session.replace(
+            0..<1, with: Data("L".utf8), selectionBefore: 0..<1, selectionAfter: 1..<1)
+        try await item.session.save()
+        await item.finishTextLoad()
+        await item.session.followLook?.value
+        let top = text.topVisibleLine
+
+        try append("appended\n")
+        await shown(Self.lines(0..<Self.lineCount).utf8.count + 9, in: item)
+
+        #expect(text.shownText.hasSuffix("appended\n"))
+        #expect(abs(text.topVisibleLine - top) < 1)
+    }
+
+    @Test func wrappingKeepsFollowing() async throws {
+        let (item, window) = try await makeItem()
+        defer { close(item, window) }
+        item.setFollowing(true)
+        let text = try #require(item.textEditor)
+        text.select(units: 0..<0)
+        text.scrollToEnd()
+
+        text.setWrapsLines(false)
+        #expect(text.staysAtEnd && text.isScrolledToEnd)
+        text.setWrapsLines(true)
+        #expect(text.staysAtEnd && text.isScrolledToEnd)
+    }
+
     @Test func followIsForTextOnly() async throws {
         let (item, window) = try await makeItem()
         defer { close(item, window) }

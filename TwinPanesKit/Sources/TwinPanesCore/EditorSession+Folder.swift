@@ -86,17 +86,18 @@ extension EditorSession {
     /// Closes any old session folder only after opening the new file succeeds, so a failed
     /// reload never destroys the crash journal or clone.
     func reloadFromDisk() throws {
-        adopt(try ByteSource(url: url), keepingLineage: false)
+        adopt(try ByteSource(url: url), keepingLineage: false, keepingHistory: false)
     }
 
     /// Makes `source`, the file as it is now, the session's content. `keepingLineage` says
     /// the bytes of the version before are a prefix of it, so views may keep what they
-    /// know of them.
-    func adopt(_ source: ByteSource, keepingLineage: Bool) {
-        let lineage = buffer.lineage
+    /// know of them. `keepingHistory` says the file was only appended to.
+    func adopt(_ source: ByteSource, keepingLineage: Bool, keepingHistory: Bool) {
+        let (lineage, history) = (buffer.lineage, buffer.history)
         closeFolder()
         buffer = EditBuffer(original: source)
         if keepingLineage { buffer.lineage = lineage }
+        if keepingHistory { buffer.history = history }
         identity = source.identity
         savedTree = buffer.tree
         undoStack = UndoStack()

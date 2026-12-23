@@ -19,6 +19,7 @@ private let shapingQueue = DispatchQueue(label: "LargeTextFollowTests.shaping")
     private let preparing = DispatchQueue(label: "LargeTextFollowTests.preparing")
     private let indexing = OperationQueue()
     private let lineage = UUID()
+    private let history = UUID()
 
     init() throws {
         url = folder.appendingPathComponent("app.log")
@@ -27,11 +28,12 @@ private let shapingQueue = DispatchQueue(label: "LargeTextFollowTests.shaping")
 
     deinit { try? FileManager.default.removeItem(at: folder) }
 
-    private func version(lines: Int) throws -> LargeTextVersion {
+    private func version(lines: Int, lineage: UUID? = nil) throws -> LargeTextVersion {
         let text = (0..<lines).map { String(format: "%04d\n", $0) }.joined()
         try Data(text.utf8).write(to: url)
         let buffer = EditBuffer(original: try ByteSource(url: url))
-        buffer.lineage = lineage
+        buffer.lineage = lineage ?? self.lineage
+        buffer.history = history
         return LargeTextVersion(snapshot: buffer.snapshot(), buffer: buffer, outsideRewrites: 0)
     }
 
@@ -117,7 +119,9 @@ private let shapingQueue = DispatchQueue(label: "LargeTextFollowTests.shaping")
         let controller = makeController()
         controller.followsEnd = true
         try await read(lines: lineCount, into: controller)
-        controller.textView.viewport?.move { $0.scroll(by: -$0.viewHeight) }
+        controller.textView.viewport?.move { $0.scroll(by: -$0.viewHeight * 2) }
+        controller.textView.onUserNavigation?()
+        try await settle(controller)
         let text = Data((0..<lineCount).map { String(format: "r%03d\n", $0) }.joined().utf8)
         try text.write(to: url)
         let buffer = EditBuffer(original: try ByteSource(url: url))
@@ -126,5 +130,46 @@ private let shapingQueue = DispatchQueue(label: "LargeTextFollowTests.shaping")
             as: .utf8)
         try await settle(controller)
         #expect(controller.textView.isAtTextEnd)
+
+        let grown = try FileHandle(forWritingTo: url)
+        try grown.seekToEnd()
+        try grown.write(contentsOf: text)
+        try grown.close()
+        let longer = EditBuffer(original: try ByteSource(url: url))
+        longer.lineage = buffer.lineage
+        longer.history = buffer.history
+        controller.read(
+            LargeTextVersion(snapshot: longer.snapshot(), buffer: longer, outsideRewrites: 0),
+            as: .utf8)
+        try await settle(controller)
+        #expect(controller.textView.isAtTextEnd)
+    }
+
+    @Test func aFindMatchHoldsTheViewAsTheTextGrows() async throws {
+        let controller = makeController()
+        controller.followsEnd = true
+        try await read(lines: lineCount, into: controller)
+        controller.selectSearchMatch(0..<4)
+        try await settle(controller)
+
+        try await read(lines: lineCount * 2, into: controller)
+
+        #expect(controller.textView.viewport?.topByte == 0)
+    }
+
+    /// The first append after a save starts a new lineage, but the file is the same.
+    @Test func anAppendReadAfreshKeepsAPausedPlace() async throws {
+        let controller = makeController()
+        controller.followsEnd = true
+        try await read(lines: lineCount, into: controller)
+        controller.textView.viewport?.move { $0.scroll(by: -$0.viewHeight * 2) }
+        controller.textView.onUserNavigation?()
+        try await settle(controller)
+        let top = controller.textView.viewport?.topByte
+
+        controller.read(try version(lines: lineCount * 2, lineage: UUID()), as: .utf8)
+        try await settle(controller)
+
+        #expect(controller.textView.viewport?.topByte == top)
     }
 }

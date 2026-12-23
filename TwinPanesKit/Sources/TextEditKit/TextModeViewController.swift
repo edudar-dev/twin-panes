@@ -635,7 +635,9 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
     public func setWrapsLines(_ wraps: Bool) {
         wrapsLines = wraps
         guard isViewLoaded else { return }
+        let wasAtEnd = staysAtEnd
         applyWrapping()
+        guard !wasAtEnd else { return scrollToEnd() }
         textView.scrollRangeToVisible(textView.selectedRange())
     }
 
