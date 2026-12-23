@@ -1,0 +1,117 @@
+import AppKit
+import Foundation
+import Testing
+import TextEditKit
+
+@testable import EditorKit
+@testable import TwinPanesCore
+
+/// Follow in an editor tab (docs/spec/editors.md#following-a-file).
+@MainActor
+@Suite(.serialized) struct EditorFollowTests {
+    private static let lineCount = 300
+    private static let windowSize = NSSize(width: 600, height: 400)
+
+    let folder = FileManager.default.temporaryDirectory
+        .appendingPathComponent("EditorFollowTests-\(UUID().uuidString)")
+    let url: URL
+
+    init() throws {
+        url = folder.appendingPathComponent("app.log")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try Data(Self.lines(0..<Self.lineCount).utf8).write(to: url)
+    }
+
+    static func lines(_ numbers: Range<Int>) -> String {
+        numbers.map { "line \($0)\n" }.joined()
+    }
+
+    func append(_ text: String) throws {
+        let handle = try FileHandle(forWritingTo: url)
+        try handle.seekToEnd()
+        try handle.write(contentsOf: Data(text.utf8))
+        try handle.close()
+    }
+
+    func makeItem() async throws -> (EditorItem, NSWindow) {
+        let item = try EditorItem(url: url)
+        let window = NSWindow(
+            contentRect: NSRect(origin: .zero, size: Self.windowSize), styleMask: [.titled],
+            backing: .buffered, defer: true)
+        window.isReleasedWhenClosed = false
+        window.contentViewController = item.viewController
+        window.setContentSize(Self.windowSize)
+        item.session.startWatching()
+        item.setMode(.text)
+        await item.finishTextLoad()
+        window.contentView?.layoutSubtreeIfNeeded()
+        return (item, window)
+    }
+
+    func close(_ item: EditorItem, _ window: NSWindow) {
+        item.willClose()
+        window.close()
+        try? FileManager.default.removeItem(at: folder)
+    }
+
+    private final class Waiter {
+        var reached: CheckedContinuation<Void, Never>?
+    }
+
+    /// Returns once the session holds `length` bytes and the text view shows them.
+    func shown(_ length: Int, in item: EditorItem) async {
+        let waiter = Waiter()
+        await withCheckedContinuation { continuation in
+            waiter.reached = continuation
+            let check: @MainActor () -> Void = {
+                guard item.length == UInt64(length) else { return }
+                waiter.reached?.resume()
+                waiter.reached = nil
+            }
+            item.session.observe(waiter) { _ in check() }
+            check()
+        }
+        await item.finishTextLoad()
+    }
+
+    @Test func appendedLinesAppearAtTheEnd() async throws {
+        let (item, window) = try await makeItem()
+        defer { close(item, window) }
+        #expect(!item.isFollowing)
+        item.setFollowing(true)
+        #expect(item.statusText.contains("Following"))
+        let text = try #require(item.textEditor)
+        #expect(text.isScrolledToEnd)
+
+        try append("appended\n")
+        await shown(Self.lines(0..<Self.lineCount).utf8.count + 9, in: item)
+
+        #expect(text.shownText.hasSuffix("line 299\nappended\n"))
+        #expect(text.isScrolledToEnd)
+    }
+
+    @Test func aViewScrolledAwayKeepsItsPlace() async throws {
+        let (item, window) = try await makeItem()
+        defer { close(item, window) }
+        item.setFollowing(true)
+        let text = try #require(item.textEditor)
+        text.scrollToLine(1)
+        #expect(text.topVisibleLine == 1)
+        #expect(!text.isScrolledToEnd)
+        // The look that turning Follow on starts has what tells an append apart.
+        await item.session.followLook?.value
+
+        try append("appended\n")
+        await shown(Self.lines(0..<Self.lineCount).utf8.count + 9, in: item)
+
+        #expect(text.topVisibleLine == 1)
+    }
+
+    @Test func followIsForTextOnly() async throws {
+        let (item, window) = try await makeItem()
+        defer { close(item, window) }
+        item.setMode(.hex)
+        item.setFollowing(true)
+        #expect(!item.isFollowing && item.controller.followButton.isHidden)
+    }
+}

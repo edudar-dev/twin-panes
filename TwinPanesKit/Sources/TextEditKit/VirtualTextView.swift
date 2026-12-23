@@ -201,6 +201,14 @@ final class VirtualTextView: NSView {
         if let top { viewport?.move { $0.jump(toByte: top) } }
     }
 
+    var isAtTextEnd: Bool { viewport?.scroll.isAtTextEnd ?? true }
+
+    /// Shows the end of the text without moving the selection.
+    func scrollToTextEnd() {
+        pendingRevealByte = nil
+        viewport?.move { $0.scrollToTextEnd() }
+    }
+
     private var leadingByte: UInt64? {
         guard horizontalOffset > 0, let viewport,
             let row = viewport.visibleRows.first.flatMap({ $0 }),

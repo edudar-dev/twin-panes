@@ -1,0 +1,116 @@
+import AppKit
+import Testing
+
+@testable import TextEditKit
+@testable import TwinPanesCore
+
+private let lineCount = 200
+private let lineByteCount = 5
+/// The rows around a byte, the row it is in, then those rows by number.
+private let lockInRoundTrips = 3
+private let viewSize = NSSize(width: 600, height: 300)
+private let shapingQueue = DispatchQueue(label: "LargeTextFollowTests.shaping")
+
+/// The read-only viewer keeping the end of a growing file in view (docs/spec/editors.md#following-a-file).
+@Suite(.serialized) @MainActor final class LargeTextFollowTests {
+    private let folder = FileManager.default.temporaryDirectory
+        .appendingPathComponent("LargeTextFollowTests-\(UUID().uuidString)")
+    private let url: URL
+    private let preparing = DispatchQueue(label: "LargeTextFollowTests.preparing")
+    private let indexing = OperationQueue()
+    private let lineage = UUID()
+
+    init() throws {
+        url = folder.appendingPathComponent("app.log")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    }
+
+    deinit { try? FileManager.default.removeItem(at: folder) }
+
+    private func version(lines: Int) throws -> LargeTextVersion {
+        let text = (0..<lines).map { String(format: "%04d\n", $0) }.joined()
+        try Data(text.utf8).write(to: url)
+        let buffer = EditBuffer(original: try ByteSource(url: url))
+        buffer.lineage = lineage
+        return LargeTextVersion(snapshot: buffer.snapshot(), buffer: buffer, outsideRewrites: 0)
+    }
+
+    private func makeController() -> LargeTextViewController {
+        let reader = LargeTextReader(
+            indexer: BackgroundLineIndexer(queue: indexing), queue: preparing)
+        let controller = LargeTextViewController(reader: reader, shapingQueue: shapingQueue)
+        controller.view.frame = NSRect(origin: .zero, size: viewSize)
+        controller.view.layoutSubtreeIfNeeded()
+        return controller
+    }
+
+    /// Returns once a reading asked for is indexed and its rows have arrived.
+    private func settle(_ controller: LargeTextViewController) async throws {
+        await withCheckedContinuation { done in
+            preparing.async { DispatchQueue.main.async { done.resume() } }
+        }
+        await withCheckedContinuation { done in
+            indexing.addBarrierBlock { DispatchQueue.main.async { done.resume() } }
+        }
+        let content = try #require(controller.textView.content)
+        for _ in 0..<lockInRoundTrips {
+            await withCheckedContinuation { done in content.locate(0) { _ in done.resume() } }
+            shapingQueue.sync {}
+        }
+    }
+
+    private func read(lines: Int, into controller: LargeTextViewController) async throws {
+        controller.read(try version(lines: lines), as: .utf8)
+        try await settle(controller)
+    }
+
+    @Test func aViewAtTheEndStaysThereAsTheTextGrows() async throws {
+        let controller = makeController()
+        controller.followsEnd = true
+        try await read(lines: lineCount, into: controller)
+        #expect(controller.textView.isAtTextEnd)
+        let content = controller.textView.content as AnyObject
+        let before = try #require(controller.textView.viewport?.topByte)
+
+        try await read(lines: lineCount * 2, into: controller)
+
+        #expect(controller.textView.content as AnyObject === content)
+        #expect(controller.textView.isAtTextEnd)
+        let after = try #require(controller.textView.viewport?.topByte)
+        #expect(after == before + UInt64(lineCount * lineByteCount))
+    }
+
+    @Test func scrollingAwayHoldsThePosition() async throws {
+        let controller = makeController()
+        controller.followsEnd = true
+        try await read(lines: lineCount, into: controller)
+        controller.textView.viewport?.move { $0.scroll(by: -$0.viewHeight * 2) }
+        try await settle(controller)
+        let top = controller.textView.viewport?.topByte
+
+        try await read(lines: lineCount * 2, into: controller)
+
+        #expect(!controller.textView.isAtTextEnd)
+        #expect(controller.textView.viewport?.topByte == top)
+
+        controller.scrollToEnd()
+        try await settle(controller)
+        try await read(lines: lineCount * 3, into: controller)
+        #expect(controller.textView.isAtTextEnd)
+    }
+
+    @Test func aReplacedTextIsShownFromItsEnd() async throws {
+        let controller = makeController()
+        controller.followsEnd = true
+        try await read(lines: lineCount, into: controller)
+        controller.textView.viewport?.move { $0.scroll(by: -$0.viewHeight) }
+        let text = Data((0..<lineCount).map { String(format: "r%03d\n", $0) }.joined().utf8)
+        try text.write(to: url)
+        let buffer = EditBuffer(original: try ByteSource(url: url))
+        controller.read(
+            LargeTextVersion(snapshot: buffer.snapshot(), buffer: buffer, outsideRewrites: 0),
+            as: .utf8)
+        try await settle(controller)
+        #expect(controller.textView.isAtTextEnd)
+    }
+}

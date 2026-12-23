@@ -99,6 +99,7 @@ enum MainMenu {
             "View",
             [
                 command(.toggleSidebar), command(.togglePreviewPane), command(.toggleFunctionKeys),
+                command(.toggleFollow),
                 .separator(),
                 command(.toggleZoom), .separator(),
                 command(.nextTab), command(.previousTab), command(.switchPanel), .separator(),

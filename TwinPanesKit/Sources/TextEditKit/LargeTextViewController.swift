@@ -56,6 +56,18 @@ public final class LargeTextViewController: NSViewController {
         get { textView.wrapsLines }
         set { textView.wrapsLines = newValue }
     }
+    /// While set, a view at the end of the text stays there as it grows, and a text that is
+    /// replaced is shown from its end. Scrolling away from the end pauses the first.
+    public var followsEnd = false
+
+    public var isAtTextEnd: Bool { textView.content != nil && textView.isAtTextEnd }
+
+    /// Shows the end of the text, also of one still to be read.
+    public func scrollToEnd() {
+        cancelLineJump()
+        textView.scrollToTextEnd()
+    }
+
     /// What takes the keyboard.
     public var textSurface: NSView { textView }
     /// The byte offset after any byte order mark in the current reading.
@@ -136,6 +148,7 @@ public final class LargeTextViewController: NSViewController {
         textView = VirtualTextView(shapingQueue: shapingQueue)
         super.init(nibName: nil, bundle: nil)
         reader.onContentChange = { [weak self] in self?.showContent() }
+        reader.onContentExtension = { [weak self] in self?.extendContent($0) }
         reader.onProgressChange = { [weak self] in self?.showProgress() }
         caretLookup.onAnswer = { [weak self] in self?.show($0) }
         lineJump.onEnd = { [weak self] in self?.finishLineJump($0) }
@@ -177,10 +190,15 @@ public final class LargeTextViewController: NSViewController {
     public func read(_ version: LargeTextVersion, as encoding: TextEncoding?) {
         kept = currentPlace
         highlightedBytes = []
-        textView.content = nil
-        caretLookup.cancel()
-        lineJump.cancel()
-        status = LargeTextStatus()
+        // An appended version keeps the text on screen until it is ready.
+        if !reader.isAppend(version) {
+            textView.content = nil
+            caretLookup.cancel()
+            lineJump.cancel()
+            status = LargeTextStatus()
+        } else {
+            content?.highlight([])
+        }
         reader.read(version, as: encoding)
     }
 
@@ -251,7 +269,17 @@ public final class LargeTextViewController: NSViewController {
         guard reader.content != nil else { return }
         textView.selection = kept.selection.clamped(to: textView.textBounds)
         // A new content is at the start already, on exact rows if it is indexed.
-        if kept.topByte > textView.textBounds.lowerBound { scroll(toByte: kept.topByte) }
+        if followsEnd {
+            textView.scrollToTextEnd()
+        } else if kept.topByte > textView.textBounds.lowerBound {
+            scroll(toByte: kept.topByte)
+        }
+    }
+
+    private func extendContent(_ extend: () -> Void) {
+        let wasAtEnd = textView.isAtTextEnd
+        extend()
+        if followsEnd && wasAtEnd { textView.scrollToTextEnd() }
     }
 
     private func showProgress() {

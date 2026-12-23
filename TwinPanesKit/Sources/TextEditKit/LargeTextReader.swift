@@ -18,7 +18,7 @@ public struct LargeTextVersion {
     /// Whether equal places in the two versions' trees hold equal bytes, so that an index
     /// of one holds for the other up to where their trees differ (D76, docs/spec/editors.md#read-only-large-text-viewer).
     fileprivate func sharesPlaces(with other: Self) -> Bool {
-        buffer === other.buffer && outsideRewrites == other.outsideRewrites
+        buffer.lineage == other.buffer.lineage && outsideRewrites == other.outsideRewrites
     }
 }
 
@@ -31,6 +31,8 @@ final class LargeTextReader {
 
     /// Called when `content` has been replaced.
     var onContentChange: (@MainActor () -> Void)?
+    /// Called when appended text is ready, with what puts it into `content`.
+    var onContentExtension: (@MainActor (_ extend: () -> Void) -> Void)?
     /// Called when `scannedFraction`, `isComplete`, `lineEndings` or `failure` may have
     /// changed.
     var onProgressChange: (@MainActor () -> Void)?
@@ -65,6 +67,12 @@ final class LargeTextReader {
         self.detect = detect
     }
 
+    /// Whether `version` only adds to the text shown, which then stays while it is read.
+    func isAppend(_ version: LargeTextVersion) -> Bool {
+        guard let shown else { return false }
+        return version.buffer !== shown.version.buffer && version.sharesPlaces(with: shown.version)
+    }
+
     /// Reads `version` as `encoding`, or as its first 64 KiB suggest when nil. The last
     /// content stays until the new one is made, but is indexed no further, and `failure`
     /// is cleared. What the last index holds of unchanged text is kept.
@@ -76,19 +84,30 @@ final class LargeTextReader {
             version.sharesPlaces(with: shown.version)
                 ? (tree: shown.version.snapshot.tree, index: shown.index) : nil
         }
+        let extends = isAppend(version) && content != nil
         // Only the main actor loads `self`, so it is never released on the queue.
         let receive: @MainActor @Sendable (Result<SparseLineScanner, any Error>) -> Void = {
             [weak self] result in
             guard let self, read == latestRead else { return }
-            show(result, of: version)
+            if extends, case .success(let scanner) = result, scanner.index.encoding == self.encoding
+            {
+                extend(with: scanner, of: version)
+            } else {
+                show(result, of: version)
+            }
         }
         queue.async { [detect, snapshot = version.snapshot] in
             let result = Result {
                 let detection = try detect(snapshot, encoding)
                 guard let previous else { return SparseLineScanner(detection) }
-                return SparseLineScanner(
+                var scanner = SparseLineScanner(
                     resuming: previous.index, as: detection,
                     firstChangedByte: snapshot.tree.firstChangedByte(since: previous.tree))
+                // Indexed before it is shown, so that the rows never get fewer.
+                if extends && previous.index.isComplete {
+                    while !scanner.index.isComplete { try scanner.scanChunk(of: snapshot) }
+                }
+                return scanner
             }
             DispatchQueue.main.async { MainActor.assumeIsolated { receive(result) } }
         }
@@ -118,6 +137,15 @@ final class LargeTextReader {
             failure = error
         }
         onContentChange?()
+        onProgressChange?()
+    }
+
+    private func extend(with scanner: SparseLineScanner, of version: LargeTextVersion) {
+        shown = (version, scanner.index)
+        scannedFraction = BackgroundLineIndexer.scannedFraction(
+            of: scanner.index, textByteCount: version.snapshot.length)
+        onContentExtension? { content?.extend(source: version.snapshot, index: scanner.index) }
+        indexer.start(scanner, over: version.snapshot) { [weak self] in self?.take($0) }
         onProgressChange?()
     }
 

@@ -10,6 +10,14 @@
 
 > **Intentional limitation:** Constructing an `EditorItem` tab currently takes ~95 ms main-thread CPU on Debug builds due to eager find-bar/inspector layout ([#149](https://github.com/edudar-dev/twin-panes/issues/149)).
 
+## Following a File
+
+**Follow** (the header checkbox and `View › Follow`) keeps a Text-mode tab showing a file another process writes, such as a log. It is off by default, per tab, not saved with the window, and unavailable in Hex mode. The session follows the file as [storage](storage.md#following-a-file) describes.
+
+- **End of file:** turning it on jumps to the end. A view at the end (to within a line) stays there as text arrives; scrolling away holds the position while new text still loads, and scrolling back to the end resumes. A truncated or replaced file is read again and shown from its end. The status line says `Following`.
+- **Cost of an append:** the editable view decodes only the changed lines (`TextTreeDiff`; a change over `1 MiB` decodes the file again, within the editable-text limit). The large-text viewer keeps its line index, scans on from the last checkpoint, and keeps the old rows on screen until the new ones are ready.
+- **Unsaved edits:** never discarded. An outside write to a dirty tab raises the usual `Keep Mine` / `Reload` / `Save As…` sheet once; following resumes when the tab is clean.
+
 ## Hex Mode
 
 - **Virtualized view (`HexView`):** Window-sized custom `NSView` scrolling by `Double` pixel offset over 64-bit offsets with `VirtualScrollers` (`WorkspaceKit`), wheel/momentum support, and automatic horizontal scrolling for wide layouts. Scrollers adopt `NSScroller.preferredScrollerStyle` and update live on `NSScroller.preferredScrollerStyleDidChangeNotification`: `.overlay` overlays the trailing/bottom edges without reserving track space, fades in on wheel, scroller interaction, or track hover, auto-hides when idle, and passes clicks through when hidden; `.legacy` reserves track width/height and stays visible. Pre-shapes printable ASCII, Latin-1, hex digits, and placeholder dots in `HexGlyphTable` on font changes (`CTFontDrawGlyphs`). Drawing reads only prefetched viewport rows and `modifiedRanges` highlights without disk I/O.

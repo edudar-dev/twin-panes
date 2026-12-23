@@ -13,6 +13,7 @@ extension EditorItem {
     func showInViewer(_ target: ShownText) {
         // Indexing a hidden file would be work for nothing; Text asks again.
         guard mode.usesTextSurface, let largeText else { return }
+        largeText.followsEnd = isFollowing
         if viewerText?.holdsSameBytes(as: target) != true {
             let version = LargeTextVersion(
                 snapshot: target.snapshot, buffer: target.buffer,

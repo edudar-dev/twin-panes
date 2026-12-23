@@ -716,6 +716,24 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
         scrollView.reflectScrolledClipView(clipView)
     }
 
+    /// Whether the last line is in view, to within a line.
+    package var isScrolledToEnd: Bool {
+        guard let scrollView else { return true }
+        let slack = TextLineMetrics.lineHeight(for: textView.font ?? VirtualTextView.defaultFont)
+        return scrollView.contentView.bounds.maxY >= textView.frame.maxY - slack
+    }
+
+    /// Shows the last line without moving the caret or scrolling sideways.
+    package func scrollToEnd() {
+        guard let scrollView, let layout = textView.textLayoutManager else { return }
+        layout.ensureLayout(for: NSTextRange(location: layout.documentRange.endLocation))
+        let sideways = scrollView.contentView.bounds.origin.x
+        textView.scrollRangeToVisible(NSRange(location: textView.string.utf16.count, length: 0))
+        let clipView = scrollView.contentView
+        clipView.scroll(to: NSPoint(x: sideways, y: clipView.bounds.origin.y))
+        scrollView.reflectScrolledClipView(clipView)
+    }
+
     // MARK: Find (docs/spec/editors.md#in-file-find-and-replace)
 
     /// Find All's highlights, as a TextKit rendering attribute: the storage is untouched,

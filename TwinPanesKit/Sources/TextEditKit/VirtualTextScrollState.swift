@@ -132,6 +132,28 @@ struct VirtualTextScrollState: Equatable, Sendable {
         window = nil
     }
 
+    /// Whether the end of the text is in view, to within a row.
+    var isAtTextEnd: Bool {
+        switch anchor {
+        case .exact(let offset, _):
+            return extent.isComplete && offset >= maxOffset - rowHeight
+        case .byte(let byte, let inset):
+            guard let window else { return byte == extent.textBytes.upperBound }
+            guard let top = window.row(holding: byte), window.end == extent.textBytes.upperBound
+            else { return false }
+            return Double(top) * rowHeight + inset >= scrollLimit(of: window) - rowHeight
+        }
+    }
+
+    /// Puts the end of the text at the bottom of the view.
+    mutating func scrollToTextEnd() {
+        if case .exact = anchor, !wrapsRows, extent.isComplete {
+            setExactOffset(maxOffset)
+        } else {
+            jump(toByte: extent.textBytes.upperBound)
+        }
+    }
+
     mutating func setViewHeight(_ height: Double) {
         viewHeight = max(0, height)
         scroll(by: 0)

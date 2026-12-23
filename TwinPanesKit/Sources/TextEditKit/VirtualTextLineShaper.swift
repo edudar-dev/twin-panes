@@ -31,7 +31,9 @@ final class VirtualTextLineShaper: Sendable {
         queue.async { [self] in
             for row in rows {
                 guard latestRequest.withLock({ $0 }) == request else { break }
-                let cached = cache.line(for: row.id)
+                let cached = cache.line(for: row.id).flatMap {
+                    $0.sourceText == row.text ? $0 : nil
+                }
                 guard cached?.highlightedUnits != row.highlights else { continue }
                 autoreleasepool {
                     var line = cached ?? ShapedTextLine(row, font: font)

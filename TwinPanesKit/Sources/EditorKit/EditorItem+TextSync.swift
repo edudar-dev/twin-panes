@@ -88,8 +88,13 @@ extension EditorItem {
             routeText(reason)
             if largeText != nil { return showInViewer(target) }
             let text = controller.prepareText()
+            // A replaced file is followed from its end; an appended one, only from there.
+            let followsEnd =
+                isFollowing
+                && (shownText?.buffer.lineage != target.buffer.lineage || text.isScrolledToEnd)
             await bringText(text, to: target)
             guard mode.usesTextSurface, !Task.isCancelled else { return }
+            if followsEnd { text.scrollToEnd() }
             shownText = target
             textRevision = revision
         } while textRevision != contentRevision && mode.usesTextSurface
@@ -177,7 +182,8 @@ extension EditorItem {
     /// again (`TextTreeDiff`), and a decode of the whole file detects the encoding afresh.
     private func plan(for text: TextModeViewController, to target: ShownText) async -> TextPlan {
         guard case .loaded(let loaded) = text.loadState, let shown = shownText,
-            shown.buffer === target.buffer, shown.outsideRewrites == target.outsideRewrites
+            shown.buffer.lineage == target.buffer.lineage,
+            shown.outsideRewrites == target.outsideRewrites
         else { return .decodeAgain }
         let recorded = recordedEncodings.detection(of: target.snapshot.tree, in: target.buffer)
         if let recorded, recorded != loaded.detection { return .decodeAgain }

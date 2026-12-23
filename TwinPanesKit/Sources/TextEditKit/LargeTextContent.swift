@@ -31,6 +31,15 @@ final class LargeTextContent: VirtualTextContent {
         extent = text.extent
     }
 
+    /// Takes a longer version of the same text, of which the one before is a prefix, and a
+    /// scan of it. The rows on screen stay until the new ones arrive.
+    func extend(source: any ByteReading, index: SparseLineIndex) {
+        text = IndexedText(source: source, index: index)
+        extent = text.extent
+        onExtentChange?()
+        onHighlightsChange?()
+    }
+
     func highlight(_ ranges: [Range<UInt64>]) {
         text.highlights = ranges
         onHighlightsChange?()
