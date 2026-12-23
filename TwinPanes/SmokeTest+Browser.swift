@@ -224,10 +224,9 @@ extension SmokeTest {
         let copy = folder.deletingLastPathComponent()
             .appendingPathComponent("unlinked-\(UUID().uuidString)", isDirectory: true)
         defer { try? FileManager.default.removeItem(at: copy) }
-        // A clone: far quicker than creating the files again.
-        let cloned = await Task.detached {
-            (try? FileManager.default.copyItem(at: folder, to: copy)) != nil
-        }.value
+        // One clonefile of the whole folder: FileManager copies file by file, which took
+        // a minute of the smoke test's hang guard on a CI runner.
+        let cloned = await Task.detached { clonefile(folder.path, copy.path, 0) == 0 }.value
         guard cloned else { return check(false, "copy the 100k folder") }
         browser.go(to: copy)
         await browser.listed()
