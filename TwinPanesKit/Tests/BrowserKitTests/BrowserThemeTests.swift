@@ -40,8 +40,8 @@ struct BrowserThemeTests {
 
         #expect(vc.browserColors == .system)
 
-        prefs.settings.theme = .nord
-        #expect(vc.browserColors.theme == .nord)
+        prefs.settings.theme = .harbor
+        #expect(vc.browserColors.theme == .harbor)
         #expect(vc.tableView.backgroundColor == vc.browserColors.background)
         #expect(vc.tableView.selectedRowIndexes == selectedBefore)
         // A legacy scroller's track is drawn over the scroll view, not the table.
@@ -50,15 +50,16 @@ struct BrowserThemeTests {
         let rowView = try #require(
             vc.tableView.rowView(atRow: 1, makeIfNecessary: false) as? ThemedTableRowView)
         #expect(rowView === initialRowView)
-        #expect(rowView.browserColors.theme == .nord)
+        #expect(rowView.browserColors.theme == .harbor)
 
         let light = NSAppearance(named: .aqua)!
         light.performAsCurrentDrawingAppearance {
             #expect(
-                EditorAppearance.rgbColor(from: vc.stripe(0)) == ThemePalette.nord.light.background)
+                EditorAppearance.rgbColor(from: vc.stripe(0))
+                    == ThemePalette.harbor.light.background)
             #expect(
                 EditorAppearance.rgbColor(from: vc.stripe(1))
-                    == ThemePalette.nord.light.alternateBackground)
+                    == ThemePalette.harbor.light.alternateBackground)
         }
 
         prefs.settings.theme = .system

@@ -8,7 +8,7 @@ struct AppThemeTests {
     /// The themes held to the long-session contrast minimums. Listed by exclusion, so that a
     /// theme added later is covered without being added here.
     static let calmThemes = AppTheme.allCases.filter {
-        ![.system, .nord, .solarized, .gruvbox, .highContrast].contains($0)
+        ![.system, .highContrast].contains($0)
     }
 
     @Test("Calm themes meet the long-session contrast minimums", arguments: calmThemes)
@@ -109,6 +109,38 @@ struct AppThemeTests {
         }
     }
 
+    @Test(
+        "A saved removed theme loads as System and keeps the other settings",
+        arguments: ["nord", "solarized", "gruvbox"])
+    @MainActor
+    func savedRemovedThemeLoadsAsSystem(stored: String) throws {
+        let dir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("theme-prefs-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+
+        let suitePath = dir.appendingPathComponent("prefs.plist").path
+        let defaults = try #require(UserDefaults(suiteName: suitePath))
+
+        let earlier = EditorPreferences(defaults: defaults)
+        earlier.settings.appearance = .dark
+        earlier.settings.fontName = "Menlo-Regular"
+        earlier.settings.fontSize = 15
+        earlier.settings.colors = EditorColorOverrides(
+            text: EditorRGBColor(hex: 0x112233),
+            background: EditorRGBColor(hex: 0xF0E0D0),
+            gutterText: EditorRGBColor(hex: 0x445566),
+            modifiedBytes: EditorRGBColor(hex: 0x778899),
+            findHighlight: EditorRGBColor(hex: 0xAABBCC))
+        let kept = earlier.settings
+        #expect(kept.theme == .system)
+        defaults.set(stored, forKey: EditorPreferences.themeKey)
+
+        let launched = EditorPreferences(defaults: defaults)
+
+        #expect(launched.settings == kept)
+    }
+
     @Test("System theme has nil custom palette")
     func systemThemePaletteIsNil() {
         #expect(AppTheme.system.palette == nil)
@@ -130,11 +162,11 @@ struct AppThemeTests {
         #expect(prefs.settings.theme == .system)
 
         prefs.settings.appearance = .dark
-        prefs.settings.theme = .solarized
+        prefs.settings.theme = .harbor
 
         let reloaded = EditorPreferences(defaults: defaults)
         #expect(reloaded.settings.appearance == .dark)
-        #expect(reloaded.settings.theme == .solarized)
+        #expect(reloaded.settings.theme == .harbor)
 
         // Malformed values fall back to .system.
         defaults.set("neon-invalid", forKey: EditorPreferences.themeKey)
