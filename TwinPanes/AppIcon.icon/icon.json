@@ -22,7 +22,7 @@
             {
               "appearance" : "tinted",
               "value" : {
-                "solid" : "extended-gray:0.45000,1.00000"
+                "solid" : "extended-gray:1.00000,1.00000"
               }
             }
           ]
@@ -46,8 +46,28 @@
     {
       "layers" : [
         {
-          "image-name" : "rows.svg",
-          "name" : "rows"
+          "image-name" : "left-rows.svg",
+          "name" : "left-rows",
+          "fill-specializations" : [
+            {
+              "appearance" : "tinted",
+              "value" : {
+                "solid" : "extended-gray:0.55000,1.00000"
+              }
+            }
+          ]
+        },
+        {
+          "image-name" : "right-rows.svg",
+          "name" : "right-rows",
+          "fill-specializations" : [
+            {
+              "appearance" : "tinted",
+              "value" : {
+                "solid" : "extended-gray:0.35000,1.00000"
+              }
+            }
+          ]
         }
       ],
       "name" : "Rows",

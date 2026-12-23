@@ -2,13 +2,13 @@
   <!-- Flattened from the layers of TwinPanes/AppIcon.icon, bottom layer first. -->
   <rect width="1024" height="1024" rx="230" fill="#1B2358"/>
   <rect x="464" y="0" width="96" height="1024" fill="#3A4690"/>
-  <rect x="128" y="192" width="208" height="112" fill="#E4E8FF"/>
-  <rect x="128" y="544" width="160" height="112" fill="#E4E8FF"/>
-  <rect x="128" y="720" width="240" height="112" fill="#E4E8FF"/>
   <rect x="624" y="192" width="272" height="112" fill="#6F80DA"/>
   <rect x="624" y="368" width="176" height="112" fill="#6F80DA"/>
   <rect x="624" y="544" width="240" height="112" fill="#6F80DA"/>
   <rect x="624" y="720" width="144" height="112" fill="#6F80DA"/>
+  <rect x="128" y="192" width="208" height="112" fill="#E4E8FF"/>
+  <rect x="128" y="544" width="160" height="112" fill="#E4E8FF"/>
+  <rect x="128" y="720" width="240" height="112" fill="#E4E8FF"/>
   <rect x="464" y="368" width="96" height="288" fill="#8FA2FF"/>
   <rect x="128" y="368" width="272" height="112" fill="#FF7A45"/>
 </svg>
