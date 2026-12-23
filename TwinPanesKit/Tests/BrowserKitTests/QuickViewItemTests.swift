@@ -84,6 +84,25 @@ import WorkspaceKit
             type: name.hasSuffix(".txt") ? .text : name.hasSuffix(".png") ? .png : .data)
     }
 
+    @Test func followIsOfferedInTextModeOnlyAndShownInTheStatus() throws {
+        defer { cleanUp() }
+        let entry = try makeFileEntry(name: "app.txt", content: Data("a\n".utf8))
+        let (item, _, _) = makeItem()
+        defer { item.willClose() }
+        let host = RecordingHost()
+        item.host = host
+        item.retarget(to: entry, scope: nil)
+        item.selectMode(.text)
+        #expect(item.canFollowFile && !item.followsFile)
+        item.setFollowsFile(true)
+        #expect(item.followsFile)
+        #expect(host.messages.last?.contains("Following") == true)
+
+        item.selectMode(.hex)
+        #expect(!item.canFollowFile)
+        #expect(host.messages.last?.contains("Following") == false)
+    }
+
     private func makeDirEntry(name: String, isPackage: Bool = false) throws -> DirectoryEntry {
         let url = root.appendingPathComponent(name, isDirectory: true)
         try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)

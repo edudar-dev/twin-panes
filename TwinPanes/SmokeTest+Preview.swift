@@ -727,7 +727,7 @@ extension SmokeTest {
             "Reset .ext to Auto removes the override")
     }
 
-    private func copiedQuickViewText(
+    func copiedQuickViewText(
         _ item: QuickViewItem, until ready: (String) -> Bool
     ) async -> String? {
         for _ in 0..<20 {
@@ -950,7 +950,7 @@ extension SmokeTest {
         )
     }
 
-    private func select(name: String, in browser: BrowserItem, table: NSTableView) {
+    func select(name: String, in browser: BrowserItem, table: NSTableView) {
         guard let index = browser.entries.firstIndex(where: { $0.name == name }) else { return }
         table.selectRowIndexes([index + 1], byExtendingSelection: false)
     }

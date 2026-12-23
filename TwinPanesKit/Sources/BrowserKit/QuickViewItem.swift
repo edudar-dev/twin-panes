@@ -35,6 +35,11 @@ public final class QuickViewItem: WorkspaceItem {
     public private(set) var classification = PreviewClassification(
         availableModes: [.preview], defaultMode: .preview)
     public private(set) var isDataless = false
+    /// Whether Follow is on: the Text mode shows the file's end and keeps reading it, for
+    /// each file the tab shows. Off by default and not restored.
+    public private(set) var followsFile = false
+    private var follower: FileFollower?
+    private var followedURL: URL?
 
     private(set) var currentEntry: DirectoryEntry?
     private(set) var currentScope: SecurityScope?
@@ -144,6 +149,39 @@ public final class QuickViewItem: WorkspaceItem {
         applyTarget(entry, scope: scope)
     }
 
+    /// Whether what is shown can be followed: a regular file in Text mode.
+    public var canFollowFile: Bool {
+        guard !isClosed, activeMode == .text, let entry = currentEntry else { return false }
+        return !entry.isDirectory && !entry.isPackage && !entry.isBrokenSymbolicLink
+    }
+
+    /// Turns Follow on, which jumps to the end of the file, or off.
+    public func setFollowsFile(_ follows: Bool) {
+        guard follows != followsFile, canFollowFile || !follows else { return }
+        followsFile = follows
+        updateFollower()
+        loadedController?.syncView()
+        updateStatus()
+    }
+
+    /// Watches the shown file while there is one to follow.
+    private func updateFollower() {
+        let target = followsFile && canFollowFile ? currentURL : nil
+        guard target != followedURL else { return }
+        followedURL = target
+        guard let target else {
+            follower?.stop()
+            return
+        }
+        let follower =
+            follower
+            ?? FileFollower { [weak self] in
+                self?.loadedController?.structuredController?.refreshFollowed()
+            }
+        self.follower = follower
+        follower.follow(target)
+    }
+
     /// Pins this tab so subsequent `retarget(to:scope:)` calls are ignored.
     public func pin() {
         guard !isPinned else { return }
@@ -181,6 +219,7 @@ public final class QuickViewItem: WorkspaceItem {
         userOverrideMode = mode
         guard activeMode != mode else { return }
         activeMode = mode
+        updateFollower()
         loadedController?.syncView()
         updateStatus()
     }
@@ -210,6 +249,7 @@ public final class QuickViewItem: WorkspaceItem {
         else { return }
         userOverrideMode = nil
         refreshModeFromClassifier(for: entry, url: url)
+        updateFollower()
         loadedController?.syncView()
         updateStatus()
     }
@@ -224,6 +264,8 @@ public final class QuickViewItem: WorkspaceItem {
     public func willClose() {
         guard !isClosed else { return }
         isClosed = true
+        follower?.stop()
+        follower = nil
         cancelPendingRetarget()
         detachSession()
         currentEntry = nil
@@ -262,6 +304,7 @@ public final class QuickViewItem: WorkspaceItem {
     }
 
     private func finishTargetUpdate(oldTitle: String) {
+        updateFollower()
         loadedController?.syncView()
         updateStatus()
         if title != oldTitle { onChange?() }
@@ -320,6 +363,7 @@ public final class QuickViewItem: WorkspaceItem {
         if change == .closed { detachSession() }
         let previousMode = activeMode
         refreshModeFromClassifier(for: entry, url: url)
+        updateFollower()
         if activeMode != previousMode || change == .closed {
             loadedController?.syncView()
         } else {
@@ -352,6 +396,7 @@ public final class QuickViewItem: WorkspaceItem {
                 case .hex: "Hex"
                 }
             parts.append(modeLabel)
+            if followsFile && canFollowFile { parts.append("Following") }
             if showsUnsavedEdits { parts.append("Includes unsaved edits") }
         }
         parts.append("Read-only")

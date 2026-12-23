@@ -1,4 +1,5 @@
 import AppKit
+import BrowserKit
 import EditorKit
 import TextEditKit
 import WorkspaceKit
@@ -25,6 +26,7 @@ extension SmokeTest {
         defer { try? FileManager.default.removeItem(at: folder) }
         await followEditableText(check, url: folder.appendingPathComponent("app.log"))
         await followLargeText(check, url: folder.appendingPathComponent("large.log"))
+        await followQuickView(check, url: folder.appendingPathComponent("view.log"), in: first)
         first.window?.makeKeyAndOrderFront(nil)
     }
 
@@ -104,6 +106,53 @@ extension SmokeTest {
                     item.length == size.map(UInt64.init) && item.isViewingTextEnd
                 }, "a large log shows its appended end")
         }
+    }
+
+    private func followQuickView(
+        _ check: (Bool, String) -> Void, url: URL, in controller: MainWindowController
+    ) async {
+        guard writeLines(FollowSmoke.lineCount, to: url), let window = controller.window,
+            let browser = controller.layout.selectedItem(in: .leftPanel) as? BrowserItem,
+            let table = browser.preferredFirstResponder as? NSTableView
+        else { return check(false, "browse to a log to follow in Quick View") }
+        let savedFolder = browser.folder
+        defer { browser.go(to: savedFolder) }
+        browser.go(to: url.deletingLastPathComponent())
+        await browser.listed()
+        controller.layout.select(browser.id)
+        window.makeFirstResponder(table)
+        select(name: url.lastPathComponent, in: browser, table: table)
+        _ = dispatch(.function(3), in: window)
+        guard let view = controller.layout.selectedItem(in: .rightPanel) as? QuickViewItem
+        else { return check(false, "F3 opens Quick View on the log") }
+        defer {
+            view.willClose()
+            controller.layout.remove(view.id)
+            controller.layout.select(browser.id)
+            window.makeFirstResponder(table)
+        }
+        guard
+            let modes = Self.view(in: view.viewController.view, id: "quickViewModeControl")
+                as? NSSegmentedControl,
+            let textMode = (0..<modes.segmentCount).first(where: {
+                modes.label(forSegment: $0) == "Text"
+            })
+        else { return check(false, "Quick View offers Text mode for a log") }
+        modes.selectedSegment = textMode
+        _ = modes.sendAction(modes.action, to: modes.target)
+        window.layoutIfNeeded()
+        check(
+            await copiedQuickViewText(view) { $0.hasPrefix("line 0\n") } != nil,
+            "Quick View shows the log in Text mode")
+        check(
+            view.preferredFirstResponder?.tryToPerform(
+                #selector(HexEditorActions.toggleFollow(_:)), with: nil) == true
+                && view.followsFile,
+            "View › Follow turns following on for Quick View")
+        append("appended line\n", to: url)
+        check(
+            await copiedQuickViewText(view) { $0.hasSuffix("appended line\n") } != nil,
+            "Quick View shows a line appended to the followed file")
     }
 
     private func writeLines(_ count: Int, to url: URL) -> Bool {
