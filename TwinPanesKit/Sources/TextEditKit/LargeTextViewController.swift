@@ -58,12 +58,19 @@ public final class LargeTextViewController: NSViewController {
     }
     /// While set, a view at the end of the text stays there as it grows, and a text that is
     /// replaced is shown from its end. Scrolling away from the end pauses the first.
-    public var followsEnd = false
+    public var followsEnd = false {
+        didSet { if followsEnd != oldValue { staysAtEnd = followsEnd } }
+    }
+    /// Set by scrolling, not by a resize, which keeps the end in view while this is set.
+    private var staysAtEnd = false {
+        didSet { textView.keepsTextEnd = staysAtEnd }
+    }
 
     public var isAtTextEnd: Bool { textView.content != nil && textView.isAtTextEnd }
 
     /// Shows the end of the text, also of one still to be read.
     public func scrollToEnd() {
+        staysAtEnd = followsEnd
         cancelLineJump()
         textView.scrollToTextEnd()
     }
@@ -155,6 +162,8 @@ public final class LargeTextViewController: NSViewController {
         textView.onUserNavigation = { [weak self] in
             self?.cancelLineJump()
             self?.viewIfLoaded?.window?.invalidateRestorableState()
+            // Looked at on the next turn, once the view has moved.
+            DispatchQueue.main.async { MainActor.assumeIsolated { self?.trackEnd() } }
         }
         textView.onSelectionChange = { [weak self] _ in self?.selectionDidChange() }
         textView.onCopyRefusal = { [weak self] in self?.status.copyRefusal = $0 }
@@ -241,6 +250,7 @@ public final class LargeTextViewController: NSViewController {
         status.awaitedLine = nil
         switch result {
         case .success(let caret?):
+            staysAtEnd = false
             textView.selection = .caret(at: caret)
             textView.reveal(caret)
         case .success(nil):
@@ -277,9 +287,12 @@ public final class LargeTextViewController: NSViewController {
     }
 
     private func extendContent(_ extend: () -> Void) {
-        let wasAtEnd = textView.isAtTextEnd
         extend()
-        if followsEnd && wasAtEnd { textView.scrollToTextEnd() }
+        if staysAtEnd { textView.scrollToTextEnd() }
+    }
+
+    private func trackEnd() {
+        if followsEnd { staysAtEnd = textView.isAtTextEnd }
     }
 
     private func showProgress() {

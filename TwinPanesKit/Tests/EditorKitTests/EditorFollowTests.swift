@@ -107,6 +107,22 @@ import TextEditKit
         #expect(text.topVisibleLine == 1)
     }
 
+    @Test func aResizedViewKeepsFollowing() async throws {
+        let (item, window) = try await makeItem()
+        defer { close(item, window) }
+        item.setFollowing(true)
+        let text = try #require(item.textEditor)
+        await item.session.followLook?.value
+
+        window.setContentSize(NSSize(width: Self.windowSize.width, height: 200))
+        window.contentView?.layoutSubtreeIfNeeded()
+        #expect(text.isScrolledToEnd)
+        try append("appended\n")
+        await shown(Self.lines(0..<Self.lineCount).utf8.count + 9, in: item)
+
+        #expect(text.isScrolledToEnd)
+    }
+
     @Test func followIsForTextOnly() async throws {
         let (item, window) = try await makeItem()
         defer { close(item, window) }

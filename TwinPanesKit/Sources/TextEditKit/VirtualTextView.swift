@@ -22,6 +22,8 @@ final class VirtualTextView: NSView {
     private var installedContent: (any VirtualTextContent)?
     var onReadFailure: (@MainActor (any Error) -> Void)?
     var onTextWidthChange: (@MainActor (CGFloat) -> Void)?
+    /// While set, a resize keeps the end of the text in view.
+    var keepsTextEnd = false
     var showsGutter = true { didSet { fitToBounds() } }
     var wraps = false {
         didSet {
@@ -260,6 +262,7 @@ final class VirtualTextView: NSView {
         defer { step?.end() }
         super.resizeSubviews(withOldSize: oldSize)
         fitToBounds()
+        if keepsTextEnd { scrollToTextEnd() }
         onTextWidthChange?(max(1, viewportWidth - inset.left - inset.right))
     }
 

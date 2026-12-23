@@ -17,6 +17,7 @@ extension EditorItem {
         guard following != isFollowing, mode.usesTextSurface || !following else { return }
         session.setFollowing(following)
         largeText?.followsEnd = following
+        textEditor?.followsEnd = following
         if following {
             if let largeText {
                 largeText.scrollToEnd()
