@@ -5,6 +5,54 @@ import Testing
 
 @Suite("AppTheme & Appearance")
 struct AppThemeTests {
+    /// The themes held to the long-session contrast minimums. Listed by exclusion, so that a
+    /// theme added later is covered without being added here.
+    static let calmThemes = AppTheme.allCases.filter {
+        ![.system, .nord, .solarized, .gruvbox, .highContrast].contains($0)
+    }
+
+    @Test("Calm themes meet the long-session contrast minimums", arguments: calmThemes)
+    func calmThemeContrast(theme: AppTheme) throws {
+        let textMinimum = 7.0
+        let secondaryMinimum = 4.5
+        let palette = try #require(theme.palette)
+        for (polarity, surface) in [("light", palette.light), ("dark", palette.dark)] {
+            func expect(
+                _ color: EditorRGBColor, on background: EditorRGBColor, atLeast minimum: Double,
+                _ role: String
+            ) {
+                let ratio = color.contrastRatio(with: background)
+                #expect(ratio >= minimum, "\(polarity) \(role): \(ratio) < \(minimum)")
+            }
+            let surfaces = [
+                ("background", surface.background),
+                ("alternate row", surface.alternateBackground),
+                ("window", surface.gutterBackground),
+                ("inactive selection", surface.unfocusedSelection),
+            ]
+            for (name, background) in surfaces {
+                expect(surface.text, on: background, atLeast: textMinimum, "text on \(name)")
+                expect(
+                    surface.secondaryText, on: background, atLeast: secondaryMinimum,
+                    "secondary text on \(name)")
+            }
+            expect(
+                surface.selectionText, on: surface.selection, atLeast: textMinimum,
+                "text on selection")
+            expect(
+                surface.text, on: surface.selection, atLeast: textMinimum,
+                "uncolored text on selection")
+            expect(
+                surface.gutterText, on: surface.gutterBackground, atLeast: secondaryMinimum,
+                "gutter text")
+            for kind in SyntaxTokenKind.allCases {
+                expect(
+                    surface.syntax.color(for: kind), on: surface.background,
+                    atLeast: secondaryMinimum, "\(kind) syntax")
+            }
+        }
+    }
+
     @Test("Every named theme meets readable contrast ratios in both Light and Dark variants")
     func namedThemeContrast() {
         let namedThemes = AppTheme.allCases.filter { $0 != .system }

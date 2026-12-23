@@ -56,19 +56,13 @@ private struct ResolvedThemeColors: Sendable {
             light: lightText, dark: darkText)
     }
 
-    static let nord = ResolvedThemeColors(palette: .nord)
-    static let solarized = ResolvedThemeColors(palette: .solarized)
-    static let gruvbox = ResolvedThemeColors(palette: .gruvbox)
-    static let highContrast = ResolvedThemeColors(palette: .highContrast)
+    private static let byTheme = Dictionary(
+        uniqueKeysWithValues: AppTheme.allCases.compactMap { theme in
+            theme.palette.map { (theme, ResolvedThemeColors(palette: $0)) }
+        })
 
     static func forTheme(_ theme: AppTheme) -> ResolvedThemeColors? {
-        switch theme {
-        case .system: nil
-        case .nord: .nord
-        case .solarized: .solarized
-        case .gruvbox: .gruvbox
-        case .highContrast: .highContrast
-        }
+        byTheme[theme]
     }
 }
 
