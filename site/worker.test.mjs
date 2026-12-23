@@ -63,3 +63,9 @@ test("nothing from the mockup's review bar is left", async () => {
     .map(source => readFileSync(asset(source.slice(1)), "utf8"));
   for (const text of [await page(), ...scripts]) assert.doesNotMatch(text, /postMessage|addEventListener\("message"/);
 });
+
+// :focus-visible does not match focus gained by a click until a key is pressed.
+test("the mock app's focus border does not depend on how focus arrived", () => {
+  const css = readFileSync(asset("mock.css"), "utf8");
+  assert.match(css, /^#app:focus-within \{ box-shadow: 0 0 0 3px var\(--warm\)/m);
+});
