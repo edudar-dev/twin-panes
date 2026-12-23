@@ -90,12 +90,17 @@ extension EditorItem {
             let text = controller.prepareText()
             // A replaced file is followed from its end; an appended one, only from there.
             text.followsEnd = isFollowing
-            let followsEnd =
-                isFollowing
-                && (shownText?.buffer.lineage != target.buffer.lineage || text.staysAtEnd)
+            let isSameFile = shownText?.buffer.history == target.buffer.history
+            let followsEnd = isFollowing && (!isSameFile || text.staysAtEnd)
+            let keptLine = isFollowing && !followsEnd ? text.topVisibleLine : nil
             await bringText(text, to: target)
             guard mode.usesTextSurface, !Task.isCancelled else { return }
-            if followsEnd { text.scrollToEnd() }
+            if followsEnd {
+                text.scrollToEnd()
+            } else if let keptLine, shownText?.buffer.lineage != target.buffer.lineage {
+                // Decoded afresh, which starts at the top.
+                text.scrollToLine(keptLine)
+            }
             shownText = target
             textRevision = revision
         } while textRevision != contentRevision && mode.usesTextSurface

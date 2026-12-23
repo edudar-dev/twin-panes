@@ -112,6 +112,8 @@ public final class LargeTextViewController: NSViewController {
         }
         set {
             cancelLineJump()
+            // A place asked for, such as a Find match, is not the end.
+            staysAtEnd = false
             let selection = VirtualTextSelection(
                 anchor: newValue.selectedBytes.lowerBound,
                 head: newValue.selectedBytes.upperBound)
@@ -279,7 +281,8 @@ public final class LargeTextViewController: NSViewController {
         guard reader.content != nil else { return }
         textView.selection = kept.selection.clamped(to: textView.textBounds)
         // A new content is at the start already, on exact rows if it is indexed.
-        if followsEnd {
+        if followsEnd && (reader.readsReplacement || staysAtEnd) {
+            staysAtEnd = true
             textView.scrollToTextEnd()
         } else if kept.topByte > textView.textBounds.lowerBound {
             scroll(toByte: kept.topByte)

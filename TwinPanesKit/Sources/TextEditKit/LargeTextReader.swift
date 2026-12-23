@@ -67,6 +67,10 @@ final class LargeTextReader {
         self.detect = detect
     }
 
+    /// The text being read is of another file than the last shown: truncated, rewritten or
+    /// replaced, not appended to.
+    private(set) var readsReplacement = false
+
     /// Whether `version` only adds to the text shown, which then stays while it is read.
     func isAppend(_ version: LargeTextVersion) -> Bool {
         guard let shown else { return false }
@@ -79,6 +83,7 @@ final class LargeTextReader {
     func read(_ version: LargeTextVersion, as encoding: TextEncoding?) {
         stop()
         failure = nil
+        readsReplacement = shown.map { $0.version.buffer.history != version.buffer.history } == true
         let read = latestRead
         let previous = shown.flatMap { shown in
             version.sharesPlaces(with: shown.version)

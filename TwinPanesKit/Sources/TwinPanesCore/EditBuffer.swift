@@ -177,6 +177,9 @@ public final class EditBuffer {
     /// appends make (docs/spec/storage.md#following-a-file): equal places of their original
     /// pieces hold equal bytes.
     public internal(set) var lineage = UUID()
+    /// Kept while the file is only appended to, also across a save, after which the lineage
+    /// cannot be; a new one says the file was truncated, rewritten or replaced.
+    public internal(set) var history = UUID()
 
     /// A buffer that makes its add buffer, in the temporary folder, on the first edit.
     public init(original: ByteSource) {
