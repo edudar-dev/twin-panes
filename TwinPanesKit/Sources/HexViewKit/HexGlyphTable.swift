@@ -58,6 +58,7 @@ struct HexGlyphTable {
         switch encoding {
         case .ascii: return ascii[Int(byte)]
         case .latin1: return latin1[Int(byte)]
+        case .utf8, .utf16LittleEndian, .utf16BigEndian, .ebcdicCP037: return dot
         }
     }
 
