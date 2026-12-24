@@ -1034,12 +1034,15 @@ import { itemNamed, transfer } from './transfer.js';
     const item = getSelectedItem('left');
     const isReadme = file.name === README;
     // The guide of a folder at the cursor offers to open the folder instead.
-    let action = `<button class="btn-secondary" id="btn-quick-edit" style="padding:2px 8px;font-size:11px;">Edit<span class="desktop-only">(F4)</span></button>`;
+    let action =
+      `<button class="btn-secondary" id="btn-quick-hex" style="padding:2px 8px;font-size:11px;">Hex<span class="desktop-only">(⌃⌘H)</span></button>` +
+      `<button class="btn-secondary" id="btn-quick-edit" style="padding:2px 8px;font-size:11px;">Edit<span class="desktop-only">(F4)</span></button>`;
     if (item.type === 'dir') {
       action = item.name === '..' ? '' : `<button class="btn-secondary" id="btn-enter-dir" style="padding:2px 8px;font-size:11px;">Open ${escapeHtml(item.name)}/</button>`;
     }
     rightHeader.innerHTML =
-      `<div class="breadcrumbs"><span class="crumb current">MarkdownPreviewView</span><span class="crumb-sep">·</span><span>${escapeHtml(file.name)}</span></div>` +
+      // A phone has room for the file's name or the view's, not both.
+      `<div class="breadcrumbs"><span class="crumb current desktop-only">MarkdownPreviewView</span><span class="crumb-sep desktop-only">·</span><span>${escapeHtml(file.name)}</span></div>` +
       `<div style="display:flex;align-items:center;gap:6px;">` +
       `  ${action}` +
       `  <span class="focus-pill"><span class="focus-dot"></span>${rightRole}</span>` +
@@ -1055,6 +1058,7 @@ import { itemNamed, transfer } from './transfer.js';
     // A folder at the cursor is shown by its guide, whose links start inside it.
     const folder = item.type === 'dir' && item.name !== '..' ? [...state.leftPath, item.name] : state.leftPath;
     wireDiskLinks(rightBody.querySelector('article'), folder);
+    document.getElementById('btn-quick-hex')?.addEventListener('click', () => setRightMode('hex'));
     document.getElementById('btn-quick-edit')?.addEventListener('click', () => setRightMode('edit'));
     document.getElementById('btn-enter-dir')?.addEventListener('click', () => activateSelectedRow('left'));
     if (isReadme) {
