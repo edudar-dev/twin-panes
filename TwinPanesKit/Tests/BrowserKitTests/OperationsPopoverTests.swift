@@ -42,6 +42,24 @@ import WorkspaceKit
         return operation
     }
 
+    @Test func indigoStylesTheProgressBarsOfShownAndLaterRows() async throws {
+        defer { cleanUp() }
+        let shown = await heldCopy()
+        let style = try #require(BarStyle(theme: .indigo))
+        popover.showBarStyle(style)
+        #expect(popover.progressBar(of: shown)?.style == style)
+
+        let later = queue.add(.trash([]), scopes: []) { _, _ in ConflictAnswer(.stop) }
+        popover.refresh()
+        #expect(popover.progressBar(of: later)?.style == style)
+
+        popover.showBarStyle(nil)
+        #expect(popover.progressBar(of: shown)?.indicator.isHidden == false)
+        held.answer(ConflictAnswer(.skip))
+        _ = await shown.finished()
+        _ = await later.finished()
+    }
+
     @Test func rowUpdatesStatusAndStaysInHistoryAfterAutoHide() async {
         defer { cleanUp() }
         var showCount = 0
