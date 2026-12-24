@@ -178,6 +178,7 @@ export const landingPage = () => edition({
   banner, links, footer: `${MONO}Apache-2.0 license. <a href="${REPO}">edudar-dev/twin-panes</a>`,
   artwork: { gutters: `<svg class="gutter tree-left" aria-hidden="true"></svg><svg class="gutter tree-right" aria-hidden="true"></svg>`, script: ["mock.js", "samples.js", "gutters.js"].map(f => `<script type="module" src="/${f}"></script>`).join("") },
   head: `<link rel="stylesheet" href="/page.css">
+<link rel="stylesheet" href="/themes.css">
 <link rel="stylesheet" href="/mock.css">`,
   index: [["try", "Try it"], ["formats", "Formats"], ["markdown", "Markdown"], ["hex", "Hex"], ["themes", "Themes"], ["keyboard", "Keyboard"], ["install", "Install"], ["next", "Next"]],
   rows: [{ content: tryIt }, { content: formats + markdown }, { content: hex + themes }, { content: keyboard + also }, { content: shots }, { content: install + next }, { id: "platforms", content: platforms }]

@@ -251,11 +251,12 @@ shows, update `site/` with it; unshipped features are labelled "coming soon".
 `public/concept/` is a concept for the next website, served at `/concept/` and linked from
 the page's banner. It has a mock and copy of its own, so check it too: the mock's disk is
 `public/concept/disk.js` and its folders' guides are `public/concept/guides.js`. It shares
-the formatters in `public/formats.js`, and the sample files and shortcuts in
-`public/sample-files.js` with the current site. `public/gutters.js` draws the folder trees
+the formatters in `public/formats.js`, the app's theme colors in `public/themes.css`, and
+the sample files and shortcuts in `public/sample-files.js` with the current site.
+`public/gutters.js` draws the folder trees
 beside both pages, on the concept only on ultra-wide screens, so check both when it changes.
 `site/themes.test.mjs` reads the app's themes from `TwinPanesKit` and fails when the page's
-list or colors differ, so a theme change updates `site/public/mock.css` in the same pull
+list or colors differ, so a theme change updates `site/public/themes.css` in the same pull
 request; it also checks the themes the concept names. `site/concept.test.mjs` holds the
 concept README's table of keys to the default bindings in `TwinPanes/Commands.swift`.
 

@@ -11,7 +11,7 @@ const app = path => read("../TwinPanesKit/Sources/" + path);
 const theming = app("TwinPanesCore/AppTheme.swift");
 const palettes = app("TwinPanesCore/ThemePalette+CalmThemes.swift") + theming;
 const preview = app("TextEditKit/Resources/markdown-preview.css");
-const css = read("./public/mock.css");
+const css = read("./public/themes.css");
 
 /** The cases of `enum AppTheme` with their menu names, in menu order: that of `allCases`. */
 const appThemes = () => {
