@@ -1,6 +1,6 @@
 ---
 name: verify
-description: Run Twin Panes verification with concise output and retained failure logs.
+description: Run Twin Panes verification with concise output and retained failure logs. Use for baselines, for checking code or verification-script changes before a commit or push, and for full verification. Skip it for documentation-only changes.
 ---
 Read shared Verifying principles and [AGENTS.md](../../../AGENTS.md#verifying) first.
 Do not edit source, commit, push, or change agent settings during verification.

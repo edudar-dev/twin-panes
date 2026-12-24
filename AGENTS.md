@@ -17,7 +17,7 @@ or [docs/DECISIONS.md](docs/DECISIONS.md).
 |---|---|
 | User-facing features and requirements | [README.md](README.md) |
 | Current contracts, invariants, actor boundaries, limits, failure behavior | Subject specs in [docs/spec/](docs/spec/README.md) (`storage.md`, `editors.md`, `browser.md`, `workspace.md`, `sandbox.md`) |
-| Settled, provisional, and superseded choices (`D1`–`D78+`) | [docs/DECISIONS.md](docs/DECISIONS.md) |
+| Settled, provisional, and superseded choices (numbered `D1` onward) | [docs/DECISIONS.md](docs/DECISIONS.md) |
 | Active roadmap, scope, acceptance criteria, spikes, deferrals | [GitHub issues](https://github.com/edudar-dev/twin-panes/issues) and [milestones](https://github.com/edudar-dev/twin-panes/milestones) |
 | Build, test, CI, and verification operations | [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) |
 | Sandbox spike runbook and boot-volume capability evidence | [docs/SANDBOX-SPIKE.md](docs/SANDBOX-SPIKE.md) |
@@ -25,12 +25,14 @@ or [docs/DECISIONS.md](docs/DECISIONS.md).
 
 ## Reading order & conflict resolution
 
-Follow this deterministic 4-step reading order before designing or changing behavior:
+Before designing or changing behavior, read what covers it:
 
-1. Read [AGENTS.md](AGENTS.md) for project constraints, verification gates, and ownership boundaries.
-2. Read [docs/spec/README.md](docs/spec/README.md) and the affected subject specification(s) in `docs/spec/` for current `main` behavior, invariants, limits, and concurrency boundaries.
-3. Consult [docs/DECISIONS.md](docs/DECISIONS.md) (and [docs/SANDBOX-SPIKE.md](docs/SANDBOX-SPIKE.md) for volume/grant evidence) when rationale or supersession matters.
-4. Read [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) for operational commands, and inspect the target GitHub issue/milestone for requested scope. Treat `docs/archive/` as frozen history only.
+- [docs/spec/README.md](docs/spec/README.md) and the affected subject specification(s) in `docs/spec/` for current `main` behavior, invariants, limits, and concurrency boundaries.
+- The target GitHub issue/milestone for requested scope.
+- [docs/DECISIONS.md](docs/DECISIONS.md) (and [docs/SANDBOX-SPIKE.md](docs/SANDBOX-SPIKE.md) for volume/grant evidence) when rationale or supersession matters.
+- [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) for operational commands.
+
+Treat `docs/archive/` as frozen history only.
 
 **Conflict resolution:**
 
@@ -82,10 +84,12 @@ require checking signed entitlements as in CI. See the
 [development instructions](docs/DEVELOPMENT.md#quiet-local-verification) for commands.
 
 - **CI & platform compatibility:**
-  - CI runs on **macOS 27** (Xcode 27) and must pass. The deployment target stays
-    macOS 15 (D2), so guard newer APIs with availability checks. In tests, don't
-    capture `Atomic` or other non-copyable locals in `Task` / task-group
-    closures (share a `Sendable` class instead).
+  - CI runs on **macOS 27** (Xcode 27) and must pass. The CodeQL workflow builds the app on
+    macOS 26, and local builds support Xcode 16 or later. The deployment target stays
+    macOS 15 (D2), so guard newer APIs with availability checks, and wrap APIs that need a
+    newer SDK in `#if compiler(>=...)` as well. In tests, don't capture `Atomic` or other
+    non-copyable locals in `Task` / task-group closures (share a `Sendable` class instead):
+    Xcode 16 and 26 reject it.
   - CI lints with Xcode 27's `swift-format`; if your local version disagrees, CI wins.
   - The package must build for `x86_64` (GitHub CodeQL); guard arm64-only APIs such as
     `Float16` with `#if arch(arm64)`.
@@ -99,7 +103,7 @@ require checking signed entitlements as in CI. See the
 ### Verifying in a sandboxed worker
 
 Seatbelt blocks services the full suite needs and writes outside the workspace. Run the
-reduced checks for changed modules, including Thread Sanitizer, with the timeouts and
-restrictions in [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md#verifying-in-a-sandboxed-worker).
+reduced checks for changed modules, including Thread Sanitizer, with the commands and
+timeouts in [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md#verifying-in-a-sandboxed-worker).
 Leave unfiltered tests, Xcode builds and smoke tests to the unsandboxed coordinator.
 Report service-denied test failures instead of working around them.
