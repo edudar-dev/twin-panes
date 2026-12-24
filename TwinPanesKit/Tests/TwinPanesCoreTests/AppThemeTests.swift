@@ -205,3 +205,14 @@ struct AppThemeTests {
         #expect(reloaded.settings.theme == .system)
     }
 }
+
+@Suite("Color mixing")
+struct EditorRGBColorMixingTests {
+    @Test func mixingMovesEachChannelTowardTheOtherColor() {
+        let from = EditorRGBColor(hex: 0x000000)
+        let to = EditorRGBColor(hex: 0x64C8FF)
+        #expect(from.mixed(with: to, fraction: 0) == from)
+        #expect(from.mixed(with: to, fraction: 0.5) == EditorRGBColor(hex: 0x326480))
+        #expect(from.mixed(with: to, fraction: 1) == to)
+    }
+}
