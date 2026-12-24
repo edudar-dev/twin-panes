@@ -3,12 +3,16 @@
 
 const md = (...lines) => lines.join('\n');
 
-export const README_MD = [
+export const README_MD = md(
   '# Two panels. Native macOS speed.',
   '',
   '**Twin Panes** is a file manager for macOS with two folders side by side and a key for everything. It also opens what’s inside your files, from Markdown to raw bytes, in the same window.',
   '',
   '> This page is a **concept** for the next website: a small mock of the app with a made-up disk. Press **Tab** to switch panels, **↑ ↓** to pick a file and **F5** to copy it. **Esc**, then **Tab**, reaches the buttons. On a phone, use the tabs at the top.',
+  '',
+  '## Look around',
+  '',
+  'Each folder here is one part of the app, with a short guide and something to try. Open one with **Return**, a double-click, or a tap on a phone.',
   '',
   '## Why two panels',
   '',
@@ -23,14 +27,14 @@ export const README_MD = [
   '- **Very large folders**: rows appear as they load, so folders with 100,000+ files stay responsive.',
   '- **A real Mac app**: built in Swift and AppKit, with tabs, eight themes in light and dark, and the macOS App Sandbox.',
   '',
-  '## What’s next',
+  '## Coming soon',
   '',
   'Dragging files between panels and Finder, a built-in terminal, remote connections, folder compare and sync, batch rename and archives. The [milestones](https://github.com/edudar-dev/twin-panes/milestones) show what’s being worked on.',
   '',
   '## Get it',
   '',
   'Twin Panes is early and changing quickly. There’s no download yet, so for now you build it from source. You need macOS 15 or later, a Mac with Apple silicon, and Xcode 16 or later.'
-].join('\n');
+);
 
 export const FILE_WORK_MD = md(
   '# File work',
@@ -98,6 +102,70 @@ export const HEX_MD = md(
   '2. Click the byte at offset 0x18. The inspector reads **UInt32** as 44100, the sample rate.',
   '',
   '> This mock shows the first 1,024 bytes, and has no search or editing.'
+);
+
+export const THEMES_MD = md(
+  '# Themes and settings',
+  '',
+  '`⌘,` opens Settings.',
+  '',
+  '- **Eight themes**, each in light and dark: System, Paper, Graphite, Harbor, Ledger, Lichen, Kiln and High Contrast.',
+  '- **Editors**: the font and its size, and how many bytes a Hex row holds.',
+  '- **Shortcuts**: reassign, remove or reset a command’s keys. The app warns about conflicts before saving.',
+  '',
+  '## Try it',
+  '',
+  'Pick `Shortcuts.csv` for the main keys. This mock has one look: to try the themes, follow **Current site** at the top of the page.'
+);
+
+export const UNDER_THE_HOOD_MD = md(
+  '# Under the hood',
+  '',
+  'Twin Panes is written in Swift and AppKit.',
+  '',
+  '- **Large files**: the app reads only what it shows. Large text is indexed in the background, with a checkpoint every 64 KiB, so going to a line doesn’t read the whole file again.',
+  '- **Long lines**: in the large-text viewer, a line longer than 4 KiB continues on further rows.',
+  '- **Sandbox**: the app runs in the macOS App Sandbox and remembers the folders you grant it. The network entry in its entitlements is for the web view that draws Markdown, with JavaScript off.',
+  '',
+  '## Try it',
+  '',
+  'Read `TwinPanes.entitlements`, everything the app asks macOS for. `LargeTextLimits.swift`, `VirtualTextView.swift` and `FunctionKeyBar.swift` are from its source, and all of it is on [GitHub](https://github.com/edudar-dev/twin-panes).'
+);
+
+export const INSTALL_MD = md(
+  '# Install',
+  '',
+  'There’s no download yet (signed downloads are coming soon), so for now you build it from source. You need macOS 15 or later, a Mac with Apple silicon, and Xcode 16 or later.',
+  '',
+  '```',
+  'git clone https://github.com/edudar-dev/twin-panes',
+  'cd twin-panes',
+  'scripts/install-local.sh',
+  '```',
+  '',
+  '## Try it',
+  '',
+  '`Twin Panes.app` here is a stand-in. Pick it and press `F5` to copy it to Applications, as the script does with the real one.'
+);
+
+export const WHATS_NEXT_MD = md(
+  '# What’s next',
+  '',
+  'Nothing in this folder is in the app yet. All of it is coming soon.',
+  '',
+  '## Try it',
+  '',
+  'Open `Planned features.md`, or see the [milestones](https://github.com/edudar-dev/twin-panes/milestones) for what’s being worked on.'
+);
+
+export const PLANNED_MD = md(
+  '# Coming soon',
+  '',
+  'In rough order:',
+  '',
+  '1. **Polish** (coming soon): more text encodings in the hex view, and bookmarks within a file.',
+  '2. **Power-user workspace** (coming soon): multiple windows and a built-in terminal.',
+  '3. **More file-manager features** (coming soon): dragging files between panels and Finder, remote connections, folder compare and sync, batch rename, archives and Norton Commander-style marking.'
 );
 
 export const DESK_MEMO_TXT = 'Front desk memo\nThe pie delivery moved to noon.\n';

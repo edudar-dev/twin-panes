@@ -1,13 +1,14 @@
 // The concept page's files and how the mock reads them.
 // Run with: node --test site/*.test.mjs
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { GUIDE, HOME, makeDisk, openingName } from "./public/concept/disk.js";
 import { bytesOf, formatOf, renderMarkdown } from "./public/concept/files.js";
 import { markdownPreview, PRETTY, recording } from "./public/formats.js";
 import { GUEST_LEDGER_CSV, HOUSEKEEPING_YAML, KEY_CABINET_XML, ROOM_SERVICE_JSON } from "./public/sample-files.js";
 
-const FOLDERS = ["File work", "Quick View", "Editing", "Hex"];
+const FOLDERS = ["File work", "Quick View", "Editing", "Hex", "Themes and settings", "Under the hood", "Install", "What's next"];
 const topLevel = () => makeDisk()[HOME];
 const folder = name => topLevel().find(item => item.name === name).children;
 
@@ -35,17 +36,8 @@ test("the current site's Markdown preview keeps its own heading and link tags", 
   assert.equal(markdownPreview("# A [b](https://example.com)"), '<div class="h1">A <u>b</u></div>');
 });
 
-test("opening a folder selects its guide, wherever it sorts", () => {
-  for (const name of FOLDERS) assert.equal(openingName(folder(name).toReversed()), GUIDE, name);
-  assert.equal(openingName([{ name: "a.txt" }, { name: GUIDE }]), GUIDE);
-  assert.equal(openingName([{ name: "docs", type: "dir" }, { name: "README.md" }]), "README.md");
-  assert.equal(openingName([{ name: GUIDE, type: "dir" }, { name: "b.txt" }]), GUIDE, "no guide: the first item");
-  assert.equal(openingName([{ name: "a.txt" }, { name: "b.txt" }]), "a.txt");
-  assert.equal(openingName([]), undefined);
-});
-
-test("the top level starts with the README and the feature folders", () => {
-  assert.deepEqual(topLevel().slice(0, FOLDERS.length + 1).map(item => item.name), ["README.md", ...FOLDERS]);
+test("the top level is the README, then a folder for each feature", () => {
+  assert.deepEqual(topLevel().map(item => item.name), ["README.md", ...FOLDERS]);
 });
 
 test("each folder has a guide with a try-it step, and something else to open", () => {
@@ -65,6 +57,16 @@ test("every file a guide names is in its folder", () => {
   }
 });
 
+test("opening a folder selects its guide, wherever it sorts", () => {
+  for (const name of FOLDERS) assert.equal(openingName(folder(name).toReversed()), GUIDE, name);
+  assert.equal(openingName(topLevel()), "README.md");
+  assert.equal(openingName([{ name: "a.txt" }, { name: GUIDE }]), GUIDE);
+  assert.equal(openingName([{ name: "docs", type: "dir" }, { name: "README.md" }]), "README.md");
+  assert.equal(openingName([{ name: GUIDE, type: "dir" }, { name: "b.txt" }]), GUIDE, "no guide: the first item");
+  assert.equal(openingName([{ name: "a.txt" }, { name: "b.txt" }]), "a.txt");
+  assert.equal(openingName([]), undefined);
+});
+
 test("Quick View's samples are the current site's, and are laid out and colored", () => {
   const samples = Object.fromEntries(folder("Quick View").slice(1).map(file => [formatOf(file.name), file.content]));
   assert.deepEqual(samples, { csv: GUEST_LEDGER_CSV, yaml: HOUSEKEEPING_YAML, xml: KEY_CABINET_XML, json: ROOM_SERVICE_JSON });
@@ -81,4 +83,20 @@ test("the recording is a real WAV file", () => {
 
 test("a UTF-16 file has a byte order mark and two bytes a character", () => {
   assert.deepEqual([...bytesOf({ content: "Aé", encoding: "UTF-16 LE" })], [0xff, 0xfe, 0x41, 0, 0xe9, 0]);
+});
+
+const appSource = path => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
+
+test("Under the hood shows the app's own entitlements and code", () => {
+  const shown = name => folder("Under the hood").find(file => file.name === name).content;
+  assert.equal(shown("TwinPanes.entitlements"), appSource("Config/TwinPanes.entitlements"));
+  const excerpts = {
+    "LargeTextLimits.swift": "TwinPanesCore/LargeTextLimits.swift",
+    "VirtualTextView.swift": "TextEditKit/VirtualTextView.swift",
+    "FunctionKeyBar.swift": "WorkspaceKit/UI/FunctionKeyBar.swift",
+  };
+  for (const [name, path] of Object.entries(excerpts)) {
+    const source = appSource(`TwinPanesKit/Sources/${path}`);
+    for (const line of shown(name).split("\n").filter(line => !line.trim().startsWith("//"))) assert.ok(source.includes(line), `${name}: ${line}`);
+  }
 });

@@ -662,7 +662,7 @@ body.dial-systems .col-kind { display: none; }
 .md-view h3 { font-size: 0.98rem; font-weight: 600; margin: 18px 0 8px; }
 .md-view ol { padding-left: 20px; margin-bottom: 14px; color: rgba(238, 242, 255, 0.86); }
 .md-view ol li::marker { color: var(--ginger); }
-.md-view pre { background: var(--bg-ground); border: 1px solid var(--border-subtle); border-radius: 8px; padding: 10px 12px; margin-bottom: 14px; overflow-x: auto; }
+.md-view pre { background: var(--bg-ground); border: 1px solid var(--border-subtle); border-radius: 8px; padding: 10px 12px; margin-bottom: 14px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .md-view pre, .md-view table { font-size: 12px; }
 .md-view table { border-collapse: collapse; margin-bottom: 14px; }
 .md-view th, .md-view td { border: 1px solid var(--border-strong); padding: 4px 10px; text-align: left; }
