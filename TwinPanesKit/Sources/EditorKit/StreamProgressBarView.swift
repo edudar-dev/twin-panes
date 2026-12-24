@@ -8,9 +8,16 @@ final class StreamProgressBarView: NSView {
     static let barHeight: CGFloat = 30
 
     var onCancel: (() -> Void)?
+    /// `nil` under a theme that leaves the bars as they are.
+    var style: BarStyle? {
+        didSet {
+            progress.style = style
+            needsDisplay = true
+        }
+    }
 
     let statusLabel = NSTextField(labelWithString: "")
-    let progress = NSProgressIndicator()
+    let progress = ThemedProgressBar()
     let cancelButton = NSButton(title: "Cancel", target: nil, action: nil)
 
     override init(frame: NSRect) {
@@ -22,12 +29,6 @@ final class StreamProgressBarView: NSView {
         statusLabel.lineBreakMode = .byTruncatingMiddle
         statusLabel.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         statusLabel.setAccessibilityIdentifier("streamProgressLabel")
-
-        progress.style = .bar
-        progress.controlSize = .small
-        progress.isIndeterminate = false
-        progress.minValue = 0
-        progress.maxValue = 1
 
         cancelButton.controlSize = .small
         cancelButton.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
@@ -58,7 +59,7 @@ final class StreamProgressBarView: NSView {
     override func draw(_ dirtyRect: NSRect) {
         chromeFill(orSystem: .windowBackgroundColor).setFill()
         bounds.fill()
-        NSColor.separatorColor.setFill()
+        (style?.hairline ?? .separatorColor).setFill()
         NSRect(x: 0, y: 0, width: bounds.width, height: 1).fill()
     }
 
@@ -66,12 +67,10 @@ final class StreamProgressBarView: NSView {
         if let fraction {
             let percent = Int((min(max(fraction, 0), 1) * 100.0).rounded())
             statusLabel.stringValue = "\(title) \(percent)%"
-            progress.isIndeterminate = false
-            progress.doubleValue = min(max(fraction, 0), 1)
+            progress.show(fraction: min(max(fraction, 0), 1))
         } else {
             statusLabel.stringValue = title
-            progress.isIndeterminate = true
-            progress.startAnimation(nil)
+            progress.show(fraction: nil)
         }
     }
 

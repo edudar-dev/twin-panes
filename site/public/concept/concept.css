@@ -1,5 +1,5 @@
 /* =========================================================================
-   1. DESIGN TOKENS & X-RAY CSS CONTRACT
+   1. DESIGN TOKENS
    ========================================================================= */
 :root {
   /* The window's colors are the app's theme's, from /themes.css. These are the roles the page
@@ -28,19 +28,15 @@
   --font-mono: "SF Mono", ui-monospace, Menlo, Monaco, Consolas, monospace;
 
   --left-pct: 50%;
-
-  /* Companion X-Ray CSS Contract */
-  --xray-x: 50vw;
-  --xray-y: 50vh;
-  --xray-r: 0px;
-  --xray-intensity: 0;
-  --xray-rim-opacity: 0;
 }
 
 :root[data-appearance="light"] { color-scheme: light; }
 :root[data-appearance="dark"] { color-scheme: dark; }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
+
+/* Read out by screen readers, and seen by no one. */
+.sr-only { position: absolute; top: 0; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 html, body {
   height: 100dvh;
@@ -126,6 +122,34 @@ button { cursor: pointer; background: none; border: none; }
 /* Below this, the sides are under 140px: too narrow for a tree to read. */
 @media (max-width: 2079px) { .desk .gutter { display: none; } }
 
+/* X-ray's map of the modules takes the trees' place, a column on each side, by the window. */
+.module-map {
+  position: fixed;
+  inset: calc(var(--desk-y) + var(--window-bar)) 0 var(--desk-y);
+  display: flex;
+  justify-content: space-between;
+  overflow: hidden;
+  font: 11px/15px var(--font-mono);
+  color: var(--text-muted);
+  pointer-events: none;
+}
+@media (max-width: 2079px) { .module-map { display: none; } }
+.module-map > div { width: var(--desk-x); padding: 16px 6px; display: flex; flex-direction: column; align-items: flex-end; }
+.module-map > div + div { align-items: flex-start; }
+.module-map h2, .module-map ul { width: min(100%, 280px); }
+.module-map h2 { padding: 0 14px; font: inherit; font-weight: 600; color: var(--accent-ink); }
+/* A trunk by the window, with a branch to each module, as the trees had. */
+.module-map ul { list-style: none; padding: 0 10px 0 0; border-right: 1px solid var(--xray-line); }
+.module-map > div + div ul { padding: 0 0 0 10px; border-right: none; border-left: 1px solid var(--xray-line); }
+.module-map li { position: relative; margin-top: 12px; padding: 6px 8px; border: 1px solid var(--xray-line); border-radius: 6px; background: var(--bg); overflow-wrap: anywhere; }
+.module-map li::after { content: ''; position: absolute; top: 13px; left: 100%; width: 10px; border-top: 1px solid var(--xray-line); }
+.module-map > div + div li::after { left: auto; right: 100%; }
+.module-map li > * { display: block; }
+.module-map b { font-weight: 600; color: var(--tint-ink); }
+.module-map .uses { margin-top: 3px; font-size: 10px; }
+/* A short window has room in the narrowest columns for names and what they use only. */
+@media (max-height: 719px) { .module-map li > span:not(.uses) { display: none; } }
+
 .toolbar {
   height: var(--window-bar);
   flex-shrink: 0;
@@ -204,7 +228,6 @@ a.brand-domain:hover { color: var(--text-primary); border-color: var(--tint); }
   font-size: 11.5px;
   font-weight: 500;
   color: var(--text-muted);
-  transition: background 120ms ease, color 120ms ease;
   white-space: nowrap;
 }
 
@@ -240,7 +263,7 @@ a.btn-primary, a.btn-secondary { text-decoration: none; }
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  transition: background 120ms ease, transform 80ms ease;
+  transition: transform 80ms ease;
   white-space: nowrap;
 }
 .btn-primary:hover { background: var(--accent-ink); }
@@ -257,7 +280,6 @@ a.btn-primary, a.btn-secondary { text-decoration: none; }
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  transition: background 120ms ease, border-color 120ms ease;
   white-space: nowrap;
 }
 .btn-secondary:hover {
@@ -305,7 +327,7 @@ a.btn-primary, a.btn-secondary { text-decoration: none; }
   background: var(--pane-accent);
   opacity: 0.45;
   z-index: 16;
-  transition: opacity 140ms ease, background 140ms ease;
+  transition: opacity 140ms ease;
 }
 
 .pane.pane-focused::before {
@@ -341,6 +363,12 @@ a.btn-primary, a.btn-secondary { text-decoration: none; }
   border-bottom-color: color-mix(in srgb, var(--accent) 34%, transparent);
 }
 
+/* The right header names its view and its buttons' keys only where the file's name still fits. */
+#right-header { container-type: inline-size; }
+@container (max-width: 499px) {
+  #right-header .roomy-only { display: none; }
+}
+
 .breadcrumbs {
   display: flex;
   align-items: center;
@@ -358,7 +386,6 @@ a.btn-primary, a.btn-secondary { text-decoration: none; }
   padding: 2px 5px;
   border-radius: 5px;
   color: var(--text-muted);
-  transition: background 100ms, color 100ms;
 }
 .crumb:hover { background: var(--pane-accent-dim); color: var(--text-primary); }
 .crumb.current { color: var(--pane-accent-soft); font-weight: 600; }
@@ -427,7 +454,6 @@ a.btn-primary, a.btn-secondary { text-decoration: none; }
 .file-table tbody tr.file-row {
   border-bottom: 1px solid color-mix(in srgb, var(--line) 50%, transparent);
   cursor: pointer;
-  transition: background 70ms ease;
 }
 
 .file-table tbody tr.file-row:hover {
@@ -530,7 +556,7 @@ a.btn-primary, a.btn-secondary { text-decoration: none; }
   width: 7px;
   height: 36px;
   box-shadow: 0 4px 18px rgba(0, 0, 0, 0.65);
-  transition: transform 120ms, border-color 120ms;
+  transition: transform 120ms;
 }
 
 #divider:hover .divider-pill,
@@ -565,7 +591,7 @@ a.btn-primary, a.btn-secondary { text-decoration: none; }
   padding: 24px clamp(16px, 3vw, 34px) 56px;
 }
 
-/* The artwork is 3640 by 1024. The X-ray outlines use the same focus point. */
+/* The artwork is 3640 by 1024. Its X-ray drawing is cropped at the same focus point. */
 :root { --banner-focus: 72%; }
 .banner-frame {
   position: relative;
@@ -915,7 +941,6 @@ a.btn-primary, a.btn-secondary { text-decoration: none; }
   background: var(--bg-ground);
   border: 1px solid var(--border-subtle);
   white-space: nowrap;
-  transition: background 100ms, color 100ms, border-color 100ms;
 }
 
 .fkey-btn:hover {
@@ -950,146 +975,288 @@ a.btn-primary, a.btn-secondary { text-decoration: none; }
 }
 
 /* =========================================================================
-   8. COMPANION X-RAY CSS CONTRACT & 1:1 ARCHITECTURAL BLUEPRINT OVERLAY
+   8. X-RAY: THE WINDOW AS ITS OWN BLUEPRINT
    ========================================================================= */
-/* The blueprint keeps its own colors over every theme. */
-.xray-layer, .xray-rim {
-  color-scheme: dark;
-  --accent: #ff743b;
-  --accent-ink: #ff9c6e;
-  --tint-ink: #b8c3ff;
-  --text-primary: #eef2ff;
-  --text-muted: #8391b8;
+/* How long the blueprint takes to go and, while X-ray is on, how long it takes to appear. */
+:root { --xray-fade: 110ms; }
+:root:not([data-xray="off"]) { --xray-fade: 140ms; }
+@media (prefers-reduced-motion: reduce) {
+  :root, :root:not([data-xray="off"]) { --xray-fade: 60ms; }
 }
 
+/* The colors are registered so that the whole window can fade between its theme and the
+   blueprint. Nothing moves: only colors, outlines and opacity change. A part must not ease
+   these colors itself: its transition would restart on every frame and trail the window. */
+@property --bg { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --alt { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --chrome { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --ink { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --dim { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --line { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --sel { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --sel-ink { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --idle { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --accent { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --gutter { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --md-link { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --md-surface { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --md-border { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --k { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --s { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --n { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --w { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --t { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --c { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --xray-line { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --xray-line-strong { syntax: '<color>'; inherits: true; initial-value: transparent; }
+
+:root {
+  /* No outlines until X-ray. */
+  --xray-line: transparent;
+  --xray-line-strong: transparent;
+  --xray-width: 1px;
+  transition-property:
+    --bg, --alt, --chrome, --ink, --dim, --line, --sel, --sel-ink, --idle, --accent,
+    --gutter, --md-link, --md-surface, --md-border, --k, --s, --n, --w, --t, --c,
+    --xray-line, --xray-line-strong;
+  transition-duration: var(--xray-fade);
+}
+
+/* Forced colors paint even a transparent line, so outside X-ray there is none to paint. */
+@media (forced-colors: active) {
+  :root[data-xray="off"] { --xray-width: 0px; }
+}
+
+/* The blueprint keeps its own colors over every theme. */
+:root.skin:not([data-xray="off"]) {
+  color-scheme: dark;
+  --bg: #0a1024;
+  --alt: #101831;
+  --chrome: #0d142b;
+  --ink: #eef2ff;
+  --dim: #9aa8d4;
+  --line: rgb(143 159 247 / 0.3);
+  --sel: #243463;
+  --sel-ink: #ffffff;
+  --idle: #1b2650;
+  --accent: #ff9c6e;
+  --gutter: #9aa8d4;
+  --md-link: #b8c3ff;
+  --md-surface: #101831;
+  --md-border: #3a4690;
+  --k: #b8c3ff;
+  --s: #9fd8c4;
+  --n: #ffc2a3;
+  --w: #d3b8ff;
+  --t: #e4d48f;
+  --c: #9aa8d4;
+  --xray-line: rgb(143 159 247 / 0.7);
+  --xray-line-strong: rgb(255 116 59 / 0.8);
+}
+
+/* Each part's outline is drawn on the part itself, so that it stays on it through scrolling,
+   resizing and dragging the divider. A focused control keeps its focus ring. */
+:where(.brand-title, .segmented, .seg-btn, .theme-button, .swap > button, .pane-header > *,
+  .file-table th, .file-table td, .pane-footer, .preview-container > *, .editor-gutter,
+  .editor-live-preview, .hex-off, .hex-bytes, .hex-ascii, .inspector, .hex-status,
+  .fkey-btn, .divider-pill):not(:focus-visible),
+/* The text fields show their caret for a focus ring, so they're outlined even when focused. */
+.editor-textarea, #prompt-input {
+  outline: var(--xray-width) dashed var(--xray-line);
+  outline-offset: -1px;
+}
+/* Over the pane's content, whose own layers would paint over an outline. */
+.pane::after {
+  content: '';
+  position: absolute;
+  inset: 2px;
+  border: var(--xray-width) solid var(--xray-line-strong);
+  pointer-events: none;
+  z-index: 16;
+}
+.modal-sheet { outline: var(--xray-width) solid var(--xray-line-strong); outline-offset: 3px; }
+.modal-sheet :where(button, input, a, .code-snippet, .conflict-all):not(:focus-visible) {
+  outline: var(--xray-width) dashed var(--xray-line);
+  outline-offset: 2px;
+}
+/* The way out of X-ray stands out in it. */
+:root:not([data-xray="off"]) #xray-toggle { background: var(--accent-fill); border-color: var(--accent); }
+:root:not([data-xray="off"]) #xray-toggle, :root:not([data-xray="off"]) #xray-toggle .fkey-num { color: var(--bg); }
+
+/* A part and its counterpart share one grid cell, sized by the larger, and trade places. The
+   hidden one can't be focused or read by a screen reader. */
+.swap { display: inline-grid; }
+.swap > * {
+  grid-area: 1 / 1;
+  justify-content: center;
+}
+/* The one coming into sight can take the focus at once; the one leaving hides after its fade. */
+.swap-app, .swap-xray { transition: opacity var(--xray-fade) ease, visibility 0s; }
+.swap-xray,
+:root:not([data-xray="off"]) .swap > .swap-app { transition: opacity var(--xray-fade) ease, visibility 0s var(--xray-fade); }
+:root:not([data-xray="off"]) .swap-xray { transition: opacity var(--xray-fade) ease, visibility 0s; }
+.swap-xray { opacity: 0; visibility: hidden; }
+/* Narrower, the footer is clipped at its end, so the counterpart stays at the cell's start. */
+@media (min-width: 1100px) { .pane-footer .swap > .swap-xray { justify-self: end; } }
+:root:not([data-xray="off"]) .swap-xray { opacity: 1; visibility: visible; }
+:root:not([data-xray="off"]) .swap > .swap-app { opacity: 0; visibility: hidden; }
+
+/* Each stretch of the README shares its place with a technical version, which stays at the top
+   of the view while the stretch scrolls by. */
+.readme-part { display: grid; grid-template-columns: minmax(0, 1fr); }
+/* As far apart as the headings were before the sections had cells of their own. */
+.readme-part + .readme-part > .swap-app h2:first-child { margin-top: 10px; }
+.readme-part > .technical {
+  position: sticky;
+  top: 12px;
+  align-self: start;
+  padding: 12px 14px 0;
+  border: 1px solid var(--xray-line);
+  border-radius: 8px;
+  background: var(--bg);
+}
+.md-view .technical h2 { margin-top: 0; }
+.md-view .technical :where(p, li) { font-size: 12.5px; }
+/* The divider can leave the table less room than its longest words. */
+.md-view .technical :where(th, td) { overflow-wrap: anywhere; padding-inline: 8px; }
+
+.xray-facts {
+  position: absolute;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 10px;
+  line-height: 12px;
+  white-space: nowrap;
+  color: var(--accent-ink);
+  pointer-events: none;
+  transition: opacity var(--xray-fade) ease, visibility var(--xray-fade);
+}
+
+/* A dimension line along the toolbar's edge, broken by the window's facts. */
+.toolbar { position: relative; }
+.toolbar > .xray-facts {
+  left: 12px;
+  right: 12px;
+  bottom: -6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+/* Over the edge it measures, which would strike it through. */
+.toolbar > .xray-facts > span { padding: 0 4px; background: var(--bg-surface); }
+.toolbar > .xray-facts::before, .toolbar > .xray-facts::after {
+  content: '';
+  flex: 1;
+  height: 7px;
+  background: linear-gradient(var(--xray-line-strong) 0 0) center / 100% 1px no-repeat;
+}
+.toolbar > .xray-facts::before { border-left: 1px solid var(--xray-line-strong); }
+.toolbar > .xray-facts::after { border-right: 1px solid var(--xray-line-strong); }
+
+/* The trees give way to the module map. */
+.desk .gutter { transition: opacity var(--xray-fade) ease, visibility var(--xray-fade); }
+:root:not([data-xray="off"]) .desk .gutter { opacity: 0; visibility: hidden; }
+
+/* The artwork dims behind its drawing, which is cropped as it is, and names its file. */
+.banner-img { transition: opacity var(--xray-fade) ease, visibility var(--xray-fade); }
+:root:not([data-xray="off"]) .banner-img:not(.banner-blueprint) { opacity: 0.22; }
+.banner-blueprint { position: absolute; inset: 0; }
+.banner-frame > .xray-facts {
+  left: 8px;
+  top: 8px;
+  padding: 1px 6px;
+  background: var(--bg);
+  border: 1px solid var(--xray-line);
+  border-radius: 4px;
+}
+
+/* The blueprint paper: a grid over the window, which it leaves usable. */
 .xray-layer {
   position: fixed;
   inset: 0;
   pointer-events: none;
   z-index: 40;
-  clip-path: circle(var(--xray-r) at var(--xray-x) var(--xray-y));
-  will-change: clip-path;
-  background-color: rgba(9, 14, 30, 0.92);
-  background-image:
-    linear-gradient(to right, rgba(143, 159, 247, 0.09) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(143, 159, 247, 0.09) 1px, transparent 1px);
-  background-size: 24px 24px;
   overflow: hidden;
-}
-
-.xray-rim {
-  position: fixed;
-  left: var(--xray-x);
-  top: var(--xray-y);
-  width: calc(var(--xray-r) * 2);
-  height: calc(var(--xray-r) * 2);
-  transform: translate(-50%, -50%);
-  border-radius: 50%;
-  pointer-events: none;
-  z-index: 41;
-  opacity: var(--xray-rim-opacity);
-  border: 1px solid rgba(129, 140, 248, 0.65);
-  box-shadow:
-    0 0 24px rgba(99, 102, 241, 0.28),
-    inset 0 0 18px rgba(165, 180, 252, 0.16);
-}
-
-/* Reduced motion: swap circular reveal for a clean 150ms crossfade */
-:root[data-xray-reduced-motion="true"] .xray-layer {
-  clip-path: none;
   opacity: 0;
-  transition: opacity 150ms ease;
+  transition: opacity var(--xray-fade) ease;
+  background-image:
+    linear-gradient(to right, rgb(143 159 247 / 0.07) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(143 159 247 / 0.07) 1px, transparent 1px);
+  background-size: 24px 24px;
 }
-:root[data-xray-reduced-motion="true"][data-xray-mode="localized"] .xray-layer,
-:root[data-xray-reduced-motion="true"][data-xray-mode="global"] .xray-layer {
-  opacity: 1;
-}
-:root[data-xray-reduced-motion="true"] .xray-rim {
-  display: none;
-}
+:root:not([data-xray="off"]) .xray-layer { opacity: 1; }
 
-/* 1:1 Architectural Blueprint Boxes inside .xray-layer */
-.bp-box {
-  position: absolute;
-  border: 1px dashed rgba(143, 159, 247, 0.65);
-  background: rgba(16, 23, 42, 0.35);
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
+/* Each tag is a label joined to its part by a thin line that ends in a dot. */
+.xray-tags { position: fixed; inset: 0; z-index: 41; pointer-events: none; overflow: hidden; }
+.xray-tags.over-modal { z-index: 95; }
+.xray-tags [hidden] { display: none; }
+.xray-tags svg { position: absolute; width: 100%; height: 100%; fill: var(--accent); stroke: none; }
+.xray-tags line { stroke: var(--accent); stroke-width: 1; stroke-dasharray: 1; }
+:root:not([data-xray="off"]) .xray-tags line { animation: xray-draw 180ms ease-out backwards; }
+@keyframes xray-draw { from { stroke-dashoffset: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-xray="off"]) .xray-tags line { animation: none; }
 }
-.bp-box.bp-solid {
-  border-style: solid;
-  border-color: rgba(255, 116, 59, 0.72);
-}
-.bp-label {
+.xray-tag {
   position: absolute;
-  top: 4px;
-  left: 6px;
-  font-size: 10px;
-  font-weight: 600;
-  color: var(--tint-ink);
-  background: rgba(9, 14, 30, 0.92);
-  border: 1px solid rgba(143, 159, 247, 0.45);
+  top: 0;
+  left: 0;
   padding: 2px 6px;
+  border: 1px solid var(--xray-line);
   border-radius: 4px;
-  white-space: nowrap;
-}
-/* Below the panes' labels, which would cover it. */
-#bp-divider .bp-label { top: 50%; }
-.bp-box.bp-solid .bp-label {
-  color: var(--accent-ink);
-  border-color: rgba(255, 116, 59, 0.65);
-}
-.bp-dim {
-  position: absolute;
-  bottom: 4px;
-  right: 6px;
-  font-size: 9.5px;
-  color: rgba(184, 195, 255, 0.85);
-  background: rgba(9, 14, 30, 0.86);
-  padding: 1px 5px;
-  border-radius: 3px;
-}
-
-/* Aligned Banner Schematic Overlay inside .xray-layer */
-.bp-banner-slot {
-  position: absolute;
-  overflow: hidden;
-  border: 1px solid rgba(143, 159, 247, 0.75);
-  border-radius: 12px;
-  background: rgba(9, 14, 30, 0.85);
-  display: none;
-}
-.bp-banner-slot.visible { display: block; }
-.bp-banner-slot svg {
-  position: absolute;
-  height: 100%;
-  aspect-ratio: 3640 / 1024;
-  left: var(--banner-focus);
-  transform: translateX(calc(var(--banner-focus) * -1));
-}
-
-/* Floating Blueprint HUD inside .xray-layer */
-.bp-hud {
-  position: absolute;
-  top: calc(52px + var(--desk-y));
-  right: calc(16px + var(--desk-x));
-  background: rgba(9, 14, 30, 0.95);
-  border: 1px solid var(--accent);
-  border-radius: 9px;
-  padding: 8px 12px;
+  background: var(--bg);
   font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
-  font-size: 10.5px;
-  color: var(--text-primary);
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.7);
+  font-size: 10px;
+  line-height: 13px;
+  white-space: nowrap;
+  text-align: left;
+  color: var(--text-muted);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.5);
+  cursor: pointer;
+  pointer-events: auto;
 }
-.bp-hud-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
-.bp-hud-k { color: var(--text-muted); }
-.bp-hud-v { color: var(--tint-ink); font-weight: 600; }
-.bp-hud-v.accent { color: var(--accent-ink); }
+.xray-tag > b, .xray-tag > span { display: block; }
+.xray-tag > b { font-weight: 600; color: var(--tint-ink); }
+.xray-tag > span:empty, .xray-tag.short > span { display: none; }
+.xray-tag:hover, .xray-tag[aria-expanded="true"] { border-color: var(--accent); }
+.xray-tag:focus-visible, .xray-card a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* No room for a label: a small ring, which keeps the name for who can't see it. */
+.xray-tag.bare { width: 18px; height: 18px; padding: 0; border-radius: 50%; overflow: hidden; }
+.xray-tag.bare > * { position: absolute; opacity: 0; }
+.xray-tag.bare::after { content: '+'; display: block; text-align: center; line-height: 16px; color: var(--tint-ink); }
+
+/* A part's details: its frame on the part, and the card by its tag. */
+.xray-lit { position: absolute; z-index: -1; border: 2px solid var(--accent); border-radius: 3px; background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.xray-card {
+  position: absolute;
+  z-index: 1;
+  width: min(260px, calc(100vw - 12px));
+  padding: 8px 10px;
+  border: 1px solid var(--accent);
+  border-radius: 6px;
+  background: var(--bg);
+  font-size: 12px;
+  line-height: 17px;
+  color: var(--ink);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
+  pointer-events: auto;
+}
+.xray-card b { display: block; font: 600 11px/15px var(--font-mono); color: var(--tint-ink); overflow-wrap: anywhere; }
+.xray-card p { margin: 4px 0 6px; }
+.xray-card a { color: var(--accent); }
+@media (pointer: coarse) {
+  .xray-card a { display: inline-block; padding: 8px 0; }
+}
+
+/* On a wide screen the paper is brighter near the pointer. */
+.xray-light { position: absolute; inset: 0; }
+@media (min-width: 1280px) and (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .xray-light {
+    background: radial-gradient(circle 260px at var(--pointer-x, -999px) var(--pointer-y, -999px),
+      rgb(143 159 247 / 0.16), transparent);
+  }
+}
 
 /* =========================================================================
    9. MODALS & TOASTS
@@ -1131,6 +1298,28 @@ a.btn-primary, a.btn-secondary { text-decoration: none; }
   display: flex;
   flex-direction: column;
   gap: 12px;
+}
+
+/* A taken name, asked as the app's sheet asks: the question, then a column of choices. It lies
+   over the toasts too, so that nothing else can be pressed while it waits. */
+#conflict-modal { z-index: 90; }
+.conflict-sheet { max-width: 340px; max-height: 100%; overflow-y: auto; }
+.conflict-sheet h2 { font-size: 13.5px; font-weight: 600; overflow-wrap: anywhere; }
+.conflict-sheet p { font-size: 12px; color: var(--text-muted); white-space: pre-line; overflow-wrap: anywhere; }
+.conflict-all { display: flex; align-items: center; gap: 8px; font-size: 12px; cursor: pointer; }
+.conflict-all input { accent-color: var(--accent); }
+.conflict-choices { display: flex; flex-direction: column; gap: 8px; }
+.conflict-choices button { justify-content: center; }
+.conflict-choices [hidden] { display: none; }
+@media (pointer: coarse) {
+  .conflict-all, .conflict-choices button { min-height: 44px; }
+}
+/* A short window, as a phone on its side, has room for the choices in rows only. */
+@media (max-height: 480px) {
+  .conflict-sheet { max-width: 480px; }
+  .conflict-sheet .modal-body { gap: 8px; padding: 12px 18px; }
+  .conflict-choices { flex-direction: row; flex-wrap: wrap; }
+  .conflict-choices button { flex: 1 1 30%; }
 }
 
 .code-snippet {
