@@ -154,6 +154,7 @@ public enum HexPasteParser {
             var totalWritten: UInt64 = 0
             var nextCheck = progressCheckStride
 
+            let asciiIdentity = encoding == .ascii || encoding == .latin1 || encoding == .utf8
             while index < count {
                 if index >= nextCheck {
                     if isCancelled() { throw CancellationError() }
@@ -161,7 +162,9 @@ public enum HexPasteParser {
                     nextCheck = index + progressCheckStride
                 }
                 let b0 = raw[index]
-                if b0 >= 0x20, b0 <= 0x7E, index + 1 == count || raw[index + 1] < 0x80 {
+                if asciiIdentity, b0 >= 0x20, b0 <= 0x7E,
+                    index + 1 == count || raw[index + 1] < 0x80
+                {
                     if let maxBytes, totalWritten >= maxBytes { throw Failure.runsPastEnd }
                     out.append(b0)
                     totalWritten += 1
@@ -175,12 +178,15 @@ public enum HexPasteParser {
                     index = nextIndex
                 } else {
                     let (character, utf8Length) = try decodeFirstCharacter(in: raw, at: index)
-                    guard let byte = encoding.byte(for: character) else {
+                    guard let encoded = encoding.encodedBytes(for: character) else {
                         throw Failure.unencodable(character)
                     }
-                    if let maxBytes, totalWritten >= maxBytes { throw Failure.runsPastEnd }
-                    out.append(byte)
-                    totalWritten += 1
+                    let encodedCount = UInt64(encoded.count)
+                    if let maxBytes, totalWritten + encodedCount > maxBytes {
+                        throw Failure.runsPastEnd
+                    }
+                    out.append(encoded)
+                    totalWritten += encodedCount
                     index += utf8Length
                 }
                 if out.count >= chunkSize {
@@ -310,11 +316,11 @@ public enum HexPasteParser {
         var bytes = Data()
         bytes.reserveCapacity(min(input.utf8.count, HexCopy.maxBytes))
         for character in input {
-            guard let byte = encoding.byte(for: character) else {
+            guard let encoded = encoding.encodedBytes(for: character) else {
                 throw Failure.unencodable(character)
             }
-            guard bytes.count < HexCopy.maxBytes else { throw Failure.tooLarge }
-            bytes.append(byte)
+            guard bytes.count + encoded.count <= HexCopy.maxBytes else { throw Failure.tooLarge }
+            bytes.append(encoded)
         }
         return bytes
     }

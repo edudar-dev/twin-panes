@@ -1,5 +1,6 @@
 import AppKit
 import EditorKit
+import HexViewKit
 import TwinPanesCore
 import WorkspaceKit
 
@@ -122,7 +123,7 @@ enum MainMenu {
                     [("Hexadecimal", "hex"), ("Decimal", "decimal"), ("Both", "both")]),
                 options(
                     "Text Column", #selector(HexEditorActions.setTextEncoding(_:)),
-                    [("ASCII", "ascii"), ("Latin-1", "latin1")]),
+                    HexViewOptions.TextEncoding.allCases.map { ($0.displayName, $0.rawValue) }),
                 .separator(), command(.editorModeText), command(.editorModeHex),
                 nestedSubmenu(
                     "Markdown Layout",
