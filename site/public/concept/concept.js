@@ -964,9 +964,9 @@ import { itemNamed, transfer } from './transfer.js';
     if (state.hexCursor >= count) state.hexCursor = 0;
 
     rightHeader.innerHTML =
-      `<div class="breadcrumbs"><span class="crumb current">HexView</span><span class="crumb-sep">·</span><span>${item ? escapeHtml(item.name) : 'None'}</span></div>` +
+      `<div class="breadcrumbs"><span class="crumb current roomy-only">HexView</span><span class="crumb-sep roomy-only">·</span><span>${item ? escapeHtml(item.name) : 'None'}</span></div>` +
       `<div style="display:flex;align-items:center;gap:6px;">` +
-      (state.rightMode === 'hex' && !item?.bytes ? `<button class="btn-secondary" id="btn-hex-text" style="padding:2px 8px;font-size:11px;">Text<span class="desktop-only">(⌃⌘T)</span></button>` : '') +
+      (state.rightMode === 'hex' && !item?.bytes ? `<button class="btn-secondary" id="btn-hex-text" style="padding:2px 8px;font-size:11px;">Text<span class="roomy-only">(⌃⌘T)</span></button>` : '') +
       `<span class="focus-pill"><span class="focus-dot"></span>${state.activePane === 'right' ? 'ACTIVE' : 'TARGET'}</span>` +
       `</div>`;
     document.getElementById('btn-hex-text')?.addEventListener('click', () => setRightMode(state.textMode));
@@ -1035,14 +1035,13 @@ import { itemNamed, transfer } from './transfer.js';
     const isReadme = file.name === README;
     // The guide of a folder at the cursor offers to open the folder instead.
     let action =
-      `<button class="btn-secondary" id="btn-quick-hex" style="padding:2px 8px;font-size:11px;">Hex<span class="desktop-only">(⌃⌘H)</span></button>` +
-      `<button class="btn-secondary" id="btn-quick-edit" style="padding:2px 8px;font-size:11px;">Edit<span class="desktop-only">(F4)</span></button>`;
+      `<button class="btn-secondary" id="btn-quick-hex" style="padding:2px 8px;font-size:11px;">Hex<span class="roomy-only">(⌃⌘H)</span></button>` +
+      `<button class="btn-secondary" id="btn-quick-edit" style="padding:2px 8px;font-size:11px;">Edit<span class="roomy-only">(F4)</span></button>`;
     if (item.type === 'dir') {
       action = item.name === '..' ? '' : `<button class="btn-secondary" id="btn-enter-dir" style="padding:2px 8px;font-size:11px;">Open ${escapeHtml(item.name)}/</button>`;
     }
     rightHeader.innerHTML =
-      // A phone has room for the file's name or the view's, not both.
-      `<div class="breadcrumbs"><span class="crumb current desktop-only">MarkdownPreviewView</span><span class="crumb-sep desktop-only">·</span><span>${escapeHtml(file.name)}</span></div>` +
+      `<div class="breadcrumbs"><span class="crumb current roomy-only">MarkdownPreviewView</span><span class="crumb-sep roomy-only">·</span><span>${escapeHtml(file.name)}</span></div>` +
       `<div style="display:flex;align-items:center;gap:6px;">` +
       `  ${action}` +
       `  <span class="focus-pill"><span class="focus-dot"></span>${rightRole}</span>` +
@@ -1111,7 +1110,7 @@ import { itemNamed, transfer } from './transfer.js';
       const isMd = isEditable && item.name.endsWith('.md');
 
       rightHeader.innerHTML =
-        `<div class="breadcrumbs"><span class="crumb current">TextEditKit</span><span class="crumb-sep">·</span><span>${item ? escapeHtml(item.name) : 'No file'}</span></div>` +
+        `<div class="breadcrumbs"><span class="crumb current roomy-only">TextEditKit</span><span class="crumb-sep roomy-only">·</span><span>${item ? escapeHtml(item.name) : 'No file'}</span></div>` +
         `<div style="display:flex;align-items:center;gap:6px;">` +
         (isMd ? `<button class="btn-secondary" id="btn-toggle-live-md" style="padding:2px 8px;font-size:11px;">${state.editSidePreview ? 'Hide' : 'Show'} Split Preview</button>` : '') +
         `<button class="btn-secondary" id="btn-back-preview" style="padding:2px 8px;font-size:11px;">Done</button>` +
@@ -1261,10 +1260,10 @@ import { itemNamed, transfer } from './transfer.js';
     const lines = (item.content || '').split('\n');
     const gutterNums = lines.map((_, idx) => idx + 1).join('\n');
     rightHeader.innerHTML =
-      `<div class="breadcrumbs"><span class="crumb current">${format ? 'Quick View' : 'VirtualTextView'}</span><span class="crumb-sep">·</span><span>${escapeHtml(item.name)}</span></div>` +
+      `<div class="breadcrumbs"><span class="crumb current roomy-only">${format ? 'Quick View' : 'VirtualTextView'}</span><span class="crumb-sep roomy-only">·</span><span>${escapeHtml(item.name)}</span></div>` +
       `<div style="display:flex;align-items:center;gap:6px;">` +
-      `  <button class="btn-secondary" id="btn-code-hex" style="padding:2px 8px;font-size:11px;">Hex<span class="desktop-only">(⌃⌘H)</span></button>` +
-      `  <button class="btn-secondary" id="btn-code-edit" style="padding:2px 8px;font-size:11px;">Edit<span class="desktop-only">(F4)</span></button>` +
+      `  <button class="btn-secondary" id="btn-code-hex" style="padding:2px 8px;font-size:11px;">Hex<span class="roomy-only">(⌃⌘H)</span></button>` +
+      `  <button class="btn-secondary" id="btn-code-edit" style="padding:2px 8px;font-size:11px;">Edit<span class="roomy-only">(F4)</span></button>` +
       `</div>`;
 
     rightBody.innerHTML =
