@@ -109,6 +109,41 @@ private let start = 100.0
         #expect(separatorRows(marks, at: start + 10_000).count <= 64)
     }
 
+    @Test func aSeparatorNeverInViewLeavesNothingFading() {
+        var marks = NewRowMarks()
+        marks.append(0..<100, at: start, isAttended: true)
+        marks.see(50..<100, at: start)
+        #expect(marks.isFading(at: start))
+        marks.prune(at: start + fade)
+        #expect(!marks.isFading(at: start + fade) && !marks.isEmpty)
+    }
+
+    @Test func rowsUnseenWhenTheWindowIsLeftGetASeparator() {
+        var marks = NewRowMarks()
+        marks.append(0..<10, at: start, isAttended: true)
+        marks.see(0..<10, at: start)
+        // Below the view, and soon enough after for no separator of their own.
+        marks.append(10..<20, at: start + soon, isAttended: true)
+        marks.append(20..<30, at: start + soon + soon, isAttended: false)
+        #expect(separatorRows(marks, at: start + soon + soon).contains(10))
+    }
+
+    @Test func theCapKeepsRowsNeverSeenMarked() {
+        var marks = NewRowMarks()
+        marks.append(0..<10, at: start, isAttended: true)
+        // Its tint is seen and its separator never is.
+        marks.see(5..<10, at: start)
+        marks.prune(at: start + fade)
+        let writes = 70
+        for row in 0..<writes {
+            marks.append(
+                UInt64(10 + row)..<UInt64(11 + row), at: start + fade + Double(row) * gap,
+                isAttended: false)
+        }
+        let now = start + fade + Double(writes) * gap
+        #expect(tintRows(marks, at: now).first?.lowerBound == 10)
+    }
+
     @Test func droppedTextMovesTheMarksUp() {
         var marks = NewRowMarks()
         marks.append(10..<20, at: start, isAttended: false)
