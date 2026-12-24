@@ -141,7 +141,7 @@ export const FILE_WORK_MD = md(
   'The panel you’re in is the source and the other one is the destination.',
   '',
   '- **Copy and move**: `F5` copies and `F6` moves to the other panel. `F2` renames and `F7` makes a folder.',
-  '- **Name conflicts**: the app asks whether to replace, skip, keep both or merge folders, and can apply the answer to the rest.',
+  '- **Name conflicts**: the app asks whether to replace, skip, keep both or merge folders, and can apply the answer to the rest. What’s replaced goes to the Trash.',
   '- **Undo**: `⌘Z` takes back a copy, a move, a rename or a trip to the Trash.',
   '- **Operations queue**: copies and moves run one at a time, and can be paused or cancelled from the toolbar.',
   '- **Very large folders**: rows appear as they load, so folders with 100,000+ files stay responsive.',
@@ -149,9 +149,10 @@ export const FILE_WORK_MD = md(
   '## Try it',
   '',
   '1. Pick `Shelf List.txt` and press `F5`. A copy lands in the other panel.',
-  '2. Back in this list, press `F8` to move the file to the Trash, then press **Undo**.',
+  '2. Press `F5` again. The name is taken now, so you’re asked what to do, as in the app. On a phone, tap **Files** to get back to this list first.',
+  '3. Press `F8` to move the file to the Trash, then press **Undo**.',
   '',
-  '> This mock is simpler than the app: it replaces a file of the same name without asking, and has no queue.'
+  '> This mock is simpler than the app: it has no queue, and what you replace is gone.'
 );
 
 export const QUICK_VIEW_MD = md(

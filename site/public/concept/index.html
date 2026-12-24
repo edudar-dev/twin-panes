@@ -231,6 +231,24 @@ scripts/install-local.sh</pre>
     </div>
   </div>
 
+  <!-- NAME CONFLICT (F5 / F6 onto a taken name), asked as the app's sheet asks -->
+  <div class="modal-backdrop" id="conflict-modal" role="alertdialog" aria-modal="true" aria-labelledby="conflict-title" aria-describedby="conflict-detail">
+    <div class="modal-sheet conflict-sheet">
+      <div class="modal-body">
+        <h2 id="conflict-title"></h2>
+        <p id="conflict-detail"></p>
+        <label class="conflict-all"><input type="checkbox" id="conflict-all" /> Apply to All</label>
+        <div class="conflict-choices" id="conflict-choices">
+          <button data-choice="merge">Merge</button>
+          <button data-choice="replace">Replace</button>
+          <button data-choice="skip">Skip</button>
+          <button data-choice="keepBoth">Keep Both</button>
+          <button data-choice="stop">Stop</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- TOAST STACK -->
   <div class="toast-container" id="toast-container" aria-live="polite"></div>
 
