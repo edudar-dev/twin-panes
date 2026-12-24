@@ -34,7 +34,7 @@ export const PARTS = [
   { id: 'bytes', on: '.hex-bytes', name: 'HexViewKit.HexView', says: 'bytes in hex', at: [0.5, 0.45] },
   { id: 'characters', on: '.hex-ascii', name: 'HexViewKit.HexView', says: 'the same bytes as text', at: [0.5, 0.75] },
   { id: 'inspector', on: '.inspector', name: 'HexViewKit.InspectorView', says: 'reads the bytes at the cursor', at: [0.6, 0], above: true },
-  { id: 'target', on: '#right-tbody', name: 'BrowserKit.FileListTableView', says: 'the other panel: F5’s target', at: [0.45, 0.85] },
+  { id: 'target', on: '#right-tbody', name: 'BrowserKit.FileListTableView', says: 'the second panel’s list', at: [0.45, 0.85] },
   { id: 'path', on: '#left-breadcrumbs', name: 'BrowserKit.BrowserViewController', says: 'its path bar: click or type', at: [0.8, 1] },
   { id: 'columns', on: '#left-pane thead', name: 'BrowserKit.FileListTableView', says: 'columns sort the list', at: [0.8, 0.5] },
   { id: 'divider', on: '.divider-pill', name: 'WorkspaceKit.MainFrameViewController', says: 'splits the panels', at: [0.5, 0.5] },
