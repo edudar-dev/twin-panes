@@ -1,0 +1,40 @@
+{
+  "commit" : "80ae46c",
+  "date" : "2026-12-24T20:11:17Z",
+  "elapsedTestSeconds" : 255.454503292,
+  "formatVersion" : 1,
+  "hasTestsPage" : true,
+  "lines" : {
+    "covered" : 0,
+    "total" : 0
+  },
+  "modules" : [
+
+  ],
+  "subject" : "Concept X-ray (Part 2): hold, double-tap, lock and cancel (#358)",
+  "testGroups" : [
+    {
+      "counts" : {
+        "failed" : 2,
+        "skipped" : 0,
+        "total" : 2395
+      },
+      "elapsedSeconds" : 255.454503292,
+      "label" : "unit"
+    },
+    {
+      "counts" : {
+        "failed" : 0,
+        "skipped" : 0,
+        "total" : 4
+      },
+      "label" : "smoke"
+    }
+  ],
+  "tests" : {
+    "failed" : 2,
+    "skipped" : 0,
+    "total" : 2399
+  },
+  "unavailable" : "The package tests failed"
+}
