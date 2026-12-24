@@ -35,6 +35,9 @@
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
 
+/* Read out by screen readers, and seen by no one. */
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
 html, body {
   height: 100dvh;
   width: 100vw;
@@ -951,6 +954,12 @@ a.btn-primary, a.btn-secondary { text-decoration: none; }
 /* =========================================================================
    8. COMPANION X-RAY CSS CONTRACT & 1:1 ARCHITECTURAL BLUEPRINT OVERLAY
    ========================================================================= */
+/* How long the blueprint takes to appear and to go. */
+:root { --xray-fade-in: 140ms; --xray-fade-out: 110ms; }
+@media (prefers-reduced-motion: reduce) {
+  :root { --xray-fade-in: 60ms; --xray-fade-out: 60ms; }
+}
+
 /* The blueprint keeps its own colors over every theme. */
 .xray-layer {
   color-scheme: dark;
@@ -964,7 +973,7 @@ a.btn-primary, a.btn-secondary { text-decoration: none; }
   pointer-events: none;
   z-index: 40;
   opacity: 0;
-  transition: opacity 150ms ease;
+  transition: opacity var(--xray-fade-out) ease;
   background-color: rgba(9, 14, 30, 0.92);
   background-image:
     linear-gradient(to right, rgba(143, 159, 247, 0.09) 1px, transparent 1px),
@@ -975,6 +984,7 @@ a.btn-primary, a.btn-secondary { text-decoration: none; }
 
 :root:not([data-xray="off"]) .xray-layer {
   opacity: 1;
+  transition-duration: var(--xray-fade-in);
 }
 
 /* 1:1 Architectural Blueprint Boxes inside .xray-layer */

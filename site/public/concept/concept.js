@@ -66,6 +66,7 @@ import { createXRay, optionKeyName } from './xray.js';
   const mobTabApps = document.getElementById('mob-tab-apps');
 
   const xrayToggleBtn = document.getElementById('xray-toggle');
+  const xrayStatus = document.getElementById('xray-status');
 
   // Blueprint overlay boxes
   const bpTopbar = document.getElementById('bp-topbar');
@@ -102,8 +103,11 @@ import { createXRay, optionKeyName } from './xray.js';
 
   const xray = createXRay({
     onChange(state) {
+      const locked = state === 'locked';
+      // A peek comes and goes unannounced.
+      if (locked !== (rootEl.dataset.xray === 'locked')) xrayStatus.textContent = locked ? 'X-ray locked' : 'X-ray unlocked';
       rootEl.dataset.xray = state;
-      xrayToggleBtn.setAttribute('aria-pressed', String(state === 'locked'));
+      xrayToggleBtn.setAttribute('aria-pressed', String(locked));
     },
     onLinkClick() {
       // Not for screen readers, which hear only of locking and unlocking.
