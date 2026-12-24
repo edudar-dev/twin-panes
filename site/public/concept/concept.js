@@ -6,6 +6,7 @@ import { commandFor } from './keys.js';
 import { moduleMapHtml } from './modules.js';
 import { PARTS, TAB_ORDER } from './parts.js';
 import { createDetails } from './details.js';
+import { fadeOnScroll } from './fade.js';
 import { createTags } from './tags.js';
 import { readmeParts } from './technical.js';
 import { itemNamed, transfer } from './transfer.js';
@@ -72,6 +73,7 @@ import { createXRay, optionKeyName, passFocus } from './xray.js';
   const mobTabApps = document.getElementById('mob-tab-apps');
 
   const xrayToggleBtn = document.getElementById('xray-toggle');
+  const xrayFab = document.getElementById('xray-fab');
   const xrayStatus = document.getElementById('xray-status');
 
   const installModal = document.getElementById('install-modal');
@@ -108,6 +110,7 @@ import { createXRay, optionKeyName, passFocus } from './xray.js';
       rootEl.dataset.xray = xrayState;
       passFocus(document.activeElement, xrayState !== 'off');
       xrayToggleBtn.setAttribute('aria-pressed', String(locked));
+      xrayFab.setAttribute('aria-pressed', String(locked));
       if (xrayState !== 'off') return tags.redraw();
       details.close();
       // A hidden tag would drop the focus to the page.
@@ -1024,6 +1027,7 @@ import { createXRay, optionKeyName, passFocus } from './xray.js';
   window.addEventListener('blur', xray.leave);
   document.addEventListener('visibilitychange', () => { if (document.hidden) xray.leave(); });
   xrayToggleBtn.addEventListener('click', xray.toggle);
+  xrayFab.addEventListener('click', xray.toggle);
   window.addEventListener('click', xray.click, true);
   // Followed while X-ray is off too, so that its light starts where the pointer is.
   window.addEventListener('pointermove', (e) => {
@@ -1188,6 +1192,7 @@ import { createXRay, optionKeyName, passFocus } from './xray.js';
   window.addEventListener('resize', followParts, { passive: true });
   // Captured: scrolls and image loads don't bubble.
   document.addEventListener('scroll', followParts, { capture: true, passive: true });
+  document.addEventListener('scroll', fadeOnScroll(xrayFab), { capture: true, passive: true });
   document.addEventListener('load', followParts, { capture: true });
   const changes = new MutationObserver(followParts);
   document.querySelectorAll('.app-shell, .modal-backdrop').forEach((el) => {

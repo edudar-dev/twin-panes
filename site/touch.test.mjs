@@ -1,0 +1,69 @@
+// The concept's X-ray on a touch screen.
+// Run with: node --test site/*.test.mjs
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { test } from "node:test";
+import { fadeOnScroll, STILL_MS } from "./public/concept/fade.js";
+
+const page = name => readFileSync(new URL("./public/concept/" + name, import.meta.url), "utf8");
+
+/** A button, something to scroll under it and the class that says the button has faded. */
+function fading(context) {
+  context.mock.timers.enable({ apis: ["setTimeout"] });
+  const classes = new Set();
+  const button = {
+    classList: {
+      add: name => classes.add(name),
+      remove: name => classes.delete(name)
+    }
+  };
+  const listener = fadeOnScroll(button);
+  const list = { scrollTop: 0 };
+  return {
+    list,
+    scroll(to, target = list) { target.scrollTop = to; listener({ target }); },
+    faded: () => classes.has("faded"),
+    wait: ms => context.mock.timers.tick(ms)
+  };
+}
+
+test("the button fades while something scrolls down, and comes back once it stops", context => {
+  const under = fading(context);
+  under.scroll(40);
+  assert.ok(under.faded());
+  under.wait(STILL_MS - 1);
+  under.scroll(80);
+  under.wait(STILL_MS - 1);
+  assert.ok(under.faded(), "still scrolling");
+  under.wait(1);
+  assert.ok(!under.faded());
+});
+
+test("scrolling up brings the button back at once", context => {
+  const under = fading(context);
+  under.scroll(80);
+  under.scroll(60);
+  assert.ok(!under.faded());
+});
+
+test("a sideways scroll, and each scroller's own position, leave the button alone", context => {
+  const under = fading(context);
+  under.scroll(0);
+  assert.ok(!under.faded(), "sideways");
+  under.scroll(200);
+  under.wait(STILL_MS);
+  under.scroll(30, { scrollTop: 0 });
+  assert.ok(under.faded(), "another scroller goes down from its own top");
+});
+
+test("a touch screen's X-Ray button is at the bottom right, large enough for a thumb", () => {
+  const LEAST_TARGET_PX = 44;
+  assert.match(page("index.html"), /<button class="xray-fab" id="xray-fab" aria-pressed="false"[^>]*>X-Ray<\/button>/);
+  const [, rule] = page("concept.css").match(/\n  \.xray-fab \{([^}]*)\}/);
+  for (const side of ["width", "height"]) {
+    assert.ok(Number(rule.match(new RegExp(`\\b${side}: (\\d+)px`))[1]) >= LEAST_TARGET_PX, side);
+  }
+  assert.match(rule, /position: fixed/);
+  assert.match(rule, /\bright: /);
+  assert.match(rule, /\bbottom: /);
+});

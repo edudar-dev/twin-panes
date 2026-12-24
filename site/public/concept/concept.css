@@ -1080,8 +1080,33 @@ a.btn-primary, a.btn-secondary { text-decoration: none; }
   outline-offset: 2px;
 }
 /* The way out of X-ray stands out in it. */
-:root:not([data-xray="off"]) #xray-toggle { background: var(--accent-fill); border-color: var(--accent); }
-:root:not([data-xray="off"]) #xray-toggle, :root:not([data-xray="off"]) #xray-toggle .fkey-num { color: var(--bg); }
+:root:not([data-xray="off"]) :is(#xray-toggle, .xray-fab) { background: var(--accent-fill); border-color: var(--accent); }
+:root:not([data-xray="off"]) :is(#xray-toggle, .xray-fab), :root:not([data-xray="off"]) #xray-toggle .fkey-num { color: var(--bg); }
+
+/* On a touch screen X-Ray's button is a round one over the window's bottom right, under a thumb,
+   in place of the one at the far end of the function keys. */
+.xray-fab { display: none; }
+@media (pointer: coarse) {
+  #xray-toggle { display: none; }
+  .xray-fab {
+    display: block;
+    position: fixed;
+    right: calc(var(--desk-x) + 12px);
+    bottom: calc(var(--desk-y) + 48px);
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    border: 1px solid var(--accent);
+    background: var(--bg-elevated);
+    color: var(--text-primary);
+    font: 600 11px var(--font-mono);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+    z-index: 46; /* Over the blueprint, under dialogs. */
+    -webkit-user-select: none; user-select: none;
+    transition: opacity 200ms ease;
+  }
+  .xray-fab.faded { opacity: 0.2; }
+}
 
 /* A part and its counterpart share one grid cell, sized by the larger, and trade places. The
    hidden one can't be focused or read by a screen reader. */
@@ -1346,6 +1371,10 @@ a.btn-primary, a.btn-secondary { text-decoration: none; }
   flex-direction: column;
   gap: 8px;
   pointer-events: none;
+}
+/* Over a touch screen's X-Ray button. */
+@media (pointer: coarse) {
+  .toast-container { bottom: calc(var(--desk-y) + 108px); }
 }
 
 .toast {
