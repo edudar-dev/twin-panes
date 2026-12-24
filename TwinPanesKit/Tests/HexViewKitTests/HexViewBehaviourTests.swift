@@ -470,4 +470,70 @@ struct ReadFailed: Error {}
         #expect(!scrollers.vertical.isOverlayVisible)
         #expect(hex.scroller.alphaValue == 0)
     }
+
+    @Test func textColumnMapsMultiByteCharactersToByteSelections() throws {
+        let data = Data([0x41, 0xE2, 0x82, 0xAC, 0x42])  // UTF-8 "A€B"
+        source.data = data
+        source.cached = true
+        let revision = source.contentRevision
+        view.options.textEncoding = .utf8
+        view.reloadData()
+
+        func clickTextCell(_ index: Int, clickCount: Int = 1, shift: Bool = false) throws {
+            let x = view.inset.left + (Double(view.layout.textCell(index)) + 0.5) * view.charWidth
+            let y = view.inset.top + 0.5 * view.rowHeight
+            let event = try #require(
+                NSEvent.mouseEvent(
+                    with: .leftMouseDown, location: NSPoint(x: x, y: y),
+                    modifierFlags: shift ? .shift : [], timestamp: 0, windowNumber: 0,
+                    context: nil, eventNumber: 0, clickCount: clickCount, pressure: 1))
+            view.mouseDown(with: event)
+        }
+
+        // Overwrite mode: clicking a continuation byte of '€' selects its full 3-byte span.
+        try clickTextCell(2)
+        #expect(view.activeColumn == .text)
+        #expect(view.selection.range == 1..<4)
+        view.moveRight(nil)
+        #expect(view.selection.cursor == 4)
+        view.moveLeft(nil)
+        #expect(view.selection.cursor == 1)
+
+        // Extend forward across '€' from 'A' in overwrite mode.
+        try clickTextCell(0)
+        #expect(view.selection.range == 0..<1)
+        view.moveRightAndModifySelection(nil)
+        #expect(view.selection.range == 0..<4)
+
+        // Insert mode: single click snaps bar to character start; double-click selects full span.
+        view.isInsertMode = true
+        try clickTextCell(2)
+        #expect(view.selection.range == 1..<1)
+        #expect(view.selection.cursor == 1)
+        try clickTextCell(2, clickCount: 2)
+        #expect(view.selection.range == 1..<4)
+
+        // Hex column remains byte-granular.
+        view.insertTab(nil)
+        #expect(view.activeColumn == .hex)
+        view.select(0..<0)
+        view.moveRight(nil)
+        #expect(view.selection.cursor == 1)
+        view.moveRight(nil)
+        #expect(view.selection.cursor == 2)
+
+        // UTF-16 BE surrogate pair selects all 4 bytes on text click; switching preserves bytes.
+        source.data = Data([0xD8, 0x3D, 0xDE, 0x00, 0x00, 0x41])  // "😀A"
+        let utf16Revision = source.contentRevision
+        view.isInsertMode = false
+        view.options.textEncoding = .utf16BigEndian
+        view.reloadData()
+        try clickTextCell(2)
+        #expect(view.selection.range == 0..<4)
+        for encoding in HexViewOptions.TextEncoding.allCases {
+            view.options.textEncoding = encoding
+        }
+        #expect(source.contentRevision == utf16Revision)
+        #expect(revision < utf16Revision)
+    }
 }

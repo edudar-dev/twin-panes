@@ -36,15 +36,69 @@ extension HexView: NSMenuItemValidation {
 
     private var rowStartOfCursor: UInt64 { layout.rowStart(layout.row(of: selection.cursor)) }
 
-    public override func moveLeft(_ sender: Any?) { moveCursor(by: -1, extending: false) }
-    public override func moveRight(_ sender: Any?) { moveCursor(by: 1, extending: false) }
+    public override func moveLeft(_ sender: Any?) {
+        moveHorizontal(forward: false, extending: false)
+    }
+    public override func moveRight(_ sender: Any?) {
+        moveHorizontal(forward: true, extending: false)
+    }
     public override func moveUp(_ sender: Any?) { moveCursor(by: -rowBytes, extending: false) }
     public override func moveDown(_ sender: Any?) { moveCursor(by: rowBytes, extending: false) }
     public override func moveLeftAndModifySelection(_ sender: Any?) {
-        moveCursor(by: -1, extending: true)
+        moveHorizontal(forward: false, extending: true)
     }
     public override func moveRightAndModifySelection(_ sender: Any?) {
-        moveCursor(by: 1, extending: true)
+        moveHorizontal(forward: true, extending: true)
+    }
+
+    private func moveHorizontal(forward: Bool, extending: Bool) {
+        guard activeColumn == .text, !options.textEncoding.isSingleByte, layout.length > 0 else {
+            return moveCursor(by: forward ? 1 : -1, extending: extending)
+        }
+        if forward {
+            guard selection.cursor < layout.length else { return }
+            let span = characterSpan(at: selection.cursor)
+            if isInsertMode {
+                moveCursor(to: span.upperBound, extending: extending)
+            } else if extending, selection.cursor >= selection.anchor {
+                if selection.cursor + 1 < span.upperBound {
+                    moveCursor(to: span.upperBound - 1, extending: true)
+                } else if span.upperBound < layout.length {
+                    let next = characterSpan(at: span.upperBound)
+                    moveCursor(to: next.upperBound - 1, extending: true)
+                }
+            } else {
+                moveCursor(to: min(span.upperBound, layout.length - 1), extending: extending)
+            }
+        } else {
+            guard selection.cursor > 0 else { return }
+            let current = characterSpan(at: selection.cursor)
+            let target =
+                current.lowerBound < selection.cursor
+                ? current.lowerBound
+                : characterSpan(at: selection.cursor - 1).lowerBound
+            moveCursor(to: target, extending: extending)
+        }
+    }
+
+    /// Returns the file byte range of the decoded character containing `offset`, using
+    /// cached bytes only (never blocking on disk I/O).
+    func characterSpan(at offset: UInt64) -> Range<UInt64> {
+        guard layout.length > 0, offset < layout.length else {
+            return layout.length..<layout.length
+        }
+        let encoding = options.textEncoding
+        guard !encoding.isSingleByte, let dataSource else { return offset..<(offset + 1) }
+        let context = UInt64(encoding.boundaryContextBytes)
+        let windowStart = offset >= context ? offset - context : 0
+        let windowEnd = min(layout.length, offset + 1 + context)
+        if let bytes = dataSource.cachedBytes(windowStart..<windowEnd),
+            bytes.count == Int(windowEnd - windowStart)
+        {
+            return HexTextDecoder.characterRange(
+                containing: offset, in: bytes, windowStart: windowStart, encoding: encoding)
+        }
+        return offset..<(offset + 1)
     }
     public override func moveUpAndModifySelection(_ sender: Any?) {
         moveCursor(by: -rowBytes, extending: true)
@@ -130,7 +184,19 @@ extension HexView: NSMenuItemValidation {
         let point = convert(event.locationInWindow, from: nil)
         guard let (offset, column) = offset(at: point) else { return }
         activeColumn = column
-        moveCursor(to: offset, extending: event.modifierFlags.contains(.shift))
+        let extending = event.modifierFlags.contains(.shift)
+        guard column == .text, !options.textEncoding.isSingleByte else {
+            return moveCursor(to: offset, extending: extending)
+        }
+        let span = characterSpan(at: offset)
+        if extending {
+            extendSelection(toTextSpan: span, hitOffset: offset)
+        } else if !isInsertMode || event.clickCount >= 2 {
+            selection.select(span)
+            selectionChanged(reveal: true)
+        } else {
+            moveCursor(to: span.lowerBound, extending: false)
+        }
     }
 
     public override func mouseDragged(with event: NSEvent) {
@@ -145,7 +211,24 @@ extension HexView: NSMenuItemValidation {
         }
         let clamped = NSPoint(x: point.x, y: min(max(point.y, 0), bounds.height - 1))
         guard let (offset, _) = offset(at: clamped) else { return }
-        moveCursor(to: offset, extending: true)
+        guard activeColumn == .text, !options.textEncoding.isSingleByte else {
+            return moveCursor(to: offset, extending: true)
+        }
+        extendSelection(toTextSpan: characterSpan(at: offset), hitOffset: offset)
+    }
+
+    private func extendSelection(toTextSpan span: Range<UInt64>, hitOffset: UInt64) {
+        guard !span.isEmpty else { return moveCursor(to: span.lowerBound, extending: true) }
+        if span.lowerBound >= selection.anchor {
+            if isInsertMode && span.lowerBound == selection.anchor && hitOffset == span.lowerBound {
+                moveCursor(to: span.lowerBound, extending: true)
+            } else {
+                let target = isInsertMode ? span.upperBound : span.upperBound - 1
+                moveCursor(to: target, extending: true)
+            }
+        } else {
+            moveCursor(to: span.lowerBound, extending: true)
+        }
     }
 
     // MARK: Copy
