@@ -1283,7 +1283,6 @@ a.btn-primary, a.btn-secondary { text-decoration: none; }
 
 .mobile-pane-toggle { display: none; }
 
-/* Too narrow for the whole toolbar and its hints. */
 @media (max-width: 1099px) {
   .xray-hint-quiet { display: none; }
   .pane-footer { gap: 14px; white-space: nowrap; overflow: hidden; }
