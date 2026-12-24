@@ -182,6 +182,23 @@ private final class ScriptedByteSource: ByteReading, @unchecked Sendable {
         #expect(!session.isDirty && session.length == 8 && !session.canUndo)
     }
 
+    @Test func neverReadsMoreThanOneChunkOfTheSourceAtOnce() throws {
+        defer { cleanUp() }
+        let session = try makeSession()
+        let base = try session.startSpanRewrite(of: 0..<0)
+        let chunkSize = 16
+        let largestRead = Mutex<UInt64>(0)
+        let source = ScriptedByteSource(data: Data(repeating: 0x5A, count: 5 * chunkSize + 1)) {
+            range in
+            largestRead.withLock { $0 = max($0, range.upperBound - range.lowerBound) }
+        }
+        let chunked = SpanRewrite(
+            snapshot: base.snapshot, span: base.span, add: base.add,
+            availableSpace: nil, chunkSize: chunkSize)
+        _ = try chunked.writeFile(from: source, name: "large.bin")
+        #expect(largestRead.withLock { $0 } == UInt64(chunkSize))
+    }
+
     @Test func writtenReplacingAdjustsSpanForOverwriteMode() throws {
         defer { cleanUp() }
         let session = try makeSession()
