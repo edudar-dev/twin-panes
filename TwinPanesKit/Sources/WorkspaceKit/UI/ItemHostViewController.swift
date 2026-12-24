@@ -13,7 +13,14 @@ final class ItemHostViewController: NSViewController {
         view = NSView()
     }
 
-    func display(_ item: (any WorkspaceItem)?) {
+    /// Shows `item`, marked with the pane's role if the theme restyles the panes and the
+    /// item's view has a path header to show it in.
+    func display(_ item: (any WorkspaceItem)?, paneStyle: PaneRoleStyle?) {
+        attach(item)
+        (current as? any PaneRoleShowing)?.showPaneRole(paneStyle)
+    }
+
+    private func attach(_ item: (any WorkspaceItem)?) {
         if let current, current.id == item?.id, current.viewController.parent === self {
             return
         }
@@ -41,5 +48,5 @@ final class ItemHostViewController: NSViewController {
     }
 
     /// Releases the item if this host still shows it.
-    func release() { display(nil) }
+    func release() { display(nil, paneStyle: nil) }
 }

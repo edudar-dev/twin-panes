@@ -4,6 +4,25 @@ import TwinPanesCore
 
 @testable import WorkspaceKit
 
+/// A pane whose item draws a path header of its own, as a browser does.
+@MainActor
+private final class HeaderedItem: WorkspaceItem, PaneRoleShowing {
+    let id = ItemID()
+    let kind: ItemKind = "headered"
+    let title = "headered"
+    let preferredSlot: SlotID = .leftPanel
+    let viewController: NSViewController = {
+        let controller = NSViewController()
+        controller.view = FocusableView()
+        return controller
+    }()
+    weak var host: WorkspaceHost?
+    var onChange: (() -> Void)?
+    private(set) var style: PaneRoleStyle?
+
+    func showPaneRole(_ style: PaneRoleStyle?) { self.style = style }
+}
+
 /// Which pane is active and which is the target, as the frame shows it under a theme that
 /// restyles the panes (#236, docs/spec/workspace.md#pane-roles).
 @MainActor
@@ -100,6 +119,20 @@ struct MainFramePaneRoleTests {
         try restyle(.system)
         #expect(try stripeRoles(in: root()).isEmpty)
         #expect(try window.firstResponder === item)
+    }
+
+    @Test func anItemWithAPathHeaderOfItsOwnIsToldItsRole() throws {
+        let item = HeaderedItem()
+        layout.insert(item)
+        try restyle()
+        #expect(item.style?.role == .active)
+        layout.activate(.rightPanel)
+        #expect(item.style?.role == .target)
+        layout.toggleZoom(item.id)
+        #expect(item.style?.role == .active)
+        layout.toggleZoom()
+        try restyle(.system)
+        #expect(item.style == nil)
     }
 }
 
