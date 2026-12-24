@@ -76,6 +76,8 @@ test("on a phone, a list of the modules takes the tags' place", () => {
   assert.doesNotMatch(windowFacts(Number(widest) + 1, 800, 1), /· phone ·/);
   assert.match(phone, /\.xray-tags \{ display: none; \}/);
   assert.match(phone, /\.module-columns \{[^}]*grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/);
+  // A module's whole card takes a finger, not its name alone.
+  assert.match(phone, /\.module-map a::after \{[^}]*position: absolute; inset: 0;/);
   // The list opens with the blueprint, and can be shut to see all of it.
   assert.match(moduleMapHtml(), /^<details open><summary>Modules<\/summary>/);
 });

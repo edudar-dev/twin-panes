@@ -1476,6 +1476,8 @@ a.btn-primary, a.btn-secondary { text-decoration: none; }
   .module-columns > div, .module-map ul { display: contents; }
   .module-map h2, .module-map .uses, .module-map li::after { display: none; }
   .module-map li { margin: 0; padding: 4px 6px; font-size: 10px; line-height: 13px; }
+  /* The whole card takes the tap. */
+  .module-map a::after { content: ''; position: absolute; inset: 0; }
   /* Also on a short phone, where the columns beside a wide window leave these out. */
   .module-map li > span:not(.uses) { display: block; }
 }
