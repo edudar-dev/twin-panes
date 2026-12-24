@@ -648,6 +648,9 @@ body.dial-systems .col-kind { display: none; }
 }
 
 /* Markdown Typography */
+/* The split preview is narrow on a phone, so a long word breaks before it runs off. */
+.md-view { overflow-wrap: break-word; }
+
 .md-view h1 {
   font-size: calc(1.65rem + var(--craft-w) * 0.42rem);
   font-weight: 700;
@@ -711,7 +714,7 @@ body.dial-systems .col-kind { display: none; }
 .md-view pre { background: var(--bg-ground); border: 1px solid var(--border-subtle); border-radius: 8px; padding: 10px 12px; margin-bottom: 14px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .md-view pre, .md-view table { font-size: 12px; }
 .md-view table { border-collapse: collapse; margin-bottom: 14px; }
-.md-view img { display: block; max-width: 100%; height: auto; border: 1px solid var(--border-strong); border-radius: 8px; margin-bottom: 14px; }
+.md-view img { display: block; max-width: 100%; height: auto; border: 1px solid var(--border-strong); border-radius: 8px; }
 .md-view th, .md-view td { border: 1px solid var(--border-strong); padding: 4px 10px; text-align: left; }
 .md-view .task { list-style: none; margin-left: -18px; }
 .md-view .box { display: inline-block; width: 10px; height: 10px; margin-right: 8px; border: 1px solid var(--text-muted); border-radius: 2px; }

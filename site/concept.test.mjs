@@ -1,10 +1,11 @@
 // The concept page's files and how the mock reads them.
 // Run with: node --test site/*.test.mjs
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 import { GUIDE, HOME, locate, makeDisk, openingName } from "./public/concept/disk.js";
 import { bytesOf, formatOf, renderMarkdown } from "./public/concept/files.js";
+import { README_MD } from "./public/concept/guides.js";
 import { markdownPreview, PRETTY, recording } from "./public/formats.js";
 import { GUEST_LEDGER_CSV, HOUSEKEEPING_YAML, KEY_CABINET_XML, ROOM_SERVICE_JSON } from "./public/sample-files.js";
 
@@ -155,6 +156,63 @@ test("Under the hood shows the app's own entitlements and code", () => {
   for (const [name, path] of Object.entries(excerpts)) {
     const source = appSource(`TwinPanesKit/Sources/${path}`);
     for (const line of shown(name).split("\n").filter(line => !line.trim().startsWith("//"))) assert.ok(source.includes(line), `${name}: ${line}`);
+  }
+});
+
+/** What the README's links and images point at. */
+const targets = pattern => [...README_MD.matchAll(pattern)].map(match => match[1]);
+
+test("the README's links open every folder, and whatever else they name", () => {
+  const disk = makeDisk();
+  const found = targets(/(?<!!)\[[^\]]+\]\((?!https:)([^)\s]+)\)/g).map(link => {
+    const target = locate(disk, [HOME], link);
+    assert.ok(target, link);
+    return target;
+  });
+  const listed = found.filter(target => target.name === undefined).map(target => target.path[1]);
+  assert.deepEqual([...new Set(listed)].sort(), [...FOLDERS].sort());
+});
+
+test("the README's screenshots are the site's own files, the current site's two among them", () => {
+  const images = targets(/!\[[^\]]+\]\(([^)\s]+)\)/g);
+  for (const image of ["/quick.jpg", "/hex.jpg"]) assert.ok(images.includes(image), image);
+  for (const image of images) assert.ok(existsSync(new URL(`./public${image}`, import.meta.url)), image);
+  assert.equal([...renderMarkdown(README_MD).matchAll(/<img /g)].length, images.length);
+});
+
+/** The app's key bindings as they're written for a reader, by command. */
+function defaultKeys() {
+  const symbols = { control: "⌃", option: "⌥", shift: "⇧", command: "⌘" };
+  const named = [[/function\((\d+)\)/, m => `F${m[1]}`], [/^\.tab$/, () => "Tab"], [/^\.returnKey$/, () => "Return"],
+    [/\\u\{7f\}/, () => "⌫"], [/^KeyChord\("([^"\\])"/, m => m[1].toUpperCase()]];
+  const keys = new Map();
+  for (const [, chord, id] of appSource("TwinPanes/Commands.swift").matchAll(/registry\.bind\(\s*([\s\S]*?),\s*to: \.(\w+)/g)) {
+    const found = named.find(([pattern]) => pattern.test(chord));
+    if (!found) continue;
+    const held = chord.replace("controlCommand", ".control, .command");
+    const modifiers = Object.entries(symbols).filter(([name]) => new RegExp(`[[ ]\\.${name}\\b`).test(held)).map(([, symbol]) => symbol);
+    keys.set(id, [...keys.get(id) ?? [], modifiers.join("") + found[1](found[0].exec(chord))]);
+  }
+  return keys;
+}
+
+test("the README's table of keys is the app's default bindings", () => {
+  const commands = {
+    "View": "browserView", "Edit": "browserEdit", "Rename": "browserRename", "Copy to the other panel": "browserCopyToOtherPanel",
+    "Move to the other panel": "browserMoveToOtherPanel", "New folder": "browserNewFolder", "Move to Trash": "browserTrash",
+    "Delete permanently": "browserDeletePermanently", "Open": "browserOpen", "Go up a folder": "browserParent",
+    "Switch panels": "switchPanel", "New tab": "newBrowserTab", "Preview pane": "togglePreviewPane", "Settings": "settings",
+  };
+  const section = README_MD.split("\n## Main keys\n")[1]?.split("\n## ")[0] ?? "";
+  const [, , ...rows] = section.split("\n").filter(line => line.startsWith("|"))
+    .map(line => line.split("|").slice(1, -1).map(cell => cell.trim()));
+  assert.deepEqual(rows.map(([action]) => action), Object.keys(commands));
+  const keys = defaultKeys();
+  for (const [action, ...cells] of rows) {
+    for (const cell of cells.filter(Boolean)) {
+      const key = cell.replace(/`/g, "");
+      assert.ok(keys.get(commands[action])?.includes(key), `${action}: ${key} is not among ${keys.get(commands[action])}`);
+    }
   }
 });
 

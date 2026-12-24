@@ -1,39 +1,139 @@
 // The text the mock's files explain Twin Panes with, as Markdown: the README at the top
 // and a guide for each folder.
+import { SHORTCUTS } from '../sample-files.js';
 
 const md = (...lines) => lines.join('\n');
+
+// What the README and a guide both say, written once.
+const NO_DOWNLOAD = 'There’s no download yet (signed downloads are coming soon), so for now you build it from source.';
+const BUILD_COMMANDS = md(
+  '```',
+  'git clone https://github.com/edudar-dev/twin-panes',
+  'cd twin-panes',
+  'scripts/install-local.sh',
+  '```'
+);
+const THEME_LIST = 'Nine themes, each in light and dark: System, Paper, Graphite, Harbor, Ledger, Lichen, Kiln, Indigo and High Contrast';
+const PLANNED_LIST = md(
+  '1. **Polish** (coming soon): more text encodings in the hex view, and bookmarks within a file.',
+  '2. **Power-user workspace** (coming soon): multiple windows and a built-in terminal.',
+  '3. **More file-manager features** (coming soon): dragging files between panels and Finder, remote connections, folder compare and sync, batch rename, archives and Norton Commander-style marking.'
+);
+
+/** The app's other main keys, which have no F-key. */
+const MORE_KEYS = [['Open', 'Return'], ['Go up a folder', '⌫'], ['Switch panels', 'Tab'], ['New tab', '⌘T'], ['Preview pane', '⇧⌘P'], ['Settings', '⌘,']];
+const key = name => (name ? `\`${name}\`` : '');
+const KEY_TABLE = md(
+  '| Action | Mac keys | F-key |',
+  '|---|---|---|',
+  ...[...SHORTCUTS, ...MORE_KEYS].map(([action, mac, fkey]) => `| ${action} | ${key(mac)} | ${key(fkey)} |`)
+);
 
 export const README_MD = md(
   '# Two panels. Native macOS speed.',
   '',
-  '**Twin Panes** is a file manager for macOS with two folders side by side and a key for everything. It also opens what’s inside your files, from Markdown to raw bytes, in the same window.',
+  '**Twin Panes** is a fast, keyboard-first file manager for macOS with two folders side by side, tabs in each and a hex editor built in. It also opens what’s inside your files, from Markdown to raw bytes, in the same window.',
   '',
-  '> This page is a **concept** for the next website: a small mock of the app with a made-up disk. Press **Tab** to switch panels, **↑ ↓** to pick a file and **F5** to copy it. **Esc**, then **Tab**, reaches the buttons. On a phone, use the tabs at the top.',
+  'It’s for people who know Norton Commander, Total Commander or ForkLift and want that on a modern Mac. You don’t need to have used any of them.',
   '',
-  '## Look around',
-  '',
-  'Each folder here is one part of the app, with a short guide and something to try. Open one with **Return**, a double-click, or a tap on a phone.',
+  '> This page is a **concept** for the next website. The window you’re in is a small mock of the app with a made-up disk: press **↑ ↓** to pick a file and **F5** to copy it, or follow a link here to open a folder. On a phone, use the tabs at the top.',
   '',
   '## Why two panels',
   '',
-  'The panel you’re in is the source and the other one is the destination. Copying or moving takes one key, with no second window to arrange. If you know Norton Commander, Total Commander or ForkLift, you already know how it works.',
+  'Most file work goes from one folder to another. With two panels both are already on screen: the panel you’re in is the source and the other one is the destination. Pick a file, press `F5`, confirm, and it’s copied across. There’s no second window to open or arrange, and nothing to drag.',
+  '',
+  '![Twin Panes with a hotel’s folder in the left panel and the top folder of its volume in the right one](/panels.jpg)',
   '',
   '## What it does today',
   '',
-  '- **File work from the keyboard**: `F2` Rename, `F5` Copy, `F6` Move, `F7` New Folder and `F8` Trash. Long copies can be paused, name conflicts ask first, and you can undo.',
-  '- **Quick View**: `F3` shows the file under your cursor in the other panel. JSON, XML and property lists are laid out and colored, and CSV columns line up.',
-  '- **Editing in place**: `F4` opens text and Markdown beside the folder they came from, with a live preview for Markdown.',
-  '- **Any file as bytes**: the hex editor opens files of 4 GB and more, reads only the part you see, and saves only what you changed.',
-  '- **Very large folders**: rows appear as they load, so folders with 100,000+ files stay responsive.',
-  '- **A real Mac app**: built in Swift and AppKit, with tabs, eight themes in light and dark, and the macOS App Sandbox.',
+  'Twin Panes is early and changing quickly. This is what works now.',
   '',
-  '## Coming soon',
+  '### File work',
   '',
-  'Dragging files between panels and Finder, a built-in terminal, remote connections, folder compare and sync, batch rename and archives. The [milestones](https://github.com/edudar-dev/twin-panes/milestones) show what’s being worked on.',
+  'Copy, move, rename, make a folder and trash with one key each, with tabs in each panel, a sidebar of favorites and volumes, and windows that come back after a relaunch. Copies and moves run one at a time and can be paused or cancelled; answer a name conflict once for all of them, and undo.',
   '',
-  '## Get it',
+  '[Open File work](File%20work/)',
   '',
-  'Twin Panes is early and changing quickly. There’s no download yet, so for now you build it from source. You need macOS 15 or later, a Mac with Apple silicon, and Xcode 16 or later.'
+  '### Quick View',
+  '',
+  '`F3` shows the file under your cursor in the other panel and follows it. JSON, XML and property lists are laid out and colored, and CSV and TSV columns line up. A preview pane adds permissions, flags and extended attributes.',
+  '',
+  '![Quick View showing a one-line JSON file laid out and colored, beside the folder that holds it](/quick.jpg)',
+  '',
+  '[Open Quick View](Quick%20View/)',
+  '',
+  '### Editing',
+  '',
+  '`F4` opens text in an editor in the other panel, with line numbers, find and replace, and a live preview for Markdown. It reads UTF-8, UTF-16 and older encodings, and can follow a log as it grows.',
+  '',
+  '[Open Editing](Editing/), or go straight to [Trail Notes.md](Editing/Trail%20Notes.md)',
+  '',
+  '### Hex',
+  '',
+  'Any file opens as bytes, even one of 4 GB and more, because only the part you see is read. Search for hex or text, inspect the values at the cursor, and insert, delete or overwrite: saving patches only what changed.',
+  '',
+  '![The hex editor with a recording open, a search match highlighted and the data inspector beside it](/hex.jpg)',
+  '',
+  '[Open Hex](Hex/)',
+  '',
+  '### Themes and settings',
+  '',
+  `${THEME_LIST}. Settings also has the editors’ font and size, and lets you reassign any shortcut.`,
+  '',
+  '[Open Themes and settings](Themes%20and%20settings/)',
+  '',
+  '### Large files and folders',
+  '',
+  'A native app in Swift and AppKit. Rows appear as they load, so folders with 100,000+ files stay responsive.',
+  '',
+  '[Open Under the hood](Under%20the%20hood/)',
+  '',
+  '## Main keys',
+  '',
+  KEY_TABLE,
+  '',
+  'These are the app’s default keys, and Settings can change them. On most Mac keyboards, hold `fn` for the F-keys. The app’s function-key bar is optional: turn it on from the View menu.',
+  '',
+  '### Only in this mock',
+  '',
+  'This mock answers `F2` to `F8`, `Return`, `Tab` and `⌫`, not the `⌘` shortcuts above. It also has keys that the app doesn’t:',
+  '',
+  '- `H` shows the other panel as bytes, and back.',
+  '- `J` and `K` move down and up.',
+  '- `⌘2` shows /Applications in the other panel, and back.',
+  '- `⌘\\` steps the divider through three widths.',
+  '- `⌥` held down shows the X-ray blueprint; tap it twice to keep it.',
+  '- `Esc`, then `Tab`, reaches the buttons and links.',
+  '',
+  '## Build it from source',
+  '',
+  NO_DOWNLOAD,
+  '',
+  'You need:',
+  '',
+  '- macOS 15 Sequoia or later',
+  '- A Mac with Apple silicon (there is no Intel build)',
+  '- Xcode 16 or later',
+  '',
+  BUILD_COMMANDS,
+  '',
+  'The script builds a Release copy and puts **Twin Panes.app** in `/Applications`. To update, pull the latest code, quit the app and run it again. The [development guide](https://github.com/edudar-dev/twin-panes/blob/main/docs/DEVELOPMENT.md) covers working on the code.',
+  '',
+  '[Open Install](Install/) to try the last step here.',
+  '',
+  '## Folder access and the sandbox',
+  '',
+  'Twin Panes runs in the macOS App Sandbox. It asks before it first reads your folders and remembers what you allowed. Desktop, Documents, Downloads and iCloud Drive need their own permission even after you grant your home folder, and listing the Trash needs Full Disk Access. The Markdown preview runs with JavaScript off and loads nothing from the network.',
+  '',
+  '[Read the app’s entitlements](Under%20the%20hood/TwinPanes.entitlements)',
+  '',
+  '## What’s next',
+  '',
+  'Coming soon, in rough order. None of this is in the app yet.',
+  '',
+  PLANNED_LIST,
+  '',
+  'See [What’s next](What\'s%20next/) on this disk, or the [milestones](https://github.com/edudar-dev/twin-panes/milestones) for what’s being worked on.'
 );
 
 export const FILE_WORK_MD = md(
@@ -109,7 +209,7 @@ export const THEMES_MD = md(
   '',
   '`⌘,` opens Settings.',
   '',
-  '- **Eight themes**, each in light and dark: System, Paper, Graphite, Harbor, Ledger, Lichen, Kiln and High Contrast.',
+  `- ${THEME_LIST}.`,
   '- **Editors**: the font and its size, and how many bytes a Hex row holds.',
   '- **Shortcuts**: reassign, remove or reset a command’s keys. The app warns about conflicts before saving.',
   '',
@@ -135,13 +235,9 @@ export const UNDER_THE_HOOD_MD = md(
 export const INSTALL_MD = md(
   '# Install',
   '',
-  'There’s no download yet (signed downloads are coming soon), so for now you build it from source. You need macOS 15 or later, a Mac with Apple silicon, and Xcode 16 or later.',
+  `${NO_DOWNLOAD} You need macOS 15 or later, a Mac with Apple silicon, and Xcode 16 or later.`,
   '',
-  '```',
-  'git clone https://github.com/edudar-dev/twin-panes',
-  'cd twin-panes',
-  'scripts/install-local.sh',
-  '```',
+  BUILD_COMMANDS,
   '',
   '## Try it',
   '',
@@ -163,9 +259,7 @@ export const PLANNED_MD = md(
   '',
   'In rough order:',
   '',
-  '1. **Polish** (coming soon): more text encodings in the hex view, and bookmarks within a file.',
-  '2. **Power-user workspace** (coming soon): multiple windows and a built-in terminal.',
-  '3. **More file-manager features** (coming soon): dragging files between panels and Finder, remote connections, folder compare and sync, batch rename, archives and Norton Commander-style marking.'
+  PLANNED_LIST
 );
 
 export const DESK_MEMO_TXT = 'Front desk memo\nThe pie delivery moved to noon.\n';
