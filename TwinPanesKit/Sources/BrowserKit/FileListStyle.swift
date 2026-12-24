@@ -37,9 +37,18 @@ extension NSTableColumn {
 /// The ".." row's name cell: real subviews, and so an accessible label, for the one row.
 final class ParentCell: NSTableCellView {
     var colors = BrowserColors.system {
-        didSet {
-            textField?.font = colors.cellFont
-            textField?.textColor = colors.text
-        }
+        didSet { showStyle() }
+    }
+
+    override var backgroundStyle: NSView.BackgroundStyle {
+        didSet { showStyle() }
+    }
+
+    private func showStyle() {
+        textField?.font = colors.cellFont
+        // ".." is a folder: its color, but the selection's on the active one.
+        textField?.textColor =
+            colors.folderText.map { backgroundStyle == .emphasized ? colors.selectionText : $0 }
+            ?? colors.text
     }
 }

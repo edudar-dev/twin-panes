@@ -89,6 +89,10 @@ final class FileCell: NSTableCellView {
     var colors = BrowserColors.system {
         didSet { if colors != oldValue { needsDisplay = true } }
     }
+    /// The name of a folder, which a restyled theme colors apart.
+    var isFolder = false {
+        didSet { if isFolder != oldValue { needsDisplay = true } }
+    }
     let secondary: Bool
 
     init(secondary: Bool) {
@@ -163,10 +167,10 @@ final class FileCell: NSTableCellView {
         guard let context = NSGraphicsContext.current?.cgContext else { return }
         let available = max(0, bounds.width - x - 2)
         let (line, width) = preparedLine(width: available)
+        let plain = secondary ? colors.secondaryText : colors.text
         let color: NSColor =
             backgroundStyle == .emphasized
-            ? colors.selectionText
-            : secondary ? colors.secondaryText : colors.text
+            ? colors.selectionText : isFolder ? colors.folderText ?? plain : plain
         context.saveGState()
         defer { context.restoreGState() }
         if isFlipped {
@@ -710,6 +714,7 @@ extension BrowserViewController: NSTableViewDataSource, NSTableViewDelegate {
         cell.icon = column == .name ? icon(for: entry) : nil
         cell.alignment = column == .size ? .right : .left
         cell.colors = browserColors
+        cell.isFolder = column == .name && entry.isDirectory
         cell.toolTip =
             column == .name && entry.isBrokenSymbolicLink
             ? "Broken symbolic link (target does not exist)" : nil
