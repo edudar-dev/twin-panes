@@ -80,8 +80,16 @@ test("Keep Both numbers names as the app does", () => {
     ["Tape 0224 1130.wav", [], "Tape 0224 1131.wav"],
     ["notes", ["notes 2"], "notes 3"],
     [".profile", [], ".profile 2"],
-    ["Twin Panes.app", [], "Twin Panes 2.app"]
-  ]) assert.equal(keepBothName(name, other => taken.includes(other)), next, name);
+    ["Twin Panes.app", [], "Twin Panes 2.app"],
+    // A time in milliseconds is past what a floating-point number counts.
+    ["log 20260101120000123.txt", ["log 20260101120000124.txt"], "log 20260101120000125.txt"]
+  ]) {
+    let tries = 0;
+    assert.equal(keepBothName(name, other => {
+      assert.ok(++tries < 5, `${name}: no free name found`);
+      return taken.includes(other);
+    }), next, name);
+  }
 });
 
 test("a name is taken whatever its case", async () => {

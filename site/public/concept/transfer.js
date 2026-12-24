@@ -13,9 +13,9 @@ export function keepBothName(name, isTaken) {
   const dot = name.lastIndexOf('.');
   const extension = dot > 0 && dot < name.length - 1 ? name.slice(dot) : '';
   let base = name.slice(0, name.length - extension.length);
-  let number = 2;
+  let number = 2n; // A name may end in more digits than a floating-point number counts.
   const counted = base.match(/^(.*) (\d+)$/);
-  if (counted) [base, number] = [counted[1], Number(counted[2]) + 1];
+  if (counted) [base, number] = [counted[1], BigInt(counted[2]) + 1n];
   while (isTaken(`${base} ${number}${extension}`)) number++;
   return `${base} ${number}${extension}`;
 }
