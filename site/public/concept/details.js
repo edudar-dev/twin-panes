@@ -1,11 +1,11 @@
-// The card with more about a part and a link to its source. It opens when the pointer rests on
+// The card with more about a part and a link to its source. It opens when the pointer stays on
 // the part or its tag, when the tag takes the keyboard and when the tag is pressed or tapped.
 
 import { cardSpot } from './placement.js';
 
 const SOURCE_AT = 'https://github.com/edudar-dev/twin-panes/blob/main/';
-/** How long the pointer rests before the card opens or goes, so that passing over does neither. */
-const REST_MS = 250;
+/** How long the pointer stays before the card opens or goes, so that passing over does neither. */
+const STAY_MS = 250;
 
 function element(tag, className, parent) {
   const made = document.createElement(tag);
@@ -56,12 +56,12 @@ function place({ frame, card }, { tag, rect }) {
 export function createDetails(layer, tags, isOn) {
   const drawn = drawCard(layer);
   let open = null;
-  /** What the pointer is on its way to, a part or none, and the wait for it to rest there. */
-  let next = null, resting = 0;
+  /** What the pointer has come to, a part or none, and the wait for it to stay there. */
+  let next = null, staying = 0;
 
   function settle() {
-    clearTimeout(resting);
-    resting = 0;
+    clearTimeout(staying);
+    staying = 0;
   }
 
   function close() {
@@ -82,20 +82,21 @@ export function createDetails(layer, tags, isOn) {
     place(drawn, sight);
   }
 
-  /** The pointer is over `target`: opens its part's card, or shuts the open one, once it rests. */
+  /** The pointer is over `target`: opens its part's card, or shuts the open one, once it stays. */
   function point(target) {
     if (drawn.card.contains(target)) return settle();
     const part = tags.partOf(target);
     if (part === open) return settle();
     // The keyboard's card stays while the pointer is on nothing.
     if (!part && layer.contains(document.activeElement)) return settle();
-    if (resting && part === next) return;
+    if (staying && part === next) return;
     settle();
     next = part;
-    resting = setTimeout(() => (part ? show(part) : close()), REST_MS);
+    staying = setTimeout(() => (part ? show(part) : close()), STAY_MS);
   }
 
-  window.addEventListener('pointerover', (event) => {
+  // Followed by its moves: the pointer may be on the part already when X-ray comes on.
+  window.addEventListener('pointermove', (event) => {
     if (isOn() && event.pointerType !== 'touch') point(event.target);
   }, { passive: true });
   window.addEventListener('pointerdown', (event) => {
