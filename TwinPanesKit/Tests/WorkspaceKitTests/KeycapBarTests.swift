@@ -11,6 +11,8 @@ import TwinPanesCore
     /// How far a drawn channel may be from the palette's, which a bitmap rounds.
     static let channelTolerance = 0.02
     static let frameWidth: CGFloat = 1000
+    /// The narrowest the main frame gets (`MainFrameViewController`).
+    static let minimumFrameWidth: CGFloat = 481
     /// What the app binds F2–F8 to in a browser; F5 is the accented one.
     static let titles = [
         2: "Rename…", 3: "View", 4: "Edit", 5: "Copy…", 6: "Move…", 7: "New Folder…",
@@ -34,8 +36,8 @@ import TwinPanesCore
         }
     }
 
-    /// The main frame in a window with the bar shown and the browser's keys on it.
-    func shownBar() throws -> (FunctionKeyBar, MainWindow, MainFrameViewController) {
+    /// The main frame in a window with the browser focused and the bar hidden.
+    func frameInWindow() -> (MainFrameViewController, MainWindow) {
         let frame = MainFrameViewController(
             layout: MainFrameLayout(filler: .testBrowsers),
             closeCoordinator: CloseCoordinator(openItems: { [] }) { _ in .discard },
@@ -48,6 +50,12 @@ import TwinPanesCore
         window.setContentSize(NSSize(width: Self.frameWidth, height: 500))
         frame.view.addSubview(target)
         _ = window.makeFirstResponder(target)
+        return (frame, window)
+    }
+
+    /// The same with the bar shown and the browser's keys on it.
+    func shownBar() throws -> (FunctionKeyBar, MainWindow, MainFrameViewController) {
+        let (frame, window) = frameInWindow()
         frame.isFunctionKeyBarShown = true
         let bar = try #require(frame.functionKeyBar)
         bar.update(for: window)
@@ -171,6 +179,18 @@ import TwinPanesCore
         #expect(keys.map(\.attributedTitle) == titles)
         #expect(keys.map(\.frame) == frames)
         #expect(keys.allSatisfy { $0.cap == nil })
+    }
+
+    /// The bar is hidden unless asked for, and a theme switch must leave its keys so.
+    @Test func aHiddenBarTakesNoWidthAcrossThemes() {
+        let (_, window) = frameInWindow()
+        defer { window.close() }
+        for theme in [AppTheme.indigo, .system] {
+            window.theme = theme
+            window.setContentSize(NSSize(width: 0, height: 500))
+            window.layoutIfNeeded()
+            #expect(window.contentLayoutRect.width == Self.minimumFrameWidth, "\(theme)")
+        }
     }
 
     @Test func aCapHoldsItsWholeTitle() throws {

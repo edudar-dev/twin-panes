@@ -4,9 +4,9 @@ import AppKit
 /// docs/spec/workspace.md#single-main-frame-and-layout): the F-keys that run something for
 /// what has focus, each drawn as its key name and the command's title, with no button
 /// bezel, so it reads like a toolbar rather than a row of buttons; a theme that restyles
-/// the panes draws each in a keycap (#233). Labels come from the command registry; a key sends that command through the responder chain and is enabled by
-/// the same validation as the menu (D21,
-/// docs/spec/workspace.md#command-registry-and-responder-chain).
+/// the panes draws each in a keycap (#233). Labels come from the command registry; a key
+/// sends that command through the responder chain and is enabled by the same validation as
+/// the menu (D21, docs/spec/workspace.md#command-registry-and-responder-chain).
 @MainActor
 public final class FunctionKeyBar: NSView {
     public static let keyCount = 10
@@ -101,7 +101,8 @@ public final class FunctionKeyBar: NSView {
         for button in buttons {
             button.cap = style.map { KeycapButton.Cap(face: $0.face, border: $0.hairline) }
         }
-        if let window { update(for: window) }
+        // Updating a hidden bar would unhide its keys, which would then hold the window wide.
+        if !isHidden, let window { update(for: window) }
         needsDisplay = true
     }
 
