@@ -116,8 +116,7 @@ export function createTags(layer, parts, { order, onDrawn }) {
       show(drawing, Boolean(dot));
       if (!dot) continue;
       dots.push(dot);
-      sights.set(part, { tag: drawing.tag, rect });
-      inSight.push({ drawing, dot, above: part.above, fromDot: part.fromDot, sizes: [sized(drawing, 0), sized(drawing, 1)], ring: RING });
+      inSight.push({ part, rect, drawing, dot, above: part.above, fromDot: part.fromDot, sizes: [sized(drawing, 0), sized(drawing, 1)], ring: RING });
       if (elements[0].matches('.modal-sheet')) sheets.push(rect);
     }
     return { inSight, sheets };
@@ -134,9 +133,11 @@ export function createTags(layer, parts, { order, onDrawn }) {
     const kept = Array.from(document.querySelectorAll(KEPT), el => seenTogether([el])).filter(Boolean);
     // A dialog's tag stands outside it, so the dialog is kept clear too.
     placeTags(inSight, bounds, [...kept, ...sheets]).forEach((spot, i) => {
-      const { drawing, dot } = inSight[i];
-      if (spot) position(drawing, dot, spot);
-      else show(drawing, false);
+      const { part, rect, drawing, dot } = inSight[i];
+      if (!spot) return show(drawing, false);
+      position(drawing, dot, spot);
+      // Only a part with a tag to press or point at opens a card.
+      sights.set(part, { tag: drawing.tag, rect });
     });
     onDrawn();
   }

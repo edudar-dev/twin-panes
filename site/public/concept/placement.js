@@ -55,7 +55,7 @@ function* spotsAround({ x, y }, { width, height }, { above, fromDot }) {
  * The first spot around the part's dot that is free for a tag of one of `sizes`, taken in turn,
  * and whose leader crosses none of the `barred` rectangles.
  */
-function spotFor(part, sizes, bounds, { keep, dots, placed }, barred) {
+function spotFor(part, sizes, bounds, { keep, dots, stands, placed }, barred) {
   for (const [size, dimensions] of sizes.entries()) {
     for (const spot of spotsAround(part.dot, dimensions, part)) {
       const box = fitted(spot, bounds);
@@ -65,6 +65,7 @@ function spotFor(part, sizes, bounds, { keep, dots, placed }, barred) {
       const free = !keep.some(kept => overlaps(box, kept))
         && !barred.some(kept => crosses(part.dot, end, kept))
         && !dots.some(dot => near(box, dot))
+        && !stands.some(stand => overlaps(box, stand))
         && !placed.some(other => overlaps(box, other.box) || crosses(part.dot, end, other.box) || crosses(other.dot, other.end, box));
       if (free) return { box, size, end };
     }
@@ -72,16 +73,25 @@ function spotFor(part, sizes, bounds, { keep, dots, placed }, barred) {
   return null;
 }
 
+/** Where a part's ring stands when there is nowhere else: on its dot, or just over it. */
+function standOf({ dot, above, ring }, bounds) {
+  return fitted({ x: dot.x - ring.width / 2, y: dot.y - (above ? ring.height : ring.height / 2), ...ring }, bounds);
+}
+
 /**
  * A part's best spot: a label whose leader keeps off the kept rectangles, then one that has to
- * cross them, then the ring. The leader may always leave a rectangle its own dot is on.
+ * cross them, then the ring, and at the last the ring by its own dot, which tags keep clear for
+ * it. The leader may always leave a rectangle its own dot is on.
  */
 function bestSpot(part, bounds, taken) {
   const inTheWay = taken.keep.filter(kept => !near(kept, part.dot));
   const label = spotFor(part, part.sizes, bounds, taken, inTheWay) ?? spotFor(part, part.sizes, bounds, taken, []);
   if (label || !part.ring) return label;
+  const size = part.sizes.length;
   const ring = spotFor(part, [part.ring], bounds, taken, []);
-  return ring && { ...ring, size: part.sizes.length };
+  if (ring) return { ...ring, size };
+  const stand = standOf(part, bounds);
+  return stand && { box: stand, size, end: part.dot };
 }
 
 /**
@@ -95,7 +105,8 @@ function bestSpot(part, bounds, taken) {
  * after the labels') and the leader's end on it, or null where nothing fits.
  */
 export function placeTags(parts, bounds, keep = []) {
-  const taken = { keep, dots: parts.map(({ dot }) => dot), placed: [] };
+  const stands = parts.filter(part => part.ring).map(part => standOf(part, bounds)).filter(Boolean);
+  const taken = { keep, dots: parts.map(({ dot }) => dot), stands, placed: [] };
   return parts.map((part) => {
     const spot = bestSpot(part, bounds, taken);
     if (spot) taken.placed.push({ ...spot, dot: part.dot });

@@ -128,6 +128,19 @@ test("a part with no room for a label gets a ring, clear of what a tag keeps cle
   assertClear(parts, [spot], narrow, [control]);
 });
 
+test("every part with a ring has something to press, however crowded", () => {
+  const bounds = { x: 0, y: 0, width: 200, height: 80 };
+  const ring = { width: 18, height: 18 };
+  const keys = [0, 1, 2, 3, 4, 5, 6].map(i => part(20 + i * 26, 60, { above: true, ring }));
+  const spots = placeTags(keys, bounds, [{ x: 0, y: 60, width: 200, height: 20 }]);
+  spots.forEach((spot, i) => {
+    assert.ok(spot, `${i} has nothing to press`);
+    const { box } = spot;
+    assert.ok(box.x >= 0 && box.x + box.width <= bounds.width && box.y >= 0 && box.y + box.height <= bounds.height, `${i} runs off`);
+    spots.forEach((other, j) => assert.ok(j === i || !other || !overlaps(box, other.box), `${i} and ${j} overlap`));
+  });
+});
+
 test("a dot sits where its part asks, and moves along the part from another dot", () => {
   const rect = { x: 100, y: 50, width: 200, height: 40 };
   assert.deepEqual(dotOn(rect, [0.5, 0.25], []), { x: 200, y: 60 });
