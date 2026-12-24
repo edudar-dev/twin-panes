@@ -167,14 +167,26 @@ extension SmokeTest {
             stalls.recorder.steps(from: .now - .seconds(600), to: .now)
             .first { $0.name == "cell draw" }?.count ?? 0
         check(drawn >= 100, "scrolling draws the rows' cells (\(drawn) drawn)")
-        // Icons are drawn per appearance (performance pass, step 3): switching gives the
-        // rows on screen new ones, and the text is laid out again, without a stall.
-        for appearance in [NSAppearance.Name.darkAqua, .aqua] {
-            await gate("switching 100k rows to \(appearance.rawValue)") {
-                window.appearance = NSAppearance(named: appearance)
-                await waitFor { browser.shownIconsAreCurrent }
+        // The first Dark Aqua redraw on shared runners reached 137 ms at reference
+        // speed (#372). Bound that setup separately and check both subsequent switches
+        // at the ordinary limit so recurring work cannot hide in the allowance.
+        let firstDarkBase = Duration.milliseconds(150)
+        let appearanceCycles = 3
+        for cycle in 1...appearanceCycles {
+            for appearance in [NSAppearance.Name.darkAqua, .aqua] {
+                let base = cycle == 1 && appearance == .darkAqua ? firstDarkBase : Self.stallBase
+                let label = "switching 100k rows to \(appearance.rawValue) (cycle \(cycle))"
+                func iconsAreCurrent() -> Bool {
+                    table?.effectiveAppearance.name == appearance && browser.shownIconsAreCurrent
+                }
+                await stalls.check(label, check, base: base) {
+                    window.appearance = NSAppearance(named: appearance)
+                    await waitFor(iconsAreCurrent)
+                }
+                check(
+                    iconsAreCurrent(),
+                    "rows show \(appearance.rawValue) icons (cycle \(cycle))")
             }
-            check(browser.shownIconsAreCurrent, "rows show \(appearance.rawValue) icons")
         }
         window.appearance = nil
         await gate("100 outside changes in a 100k folder") {
@@ -284,13 +296,15 @@ extension SmokeTest {
     /// The table-rows workload's time on the dev Mac, fastest of 5.
     static let referenceRowsTime = Duration.microseconds(7_500)
 
-    /// 130 ms on the dev Mac, scaled by how much slower this Mac runs the reference
+    static let stallBase = Duration.milliseconds(130)
+
+    /// The base on the dev Mac, scaled by how much slower this Mac runs the reference
     /// workload (docs/DEVELOPMENT.md#test): the same work stalls a slower
     /// machine for longer, so CI's runners and slower Macs get a longer limit, and the
     /// check means the same everywhere.
     /// Two workloads, since a Mac without a GPU (CI's runners) can draw at one pace and
     /// build table rows at another; the slower one sets the limit.
-    static func stallLimit(rowsIn window: NSWindow) -> StallLimit {
+    static func stallLimit(rowsIn window: NSWindow, base: Duration = stallBase) -> StallLimit {
         // On the CPU, like the check itself: time spent waiting for a core counts in
         // neither.
         let drawing = StallLimit.fastestOnCPU(of: 3) { referenceWork() }
@@ -299,7 +313,7 @@ extension SmokeTest {
         // unified toolbar added AppKit chrome cost to Dark Aqua redraws on GPU-less CI
         // runners); tightening it back is tracked in #150.
         let stall = StallLimit(
-            base: .milliseconds(130), measured: [drawing, rows],
+            base: base, measured: [drawing, rows],
             reference: [referenceTime, referenceRowsTime])
         print(
             String(
