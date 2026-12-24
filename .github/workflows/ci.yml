@@ -141,6 +141,15 @@ jobs:
             --package-path TwinPanesKit 2>&1 | tee package-tests.log
           scripts/check-test-runs.sh package-tests.log
 
+      # A crash ends the run without naming the test; its report has the stack.
+      - name: Upload crash reports
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: crash-reports-package
+          path: ~/Library/Logs/DiagnosticReports/*.ips
+          if-no-files-found: ignore
+
       # Writes the job summary and uploads the `covane-report` bundle that `publish` reads.
       - name: Test report
         id: report
