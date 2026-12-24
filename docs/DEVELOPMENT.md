@@ -253,7 +253,8 @@ the page's banner. It has a mock and copy of its own, so check it too: the mock'
 `public/concept/disk.js`, its folders' guides are `public/concept/guides.js`, and what copying
 and moving do to the disk is `public/concept/transfer.js`. The keys it answers are in
 `public/concept/keys.js`, and how Option, the button and the window work X-ray is in
-`public/concept/xray.js`. The concept shares the formatters in `public/formats.js`, the
+`public/concept/xray.js`. X-ray itself is the window in blueprint colors, set in section 8 of
+`public/concept/concept.css`, with each part's outline on the part. The concept shares the formatters in `public/formats.js`, the
 app's theme colors in `public/themes.css`, and the sample files and shortcuts in
 `public/sample-files.js` with the current site.
 `public/gutters.js` draws the folder trees

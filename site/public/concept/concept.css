@@ -567,7 +567,7 @@ a.btn-primary, a.btn-secondary { text-decoration: none; }
   padding: 24px clamp(16px, 3vw, 34px) 56px;
 }
 
-/* The artwork is 3640 by 1024. */
+/* The artwork is 3640 by 1024. Its X-ray drawing is cropped at the same focus point. */
 :root { --banner-focus: 72%; }
 .banner-frame {
   position: relative;
@@ -952,39 +952,121 @@ a.btn-primary, a.btn-secondary { text-decoration: none; }
 }
 
 /* =========================================================================
-   8. COMPANION X-RAY CSS CONTRACT
+   8. X-RAY: THE WINDOW AS ITS OWN BLUEPRINT
    ========================================================================= */
-/* How long the blueprint takes to appear and to go. */
-:root { --xray-fade-in: 140ms; --xray-fade-out: 110ms; }
+/* How long the blueprint takes to go and, while X-ray is on, how long it takes to appear. */
+:root { --xray-fade: 110ms; }
+:root:not([data-xray="off"]) { --xray-fade: 140ms; }
 @media (prefers-reduced-motion: reduce) {
-  :root { --xray-fade-in: 60ms; --xray-fade-out: 60ms; }
+  :root, :root:not([data-xray="off"]) { --xray-fade: 60ms; }
+}
+
+/* The colors are registered so that the whole window can fade between its theme and the
+   blueprint. Nothing moves: only colors, outlines and opacity change. */
+@property --bg { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --alt { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --chrome { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --ink { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --dim { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --line { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --sel { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --sel-ink { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --idle { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --accent { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --gutter { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --md-link { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --md-surface { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --md-border { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --k { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --s { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --n { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --w { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --t { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --c { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --xray-line { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --xray-line-strong { syntax: '<color>'; inherits: true; initial-value: transparent; }
+
+:root {
+  /* No outlines until X-ray. */
+  --xray-line: transparent;
+  --xray-line-strong: transparent;
+  transition-property:
+    --bg, --alt, --chrome, --ink, --dim, --line, --sel, --sel-ink, --idle, --accent,
+    --gutter, --md-link, --md-surface, --md-border, --k, --s, --n, --w, --t, --c,
+    --xray-line, --xray-line-strong;
+  transition-duration: var(--xray-fade);
 }
 
 /* The blueprint keeps its own colors over every theme. */
-.xray-layer {
+:root.skin:not([data-xray="off"]) {
   color-scheme: dark;
-  --accent: #ff743b;
-  --accent-ink: #ff9c6e;
-  --tint-ink: #b8c3ff;
-  --text-primary: #eef2ff;
-  --text-muted: #8391b8;
+  --bg: #0a1024;
+  --alt: #101831;
+  --chrome: #0d142b;
+  --ink: #eef2ff;
+  --dim: #9aa8d4;
+  --line: rgb(143 159 247 / 0.3);
+  --sel: #243463;
+  --sel-ink: #ffffff;
+  --idle: #1b2650;
+  --accent: #ff9c6e;
+  --gutter: #9aa8d4;
+  --md-link: #b8c3ff;
+  --md-surface: #101831;
+  --md-border: #3a4690;
+  --k: #b8c3ff;
+  --s: #9fd8c4;
+  --n: #ffc2a3;
+  --w: #d3b8ff;
+  --t: #e4d48f;
+  --c: #9aa8d4;
+  --xray-line: rgb(143 159 247 / 0.7);
+  --xray-line-strong: rgb(255 116 59 / 0.8);
+}
+
+/* Each part's outline is drawn on the part itself, so that it stays on it through scrolling,
+   resizing and dragging the divider. A focused control keeps its focus ring. */
+:where(.brand-title, .segmented, .seg-btn, .theme-button, #btn-open-download, .pane-header > *,
+  .file-table th, .file-table td, .pane-footer, .preview-container > *, .editor-gutter,
+  .editor-live-preview, .hex-off, .hex-bytes, .hex-ascii, .inspector, .hex-status,
+  .fkey-btn, .divider-pill):not(:focus-visible),
+.editor-textarea {
+  outline: 1px dashed var(--xray-line);
+  outline-offset: -1px;
+}
+.pane { outline: 1px solid var(--xray-line-strong); outline-offset: -3px; }
+.modal-sheet { outline: 1px solid var(--xray-line-strong); outline-offset: 3px; }
+.modal-sheet :where(button, input, a, .code-snippet, .conflict-all):not(:focus-visible) {
+  outline: 1px dashed var(--xray-line);
+  outline-offset: 2px;
+}
+/* The way out of X-ray stands out in it. */
+:root:not([data-xray="off"]) #xray-toggle { background: var(--accent-fill); border-color: var(--accent); }
+:root:not([data-xray="off"]) #xray-toggle, :root:not([data-xray="off"]) #xray-toggle .fkey-num { color: var(--bg); }
+
+/* The blueprint paper: a grid over the window, which it leaves usable. */
+.xray-layer {
   position: fixed;
   inset: 0;
   pointer-events: none;
   z-index: 40;
-  opacity: 0;
-  transition: opacity var(--xray-fade-out) ease;
-  background-color: rgba(9, 14, 30, 0.92);
-  background-image:
-    linear-gradient(to right, rgba(143, 159, 247, 0.09) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(143, 159, 247, 0.09) 1px, transparent 1px);
-  background-size: 24px 24px;
   overflow: hidden;
+  opacity: 0;
+  transition: opacity var(--xray-fade) ease;
+  background-image:
+    linear-gradient(to right, rgb(143 159 247 / 0.07) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(143 159 247 / 0.07) 1px, transparent 1px);
+  background-size: 24px 24px;
 }
+:root:not([data-xray="off"]) .xray-layer { opacity: 1; }
 
-:root:not([data-xray="off"]) .xray-layer {
-  opacity: 1;
-  transition-duration: var(--xray-fade-in);
+/* On a wide screen the paper is brighter near the pointer. */
+.xray-light { position: absolute; inset: 0; }
+@media (min-width: 1280px) and (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .xray-light {
+    background: radial-gradient(circle 260px at var(--pointer-x, -999px) var(--pointer-y, -999px),
+      rgb(143 159 247 / 0.16), transparent);
+  }
 }
 
 /* =========================================================================

@@ -57,6 +57,7 @@ import { createXRay, optionKeyName } from './xray.js';
 
   const rightHeader = document.getElementById('right-header');
   const rightBody = document.getElementById('right-body');
+  const xrayLight = document.querySelector('.xray-light');
 
   const modeBtns = document.querySelectorAll('[data-mode]');
   const mobTabFiles = document.getElementById('mob-tab-files');
@@ -984,6 +985,11 @@ import { createXRay, optionKeyName } from './xray.js';
   document.addEventListener('visibilitychange', () => { if (document.hidden) xray.leave(); });
   xrayToggleBtn.addEventListener('click', xray.toggle);
   window.addEventListener('click', xray.click, true);
+  window.addEventListener('pointermove', (e) => {
+    if (rootEl.dataset.xray === 'off') return;
+    xrayLight.style.setProperty('--pointer-x', `${e.clientX}px`);
+    xrayLight.style.setProperty('--pointer-y', `${e.clientY}px`);
+  }, { passive: true });
 
   // Download Modal
   document.getElementById('btn-open-download').addEventListener('click', () => openInstallModal(false));
