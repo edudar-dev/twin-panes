@@ -252,9 +252,9 @@ shows, update `site/` with it; unshipped features are labelled "coming soon".
 the page's banner. It has a mock and copy of its own, so check it too: the mock's disk is
 `public/concept/disk.js`, its folders' guides are `public/concept/guides.js`, and what copying
 and moving do to the disk is `public/concept/transfer.js`. The keys it answers are in
-`public/concept/keys.js`. It shares
-the formatters in `public/formats.js`, the app's theme colors in `public/themes.css`, and
-the sample files and shortcuts in `public/sample-files.js` with the current site.
+`public/concept/keys.js`. The concept shares the formatters in `public/formats.js`, the
+app's theme colors in `public/themes.css`, and the sample files and shortcuts in
+`public/sample-files.js` with the current site.
 `public/gutters.js` draws the folder trees
 beside both pages, on the concept only on ultra-wide screens, so check both when it changes.
 `public/concept/theme.js` lists the themes the concept offers and keeps the visitor's choice.
