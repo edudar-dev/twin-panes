@@ -78,4 +78,7 @@ ditto "$root/build/DerivedData/Build/Products/Release/Twin Panes.app" "$staging/
 codesign --verify --strict "$staging/Twin Panes.app"
 rm -rf "$installed"
 mv "$staging/Twin Panes.app" "$installed"
+# An incremental build keeps the bundle folder's old date, and macOS keeps showing the
+# cached icon until that date changes.
+touch "$installed"
 step_done
