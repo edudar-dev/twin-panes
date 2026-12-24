@@ -26,6 +26,7 @@ public enum AppTheme: String, CaseIterable, Equatable, Hashable, Sendable {
     case ledger
     case lichen
     case kiln
+    case indigo
     case highContrast
 
     public var displayName: String {
@@ -37,6 +38,7 @@ public enum AppTheme: String, CaseIterable, Equatable, Hashable, Sendable {
         case .ledger: "Ledger"
         case .lichen: "Lichen"
         case .kiln: "Kiln"
+        case .indigo: "Indigo"
         case .highContrast: "High Contrast"
         }
     }
@@ -52,6 +54,7 @@ public enum AppTheme: String, CaseIterable, Equatable, Hashable, Sendable {
         case .ledger: .ledger
         case .lichen: .lichen
         case .kiln: .kiln
+        case .indigo: .indigo
         case .highContrast: .highContrast
         }
     }

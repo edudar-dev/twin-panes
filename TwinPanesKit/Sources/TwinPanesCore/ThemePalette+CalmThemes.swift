@@ -1,5 +1,6 @@
 // The low-color themes for long sessions (D82). Paper is based on Flexoki; Graphite on
-// Squirrelsong Light and Kanagawa Dragon; Harbor, Ledger, Lichen and Kiln are original.
+// Squirrelsong Light and Kanagawa Dragon; Indigo on Rosé Pine Moon; Harbor, Ledger, Lichen
+// and Kiln are original.
 
 extension ThemePalette {
     public static let paper = ThemePalette(
@@ -294,6 +295,57 @@ extension ThemePalette {
                 tag: EditorRGBColor(hex: 0xC0BB77),
                 comment: EditorRGBColor(hex: 0x978C84),
                 header: EditorRGBColor(hex: 0xDAD3CE)
+            )
+        )
+    )
+
+    public static let indigo = ThemePalette(
+        light: ThemeSurfaceColors(
+            text: EditorRGBColor(hex: 0x303545),
+            secondaryText: EditorRGBColor(hex: 0x5B6072),
+            background: EditorRGBColor(hex: 0xF7F8FE),
+            alternateBackground: EditorRGBColor(hex: 0xF0F2FC),
+            gutterText: EditorRGBColor(hex: 0x5F6376),
+            gutterBackground: EditorRGBColor(hex: 0xE6EAF8),
+            accent: EditorRGBColor(hex: 0xAA5C36),
+            selection: EditorRGBColor(hex: 0xEBDFDE),
+            selectionText: EditorRGBColor(hex: 0x303545),
+            unfocusedSelection: EditorRGBColor(hex: 0xE0E3F2),
+            // The string color: the active selection is the orange accent's own tint, so a
+            // byte tinted orange read as selected, as in Kiln (#275). Dark does the same.
+            modifiedBytes: EditorRGBColor(hex: 0x0C594E),
+            findHighlight: EditorRGBColor(hex: 0xF0D17D),
+            syntax: ThemeSyntaxColors(
+                key: EditorRGBColor(hex: 0x4E6AA5),
+                string: EditorRGBColor(hex: 0x0C594E),
+                number: EditorRGBColor(hex: 0x694328),
+                keyword: EditorRGBColor(hex: 0x5F3F6C),
+                tag: EditorRGBColor(hex: 0x876B2A),
+                comment: EditorRGBColor(hex: 0x62687E),
+                header: EditorRGBColor(hex: 0x303545)
+            )
+        ),
+        dark: ThemeSurfaceColors(
+            text: EditorRGBColor(hex: 0xDADEEA),
+            secondaryText: EditorRGBColor(hex: 0xA0A6BA),
+            background: EditorRGBColor(hex: 0x1E2338),
+            alternateBackground: EditorRGBColor(hex: 0x23283D),
+            gutterText: EditorRGBColor(hex: 0x9096A9),
+            gutterBackground: EditorRGBColor(hex: 0x191D31),
+            accent: EditorRGBColor(hex: 0xE9956E),
+            selection: EditorRGBColor(hex: 0x433842),
+            selectionText: EditorRGBColor(hex: 0xDADEEA),
+            unfocusedSelection: EditorRGBColor(hex: 0x303755),
+            modifiedBytes: EditorRGBColor(hex: 0x63CDBD),
+            findHighlight: EditorRGBColor(hex: 0xD9BB66),
+            syntax: ThemeSyntaxColors(
+                key: EditorRGBColor(hex: 0x8AA3E2),
+                string: EditorRGBColor(hex: 0x63CDBD),
+                number: EditorRGBColor(hex: 0xD8A594),
+                keyword: EditorRGBColor(hex: 0xE1C9FE),
+                tag: EditorRGBColor(hex: 0xBBB468),
+                comment: EditorRGBColor(hex: 0x8F95AC),
+                header: EditorRGBColor(hex: 0xDADEEA)
             )
         )
     )
