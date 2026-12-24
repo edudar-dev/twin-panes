@@ -486,7 +486,7 @@ a.btn-primary, a.btn-secondary { text-decoration: none; }
 }
 .col-size { text-align: right; }
 .col-kind { font-size: 11.5px; color: var(--text-muted); }
-.col-uti { font-family: var(--font-mono); font-size: 10.5px; color: var(--tint); }
+.col-uti { font-family: var(--font-mono); font-size: 10.5px; color: var(--tint-ink); }
 
 /* Audience Dial Column Adaptation */
 body.dial-craft .col-kind,
@@ -690,7 +690,7 @@ body.dial-systems .col-kind { display: none; }
 }
 
 .md-view li { margin-bottom: 6px; line-height: 1.58; }
-.md-view li::marker { color: var(--accent); }
+.md-view li::marker { color: var(--accent-ink); }
 
 .md-view blockquote {
   border-left: 2.5px solid var(--accent);
@@ -715,7 +715,7 @@ body.dial-systems .col-kind { display: none; }
 
 .md-view h3 { font-size: 0.98rem; font-weight: 600; margin: 18px 0 8px; }
 .md-view ol { padding-left: 20px; margin-bottom: 14px; color: var(--text-primary); }
-.md-view ol li::marker { color: var(--accent); }
+.md-view ol li::marker { color: var(--accent-ink); }
 .md-view pre { background: var(--bg-ground); border: 1px solid var(--border-subtle); border-radius: 8px; padding: 10px 12px; margin-bottom: 14px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .md-view pre, .md-view table { font-size: 12px; }
 .md-view table { border-collapse: collapse; margin-bottom: 14px; }
@@ -1024,6 +1024,7 @@ body.dial-systems .col-kind { display: none; }
   color: var(--text-primary);
   border-color: var(--tint);
 }
+.fkey-btn:hover .fkey-num { color: var(--text-primary); }
 
 .fkey-btn.active,
 .fkey-btn[aria-pressed="true"] {

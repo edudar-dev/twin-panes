@@ -155,6 +155,7 @@ test("the concept page takes its colors from the app's themes, not from copies",
   for (const name of [...Object.keys(VARIABLES), "line", "md-link", "md-surface", "md-border"]) {
     assert.doesNotMatch(themedCss, new RegExp(`(^|[{;])\\s*--${name}:`, "m"), `--${name} is the theme's`);
   }
+  assert.doesNotMatch(themedCss, /(^|[{;])\s*color:\s*var\(--(accent|tint)\)/m, "text takes the -ink variant");
   // Black is for shadows, masks and dimming; the three window buttons are the same in every theme.
   const own = themedCss.replace(/^\.tl-\w+ \{.*$/gm, "").replace(/#000\b|rgba?\(0[, ]+0[, ]+0\b[^)]*\)/g, "");
   assert.doesNotMatch(own + read("./public/concept/concept.js"), /#[0-9a-fA-F]{3,8}\b(?![-\w])|\b(rgba?|hsl|oklch)\(/);
@@ -169,7 +170,7 @@ const WRITING = {
   "sel-ink": ["sel"],
   gutter: ["bg-ground", "bg-surface"],
   "accent-ink": ["bg-ground", "bg-surface", "accent-dim"],
-  "tint-ink": ["bg-ground", "bg-surface", "tint-dim", "md-surface"],
+  "tint-ink": ["bg-ground", "bg-surface", "alt", "tint-dim", "md-surface"],
   bg: ["accent-fill", "accent-ink"],
   k: ["bg-ground"], s: ["bg-ground"], n: ["bg-ground"], w: ["bg-ground"], t: ["bg-ground"], c: ["bg-ground"]
 };

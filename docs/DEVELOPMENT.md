@@ -257,8 +257,10 @@ the sample files and shortcuts in `public/sample-files.js` with the current site
 beside both pages, on the concept only on ultra-wide screens, so check both when it changes.
 `site/themes.test.mjs` reads the app's themes from `TwinPanesKit` and fails when the page's
 list or colors differ, so a theme change updates `site/public/themes.css` in the same pull
-request; it also checks the themes the concept names. `site/concept.test.mjs` holds the
-concept README's table of keys to the default bindings in `TwinPanes/Commands.swift`.
+request; it also checks the themes the concept names, that the concept states no window
+colors of its own and that its text reaches 4.5:1 in every theme. `site/concept.test.mjs`
+holds the concept README's table of keys to the default bindings in
+`TwinPanes/Commands.swift`.
 
 ```sh
 node --test site/*.test.mjs        # tests, also run by CI
