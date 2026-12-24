@@ -73,7 +73,8 @@ Twin Panes is early and changing quickly. Right now it offers:
   endings, and goes to a line with `⌘L`.
 - **Following logs:** the **Follow** button in the editor or Quick View header (or
   **View › Follow**)
-  shows new lines as another process writes them, like `tail -f`; scroll up to pause.
+  shows new lines as another process writes them, like `tail -f`; scroll up to pause
+  and click **Scroll to End** to resume.
 - **Appearance, themes, editor settings, and key bindings:** **Twin Panes › Settings…** (`⌘,`)
   lets you choose **System**, **Light**, or **Dark** appearance and a coherent color theme
   (**System**, **Paper**, **Graphite**, **Harbor**, **Ledger**, **Lichen**, **Kiln**,

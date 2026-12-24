@@ -79,6 +79,31 @@ private let settleRoundLimit = 50
         #expect(visibleTexts(adapter).contains("line 119\n"))
     }
 
+    @Test func theButtonShowsTheHeldTextAtItsEnd() async {
+        let adapter = makeAdapter()
+        let view = adapter.textView
+        adapter.follow(numbered(0..<100), jumping: true)
+        await settle { visibleTexts(adapter).contains("line 99\n") }
+        #expect(adapter.scrollToEndButton.isHidden)
+
+        view.viewport?.move { $0.scroll(by: -$0.viewHeight * 2) }
+        view.onUserNavigation?()
+        await settle()
+        #expect(!adapter.scrollToEndButton.isHidden)
+        adapter.follow(numbered(0..<120), jumping: false)
+
+        adapter.scrollToEndButton.performClick(nil)
+        await settle { visibleTexts(adapter).contains("line 119\n") }
+        #expect(visibleTexts(adapter).contains("line 119\n"))
+        #expect(adapter.scrollToEndButton.isHidden)
+
+        view.viewport?.move { $0.scroll(by: -$0.viewHeight * 2) }
+        view.onUserNavigation?()
+        await settle()
+        adapter.show(numbered(0..<100))
+        #expect(adapter.scrollToEndButton.isHidden)
+    }
+
     private func numbered(_ numbers: Range<Int>) -> StructuredDocument {
         StructuredDocument(text: numbers.map { "line \($0)\n" }.joined())
     }
