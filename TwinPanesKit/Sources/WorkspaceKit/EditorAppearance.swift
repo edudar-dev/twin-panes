@@ -187,10 +187,13 @@ public struct EditorColors: Equatable, Sendable {
 public enum EditorAppearance {
     /// Resolves the configured editor font, falling back to System Monospaced when unset
     /// or unavailable on this machine.
-    public static func font(for settings: EditorSettings, sizeOffset: CGFloat = 0) -> NSFont {
-        let size = max(
+    public static func font(
+        for settings: EditorSettings, sizeOffset: CGFloat = 0, zoom: ViewerZoom = .actualSize
+    ) -> NSFont {
+        let baseSize = max(
             CGFloat(EditorSettings.minFontSize),
             CGFloat(settings.fontSize) + sizeOffset)
+        let size = CGFloat(zoom.scaledFontSize(base: Double(baseSize)))
         if let name = settings.fontName {
             if let exact = NSFont(name: name, size: size) { return exact }
             if let family = NSFontManager.shared.font(

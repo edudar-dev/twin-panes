@@ -16,6 +16,8 @@ public enum HexViewerStyle: Sendable, Equatable {
 public protocol HexPreviewing: AnyObject {
     /// The viewer's root view controller.
     var viewController: NSViewController { get }
+    /// Per-viewer zoom factor applied on top of `EditorSettings`.
+    var zoom: ViewerZoom { get set }
     /// Whether the displayed bytes reflect unsaved edits from an open editor session.
     var showsUnsavedEdits: Bool { get }
     /// Called when `showsUnsavedEdits` or viewer state changes.
