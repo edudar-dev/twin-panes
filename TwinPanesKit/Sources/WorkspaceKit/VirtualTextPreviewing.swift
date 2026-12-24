@@ -11,6 +11,8 @@ import TwinPanesCore
 public protocol VirtualTextPreviewing: AnyObject {
     /// The viewer's root view controller.
     var viewController: NSViewController { get }
+    /// Per-viewer zoom factor applied on top of `EditorSettings`.
+    var zoom: ViewerZoom { get set }
     /// Replaces the content, or clears it for nil; wrapping tracks the viewport width.
     func show(_ document: StructuredDocument?, wrapping: Bool)
     /// Replaces the content of a followed file. A view at the end of the text, or any view

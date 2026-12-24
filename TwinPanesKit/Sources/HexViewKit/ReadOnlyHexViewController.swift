@@ -17,6 +17,12 @@ public final class ReadOnlyHexViewController: NSViewController, HexPreviewing, H
 
     public let hexView = HexView(frame: NSRect(x: 0, y: 0, width: 400, height: 300))
     public var viewController: NSViewController { self }
+    public var zoom: ViewerZoom = .actualSize {
+        didSet {
+            guard zoom != oldValue else { return }
+            applyEditorSettings(editorPreferences?.settings ?? .default)
+        }
+    }
     /// Whether the displayed bytes reflect unsaved edits in an open `EditorSession`.
     public private(set) var showsUnsavedEdits = false
     /// Called on the main actor when `showsUnsavedEdits`, the displayed source, or the
@@ -83,7 +89,7 @@ public final class ReadOnlyHexViewController: NSViewController, HexPreviewing, H
 
     private func applyEditorSettings(_ settings: EditorSettings) {
         let sizeOffset: CGFloat = style == .regular ? 0 : -2
-        hexView.font = EditorAppearance.font(for: settings, sizeOffset: sizeOffset)
+        hexView.font = EditorAppearance.font(for: settings, sizeOffset: sizeOffset, zoom: zoom)
         hexView.colors = EditorAppearance.colors(for: settings)
     }
 

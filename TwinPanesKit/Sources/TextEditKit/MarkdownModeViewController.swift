@@ -49,6 +49,17 @@ public final class MarkdownModeViewController: NSViewController, NSSplitViewDele
     public var theme: AppTheme = .system {
         didSet { previewView?.theme = theme }
     }
+    public var previewZoom: ViewerZoom = .actualSize {
+        didSet { previewView?.zoom = previewZoom }
+    }
+    /// Whether the Markdown preview half currently owns zoom/focus actions.
+    public var isPreviewFocused: Bool {
+        if layout == .preview { return true }
+        guard layout == .split, let previewView,
+            let responder = viewIfLoaded?.window?.firstResponder as? NSView
+        else { return false }
+        return responder.isDescendant(of: previewView)
+    }
 
     private var parentFolder: URL
     private var grantAccess: @Sendable (URL) -> (allowed: Bool, scope: SecurityScope?)
@@ -196,6 +207,7 @@ public final class MarkdownModeViewController: NSViewController, NSSplitViewDele
         preview.onRequestFolderGrant = onRequestFolderGrant
         preview.hasParentFolderGrant = hasParentFolderGrant
         preview.theme = theme
+        preview.zoom = previewZoom
         preview.onPreviewScrollToLine = { [weak self] line in
             guard let self, self.layout == .split else { return }
             self.isSyncingFromPreview = true

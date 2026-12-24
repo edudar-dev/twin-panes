@@ -44,6 +44,12 @@ final class StructuredVirtualTextAdapter: NSViewController, VirtualTextPreviewin
     private enum Placement { case start, kept, end }
 
     private let editorPreferences: EditorPreferences?
+    var zoom: ViewerZoom = .actualSize {
+        didSet {
+            guard zoom != oldValue else { return }
+            applyEditorSettings(editorPreferences?.settings ?? .default)
+        }
+    }
 
     init(
         queue: DispatchQueue = DispatchQueue(
@@ -71,7 +77,7 @@ final class StructuredVirtualTextAdapter: NSViewController, VirtualTextPreviewin
     }
 
     private func applyEditorSettings(_ settings: EditorSettings) {
-        let nextFont = EditorAppearance.font(for: settings)
+        let nextFont = EditorAppearance.font(for: settings, zoom: zoom)
         let fontChanged = textView.font != nextFont
         textView.font = nextFont
         textView.colors = EditorAppearance.colors(for: settings)
