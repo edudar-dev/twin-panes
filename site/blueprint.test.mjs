@@ -98,6 +98,18 @@ test("tags keep off the controls that must stay usable", () => {
   assertClear(parts, spots, WINDOW, keep);
 });
 
+test("a leader goes round a kept control where it can, but may leave the one its dot is on", () => {
+  const badge = { x: 170, y: 162, width: 60, height: 8 };
+  const own = { x: 190, y: 140, width: 20, height: 20 };
+  const parts = [part(200, 150)];
+  const [spot] = placeTags(parts, WINDOW, [badge, own]);
+  assert.ok(!crosses(parts[0].dot, spot.end, badge), "the line runs through the badge");
+  assertClear(parts, [spot], WINDOW, [badge, own]);
+  const walls = [{ x: 0, y: 120, width: 400, height: 10 }, { x: 0, y: 170, width: 400, height: 10 }];
+  const [beyond] = placeTags(parts, WINDOW, [...walls, { x: 0, y: 133, width: 400, height: 34 }]);
+  assert.ok(beyond, "crosses where there is no other way");
+});
+
 test("a tag shortens where its full size doesn't fit, and goes where neither does", () => {
   const narrow = { x: 0, y: 0, width: 100, height: 300 };
   assert.equal(placeTags([part(50, 150)], narrow)[0].size, 1);
