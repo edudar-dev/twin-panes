@@ -567,7 +567,7 @@ a.btn-primary, a.btn-secondary { text-decoration: none; }
   padding: 24px clamp(16px, 3vw, 34px) 56px;
 }
 
-/* The artwork is 3640 by 1024. The X-ray outlines use the same focus point. */
+/* The artwork is 3640 by 1024. */
 :root { --banner-focus: 72%; }
 .banner-frame {
   position: relative;
@@ -952,7 +952,7 @@ a.btn-primary, a.btn-secondary { text-decoration: none; }
 }
 
 /* =========================================================================
-   8. COMPANION X-RAY CSS CONTRACT & 1:1 ARCHITECTURAL BLUEPRINT OVERLAY
+   8. COMPANION X-RAY CSS CONTRACT
    ========================================================================= */
 /* How long the blueprint takes to appear and to go. */
 :root { --xray-fade-in: 140ms; --xray-fade-out: 110ms; }
@@ -985,66 +985,6 @@ a.btn-primary, a.btn-secondary { text-decoration: none; }
 :root:not([data-xray="off"]) .xray-layer {
   opacity: 1;
   transition-duration: var(--xray-fade-in);
-}
-
-/* 1:1 Architectural Blueprint Boxes inside .xray-layer */
-.bp-box {
-  position: absolute;
-  border: 1px dashed rgba(143, 159, 247, 0.65);
-  background: rgba(16, 23, 42, 0.35);
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
-}
-.bp-box.bp-solid {
-  border-style: solid;
-  border-color: rgba(255, 116, 59, 0.72);
-}
-.bp-label {
-  position: absolute;
-  top: 4px;
-  left: 6px;
-  font-size: 10px;
-  font-weight: 600;
-  color: var(--tint-ink);
-  background: rgba(9, 14, 30, 0.92);
-  border: 1px solid rgba(143, 159, 247, 0.45);
-  padding: 2px 6px;
-  border-radius: 4px;
-  white-space: nowrap;
-}
-/* Below the panes' labels, which would cover it. */
-#bp-divider .bp-label { top: 50%; }
-.bp-box.bp-solid .bp-label {
-  color: var(--accent-ink);
-  border-color: rgba(255, 116, 59, 0.65);
-}
-.bp-dim {
-  position: absolute;
-  bottom: 4px;
-  right: 6px;
-  font-size: 9.5px;
-  color: rgba(184, 195, 255, 0.85);
-  background: rgba(9, 14, 30, 0.86);
-  padding: 1px 5px;
-  border-radius: 3px;
-}
-
-/* Aligned Banner Schematic Overlay inside .xray-layer */
-.bp-banner-slot {
-  position: absolute;
-  overflow: hidden;
-  border: 1px solid rgba(143, 159, 247, 0.75);
-  border-radius: 12px;
-  background: rgba(9, 14, 30, 0.85);
-  display: none;
-}
-.bp-banner-slot.visible { display: block; }
-.bp-banner-slot svg {
-  position: absolute;
-  height: 100%;
-  aspect-ratio: 3640 / 1024;
-  left: var(--banner-focus);
-  transform: translateX(calc(var(--banner-focus) * -1));
 }
 
 /* =========================================================================

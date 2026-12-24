@@ -45,8 +45,6 @@ import { createXRay, optionKeyName } from './xray.js';
      ======================================================================= */
   const rootEl = document.documentElement;
   const bodyEl = document.body;
-  const uiTopbar = document.getElementById('ui-topbar');
-  const uiBottombar = document.getElementById('ui-bottombar');
   const workspace = document.getElementById('workspace');
   const leftPane = document.getElementById('left-pane');
   const rightPane = document.getElementById('right-pane');
@@ -67,20 +65,6 @@ import { createXRay, optionKeyName } from './xray.js';
 
   const xrayToggleBtn = document.getElementById('xray-toggle');
   const xrayStatus = document.getElementById('xray-status');
-
-  // Blueprint overlay boxes
-  const bpTopbar = document.getElementById('bp-topbar');
-  const bpTopbarDim = document.getElementById('bp-topbar-dim');
-  const bpLeft = document.getElementById('bp-left');
-  const bpLeftDim = document.getElementById('bp-left-dim');
-  const bpDivider = document.getElementById('bp-divider');
-  const bpDividerLbl = document.getElementById('bp-divider-lbl');
-  const bpRight = document.getElementById('bp-right');
-  const bpRightLbl = document.getElementById('bp-right-lbl');
-  const bpRightDim = document.getElementById('bp-right-dim');
-  const bpBottom = document.getElementById('bp-bottom');
-  const bpBottomDim = document.getElementById('bp-bottom-dim');
-  const bpBannerSlot = document.getElementById('bp-banner-slot');
 
   const installModal = document.getElementById('install-modal');
   const installCelebration = document.getElementById('install-celebration');
@@ -114,66 +98,6 @@ import { createXRay, optionKeyName } from './xray.js';
       showToast(`Double-tap ${OPTION_KEY} to lock X-ray.`).setAttribute('aria-hidden', 'true');
     }
   });
-
-  /* =======================================================================
-     5. ZERO-REFLOW 1:1 BLUEPRINT LAYOUT SYNC (ONLY ON LAYOUT EVENTS)
-     ======================================================================= */
-  /** Outlines a part of the window, unless it's hidden, as one pane is on a phone. */
-  function placeBpBox(el, rect) {
-    el.hidden = rect.width === 0;
-    el.style.left = rect.left + 'px';
-    el.style.top = rect.top + 'px';
-    el.style.width = rect.width + 'px';
-    el.style.height = rect.height + 'px';
-  }
-
-  /** The app's own view for what the right pane shows. */
-  function rightViewName() {
-    if (state.rightMode === 'dual') return 'BrowserKit.FileListTableView';
-    if (state.rightMode === 'hex' || getSelectedItem('left')?.bytes) return 'HexViewKit.HexView';
-    const item = state.rightMode === 'edit' ? getSelectedItem('left') : previewedItem();
-    const isMarkdown = Boolean(item && item.name.endsWith('.md'));
-    if (state.rightMode === 'edit') return isMarkdown ? 'TextEditKit.MarkdownModeViewController' : 'TextEditKit.TextModeViewController';
-    if (isMarkdown) return 'TextEditKit.MarkdownPreviewView';
-    return item && item.type === 'file' ? 'TextEditKit.VirtualTextView' : 'BrowserKit.QuickViewViewController';
-  }
-
-  function syncBlueprintGeometry() {
-    const topR = uiTopbar.getBoundingClientRect();
-    const leftR = leftPane.getBoundingClientRect();
-    const divR = divider.getBoundingClientRect();
-    const rightR = rightPane.getBoundingClientRect();
-    const botR = uiBottombar.getBoundingClientRect();
-
-    placeBpBox(bpTopbar, topR);
-    bpTopbarDim.textContent = `${Math.round(topR.width)}×${Math.round(topR.height)}px`;
-
-    placeBpBox(bpLeft, leftR);
-    bpLeftDim.textContent = `${Math.round(leftR.width)}×${Math.round(leftR.height)}px`;
-
-    placeBpBox(bpDivider, divR);
-    bpDividerLbl.textContent = `NSSplitView · ${Math.round(state.splitPct)}%`;
-
-    placeBpBox(bpRight, rightR);
-    bpRightLbl.textContent = rightViewName();
-    bpRightDim.textContent = `${Math.round(rightR.width)}×${Math.round(rightR.height)}px`;
-
-    placeBpBox(bpBottom, botR);
-    bpBottomDim.textContent = `${Math.round(botR.width)}×${Math.round(botR.height)}px`;
-
-    const bannerEl = rightBody.querySelector('.banner-frame');
-    if (bannerEl) {
-      const bR = bannerEl.getBoundingClientRect();
-      if (bR.width > 10 && bR.height > 10 && bR.bottom > rightR.top && bR.top < rightR.bottom) {
-        placeBpBox(bpBannerSlot, bR);
-        bpBannerSlot.classList.add('visible');
-      } else {
-        bpBannerSlot.classList.remove('visible');
-      }
-    } else {
-      bpBannerSlot.classList.remove('visible');
-    }
-  }
 
   /* =======================================================================
      6. FILESYSTEM & FORMATTING HELPERS
@@ -526,8 +450,6 @@ import { createXRay, optionKeyName } from './xray.js';
       document.getElementById('btn-hero-hex').addEventListener('click', () => setRightMode('hex'));
       document.getElementById('btn-hero-dual').addEventListener('click', () => setRightMode('dual'));
     }
-    document.getElementById('preview-scroll').addEventListener('scroll', syncBlueprintGeometry, { passive: true });
-    syncBlueprintGeometry();
   }
 
   let editorWidthObserver = new ResizeObserver(() => {});
@@ -550,13 +472,11 @@ import { createXRay, optionKeyName } from './xray.js';
         `</div>` +
         `<div class="pane-footer"><span id="right-footer-left">0 items</span><span>/Applications · F5 Copy</span></div>`;
       renderFileList('right', document.getElementById('right-breadcrumbs'), document.getElementById('right-tbody'), document.getElementById('right-footer-left'));
-      syncBlueprintGeometry();
       return;
     }
 
     if (state.rightMode === 'hex') {
       renderHexView(item);
-      syncBlueprintGeometry();
       return;
     }
 
@@ -564,7 +484,6 @@ import { createXRay, optionKeyName } from './xray.js';
       // Binary files open in Hex, as in the app.
       if (item && item.bytes) {
         renderHexView(item);
-        syncBlueprintGeometry();
         return;
       }
       const isEditable = item && item.type === 'file';
@@ -648,7 +567,6 @@ import { createXRay, optionKeyName } from './xray.js';
       if (bp) bp.addEventListener('click', () => setRightMode('preview'));
       const tm = document.getElementById('btn-toggle-live-md');
       if (tm) tm.addEventListener('click', () => { state.editSidePreview = !state.editSidePreview; renderRightPane(); });
-      syncBlueprintGeometry();
       return;
     }
 
@@ -675,7 +593,6 @@ import { createXRay, optionKeyName } from './xray.js';
         `</div></div>`;
       const ed = document.getElementById('btn-enter-dir');
       if (ed) ed.addEventListener('click', () => activateSelectedRow('left'));
-      syncBlueprintGeometry();
       return;
     }
 
@@ -706,13 +623,11 @@ import { createXRay, optionKeyName } from './xray.js';
       });
       document.getElementById('btn-rel-hex').addEventListener('click', () => setRightMode('hex'));
       if (isTwinPanes) document.getElementById('btn-rel-dl').addEventListener('click', () => openInstallModal(false));
-      syncBlueprintGeometry();
       return;
     }
 
     if (item.bytes) {
       renderHexView(item);
-      syncBlueprintGeometry();
       return;
     }
 
@@ -739,7 +654,6 @@ import { createXRay, optionKeyName } from './xray.js';
 
     document.getElementById('btn-code-hex').addEventListener('click', () => setRightMode('hex'));
     document.getElementById('btn-code-edit').addEventListener('click', () => setRightMode('edit'));
-    syncBlueprintGeometry();
   }
 
   /* =======================================================================
@@ -881,7 +795,6 @@ import { createXRay, optionKeyName } from './xray.js';
     state.splitPct = clamp(pct, 20, 80);
     rootEl.style.setProperty('--left-pct', state.splitPct + '%');
     divider.setAttribute('aria-valuenow', String(Math.round(state.splitPct)));
-    syncBlueprintGeometry();
   }
 
   /** Makes a pane active and gives it the keyboard. */
@@ -931,7 +844,6 @@ import { createXRay, optionKeyName } from './xray.js';
     mobTabFiles.classList.toggle('active', tab === 'files');
     mobTabRight.classList.toggle('active', tab === 'right');
     mobTabApps.classList.toggle('active', tab === 'apps');
-    syncBlueprintGeometry();
   }
 
   /** Shows the file as Quick View does, or closes it and shows the other panel's folder. */
@@ -1214,8 +1126,6 @@ import { createXRay, optionKeyName } from './xray.js';
     state.hexCursor = 0;
     renderAll();
   });
-
-  window.addEventListener('resize', syncBlueprintGeometry, { passive: true });
 
   /* =======================================================================
      12. IMMEDIATE INITIALIZATION
