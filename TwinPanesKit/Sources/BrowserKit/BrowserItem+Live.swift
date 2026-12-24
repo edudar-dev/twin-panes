@@ -34,7 +34,16 @@ extension BrowserItem {
         switch change {
         case .names(let names):
             // The lister may still deliver these: read them once it's done instead.
-            if isListing { changedWhileListing.formUnion(names) } else { read(names) }
+            if isListing || isRelisting {
+                guard !relistRequested else { return }
+                changedWhileListing.formUnion(names)
+                if changedWhileListing.count > 1_000 {
+                    changedWhileListing = []
+                    relistRequested = true
+                }
+            } else {
+                read(names)
+            }
         case .relist:
             // The listing running now would land on top of a re-list's rows: list again
             // once it's done instead.
@@ -45,6 +54,7 @@ extension BrowserItem {
     }
 
     func readChangedWhileListing() {
+        guard !isRelisting else { return }
         if relistRequested || changedWhileListing.count > 1_000 {
             relistRequested = false
             changedWhileListing = []
@@ -106,6 +116,7 @@ extension BrowserItem {
             return
         }
         isRelisting = true
+        changedWhileListing = []  // the new scan covers changes before it started
         relistsStarted += 1
         let wanted = generation
         let activeScope = self.scope
@@ -122,13 +133,7 @@ extension BrowserItem {
                     return
                 case .done:
                     self.relistLister = nil
-                    self.pendingReplacement = all  // swapped in off the main actor
-                    self.pendingBatch = PendingEntries()
-                    self.pendingRemovals = []
-                    self.pendingHasListed = false
-                    self.relistFinished(generation: wanted)
-                    self.readsInFlight -= 1
-                    self.applyPending()
+                    self.publishRelist(all, generation: wanted)
                 case .failed(let error):
                     self.relistLister = nil
                     switch error {
@@ -150,6 +155,21 @@ extension BrowserItem {
                 }
             }
         }
+    }
+
+    /// Publishes the completed snapshot through the listing pipeline.
+    func publishRelist(_ all: [DirectoryEntry], generation wanted: Int) {
+        // Reads started before the scan must not overwrite it if they finish late.
+        let obsolete = Garbage(latestReadSequence)
+        latestReadSequence = [:]
+        DispatchQueue.global(qos: .utility).async { obsolete.empty() }
+        pendingReplacement = all  // swapped in off the main actor
+        pendingBatch = PendingEntries()
+        pendingRemovals = []
+        pendingHasListed = false
+        relistFinished(generation: wanted)
+        readsInFlight -= 1
+        applyPending()
     }
 
     static let relistPause: Duration = .seconds(1)
@@ -174,7 +194,10 @@ extension BrowserItem {
         pendingRemovals.formUnion(names)
         pendingBatch.supersede(names)
         pendingBatch.append(entries)
-        if names.isEmpty && entries.isEmpty { return listingFinished() }
+        if names.isEmpty && entries.isEmpty {
+            if !isMerging { listingFinished() }
+            return
+        }
         applyPending()
     }
 

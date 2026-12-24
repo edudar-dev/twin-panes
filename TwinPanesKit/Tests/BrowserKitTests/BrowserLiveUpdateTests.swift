@@ -110,6 +110,22 @@ struct BrowserLiveUpdateTests {
         #expect(names == ["sub", "b.txt", "d.txt", "e.txt"])
     }
 
+    @Test func deletionDuringRelistSurvivesOlderSnapshot() async throws {
+        defer { cleanUp() }
+        item.watcher?.stop()
+        let snapshot = item.entries
+        item.isRelisting = true
+        item.readsInFlight += 1
+        try FileManager.default.removeItem(at: root.appendingPathComponent("b.txt"))
+        item.folderChanged(.names(["b.txt"]))
+        if item.readsInFlight > 1 {
+            await until { item.readsInFlight == 1 }
+        }
+        item.publishRelist(snapshot, generation: item.generation)
+        await item.listed()
+        #expect(names == ["sub", "d.txt"])
+    }
+
     /// FSEvents tells every stream it dropped events when anything overflows it: a burst
     /// of re-list requests runs one re-list and, after a pause, one more.
     @Test func aBurstOfRelistsRunsTwice() async throws {
