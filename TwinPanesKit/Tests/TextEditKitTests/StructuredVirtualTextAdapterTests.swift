@@ -121,6 +121,27 @@ private let settleRoundLimit = 50
         #expect(adapter.scrollToEndButton.isHidden)
     }
 
+    @Test(arguments: [3, 100])
+    func theDotsSitUnderTheLastRowWhileFollowingAtTheEnd(_ count: Int) async {
+        let adapter = makeAdapter()
+        let view = adapter.textView
+        adapter.follow(numbered(0..<count), jumping: true)
+        await settle { visibleTexts(adapter).contains("line \(count - 1)\n") }
+        let dots = view.waitingDots
+        #expect(!dots.isHidden && view.bounds.contains(dots.frame))
+        let rows = view.viewport?.visibleRows.count ?? 0
+        #expect(dots.frame.minY >= min(view.rowTop(rows), view.bounds.height - dots.frame.height))
+
+        if count == 100 {
+            view.viewport?.move { $0.scroll(by: -$0.viewHeight * 2) }
+            view.onUserNavigation?()
+            await settle()
+            #expect(dots.isHidden)
+        }
+        adapter.show(numbered(0..<count))
+        #expect(dots.isHidden)
+    }
+
     private func numbered(_ numbers: Range<Int>) -> StructuredDocument {
         StructuredDocument(text: numbers.map { "line \($0)\n" }.joined())
     }
