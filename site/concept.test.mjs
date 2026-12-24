@@ -15,6 +15,7 @@ const folder = name => topLevel().find(item => item.name === name).children;
 test("Quick View lays out the structured formats, whatever the case of the extension", () => {
   const names = ["a.json", "b.CSV", "c.tsv", "d.yaml", "e.yml", "f.xml"];
   assert.deepEqual(names.map(formatOf), ["json", "csv", "tsv", "yaml", "yaml", "xml"]);
+  assert.equal(formatOf("TwinPanes.entitlements"), "xml", "a property list");
   for (const name of ["README.md", "Tape.wav", "json", "a.constructor"]) assert.equal(formatOf(name), undefined, name);
 });
 
@@ -98,5 +99,26 @@ test("Under the hood shows the app's own entitlements and code", () => {
   for (const [name, path] of Object.entries(excerpts)) {
     const source = appSource(`TwinPanesKit/Sources/${path}`);
     for (const line of shown(name).split("\n").filter(line => !line.trim().startsWith("//"))) assert.ok(source.includes(line), `${name}: ${line}`);
+  }
+});
+
+// A parser's tree, as far as the XML layout reads it.
+const element = (tagName, ...childNodes) => ({
+  nodeType: 1, tagName, attributes: [], childNodes, children: childNodes.filter(node => node.nodeType === 1),
+  textContent: childNodes.filter(node => node.nodeType !== 8).map(node => node.textContent).join(""),
+});
+const comment = data => ({ nodeType: 8, data, textContent: data });
+const chars = textContent => ({ nodeType: 3, textContent });
+
+test("laid out XML keeps its comments and whatever stands before the root", () => {
+  const root = element("plist", chars("\n  "), comment(" why "), element("key", chars("a")), element("true"));
+  globalThis.DOMParser = class {
+    parseFromString() { return { documentElement: root, querySelector: () => null }; }
+  };
+  try {
+    const shown = PRETTY.xml("<!DOCTYPE plist>\n<plist/>").replace(/<\/?i[^>]*>/g, "");
+    assert.equal(shown, "&#60;!DOCTYPE plist&#62;\n&lt;plist&gt;\n  &#60;!-- why --&#62;\n  &lt;key&gt;a&lt;/key&gt;\n  &lt;true/&gt;\n&lt;/plist&gt;");
+  } finally {
+    delete globalThis.DOMParser;
   }
 });
