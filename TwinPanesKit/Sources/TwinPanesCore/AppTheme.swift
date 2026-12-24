@@ -58,6 +58,10 @@ public enum AppTheme: String, CaseIterable, Equatable, Hashable, Sendable {
         case .highContrast: .highContrast
         }
     }
+
+    /// Whether the theme restyles the panes as well as coloring them (#233). The others
+    /// keep the app's usual look, and there is no separate style setting.
+    public var restylesPanes: Bool { self == .indigo }
 }
 
 /// Syntax highlighting colors for one theme polarity (Light or Dark).

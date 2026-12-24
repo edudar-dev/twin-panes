@@ -105,6 +105,9 @@ final class FileCell: NSTableCellView {
 
     /// The text's font, the same in every cell.
     static let font = NSFont.systemFont(ofSize: NSFont.systemFontSize)
+    /// The restyled theme's font, a point smaller: monospaced characters are wider.
+    static let monospacedFont = NSFont.monospacedSystemFont(
+        ofSize: NSFont.systemFontSize - 1, weight: .regular)
     /// Bumped to make every cell lay its text out again: on an appearance change, and
     /// for a font change once there's a preference for it.
     static var styleVersion = 0
@@ -113,10 +116,11 @@ final class FileCell: NSTableCellView {
         let text: String
         let width: CGFloat
         let version: Int
+        let font: NSFont
     }
 
     /// The text laid out (and truncated in the middle) for one width: kept until the
-    /// text, the width or the style changes (D44, docs/spec/browser.md#folder-listing-sorting-and-live-updates).
+    /// text, width, font or style changes (D44, docs/spec/browser.md#folder-listing-sorting-and-live-updates).
     /// It carries no colour, so selecting the row or a new appearance needs no new one.
     private var line: (key: LineKey, line: CTLine, width: CGFloat)?
     /// How many lines this cell has laid out, for tests.
@@ -125,11 +129,12 @@ final class FileCell: NSTableCellView {
     func preparedLine(
         width: CGFloat, version: Int = styleVersion
     ) -> (line: CTLine, width: CGFloat) {
-        let key = LineKey(text: text, width: width, version: version)
+        let font = colors.cellFont
+        let key = LineKey(text: text, width: width, version: version, font: font)
         if let line, line.key == key { return (line.line, line.width) }
         lineBuilds += 1
         let attributes: [NSAttributedString.Key: Any] = [
-            .font: Self.font,
+            .font: font,
             NSAttributedString.Key(kCTForegroundColorFromContextAttributeName as String): true,
         ]
         func laidOut(_ string: String) -> CTLine {
@@ -170,7 +175,7 @@ final class FileCell: NSTableCellView {
         }
         color.setFill()
         context.textMatrix = .identity
-        let (ascent, descent) = (Self.font.ascender, -Self.font.descender)
+        let (ascent, descent) = (colors.cellFont.ascender, -colors.cellFont.descender)
         context.textPosition = CGPoint(
             x: alignment == .right ? max(x, x + available - width) : x,
             y: ((bounds.height - ascent - descent) / 2 + descent).rounded())
@@ -637,10 +642,8 @@ extension BrowserViewController: NSTableViewDataSource, NSTableViewDelegate {
             for column in 0..<columnCount {
                 if let cell = rowView.view(atColumn: column) as? FileCell {
                     cell.colors = colors
-                } else if let cell = rowView.view(atColumn: column) as? NSTableCellView,
-                    cell.identifier?.rawValue == "parent"
-                {
-                    cell.textField?.textColor = colors.text
+                } else if let cell = rowView.view(atColumn: column) as? ParentCell {
+                    cell.colors = colors
                 }
             }
             rowView.needsDisplay = true
@@ -697,21 +700,17 @@ extension BrowserViewController: NSTableViewDataSource, NSTableViewDelegate {
     private func parentCell(_ column: Column) -> NSView? {
         guard column == .name else { return nil }
         let identifier = NSUserInterfaceItemIdentifier("parent")
-        if let cell = tableView.makeView(withIdentifier: identifier, owner: self)
-            as? NSTableCellView
-        {
-            cell.textField?.textColor = browserColors.text
+        if let cell = tableView.makeView(withIdentifier: identifier, owner: self) as? ParentCell {
+            cell.colors = browserColors
             return cell
         }
-        let cell = NSTableCellView()
+        let cell = ParentCell()
         cell.identifier = identifier
         cell.setAccessibilityIdentifier("parentRow")
 
         let imageView = NSImageView(image: IconCache.shared.folder)
         imageView.translatesAutoresizingMaskIntoConstraints = false
         let textField = NSTextField(labelWithString: "..")
-        textField.font = FileCell.font
-        textField.textColor = browserColors.text
         textField.lineBreakMode = .byTruncatingMiddle
         textField.setAccessibilityLabel("Parent folder")
         textField.translatesAutoresizingMaskIntoConstraints = false
@@ -720,6 +719,7 @@ extension BrowserViewController: NSTableViewDataSource, NSTableViewDelegate {
         cell.addSubview(textField)
         cell.imageView = imageView
         cell.textField = textField
+        cell.colors = browserColors
         NSLayoutConstraint.activate([
             imageView.leadingAnchor.constraint(equalTo: cell.leadingAnchor, constant: 2),
             imageView.centerYAnchor.constraint(equalTo: cell.centerYAnchor),
