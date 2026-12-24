@@ -1,4 +1,5 @@
 import AppKit
+import WorkspaceKit
 
 /// Floats over a followed text whose view is scrolled away from the end, to take it back
 /// (docs/spec/editors.md#following-a-file). It never takes the keyboard from the text.
@@ -75,7 +76,7 @@ final class ScrollToEndButton: NSButton {
         let plate = NSBezierPath(
             roundedRect: bounds.insetBy(dx: 0.5, dy: 0.5), xRadius: Self.cornerRadius,
             yRadius: Self.cornerRadius)
-        NSColor.windowBackgroundColor.setFill()
+        chromeFill(orSystem: .windowBackgroundColor).setFill()
         plate.fill()
         (isHighlighted ? NSColor.controlAccentColor : NSColor.separatorColor).setStroke()
         plate.stroke()
