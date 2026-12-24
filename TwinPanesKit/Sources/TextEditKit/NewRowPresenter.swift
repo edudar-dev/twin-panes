@@ -9,7 +9,8 @@ protocol NewRowSurface: AnyObject {
     /// What is in view; nil while nothing is shown.
     var visibleOffsets: Range<UInt64>? { get }
     /// Where the part of `rows` in view is, in `markHost`; nil when none of it is.
-    func markFrame(of rows: Range<UInt64>) -> NSRect?
+    /// `visible` is `visibleOffsets`, read once for all the marks of a frame.
+    func markFrame(of rows: Range<UInt64>, in visible: Range<UInt64>) -> NSRect?
     /// Adds the marks' overlay, under any control floating over the text.
     func addMarks(_ overlay: NSView)
 }
@@ -72,9 +73,8 @@ final class NewRowPresenter: NSObject {
         guard let surface else { return keepTime(false) }
         let host = surface.markHost
         let time = now()
-        if isAttended(host), let visible = surface.visibleOffsets {
-            marks.see(visible, at: time)
-        }
+        let visible = marks.isEmpty ? nil : surface.visibleOffsets
+        if isAttended(host), let visible { marks.see(visible, at: time) }
         marks.prune(at: time)
         // A fade once started finishes, also in a window since left.
         keepTime(marks.isFading(at: time))
@@ -85,13 +85,17 @@ final class NewRowPresenter: NSObject {
         if overlay.superview !== host { surface.addMarks(overlay) }
         overlay.frame = host.bounds
         let reducing = reducesMotion()
+        let frame = { (rows: Range<UInt64>) in
+            visible.flatMap { surface.markFrame(of: rows, in: $0) }
+        }
         overlay.show(
             tints: marks.tints(at: time, reducingMotion: reducing).compactMap { mark in
-                surface.markFrame(of: mark.rows).map { ($0, mark.strength) }
+                frame(mark.rows).map { ($0, mark.strength) }
             },
+            // A line goes above a batch's first row, so only where that row is in view.
             separators: marks.separators(at: time, reducingMotion: reducing).compactMap { mark in
-                let first = mark.rows.lowerBound
-                return surface.markFrame(of: first..<first + 1).map { ($0, mark.strength) }
+                guard visible?.contains(mark.rows.lowerBound) == true else { return nil }
+                return frame(mark.rows).map { ($0, mark.strength) }
             })
     }
 

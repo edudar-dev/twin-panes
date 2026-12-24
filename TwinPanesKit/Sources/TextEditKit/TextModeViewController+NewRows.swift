@@ -22,8 +22,8 @@ extension TextModeViewController: NewRowSurface {
         return top < bottom ? UInt64(top)..<UInt64(bottom) : nil
     }
 
-    func markFrame(of rows: Range<UInt64>) -> NSRect? {
-        guard let scrollView = view as? NSScrollView, let visible = visibleOffsets,
+    func markFrame(of rows: Range<UInt64>, in visible: Range<UInt64>) -> NSRect? {
+        guard let scrollView = view as? NSScrollView,
             let layout = textView.textLayoutManager, let content = layout.textContentManager
         else { return nil }
         let shown = rows.clamped(to: visible)

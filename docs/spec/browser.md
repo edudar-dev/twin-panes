@@ -52,7 +52,7 @@ The collapsible leading sidebar (`⌃⌘S`, `D48`) displays:
   resizing is not scrolling. A selection stays while text is only appended and is cleared once
   the shown window slides. A truncated or rotated file is followed at its path
   ([storage](storage.md#following-a-file)); while it is missing, the text read last stays.
-  The status line says `Following`.
+  The status line says `Following`. The waiting dots and new-row marks are those of [editors](editors.md#following-a-file); text held while the view is scrolled away is marked once shown, and a sliding tail keeps its marks.
 - **Read-only Hex Quick View (`D57`):** Injected via `WorkspaceKit.HexViewerFactory` (`ReadOnlyHexViewController`, `2 MiB` page cache, zero `EditorSession`s created). If `SessionRegistry` already holds a dirty session for the file, Quick View renders `session.snapshot` live with an unsaved-edits banner; dataless iCloud files show a `Download` placeholder.
 
 - **Virtual text surface:** `StructuredTextViewController` hosts the virtual viewer. Text wraps

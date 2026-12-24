@@ -751,8 +751,20 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
 
     /// Marks the text from `length` on, which a followed file just gained.
     package func markAppended(from length: Int) {
-        guard followsEnd, length >= 0, textLength > length else { return }
-        newRows.append(UInt64(length)..<UInt64(textLength))
+        guard followsEnd, length >= 0, textLength > length, let text = textView.textStorage?.string
+        else { return }
+        var start = length
+        // A line break added to an unfinished row leaves that row as it was.
+        let units = text.utf16
+        let lineFeed: UInt16 = 0x0A
+        let carriageReturn: UInt16 = 0x0D
+        var index = units.index(units.startIndex, offsetBy: start)
+        if start > 0, units[units.index(before: index)] != lineFeed {
+            if units[index] == carriageReturn { units.formIndex(after: &index); start += 1 }
+            if index < units.endIndex, units[index] == lineFeed { start += 1 }
+        }
+        guard textLength > start else { return }
+        newRows.append(UInt64(start)..<UInt64(textLength))
     }
 
     /// Forgets the marks of a text that was replaced.

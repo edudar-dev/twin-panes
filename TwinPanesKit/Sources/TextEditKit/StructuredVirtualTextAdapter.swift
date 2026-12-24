@@ -131,6 +131,8 @@ final class StructuredVirtualTextAdapter: NSViewController, VirtualTextPreviewin
     }
 
     func follow(_ document: StructuredDocument, jumping: Bool) {
+        // What was shown before following is not what this text gained.
+        if !isFollowed { displayed = nil }
         isFollowed = true
         if jumping { followsEnd = true }
         guard followsEnd else { return held = document }

@@ -95,7 +95,9 @@ extension EditorItem {
             let keptLine = isFollowing && !followsEnd ? text.topVisibleLine : nil
             // Only what a followed file gained is new, not what was typed or reloaded.
             let appendedFrom =
+                // An undo keeps the buffer; an append brings a new one.
                 isSameFile && isFollowing && !session.isDirty
+                    && shownText?.buffer !== target.buffer
                     && target.snapshot.length > (shownText?.snapshot.length ?? .max)
                 ? text.textLength : nil
             await bringText(text, to: target)

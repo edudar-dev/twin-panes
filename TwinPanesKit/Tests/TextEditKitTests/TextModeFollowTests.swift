@@ -51,6 +51,34 @@ import Testing
         #expect(!text.staysAtEnd)
     }
 
+    @Test(arguments: [("one\ntwo", "\nthree"), ("one\r\ntwo", "\r\nthree")])
+    func aLeadingLineBreakDoesNotMarkTheRowBeforeIt(old: String, added: String) async throws {
+        let url = FileManager.default.temporaryDirectory
+            .appendingPathComponent("TextModeFollowTests-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: url) }
+        let text = TextModeViewController()
+        let window = NSWindow(
+            contentRect: NSRect(origin: .zero, size: Self.windowSize), styleMask: [.titled],
+            backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        defer { window.close() }
+        window.contentViewController = text
+        window.setContentSize(Self.windowSize)
+        text.newRows.isAttended = { _ in false }
+        try Data(old.utf8).write(to: url)
+        await text.load(try ByteSource(url: url))
+        text.followsEnd = true
+        let previous = text.textLength
+        try Data((old + added).utf8).write(to: url)
+        await text.load(try ByteSource(url: url))
+        text.markAppended(from: previous)
+        window.layoutIfNeeded()
+
+        let tint = try #require(text.newRows.overlay.tintLayers.first?.frame)
+        let line = TextLineMetrics.lineHeight(for: try #require(text.textView.font))
+        #expect(tint.height < 1.5 * line)
+    }
+
     @Test func enlargingAPausedViewUntilTheEndShowsResumesFollowing() async throws {
         let url = FileManager.default.temporaryDirectory
             .appendingPathComponent("TextModeFollowTests-\(UUID().uuidString)")
