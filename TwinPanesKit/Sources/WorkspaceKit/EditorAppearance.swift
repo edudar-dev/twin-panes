@@ -29,6 +29,8 @@ private struct ResolvedThemeColors: Sendable {
     let modifiedBytes: NSColor
     let findHighlight: NSColor
     let findHighlightText: NSColor
+    /// Under a theme with a hairline, which restyles the bars.
+    let barStyle: BarStyle?
 
     init(palette: ThemePalette) {
         func pair(_ path: KeyPath<ThemeSurfaceColors, EditorRGBColor>) -> NSColor {
@@ -60,6 +62,13 @@ private struct ResolvedThemeColors: Sendable {
             ? EditorRGBColor(hex: 0xFFFFFF) : EditorRGBColor(hex: 0x000000)
         self.findHighlightText = StructuredSyntaxPalette.dynamicColor(
             light: lightText, dark: darkText)
+        if let light = palette.light.hairline, let dark = palette.dark.hairline {
+            self.barStyle = BarStyle(
+                text: self.secondaryText,
+                hairline: StructuredSyntaxPalette.dynamicColor(light: light, dark: dark))
+        } else {
+            self.barStyle = nil
+        }
     }
 
     private static let byTheme = Dictionary(
@@ -123,6 +132,27 @@ public struct BrowserColors: Equatable, Sendable {
 
     public func stripe(forRow row: Int) -> NSColor {
         row.isMultiple(of: 2) ? background : alternateBackground
+    }
+}
+
+/// How a theme that restyles the panes draws footers (#233,
+/// docs/spec/workspace.md#window-chrome-and-themes).
+public struct BarStyle: Equatable, Sendable {
+    /// Footer text.
+    public let text: NSColor
+    /// The line parting a footer from its pane.
+    public let hairline: NSColor
+
+    fileprivate init(text: NSColor, hairline: NSColor) {
+        self.text = text
+        self.hairline = hairline
+    }
+
+    /// `nil` under a theme that leaves the bars as they are.
+    public init?(theme: AppTheme) {
+        guard theme.restylesPanes, let style = ResolvedThemeColors.forTheme(theme)?.barStyle
+        else { return nil }
+        self = style
     }
 }
 
