@@ -5,6 +5,10 @@ import TwinPanesCore
 import WorkspaceKit
 
 extension SmokeTest {
+    /// Live heap growth allowed for the 20 MiB Insert from File: the add buffer keeps 4 MiB
+    /// of pages (about 4 MiB in all), and holding the input would add 20 MiB more.
+    private static let insertHeapBudgetBytes = 12 * 1024 * 1024
+
     /// Verifies streamed Insert from File and large (>16 MiB) Paste in the running,
     /// sandboxed app: menu wiring, bounded memory and main-thread latency (`StallGate`),
     /// single undo step, and save round-trips (issue #22, docs/spec/editors.md#hex-mode).
@@ -75,11 +79,11 @@ extension SmokeTest {
         let stalls = StallGate(smoke: self)
         defer { stalls.close() }
 
-        // 1. Streamed Insert from File (20 MiB > 16 MiB) under StallGate + footprint check.
+        // 1. Streamed Insert from File (20 MiB > 16 MiB) under StallGate + heap check.
         item.hexView.select(6..<6)
-        var footprintBefore: UInt64?
+        var heapBefore = 0
         await stalls.check("streaming 20 MiB Insert from File", check) {
-            footprintBefore = Self.footprint()
+            heapBefore = Self.liveHeapBytes()
             item.insertFile(at: insertURL)
             for _ in 0..<2_000 {
                 if !item.isStreamingInput { break }
@@ -87,17 +91,14 @@ extension SmokeTest {
             }
         }
         check(!item.isStreamingInput, "20 MiB Insert from File finished")
-        if let before = footprintBefore, let after = Self.footprint() {
-            let growthMB = Int64(after) - Int64(before)
-            print(
-                String(
-                    format: "  info 20 MiB Insert from File footprint delta: %.1f MiB",
-                    Double(growthMB) / (1024 * 1024)))
-            // AddBuffer LRU (4 MiB) + 4 MiB chunk should keep footprint growth well below 20 MiB.
-            check(
-                growthMB < 16 * 1024 * 1024,
-                "20 MiB Insert from File keeps footprint growth bounded (< 16 MiB)")
-        }
+        let heapGrowth = Self.liveHeapBytes() - heapBefore
+        print(
+            String(
+                format: "  info 20 MiB Insert from File live heap growth: %.1f MiB",
+                Double(heapGrowth) / (1024 * 1024)))
+        check(
+            heapGrowth < Self.insertHeapBudgetBytes,
+            "20 MiB Insert from File keeps live heap growth bounded (< 12 MiB)")
         check(
             item.length == UInt64(original.count + payloadSize),
             "20 MiB Insert from File updated length (\(item.length))")
@@ -165,5 +166,14 @@ extension SmokeTest {
         check(
             item.length == UInt64(original.count) && !item.isDirty,
             "single Undo restores clean state after 18 MiB Paste")
+    }
+
+    /// Bytes of allocations still held, in all malloc zones. Unlike `footprint()` it leaves
+    /// out freed pages the allocator keeps and drawing surfaces, which swing by more than
+    /// 10 MiB between identical runs (#254).
+    private static func liveHeapBytes() -> Int {
+        var statistics = malloc_statistics_t()
+        malloc_zone_statistics(nil, &statistics)
+        return statistics.size_in_use
     }
 }

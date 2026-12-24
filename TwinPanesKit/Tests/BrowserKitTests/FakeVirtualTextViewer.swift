@@ -6,6 +6,7 @@ import WorkspaceKit
 final class FakeVirtualTextViewer: NSViewController, VirtualTextPreviewing {
     private(set) var document: StructuredDocument?
     private(set) var wrapping = false
+    var zoom: ViewerZoom = .actualSize
     override func loadView() { view = FocusablePreview() }
     var viewController: NSViewController { self }
     private(set) var jumps = 0

@@ -56,6 +56,8 @@ final class FileListTableView: NSTableView, CommandScopeProviding {
 /// Row view that paints the active theme's selection color when non-system, or delegates
 /// to AppKit's native selection highlight for `.system`.
 final class ThemedTableRowView: NSTableRowView {
+    private static let selectionBarWidth: CGFloat = 2
+
     var browserColors = BrowserColors.system {
         didSet { if browserColors != oldValue { needsDisplay = true } }
     }
@@ -66,6 +68,15 @@ final class ThemedTableRowView: NSTableRowView {
         if let custom {
             custom.setFill()
             bounds.fill()
+            let bar =
+                isEmphasized ? browserColors.selectionBar : browserColors.unfocusedSelectionBar
+            if let bar {
+                bar.setFill()
+                NSRect(
+                    x: bounds.minX, y: bounds.minY, width: Self.selectionBarWidth,
+                    height: bounds.height
+                ).fill()
+            }
         } else {
             super.drawSelection(in: dirtyRect)
         }
@@ -89,6 +100,10 @@ final class FileCell: NSTableCellView {
     var colors = BrowserColors.system {
         didSet { if colors != oldValue { needsDisplay = true } }
     }
+    /// The name of a folder, which a restyled theme colors apart.
+    var isFolder = false {
+        didSet { if isFolder != oldValue { needsDisplay = true } }
+    }
     let secondary: Bool
 
     init(secondary: Bool) {
@@ -105,6 +120,9 @@ final class FileCell: NSTableCellView {
 
     /// The text's font, the same in every cell.
     static let font = NSFont.systemFont(ofSize: NSFont.systemFontSize)
+    /// The restyled theme's font, a point smaller: monospaced characters are wider.
+    static let monospacedFont = NSFont.monospacedSystemFont(
+        ofSize: NSFont.systemFontSize - 1, weight: .regular)
     /// Bumped to make every cell lay its text out again: on an appearance change, and
     /// for a font change once there's a preference for it.
     static var styleVersion = 0
@@ -113,10 +131,11 @@ final class FileCell: NSTableCellView {
         let text: String
         let width: CGFloat
         let version: Int
+        let font: NSFont
     }
 
     /// The text laid out (and truncated in the middle) for one width: kept until the
-    /// text, the width or the style changes (D44, docs/spec/browser.md#folder-listing-sorting-and-live-updates).
+    /// text, width, font or style changes (D44, docs/spec/browser.md#folder-listing-sorting-and-live-updates).
     /// It carries no colour, so selecting the row or a new appearance needs no new one.
     private var line: (key: LineKey, line: CTLine, width: CGFloat)?
     /// How many lines this cell has laid out, for tests.
@@ -125,11 +144,12 @@ final class FileCell: NSTableCellView {
     func preparedLine(
         width: CGFloat, version: Int = styleVersion
     ) -> (line: CTLine, width: CGFloat) {
-        let key = LineKey(text: text, width: width, version: version)
+        let font = colors.cellFont
+        let key = LineKey(text: text, width: width, version: version, font: font)
         if let line, line.key == key { return (line.line, line.width) }
         lineBuilds += 1
         let attributes: [NSAttributedString.Key: Any] = [
-            .font: Self.font,
+            .font: font,
             NSAttributedString.Key(kCTForegroundColorFromContextAttributeName as String): true,
         ]
         func laidOut(_ string: String) -> CTLine {
@@ -158,10 +178,10 @@ final class FileCell: NSTableCellView {
         guard let context = NSGraphicsContext.current?.cgContext else { return }
         let available = max(0, bounds.width - x - 2)
         let (line, width) = preparedLine(width: available)
+        let plain = secondary ? colors.secondaryText : colors.text
         let color: NSColor =
             backgroundStyle == .emphasized
-            ? colors.selectionText
-            : secondary ? colors.secondaryText : colors.text
+            ? colors.selectionText : isFolder ? colors.folderText ?? plain : plain
         context.saveGState()
         defer { context.restoreGState() }
         if isFlipped {
@@ -170,7 +190,7 @@ final class FileCell: NSTableCellView {
         }
         color.setFill()
         context.textMatrix = .identity
-        let (ascent, descent) = (Self.font.ascender, -Self.font.descender)
+        let (ascent, descent) = (colors.cellFont.ascender, -colors.cellFont.descender)
         context.textPosition = CGPoint(
             x: alignment == .right ? max(x, x + available - width) : x,
             y: ((bounds.height - ascent - descent) / 2 + descent).rounded())
@@ -528,26 +548,57 @@ extension BrowserViewController: NSTableViewDataSource, NSTableViewDelegate {
             }
         }
 
-        var width: CGFloat {
+        /// The default width. A restyled theme's monospaced date and time need more, which
+        /// Kind, taking whatever width the pane has to spare, gives up.
+        func width(restyled: Bool) -> CGFloat {
             switch self {
             case .name: return 260
             case .size: return 80
-            case .modified: return 150
-            case .kind: return 140
+            case .modified: return restyled ? 190 : 150
+            case .kind: return restyled ? 100 : 140
             }
         }
+    }
+
+    /// Whether the last column ends at the pane's trailing edge. The table's own width
+    /// can't tell: it stretches to the pane when the columns end short of it.
+    private var columnsEndAtPaneEdge: Bool {
+        let roundingSlack: CGFloat = 1
+        guard let pane = tableView.enclosingScrollView?.contentSize.width,
+            let last = tableView.tableColumns.indices.last
+        else { return false }
+        return abs(tableView.rect(ofColumn: last).maxX - pane) < roundingSlack
+    }
+
+    /// Labels the columns as the theme sets them. When the style changes from
+    /// `wasRestyled`, a column still at its default width takes the new one, and a width
+    /// the user dragged stays. A list that fitted its pane still does: the last column
+    /// makes room, down to its minimum width.
+    private func styleColumns(wasRestyled: Bool) {
+        let restyled = browserColors.theme.restylesPanes
+        let fitted = columnsEndAtPaneEdge
+        for column in Column.allCases {
+            guard let tableColumn = tableView.tableColumn(withIdentifier: .init(column.rawValue))
+            else { continue }
+            tableColumn.showTitle(column.rawValue, in: browserColors)
+            if restyled != wasRestyled, tableColumn.width == column.width(restyled: wasRestyled) {
+                tableColumn.width = column.width(restyled: restyled)
+            }
+        }
+        if restyled != wasRestyled, fitted { tableView.sizeLastColumnToFit() }
+        tableView.headerView?.needsDisplay = true
     }
 
     func configureTable() {
         for column in Column.allCases {
             let tableColumn = NSTableColumn(identifier: .init(column.rawValue))
-            tableColumn.title = column.rawValue
-            tableColumn.width = column.width
+            tableColumn.width = column.width(restyled: false)
             tableColumn.minWidth = 50
             tableColumn.sortDescriptorPrototype = NSSortDescriptor(
                 key: column.sortColumn.rawValue, ascending: true)
             tableView.addTableColumn(tableColumn)
         }
+        styleColumns(wasRestyled: false)
         tableView.dataSource = self
         tableView.delegate = self
         // Stripes come from the row views (see `stripe`): NSTableView's own filled its
@@ -627,9 +678,11 @@ extension BrowserViewController: NSTableViewDataSource, NSTableViewDelegate {
 
     /// Applies updated theme colors live without reloading the folder or losing selection.
     func applyBrowserColors(_ colors: BrowserColors) {
+        let wasRestyled = browserColors.theme.restylesPanes
         browserColors = colors
         tableView.backgroundColor = colors.background
         fillScroller()
+        styleColumns(wasRestyled: wasRestyled)
         let columnCount = tableView.numberOfColumns
         tableView.enumerateAvailableRowViews { rowView, row in
             rowView.backgroundColor = stripe(row)
@@ -637,10 +690,8 @@ extension BrowserViewController: NSTableViewDataSource, NSTableViewDelegate {
             for column in 0..<columnCount {
                 if let cell = rowView.view(atColumn: column) as? FileCell {
                     cell.colors = colors
-                } else if let cell = rowView.view(atColumn: column) as? NSTableCellView,
-                    cell.identifier?.rawValue == "parent"
-                {
-                    cell.textField?.textColor = colors.text
+                } else if let cell = rowView.view(atColumn: column) as? ParentCell {
+                    cell.colors = colors
                 }
             }
             rowView.needsDisplay = true
@@ -674,6 +725,7 @@ extension BrowserViewController: NSTableViewDataSource, NSTableViewDelegate {
         cell.icon = column == .name ? icon(for: entry) : nil
         cell.alignment = column == .size ? .right : .left
         cell.colors = browserColors
+        cell.isFolder = column == .name && entry.isDirectory
         cell.toolTip =
             column == .name && entry.isBrokenSymbolicLink
             ? "Broken symbolic link (target does not exist)" : nil
@@ -697,21 +749,17 @@ extension BrowserViewController: NSTableViewDataSource, NSTableViewDelegate {
     private func parentCell(_ column: Column) -> NSView? {
         guard column == .name else { return nil }
         let identifier = NSUserInterfaceItemIdentifier("parent")
-        if let cell = tableView.makeView(withIdentifier: identifier, owner: self)
-            as? NSTableCellView
-        {
-            cell.textField?.textColor = browserColors.text
+        if let cell = tableView.makeView(withIdentifier: identifier, owner: self) as? ParentCell {
+            cell.colors = browserColors
             return cell
         }
-        let cell = NSTableCellView()
+        let cell = ParentCell()
         cell.identifier = identifier
         cell.setAccessibilityIdentifier("parentRow")
 
         let imageView = NSImageView(image: IconCache.shared.folder)
         imageView.translatesAutoresizingMaskIntoConstraints = false
         let textField = NSTextField(labelWithString: "..")
-        textField.font = FileCell.font
-        textField.textColor = browserColors.text
         textField.lineBreakMode = .byTruncatingMiddle
         textField.setAccessibilityLabel("Parent folder")
         textField.translatesAutoresizingMaskIntoConstraints = false
@@ -720,6 +768,7 @@ extension BrowserViewController: NSTableViewDataSource, NSTableViewDelegate {
         cell.addSubview(textField)
         cell.imageView = imageView
         cell.textField = textField
+        cell.colors = browserColors
         NSLayoutConstraint.activate([
             imageView.leadingAnchor.constraint(equalTo: cell.leadingAnchor, constant: 2),
             imageView.centerYAnchor.constraint(equalTo: cell.centerYAnchor),

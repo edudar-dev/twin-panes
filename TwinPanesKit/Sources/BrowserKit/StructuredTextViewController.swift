@@ -81,6 +81,11 @@ final class StructuredTextViewController: NSViewController {
         viewer.setWrapping(wraps)
     }
 
+    var zoom: ViewerZoom {
+        get { viewer.zoom }
+        set { viewer.zoom = newValue }
+    }
+
     /// Loads a new document, superseding any in-flight load.
     func show(
         _ url: URL?, format: StructuredFormat?, pretty: Bool, scope: SecurityScope?,

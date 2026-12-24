@@ -144,7 +144,7 @@ extension SmokeTest {
         check(browser.entries.count == count + 150, "hidden files show without listing again")
         browser.showHidden(false)
         await browser.listed()
-        await gate("scrolling through 100k rows") {
+        func scrollThrough() async {
             guard let table else { return }
             for step in 0...100 {
                 table.scrollRowToVisible(
@@ -153,6 +153,15 @@ extension SmokeTest {
                 await settle(milliseconds: 1)
             }
         }
+        await gate("scrolling through 100k rows") { await scrollThrough() }
+        // Indigo sets the same rows in another font and draws its own selection (#235).
+        let theme = app.editorPreferences.settings.theme
+        await gate("switching 100k rows to Indigo") {
+            app.editorPreferences.settings.theme = .indigo
+            window.displayIfNeeded()
+        }
+        await gate("scrolling through 100k rows under Indigo") { await scrollThrough() }
+        app.editorPreferences.settings.theme = theme
         // Rows draw their cells into one layer each (D44, docs/spec/browser.md#folder-listing-sorting-and-live-updates): the cells must still be drawn, not skipped.
         let drawn =
             stalls.recorder.steps(from: .now - .seconds(600), to: .now)

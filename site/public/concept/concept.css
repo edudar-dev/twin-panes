@@ -27,10 +27,6 @@
   --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", system-ui, sans-serif;
   --font-mono: "SF Mono", ui-monospace, Menlo, Monaco, Consolas, monospace;
 
-  /* Audience-Dial reactive vars */
-  --dial: 0.5;
-  --craft-w: 0.5;
-  --sys-w: 0.5;
   --left-pct: 50%;
 
   /* Companion X-Ray CSS Contract */
@@ -192,12 +188,6 @@ a.brand-domain:hover { color: var(--text-primary); border-color: var(--tint); }
   border-radius: 5px;
 }
 
-.toolbar-center {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
 .segmented {
   display: inline-flex;
   align-items: center;
@@ -231,19 +221,6 @@ a.brand-domain:hover { color: var(--text-primary); border-color: var(--tint); }
   font-size: 10px;
   margin-left: 3px;
 }
-
-.dial-pill {
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
-  font-size: 10.5px;
-  color: var(--tint-ink);
-  background: var(--bg-ground);
-  border: 1px solid var(--border-subtle);
-  border-radius: 7px;
-  padding: 4px 8px;
-  white-space: nowrap;
-}
-.dial-pill:hover { border-color: var(--tint); }
 
 .toolbar-right {
   display: flex;
@@ -415,7 +392,7 @@ a.btn-primary, a.btn-secondary { text-decoration: none; }
 }
 
 /* =========================================================================
-   4. FILE MANAGER TABLE (ADAPTIVE COLUMNS VIA --dial)
+   4. FILE MANAGER TABLE
    ========================================================================= */
 .file-list-wrap {
   flex: 1;
@@ -481,7 +458,7 @@ a.btn-primary, a.btn-secondary { text-decoration: none; }
 }
 .col-name.is-dir { color: var(--tint-ink); }
 
-.col-perms, .col-size, .col-mod {
+.col-size {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
   font-size: 11px;
@@ -489,20 +466,6 @@ a.btn-primary, a.btn-secondary { text-decoration: none; }
 }
 .col-size { text-align: right; }
 .col-kind { font-size: 11.5px; color: var(--text-muted); }
-.col-uti { font-family: var(--font-mono); font-size: 10.5px; color: var(--tint-ink); }
-
-/* Audience Dial Column Adaptation */
-body.dial-craft .col-kind,
-body.dial-craft .col-size,
-body.dial-craft .col-perms,
-body.dial-craft .col-uti,
-body.dial-craft .col-mod { display: none; }
-
-body.dial-balanced .col-perms,
-body.dial-balanced .col-uti,
-body.dial-balanced .col-mod { display: none; }
-
-body.dial-systems .col-kind { display: none; }
 
 .pane-footer {
   height: 26px;
@@ -521,7 +484,7 @@ body.dial-systems .col-kind { display: none; }
 }
 
 /* =========================================================================
-   5. DRAGGABLE CENTER DIVIDER (AUDIENCE DIAL + DETENT NOTCHES)
+   5. DRAGGABLE CENTER DIVIDER
    ========================================================================= */
 #divider {
   width: 14px;
@@ -564,10 +527,8 @@ body.dial-systems .col-kind { display: none; }
   background: var(--bg-elevated);
   border: 1px solid var(--border-strong);
   border-radius: 99px;
-  padding: 6px 4px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
+  width: 7px;
+  height: 36px;
   box-shadow: 0 4px 18px rgba(0, 0, 0, 0.65);
   transition: transform 120ms, border-color 120ms;
 }
@@ -576,35 +537,6 @@ body.dial-systems .col-kind { display: none; }
 #divider.dragging .divider-pill {
   transform: scale(1.06);
   border-color: var(--accent);
-}
-
-.divider-label {
-  writing-mode: vertical-rl;
-  transform: rotate(180deg);
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
-  font-size: 9.5px;
-  letter-spacing: 0.06em;
-  color: var(--text-primary);
-  padding: 2px 0;
-}
-
-/* Subtle detent rail along top of workspace */
-.detent-rail {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 5px;
-  pointer-events: none;
-  z-index: 18;
-}
-.detent-notch {
-  position: absolute;
-  top: 0;
-  width: 1px;
-  height: 5px;
-  background: color-mix(in srgb, var(--tint) 45%, transparent);
 }
 
 /* =========================================================================
@@ -628,9 +560,9 @@ body.dial-systems .col-kind { display: none; }
 }
 
 .preview-container {
-  max-width: calc(700px + var(--sys-w) * 140px);
+  max-width: 770px;
   margin: 0 auto;
-  padding: calc(18px + var(--craft-w) * 12px) clamp(16px, 3vw, 34px) 56px;
+  padding: 24px clamp(16px, 3vw, 34px) 56px;
 }
 
 /* The artwork is 3640 by 1024. The X-ray outlines use the same focus point. */
@@ -660,7 +592,7 @@ body.dial-systems .col-kind { display: none; }
 .md-view { overflow-wrap: break-word; }
 
 .md-view h1 {
-  font-size: calc(1.65rem + var(--craft-w) * 0.42rem);
+  font-size: 1.86rem;
   font-weight: 700;
   letter-spacing: -0.025em;
   line-height: 1.18;
@@ -680,8 +612,8 @@ body.dial-systems .col-kind { display: none; }
 }
 
 .md-view p {
-  font-size: calc(13.5px + var(--craft-w) * 1.0px);
-  line-height: calc(1.6 + var(--craft-w) * 0.14);
+  font-size: 14px;
+  line-height: 1.67;
   color: var(--text-primary);
   margin-bottom: 12px;
 }
@@ -736,26 +668,11 @@ body.dial-systems .col-kind { display: none; }
   margin: 16px 0 20px;
 }
 
-.adaptive-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(235px, 1fr));
-  gap: 14px;
-  margin-top: 18px;
-}
-
 .card {
   background: var(--bg-surface);
   border: 1px solid var(--border-subtle);
   border-radius: 11px;
   padding: 15px;
-}
-
-.card-craft {
-  border-color: color-mix(in srgb, var(--accent) calc(16% + var(--craft-w) * 60%), transparent);
-}
-
-.card-systems {
-  border-color: color-mix(in srgb, var(--tint) calc(16% + var(--sys-w) * 60%), transparent);
 }
 
 .card-eyebrow {
@@ -770,27 +687,6 @@ body.dial-systems .col-kind { display: none; }
   justify-content: space-between;
   align-items: center;
 }
-
-.card-craft .card-eyebrow { color: var(--accent-ink); }
-
-.metric-row {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 8px;
-  margin-top: 10px;
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
-}
-
-.metric-box {
-  background: var(--bg-ground);
-  border: 1px solid var(--border-subtle);
-  border-radius: 7px;
-  padding: 8px 10px;
-}
-
-.metric-label { font-size: 9.5px; color: var(--text-muted); margin-bottom: 2px; }
-.metric-val { font-size: 12.5px; font-weight: 600; color: var(--text-primary); }
 
 .hint-bar {
   margin-top: 18px;
@@ -1044,15 +940,6 @@ body.dial-systems .col-kind { display: none; }
 }
 .fkey-btn.active .fkey-num,
 .fkey-btn[aria-pressed="true"] .fkey-num { color: var(--accent-ink); }
-
-.audio-saved-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--tint);
-  display: none;
-}
-.audio-saved-dot.visible { display: inline-block; }
 
 .xray-hint-quiet {
   font-family: var(--font-mono);
@@ -1321,28 +1208,15 @@ body.dial-systems .col-kind { display: none; }
 /* =========================================================================
    10. MOBILE / NARROW VIEWPORT (< 780px)
    ========================================================================= */
-.mobile-bar {
-  display: none;
-  background: var(--bg-surface);
-  border-top: 1px solid var(--border-subtle);
-  padding: 7px 12px;
-  align-items: center;
-  gap: 10px;
-  font-family: var(--font-mono);
-  font-size: 11px;
-  color: var(--text-muted);
-}
-
 .mobile-pane-toggle { display: none; }
 
-/* Too narrow for the whole toolbar: the divider still does what the presets do. */
 @media (max-width: 1099px) {
-  .toolbar-center, .xray-hint-quiet { display: none; }
+  .xray-hint-quiet { display: none; }
   .pane-footer { gap: 14px; white-space: nowrap; overflow: hidden; }
 }
 
 @media (max-width: 779px) {
-  .traffic-lights, .cat-badge, .toolbar-center, .desktop-only { display: none !important; }
+  .traffic-lights, .cat-badge, .desktop-only { display: none !important; }
   /* Cropped to the cats, which would be tiny in the whole picture. */
   .banner-frame { aspect-ratio: 15 / 7; }
   .toolbar { height: auto; flex-wrap: wrap; padding: 8px 12px; }
@@ -1357,8 +1231,7 @@ body.dial-systems .col-kind { display: none; }
   .fkey-bar { overflow-x: auto; justify-content: flex-start; scrollbar-width: none; }
   .fkey-group { flex-shrink: 0; overflow: visible; }
   .mobile-pane-toggle { display: inline-flex; }
-  .mobile-bar { display: flex; }
-  #divider, .detent-rail { display: none !important; }
+  #divider { display: none !important; }
   .pane-left, .pane-right { width: 100% !important; flex: 1 1 100% !important; }
   body.mob-show-files .pane-right { display: none; }
   body.mob-show-right .pane-left { display: none; }

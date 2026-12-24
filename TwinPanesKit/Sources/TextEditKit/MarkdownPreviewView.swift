@@ -22,6 +22,14 @@ public final class MarkdownPreviewView: NSView, WKNavigationDelegate {
             applyThemeToLoadedPage()
         }
     }
+    public var zoom: ViewerZoom = .actualSize {
+        didSet {
+            guard zoom != oldValue else { return }
+            webView?.pageZoom = CGFloat(zoom.scale)
+        }
+    }
+    /// Current WebKit page zoom, or nil before the web view is created.
+    public var currentPageZoom: CGFloat? { webView?.pageZoom }
 
     private let spare: MarkdownWebViewSpare?
     private var parentFolder: URL
@@ -146,6 +154,7 @@ public final class MarkdownPreviewView: NSView, WKNavigationDelegate {
         let wv = page.webView
         wv.frame = bounds
         wv.navigationDelegate = self
+        wv.pageZoom = CGFloat(zoom.scale)
         rootStack.addArrangedSubview(wv)
         self.page = page
         updateBannerVisibility()

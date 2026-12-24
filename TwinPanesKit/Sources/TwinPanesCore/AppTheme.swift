@@ -58,6 +58,10 @@ public enum AppTheme: String, CaseIterable, Equatable, Hashable, Sendable {
         case .highContrast: .highContrast
         }
     }
+
+    /// Whether the theme restyles the panes as well as coloring them (#233). The others
+    /// keep the app's usual look, and there is no separate style setting.
+    public var restylesPanes: Bool { self == .indigo }
 }
 
 /// Syntax highlighting colors for one theme polarity (Light or Dark).
@@ -110,6 +114,9 @@ public struct ThemeSurfaceColors: Equatable, Hashable, Sendable {
     public let gutterText: EditorRGBColor
     public let gutterBackground: EditorRGBColor
     public let accent: EditorRGBColor
+    /// The second accent of a theme that restyles the panes, marking folder names and the
+    /// inactive pane; `nil` in the others.
+    public let secondaryAccent: EditorRGBColor?
     public let selection: EditorRGBColor
     public let selectionText: EditorRGBColor
     public let unfocusedSelection: EditorRGBColor
@@ -125,6 +132,7 @@ public struct ThemeSurfaceColors: Equatable, Hashable, Sendable {
         gutterText: EditorRGBColor,
         gutterBackground: EditorRGBColor,
         accent: EditorRGBColor,
+        secondaryAccent: EditorRGBColor? = nil,
         selection: EditorRGBColor,
         selectionText: EditorRGBColor,
         unfocusedSelection: EditorRGBColor,
@@ -139,6 +147,7 @@ public struct ThemeSurfaceColors: Equatable, Hashable, Sendable {
         self.gutterText = gutterText
         self.gutterBackground = gutterBackground
         self.accent = accent
+        self.secondaryAccent = secondaryAccent
         self.selection = selection
         self.selectionText = selectionText
         self.unfocusedSelection = unfocusedSelection

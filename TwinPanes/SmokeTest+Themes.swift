@@ -29,6 +29,13 @@ extension SmokeTest {
             try Data(sections.utf8).write(to: note)
             try Data(#"{"name":"twin","ok":true}"#.utf8)
                 .write(to: folder.appendingPathComponent("theme.json"))
+            // A folder, and enough files before those two that the list scrolls.
+            try FileManager.default.createDirectory(
+                at: folder.appendingPathComponent("theme-folder"),
+                withIntermediateDirectories: false)
+            for index in 100..<160 {
+                try Data().write(to: folder.appendingPathComponent("a-\(index).txt"))
+            }
         } catch {
             return check(false, "create theme smoke fixtures: \(error)")
         }
@@ -70,6 +77,12 @@ extension SmokeTest {
             textView.characterIndexForInsertion(at: textView.visibleRect.origin)
         }
         let top = topCharacter()
+        guard let listed = browser.entries.firstIndex(where: { $0.name == "theme.json" }) else {
+            return check(false, "theme fixtures are listed")
+        }
+        let selectedRow = listed + 1  // past ".."
+        table.selectRowIndexes([selectedRow], byExtendingSelection: false)
+        table.scrollRowToVisible(selectedRow)
 
         for theme in themes {
             let index = popUp.itemArray.firstIndex {
@@ -79,8 +92,15 @@ extension SmokeTest {
                 check(false, "Settings offers the \(theme.displayName) theme")
                 continue
             }
+            let listPosition = (table.selectedRowIndexes, table.visibleRect.origin)
             popUp.selectItem(at: index)
             popUp.sendAction(popUp.action, to: popUp.target)
+            window.layoutIfNeeded()
+            check(
+                listPosition.1.y > 0
+                    && (table.selectedRowIndexes, table.visibleRect.origin) == listPosition,
+                "\(theme.displayName) keeps the file list's selection and scroll position")
+            checkFileListStyle(check, theme: theme, table: table)
             for (appearance, surface) in [
                 (AppAppearance.light, palette.light), (.dark, palette.dark),
             ] {
@@ -100,6 +120,9 @@ extension SmokeTest {
                     ]
                     wrong = shown.filter { EditorAppearance.rgbColor(from: $0.1) != $0.2 }
                         .map(\.0)
+                }
+                if !drawsSelection(of: table, row: selectedRow, theme: theme, surface: surface) {
+                    wrong.append("file list selection")
                 }
                 check(
                     wrong.isEmpty,
@@ -135,6 +158,53 @@ extension SmokeTest {
             controller.layout.select(editor.id)
             window.makeFirstResponder(textView)
         }
+        // The last theme is Indigo, which also sets names apart by folder.
+        table.scrollRowToVisible(0)
+        window.layoutIfNeeded()
+        check(
+            themes.last?.restylesPanes == true && drawsFolderAccent(in: table, theme: .indigo),
+            "Indigo draws folder names in its accent")
+    }
+
+    /// The column labels, and the font of "..", the one row with a text field of its own.
+    private func checkFileListStyle(
+        _ check: (Bool, String) -> Void, theme: AppTheme, table: NSTableView
+    ) {
+        let titles = ["Name", "Size", "Date Modified", "Kind"]
+        let parent = table.view(atColumn: 0, row: 0, makeIfNecessary: true) as? NSTableCellView
+        check(
+            table.tableColumns.map(\.headerCell.stringValue)
+                == (theme.restylesPanes ? titles.map { $0.uppercased() } : titles)
+                && parent?.textField?.font?.isFixedPitch == theme.restylesPanes,
+            "\(theme.displayName) sets the file list's type and column labels")
+    }
+
+    /// Whether the selected row's leading edge is drawn as `theme` marks a selection: with
+    /// its pane's bar under a restyled theme, else in the selection color.
+    private func drawsSelection(
+        of table: NSTableView, row: Int, theme: AppTheme, surface: ThemeSurfaceColors
+    ) -> Bool {
+        guard let rowView = table.rowView(atRow: row, makeIfNecessary: true) else { return false }
+        let active = rowView.isEmphasized
+        let tint = active ? surface.selection : surface.unfocusedSelection
+        let bar = active ? surface.accent : surface.secondaryAccent
+        let drawn = drawnColor(of: rowView, at: CGPoint(x: 1, y: rowView.bounds.midY))
+        return drawn.map(Self.cssColor) == Self.cssColor(theme.restylesPanes ? bar ?? tint : tint)
+    }
+
+    /// Whether the folder in row 1 draws `theme`'s second accent.
+    private func drawsFolderAccent(in table: NSTableView, theme: AppTheme) -> Bool {
+        guard let cell = table.view(atColumn: 0, row: 1, makeIfNecessary: true),
+            let palette = theme.palette
+        else { return false }
+        // The last theme check left the app in Dark.
+        guard let accent = palette.dark.secondaryAccent.map(Self.cssColor) else { return false }
+        // Along the name's middle, a glyph's stem is solid in the text color.
+        return stride(from: 24, to: 96, by: 0.5).contains { x in
+            stride(from: cell.bounds.midY - 3, to: cell.bounds.midY + 3, by: 0.5).contains { y in
+                drawnColor(of: cell, at: CGPoint(x: x, y: y)).map(Self.cssColor) == accent
+            }
+        }
     }
 
     /// F3 on a JSON file, read back from what the Quick View draws.
@@ -160,7 +230,14 @@ extension SmokeTest {
             window.layoutIfNeeded()
             let text = Self.view(
                 in: quickView.viewController.view, id: "structuredPreviewTextView")
-            drawn = text.flatMap(drawnBackground(of:))
+            drawn = text.flatMap { view in
+                // Near the bottom trailing corner: clear of a short file's text and of the
+                // scrollers.
+                let inset: CGFloat = 20
+                return drawnColor(
+                    of: view,
+                    at: CGPoint(x: view.bounds.width - inset, y: view.bounds.height - inset))
+            }
             return drawn != nil
         }
         // The last theme check left the app in Dark.
@@ -170,23 +247,23 @@ extension SmokeTest {
         )
     }
 
-    /// The color `view` draws near its bottom trailing corner, clear of a short file's text
-    /// and of the scrollers.
-    private func drawnBackground(of view: NSView) -> EditorRGBColor? {
-        let inset = 40
+    /// The color `view` draws at `point`, in points from its top leading corner.
+    private func drawnColor(of view: NSView, at point: CGPoint) -> EditorRGBColor? {
         // Drawn into sRGB, so that reading it back converts nothing.
         guard
             let bitmap = view.bitmapImageRepForCachingDisplay(in: view.bounds)?
                 .retagging(with: .sRGB),
-            bitmap.pixelsWide > inset, bitmap.pixelsHigh > inset
+            view.bounds.contains(point)
         else { return nil }
         view.cacheDisplay(in: view.bounds, to: bitmap)
         // Not `colorAt`, which reports the bitmap's values as generic RGB.
-        let corner = CGRect(
-            x: bitmap.pixelsWide - inset, y: bitmap.pixelsHigh - inset, width: 1, height: 1)
+        let scale = CGFloat(bitmap.pixelsWide) / view.bounds.width
+        let spot = CGRect(
+            x: (point.x * scale).rounded(.down), y: (point.y * scale).rounded(.down),
+            width: 1, height: 1)
         var pixel = [UInt8](repeating: 0, count: 4)
         guard let sRGB = CGColorSpace(name: CGColorSpace.sRGB),
-            let image = bitmap.cgImage?.cropping(to: corner),
+            let image = bitmap.cgImage?.cropping(to: spot),
             let context = CGContext(
                 data: &pixel, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4,
                 space: sRGB, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)

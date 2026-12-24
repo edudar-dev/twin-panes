@@ -101,7 +101,6 @@ export const README_MD = md(
   '- `H` shows the other panel as bytes, and back.',
   '- `J` and `K` move down and up.',
   '- `⌘2` shows /Applications in the other panel, and back.',
-  '- `⌘\\` steps the divider through three widths.',
   '- `⌥` held down shows the X-ray blueprint; tap it twice to keep it.',
   '- `Esc`, then `Tab`, reaches the buttons and links.',
   '',

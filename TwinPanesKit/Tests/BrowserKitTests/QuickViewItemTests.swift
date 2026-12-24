@@ -38,6 +38,7 @@ import WorkspaceKit
     @MainActor
     final class FakeHexViewer: HexPreviewing {
         let viewController: NSViewController = ResponderViewController()
+        var zoom: ViewerZoom = .actualSize
         var showsUnsavedEdits = false
         var onStateChange: (() -> Void)?
         var shown: [URL?] = []

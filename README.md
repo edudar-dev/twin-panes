@@ -76,11 +76,17 @@ Twin Panes is early and changing quickly. Right now it offers:
   shows new lines as another process writes them, like `tail -f`, marked until you have
   seen them; scroll up to pause
   and click **Scroll to End** to resume.
+- **Per-pane zoom:** When an editor or Quick View text/hex viewer has focus, `⌘+` (or
+  `⌘=`), `⌘-`, and `⌘0` (**View › Zoom In / Zoom Out / Actual Size**) zoom that pane in
+  10% steps (30%–500%) or reset to 100%, leaving other panes and global font settings
+  untouched. In Markdown Split layout, zoom follows whichever half (source or preview) has
+  focus.
 - **Appearance, themes, editor settings, and key bindings:** **Twin Panes › Settings…** (`⌘,`)
   lets you choose **System**, **Light**, or **Dark** appearance and a coherent color theme
   (**System**, **Paper**, **Graphite**, **Harbor**, **Ledger**, **Lichen**, **Kiln**,
   **Indigo**, or **High Contrast**) applied live across the file browser, Hex/Text editors,
-  syntax highlighting, selections, and previews, alongside editor font and size, default
+  syntax highlighting, selections, and previews (**Indigo** also sets file lists in a
+  monospaced font, with a marker bar on selected rows), alongside editor font and size, default
   Hex bytes per row, optional editor color overrides, and the editable-text file-size limit—without
   discarding open files, edits, or undo history. The
   **Shortcuts** tab lists commands by readable name and context, detects overlapping-scope
