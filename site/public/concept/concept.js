@@ -1633,7 +1633,7 @@ import { bytesOf, formatOf, renderMarkdown } from './files.js';
     rightBody.innerHTML =
       `<div class="right-scroll"><div class="preview-container">` +
       `  <div class="code-viewer">` +
-      `    <div class="code-viewer-bar"><span>${escapeHtml(item.uti)} · ${format ? 'Pretty' : `${lines.length} lines`} · ${formatSize(item.size, 'file')}</span><span style="color:var(--indigo-soft);">${item.encoding ?? 'UTF-8'} · LF</span></div>` +
+      `    <div class="code-viewer-bar"><span>${escapeHtml(item.uti)} · ${format ? 'Pretty' : `${lines.length} lines`} · ${formatSize(item.size, 'file')}</span><span style="color:var(--tint-ink);">${item.encoding ?? 'UTF-8'} · LF</span></div>` +
       `    <div class="code-lines">${format
         ? `<div class="code-body">${prettyHtml(item.content, format)}</div>`
         : `<div class="code-gutter">${gutterNums}</div><div class="code-body">${item.name.endsWith('.swift') ? highlightCode(item.content) : escapeHtml(item.content || '')}</div>`}</div>` +
