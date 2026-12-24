@@ -99,11 +99,29 @@ public final class FunctionKeyBar: NSView {
         // A restyled bar draws its own line, in the caps' hairline.
         separator.isHidden = style != nil
         for button in buttons {
+            button.widthLimit = nil
             button.cap = style.map { KeycapButton.Cap(face: $0.face, border: $0.hairline) }
         }
         // Updating a hidden bar would unhide its keys, which would then hold the window wide.
         if !isHidden, let window { update(for: window) }
+        needsLayout = true
         needsDisplay = true
+    }
+
+    public override func layout() {
+        fitCaps()
+        super.layout()
+    }
+
+    /// Caps that don't all fit give up width from the widest first.
+    private func fitCaps() {
+        guard style != nil else { return }
+        let shown = buttons.filter { !$0.isHidden }
+        let gaps = Self.capSpacing * CGFloat(max(shown.count - 1, 0))
+        let limit = KeycapButton.widthLimit(
+            for: shown.map(\.naturalWidth),
+            within: bounds.width - 2 * Self.sideMargin - gaps)
+        for button in shown { button.widthLimit = limit }
     }
 
     public override func draw(_ dirtyRect: NSRect) {
@@ -125,7 +143,10 @@ public final class FunctionKeyBar: NSView {
                 CommandDispatcher.target(for: $0.action, in: window) != nil
             }
             commands[index] = handled
-            if button.isHidden != (handled == nil) { button.isHidden = handled == nil }
+            if button.isHidden != (handled == nil) {
+                button.isHidden = handled == nil
+                needsLayout = true
+            }
             guard let handled else { continue }
             let enabled =
                 CommandDispatcher.target(for: handled.action, in: window).map {
@@ -133,7 +154,10 @@ public final class FunctionKeyBar: NSView {
                 } ?? false
             if button.isEnabled != enabled { button.isEnabled = enabled }
             let title = title(key: index + 1, command: handled, isEnabled: enabled)
-            if button.attributedTitle != title { button.attributedTitle = title }
+            if button.attributedTitle != title {
+                button.attributedTitle = title
+                needsLayout = true
+            }
             button.cap = style.map {
                 KeycapButton.Cap(
                     face: $0.face,
@@ -161,12 +185,15 @@ public final class FunctionKeyBar: NSView {
                     .font: NSFont.monospacedDigitSystemFont(ofSize: size, weight: .semibold),
                     .foregroundColor: colors.key,
                 ]))
+        // Condensed in a cap, so that the app's keys show whole in the narrowest window.
+        let commandFont: NSFont =
+            style == nil
+            ? .systemFont(ofSize: size)
+            : .systemFont(ofSize: size, weight: .regular, width: .condensed)
         title.append(
             NSAttributedString(
                 string: command.title,
-                attributes: [
-                    .font: NSFont.systemFont(ofSize: size), .foregroundColor: colors.command,
-                ]))
+                attributes: [.font: commandFont, .foregroundColor: colors.command]))
         return title
     }
 
