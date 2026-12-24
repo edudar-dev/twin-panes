@@ -533,26 +533,48 @@ extension BrowserViewController: NSTableViewDataSource, NSTableViewDelegate {
             }
         }
 
-        var width: CGFloat {
+        /// The default width. A restyled theme's monospaced date and time need more, which
+        /// Kind, taking whatever width the pane has to spare, gives up.
+        func width(restyled: Bool) -> CGFloat {
             switch self {
             case .name: return 260
             case .size: return 80
-            case .modified: return 150
-            case .kind: return 140
+            case .modified: return restyled ? 190 : 150
+            case .kind: return restyled ? 100 : 140
             }
         }
+    }
+
+    /// Labels the columns as the theme sets them. When the style changes from
+    /// `wasRestyled`, a column still at its default width takes the new one, and a width
+    /// the user dragged stays. A list that fitted its pane still does: the last column
+    /// makes room, down to its minimum width.
+    private func styleColumns(wasRestyled: Bool) {
+        let restyled = browserColors.theme.restylesPanes
+        let pane = tableView.enclosingScrollView?.contentSize.width
+        let fitted = pane.map { tableView.frame.width <= $0 } ?? false
+        for column in Column.allCases {
+            guard let tableColumn = tableView.tableColumn(withIdentifier: .init(column.rawValue))
+            else { continue }
+            tableColumn.showTitle(column.rawValue, in: browserColors)
+            if restyled != wasRestyled, tableColumn.width == column.width(restyled: wasRestyled) {
+                tableColumn.width = column.width(restyled: restyled)
+            }
+        }
+        if restyled != wasRestyled, fitted { tableView.sizeLastColumnToFit() }
+        tableView.headerView?.needsDisplay = true
     }
 
     func configureTable() {
         for column in Column.allCases {
             let tableColumn = NSTableColumn(identifier: .init(column.rawValue))
-            tableColumn.title = column.rawValue
-            tableColumn.width = column.width
+            tableColumn.width = column.width(restyled: false)
             tableColumn.minWidth = 50
             tableColumn.sortDescriptorPrototype = NSSortDescriptor(
                 key: column.sortColumn.rawValue, ascending: true)
             tableView.addTableColumn(tableColumn)
         }
+        styleColumns(wasRestyled: false)
         tableView.dataSource = self
         tableView.delegate = self
         // Stripes come from the row views (see `stripe`): NSTableView's own filled its
@@ -632,9 +654,11 @@ extension BrowserViewController: NSTableViewDataSource, NSTableViewDelegate {
 
     /// Applies updated theme colors live without reloading the folder or losing selection.
     func applyBrowserColors(_ colors: BrowserColors) {
+        let wasRestyled = browserColors.theme.restylesPanes
         browserColors = colors
         tableView.backgroundColor = colors.background
         fillScroller()
+        styleColumns(wasRestyled: wasRestyled)
         let columnCount = tableView.numberOfColumns
         tableView.enumerateAvailableRowViews { rowView, row in
             rowView.backgroundColor = stripe(row)

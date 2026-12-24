@@ -55,6 +55,9 @@ struct BrowserFileListStyleTests {
             try #require(
                 table.view(atColumn: column, row: row, makeIfNecessary: true) as? FileCell)
         }
+
+        var titles: [String] { table.tableColumns.map(\.headerCell.stringValue) }
+        var widths: [CGFloat] { table.tableColumns.map(\.width) }
     }
 
     @Test func aRestyledThemeSetsNamesAndDetailsInMonospacedType() async throws {
@@ -84,11 +87,59 @@ struct BrowserFileListStyleTests {
         #expect(parent.textField?.font == FileCell.font)
     }
 
-    @Test func aListOpenedUnderARestyledThemeIsSetAsOneSwitchedToIt() async throws {
-        let listing = try await Listing(theme: .indigo)
+    @Test func columnLabelsAreSmallAndUppercaseOnlyUnderARestyledTheme() async throws {
+        let listing = try await Listing()
         defer { listing.close() }
-        let name = try listing.cell(listing.fileRow)
-        #expect(try fontName(name) == FileCell.monospacedFont.fontName)
+        let titles = ["Name", "Size", "Date Modified", "Kind"]
+        let header = try #require(listing.table.headerView)
+        let plain = try picture(of: header)
+        #expect(listing.titles == titles)
+
+        listing.preferences.settings.theme = .indigo
+        #expect(listing.titles == titles.map { $0.uppercased() })
+        let label = listing.table.tableColumns[0].headerCell.attributedStringValue
+        let font = try #require(label.attribute(.font, at: 0, effectiveRange: nil) as? NSFont)
+        #expect(font.isFixedPitch && font.pointSize < NSFont.smallSystemFontSize)
+        #expect(try picture(of: header) != plain)
+
+        listing.preferences.settings.theme = .system
+        #expect(listing.titles == titles)
+        #expect(try picture(of: header) == plain, "the header is AppKit's own again")
+    }
+
+    @Test func aRestyledThemeWidensOnlyColumnsStillAtTheirDefaultWidth() async throws {
+        let listing = try await Listing()
+        defer { listing.close() }
+        let plain = listing.widths
+        let plainWidth = listing.table.frame.width
+        let (modified, kind) = (2, 3)
+        listing.preferences.settings.theme = .indigo
+        let restyled = listing.widths
+        // A date and time in the monospaced font needs a wider column, which the last
+        // one makes room for: a list that fitted its pane still does.
+        #expect(restyled[modified] > plain[modified])
+        #expect(restyled[kind] < plain[kind])
+        #expect(listing.table.frame.width == plainWidth)
+        listing.preferences.settings.theme = .system
+        #expect(listing.widths == plain)
+
+        let dragged: CGFloat = 200
+        listing.table.tableColumns[modified].width = dragged
+        listing.preferences.settings.theme = .indigo
+        #expect(listing.widths[modified] == dragged)
+        listing.preferences.settings.theme = .system
+        #expect(listing.widths[modified] == dragged)
+    }
+
+    @Test func aListOpenedUnderARestyledThemeIsSetAsOneSwitchedToIt() async throws {
+        let opened = try await Listing(theme: .indigo)
+        defer { opened.close() }
+        let switched = try await Listing()
+        defer { switched.close() }
+        switched.preferences.settings.theme = .indigo
+        #expect(opened.titles == switched.titles)
+        #expect(opened.widths == switched.widths)
+        #expect(try fontName(opened.cell(opened.fileRow)) == FileCell.monospacedFont.fontName)
     }
 
     @Test func switchingStylesKeepsSelectionAndScrollPosition() async throws {
@@ -112,5 +163,25 @@ struct BrowserFileListStyleTests {
         let run = try #require((CTLineGetGlyphRuns(line) as? [CTRun])?.first)
         let attributes = CTRunGetAttributes(run) as NSDictionary
         return try #require(attributes[NSAttributedString.Key.font] as? NSFont).fontName
+    }
+
+    /// The view's pixels as sRGB bytes, but for its two trailing points, where AppKit
+    /// draws the header a divider after any column resize.
+    private func picture(of view: NSView) throws -> [UInt8] {
+        let bitmap = try #require(
+            view.bitmapImageRepForCachingDisplay(in: view.bounds)?.retagging(with: .sRGB))
+        view.cacheDisplay(in: view.bounds, to: bitmap)
+        let image = try #require(bitmap.cgImage)
+        let (width, height) = (image.width, image.height)
+        var bytes = [UInt8](repeating: 0, count: width * height * 4)
+        let sRGB = try #require(CGColorSpace(name: CGColorSpace.sRGB))
+        let context = try #require(
+            CGContext(
+                data: &bytes, width: width, height: height, bitsPerComponent: 8,
+                bytesPerRow: width * 4, space: sRGB,
+                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+        context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+        let kept = width - Int(2 * CGFloat(width) / view.bounds.width)
+        return (0..<height).flatMap { bytes[$0 * width * 4..<($0 * width + kept) * 4] }
     }
 }
