@@ -2,9 +2,14 @@
 // Run with: node --test site/*.test.mjs
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { GUIDE, openingName } from "./public/concept/disk.js";
+import { GUIDE, HOME, makeDisk, openingName } from "./public/concept/disk.js";
 import { bytesOf, formatOf, renderMarkdown } from "./public/concept/files.js";
-import { markdownPreview, recording } from "./public/formats.js";
+import { markdownPreview, PRETTY, recording } from "./public/formats.js";
+import { GUEST_LEDGER_CSV, HOUSEKEEPING_YAML, KEY_CABINET_XML, ROOM_SERVICE_JSON } from "./public/sample-files.js";
+
+const FOLDERS = ["File work", "Quick View", "Editing", "Hex"];
+const topLevel = () => makeDisk()[HOME];
+const folder = name => topLevel().find(item => item.name === name).children;
 
 test("Quick View lays out the structured formats, whatever the case of the extension", () => {
   const names = ["a.json", "b.CSV", "c.tsv", "d.yaml", "e.yml", "f.xml"];
@@ -31,9 +36,49 @@ test("the current site's Markdown preview keeps its own heading and link tags", 
 });
 
 test("opening a folder selects its guide, wherever it sorts", () => {
+  for (const name of FOLDERS) assert.equal(openingName(folder(name).toReversed()), GUIDE, name);
   assert.equal(openingName([{ name: "a.txt" }, { name: GUIDE }]), GUIDE);
   assert.equal(openingName([{ name: "docs", type: "dir" }, { name: "README.md" }]), "README.md");
   assert.equal(openingName([{ name: GUIDE, type: "dir" }, { name: "b.txt" }]), GUIDE, "no guide: the first item");
   assert.equal(openingName([{ name: "a.txt" }, { name: "b.txt" }]), "a.txt");
   assert.equal(openingName([]), undefined);
+});
+
+test("the top level starts with the README and the feature folders", () => {
+  assert.deepEqual(topLevel().slice(0, FOLDERS.length + 1).map(item => item.name), ["README.md", ...FOLDERS]);
+});
+
+test("each folder has a guide with a try-it step, and something else to open", () => {
+  for (const name of FOLDERS) {
+    const guide = folder(name).find(item => item.name === GUIDE);
+    assert.match(guide?.content ?? "", /^# .+/, name);
+    assert.match(guide.content, /^## Try it$/m, name);
+    assert.ok(folder(name).length > 1, name);
+  }
+});
+
+test("every file a guide names is in its folder", () => {
+  const named = /`([^`]+\.(?:app|csv|entitlements|json|log|md|swift|txt|wav|xml|yaml))`/g;
+  for (const name of FOLDERS) {
+    const names = folder(name).map(item => item.name);
+    for (const [, file] of folder(name)[0].content.matchAll(named)) assert.ok(names.includes(file), `${name}: ${file}`);
+  }
+});
+
+test("Quick View's samples are the current site's, and are laid out and colored", () => {
+  const samples = Object.fromEntries(folder("Quick View").slice(1).map(file => [formatOf(file.name), file.content]));
+  assert.deepEqual(samples, { csv: GUEST_LEDGER_CSV, yaml: HOUSEKEEPING_YAML, xml: KEY_CABINET_XML, json: ROOM_SERVICE_JSON });
+  // XML takes a browser's parser.
+  for (const format of ["json", "csv", "yaml"]) assert.match(PRETTY[format](samples[format]), /<i class="/, format);
+});
+
+test("the recording is a real WAV file", () => {
+  const tape = folder("Hex").find(item => item.name.endsWith(".wav"));
+  const text = (from, to) => String.fromCharCode(...bytesOf(tape).subarray(from, to));
+  assert.deepEqual([text(0, 4), text(8, 16), text(36, 40)], ["RIFF", "WAVEfmt ", "data"]);
+  assert.equal(new DataView(bytesOf(tape).buffer).getUint32(0x18, true), 44100);
+});
+
+test("a UTF-16 file has a byte order mark and two bytes a character", () => {
+  assert.deepEqual([...bytesOf({ content: "Aé", encoding: "UTF-16 LE" })], [0xff, 0xfe, 0x41, 0, 0xe9, 0]);
 });

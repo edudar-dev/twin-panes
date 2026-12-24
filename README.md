@@ -30,9 +30,9 @@ Twin Panes is early and changing quickly. Right now it offers:
   their panels and tabs, and Tab completion in the path field, like a shell's.
 - **File operations, Norton Commander style:** Copy and move to the other panel (F5,
   F6), rename (F2), new folder (F7), new file (File menu), trash (F8) and delete (⇧F8)
-  with an optional function-key bar, a toolbar activity popover where running operations
-  can be paused or cancelled, conflict handling (replace, skip, keep both, merge) and
-  undo, also across volumes and for iCloud files.
+  with an optional function-key bar. Copies and moves queue and run one at a time, with a
+  toolbar activity popover where they can be paused or cancelled, conflict handling
+  (replace, skip, keep both, merge) and undo, also across volumes and for iCloud files.
 - **Preview pane, Quick View, and F4 editing:** A collapsible right preview pane (`⇧⌘P`)
   with Quick Look and file metadata (permissions, flags, extended attributes). F3 Quick
   View follows the cursor in the opposite panel (`⇧F3` opens one in the same panel), can

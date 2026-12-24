@@ -1,5 +1,11 @@
 // The mock's made-up disk: its folders and files.
-import { README_MD } from './guides.js';
+import { recording, TRAIL } from '../formats.js';
+import {
+  GUEST_LEDGER_CSV, HOUSEKEEPING_YAML, KEY_CABINET_XML, ROOM_315_TXT, ROOM_SERVICE_JSON, SHELF_LIST_TXT,
+  STAFF_ROSTER_CSV, WAKE_UP_CALLS_LOG
+} from '../sample-files.js';
+import { UTF16 } from './files.js';
+import { DESK_MEMO_TXT, EDITING_MD, FILE_WORK_MD, HEX_MD, QUICK_VIEW_MD, README_MD } from './guides.js';
 
 export const HOME = '~/twin-panes.edudar.dev';
 export const README = 'README.md';
@@ -74,9 +80,56 @@ const TOKENS_JSON = [
   '}'
 ].join('\n');
 
-/** A fresh copy of the disk, which the mock then changes. */
+const MODIFIED = 'Dec 23 17:10';
+/** The kind and type the list shows for a file, from its extension. */
+const KINDS = {
+  csv: ['CSV', 'public.comma-separated-values-text'],
+  entitlements: ['Entitlements', 'com.apple.xcode.entitlements-property-list'],
+  json: ['JSON', 'public.json'],
+  log: ['Log', 'com.apple.log'],
+  md: ['Markdown', 'net.daringfireball.markdown'],
+  swift: ['Swift Source', 'public.swift-source'],
+  txt: ['Plain Text', 'public.plain-text'],
+  wav: ['WAV Audio', 'com.microsoft.waveform-audio'],
+  xml: ['XML', 'public.xml'],
+  yaml: ['YAML', 'public.yaml']
+};
+
+function file(name, content, details) {
+  const [kind, uti] = KINDS[name.split('.').pop()];
+  return { name, type: 'file', kind, uti, perms: '-rw-r--r--', modified: MODIFIED, content, ...details };
+}
+
+const folder = (name, children) => ({ name, type: 'dir', kind: 'Folder', uti: 'public.folder', perms: 'drwxr-xr-x', size: 128, modified: MODIFIED, children });
+const guide = text => file(GUIDE, text);
+
+/** A fresh copy of the disk, which the mock then changes. The top level lists in this order. */
 export const makeDisk = () => ({
   [HOME]: [
+    file(README, README_MD),
+    folder('File work', [
+      guide(FILE_WORK_MD),
+      file('Room 315.txt', ROOM_315_TXT),
+      file('Shelf List.txt', SHELF_LIST_TXT),
+      file('Staff Roster.csv', STAFF_ROSTER_CSV)
+    ]),
+    folder('Quick View', [
+      guide(QUICK_VIEW_MD),
+      file('Guest Ledger 1989.csv', GUEST_LEDGER_CSV),
+      file('Housekeeping.yaml', HOUSEKEEPING_YAML),
+      file('Key Cabinet.xml', KEY_CABINET_XML),
+      file('Room Service.json', ROOM_SERVICE_JSON)
+    ]),
+    folder('Editing', [
+      guide(EDITING_MD),
+      file('Desk Memo UTF-16.txt', DESK_MEMO_TXT, { encoding: UTF16 }),
+      file('Trail Notes.md', TRAIL),
+      file('Wake-up Calls.log', WAKE_UP_CALLS_LOG)
+    ]),
+    folder('Hex', [
+      guide(HEX_MD),
+      file('Tape 0224 1130.wav', undefined, { bytes: recording() })
+    ]),
     {
       name: 'architecture', type: 'dir', kind: 'Folder', perms: 'drwxr-xr-x', uti: 'public.folder', size: 128, modified: 'Dec 23 17:02',
       children: [
@@ -92,7 +145,6 @@ export const makeDisk = () => ({
         { name: TWIN_PANES_APP, type: 'app', kind: 'Application', perms: 'drwxr-xr-x', uti: 'com.apple.application-bundle', size: 21500000, modified: 'Dec 23 17:05', content: 'A stand-in for the app you build from source. Copy it to /Applications with F5.' }
       ]
     },
-    { name: 'README.md', type: 'file', kind: 'Markdown', perms: '-rw-r--r--', uti: 'net.daringfireball.markdown', modified: 'Dec 23 17:10', content: README_MD },
     { name: 'CHANGELOG.md', type: 'file', kind: 'Markdown', perms: '-rw-r--r--', uti: 'net.daringfireball.markdown', modified: 'Dec 23 17:08', content: CHANGELOG_MD }
   ],
   '/Applications': [

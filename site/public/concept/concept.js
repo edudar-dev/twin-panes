@@ -1143,7 +1143,8 @@ import { bytesOf, formatOf, renderMarkdown } from './files.js';
       crumbsEl.appendChild(btn);
     });
 
-    const sorted = items.slice().sort((a, b) => {
+    // The top level keeps the disk's order, a tour from the README to what's next.
+    const sorted = items === fsRoots[HOME] ? items : items.slice().sort((a, b) => {
       if (a.type === 'dir' && b.type !== 'dir') return -1;
       if (a.type !== 'dir' && b.type === 'dir') return 1;
       return a.name.localeCompare(b.name);
@@ -1598,7 +1599,7 @@ import { bytesOf, formatOf, renderMarkdown } from './files.js';
     rightBody.innerHTML =
       `<div class="right-scroll"><div class="preview-container">` +
       `  <div class="code-viewer">` +
-      `    <div class="code-viewer-bar"><span>${escapeHtml(item.uti)} · ${format ? 'Pretty' : `${lines.length} lines`} · ${formatSize(item.size, 'file')}</span><span style="color:var(--indigo-soft);">UTF-8 · LF</span></div>` +
+      `    <div class="code-viewer-bar"><span>${escapeHtml(item.uti)} · ${format ? 'Pretty' : `${lines.length} lines`} · ${formatSize(item.size, 'file')}</span><span style="color:var(--indigo-soft);">${item.encoding ?? 'UTF-8'} · LF</span></div>` +
       `    <div class="code-lines">${format
         ? `<div class="code-body">${prettyHtml(item.content, format)}</div>`
         : `<div class="code-gutter">${gutterNums}</div><div class="code-body">${highlightCode(item.content || '')}</div>`}</div>` +
