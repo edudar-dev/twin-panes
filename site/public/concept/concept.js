@@ -3,7 +3,8 @@ import { guideOf, HOME, locate, makeDisk, openingName, README, TWIN_PANES_APP } 
 import { BANNER_FACTS, windowFacts } from './facts.js';
 import { bytesOf, formatOf, renderMarkdown } from './files.js';
 import { commandFor } from './keys.js';
-import { PARTS } from './parts.js';
+import { PARTS, TAB_ORDER } from './parts.js';
+import { createDetails } from './details.js';
 import { createTags } from './tags.js';
 import { itemNamed, transfer } from './transfer.js';
 import { createXRay, optionKeyName, passFocus } from './xray.js';
@@ -90,17 +91,25 @@ import { createXRay, optionKeyName, passFocus } from './xray.js';
   document.querySelectorAll('.option-key').forEach((el) => { el.textContent = OPTION_KEY; });
   xrayToggleBtn.title = `Lock X-ray (or double-tap ${OPTION_KEY})`;
 
-  const redrawTags = createTags(document.getElementById('xray-tags'), PARTS);
+  const tagsLayer = document.getElementById('xray-tags');
+  const tags = createTags(tagsLayer, PARTS, { order: TAB_ORDER, onDrawn: () => details.update() });
+  const isXRayOn = () => rootEl.dataset.xray !== 'off';
+  const details = createDetails(tagsLayer, tags, isXRayOn);
+  /** The tags and the open card's link that Tab can reach. */
+  const tagStops = () => (isXRayOn() ? Array.from(tagsLayer.querySelectorAll('button, a')).filter((el) => el.getClientRects().length) : []);
 
   const xray = createXRay({
-    onChange(state) {
-      const locked = state === 'locked';
+    onChange(xrayState) {
+      const locked = xrayState === 'locked';
       // A peek comes and goes unannounced.
       if (locked !== (rootEl.dataset.xray === 'locked')) xrayStatus.textContent = locked ? 'X-ray locked' : 'X-ray unlocked';
-      rootEl.dataset.xray = state;
-      passFocus(document.activeElement, state !== 'off');
+      rootEl.dataset.xray = xrayState;
+      passFocus(document.activeElement, xrayState !== 'off');
       xrayToggleBtn.setAttribute('aria-pressed', String(locked));
-      if (state !== 'off') redrawTags();
+      if (xrayState !== 'off') return tags.redraw();
+      details.close();
+      // A hidden tag would drop the focus to the page.
+      if (tagsLayer.contains(document.activeElement)) focusPane(state.activePane);
     },
     onLinkClick() {
       // Not for screen readers, which hear only of locking and unlocking.
@@ -942,14 +951,15 @@ import { createXRay, optionKeyName, passFocus } from './xray.js';
     openModal(installModal, document.getElementById('btn-copy-commands'));
   }
 
-  /** Keeps Tab inside the open dialog. */
+  /** Keeps Tab inside the open dialog and, in X-ray, its tag and details. */
   function wrapModalFocus(e, modal) {
-    const stops = Array.from(modal.querySelectorAll('a[href], button, input'));
-    const first = stops[0], last = stops[stops.length - 1];
+    const own = Array.from(modal.querySelectorAll('a[href], button, input')).filter((el) => el.getClientRects().length);
+    const stops = [...own, ...tagStops()];
+    const at = stops.indexOf(document.activeElement);
     // A click on the dialog's text takes the focus off its controls.
-    const outside = !modal.contains(document.activeElement);
-    if (e.shiftKey && (outside || document.activeElement === first)) { e.preventDefault(); last.focus(); }
-    else if (!e.shiftKey && (outside || document.activeElement === last)) { e.preventDefault(); first.focus(); }
+    const from = at < 0 ? (e.shiftKey ? 0 : -1) : at;
+    e.preventDefault();
+    stops[(from + (e.shiftKey ? -1 : 1) + stops.length) % stops.length].focus();
   }
 
   /* =======================================================================
@@ -1071,7 +1081,8 @@ import { createXRay, optionKeyName, passFocus } from './xray.js';
   document.addEventListener('click', (e) => {
     const clicked = e.detail > 0 && e.target instanceof Element && e.target.closest('button:not([popovertarget])');
     const focused = document.activeElement;
-    if (!clicked || openedModal() || (focused && focused.matches('input, textarea'))) return;
+    // A tag keeps the keyboard, for its details.
+    if (!clicked || tagsLayer.contains(clicked) || openedModal() || (focused && focused.matches('input, textarea'))) return;
     tabLeavesPanes = false;
     focusPane(state.activePane);
   });
@@ -1124,6 +1135,9 @@ import { createXRay, optionKeyName, passFocus } from './xray.js';
     }
 
     if (command === 'switchPanel') {
+      // Locked in X-ray, Tab goes from a pane to the tags.
+      const tag = rootEl.dataset.xray === 'locked' && !e.shiftKey && tagStops()[0];
+      if (tag) { e.preventDefault(); tag.focus(); return; }
       if (tabLeavesPanes) return;
       e.preventDefault();
       focusPane(state.activePane === 'left' ? 'right' : 'left');
@@ -1160,7 +1174,7 @@ import { createXRay, optionKeyName, passFocus } from './xray.js';
 
   // The tags follow their parts through whatever moves or redraws them while X-ray is on.
   function followParts() {
-    if (rootEl.dataset.xray !== 'off') redrawTags();
+    if (isXRayOn()) tags.redraw();
   }
   window.addEventListener('resize', followParts, { passive: true });
   // Captured: scrolls and image loads don't bubble.

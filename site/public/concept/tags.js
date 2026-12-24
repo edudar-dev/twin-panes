@@ -1,5 +1,6 @@
 // X-ray's tags on the screen: a dot on each part in sight, and a label joined to it by a line.
-// What they say is in parts.js and where they go in placement.js; this measures and draws.
+// Each is a button, down to its dot alone where no label fits. What they say is in parts.js and
+// where they go in placement.js; this measures and draws.
 
 import { dotOn, placeTags } from './placement.js';
 
@@ -39,9 +40,11 @@ function seenTogether(elements) {
 }
 
 /** A part's drawing: its label, and the line and dot that join it to the part. */
-function drawingOf({ name, says }, layer, leaders) {
-  const tag = document.createElement('div');
+function drawingOf({ name, says }, leaders) {
+  const tag = document.createElement('button');
+  tag.type = 'button';
   tag.className = 'xray-tag';
+  tag.setAttribute('aria-expanded', 'false');
   tag.append(document.createElement('b'), document.createElement('span'));
   const [full, what] = tag.children;
   full.textContent = name;
@@ -50,7 +53,6 @@ function drawingOf({ name, says }, layer, leaders) {
   line.setAttribute('pathLength', '1');
   const dot = document.createElementNS(SVG, 'circle');
   dot.setAttribute('r', '2.5');
-  layer.append(tag);
   leaders.append(line, dot);
   // A command keeps its own name, and a class drops its module, where room is short.
   const short = name.replace(/^([A-Z]\w*\.|[a-z]+\.|scripts\/)/, '');
@@ -59,6 +61,7 @@ function drawingOf({ name, says }, layer, leaders) {
 
 /** Sets the label to its full text or its short one, and says how large that is. */
 function sized({ tag, names }, size) {
+  tag.classList.remove('bare');
   tag.classList.toggle('short', size > 0);
   tag.firstChild.textContent = names[size];
   return { width: tag.offsetWidth, height: tag.offsetHeight };
@@ -66,6 +69,15 @@ function sized({ tag, names }, size) {
 
 function show({ tag, line, dot }, on) {
   for (const element of [tag, line, dot]) element.toggleAttribute('hidden', !on);
+}
+
+/** Leaves a part with no room for a label its dot, to point at and press. */
+function bare({ tag, line, dot: mark }, dot) {
+  tag.classList.add('bare');
+  tag.style.transform = `translate(${dot.x}px, ${dot.y}px) translate(-50%, -50%)`;
+  line.toggleAttribute('hidden', true);
+  mark.setAttribute('cx', dot.x);
+  mark.setAttribute('cy', dot.y);
 }
 
 /** Puts a label at its spot, its dot on its part and the line between them. */
@@ -80,12 +92,18 @@ function position(drawing, dot, { box, size, end }) {
 }
 
 /**
- * Draws the tags of `parts` in `layer`, which holds an `svg` for their lines. Returns a function
- * that draws them again on the next frame, for when anything under them may have moved.
+ * Draws the tags of `parts` in `layer`, which holds an `svg` for their lines. Their buttons
+ * stand in the order of the ids in `order`, and `onDrawn` hears of each drawing.
+ *
+ * `redraw` draws them again on the next frame, for when anything under them may have moved.
+ * `partOf` tells which part an element is, or is in, and `sight` gives a part's button and
+ * rectangle, or null out of sight.
  */
-export function createTags(layer, parts) {
+export function createTags(layer, parts, { order, onDrawn }) {
   const leaders = layer.querySelector('svg');
-  const drawings = new Map(parts.map(part => [part, drawingOf(part, layer, leaders)]));
+  const drawings = new Map(parts.map(part => [part, drawingOf(part, leaders)]));
+  layer.append(...order.map(id => drawings.get(parts.find(part => part.id === id)).tag));
+  const sights = new Map();
   let waiting = false;
 
   /**
@@ -102,6 +120,7 @@ export function createTags(layer, parts) {
       show(drawing, Boolean(dot));
       if (!dot) continue;
       dots.push(dot);
+      sights.set(part, { tag: drawing.tag, rect });
       inSight.push({ drawing, dot, above: part.above, fromDot: part.fromDot, sizes: [sized(drawing, 0), sized(drawing, 1)] });
       if (elements[0].matches('.modal-sheet')) sheets.push(rect);
     }
@@ -112,6 +131,7 @@ export function createTags(layer, parts) {
     // Over an open dialog, only the dialog's parts are in reach.
     const modal = document.querySelector('.modal-backdrop.open');
     layer.classList.toggle('over-modal', Boolean(modal));
+    sights.clear();
     const { inSight, sheets } = partsInSight(modal);
     const bounds = { x: 0, y: 0, width: window.innerWidth, height: window.innerHeight };
     const kept = Array.from(document.querySelectorAll(KEPT), el => seenTogether([el])).filter(Boolean);
@@ -119,16 +139,31 @@ export function createTags(layer, parts) {
     placeTags(inSight, bounds, [...kept, ...sheets]).forEach((spot, i) => {
       const { drawing, dot } = inSight[i];
       if (spot) position(drawing, dot, spot);
-      else show(drawing, false);
+      else bare(drawing, dot);
     });
+    onDrawn();
   }
 
-  return function redraw() {
-    if (waiting) return;
-    waiting = true;
-    requestAnimationFrame(() => {
-      waiting = false;
-      draw();
-    });
+  return {
+    redraw() {
+      if (waiting) return;
+      waiting = true;
+      requestAnimationFrame(() => {
+        waiting = false;
+        draw();
+      });
+    },
+    partOf(element) {
+      const tag = element.closest('.xray-tag');
+      if (tag) return parts.find(part => drawings.get(part).tag === tag);
+      // Of parts one inside the other, the innermost.
+      let inner = null, found = null;
+      for (const part of parts) {
+        const match = element.closest(part.on);
+        if (match && (!found || found.contains(match))) [inner, found] = [part, match];
+      }
+      return inner;
+    },
+    sight: part => sights.get(part) ?? null
   };
 }
