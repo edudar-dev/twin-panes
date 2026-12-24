@@ -153,7 +153,7 @@ inside Seatbelt.
 | `TwinPanes/` | App sources: entry point, menus, command bindings, window restoration, recent files, smoke tests (`SmokeTest*.swift`, `SmokeChild*.swift`), `AppIcon.icon`, and `AppIconDev.icon`. |
 | `Config/` | Build settings (`.xcconfig`), `Info.plist` additions and entitlements. |
 | `TwinPanesKit/` | Single Swift package holding every library module (`Sources/`) and its test target (`Tests/`). |
-| `scripts/` | Verification wrapper (`verify.sh`), affected-target selector (`verification-selection.py`), docs linter (`check-docs.py`), timeout runner (`run-with-timeout.pl`), test-run check (`check-test-runs.sh`), and their Python unit tests. |
+| `scripts/` | Verification wrapper (`verify.sh`), affected-target selector (`verification-selection.py`), docs linter (`check-docs.py`), timeout runner (`run-with-timeout.pl`), CI build decision (`ci-code-changes.py`), test-run check (`check-test-runs.sh`), and their Python unit tests. |
 | `docs/` | Active documentation ([spec/](spec/README.md), [DECISIONS.md](DECISIONS.md), [DEVELOPMENT.md](DEVELOPMENT.md), [SANDBOX-SPIKE.md](SANDBOX-SPIKE.md)), visual assets (`assets/`), and frozen historical records ([archive/](archive/README.md)). |
 | `site/` | The website Worker, its tests and static files; see [Website](#website). |
 | `.github/` | CI workflows (`workflows/ci.yml`, `workflows/codeql.yml`) and issue/PR templates. |
@@ -191,7 +191,8 @@ processes or the app, return status 124 and print the last 40 log lines. CI runs
 package test steps through the same script with a 900-second limit and unbuffered
 output (`NSUnbufferedIO`), so a hung test run names itself in the job log. Full
 verification also runs `python3 scripts/test-run-with-timeout.py`,
-`python3 scripts/check-docs.py` (also in `--affected`), and
+`python3 scripts/check-docs.py` (also in `--affected`),
+`python3 scripts/test-ci-code-changes.py`, and
 `python3 scripts/test-check-docs.py`.
 Tests don't set `.timeLimit`: it counts the time a test waits behind the rest of the
 parallel run, over a minute on a slow runner, so these script limits guard against hangs.
@@ -213,9 +214,12 @@ Sandboxed workers still use the reduced workflow in `AGENTS.md`.
 pull requests and `main` (running on `xcode-27`, arm64, with parallel `Package tests`,
 `App & smoke`, and `Thread Sanitizer` jobs, plus `Publish` on `main` pushes).
 `Thread Sanitizer` runs on `main` and on pull requests labelled `run-tsan` (from the next
-push after labelling); label a pull request that changes concurrency. Pull requests that
-change only `docs/`, `site/` or root Markdown files run the documentation check and website
-tests on Linux and no macOS job.
+push after labelling); label a pull request that changes concurrency. Pull requests and
+`main` pushes that change only `docs/`, `site/`, root Markdown files, agent instructions
+(`.agents/`, `.claude/`, `.gemini/`) or GitHub issue and PR templates run the documentation
+check and website tests on Linux and no macOS job, so such a push publishes no report.
+[scripts/ci-code-changes.py](../scripts/ci-code-changes.py) decides: for a push, over every
+commit since the last successful `main` run; a re-run always builds.
 `main` builds from scratch and seeds baseline caches for PRs; PRs run one fuzz seed by
 default while `main` sets `ALL_FUZZ_SEEDS=1`. CodeQL analysis for `actions`,
 `javascript-typescript`, `python` and `swift` is configured in [.github/workflows/codeql.yml](../.github/workflows/codeql.yml):

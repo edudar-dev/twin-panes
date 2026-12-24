@@ -1,9 +1,10 @@
 # Parallel jobs on GitHub's macOS 27 image (`xcode-27`, arm64): package tests + lint + coverage,
 # sandboxed app build + smoke test, and Thread Sanitizer tests. macOS runners are scarce, so
-# Thread Sanitizer runs on `main` and on pull requests labelled `run-tsan`, and pull requests
-# that change only documentation or the website (`site/`) run no macOS job.
-# `main` always builds from scratch and seeds baseline caches for pull requests; pushes to `main`
-# add the report to the `covane-data` branch and deploy it to GitHub Pages.
+# Thread Sanitizer runs on `main` and on pull requests labelled `run-tsan`. Pull requests and
+# pushes to `main` that change only documentation, agent instructions, GitHub templates or the
+# website (`site/`) run no macOS job.
+# `main` builds from scratch and seeds baseline caches for pull requests; pushes to `main`
+# that build add the report to the `covane-data` branch and deploy it to GitHub Pages.
 
 name: CI
 
@@ -31,13 +32,16 @@ jobs:
     name: Changes & docs
     runs-on: ubuntu-24.04
     timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
     outputs:
       code: ${{ steps.files.outputs.code }}
     steps:
       - uses: actions/checkout@v7
         with:
-          # HEAD^1 is the target base on pull_request merge commits.
-          fetch-depth: 2
+          # A push compares with the last successful run, which can be any number of commits back.
+          fetch-depth: 0
 
       - name: Documentation check
         run: python3 scripts/check-docs.py
@@ -45,17 +49,27 @@ jobs:
       - name: Website tests
         run: node --test site/*.test.mjs
 
-      # `main` always builds: it publishes the report and seeds the caches.
-      - name: Look for changes outside documentation and the website
+      # A push compares with the last successful run, not the previous push: a failed run, or a
+      # queued one that a newer push replaced, leaves its code changes unbuilt. A run that
+      # skipped is a success too, and only skipped commits that needed no build. A re-run
+      # builds, as the last success may be this same commit.
+      - name: Look for changes that need the macOS jobs
         id: files
         shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          code=true
+          base=""
           if [[ "${{ github.event_name }}" == "pull_request" ]]; then
-            files=$(git diff --name-only --no-renames HEAD^1 HEAD)
-            grep -qvE '^(docs/|site/|[^/]+\.md$)' <<< "$files" || code=false
+            # The target branch's side of the merge commit.
+            base=$(git rev-parse HEAD^1)
+          elif [[ "$GITHUB_RUN_ATTEMPT" == "1" ]]; then
+            # An empty base builds, so a failed request does no harm.
+            base=$(gh api \
+              "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?branch=main&event=push&status=success&per_page=1" \
+              --jq '.workflow_runs[0].head_sha // ""') || base=""
           fi
-          echo "code=$code" >> "$GITHUB_OUTPUT"
+          python3 scripts/ci-code-changes.py "$base" | tee -a "$GITHUB_OUTPUT"
 
   package-tests:
     name: Package tests
@@ -112,6 +126,9 @@ jobs:
           covane record --output build/junit/smoke/verification-selection.xml \
             --suite smoke --name "Verification selection script" \
             -- /usr/bin/python3 scripts/test-verification-selection.py
+          covane record --output build/junit/smoke/ci-code-changes.xml \
+            --suite smoke --name "CI code change detection" \
+            -- /usr/bin/python3 scripts/test-ci-code-changes.py
           covane record --output build/junit/smoke/run-with-timeout.xml \
             --suite smoke --name "Run-with-timeout script" \
             -- /usr/bin/python3 scripts/test-run-with-timeout.py
@@ -335,10 +352,10 @@ jobs:
     # Adds the commit's report, or a page saying why there is none, to the covane-data
     # branch and deploys the site to GitHub Pages. Only pushes to main run it, so pull
     # requests, including those from forks, never write. It runs when the tests failed
-    # too: that is when the page is needed.
+    # too: that is when the page is needed. A push that built nothing has no report.
     name: Publish
-    needs: [package-tests, app-smoke, tsan-tests]
-    if: ${{ !cancelled() && github.event_name == 'push' }}
+    needs: [changes, package-tests, app-smoke, tsan-tests]
+    if: ${{ !cancelled() && github.event_name == 'push' && needs.changes.outputs.code != 'false' }}
     permissions:
       contents: write
       pages: write
