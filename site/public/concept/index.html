@@ -11,7 +11,7 @@
   <link rel="stylesheet" href="/themes.css" />
   <link rel="stylesheet" href="/concept/concept.css" />
 </head>
-<body class="dial-balanced mob-show-files">
+<body class="mob-show-files">
   <!-- On ultra-wide screens the window stops growing, and folder trees grow from its sides. -->
   <div class="desk frame" aria-hidden="true">
     <svg class="gutter tree-left"></svg>
@@ -51,17 +51,6 @@
         </div>
       </div>
 
-      <div class="toolbar-center">
-        <div class="segmented desktop-only" role="group" aria-label="Audience Dial Presets">
-          <button class="seg-btn dial-preset" data-snap="22">Craft <span class="kbd">22%</span></button>
-          <button class="seg-btn dial-preset active" data-snap="50">Balanced <span class="kbd">50%</span></button>
-          <button class="seg-btn dial-preset" data-snap="78">Systems <span class="kbd">78%</span></button>
-        </div>
-        <button class="dial-pill desktop-only" id="btn-cycle-dial" title="Cycle Audience Dial (⌘\)">
-          dial: <span id="top-dial-val">0.50</span> · ⌘\
-        </button>
-      </div>
-
       <div class="toolbar-right">
         <div class="segmented desktop-only" role="group" aria-label="Right Pane Mode">
           <button class="seg-btn active" data-mode="preview">Preview<span class="kbd">F3</span></button>
@@ -81,13 +70,6 @@
 
     <!-- MAIN DUAL-PANE WORKSPACE -->
     <main class="workspace" id="workspace">
-      <!-- Subtle Detent Notches at 33%, 50%, 67% -->
-      <div class="detent-rail" aria-hidden="true">
-        <span class="detent-notch" style="left:33%;"></span>
-        <span class="detent-notch" style="left:50%;"></span>
-        <span class="detent-notch" style="left:67%;"></span>
-      </div>
-
       <!-- LEFT PANE: NATIVE MACOS FILE MANAGER -->
       <section class="pane pane-left pane-focused" id="left-pane" tabindex="0" aria-label="Left File Manager Pane">
         <div class="pane-header">
@@ -115,11 +97,9 @@
         </div>
       </section>
 
-      <!-- DRAGGABLE AUDIENCE-DIAL DIVIDER -->
-      <div id="divider" data-no-peel role="separator" aria-orientation="vertical" aria-valuemin="20" aria-valuemax="80" aria-valuenow="50" aria-label="Divider between the panels" tabindex="0" title="Drag to resize & shift Craft ↔ Systems · Double-click to reset 50%">
-        <div class="divider-pill">
-          <span class="divider-label" id="divider-label">50% BALANCED</span>
-        </div>
+      <!-- DIVIDER -->
+      <div id="divider" data-no-peel role="separator" aria-orientation="vertical" aria-valuemin="20" aria-valuemax="80" aria-valuenow="50" aria-label="Divider between the panels" tabindex="0" title="Drag to resize the panels · Double-click to reset">
+        <div class="divider-pill"></div>
       </div>
 
       <!-- RIGHT PANE: PREVIEW / HEX / EDIT / DUAL DIR -->
@@ -137,13 +117,6 @@
       </section>
     </main>
 
-    <!-- MOBILE AUDIENCE DIAL SLIDER -->
-    <div class="mobile-bar">
-      <span>Craft</span>
-      <input type="range" id="mobile-dial-slider" min="20" max="80" value="50" style="flex:1;accent-color:var(--accent);" aria-label="Audience Dial Slider" />
-      <span>Systems</span>
-    </div>
-
     <!-- BOTTOM NORTON COMMANDER FUNCTION-KEY & UTILITY BAR -->
     <footer class="fkey-bar" id="ui-bottombar">
       <div class="fkey-group">
@@ -157,10 +130,6 @@
       </div>
       <div class="fkey-group" style="flex-shrink:0;">
         <span class="xray-hint-quiet desktop-only">Hold ⌥ · Double-tap ⌥ lock · Shift+Hover · Force/Hold peel</span>
-        <button class="fkey-btn" id="audio-toggle" aria-pressed="false" title="Opt-in Procedural Binaural Stereo Audio">
-          <span class="audio-saved-dot" id="audio-saved-dot"></span>
-          <span class="fkey-num">♪</span> Audio
-        </button>
         <button class="fkey-btn" id="xray-toggle" aria-pressed="false" title="Toggle Locked Global X-Ray (or Double-tap ⌥)">
           <span class="fkey-num">⌥</span> X-Ray
         </button>
