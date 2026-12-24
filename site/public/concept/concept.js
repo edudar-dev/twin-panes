@@ -3,7 +3,7 @@ import { guideOf, HOME, locate, makeDisk, openingName, README, TWIN_PANES_APP } 
 import { bytesOf, formatOf, renderMarkdown } from './files.js';
 import { commandFor } from './keys.js';
 import { itemNamed, transfer } from './transfer.js';
-import { createXRay } from './xray.js';
+import { createXRay, optionKeyName } from './xray.js';
 
 (function () {
   'use strict';
@@ -95,10 +95,19 @@ import { createXRay } from './xray.js';
   const conflictChoices = document.getElementById('conflict-choices');
   const themePanel = document.getElementById('theme-panel');
 
+  // The page is written with the Mac's symbol; elsewhere the key is Alt.
+  const OPTION_KEY = optionKeyName(navigator.platform);
+  document.querySelectorAll('.option-key').forEach((el) => { el.textContent = OPTION_KEY; });
+  xrayToggleBtn.title = `Lock X-ray (or double-tap ${OPTION_KEY})`;
+
   const xray = createXRay({
     onChange(state) {
       rootEl.dataset.xray = state;
       xrayToggleBtn.setAttribute('aria-pressed', String(state === 'locked'));
+    },
+    onLinkClick() {
+      // Not for screen readers, which hear only of locking and unlocking.
+      showToast(`Double-tap ${OPTION_KEY} to lock X-ray.`).setAttribute('aria-hidden', 'true');
     }
   });
 
@@ -469,12 +478,12 @@ import { createXRay } from './xray.js';
   /** The ways in that follow the README. */
   const README_EXTRAS_HTML =
     `  <div class="hero-cta-strip">` +
-    `    <button class="btn-primary" id="btn-hero-dl" data-download-guard="true">Build it from source</button>` +
+    `    <button class="btn-primary" id="btn-hero-dl">Build it from source</button>` +
     `    <button class="btn-secondary" id="btn-hero-hex">Inspect Bytes (Hex)</button>` +
     `    <button class="btn-secondary" id="btn-hero-dual">Open Dual Dir</button>` +
     `  </div>` +
     `  <div class="hint-bar">` +
-    `    <span><strong>X-Ray Easter Egg:</strong> Press <strong>X-Ray</strong> at the bottom, or hold ⌥ to see the 1:1 architectural blueprint.</span>` +
+    `    <span><strong>X-Ray Easter Egg:</strong> Press <strong>X-Ray</strong> at the bottom, or hold ${OPTION_KEY} to see the 1:1 architectural blueprint.</span>` +
     `  </div>`;
 
   /** A Markdown file as Quick View shows it: the README or a folder's guide. */
@@ -681,7 +690,7 @@ import { createXRay } from './xray.js';
         `    <div style="display:flex;flex-wrap:wrap;gap:8px;">` +
         `      <button class="btn-primary" id="btn-rel-dual">Open /Applications beside it</button>` +
         `      <button class="btn-secondary" id="btn-rel-hex">Inspect Bytes (Hex)</button>` +
-        (isTwinPanes ? `      <button class="btn-secondary" id="btn-rel-dl" data-download-guard="true">Build it from source</button>` : '') +
+        (isTwinPanes ? `      <button class="btn-secondary" id="btn-rel-dl">Build it from source</button>` : '') +
         `    </div>` +
         `  </div>` +
         `</div></div>`;
@@ -969,6 +978,7 @@ import { createXRay } from './xray.js';
     }
     toastContainer.appendChild(el);
     setTimeout(() => el.remove(), 4200);
+    return el;
   }
 
   let focusBeforeModal = null;
@@ -1057,12 +1067,7 @@ import { createXRay } from './xray.js';
   window.addEventListener('blur', xray.leave);
   document.addEventListener('visibilitychange', () => { if (document.hidden) xray.leave(); });
   xrayToggleBtn.addEventListener('click', xray.toggle);
-  // Option-click downloads a link in some browsers.
-  document.addEventListener('click', (e) => {
-    if (!e.altKey || !e.target.closest?.('a, [data-download-guard]')) return;
-    e.preventDefault();
-    e.stopPropagation();
-  }, true);
+  window.addEventListener('click', xray.click, true);
 
   // Download Modal
   document.getElementById('btn-open-download').addEventListener('click', () => openInstallModal(false));

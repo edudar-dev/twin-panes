@@ -4,13 +4,19 @@
 /** A press this short is a tap, and a second tap this soon after the first locks X-ray. */
 export const TAP_MS = 300;
 
+/** The Option key's name on the visitor's keyboard: `navigator.platform` tells which. */
+export function optionKeyName(platform) {
+  return /^(Mac|iPhone|iPad|iPod)/.test(platform) ? '⌥' : 'Alt';
+}
+
 const TEXT_FIELD = 'textarea, input:not([type="checkbox"]):not([type="radio"])';
 
 /**
  * X-ray's state is 'off', 'peek' while Option is held, or 'locked', and `onChange` hears of each
- * change. The handlers take the browser's own events.
+ * change. The handlers take the browser's own events. `onLinkClick` hears of an Option-click on a
+ * link that a peek held back.
  */
-export function createXRay({ onChange }) {
+export function createXRay({ onChange, onLinkClick }) {
   let locked = false;
   /** The Option press under way: when it began, and whether it still peeks and can be a tap. */
   let press = null;
@@ -71,6 +77,14 @@ export function createXRay({ onChange }) {
     pointerdown() {
       if (press) press.tap = false;
       lastTapAt = -Infinity;
+    },
+
+    /** Option-clicking a link downloads it in some browsers, so a peek holds the click back. */
+    click(event) {
+      if (!event.altKey || shown !== 'peek' || !event.target.closest?.('a[href]')) return;
+      event.preventDefault();
+      event.stopPropagation();
+      onLinkClick();
     },
 
     /** Another app, tab or menu takes the keyboard, and Option's release with it. */

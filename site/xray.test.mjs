@@ -2,7 +2,7 @@
 // Run with: node --test site/*.test.mjs
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { createXRay, TAP_MS } from "./public/concept/xray.js";
+import { createXRay, optionKeyName, TAP_MS } from "./public/concept/xray.js";
 
 const SHORT_MS = TAP_MS / 6;
 const LONG_MS = TAP_MS * 3;
@@ -12,9 +12,9 @@ const PAGE = { matches: () => false };
 
 /** An X-ray with a clock of its own, and the keys and clicks a visitor gives it. */
 function visit() {
-  let now = 0, state = "off";
+  let now = 0, state = "off", heldBack = 0;
   const changes = [];
-  const xray = createXRay({ onChange: next => { state = next; changes.push(next); } });
+  const xray = createXRay({ onChange: next => { state = next; changes.push(next); }, onLinkClick: () => heldBack++ });
   const send = (handler, key, more) => {
     const event = {
       key, timeStamp: now, target: PAGE, repeat: false, ctrlKey: false, metaKey: false, shiftKey: false,
@@ -28,7 +28,16 @@ function visit() {
   const wait = ms => { now += ms; };
   /** Presses Option for `ms`, then pauses briefly. */
   const tap = (ms = SHORT_MS, more) => { down("Alt", more); wait(ms); up("Alt", more); wait(SHORT_MS); };
-  return { xray, changes, down, up, wait, tap, state: () => state };
+  /** Clicks a link, or a button, and says whether the click went through. */
+  const click = (tagName, { altKey = true } = {}) => {
+    let through = true;
+    xray.click({
+      altKey, target: { closest: selector => selector === "a[href]" && tagName === "a" },
+      preventDefault() { through = false; }, stopPropagation() {},
+    });
+    return through;
+  };
+  return { xray, changes, down, up, wait, tap, click, state: () => state, heldBack: () => heldBack };
 }
 
 test("holding Option peeks until it is released", () => {
@@ -156,4 +165,32 @@ test("releasing a peek keeps Alt from opening the browser's menu bar", () => {
   page.down();
   page.down("d");
   assert.ok(!page.up().defaultPrevented, "a shortcut is the browser's own");
+});
+
+test("an Option-click on a link during a peek is held back", () => {
+  const page = visit();
+  page.down();
+  assert.ok(!page.click("a"));
+  assert.equal(page.heldBack(), 1);
+  assert.equal(page.state(), "peek");
+  assert.ok(page.click("button"), "buttons download nothing");
+  assert.ok(page.click("a", { altKey: false }));
+  assert.equal(page.heldBack(), 1);
+});
+
+test("a click on a link is the browser's own when X-ray isn't peeking", () => {
+  const page = visit();
+  assert.ok(page.click("a"), "off");
+  page.xray.toggle();
+  page.down();
+  assert.ok(page.click("a"), "locked");
+  page.xray.toggle();
+  page.down("Tab");
+  assert.ok(page.click("a"), "cancelled");
+  assert.equal(page.heldBack(), 0);
+});
+
+test("the Option key is called Alt off Apple's systems", () => {
+  for (const platform of ["MacIntel", "iPhone", "iPad"]) assert.equal(optionKeyName(platform), "⌥", platform);
+  for (const platform of ["Win32", "Linux x86_64", "Linux armv81", ""]) assert.equal(optionKeyName(platform), "Alt", platform);
 });
