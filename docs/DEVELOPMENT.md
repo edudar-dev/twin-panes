@@ -233,6 +233,10 @@ and on manual dispatch, not on pushes or pull requests.
 `covane-data` branch and deploys the site to GitHub Pages. The report's hue and icon are
 set in [.covane.json](../.covane.json).
 
+When that job fails, it also uploads any macOS crash report from the runner as
+`crash-reports-package`: a crash ends the run without naming the test, and the report has
+the stack.
+
 To generate a local coverage and JUnit HTML report from the same checkout, install
 Covane (`brew install edudar-dev/covane/covane`) and run from the repository root:
 
