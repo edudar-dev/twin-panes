@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
+import { runInNewContext } from "node:vm";
 import { landingPage } from "./page.js";
 import { README_MD, THEMES_MD } from "./public/concept/guides.js";
 
@@ -203,4 +204,55 @@ test("the concept's text is readable in every theme, Light and Dark", () => {
       }
     }
   }
+});
+
+/** Runs the concept's theme.js as a page with this storage would, up to its first paint. */
+function themeScript(localStorage) {
+  const root = { dataset: {} }, meta = {}, button = { hidden: true }, groups = {};
+  const group = () => ({
+    html: "",
+    insertAdjacentHTML(_, html) { this.html += html; },
+    addEventListener(_, handler) { this.choose = value => handler({ target: { value } }); }
+  });
+  let parsed;
+  const document = {
+    documentElement: root,
+    querySelector: () => meta,
+    addEventListener: (_, handler) => { parsed = handler; },
+    getElementById: id => id === "theme-button" ? button : (groups[id] ??= group())
+  };
+  runInNewContext(read("./public/concept/theme.js"), { document, localStorage });
+  return { root, meta, button, groups, parse: () => parsed() };
+}
+const memory = (items = {}) => ({ items, getItem: key => items[key] ?? null, setItem: (key, value) => { items[key] = value; } });
+const radios = group => [...group.html.matchAll(/value="(\w+)"( checked)?> ([^<]+)</g)].map(([, id, checked, label]) => [id, label, Boolean(checked)]);
+
+test("the concept's Theme panel offers the app's themes in menu order, Indigo first", () => {
+  const page = themeScript(memory());
+  assert.deepEqual({ ...page.root.dataset }, { appearance: "auto", theme: "indigo" });
+  page.parse();
+  assert.deepEqual(radios(page.groups["choose-theme"]), appThemes().map(([id, name]) => [onSite(id), name, id === "indigo"]));
+  assert.deepEqual(radios(page.groups["choose-appearance"]).map(([id]) => id), ["auto", ...POLARITIES]);
+  assert.equal(page.button.hidden, false);
+});
+
+test("the concept applies the visitor's last choice before the first paint", () => {
+  const storage = memory(), first = themeScript(storage);
+  first.parse();
+  first.groups["choose-theme"].choose("lichen");
+  first.groups["choose-appearance"].choose("light");
+  assert.deepEqual({ ...first.root.dataset }, { appearance: "light", theme: "lichen" });
+  const reloaded = themeScript(storage);
+  assert.deepEqual({ ...reloaded.root.dataset }, { appearance: "light", theme: "lichen" });
+  assert.equal(reloaded.meta.content, "light");
+});
+
+test("the concept keeps working with an unknown saved theme or blocked storage", () => {
+  const unknown = themeScript(memory({ "twin-panes:concept-theme": "sepia" }));
+  assert.equal(unknown.root.dataset.theme, "indigo");
+  const refuse = () => { throw new Error("blocked"); };
+  const blocked = themeScript({ getItem: refuse, setItem: refuse });
+  blocked.parse();
+  blocked.groups["choose-theme"].choose("paper");
+  assert.equal(blocked.root.dataset.theme, "paper");
 });

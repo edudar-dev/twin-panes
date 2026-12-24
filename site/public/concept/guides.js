@@ -215,7 +215,7 @@ export const THEMES_MD = md(
   '',
   '## Try it',
   '',
-  'Pick `Shortcuts.csv` for the main keys. This mock wears Indigo, light or dark as your system is: to try the other themes, follow **Current site** at the top of the page.'
+  'Open **Theme** (◐) at the top and pick one: the whole window changes, light or dark as your system is or as you choose. Pick `Shortcuts.csv` for the main keys.'
 );
 
 export const UNDER_THE_HOOD_MD = md(

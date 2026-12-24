@@ -41,6 +41,9 @@
   --xray-rim-opacity: 0;
 }
 
+:root[data-appearance="light"] { color-scheme: light; }
+:root[data-appearance="dark"] { color-scheme: dark; }
+
 * { box-sizing: border-box; margin: 0; padding: 0; }
 
 html, body {
@@ -1284,6 +1287,37 @@ body.dial-systems .col-kind { display: none; }
   max-width: 390px;
 }
 
+/* The Theme panel: the appearance and the app's themes, below the toolbar. */
+.theme-button[hidden] { display: none; }
+.theme-panel {
+  inset: auto;
+  top: calc(var(--desk-y) + var(--window-bar) + 4px);
+  right: calc(var(--desk-x) + 10px);
+  width: 220px;
+  max-height: calc(100dvh - var(--desk-y) - 100px);
+  overflow-y: auto;
+  padding: 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: 11px;
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.4);
+  -webkit-user-select: none; user-select: none;
+}
+.theme-panel fieldset { border: none; }
+.theme-panel fieldset + fieldset { margin-top: 10px; }
+.theme-panel legend { font-size: 10px; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; color: var(--text-muted); margin-bottom: 3px; }
+.theme-panel label { display: flex; align-items: center; gap: 8px; padding: 3px 8px; border-radius: 6px; cursor: pointer; }
+.theme-panel label:hover { background: var(--alt); }
+.theme-panel label:has(:checked) { background: var(--bg-elevated); font-weight: 600; }
+.theme-panel input { accent-color: var(--accent); }
+/* A narrower toolbar has room for the button's icon only, and the mode buttons drop their keys,
+   which the bar below shows. */
+@media (max-width: 1279px) {
+  .theme-button span { display: none; }
+  .toolbar-right .seg-btn .kbd { display: none; }
+}
+
 /* =========================================================================
    10. MOBILE / NARROW VIEWPORT (< 780px)
    ========================================================================= */
@@ -1314,7 +1348,11 @@ body.dial-systems .col-kind { display: none; }
   .toolbar { height: auto; flex-wrap: wrap; padding: 8px 12px; }
   .toolbar-left { flex: 1; }
   .toolbar-right { display: contents; }
-  .mobile-pane-toggle { order: 1; width: 100%; }
+  /* The second row: the panel tabs, and the Theme button beside them. */
+  .mobile-pane-toggle { order: 1; flex: 1 0 calc(100% - 56px); }
+  .theme-button { order: 2; }
+  .theme-panel { top: 84px; }
+  .theme-panel label { padding-block: 7px; }
   .mobile-pane-toggle .seg-btn { flex: 1; }
   .fkey-bar { overflow-x: auto; justify-content: flex-start; scrollbar-width: none; }
   .fkey-group { flex-shrink: 0; overflow: visible; }
