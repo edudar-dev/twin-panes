@@ -20,12 +20,16 @@ extension HexView {
         let rows = position.visibleRows
         let first = layout.rowStart(rows.lowerBound)
         let end = min(layout.length, layout.rowStart(rows.upperBound))
+        let encoding = options.textEncoding
+        let boundaryContext = UInt64(encoding.boundaryContextBytes)
+        let windowFirst = first >= boundaryContext ? first - boundaryContext : 0
+        let windowEnd = min(layout.length, end + boundaryContext)
         // Only cache hits here: drawing never waits on disk (docs/spec/storage.md#byte-access-and-caching). Anything shorter
         // than asked for (a file that got shorter) counts as not there.
         let visible =
-            first < end
-            ? dataSource?.cachedBytes(first..<end).flatMap {
-                $0.count == Int(end - first) ? $0 : nil
+            windowFirst < windowEnd
+            ? dataSource?.cachedBytes(windowFirst..<windowEnd).flatMap {
+                $0.count == Int(windowEnd - windowFirst) ? $0 : nil
             }
             : Data()
         if visible == nil { requestPrefetch(rows) }
@@ -42,29 +46,45 @@ extension HexView {
         var dataPositions: [CGPoint] = []
         dataGlyphs.reserveCapacity(maxDataGlyphs)
         dataPositions.reserveCapacity(maxDataGlyphs)
+        var invalidGlyphs: [CGGlyph] = []
+        var invalidPositions: [CGPoint] = []
+        var fallbackLines: [(CTLine, Double)] = []
 
         for (index, row) in rows.enumerated() {
             let y = inset.top + Double(index) * rowHeight - position.topRowInset
             let start = layout.rowStart(row)
             let rowEnd = min(layout.length, start + UInt64(layout.bytesPerRow))
-            let bytes: Data?
+            let rowWindowStart = start >= boundaryContext ? start - boundaryContext : 0
+            let rowWindowEnd = min(layout.length, rowEnd + boundaryContext)
+            let rowContext: (bytes: Data, windowStart: UInt64)?
             if let visible {
                 // Relative to `startIndex`: a data source may answer with a slice.
-                let from = visible.startIndex + Int(start - first)
-                let to = visible.startIndex + Int(rowEnd - first)
-                bytes = from <= to ? visible[from..<to] : Data()
+                let from = visible.startIndex + Int(rowWindowStart - windowFirst)
+                let to = visible.startIndex + Int(rowWindowEnd - windowFirst)
+                rowContext =
+                    from <= to ? (visible[from..<to], rowWindowStart) : (Data(), rowWindowStart)
+            } else if start < rowEnd {
+                if let loaded = dataSource?.cachedBytes(rowWindowStart..<rowWindowEnd),
+                    loaded.count == Int(rowWindowEnd - rowWindowStart)
+                {
+                    rowContext = (loaded, rowWindowStart)
+                } else if let loaded = dataSource?.cachedBytes(start..<rowEnd),
+                    loaded.count == Int(rowEnd - start)
+                {
+                    rowContext = (loaded, start)
+                } else {
+                    rowContext = nil
+                }
             } else {
-                bytes =
-                    start < rowEnd
-                    ? dataSource?.cachedBytes(start..<rowEnd).flatMap {
-                        $0.count == Int(rowEnd - start) ? $0 : nil
-                    } : Data()
+                rowContext = (Data(), start)
             }
             drawSelection(row: row, y: y, focused: isFocused, modified: modified)
             drawRow(
-                row: row, bytes: bytes, count: Int(rowEnd - start), y: y, in: context,
+                row: row, rowContext: rowContext, rowRange: start..<rowEnd, y: y, in: context,
                 offsetGlyphs: &offsetGlyphs, offsetPositions: &offsetPositions,
-                dataGlyphs: &dataGlyphs, dataPositions: &dataPositions)
+                dataGlyphs: &dataGlyphs, dataPositions: &dataPositions,
+                invalidGlyphs: &invalidGlyphs, invalidPositions: &invalidPositions,
+                fallbackLines: &fallbackLines)
         }
     }
 
@@ -138,9 +158,12 @@ extension HexView {
     }
 
     private func drawRow(
-        row: UInt64, bytes: Data?, count: Int, y: Double, in context: CGContext,
+        row: UInt64, rowContext: (bytes: Data, windowStart: UInt64)?, rowRange: Range<UInt64>,
+        y: Double, in context: CGContext,
         offsetGlyphs: inout [CGGlyph], offsetPositions: inout [CGPoint],
-        dataGlyphs: inout [CGGlyph], dataPositions: inout [CGPoint]
+        dataGlyphs: inout [CGGlyph], dataPositions: inout [CGPoint],
+        invalidGlyphs: inout [CGGlyph], invalidPositions: inout [CGPoint],
+        fallbackLines: inout [(CTLine, Double)]
     ) {
         let baselineY = y + glyphTable.baselineOffset
 
@@ -155,25 +178,63 @@ extension HexView {
         context.setFillColor(colors.gutterText.cgColor)
         drawGlyphs(offsetGlyphs, at: offsetPositions, baseline: baselineY, in: context)
 
+        let count = Int(rowRange.count)
         guard count > 0 else { return }
 
-        // Hex and text columns in one Core Text draw call.
+        // Hex and text columns in Core Text draw calls.
         dataGlyphs.removeAll(keepingCapacity: true)
         dataPositions.removeAll(keepingCapacity: true)
+        invalidGlyphs.removeAll(keepingCapacity: true)
+        invalidPositions.removeAll(keepingCapacity: true)
+        fallbackLines.removeAll(keepingCapacity: true)
         let encoding = options.textEncoding
-        for index in 0..<count {
-            let hexCell = layout.hexCell(index)
-            let textCell = layout.textCell(index)
-            if let bytes {
-                let byte = bytes[bytes.startIndex + index]
+
+        if let rowContext {
+            let bytes = rowContext.bytes
+            let rowByteOffset = Int(rowRange.lowerBound - rowContext.windowStart)
+            let decodedCells: [HexTextDecoder.Cell]? =
+                encoding.isSingleByte
+                ? nil
+                : HexTextDecoder.decodeRow(
+                    bytes: bytes, windowStart: rowContext.windowStart, rowRange: rowRange,
+                    encoding: encoding)
+            for index in 0..<count {
+                let hexCell = layout.hexCell(index)
+                let textCell = layout.textCell(index)
+                let byte = bytes[bytes.startIndex + rowByteOffset + index]
                 dataGlyphs.append(glyphTable.hexDigits[Int(byte >> 4)])
                 dataPositions.append(CGPoint(x: x(cell: hexCell), y: 0))
                 dataGlyphs.append(glyphTable.hexDigits[Int(byte & 0x0F)])
                 dataPositions.append(CGPoint(x: x(cell: hexCell + 1), y: 0))
-                dataGlyphs.append(glyphTable.textGlyph(for: byte, encoding: encoding))
-                dataPositions.append(CGPoint(x: x(cell: textCell), y: 0))
-            } else {
-                let dot = glyphTable.placeholder
+                if let decodedCells {
+                    switch decodedCells[index].kind {
+                    case .scalar(let scalar):
+                        switch glyphTable.glyph(for: scalar) {
+                        case .glyph(let g):
+                            dataGlyphs.append(g)
+                            dataPositions.append(CGPoint(x: x(cell: textCell), y: 0))
+                        case .line(let line):
+                            fallbackLines.append((line, x(cell: textCell)))
+                        }
+                    case .nonPrintable:
+                        dataGlyphs.append(glyphTable.dot)
+                        dataPositions.append(CGPoint(x: x(cell: textCell), y: 0))
+                    case .invalid:
+                        invalidGlyphs.append(glyphTable.replacement)
+                        invalidPositions.append(CGPoint(x: x(cell: textCell), y: 0))
+                    case .continuation:
+                        break
+                    }
+                } else {
+                    dataGlyphs.append(glyphTable.textGlyph(for: byte, encoding: encoding))
+                    dataPositions.append(CGPoint(x: x(cell: textCell), y: 0))
+                }
+            }
+        } else {
+            let dot = glyphTable.placeholder
+            for index in 0..<count {
+                let hexCell = layout.hexCell(index)
+                let textCell = layout.textCell(index)
                 dataGlyphs.append(dot)
                 dataPositions.append(CGPoint(x: x(cell: hexCell), y: 0))
                 dataGlyphs.append(dot)
@@ -182,9 +243,30 @@ extension HexView {
                 dataPositions.append(CGPoint(x: x(cell: textCell), y: 0))
             }
         }
-        let color = bytes == nil ? NSColor.tertiaryLabelColor : colors.hexText
+        let color = rowContext == nil ? NSColor.tertiaryLabelColor : colors.hexText
         context.setFillColor(color.cgColor)
         drawGlyphs(dataGlyphs, at: dataPositions, baseline: baselineY, in: context)
+        if !fallbackLines.isEmpty {
+            drawLines(fallbackLines, baseline: baselineY, in: context)
+        }
+        if !invalidGlyphs.isEmpty {
+            context.setFillColor(colors.gutterText.cgColor)
+            drawGlyphs(invalidGlyphs, at: invalidPositions, baseline: baselineY, in: context)
+        }
+    }
+
+    private func drawLines(
+        _ lines: [(CTLine, Double)], baseline: Double, in context: CGContext
+    ) {
+        context.saveGState()
+        defer { context.restoreGState() }
+        context.textMatrix = .identity
+        context.translateBy(x: 0, y: baseline)
+        context.scaleBy(x: 1, y: -1)
+        for (line, x) in lines {
+            context.textPosition = CGPoint(x: x, y: 0)
+            CTLineDraw(line, context)
+        }
     }
 
     /// Draws glyphs whose positions are x offsets on one baseline at `baseline` (view
@@ -206,12 +288,18 @@ extension HexView {
     /// Asks the data source for the visible rows plus one screen above and below.
     func requestPrefetch(_ rows: Range<UInt64>) {
         guard let dataSource else { return }
-        let visible =
-            layout.rowStart(rows.lowerBound)..<min(layout.length, layout.rowStart(rows.upperBound))
-        let margin = UInt64(rows.count)
+        let context = UInt64(options.textEncoding.boundaryContextBytes)
+        let rowFirst = layout.rowStart(rows.lowerBound)
+        let rowEnd = min(layout.length, layout.rowStart(rows.upperBound))
+        let visibleStart = rowFirst >= context ? rowFirst - context : 0
+        let visibleEnd = min(layout.length, rowEnd + context)
+        let visible = visibleStart..<visibleEnd
+        let margin = max(UInt64(rows.count), 1)
         let from = rows.lowerBound >= margin ? rows.lowerBound - margin : 0
         let to = min(layout.rowCount, rows.upperBound + margin)
-        let range = layout.rowStart(from)..<min(layout.length, layout.rowStart(to))
+        let rangeStart = min(visibleStart, layout.rowStart(from))
+        let rangeEnd = max(visibleEnd, min(layout.length, layout.rowStart(to)))
+        let range = rangeStart..<rangeEnd
         let covered =
             pendingPrefetch.map {
                 $0.lowerBound <= visible.lowerBound && visible.upperBound <= $0.upperBound
