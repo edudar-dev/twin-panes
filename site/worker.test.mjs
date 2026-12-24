@@ -69,3 +69,27 @@ test("the mock app's focus border does not depend on how focus arrived", () => {
   const css = readFileSync(asset("mock.css"), "utf8");
   assert.match(css, /^#app:focus-within \{ box-shadow: 0 0 0 3px var\(--warm\)/m);
 });
+
+test("the concept page is linked, says what it is, links back and loads only its own files", async () => {
+  assert.match(await page(), /<a class="quiet" href="\/concept\/">/);
+  const html = readFileSync(asset("concept/index.html"), "utf8");
+  assert.match(html, /<title>Twin Panes: a concept /);
+  assert.match(html, /<a class="brand-domain" href="\/"/);
+  const sources = loaded(html).filter(source => !source.startsWith("data:"));
+  assert.deepEqual(sources, ["/concept/concept.css", "/concept/concept.js"]);
+  for (const source of sources) {
+    assert.doesNotMatch(readFileSync(asset(source.slice(1)), "utf8"), /url\(["']?https?:|\bfetch\(|from "https?:/, source);
+  }
+});
+
+test("the concept page shows the same banner as the current website", async () => {
+  assert.match(await page(), /<img src="\/hero\.webp"/);
+  assert.match(readFileSync(asset("concept/concept.js"), "utf8"), /const BANNER_URL = '\/hero\.webp';/);
+});
+
+test("the concept page offers no download that would fail", () => {
+  for (const name of ["index.html", "concept.js"]) {
+    assert.doesNotMatch(readFileSync(asset("concept/" + name), "utf8"), /brew install|\.dmg|releases\/download|SHA-256/, name);
+  }
+  assert.match(readFileSync(asset("concept/index.html"), "utf8"), /There’s no download yet/);
+});

@@ -25,7 +25,7 @@ const banner = `<div class="spread">
 <div class="lede">
 <h2 class="headline">Eight paws.<br><em>Built for the keyboard.</em></h2>
 <p>A fast file manager for macOS that also reads, colors and edits what’s inside your files.</p>
-<div class="actions"><a class="cta" href="#try">Try it on this page</a><a class="quiet" href="#install">Build it from source</a></div>
+<div class="actions"><a class="cta" href="#try">Try it on this page</a><a class="quiet" href="#install">Build it from source</a><a class="quiet" href="/concept/">Explore the concept site</a></div>
 </div>
 </div>`;
 

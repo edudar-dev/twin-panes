@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en" data-xray-mode="idle" data-xray-locked="false" data-xray-reduced-motion="false">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Twin Panes: a concept for the next website</title>
+  <meta name="description" content="A concept for the next Twin Panes website: the two-panel file manager for macOS, explained inside a working mock of itself." />
+  <meta name="color-scheme" content="dark" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg%20class%3D%22icon%22%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%20aria-hidden%3D%22true%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2210%22%20fill%3D%22%231B2358%22%2F%3E%3Crect%20x%3D%2229%22%20width%3D%226%22%20height%3D%2264%22%20fill%3D%22%233A4690%22%2F%3E%3Crect%20x%3D%2229%22%20y%3D%2223%22%20width%3D%226%22%20height%3D%2218%22%20fill%3D%22%238FA2FF%22%2F%3E%3Crect%20x%3D%228%22%20y%3D%2212%22%20width%3D%2213%22%20height%3D%227%22%20fill%3D%22%23E4E8FF%22%2F%3E%3Crect%20x%3D%228%22%20y%3D%2223%22%20width%3D%2217%22%20height%3D%227%22%20fill%3D%22%23FF7A45%22%2F%3E%3Crect%20x%3D%228%22%20y%3D%2234%22%20width%3D%2210%22%20height%3D%227%22%20fill%3D%22%23E4E8FF%22%2F%3E%3Crect%20x%3D%228%22%20y%3D%2245%22%20width%3D%2215%22%20height%3D%227%22%20fill%3D%22%23E4E8FF%22%2F%3E%3Crect%20x%3D%2239%22%20y%3D%2212%22%20width%3D%2217%22%20height%3D%227%22%20fill%3D%22%236F80DA%22%2F%3E%3Crect%20x%3D%2239%22%20y%3D%2223%22%20width%3D%2211%22%20height%3D%227%22%20fill%3D%22%236F80DA%22%2F%3E%3Crect%20x%3D%2239%22%20y%3D%2234%22%20width%3D%2215%22%20height%3D%227%22%20fill%3D%22%236F80DA%22%2F%3E%3Crect%20x%3D%2239%22%20y%3D%2245%22%20width%3D%229%22%20height%3D%227%22%20fill%3D%22%236F80DA%22%2F%3E%3C%2Fsvg%3E" />
+  <link rel="stylesheet" href="/concept/concept.css" />
+</head>
+<body class="dial-balanced mob-show-files">
+  <div class="app-shell">
+
+    <!-- TOP MACOS WINDOW CHROME -->
+    <header class="toolbar" id="ui-topbar">
+      <div class="toolbar-left">
+        <div class="traffic-lights" aria-hidden="true">
+          <span class="tl tl-red"></span>
+          <span class="tl tl-amber"></span>
+          <span class="tl tl-green"></span>
+        </div>
+        <div class="brand-title">
+          <span class="cat-badge" aria-hidden="true">
+            <svg width="22" height="12" viewBox="0 0 22 12" shape-rendering="crispEdges">
+              <rect x="2" y="2" width="2" height="2" fill="#ff743b"/>
+              <rect x="6" y="2" width="2" height="2" fill="#ff743b"/>
+              <rect x="2" y="4" width="6" height="6" fill="#ff743b"/>
+              <rect x="3" y="6" width="2" height="1" fill="#b8441c"/>
+              <rect x="14" y="2" width="2" height="2" fill="#8f9ff7"/>
+              <rect x="18" y="2" width="2" height="2" fill="#8f9ff7"/>
+              <rect x="14" y="4" width="6" height="6" fill="#2a344d"/>
+              <rect x="14" y="4" width="6" height="1" fill="#8f9ff7"/>
+            </svg>
+          </span>
+          <span>Twin Panes</span>
+          <span class="brand-domain">Concept</span>
+          <a class="brand-domain" href="/">← Current site</a>
+        </div>
+      </div>
+
+      <div class="toolbar-center">
+        <div class="segmented desktop-only" role="group" aria-label="Audience Dial Presets">
+          <button class="seg-btn dial-preset" data-snap="22">Craft <span class="kbd">22%</span></button>
+          <button class="seg-btn dial-preset active" data-snap="50">Balanced <span class="kbd">50%</span></button>
+          <button class="seg-btn dial-preset" data-snap="78">Systems <span class="kbd">78%</span></button>
+        </div>
+        <button class="dial-pill desktop-only" id="btn-cycle-dial" title="Cycle Audience Dial (⌘\)">
+          dial: <span id="top-dial-val">0.50</span> · ⌘\
+        </button>
+      </div>
+
+      <div class="toolbar-right">
+        <div class="segmented desktop-only" role="group" aria-label="Right Pane Mode">
+          <button class="seg-btn active" data-mode="preview">Preview<span class="kbd">F3</span></button>
+          <button class="seg-btn" data-mode="hex">Hex<span class="kbd">H</span></button>
+          <button class="seg-btn" data-mode="edit">Edit<span class="kbd">F4</span></button>
+          <button class="seg-btn" data-mode="dual">Dual Dir<span class="kbd">⌘2</span></button>
+        </div>
+        <div class="segmented mobile-pane-toggle">
+          <button class="seg-btn active" id="mob-tab-files">Files</button>
+          <button class="seg-btn" id="mob-tab-right">Preview &amp; Edit</button>
+          <button class="seg-btn" id="mob-tab-apps">/Applications</button>
+        </div>
+        <button class="btn-primary" id="btn-open-download" data-download-guard="true">Build it</button>
+      </div>
+    </header>
+
+    <!-- MAIN DUAL-PANE WORKSPACE -->
+    <main class="workspace" id="workspace">
+      <!-- Subtle Detent Notches at 33%, 50%, 67% -->
+      <div class="detent-rail" aria-hidden="true">
+        <span class="detent-notch" style="left:33%;"></span>
+        <span class="detent-notch" style="left:50%;"></span>
+        <span class="detent-notch" style="left:67%;"></span>
+      </div>
+
+      <!-- LEFT PANE: NATIVE MACOS FILE MANAGER -->
+      <section class="pane pane-left pane-focused" id="left-pane" tabindex="0" aria-label="Left File Manager Pane">
+        <div class="pane-header">
+          <div class="breadcrumbs" id="left-breadcrumbs"></div>
+          <span class="focus-pill" id="left-focus-pill"><span class="focus-dot"></span>ACTIVE</span>
+        </div>
+        <div class="file-list-wrap">
+          <table class="file-table" aria-label="Left directory listing">
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th class="col-perms">Perms</th>
+                <th class="col-uti">Module / UTI</th>
+                <th class="col-kind">Kind</th>
+                <th class="col-size" style="text-align:right;">Size</th>
+                <th class="col-mod">Modified</th>
+              </tr>
+            </thead>
+            <tbody id="left-tbody"></tbody>
+          </table>
+        </div>
+        <div class="pane-footer">
+          <span id="left-footer-left">0 items</span>
+          <span class="desktop-only">Tab switches panels · Esc, then Tab, for buttons</span>
+        </div>
+      </section>
+
+      <!-- DRAGGABLE AUDIENCE-DIAL DIVIDER -->
+      <div id="divider" data-no-peel role="separator" aria-orientation="vertical" aria-valuemin="20" aria-valuemax="80" aria-valuenow="50" aria-label="Divider between the panels" tabindex="0" title="Drag to resize & shift Craft ↔ Systems · Double-click to reset 50%">
+        <div class="divider-pill">
+          <span class="divider-label" id="divider-label">50% BALANCED</span>
+        </div>
+      </div>
+
+      <!-- RIGHT PANE: PREVIEW / HEX / EDIT / DUAL DIR -->
+      <section class="pane pane-right" id="right-pane" tabindex="0" aria-label="Right Twin Pane">
+        <div class="pane-header" id="right-header"></div>
+        <div class="right-body" id="right-body">
+          <noscript>
+            <div class="preview-container md-view">
+              <h1>Twin Panes</h1>
+              <p>A keyboard-first, two-panel file manager for macOS that also views and edits what’s inside your files. This page is a working mock, so it needs JavaScript.</p>
+              <p><a href="/">The current website</a> explains the app without it.</p>
+            </div>
+          </noscript>
+        </div>
+      </section>
+    </main>
+
+    <!-- MOBILE AUDIENCE DIAL SLIDER -->
+    <div class="mobile-bar">
+      <span>Craft</span>
+      <input type="range" id="mobile-dial-slider" min="20" max="80" value="50" style="flex:1;accent-color:#ff743b;" aria-label="Audience Dial Slider" />
+      <span>Systems</span>
+    </div>
+
+    <!-- BOTTOM NORTON COMMANDER FUNCTION-KEY & UTILITY BAR -->
+    <footer class="fkey-bar" id="ui-bottombar">
+      <div class="fkey-group">
+        <button class="fkey-btn" id="fk-f2"><span class="fkey-num">F2</span> Rename</button>
+        <button class="fkey-btn active" id="fk-f3"><span class="fkey-num">F3</span> View</button>
+        <button class="fkey-btn" id="fk-f4"><span class="fkey-num">F4</span> Edit</button>
+        <button class="fkey-btn" id="fk-f5"><span class="fkey-num">F5</span> Copy</button>
+        <button class="fkey-btn" id="fk-f6"><span class="fkey-num">F6</span> Move</button>
+        <button class="fkey-btn" id="fk-f7"><span class="fkey-num">F7</span> Mkdir</button>
+        <button class="fkey-btn" id="fk-f8"><span class="fkey-num">F8</span> Trash</button>
+      </div>
+      <div class="fkey-group" style="flex-shrink:0;">
+        <span class="xray-hint-quiet desktop-only">Hold ⌥ · Double-tap ⌥ lock · Shift+Hover · Force/Hold peel</span>
+        <button class="fkey-btn" id="audio-toggle" aria-pressed="false" title="Opt-in Procedural Binaural Stereo Audio">
+          <span class="audio-saved-dot" id="audio-saved-dot"></span>
+          <span class="fkey-num">♪</span> Audio
+        </button>
+        <button class="fkey-btn" id="xray-toggle" aria-pressed="false" title="Toggle Locked Global X-Ray (or Double-tap ⌥)">
+          <span class="fkey-num">⌥</span> X-Ray
+        </button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- =========================================================================
+       ZERO-REFLOW 1:1 ARCHITECTURAL BLUEPRINT X-RAY LAYER & HALO RIM
+       ========================================================================= -->
+  <div class="xray-layer" id="xray-layer" aria-hidden="true">
+    <div class="bp-box" id="bp-topbar"><span class="bp-label">WorkspaceKit.MainToolbar · NSToolbar</span><span class="bp-dim" id="bp-topbar-dim"></span></div>
+    <div class="bp-box bp-solid" id="bp-left"><span class="bp-label">BrowserKit.FileListTableView · NSTableView</span><span class="bp-dim" id="bp-left-dim"></span></div>
+    <div class="bp-box" id="bp-divider"><span class="bp-label" id="bp-divider-lbl">NSSplitView</span></div>
+    <div class="bp-box" id="bp-right"><span class="bp-label" id="bp-right-lbl">TextEditKit.MarkdownPreviewView</span><span class="bp-dim" id="bp-right-dim"></span></div>
+    <div class="bp-box" id="bp-bottom"><span class="bp-label">WorkspaceKit.FunctionKeyBar · NSView</span><span class="bp-dim" id="bp-bottom-dim"></span></div>
+
+    <!-- 1:1 Aligned Banner Schematic Overlay -->
+    <div class="bp-banner-slot" id="bp-banner-slot">
+      <svg viewBox="0 0 1820 512" xmlns="http://www.w3.org/2000/svg">
+        <g stroke="#8f9ff7" stroke-opacity="0.3" stroke-width="1.5" stroke-dasharray="6 6">
+          <path d="M0 128H1820M0 256H1820M0 384H1820M455 0V512M910 0V512M1365 0V512"/>
+        </g>
+        <!-- Far range, forest slope, rocky crest and trail -->
+        <g fill="none" stroke-width="3">
+          <polyline points="0,250 80,228 160,248 295,210 380,244 465,240 540,262 645,240 760,264 825,243 900,256 1020,255 1120,276 1250,270 1330,256 1480,256 1600,266 1820,238" stroke="#8f9ff7" stroke-opacity="0.8"/>
+          <polyline points="0,276 120,290 240,310 400,372 540,412" stroke="#b8c3ff" stroke-opacity="0.6"/>
+          <polyline points="930,404 1070,304 1145,280 1260,312 1300,356" stroke="#b8c3ff" stroke-opacity="0.6"/>
+          <polyline points="810,506 960,480 1140,440 1230,396 1290,350 1190,312" stroke="#ff743b" stroke-dasharray="10 6"/>
+        </g>
+        <g font-family="SF Mono, ui-monospace, monospace" font-size="25" text-anchor="end">
+          <rect x="948" y="336" width="174" height="142" fill="rgba(255,116,59,0.14)" stroke="#ff743b" stroke-width="3" stroke-dasharray="8 5"/>
+          <text x="1122" y="324" fill="#ff9c6e">ginger tabby</text>
+          <rect x="1318" y="226" width="118" height="190" fill="rgba(143,159,247,0.14)" stroke="#8f9ff7" stroke-width="3" stroke-dasharray="8 5"/>
+          <text x="1436" y="214" fill="#b8c3ff">midnight cat</text>
+        </g>
+        <text x="24" y="40" fill="#8f9ff7" font-family="SF Mono, ui-monospace, monospace" font-size="25">hero.webp · 3640×1024</text>
+      </svg>
+    </div>
+
+    <!-- Floating Blueprint HUD / Inspector Reticle -->
+    <div class="bp-hud">
+      <div class="bp-hud-row"><span class="bp-hud-k">X-RAY MODE</span><span class="bp-hud-v ginger" id="hud-mode">IDLE</span></div>
+      <div class="bp-hud-row"><span class="bp-hud-k">POINTER / PAN</span><span class="bp-hud-v" id="hud-pos">0, 0 · 0.00</span></div>
+      <div class="bp-hud-row"><span class="bp-hud-k">SPRING RADIUS</span><span class="bp-hud-v" id="hud-rad">R: 0.0px</span></div>
+      <div class="bp-hud-row"><span class="bp-hud-k">RUNTIME</span><span class="bp-hud-v">Swift 6 · AppKit · sandboxed</span></div>
+    </div>
+  </div>
+  <div class="xray-rim" id="xray-rim" aria-hidden="true"></div>
+
+  <!-- INSTALL MODAL -->
+  <div class="modal-backdrop" id="install-modal" role="dialog" aria-modal="true" aria-labelledby="install-title">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <div>
+          <h2 id="install-title" style="font-size:14px;font-weight:700;">Build Twin Panes from source</h2>
+          <p class="mono" style="font-size:11px;color:var(--text-muted);">macOS 15 or later · Apple silicon · Xcode 16 or later</p>
+        </div>
+        <button class="btn-secondary" id="btn-close-install" aria-label="Close" style="padding:3px 8px;">✕</button>
+      </div>
+      <div class="modal-body">
+        <div id="install-celebration" style="display:none;background:var(--ginger-dim);border:1px solid var(--ginger);border-radius:8px;padding:10px 12px;font-size:12px;color:var(--text-primary);">
+          ✓ <strong>That’s how installing works in two panels.</strong> This disk is made up, so here’s how to get the real app.
+        </div>
+        <p style="font-size:12.5px;">There’s no download yet, so for now you build it yourself:</p>
+        <div class="code-snippet">
+          <pre id="install-commands">git clone https://github.com/edudar-dev/twin-panes
+cd twin-panes
+scripts/install-local.sh</pre>
+          <button class="btn-secondary" id="btn-copy-commands" style="padding:3px 7px;font-size:10.5px;">Copy</button>
+        </div>
+        <p style="font-size:12px;color:var(--text-muted);">The script builds a Release copy and puts it in <code>/Applications</code>. A signed and notarized disk image will come with the first release.</p>
+        <div style="display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;margin-top:4px;">
+          <a class="btn-secondary" href="https://github.com/edudar-dev/twin-panes/issues/42">Follow the release work</a>
+          <a class="btn-primary" href="https://github.com/edudar-dev/twin-panes">Open on GitHub</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PROMPT MODAL (F7 MKDIR / F2 RENAME) -->
+  <div class="modal-backdrop" id="prompt-modal" role="dialog" aria-modal="true" aria-labelledby="prompt-title">
+    <div class="modal-sheet" style="max-width:360px;">
+      <div class="modal-head">
+        <h2 id="prompt-title" style="font-size:13.5px;font-weight:600;">New Folder (F7)</h2>
+        <button class="btn-secondary" id="btn-close-prompt" style="padding:2px 7px;">✕</button>
+      </div>
+      <form class="modal-body" id="prompt-form">
+        <div class="mono" style="font-size:11.5px;color:var(--text-muted);" id="prompt-hint"></div>
+        <input type="text" id="prompt-input" required autocomplete="off"
+          style="width:100%;padding:8px 10px;border-radius:8px;background:var(--bg-ground);border:1px solid var(--border-strong);font-family:var(--font-mono);font-size:12.5px;outline:none;" />
+        <div style="display:flex;justify-content:flex-end;gap:8px;">
+          <button type="button" class="btn-secondary" id="btn-cancel-prompt">Cancel</button>
+          <button type="submit" class="btn-primary" id="prompt-submit">Confirm</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- TOAST STACK -->
+  <div class="toast-container" id="toast-container" aria-live="polite"></div>
+
+  <script src="/concept/concept.js"></script>
+</body>
+</html>
