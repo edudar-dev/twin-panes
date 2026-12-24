@@ -1000,8 +1000,8 @@ import { createXRay, optionKeyName } from './xray.js';
   document.addEventListener('visibilitychange', () => { if (document.hidden) xray.leave(); });
   xrayToggleBtn.addEventListener('click', xray.toggle);
   window.addEventListener('click', xray.click, true);
+  // Followed while X-ray is off too, so that its light starts where the pointer is.
   window.addEventListener('pointermove', (e) => {
-    if (rootEl.dataset.xray === 'off') return;
     xrayLight.style.setProperty('--pointer-x', `${e.clientX}px`);
     xrayLight.style.setProperty('--pointer-y', `${e.clientY}px`);
   }, { passive: true });
