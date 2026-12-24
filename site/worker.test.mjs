@@ -86,7 +86,7 @@ test("the concept page is linked, says what it is, links back and loads only its
   assert.match(html, /<title>Twin Panes: a concept /);
   assert.match(html, /<a class="brand-domain" href="\/"/);
   const sources = loaded(html).filter(source => !source.startsWith("data:"));
-  assert.deepEqual(sources, ["/themes.css", "/concept/concept.css", "/gutters.js", "/concept/concept.js"]);
+  assert.deepEqual(sources, ["/concept/theme.js", "/themes.css", "/concept/concept.css", "/gutters.js", "/concept/concept.js"]);
   const modules = scriptModules("/concept/concept.js");
   assert.ok(modules.includes("/formats.js"), "the concept uses the current site's formatters");
   for (const source of [...sources, ...modules]) {

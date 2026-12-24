@@ -982,6 +982,7 @@ import { bytesOf, formatOf, renderMarkdown } from './files.js';
   const promptSubmit = document.getElementById('prompt-submit');
   const promptForm = document.getElementById('prompt-form');
   const toastContainer = document.getElementById('toast-container');
+  const themePanel = document.getElementById('theme-panel');
 
   const audio = new BinauralAudioEngine();
   if (audio.getSavedPreference()) {
@@ -1998,7 +1999,7 @@ import { bytesOf, formatOf, renderMarkdown } from './files.js';
 
   // After a click on a button, the keyboard goes on working the panes.
   document.addEventListener('click', (e) => {
-    const clicked = e.detail > 0 && e.target instanceof Element && e.target.closest('button');
+    const clicked = e.detail > 0 && e.target instanceof Element && e.target.closest('button:not([popovertarget])');
     const focused = document.activeElement;
     if (!clicked || openedModal() || (focused && focused.matches('input, textarea'))) return;
     tabLeavesPanes = false;
@@ -2010,6 +2011,8 @@ import { bytesOf, formatOf, renderMarkdown } from './files.js';
   });
 
   window.addEventListener('keydown', (e) => {
+    // The Theme panel keeps its own keys: arrows move between choices and Escape closes it.
+    if (themePanel.matches(':popover-open')) return;
     const modal = openedModal();
     if (modal) {
       if (e.key === 'Escape') closeModal();

@@ -255,6 +255,7 @@ the formatters in `public/formats.js`, the app's theme colors in `public/themes.
 the sample files and shortcuts in `public/sample-files.js` with the current site.
 `public/gutters.js` draws the folder trees
 beside both pages, on the concept only on ultra-wide screens, so check both when it changes.
+`public/concept/theme.js` lists the themes the concept offers and keeps the visitor's choice.
 `site/themes.test.mjs` reads the app's themes from `TwinPanesKit` and fails when the page's
 list or colors differ, so a theme change updates `site/public/themes.css` in the same pull
 request; it also checks the themes the concept names, that the concept states no window
