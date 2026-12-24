@@ -1,0 +1,40 @@
+{
+  "commit" : "87abb9c",
+  "date" : "2026-12-24T20:31:52Z",
+  "elapsedTestSeconds" : 234.616208209,
+  "formatVersion" : 1,
+  "hasTestsPage" : true,
+  "lines" : {
+    "covered" : 0,
+    "total" : 0
+  },
+  "modules" : [
+
+  ],
+  "subject" : "Docs: correct stale and circular agent instructions (#350)",
+  "testGroups" : [
+    {
+      "counts" : {
+        "failed" : 2,
+        "skipped" : 0,
+        "total" : 2395
+      },
+      "elapsedSeconds" : 234.616208209,
+      "label" : "unit"
+    },
+    {
+      "counts" : {
+        "failed" : 0,
+        "skipped" : 0,
+        "total" : 5
+      },
+      "label" : "smoke"
+    }
+  ],
+  "tests" : {
+    "failed" : 2,
+    "skipped" : 0,
+    "total" : 2400
+  },
+  "unavailable" : "The package tests failed"
+}
