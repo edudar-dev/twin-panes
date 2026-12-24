@@ -126,26 +126,29 @@ button { cursor: pointer; background: none; border: none; }
 .module-map {
   position: fixed;
   inset: calc(var(--desk-y) + var(--window-bar)) 0 var(--desk-y);
-  display: flex;
-  justify-content: space-between;
   overflow: hidden;
   font: 11px/15px var(--font-mono);
   color: var(--text-muted);
   pointer-events: none;
 }
 @media (max-width: 2079px) { .module-map { display: none; } }
-.module-map > div { width: var(--desk-x); padding: 16px 6px; display: flex; flex-direction: column; align-items: flex-end; }
-.module-map > div + div { align-items: flex-start; }
+/* The heading is the phone list's, to shut it with; beside the window the map stays open. */
+.module-map summary { display: none; }
+.module-columns { display: flex; justify-content: space-between; }
+.module-columns > div { width: var(--desk-x); padding: 16px 6px; display: flex; flex-direction: column; align-items: flex-end; }
+.module-columns > div + div { align-items: flex-start; }
 .module-map h2, .module-map ul { width: min(100%, 280px); }
 .module-map h2 { padding: 0 14px; font: inherit; font-weight: 600; color: var(--accent-ink); }
 /* A trunk by the window, with a branch to each module, as the trees had. */
 .module-map ul { list-style: none; padding: 0 10px 0 0; border-right: 1px solid var(--xray-line); }
-.module-map > div + div ul { padding: 0 0 0 10px; border-right: none; border-left: 1px solid var(--xray-line); }
+.module-columns > div + div ul { padding: 0 0 0 10px; border-right: none; border-left: 1px solid var(--xray-line); }
 .module-map li { position: relative; margin-top: 12px; padding: 6px 8px; border: 1px solid var(--xray-line); border-radius: 6px; background: var(--bg); overflow-wrap: anywhere; }
 .module-map li::after { content: ''; position: absolute; top: 13px; left: 100%; width: 10px; border-top: 1px solid var(--xray-line); }
-.module-map > div + div li::after { left: auto; right: 100%; }
+.module-columns > div + div li::after { left: auto; right: 100%; }
 .module-map li > * { display: block; }
 .module-map b { font-weight: 600; color: var(--tint-ink); }
+.module-map a { pointer-events: auto; color: inherit; text-decoration: none; }
+.module-map a:hover { text-decoration: underline; }
 .module-map .uses { margin-top: 3px; font-size: 10px; }
 /* A short window has room in the narrowest columns for names and what they use only. */
 @media (max-height: 719px) { .module-map li > span:not(.uses) { display: none; } }
@@ -1458,4 +1461,25 @@ a.btn-primary, a.btn-secondary { text-decoration: none; }
   .hex-row { gap: 9px; }
   .hex-bytes { gap: 3px; }
   .hex-off { width: 64px; }
+}
+
+@media (max-width: 779px) {
+  /* A phone has no room for tags by their parts: the modules are listed over the window's foot,
+     two to a row, above the function keys. */
+  .xray-tags { display: none; }
+  .module-map { display: block; inset: auto 8px 46px; z-index: 42; }
+  .module-map details { max-height: 45dvh; overflow-y: auto; padding: 0 8px; border: 1px solid var(--xray-line); border-radius: 8px; background: var(--bg); pointer-events: auto; }
+  /* Shut, it takes only its heading's room. */
+  .module-map details:not([open]) { width: max-content; }
+  .module-map summary { display: list-item; position: sticky; top: 0; padding: 8px 0; background: var(--bg); font-weight: 600; color: var(--accent-ink); cursor: pointer; }
+  .module-columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; padding-bottom: 8px; }
+  .module-columns > div, .module-map ul { display: contents; }
+  .module-map h2, .module-map .uses, .module-map li::after { display: none; }
+  .module-map li { margin: 0; padding: 4px 6px; font-size: 10px; line-height: 13px; }
+  /* Also on a short phone, where the columns beside a wide window leave these out. */
+  .module-map li > span:not(.uses) { display: block; }
+}
+/* Above a touch screen's X-Ray button, which stays where it is. */
+@media (max-width: 779px) and (pointer: coarse) {
+  .module-map { bottom: 108px; }
 }

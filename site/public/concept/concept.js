@@ -1138,7 +1138,7 @@ import { createXRay, optionKeyName, passFocus } from './xray.js';
     if (focused !== null && focused.matches('input, textarea')) return;
 
     // A focused button or link keeps its own Return and Tab.
-    const onControl = focused !== null && focused.closest('a, button, #divider') !== null;
+    const onControl = focused !== null && focused.closest('a, button, summary, #divider') !== null;
     if (onControl && (e.key === 'Enter' || e.key === 'Tab')) return;
     const held = e.metaKey || e.ctrlKey || e.altKey;
     if (!held && focused === divider && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {

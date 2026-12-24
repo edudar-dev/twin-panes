@@ -3,7 +3,9 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
+import { windowFacts } from "./public/concept/facts.js";
 import { fadeOnScroll, STILL_MS } from "./public/concept/fade.js";
+import { moduleMapHtml } from "./public/concept/modules.js";
 
 const page = name => readFileSync(new URL("./public/concept/" + name, import.meta.url), "utf8");
 
@@ -66,4 +68,14 @@ test("a touch screen's X-Ray button is at the bottom right, large enough for a t
   assert.match(rule, /position: fixed/);
   assert.match(rule, /\bright: /);
   assert.match(rule, /\bbottom: /);
+});
+
+test("on a phone, a list of the modules takes the tags' place", () => {
+  const [, widest, phone] = page("concept.css").match(/@media \(max-width: (\d+)px\) \{\n  \/\* A phone[^*]*\*\/\n([\s\S]*?)\n\}/);
+  assert.match(windowFacts(Number(widest), 800, 1), /· phone ·/);
+  assert.doesNotMatch(windowFacts(Number(widest) + 1, 800, 1), /· phone ·/);
+  assert.match(phone, /\.xray-tags \{ display: none; \}/);
+  assert.match(phone, /\.module-columns \{[^}]*grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/);
+  // The list opens with the blueprint, and can be shut to see all of it.
+  assert.match(moduleMapHtml(), /^<details open><summary>Modules<\/summary>/);
 });
