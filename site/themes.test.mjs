@@ -201,7 +201,7 @@ function assertReadable(vars, polarity, theme) {
 }
 
 test("the concept's text is readable in every theme, Light and Dark", () => {
-  const roles = declarations(":root", conceptCss);
+  const roles = declarations(":root, .wipe", conceptCss);
   for (const [id] of appThemes()) {
     const theme = id === "system" ? declarations(".skin") : siteColors(id);
     for (const polarity of POLARITIES) assertReadable({ ...theme, ...roles }, polarity, id);
@@ -209,8 +209,8 @@ test("the concept's text is readable in every theme, Light and Dark", () => {
 });
 
 test("the X-ray's blueprint colors are readable", () => {
-  const blueprint = declarations(':root.skin:not([data-xray="off"])', conceptCss);
-  assertReadable({ ...declarations(".skin"), ...declarations(":root", conceptCss), ...blueprint }, "dark", "X-ray");
+  const blueprint = declarations('.skin[data-xray]:not([data-xray="off"])', conceptCss);
+  assertReadable({ ...declarations(".skin"), ...declarations(":root, .wipe", conceptCss), ...blueprint }, "dark", "X-ray");
 });
 
 /** Runs the concept's theme.js as a page with this storage would, up to its first paint. */
