@@ -1,4 +1,5 @@
 import { esc as escapeHtml, inspector, PRETTY } from '../formats.js';
+import { HOME, makeDisk, TWIN_PANES_APP } from './disk.js';
 import { bytesOf, formatOf, renderMarkdown } from './files.js';
 
 (function () {
@@ -897,137 +898,7 @@ import { bytesOf, formatOf, renderMarkdown } from './files.js';
   /* =======================================================================
      3. VIRTUAL FILESYSTEM & APPLICATION STATE
      ======================================================================= */
-  const README_MD = [
-    '# Two panels. Native macOS speed.',
-    '',
-    '**Twin Panes** is a file manager for macOS with two folders side by side and a key for everything. It also opens what’s inside your files, from Markdown to raw bytes, in the same window.',
-    '',
-    '> This page is a **concept** for the next website: a small mock of the app with a made-up disk. Press **Tab** to switch panels, **↑ ↓** to pick a file and **F5** to copy it. **Esc**, then **Tab**, reaches the buttons. On a phone, use the tabs at the top.',
-    '',
-    '## Why two panels',
-    '',
-    'The panel you’re in is the source and the other one is the destination. Copying or moving takes one key, with no second window to arrange. If you know Norton Commander, Total Commander or ForkLift, you already know how it works.',
-    '',
-    '## What it does today',
-    '',
-    '- **File work from the keyboard**: `F2` Rename, `F5` Copy, `F6` Move, `F7` New Folder and `F8` Trash. Long copies can be paused, name conflicts ask first, and you can undo.',
-    '- **Quick View**: `F3` shows the file under your cursor in the other panel. JSON, XML and property lists are laid out and colored, and CSV columns line up.',
-    '- **Editing in place**: `F4` opens text and Markdown beside the folder they came from, with a live preview for Markdown.',
-    '- **Any file as bytes**: the hex editor opens files of 4 GB and more, reads only the part you see, and saves only what you changed.',
-    '- **Very large folders**: rows appear as they load, so folders with 100,000+ files stay responsive.',
-    '- **A real Mac app**: built in Swift and AppKit, with tabs, eight themes in light and dark, and the macOS App Sandbox.',
-    '',
-    '## What’s next',
-    '',
-    'Dragging files between panels and Finder, a built-in terminal, remote connections, folder compare and sync, batch rename and archives. The [milestones](https://github.com/edudar-dev/twin-panes/milestones) show what’s being worked on.',
-    '',
-    '## Get it',
-    '',
-    'Twin Panes is early and changing quickly. There’s no download yet, so for now you build it from source. You need macOS 15 or later, a Mac with Apple silicon, and Xcode 16 or later.'
-  ].join('\n');
-
-  const CHANGELOG_MD = [
-    '# Twin Panes changelog',
-    '',
-    '## Unreleased',
-    '- **Themes**: Paper, Graphite, Harbor, Ledger, Lichen and Kiln join System and High Contrast.',
-    '- **Follow**: watch a log grow in the editor or Quick View, like `tail -f`.',
-    '- **App icon**: two panels with a rail between them.'
-  ].join('\n');
-
-  // Excerpts of the app's own source.
-  const LIMITS_SWIFT = [
-    '/// The large-text viewer\'s sizes.',
-    'public enum LargeTextLimits {',
-    '    /// The most bytes of one line a visual row holds (4 KiB), which bounds the memory of',
-    '    /// a shaped row; a longer line continues on further rows.',
-    '    public static let segmentByteCount = 4 * 1024',
-    '',
-    '    /// The distance between the line index\'s checkpoints (64 KiB): what a lookup scans at',
-    '    /// most, traded against the table\'s size.',
-    '    public static let checkpointByteSpacing = 64 * 1024',
-    '}'
-  ].join('\n');
-
-  const VTEXT_SWIFT = [
-    '// Excerpt',
-    '/// Read-only virtualized text surface.',
-    '/// It is window-sized, with scrollers for the whole text. Rows can wrap to the viewport,',
-    '/// and rows still loading or shaping draw blank.',
-    '@MainActor',
-    'final class VirtualTextView: NSView {',
-    '    /// While set, a resize keeps the end of the text in view.',
-    '    var keepsTextEnd = false',
-    '    var showsGutter = true { didSet { fitToBounds() } }',
-    '    private(set) var viewport: VirtualTextViewport?',
-    '}'
-  ].join('\n');
-
-  const FKEYS_SWIFT = [
-    '// Excerpt',
-    '/// The function-key bar along the bottom of the main window: the F-keys that run',
-    '/// something for what has focus.',
-    '@MainActor',
-    'public final class FunctionKeyBar: NSView {',
-    '    public static let keyCount = 10',
-    '',
-    '    private let dispatcher: CommandDispatcher',
-    '    private let buttons: [NSButton]',
-    '    /// The command each key runs from the current focus.',
-    '    private var commands: [Command?] = Array(repeating: nil, count: keyCount)',
-    '}'
-  ].join('\n');
-
-  const TOKENS_JSON = [
-    '{',
-    '  "ground": "#10172a",',
-    '  "surface": "#161f36",',
-    '  "surfaceElevated": "#2a344d",',
-    '  "activePaneGinger": "#ff743b",',
-    '  "targetPaneIndigo": "#8f9ff7"',
-    '}'
-  ].join('\n');
-
-  const TWIN_PANES_APP = 'Twin Panes.app';
-
-  const fsRoots = {
-    '~/twin-panes.edudar.dev': [
-      {
-        name: 'architecture', type: 'dir', kind: 'Folder', perms: 'drwxr-xr-x', uti: 'public.folder', size: 128, modified: 'Dec 23 17:02',
-        children: [
-          { name: 'FunctionKeyBar.swift', type: 'file', kind: 'Swift Source', perms: '-rw-r--r--', uti: 'WorkspaceKit', modified: 'Dec 23 17:01', content: FKEYS_SWIFT },
-          { name: 'VirtualTextView.swift', type: 'file', kind: 'Swift Source', perms: '-rw-r--r--', uti: 'TextEditKit', modified: 'Dec 23 16:58', content: VTEXT_SWIFT },
-          { name: 'LargeTextLimits.swift', type: 'file', kind: 'Swift Source', perms: '-rw-r--r--', uti: 'TwinPanesCore', modified: 'Dec 23 16:54', content: LIMITS_SWIFT },
-          { name: 'ThemeTokens.json', type: 'file', kind: 'JSON', perms: '-rw-r--r--', uti: 'public.json', modified: 'Dec 23 16:50', content: TOKENS_JSON }
-        ]
-      },
-      {
-        name: 'assets', type: 'dir', kind: 'Folder', perms: 'drwxr-xr-x', uti: 'public.folder', size: 32, modified: 'Dec 23 16:45',
-        children: [
-          { name: 'hero.webp', type: 'banner', kind: 'WebP Image', perms: '-rw-r--r--', uti: 'org.webmproject.webp', size: 159340, modified: 'Dec 23 16:45', content: 'The banner. Drop in an image or paste an address to try another.' }
-        ]
-      },
-      {
-        name: 'build', type: 'dir', kind: 'Folder', perms: 'drwxr-xr-x', uti: 'public.folder', size: 96, modified: 'Dec 23 17:05',
-        children: [
-          { name: TWIN_PANES_APP, type: 'app', kind: 'Application', perms: 'drwxr-xr-x', uti: 'com.apple.application-bundle', size: 21500000, modified: 'Dec 23 17:05', content: 'A stand-in for the app you build from source. Copy it to /Applications with F5.' }
-        ]
-      },
-      { name: 'README.md', type: 'file', kind: 'Markdown', perms: '-rw-r--r--', uti: 'net.daringfireball.markdown', modified: 'Dec 23 17:10', content: README_MD },
-      { name: 'CHANGELOG.md', type: 'file', kind: 'Markdown', perms: '-rw-r--r--', uti: 'net.daringfireball.markdown', modified: 'Dec 23 17:08', content: CHANGELOG_MD }
-    ],
-    '/Applications': [
-      {
-        name: 'Utilities', type: 'dir', kind: 'Folder', perms: 'drwxr-xr-x', uti: 'public.folder', size: 64, modified: 'Dec 10 09:00',
-        children: [
-          { name: 'Activity Monitor.app', type: 'app', kind: 'Application', perms: 'drwxr-xr-x', uti: 'com.apple.application-bundle', size: 12400000, modified: 'Dec 10 09:00', content: 'macOS Activity Monitor' }
-        ]
-      },
-      { name: 'Safari.app', type: 'app', kind: 'Application', perms: 'drwxr-xr-x', uti: 'com.apple.application-bundle', size: 18400000, modified: 'Dec 10 09:00', content: 'Apple Safari' },
-      { name: 'Terminal.app', type: 'app', kind: 'Application', perms: 'drwxr-xr-x', uti: 'com.apple.application-bundle', size: 9200000, modified: 'Dec 10 09:00', content: 'macOS Terminal' },
-      { name: 'Xcode.app', type: 'app', kind: 'Application', perms: 'drwxr-xr-x', uti: 'com.apple.application-bundle', size: 3200000000, modified: 'Dec 18 11:20', content: 'Apple Xcode IDE' }
-    ]
-  };
+  const fsRoots = makeDisk();
 
   /** Gives every file the size of its bytes. */
   function measureFiles(items) {
@@ -1039,14 +910,13 @@ import { bytesOf, formatOf, renderMarkdown } from './files.js';
   Object.values(fsRoots).forEach(measureFiles);
 
   const state = {
-    leftPath: ['~/twin-panes.edudar.dev'],
+    leftPath: [HOME],
     leftSelected: 'README.md',
     rightPath: ['/Applications'],
     rightSelected: 'Safari.app',
     rightMode: 'preview', // 'preview' | 'hex' | 'edit' | 'dual'
     activePane: 'left',   // 'left' | 'right'
     editSidePreview: true,
-    customBannerUrl: null,
     hexCursor: 0,
     splitPct: 50,
     promptMode: null
@@ -1179,8 +1049,7 @@ import { bytesOf, formatOf, renderMarkdown } from './files.js';
     bpBottomDim.textContent = `${Math.round(botR.width)}×${Math.round(botR.height)}px`;
 
     const bannerEl = rightBody.querySelector('.banner-frame');
-    // The outlines trace the website's artwork, so they don't fit another picture.
-    if (bannerEl && !state.customBannerUrl) {
+    if (bannerEl) {
       const bR = bannerEl.getBoundingClientRect();
       if (bR.width > 10 && bR.height > 10 && bR.bottom > rightR.top && bR.top < rightR.bottom) {
         placeBpBox(bpBannerSlot, bR);
@@ -1228,7 +1097,6 @@ import { bytesOf, formatOf, renderMarkdown } from './files.js';
     if (item.name === '..') return '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#9aa7c7" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg>';
     if (item.type === 'dir') return '<svg width="14" height="14" viewBox="0 0 24 24" fill="rgba(143,159,247,0.22)" stroke="#8f9ff7" stroke-width="1.8"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V7z"/></svg>';
     if (item.type === 'app') return '<svg width="14" height="14" viewBox="0 0 24 24" fill="rgba(255,116,59,0.22)" stroke="#ff743b" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="4"/><line x1="12" y1="3" x2="12" y2="21"/></svg>';
-    if (item.type === 'banner') return '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#ff9c6e" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M4 17l5-5 4 4 4-6 3 4"/></svg>';
     if (item.name.endsWith('.swift')) return '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#ff743b" stroke-width="1.8"><path d="M16 18l6-6-6-6M8 6l-6 6 6 6"/></svg>';
     return '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#9aa7c7" stroke-width="1.8"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>';
   }
@@ -1240,10 +1108,7 @@ import { bytesOf, formatOf, renderMarkdown } from './files.js';
   const BANNER_URL = '/hero.webp';
   const BANNER_ALT = 'Pixel art: an orange cat walks a mountain path at dusk while a dark cat watches the sunset from a rock';
 
-  function buildBannerHtml() {
-    const [url, alt] = state.customBannerUrl ? [state.customBannerUrl, 'Your banner'] : [BANNER_URL, BANNER_ALT];
-    return `<div class="banner-frame"><img class="banner-img" src="${escapeHtml(url)}" alt="${alt}" /></div>`;
-  }
+  const BANNER_HTML = `<div class="banner-frame"><img class="banner-img" src="${BANNER_URL}" alt="${BANNER_ALT}" /></div>`;
 
   /* =======================================================================
      8. DIRECTORY TABLE & RIGHT PANE RENDERERS
@@ -1514,7 +1379,7 @@ import { bytesOf, formatOf, renderMarkdown } from './files.js';
           `</div>`;
         const eb = document.getElementById('btn-edit-readme');
         if (eb) eb.addEventListener('click', () => {
-          state.leftPath = ['~/twin-panes.edudar.dev'];
+          state.leftPath = [HOME];
           state.leftSelected = 'README.md';
           renderAll();
         });
@@ -1609,7 +1474,7 @@ import { bytesOf, formatOf, renderMarkdown } from './files.js';
 
       rightBody.innerHTML =
         `<div class="right-scroll" id="preview-scroll"><div class="preview-container">` +
-           buildBannerHtml() +
+           BANNER_HTML +
         `  <article class="md-view">${renderMarkdown(item.content)}</article>` +
         `  <div class="hero-cta-strip">` +
         `    <button class="btn-primary" id="btn-hero-dl" data-download-guard="true">Build it from source</button>` +
@@ -1643,68 +1508,6 @@ import { bytesOf, formatOf, renderMarkdown } from './files.js';
       document.getElementById('btn-hero-dual').addEventListener('click', () => setRightMode('dual'));
       document.getElementById('preview-scroll').addEventListener('scroll', syncBlueprintGeometry, { passive: true });
       updateDialReadouts();
-      syncBlueprintGeometry();
-      return;
-    }
-
-    if (item.type === 'banner') {
-      rightHeader.innerHTML =
-        `<div class="breadcrumbs"><span class="crumb current">Banner Asset</span><span class="crumb-sep">·</span><span>${escapeHtml(item.name)}</span></div>` +
-        `<span class="focus-pill"><span class="focus-dot"></span>${rightRole}</span>`;
-
-      rightBody.innerHTML =
-        `<div class="right-scroll" id="preview-scroll"><div class="preview-container">` +
-           buildBannerHtml() +
-        `  <div class="card" style="margin-bottom:14px;">` +
-        `    <div class="card-eyebrow"><span>USE LIVE BANNER URL / DROP IMAGE</span><span>SWAPS BANNER EVERYWHERE</span></div>` +
-        `    <div class="drop-zone" id="banner-drop-zone">` +
-        `      <p style="font-size:12px;color:var(--text-muted);">Drag &amp; drop a local PNG/SVG/JPG here, or paste your live banner URL from <code>twin-panes.edudar.dev</code>:</p>` +
-        `      <div style="display:flex;gap:8px;flex-wrap:wrap;">` +
-        `        <input type="url" id="banner-url-input" placeholder="https://twin-panes.edudar.dev/hero.webp" value="${escapeHtml(state.customBannerUrl || '')}" style="flex:1;min-width:200px;padding:7px 10px;border-radius:7px;background:var(--bg-surface);border:1px solid var(--border-strong);font-family:var(--font-mono);font-size:12px;outline:none;" />` +
-        `        <button class="btn-primary" id="btn-apply-banner">Load URL</button>` +
-        `        ${state.customBannerUrl ? '<button class="btn-secondary" id="btn-reset-banner">Reset Default</button>' : ''}` +
-        `      </div>` +
-        `    </div>` +
-        `  </div>` +
-        `  <div class="card">` +
-        `    <div class="card-eyebrow"><span>COLORS</span><span>THIS PAGE</span></div>` +
-        `    <div class="mono" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:8px;font-size:11px;">` +
-        `      <div style="display:flex;align-items:center;gap:8px;"><span style="width:18px;height:18px;border-radius:4px;background:#10172a;border:1px solid var(--border-strong);"></span>#10172a Ground</div>` +
-        `      <div style="display:flex;align-items:center;gap:8px;"><span style="width:18px;height:18px;border-radius:4px;background:#2a344d;border:1px solid var(--border-strong);"></span>#2a344d Elevated</div>` +
-        `      <div style="display:flex;align-items:center;gap:8px;"><span style="width:18px;height:18px;border-radius:4px;background:#ff743b;"></span>#ff743b Active</div>` +
-        `      <div style="display:flex;align-items:center;gap:8px;"><span style="width:18px;height:18px;border-radius:4px;background:#8f9ff7;"></span>#8f9ff7 Target</div>` +
-        `    </div>` +
-        `  </div>` +
-        `</div></div>`;
-
-      const urlInput = document.getElementById('banner-url-input');
-      document.getElementById('btn-apply-banner').addEventListener('click', () => {
-        const val = urlInput.value.trim();
-        if (!val) return;
-        state.customBannerUrl = val;
-        showToast('Custom banner loaded across prototype!');
-        renderRightPane();
-      });
-      const resetBtn = document.getElementById('btn-reset-banner');
-      if (resetBtn) resetBtn.addEventListener('click', () => {
-        state.customBannerUrl = null;
-        showToast('Restored the website’s banner.');
-        renderRightPane();
-      });
-      const dz = document.getElementById('banner-drop-zone');
-      dz.addEventListener('dragover', (e) => { e.preventDefault(); dz.classList.add('drag-over'); });
-      dz.addEventListener('dragleave', () => dz.classList.remove('drag-over'));
-      dz.addEventListener('drop', (e) => {
-        e.preventDefault();
-        dz.classList.remove('drag-over');
-        const file = e.dataTransfer.files && e.dataTransfer.files[0];
-        if (file && file.type.startsWith('image/')) {
-          state.customBannerUrl = URL.createObjectURL(file);
-          showToast(`Loaded "${file.name}" as live banner!`);
-          renderRightPane();
-        }
-      });
-      document.getElementById('preview-scroll').addEventListener('scroll', syncBlueprintGeometry, { passive: true });
       syncBlueprintGeometry();
       return;
     }
