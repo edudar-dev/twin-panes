@@ -29,6 +29,10 @@ extension SmokeTest {
             try Data(sections.utf8).write(to: note)
             try Data(#"{"name":"twin","ok":true}"#.utf8)
                 .write(to: folder.appendingPathComponent("theme.json"))
+            // Enough files before those two that the list scrolls.
+            for index in 100..<160 {
+                try Data().write(to: folder.appendingPathComponent("a-\(index).txt"))
+            }
         } catch {
             return check(false, "create theme smoke fixtures: \(error)")
         }
@@ -70,6 +74,12 @@ extension SmokeTest {
             textView.characterIndexForInsertion(at: textView.visibleRect.origin)
         }
         let top = topCharacter()
+        guard let listed = browser.entries.firstIndex(where: { $0.name == "theme.json" }) else {
+            return check(false, "theme fixtures are listed")
+        }
+        let selectedRow = listed + 1  // past ".."
+        table.selectRowIndexes([selectedRow], byExtendingSelection: false)
+        table.scrollRowToVisible(selectedRow)
 
         for theme in themes {
             let index = popUp.itemArray.firstIndex {
@@ -79,8 +89,15 @@ extension SmokeTest {
                 check(false, "Settings offers the \(theme.displayName) theme")
                 continue
             }
+            let listPosition = (table.selectedRowIndexes, table.visibleRect.origin)
             popUp.selectItem(at: index)
             popUp.sendAction(popUp.action, to: popUp.target)
+            window.layoutIfNeeded()
+            check(
+                listPosition.1.y > 0
+                    && (table.selectedRowIndexes, table.visibleRect.origin) == listPosition,
+                "\(theme.displayName) keeps the file list's selection and scroll position")
+            checkFileListStyle(check, theme: theme, table: table)
             for (appearance, surface) in [
                 (AppAppearance.light, palette.light), (.dark, palette.dark),
             ] {
@@ -135,6 +152,19 @@ extension SmokeTest {
             controller.layout.select(editor.id)
             window.makeFirstResponder(textView)
         }
+    }
+
+    /// The column labels, and the font of "..", the one row with a text field of its own.
+    private func checkFileListStyle(
+        _ check: (Bool, String) -> Void, theme: AppTheme, table: NSTableView
+    ) {
+        let titles = ["Name", "Size", "Date Modified", "Kind"]
+        let parent = table.view(atColumn: 0, row: 0, makeIfNecessary: true) as? NSTableCellView
+        check(
+            table.tableColumns.map(\.headerCell.stringValue)
+                == (theme.restylesPanes ? titles.map { $0.uppercased() } : titles)
+                && parent?.textField?.font?.isFixedPitch == theme.restylesPanes,
+            "\(theme.displayName) sets the file list's type and column labels")
     }
 
     /// F3 on a JSON file, read back from what the Quick View draws.

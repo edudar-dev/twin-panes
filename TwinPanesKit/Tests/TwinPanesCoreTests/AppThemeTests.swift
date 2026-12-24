@@ -64,6 +64,11 @@ struct AppThemeTests {
         }
     }
 
+    @Test("Only Indigo restyles the panes")
+    func onlyIndigoRestylesThePanes() {
+        #expect(AppTheme.allCases.filter(\.restylesPanes) == [.indigo])
+    }
+
     @Test("Every named theme meets readable contrast ratios in both Light and Dark variants")
     func namedThemeContrast() {
         let namedThemes = AppTheme.allCases.filter { $0 != .system }
