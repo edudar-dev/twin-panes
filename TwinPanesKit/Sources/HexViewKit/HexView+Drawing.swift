@@ -49,6 +49,7 @@ extension HexView {
         var invalidGlyphs: [CGGlyph] = []
         var invalidPositions: [CGPoint] = []
         var fallbackLines: [(CTLine, Double)] = []
+        var invalidLines: [(CTLine, Double)] = []
 
         for (index, row) in rows.enumerated() {
             let y = inset.top + Double(index) * rowHeight - position.topRowInset
@@ -84,7 +85,7 @@ extension HexView {
                 offsetGlyphs: &offsetGlyphs, offsetPositions: &offsetPositions,
                 dataGlyphs: &dataGlyphs, dataPositions: &dataPositions,
                 invalidGlyphs: &invalidGlyphs, invalidPositions: &invalidPositions,
-                fallbackLines: &fallbackLines)
+                fallbackLines: &fallbackLines, invalidLines: &invalidLines)
         }
     }
 
@@ -163,7 +164,7 @@ extension HexView {
         offsetGlyphs: inout [CGGlyph], offsetPositions: inout [CGPoint],
         dataGlyphs: inout [CGGlyph], dataPositions: inout [CGPoint],
         invalidGlyphs: inout [CGGlyph], invalidPositions: inout [CGPoint],
-        fallbackLines: inout [(CTLine, Double)]
+        fallbackLines: inout [(CTLine, Double)], invalidLines: inout [(CTLine, Double)]
     ) {
         let baselineY = y + glyphTable.baselineOffset
 
@@ -187,6 +188,7 @@ extension HexView {
         invalidGlyphs.removeAll(keepingCapacity: true)
         invalidPositions.removeAll(keepingCapacity: true)
         fallbackLines.removeAll(keepingCapacity: true)
+        invalidLines.removeAll(keepingCapacity: true)
         let encoding = options.textEncoding
 
         if let rowContext {
@@ -220,8 +222,13 @@ extension HexView {
                         dataGlyphs.append(glyphTable.dot)
                         dataPositions.append(CGPoint(x: x(cell: textCell), y: 0))
                     case .invalid:
-                        invalidGlyphs.append(glyphTable.replacement)
-                        invalidPositions.append(CGPoint(x: x(cell: textCell), y: 0))
+                        switch glyphTable.replacement {
+                        case .glyph(let g):
+                            invalidGlyphs.append(g)
+                            invalidPositions.append(CGPoint(x: x(cell: textCell), y: 0))
+                        case .line(let line):
+                            invalidLines.append((line, x(cell: textCell)))
+                        }
                     case .continuation:
                         break
                     }
@@ -249,9 +256,14 @@ extension HexView {
         if !fallbackLines.isEmpty {
             drawLines(fallbackLines, baseline: baselineY, in: context)
         }
-        if !invalidGlyphs.isEmpty {
+        if !invalidGlyphs.isEmpty || !invalidLines.isEmpty {
             context.setFillColor(colors.gutterText.cgColor)
-            drawGlyphs(invalidGlyphs, at: invalidPositions, baseline: baselineY, in: context)
+            if !invalidGlyphs.isEmpty {
+                drawGlyphs(invalidGlyphs, at: invalidPositions, baseline: baselineY, in: context)
+            }
+            if !invalidLines.isEmpty {
+                drawLines(invalidLines, baseline: baselineY, in: context)
+            }
         }
     }
 

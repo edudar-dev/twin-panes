@@ -494,24 +494,40 @@ struct ReadFailed: Error {}
         try clickTextCell(2)
         #expect(view.activeColumn == .text)
         #expect(view.selection.range == 1..<4)
-        view.moveRight(nil)
-        #expect(view.selection.cursor == 4)
         view.moveLeft(nil)
-        #expect(view.selection.cursor == 1)
-
-        // Extend forward across '€' from 'A' in overwrite mode.
-        try clickTextCell(0)
         #expect(view.selection.range == 0..<1)
+        view.moveRight(nil)
+        #expect(view.selection.range == 1..<4)
+        view.moveRight(nil)
+        #expect(view.selection.range == 4..<5)
+        view.moveLeft(nil)
+        #expect(view.selection.range == 1..<4)
+
+        // Overwrite mode: backward Shift+Click and Shift+Left preserve anchor's trailing bytes.
+        try clickTextCell(0, shift: true)
+        #expect(view.selection.range == 0..<4)
+        try clickTextCell(0)
         view.moveRightAndModifySelection(nil)
         #expect(view.selection.range == 0..<4)
+        view.moveRightAndModifySelection(nil)
+        #expect(view.selection.range == 0..<5)
+        view.moveLeftAndModifySelection(nil)
+        #expect(view.selection.range == 0..<4)
 
-        // Insert mode: single click snaps bar to character start; double-click selects full span.
+        // Insert mode: single click snaps bar to character start; double-click selects full span;
+        // arrows collapse selections even at BOF/EOF.
         view.isInsertMode = true
         try clickTextCell(2)
         #expect(view.selection.range == 1..<1)
         #expect(view.selection.cursor == 1)
         try clickTextCell(2, clickCount: 2)
         #expect(view.selection.range == 1..<4)
+        view.select(1..<5)
+        view.moveRight(nil)
+        #expect(view.selection.range == 5..<5)
+        view.select(0..<4)
+        view.moveLeft(nil)
+        #expect(view.selection.range == 0..<0)
 
         // Hex column remains byte-granular.
         view.insertTab(nil)
@@ -522,13 +538,21 @@ struct ReadFailed: Error {}
         view.moveRight(nil)
         #expect(view.selection.cursor == 2)
 
-        // UTF-16 BE surrogate pair selects all 4 bytes on text click; switching preserves bytes.
+        // UTF-16 BE surrogate pair selects all 4 bytes from cells 0, 2, and 3 and steps cleanly.
         source.data = Data([0xD8, 0x3D, 0xDE, 0x00, 0x00, 0x41])  // "😀A"
         let utf16Revision = source.contentRevision
         view.isInsertMode = false
         view.options.textEncoding = .utf16BigEndian
         view.reloadData()
-        try clickTextCell(2)
+        for cell in [0, 2, 3] {
+            try clickTextCell(cell)
+            #expect(view.selection.range == 0..<4)
+        }
+        view.moveRight(nil)
+        #expect(view.selection.range == 4..<6)
+        view.moveRight(nil)  // at EOF: keeps full last character span
+        #expect(view.selection.range == 4..<6)
+        view.moveLeft(nil)
         #expect(view.selection.range == 0..<4)
         for encoding in HexViewOptions.TextEncoding.allCases {
             view.options.textEncoding = encoding

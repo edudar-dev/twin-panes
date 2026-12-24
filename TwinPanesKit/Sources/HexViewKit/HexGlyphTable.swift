@@ -21,7 +21,7 @@ struct HexGlyphTable {
     let latin1: [CGGlyph]
     let ebcdicCP037: [CGGlyph]
     let dot: CGGlyph
-    let replacement: CGGlyph
+    let replacement: ScalarGlyph
     let placeholder: CGGlyph
     let space: CGGlyph
     private var scalarCache: [Unicode.Scalar: ScalarGlyph] = [:]
@@ -32,9 +32,10 @@ struct HexGlyphTable {
         let dot = Self.glyph(for: 0x002E, in: ctFont)
         self.dot = dot
         let replacementGlyph = Self.glyph(for: 0xFFFD, in: ctFont)
-        let questionGlyph = Self.glyph(for: 0x003F, in: ctFont)
         self.replacement =
-            replacementGlyph != 0 ? replacementGlyph : (questionGlyph != 0 ? questionGlyph : dot)
+            replacementGlyph != 0
+            ? .glyph(replacementGlyph)
+            : .line(Self.makeFallbackLine(for: "\u{FFFD}", font: ctFont))
         let middleDot = Self.glyph(for: 0x00B7, in: ctFont)
         self.placeholder = middleDot != 0 ? middleDot : dot
         self.space = Self.glyph(for: 0x0020, in: ctFont)
@@ -119,12 +120,11 @@ struct HexGlyphTable {
     }
 
     private static func makeFallbackLine(for scalar: Unicode.Scalar, font: CTFont) -> CTLine {
-        let attributes: [CFString: Any] = [
-            kCTFontAttributeName: font,
-            kCTForegroundColorFromContextAttributeName: kCFBooleanTrue as Any,
+        let attributes: [NSAttributedString.Key: Any] = [
+            NSAttributedString.Key(kCTFontAttributeName as String): font,
+            NSAttributedString.Key(kCTForegroundColorFromContextAttributeName as String): true,
         ]
-        let attrString = CFAttributedStringCreate(
-            kCFAllocatorDefault, String(scalar) as CFString, attributes as CFDictionary)!
+        let attrString = NSAttributedString(string: String(scalar), attributes: attributes)
         return CTLineCreateWithAttributedString(attrString)
     }
 }

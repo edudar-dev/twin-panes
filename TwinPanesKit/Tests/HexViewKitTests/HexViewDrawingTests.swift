@@ -248,6 +248,20 @@ import WorkspaceKit
         #expect(try inkedPixels(in: textCellRect(9), appearance: .aqua) > 5, "EBCDIC 'i'")
         #expect(source.data == original)
         #expect(source.contentRevision == revision)
+
+        // Fallback CTLine rendering for astral emoji and U+FFFD replacement on default font.
+        var emoji = Data([0xF0, 0x9F, 0x98, 0x80, 0xFF])  // UTF-8 "😀" + invalid 0xFF
+        emoji.append(Data(repeating: 0x00, count: 48))
+        source.data = emoji
+        view.options.textEncoding = .utf8
+        view.reloadData()
+        view.select(0x20..<0x21)
+        #expect(try inkedPixels(in: textCellRect(0), appearance: .aqua) > 5, "UTF-8 emoji")
+        #expect(try inkedPixels(in: textCellRect(4), appearance: .aqua) > 5, "U+FFFD fallback")
+        let questionGlyph = HexGlyphTable(font: view.font).textGlyph(for: 0x3F, encoding: .ascii)
+        if case .glyph(let repGlyph) = HexGlyphTable(font: view.font).replacement {
+            #expect(repGlyph != questionGlyph)
+        }
     }
 }
 

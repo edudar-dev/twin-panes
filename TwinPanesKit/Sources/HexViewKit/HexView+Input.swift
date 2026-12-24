@@ -55,30 +55,52 @@ extension HexView: NSMenuItemValidation {
         guard activeColumn == .text, !options.textEncoding.isSingleByte, layout.length > 0 else {
             return moveCursor(by: forward ? 1 : -1, extending: extending)
         }
-        if forward {
-            guard selection.cursor < layout.length else { return }
-            let span = characterSpan(at: selection.cursor)
-            if isInsertMode {
-                moveCursor(to: span.upperBound, extending: extending)
-            } else if extending, selection.cursor >= selection.anchor {
-                if selection.cursor + 1 < span.upperBound {
-                    moveCursor(to: span.upperBound - 1, extending: true)
-                } else if span.upperBound < layout.length {
-                    let next = characterSpan(at: span.upperBound)
-                    moveCursor(to: next.upperBound - 1, extending: true)
-                }
-            } else {
-                moveCursor(to: min(span.upperBound, layout.length - 1), extending: extending)
+        if isInsertMode {
+            if !extending && !selection.isCursorOnly {
+                let target = forward ? selection.range.upperBound : selection.range.lowerBound
+                return moveCursor(to: target, extending: false)
             }
-        } else {
-            guard selection.cursor > 0 else { return }
-            let current = characterSpan(at: selection.cursor)
-            let target =
-                current.lowerBound < selection.cursor
-                ? current.lowerBound
-                : characterSpan(at: selection.cursor - 1).lowerBound
-            moveCursor(to: target, extending: extending)
+            if forward {
+                guard selection.cursor < layout.length else { return }
+                let span = characterSpan(at: selection.cursor)
+                moveCursor(to: span.upperBound, extending: extending)
+            } else {
+                guard selection.cursor > 0 else { return }
+                let span = characterSpan(at: selection.cursor - 1)
+                moveCursor(to: span.lowerBound, extending: extending)
+            }
+            return
         }
+        // Overwrite mode: step whole character spans cleanly.
+        if !extending {
+            let targetSpan: Range<UInt64>
+            if forward {
+                let nextOffset = selection.range.upperBound
+                targetSpan =
+                    nextOffset < layout.length
+                    ? characterSpan(at: nextOffset)
+                    : characterSpan(at: layout.length - 1)
+            } else {
+                let prevOffset = selection.range.lowerBound
+                targetSpan =
+                    prevOffset > 0 ? characterSpan(at: prevOffset - 1) : characterSpan(at: 0)
+            }
+            selection.select(targetSpan)
+            selectionChanged(reveal: true)
+            return
+        }
+        let currentSpan = characterSpan(at: selection.cursor)
+        let targetSpan: Range<UInt64>
+        if forward {
+            targetSpan =
+                currentSpan.upperBound < layout.length
+                ? characterSpan(at: currentSpan.upperBound) : currentSpan
+        } else {
+            targetSpan =
+                currentSpan.lowerBound > 0
+                ? characterSpan(at: currentSpan.lowerBound - 1) : currentSpan
+        }
+        extendSelection(toTextSpan: targetSpan, hitOffset: targetSpan.lowerBound)
     }
 
     /// Returns the file byte range of the decoded character containing `offset`, using
@@ -89,9 +111,18 @@ extension HexView: NSMenuItemValidation {
         }
         let encoding = options.textEncoding
         guard !encoding.isSingleByte, let dataSource else { return offset..<(offset + 1) }
-        let context = UInt64(encoding.boundaryContextBytes)
-        let windowStart = offset >= context ? offset - context : 0
-        let windowEnd = min(layout.length, offset + 1 + context)
+        let windowStart: UInt64
+        let windowEnd: UInt64
+        switch encoding {
+        case .utf16LittleEndian, .utf16BigEndian:
+            let unitStart = offset & ~1
+            windowStart = unitStart >= 2 ? unitStart - 2 : 0
+            windowEnd = min(layout.length, unitStart + 4)
+        default:
+            let context = UInt64(encoding.boundaryContextBytes)
+            windowStart = offset >= context ? offset - context : 0
+            windowEnd = min(layout.length, offset + 1 + context)
+        }
         if let bytes = dataSource.cachedBytes(windowStart..<windowEnd),
             bytes.count == Int(windowEnd - windowStart)
         {
@@ -219,15 +250,27 @@ extension HexView: NSMenuItemValidation {
 
     private func extendSelection(toTextSpan span: Range<UInt64>, hitOffset: UInt64) {
         guard !span.isEmpty else { return moveCursor(to: span.lowerBound, extending: true) }
-        if span.lowerBound >= selection.anchor {
-            if isInsertMode && span.lowerBound == selection.anchor && hitOffset == span.lowerBound {
-                moveCursor(to: span.lowerBound, extending: true)
+        if isInsertMode {
+            if span.lowerBound >= selection.anchor {
+                if span.lowerBound == selection.anchor && hitOffset == span.lowerBound {
+                    moveCursor(to: span.lowerBound, extending: true)
+                } else {
+                    moveCursor(to: span.upperBound, extending: true)
+                }
             } else {
-                let target = isInsertMode ? span.upperBound : span.upperBound - 1
-                moveCursor(to: target, extending: true)
+                moveCursor(to: span.lowerBound, extending: true)
             }
+            return
+        }
+        // Overwrite mode: preserve the full anchor character span regardless of drag direction.
+        let anchorSpan = characterSpan(at: selection.anchor)
+        if span.lowerBound >= anchorSpan.lowerBound {
+            selection.select(anchorSpan.lowerBound..<span.upperBound)
+            selectionChanged(reveal: true)
         } else {
-            moveCursor(to: span.lowerBound, extending: true)
+            selection.move(to: anchorSpan.upperBound - 1, extending: false)
+            selection.move(to: span.lowerBound, extending: true)
+            selectionChanged(reveal: true)
         }
     }
 
