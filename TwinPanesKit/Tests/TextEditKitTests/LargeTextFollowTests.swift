@@ -124,6 +124,7 @@ private let shapingQueue = DispatchQueue(label: "LargeTextFollowTests.shaping")
         controller.textView.onUserNavigation?()
         try await settle(controller)
         #expect(!controller.scrollToEndButton.isHidden)
+        expectAtBottom(controller.scrollToEndButton, of: controller.view)
 
         controller.scrollToEndButton.performClick(nil)
         try await settle(controller)
