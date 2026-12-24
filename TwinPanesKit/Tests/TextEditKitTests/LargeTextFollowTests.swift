@@ -115,6 +115,25 @@ private let shapingQueue = DispatchQueue(label: "LargeTextFollowTests.shaping")
         #expect(controller.textView.isAtTextEnd)
     }
 
+    @Test func theButtonTakesAPausedViewBackToTheEnd() async throws {
+        let controller = makeController()
+        controller.followsEnd = true
+        try await read(lines: lineCount, into: controller)
+        #expect(controller.scrollToEndButton.isHidden)
+        controller.textView.viewport?.move { $0.scroll(by: -$0.viewHeight * 2) }
+        controller.textView.onUserNavigation?()
+        try await settle(controller)
+        #expect(!controller.scrollToEndButton.isHidden)
+
+        controller.scrollToEndButton.performClick(nil)
+        try await settle(controller)
+
+        #expect(controller.scrollToEndButton.isHidden)
+        #expect(controller.textView.isAtTextEnd)
+        try await read(lines: lineCount * 2, into: controller)
+        #expect(controller.textView.isAtTextEnd)
+    }
+
     @Test func aReplacedTextIsShownFromItsEnd() async throws {
         let controller = makeController()
         controller.followsEnd = true

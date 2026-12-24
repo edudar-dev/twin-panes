@@ -65,6 +65,14 @@ extension SmokeTest {
         check(
             clip.bounds.origin.y == held && !isAtEnd(),
             "a view scrolled up keeps its place (\(held) then \(clip.bounds.origin.y))")
+        let toEnd = Self.view(in: item.viewController.view, id: "scrollToEnd") as? NSButton
+        check(toEnd?.isHidden == false, "a paused view offers Scroll to End")
+        toEnd?.performClick(nil)
+        check(toEnd?.isHidden == true && isAtEnd(), "Scroll to End returns to the end")
+        append("third appended line\n", to: url)
+        check(
+            await waitUntil { text.string.hasSuffix("third appended line\n") && isAtEnd() },
+            "following resumes after Scroll to End")
 
         check(writeLines(1, to: url), "truncate the followed log")
         check(
