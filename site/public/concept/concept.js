@@ -1101,11 +1101,11 @@ import { bytesOf, formatOf, renderMarkdown } from './files.js';
   }
 
   function getFileIconSvg(item) {
-    if (item.name === '..') return '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#9aa7c7" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg>';
-    if (item.type === 'dir') return '<svg width="14" height="14" viewBox="0 0 24 24" fill="rgba(143,159,247,0.22)" stroke="#8f9ff7" stroke-width="1.8"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V7z"/></svg>';
-    if (item.type === 'app') return '<svg width="14" height="14" viewBox="0 0 24 24" fill="rgba(255,116,59,0.22)" stroke="#ff743b" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="4"/><line x1="12" y1="3" x2="12" y2="21"/></svg>';
-    if (item.name.endsWith('.swift')) return '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#ff743b" stroke-width="1.8"><path d="M16 18l6-6-6-6M8 6l-6 6 6 6"/></svg>';
-    return '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#9aa7c7" stroke-width="1.8"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>';
+    if (item.name === '..') return '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--dim)" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg>';
+    if (item.type === 'dir') return '<svg width="14" height="14" viewBox="0 0 24 24" fill="var(--tint-dim)" stroke="var(--tint)" stroke-width="1.8"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V7z"/></svg>';
+    if (item.type === 'app') return '<svg width="14" height="14" viewBox="0 0 24 24" fill="var(--accent-dim)" stroke="var(--accent)" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="4"/><line x1="12" y1="3" x2="12" y2="21"/></svg>';
+    if (item.name.endsWith('.swift')) return '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="1.8"><path d="M16 18l6-6-6-6M8 6l-6 6 6 6"/></svg>';
+    return '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--dim)" stroke-width="1.8"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>';
   }
 
   /* =======================================================================
@@ -1377,12 +1377,12 @@ import { bytesOf, formatOf, renderMarkdown } from './files.js';
     `  </div>` +
     `  <div class="adaptive-grid">` +
     `    <div class="card card-craft">` +
-    `      <div class="card-eyebrow"><span>CRAFT · ACTIVE GINGER</span><span class="js-craft-pct">50%</span></div>` +
+    `      <div class="card-eyebrow"><span>CRAFT</span><span class="js-craft-pct">50%</span></div>` +
     `      <h3 style="font-size:14.5px;margin-bottom:6px;color:var(--text-primary);">Drag the divider</h3>` +
-    `      <p style="font-size:12.5px;color:var(--text-muted);line-height:1.6;">Left for a calm list of names, right for permissions, types and dates. On this page, ginger marks the panel you’re in and indigo the other one.</p>` +
+    `      <p style="font-size:12.5px;color:var(--text-muted);line-height:1.6;">Left for a calm list of names, right for permissions, types and dates. The panel you’re in is marked ACTIVE, and the other one TARGET.</p>` +
     `    </div>` +
     `    <div class="card card-systems">` +
-    `      <div class="card-eyebrow"><span>SYSTEMS · TARGET INDIGO</span><span class="js-sys-pct">50%</span></div>` +
+    `      <div class="card-eyebrow"><span>SYSTEMS</span><span class="js-sys-pct">50%</span></div>` +
     `      <div class="metric-row">` +
     `        <div class="metric-box"><div class="metric-label">LINE INDEX STEP</div><div class="metric-val">64 KiB</div></div>` +
     `        <div class="metric-box"><div class="metric-label">LONGEST ROW</div><div class="metric-val">4 KiB</div></div>` +
