@@ -21,7 +21,10 @@ const PLANNED_LIST = md(
 );
 
 /** The app's other main keys, which have no F-key. */
-const MORE_KEYS = [['Open', 'Return'], ['Go up a folder', '⌫'], ['Switch panels', 'Tab'], ['New tab', '⌘T'], ['Preview pane', '⇧⌘P'], ['Settings', '⌘,']];
+const MORE_KEYS = [
+  ['Open', 'Return'], ['Go up a folder', '⌫'], ['Switch panels', 'Tab'], ['Show as bytes', '⌃⌘H'], ['Show as text', '⌃⌘T'],
+  ['New tab', '⌘T'], ['Preview pane', '⇧⌘P'], ['Settings', '⌘,']
+];
 const key = name => (name ? `\`${name}\`` : '');
 const KEY_TABLE = md(
   '| Action | Mac keys | F-key |',
@@ -94,15 +97,7 @@ export const README_MD = md(
   '',
   'These are the app’s default keys, and Settings can change them. On most Mac keyboards, hold `fn` for the F-keys. The app’s function-key bar is optional: turn it on from the View menu.',
   '',
-  '### Only in this mock',
-  '',
-  'This mock answers `F2` to `F8`, `Return`, `Tab` and `⌫`, not the `⌘` shortcuts above. It also has keys that the app doesn’t:',
-  '',
-  '- `H` shows the other panel as bytes, and back.',
-  '- `J` and `K` move down and up.',
-  '- `⌘2` shows /Applications in the other panel, and back.',
-  '- `⌥` held down shows the X-ray blueprint; tap it twice to keep it.',
-  '- `Esc`, then `Tab`, reaches the buttons and links.',
+  'The mock answers these keys for what it has: it has no tabs, preview pane, permanent delete or Settings window. `⌃⌘H` and `⌃⌘T` work in the panel that shows the file, so press `Tab` first. Your browser may keep a key for itself (most keep `⇧⌘N`); the F-key or the button does the same.',
   '',
   '## Build it from source',
   '',
@@ -158,7 +153,7 @@ export const FILE_WORK_MD = md(
 export const QUICK_VIEW_MD = md(
   '# Quick View',
   '',
-  '`F3` shows the file under your cursor in the other panel, without opening it for editing.',
+  '`F3` shows the file under your cursor in the other panel, without opening it for editing. Press it again to close Quick View and see that panel’s own folder.',
   '',
   '- JSON, XML and property lists are laid out and colored.',
   '- CSV and TSV columns line up.',
@@ -181,8 +176,8 @@ export const EDITING_MD = md(
   '',
   '## Try it',
   '',
-  '1. Pick `Trail Notes.md`, press `F4` and type: the preview changes with you. `F3` goes back to viewing.',
-  '2. Pick `Desk Memo UTF-16.txt`, then **Hex** above it: each letter takes two bytes. `F3` shows it as text again.',
+  '1. Pick `Trail Notes.md`, press `F4` and type: the preview changes with you. **Done** goes back to viewing.',
+  '2. Pick `Desk Memo UTF-16.txt`, then **Hex** above it: each letter takes two bytes. **Text**, or `⌃⌘T`, shows it as text again.',
   '3. `Wake-up Calls.log` is the kind of file you’d follow. The mock doesn’t add lines to it.'
 );
 

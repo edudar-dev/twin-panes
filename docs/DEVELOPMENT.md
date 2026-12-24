@@ -251,7 +251,8 @@ shows, update `site/` with it; unshipped features are labelled "coming soon".
 `public/concept/` is a concept for the next website, served at `/concept/` and linked from
 the page's banner. It has a mock and copy of its own, so check it too: the mock's disk is
 `public/concept/disk.js`, its folders' guides are `public/concept/guides.js`, and what copying
-and moving do to the disk is `public/concept/transfer.js`. It shares
+and moving do to the disk is `public/concept/transfer.js`. The keys it answers are in
+`public/concept/keys.js`. It shares
 the formatters in `public/formats.js`, the app's theme colors in `public/themes.css`, and
 the sample files and shortcuts in `public/sample-files.js` with the current site.
 `public/gutters.js` draws the folder trees
@@ -261,8 +262,8 @@ beside both pages, on the concept only on ultra-wide screens, so check both when
 list or colors differ, so a theme change updates `site/public/themes.css` in the same pull
 request; it also checks the themes the concept names, that the concept states no window
 colors of its own and that its text reaches 4.5:1 in every theme. `site/concept.test.mjs`
-holds the concept README's table of keys to the default bindings in
-`TwinPanes/Commands.swift`.
+holds the concept's keys, its README's table of keys and every key it names to the default
+bindings in `TwinPanes/Commands.swift`.
 
 ```sh
 node --test site/*.test.mjs        # tests, also run by CI

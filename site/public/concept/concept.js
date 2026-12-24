@@ -1,6 +1,7 @@
 import { esc as escapeHtml, inspector, PRETTY } from '../formats.js';
 import { guideOf, HOME, locate, makeDisk, openingName, README, TWIN_PANES_APP } from './disk.js';
 import { bytesOf, formatOf, renderMarkdown } from './files.js';
+import { commandFor } from './keys.js';
 import { itemNamed, transfer } from './transfer.js';
 
 (function () {
@@ -577,6 +578,7 @@ import { itemNamed, transfer } from './transfer.js';
     rightMode: 'preview', // 'preview' | 'hex' | 'edit' | 'dual'
     activePane: 'left',   // 'left' | 'right'
     editSidePreview: true,
+    textMode: 'preview', // the view of a file that Text goes back to from Hex
     hexCursor: 0,
     splitPct: 50,
     promptMode: null
@@ -963,7 +965,11 @@ import { itemNamed, transfer } from './transfer.js';
 
     rightHeader.innerHTML =
       `<div class="breadcrumbs"><span class="crumb current">HexView</span><span class="crumb-sep">·</span><span>${item ? escapeHtml(item.name) : 'None'}</span></div>` +
-      `<span class="focus-pill"><span class="focus-dot"></span>${state.activePane === 'right' ? 'ACTIVE' : 'TARGET'}</span>`;
+      `<div style="display:flex;align-items:center;gap:6px;">` +
+      (state.rightMode === 'hex' && !item?.bytes ? `<button class="btn-secondary" id="btn-hex-text" style="padding:2px 8px;font-size:11px;">Text<span class="desktop-only">(⌃⌘T)</span></button>` : '') +
+      `<span class="focus-pill"><span class="focus-dot"></span>${state.activePane === 'right' ? 'ACTIVE' : 'TARGET'}</span>` +
+      `</div>`;
+    document.getElementById('btn-hex-text')?.addEventListener('click', () => setRightMode(state.textMode));
 
     let rowsHtml = '';
     for (let off = 0; off < count; off += perRow) {
@@ -1017,10 +1023,10 @@ import { itemNamed, transfer } from './transfer.js';
     `  <div class="hero-cta-strip">` +
     `    <button class="btn-primary" id="btn-hero-dl" data-download-guard="true">Build it from source</button>` +
     `    <button class="btn-secondary" id="btn-hero-hex">Inspect Bytes (Hex)</button>` +
-    `    <button class="btn-secondary" id="btn-hero-dual">Open Dual Dir (⌘2)</button>` +
+    `    <button class="btn-secondary" id="btn-hero-dual">Open Dual Dir</button>` +
     `  </div>` +
     `  <div class="hint-bar">` +
-    `    <span><strong>X-Ray Easter Egg:</strong> Hold <code>⌥ Option</code> (double-tap to lock), <code>Shift+Hover</code>, or press-and-hold any calm surface to peel into the 1:1 architectural blueprint.</span>` +
+    `    <span><strong>X-Ray Easter Egg:</strong> Press <strong>X-Ray</strong> at the bottom, or press-and-hold any calm surface, to peel into the 1:1 architectural blueprint.</span>` +
     `  </div>`;
 
   /** A Markdown file as Quick View shows it: the README or a folder's guide. */
@@ -1028,7 +1034,7 @@ import { itemNamed, transfer } from './transfer.js';
     const item = getSelectedItem('left');
     const isReadme = file.name === README;
     // The guide of a folder at the cursor offers to open the folder instead.
-    let action = `<button class="btn-secondary" id="btn-quick-edit" style="padding:2px 8px;font-size:11px;">Edit (F4)</button>`;
+    let action = `<button class="btn-secondary" id="btn-quick-edit" style="padding:2px 8px;font-size:11px;">Edit<span class="desktop-only">(F4)</span></button>`;
     if (item.type === 'dir') {
       action = item.name === '..' ? '' : `<button class="btn-secondary" id="btn-enter-dir" style="padding:2px 8px;font-size:11px;">Open ${escapeHtml(item.name)}/</button>`;
     }
@@ -1104,7 +1110,7 @@ import { itemNamed, transfer } from './transfer.js';
         `<div class="breadcrumbs"><span class="crumb current">TextEditKit</span><span class="crumb-sep">·</span><span>${item ? escapeHtml(item.name) : 'No file'}</span></div>` +
         `<div style="display:flex;align-items:center;gap:6px;">` +
         (isMd ? `<button class="btn-secondary" id="btn-toggle-live-md" style="padding:2px 8px;font-size:11px;">${state.editSidePreview ? 'Hide' : 'Show'} Split Preview</button>` : '') +
-        `<button class="btn-secondary" id="btn-back-preview" style="padding:2px 8px;font-size:11px;">Done (F3)</button>` +
+        `<button class="btn-secondary" id="btn-back-preview" style="padding:2px 8px;font-size:11px;">Done</button>` +
         `</div>`;
 
       if (!isEditable) {
@@ -1253,8 +1259,8 @@ import { itemNamed, transfer } from './transfer.js';
     rightHeader.innerHTML =
       `<div class="breadcrumbs"><span class="crumb current">${format ? 'Quick View' : 'VirtualTextView'}</span><span class="crumb-sep">·</span><span>${escapeHtml(item.name)}</span></div>` +
       `<div style="display:flex;align-items:center;gap:6px;">` +
-      `  <button class="btn-secondary" id="btn-code-hex" style="padding:2px 8px;font-size:11px;">Hex (H)</button>` +
-      `  <button class="btn-secondary" id="btn-code-edit" style="padding:2px 8px;font-size:11px;">Edit (F4)</button>` +
+      `  <button class="btn-secondary" id="btn-code-hex" style="padding:2px 8px;font-size:11px;">Hex<span class="desktop-only">(⌃⌘H)</span></button>` +
+      `  <button class="btn-secondary" id="btn-code-edit" style="padding:2px 8px;font-size:11px;">Edit<span class="desktop-only">(F4)</span></button>` +
       `</div>`;
 
     rightBody.innerHTML =
@@ -1432,6 +1438,7 @@ import { itemNamed, transfer } from './transfer.js';
 
   /** Records what the right pane is to show and marks its buttons. */
   function markRightMode(mode) {
+    if (mode === 'hex' && state.rightMode !== 'hex') state.textMode = state.rightMode === 'edit' ? 'edit' : 'preview';
     state.rightMode = mode;
     modeBtns.forEach((b) => b.classList.toggle('active', b.dataset.mode === mode));
     document.getElementById('fk-f3').classList.toggle('active', mode === 'preview');
@@ -1462,6 +1469,33 @@ import { itemNamed, transfer } from './transfer.js';
     mobTabApps.classList.toggle('active', tab === 'apps');
     syncBlueprintGeometry();
   }
+
+  /** Shows the file as Quick View does, or closes it and shows the other panel's folder. */
+  function toggleQuickView() {
+    const shown = state.rightMode === 'preview' && !(isNarrow() && bodyEl.classList.contains('mob-show-files'));
+    setRightMode(shown ? 'dual' : 'preview');
+  }
+
+  /** Text and Hex from the keyboard: the panel that shows the file keeps it. */
+  function showFileAs(mode) {
+    setRightMode(mode);
+    const editor = document.getElementById('edit-textarea');
+    if (editor) editor.focus();
+    else focusPane('right');
+  }
+
+  /** What each command does, by the app's name for it. Panels, Text and Hex depend on the focus. */
+  const COMMANDS = {
+    browserView: toggleQuickView,
+    browserEdit: () => setRightMode('edit'),
+    browserRename: () => opOpenPrompt('rename'),
+    browserCopyToOtherPanel: () => opCopyOrMove(false),
+    browserMoveToOtherPanel: () => opCopyOrMove(true),
+    browserNewFolder: () => opOpenPrompt('mkdir'),
+    browserTrash: opTrash,
+    browserOpen: () => activateSelectedRow(fileSide()),
+    browserParent: () => openParent(fileSide())
+  };
 
   function renderAll() {
     renderFileList('left', leftBreadcrumbs, leftTbody, leftFooterLeft);
@@ -1553,13 +1587,13 @@ import { itemNamed, transfer } from './transfer.js';
   divider.addEventListener('dblclick', () => setSplitPct(50));
 
   // Bottom Bar Controls
-  document.getElementById('fk-f2').addEventListener('click', () => opOpenPrompt('rename'));
-  document.getElementById('fk-f3').addEventListener('click', () => setRightMode('preview'));
-  document.getElementById('fk-f4').addEventListener('click', () => setRightMode('edit'));
-  document.getElementById('fk-f5').addEventListener('click', () => opCopyOrMove(false));
-  document.getElementById('fk-f6').addEventListener('click', () => opCopyOrMove(true));
-  document.getElementById('fk-f7').addEventListener('click', () => opOpenPrompt('mkdir'));
-  document.getElementById('fk-f8').addEventListener('click', opTrash);
+  document.getElementById('fk-f2').addEventListener('click', COMMANDS.browserRename);
+  document.getElementById('fk-f3').addEventListener('click', COMMANDS.browserView);
+  document.getElementById('fk-f4').addEventListener('click', COMMANDS.browserEdit);
+  document.getElementById('fk-f5').addEventListener('click', COMMANDS.browserCopyToOtherPanel);
+  document.getElementById('fk-f6').addEventListener('click', COMMANDS.browserMoveToOtherPanel);
+  document.getElementById('fk-f7').addEventListener('click', COMMANDS.browserNewFolder);
+  document.getElementById('fk-f8').addEventListener('click', COMMANDS.browserTrash);
 
   xrayToggleBtn.addEventListener('click', () => xray.toggleLock());
 
@@ -1649,39 +1683,46 @@ import { itemNamed, transfer } from './transfer.js';
       else tabLeavesPanes = true;
       return;
     }
-    if ((e.metaKey || e.ctrlKey) && e.key === '2') {
+    const command = commandFor(e);
+    const focused = document.activeElement;
+    if (command === 'editorModeText' || command === 'editorModeHex') {
+      if (state.rightMode === 'dual') return;
       e.preventDefault();
-      setRightMode(state.rightMode === 'dual' ? 'preview' : 'dual');
+      // The app binds these two in the editor and Quick View, not in a file list.
+      if (state.activePane !== 'right' && !rightPane.contains(focused)) showToast('Press Tab first: Text and Hex work in the panel that shows the file, as in the app.');
+      else if (command === 'editorModeHex') showFileAs('hex');
+      else if (state.rightMode === 'hex') showFileAs(state.textMode);
       return;
     }
+    if (focused !== null && focused.matches('input, textarea')) return;
 
-    const focused = document.activeElement;
-    const typing = focused !== null && focused.matches('input, textarea');
-    if (e.key === 'F3') { e.preventDefault(); if (typing) focusPane('left'); setRightMode('preview'); return; }
-    if (typing || e.metaKey || e.ctrlKey || e.altKey) return;
     // A focused button or link keeps its own Return and Tab.
     const onControl = focused !== null && focused.closest('a, button, #divider') !== null;
     if (onControl && (e.key === 'Enter' || e.key === 'Tab')) return;
-    if (focused === divider && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+    const held = e.metaKey || e.ctrlKey || e.altKey;
+    if (!held && focused === divider && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
       e.preventDefault();
       setSplitPct(state.splitPct + (e.key === 'ArrowLeft' ? -DIVIDER_KEY_STEP : DIVIDER_KEY_STEP));
       return;
     }
 
-    if (e.key === 'F2') { e.preventDefault(); opOpenPrompt('rename'); return; }
-    if (e.key === 'F4') { e.preventDefault(); setRightMode('edit'); return; }
-    if (e.key === 'F5') { e.preventDefault(); opCopyOrMove(false); return; }
-    if (e.key === 'F6') { e.preventDefault(); opCopyOrMove(true); return; }
-    if (e.key === 'F7') { e.preventDefault(); opOpenPrompt('mkdir'); return; }
-    if (e.key === 'F8') { e.preventDefault(); opTrash(); return; }
-    if (e.key === 'h' || e.key === 'H') { e.preventDefault(); setRightMode(state.rightMode === 'hex' ? 'preview' : 'hex'); return; }
-    if (e.key === 'Tab') {
+    if (command === 'switchPanel') {
       if (tabLeavesPanes) return;
       e.preventDefault();
       focusPane(state.activePane === 'left' ? 'right' : 'left');
       return;
     }
-    if (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'Enter') tabLeavesPanes = false;
+    if (command) {
+      // In the app's editor, in Text or Hex, these keys find the next match, which the mock can't.
+      const inEditor = state.rightMode === 'edit' || (state.rightMode === 'hex' && state.textMode === 'edit');
+      if (command === 'browserView' && state.activePane === 'right' && inEditor) return;
+      e.preventDefault();
+      if (command === 'browserOpen') tabLeavesPanes = false;
+      COMMANDS[command]();
+      return;
+    }
+    if (held || (e.key !== 'ArrowDown' && e.key !== 'ArrowUp')) return;
+    tabLeavesPanes = false;
 
     const side = fileSide();
     const tbody = side === 'left' ? leftTbody : document.getElementById('right-tbody');
@@ -1689,28 +1730,13 @@ import { itemNamed, transfer } from './transfer.js';
     const rows = Array.from(tbody.querySelectorAll('tr.file-row'));
     if (!rows.length) return;
     const curName = side === 'left' ? state.leftSelected : state.rightSelected;
-    let idx = rows.findIndex((r) => r.dataset.name === curName);
-    if (idx === -1) idx = 0;
-
-    if (e.key === 'ArrowDown' || e.key === 'j') {
-      e.preventDefault();
-      const next = rows[Math.min(rows.length - 1, idx + 1)];
-      if (side === 'left') state.leftSelected = next.dataset.name; else state.rightSelected = next.dataset.name;
-      state.hexCursor = 0;
-      renderAll();
-    } else if (e.key === 'ArrowUp' || e.key === 'k') {
-      e.preventDefault();
-      const prev = rows[Math.max(0, idx - 1)];
-      if (side === 'left') state.leftSelected = prev.dataset.name; else state.rightSelected = prev.dataset.name;
-      state.hexCursor = 0;
-      renderAll();
-    } else if (e.key === 'Enter') {
-      e.preventDefault();
-      activateSelectedRow(side);
-    } else if (e.key === 'Backspace') {
-      e.preventDefault();
-      openParent(side);
-    }
+    const idx = Math.max(0, rows.findIndex((r) => r.dataset.name === curName));
+    const step = e.key === 'ArrowDown' ? 1 : -1;
+    const next = rows[clamp(idx + step, 0, rows.length - 1)];
+    e.preventDefault();
+    if (side === 'left') state.leftSelected = next.dataset.name; else state.rightSelected = next.dataset.name;
+    state.hexCursor = 0;
+    renderAll();
   });
 
   window.addEventListener('resize', syncBlueprintGeometry, { passive: true });
