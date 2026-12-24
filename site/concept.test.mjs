@@ -5,10 +5,12 @@ import { existsSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 import { GUIDE, HOME, locate, makeDisk, openingName } from "./public/concept/disk.js";
 import { bytesOf, formatOf, renderMarkdown } from "./public/concept/files.js";
-import { README_MD } from "./public/concept/guides.js";
+import * as GUIDES from "./public/concept/guides.js";
+import { commandFor, KEYS } from "./public/concept/keys.js";
 import { markdownPreview, PRETTY, recording } from "./public/formats.js";
 import { GUEST_LEDGER_CSV, HOUSEKEEPING_YAML, KEY_CABINET_XML, ROOM_SERVICE_JSON } from "./public/sample-files.js";
 
+const { README_MD } = GUIDES;
 const FOLDERS = ["File work", "Quick View", "Editing", "Hex", "Themes and settings", "Under the hood", "Install", "What's next"];
 const topLevel = () => makeDisk()[HOME];
 const folder = name => topLevel().find(item => item.name === name).children;
@@ -183,8 +185,9 @@ test("the README's screenshots are the site's own files, the current site's two 
 /** The app's key bindings as they're written for a reader, by command. */
 function defaultKeys() {
   const symbols = { control: "⌃", option: "⌥", shift: "⇧", command: "⌘" };
-  const named = [[/function\((\d+)\)/, m => `F${m[1]}`], [/^\.tab$/, () => "Tab"], [/^\.returnKey$/, () => "Return"],
-    [/\\u\{7f\}/, () => "⌫"], [/^KeyChord\("([^"\\])"/, m => m[1].toUpperCase()]];
+  const arrows = { Up: "↑", Down: "↓", Left: "←", Right: "→" };
+  const named = [[/function\((\d+)\)/, m => `F${m[1]}`], [/^\.tab$|^KeyChord\("\\t"/, () => "Tab"], [/^\.returnKey$/, () => "Return"],
+    [/\\u\{7f\}/, () => "⌫"], [/NS(Up|Down|Left|Right)ArrowFunctionKey/, m => arrows[m[1]]], [/^KeyChord\("([^"\\])"/, m => m[1].toUpperCase()]];
   const keys = new Map();
   for (const [, chord, id] of appSource("TwinPanes/Commands.swift").matchAll(/registry\.bind\(\s*([\s\S]*?),\s*to: \.(\w+)/g)) {
     const found = named.find(([pattern]) => pattern.test(chord));
@@ -201,7 +204,8 @@ test("the README's table of keys is the app's default bindings", () => {
     "View": "browserView", "Edit": "browserEdit", "Rename": "browserRename", "Copy to the other panel": "browserCopyToOtherPanel",
     "Move to the other panel": "browserMoveToOtherPanel", "New folder": "browserNewFolder", "Move to Trash": "browserTrash",
     "Delete permanently": "browserDeletePermanently", "Open": "browserOpen", "Go up a folder": "browserParent",
-    "Switch panels": "switchPanel", "New tab": "newBrowserTab", "Preview pane": "togglePreviewPane", "Settings": "settings",
+    "Switch panels": "switchPanel", "Show as bytes": "editorModeHex", "Show as text": "editorModeText",
+    "New tab": "newBrowserTab", "Preview pane": "togglePreviewPane", "Settings": "settings",
   };
   const section = README_MD.split("\n## Main keys\n")[1]?.split("\n## ")[0] ?? "";
   const [, , ...rows] = section.split("\n").filter(line => line.startsWith("|"))
@@ -214,6 +218,67 @@ test("the README's table of keys is the app's default bindings", () => {
       assert.ok(keys.get(commands[action])?.includes(key), `${action}: ${key} is not among ${keys.get(commands[action])}`);
     }
   }
+});
+
+const sorted = keys => [...new Set(keys)].sort();
+
+test("the mock answers each of its commands with exactly the app's default bindings", () => {
+  const app = defaultKeys();
+  const commands = [
+    "browserView", "browserEdit", "browserRename", "browserCopyToOtherPanel", "browserMoveToOtherPanel",
+    "browserNewFolder", "browserTrash", "browserOpen", "browserParent", "switchPanel", "editorModeText", "editorModeHex",
+  ];
+  assert.deepEqual(Object.keys(KEYS).sort(), commands.sort());
+  for (const [command, keys] of Object.entries(KEYS)) assert.deepEqual(sorted(keys), sorted(app.get(command)), command);
+});
+
+/** A key press as a browser reports it, with the held keys named in `held`. */
+const press = (key, held = "") => Object.fromEntries([["key", key],
+  ...["ctrl", "alt", "shift", "meta"].map(name => [`${name}Key`, held.split(" ").includes(name)])]);
+
+test("a key press is read as the app reads the chord, modifiers and all", () => {
+  assert.equal(commandFor(press("h", "ctrl meta")), "editorModeHex");
+  assert.equal(commandFor(press("t", "ctrl meta")), "editorModeText");
+  assert.equal(commandFor(press("N", "shift meta")), "browserNewFolder");
+  assert.equal(commandFor(press("Backspace", "meta")), "browserTrash");
+  assert.equal(commandFor(press("Backspace")), "browserParent");
+  assert.equal(commandFor(press("Tab", "shift")), "switchPanel");
+  assert.equal(commandFor(press("Enter")), "browserOpen");
+  assert.equal(commandFor(press("ArrowUp", "meta")), "browserParent");
+  assert.equal(commandFor(press("F5")), "browserCopyToOtherPanel");
+});
+
+test("keys that the app doesn't bind do nothing", () => {
+  for (const [key, held] of [["h"], ["H", "shift"], ["j"], ["k"], ["2", "meta"], ["2", "ctrl"], ["h", "meta"], ["F8", "shift"],
+    ["F5", "alt"], ["Enter", "shift"], ["Backspace", "alt meta"], ["ArrowDown"]]) {
+    assert.equal(commandFor(press(key, held)), undefined, `${held ?? ""} ${key}`);
+  }
+});
+
+/** Everything the concept writes that could name a key. */
+const conceptText = () => [...["index.html", "concept.js"].map(name => appSource(`site/public/concept/${name}`)), ...Object.values(GUIDES)].join("\n");
+
+test("every key the mock or its files name is one of the app's default bindings", () => {
+  // Undo is the system's own, so the app's catalog doesn't bind it.
+  const bound = new Set([...[...defaultKeys().values()].flat(), "⌘Z"]);
+  const chords = conceptText().match(/[⌃⌥⇧⌘]+(?:F\d+|[A-Z0-9⌫↑↓←→,])|\bF\d+\b/g);
+  assert.ok(chords.length > 20);
+  for (const chord of chords) assert.ok(bound.has(chord), chord);
+  // A key named on its own, as `H` was, has no chord to match.
+  for (const [, key] of Object.values(GUIDES).join("\n").matchAll(/`([A-Z0-9]|Return|Tab|⌫)`/g)) assert.ok(bound.has(key), key);
+});
+
+test("each button names a key of the command it runs", () => {
+  const page = appSource("site/public/concept/index.html");
+  const functionKeys = { 2: "browserRename", 3: "browserView", 4: "browserEdit", 5: "browserCopyToOtherPanel",
+    6: "browserMoveToOtherPanel", 7: "browserNewFolder", 8: "browserTrash" };
+  const bar = [...page.matchAll(/id="fk-f(\d)"><span class="fkey-num">([^<]+)</g)];
+  assert.deepEqual(bar.map(([, number]) => number), Object.keys(functionKeys));
+  for (const [, number, key] of bar) assert.ok(KEYS[functionKeys[number]].includes(key), key);
+  const modes = { preview: "browserView", hex: "editorModeHex", edit: "browserEdit" };
+  const toolbar = [...page.matchAll(/data-mode="(\w+)">[^<]*<span class="kbd">([^<]+)</g)];
+  assert.deepEqual(toolbar.map(([, mode]) => mode), Object.keys(modes));
+  for (const [, mode, key] of toolbar) assert.ok(KEYS[modes[mode]].includes(key), `${mode}: ${key}`);
 });
 
 // A parser's tree, as far as the XML layout reads it.
@@ -238,7 +303,7 @@ test("laid out XML keeps its comments and whatever stands before the root", () =
 });
 
 test("the concept has no dial and plays no sound, as the app has neither", () => {
-  for (const name of ["index.html", "concept.js", "concept.css", "disk.js", "files.js", "guides.js", "transfer.js"]) {
+  for (const name of ["index.html", "concept.js", "concept.css", "disk.js", "files.js", "guides.js", "keys.js", "transfer.js"]) {
     assert.doesNotMatch(appSource(`site/public/concept/${name}`), /\bdial(?!og)|AudioContext|createOscillator|binaural|\bcraft\b|detent|\bpan(FromX)?\b/i, name);
   }
 });

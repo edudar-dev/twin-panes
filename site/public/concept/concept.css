@@ -341,6 +341,12 @@ a.btn-primary, a.btn-secondary { text-decoration: none; }
   border-bottom-color: color-mix(in srgb, var(--accent) 34%, transparent);
 }
 
+/* The right header names its view and its buttons' keys only where the file's name still fits. */
+#right-header { container-type: inline-size; }
+@container (max-width: 499px) {
+  #right-header .roomy-only { display: none; }
+}
+
 .breadcrumbs {
   display: flex;
   align-items: center;
