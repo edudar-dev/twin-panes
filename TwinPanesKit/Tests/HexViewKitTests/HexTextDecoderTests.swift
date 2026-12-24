@@ -140,4 +140,33 @@ import Testing
             HexCopy.string(Data([0x41, 0x00, 0xAC, 0x20]), as: .text(.utf16LittleEndian)) == "A€")
         #expect(HexCopy.string(Data([0x00, 0x41, 0x20, 0xAC]), as: .text(.utf16BigEndian)) == "A€")
     }
+
+    @Test func utf16OddWindowStartDoesNotUnderflowAndDecodeTextCrossesChunkBoundary() {
+        // Odd windowStart == rowRange.lowerBound must treat the truncated leading byte as invalid.
+        let leOdd = HexTextDecoder.decodeRow(
+            bytes: Data([0x00, 0x41, 0x00]), windowStart: 1, rowRange: 1..<4,
+            encoding: .utf16LittleEndian)
+        #expect(leOdd.count == 3)
+        #expect(leOdd[0] == .init(kind: .invalid, byteRange: 1..<2))
+        #expect(leOdd[1] == .init(kind: .scalar("A"), byteRange: 2..<4))
+        #expect(leOdd[2] == .init(kind: .continuation, byteRange: 2..<4))
+        #expect(
+            HexTextDecoder.characterRange(
+                containing: 1, in: Data([0x00]), windowStart: 1, encoding: .utf16BigEndian)
+                == 1..<2)
+
+        // Multi-byte UTF-8 and UTF-16 surrogate pair straddling the 16 KiB decodeText chunk boundary.
+        let chunk = 16 * 1024
+        var utf8Buf = Data(repeating: 0x41, count: chunk - 1)
+        utf8Buf.append(contentsOf: [0xE2, 0x82, 0xAC, 0x42])  // '€' spans chunk-1..chunk+2
+        let decodedUTF8 = HexTextDecoder.decodeText(utf8Buf, encoding: .utf8)
+        #expect(decodedUTF8.count == chunk + 1)
+        #expect(decodedUTF8.hasSuffix("A€B"))
+
+        var utf16Buf = Data(repeating: 0x00, count: chunk - 2)
+        for i in stride(from: 0, to: chunk - 2, by: 2) { utf16Buf[i] = 0x41 }  // 'A'
+        utf16Buf.append(contentsOf: [0x3D, 0xD8, 0x00, 0xDE])  // LE '😀' spans chunk-2..chunk+2
+        let decodedUTF16 = HexTextDecoder.decodeText(utf16Buf, encoding: .utf16LittleEndian)
+        #expect(decodedUTF16.hasSuffix("A😀"))
+    }
 }

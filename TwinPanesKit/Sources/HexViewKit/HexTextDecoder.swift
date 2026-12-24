@@ -29,9 +29,13 @@ public enum HexTextDecoder {
         }
     }
 
+    /// Bounded chunk size for `decodeText` so copying up to 16 MiB never materializes a
+    /// full-file `[Cell]` array. Even-aligned for UTF-16.
+    private static let decodeTextChunkBytes: UInt64 = 16 * 1024
+
     /// Whether `scalar` is drawn as its own glyph rather than a `.` control placeholder.
     public static func isPrintable(_ scalar: Unicode.Scalar) -> Bool {
-        (0x20...0x7E).contains(scalar.value) || scalar.value >= 0xA0
+        HexViewOptions.TextEncoding.isPrintable(scalar)
     }
 
     /// Maps an EBCDIC CP037 (IBM-037) byte to its Unicode scalar (`U+0000...U+00FF`).
@@ -92,17 +96,23 @@ public enum HexTextDecoder {
         _ bytes: Data, encoding: HexViewOptions.TextEncoding
     ) -> String {
         guard !bytes.isEmpty else { return "" }
-        let cells = decodeRow(
-            bytes: bytes, windowStart: 0, rowRange: 0..<UInt64(bytes.count), encoding: encoding)
+        let total = UInt64(bytes.count)
         var out = String.UnicodeScalarView()
-        out.reserveCapacity(cells.count)
-        for cell in cells {
-            switch cell.kind {
-            case .scalar(let scalar): out.append(scalar)
-            case .nonPrintable: out.append(".")
-            case .invalid: out.append("\u{FFFD}")
-            case .continuation: break
+        out.reserveCapacity(bytes.count)
+        var offset: UInt64 = 0
+        while offset < total {
+            let end = min(total, offset + decodeTextChunkBytes)
+            for cell in decodeRow(
+                bytes: bytes, windowStart: 0, rowRange: offset..<end, encoding: encoding)
+            {
+                switch cell.kind {
+                case .scalar(let scalar): out.append(scalar)
+                case .nonPrintable: out.append(".")
+                case .invalid: out.append("\u{FFFD}")
+                case .continuation: break
+                }
             }
+            offset = end
         }
         return String(out)
     }
@@ -231,6 +241,10 @@ public enum HexTextDecoder {
 
         // UTF-16 code units align on even file offsets.
         var unitOffset = rowRange.lowerBound & ~1
+        if unitOffset < windowStart {
+            cells.append(Cell(kind: .invalid, byteRange: windowStart..<(windowStart + 1)))
+            unitOffset += 2
+        }
 
         // Check whether a surrogate pair started 2 bytes before `unitOffset`.
         if unitOffset >= 2, windowStart <= unitOffset - 2, unitOffset + 1 < windowEnd {
