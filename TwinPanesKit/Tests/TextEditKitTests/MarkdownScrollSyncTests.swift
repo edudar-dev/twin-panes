@@ -63,7 +63,8 @@ struct MarkdownScrollSyncTests {
         #expect(abs(try #require(reported) - Self.paragraphLine - 0.5) < Self.lineTolerance)
     }
 
-    @Test func returningFromPreviewToSplitKeepsPreviewAtTopOfSource() async throws {
+    @Test(.timeLimit(.minutes(1)))
+    func returningFromPreviewToSplitKeepsPreviewAtTopOfSource() async throws {
         let textController = TextModeViewController()
         let modeController = MarkdownModeViewController(
             textController: textController, parentFolder: FileManager.default.temporaryDirectory)
@@ -93,19 +94,49 @@ struct MarkdownScrollSyncTests {
         try #require(sourceBefore >= targetLine - 1 && sourceBefore <= targetLine + 1)
         try #require(previewBefore > 200)
 
+        await Self.watchForResize(of: preview)
         modeController.setLayout(.preview)
         window.layoutIfNeeded()
-        _ = await preview.evaluatePreviewScript("window.scrollTo(0, 0)")
+        // The page takes the new width later, and keeps its line when it does.
+        await Self.resize(of: preview)
+        await Self.scrollByHandToTop(preview)
         try #require(try await Self.number(preview, "return window.scrollY") == 0)
 
+        await Self.watchForResize(of: preview)
         modeController.setLayout(.split)
         await preview.finishScrolling()
+        await Self.resize(of: preview)
 
         let sourceAfter = textController.topVisibleLine
         let previewAfter = try await Self.number(preview, "return window.scrollY")
         #expect(abs(sourceAfter - sourceBefore) < 1)
         #expect(abs(previewAfter - previewBefore) < Self.offsetTolerance)
     }
+
+    @Test(.timeLimit(.minutes(1))) func narrowingThePreviewKeepsItsSourceLine() async throws {
+        let preview = await Self.loadedPreview()
+        // Held here: the preview does not keep the window it was loaded in.
+        let window = NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: 400, height: 200),
+            styleMask: [.titled], backing: .buffered, defer: true)
+        window.isReleasedWhenClosed = false
+        defer { window.close() }
+        window.contentView = preview
+        window.layoutIfNeeded()
+        _ = try await Self.offset(of: preview, at: Self.tailLine)
+        await Self.watchForResize(of: preview)
+
+        window.setContentSize(NSSize(width: 250, height: 200))
+        window.layoutIfNeeded()
+        await Self.resize(of: preview)
+        let kept = try await Self.number(preview, "return window.scrollY")
+
+        let wanted = try await Self.offset(of: preview, at: Self.tailLine)
+        #expect(abs(kept - wanted) < Self.offsetTolerance)
+    }
+
+    /// A tail paragraph, below enough wrapped text to move when the width changes.
+    private static let tailLine = 20.0
 
     private static let sectionedDocument =
         (1...60).map {
@@ -140,6 +171,30 @@ struct MarkdownScrollSyncTests {
         await preview.waitForPageLoad()
         window.layoutIfNeeded()
         return preview
+    }
+
+    private static func watchForResize(of preview: MarkdownPreviewView) async {
+        _ = await preview.evaluatePreviewScript(
+            "window.resized = new Promise(done => addEventListener('resize', done, {once: true}))")
+    }
+
+    /// Returns once the page has handled the resize watched for, its own listener first.
+    private static func resize(of preview: MarkdownPreviewView) async {
+        _ = await preview.evaluatePreviewScript("await window.resized")
+    }
+
+    /// Scrolls as the user would, and returns once the page has reported it. The report is
+    /// asynchronous: one still on its way after a switch to Split would move the source.
+    private static func scrollByHandToTop(_ preview: MarkdownPreviewView) async {
+        let (lines, report) = AsyncStream.makeStream(of: Double.self)
+        let forward = preview.onPreviewScrollToLine
+        preview.onPreviewScrollToLine = { line in
+            forward?(line)
+            report.yield(line)
+        }
+        defer { preview.onPreviewScrollToLine = forward }
+        _ = await preview.evaluatePreviewScript("window.scrollTo(0, 0)")
+        for await line in lines where line <= 1 { break }
     }
 
     private static func offset(
