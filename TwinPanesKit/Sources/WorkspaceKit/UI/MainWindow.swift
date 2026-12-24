@@ -23,6 +23,8 @@ public final class MainWindow: NSWindow, NSDraggingDestination {
             guard theme != oldValue else { return }
             titlebarAppearsTransparent = theme != .system
             backgroundColor = EditorAppearance.chromeBackground(for: theme)
+            // The frame marks the panes by theme.
+            (contentViewController as? MainFrameViewController)?.render()
             // Views that fill with `backgroundColor` don't observe it.
             if let frameView = contentView?.superview { Self.redisplay(frameView) }
         }
