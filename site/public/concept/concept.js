@@ -1,5 +1,5 @@
 import { esc as escapeHtml, inspector, PRETTY } from '../formats.js';
-import { HOME, makeDisk, TWIN_PANES_APP } from './disk.js';
+import { guideOf, HOME, makeDisk, openingName, README, TWIN_PANES_APP } from './disk.js';
 import { bytesOf, formatOf, renderMarkdown } from './files.js';
 
 (function () {
@@ -911,7 +911,7 @@ import { bytesOf, formatOf, renderMarkdown } from './files.js';
 
   const state = {
     leftPath: [HOME],
-    leftSelected: 'README.md',
+    leftSelected: README,
     rightPath: ['/Applications'],
     rightSelected: 'Safari.app',
     rightMode: 'preview', // 'preview' | 'hex' | 'edit' | 'dual'
@@ -1018,10 +1018,10 @@ import { bytesOf, formatOf, renderMarkdown } from './files.js';
   function rightViewName() {
     if (state.rightMode === 'hex' || getSelectedItem('left')?.bytes) return 'HexViewKit.HexView';
     if (state.rightMode === 'dual') return 'BrowserKit.FileListTableView';
-    const item = getSelectedItem('left');
+    const item = state.rightMode === 'edit' ? getSelectedItem('left') : previewedItem();
     const isMarkdown = Boolean(item && item.name.endsWith('.md'));
     if (state.rightMode === 'edit') return isMarkdown ? 'TextEditKit.MarkdownModeViewController' : 'TextEditKit.TextModeViewController';
-    if (item && item.name === 'README.md') return 'TextEditKit.MarkdownPreviewView';
+    if (isMarkdown) return 'TextEditKit.MarkdownPreviewView';
     return item && item.type === 'file' ? 'TextEditKit.VirtualTextView' : 'BrowserKit.QuickViewViewController';
   }
 
@@ -1085,6 +1085,13 @@ import { bytesOf, formatOf, renderMarkdown } from './files.js';
     return items.find((x) => x.name === selName) || items[0] || null;
   }
 
+  /** What the preview shows: the item at the cursor, or for a folder there, its guide. */
+  function previewedItem() {
+    const item = getSelectedItem('left');
+    if (item?.type !== 'dir') return item;
+    return guideOf(item.name === '..' ? getDirItems(state.leftPath) : item.children) ?? item;
+  }
+
   function formatSize(bytes, type) {
     if (type === 'dir') return '—';
     if (bytes < 1024) return bytes + ' B';
@@ -1130,18 +1137,8 @@ import { bytesOf, formatOf, renderMarkdown } from './files.js';
       btn.className = 'crumb' + (idx === pathArr.length - 1 ? ' current' : '');
       btn.textContent = seg;
       btn.addEventListener('click', () => {
-        const nextPath = pathArr.slice(0, idx + 1);
-        const nextList = getDirItems(nextPath);
-        if (side === 'left') {
-          state.leftPath = nextPath;
-          state.leftSelected = nextList[0] ? nextList[0].name : null;
-        } else {
-          state.rightPath = nextPath;
-          state.rightSelected = nextList[0] ? nextList[0].name : null;
-        }
         setActivePane(side, false);
-        audio.playPaneTick(side);
-        renderAll();
+        openFolder(side, pathArr.slice(0, idx + 1));
       });
       crumbsEl.appendChild(btn);
     });
@@ -1180,11 +1177,17 @@ import { bytesOf, formatOf, renderMarkdown } from './files.js';
         if (side === 'left') state.leftSelected = item.name;
         else state.rightSelected = item.name;
         state.hexCursor = 0;
+        // On a phone one tap opens a folder.
+        if (isNarrow() && item.type === 'dir') {
+          activateSelectedRow(side);
+          return;
+        }
         audio.playPaneTick(side);
         renderAll();
       });
 
       tr.addEventListener('dblclick', () => {
+        if (isNarrow() && item.type === 'dir') return;
         setActivePane(side, false);
         if (side === 'left') state.leftSelected = item.name;
         else state.rightSelected = item.name;
@@ -1201,29 +1204,41 @@ import { bytesOf, formatOf, renderMarkdown } from './files.js';
     }
   }
 
+  /** Lists a folder with its guide selected, so that the other panel explains it. */
+  function openFolder(side, path) {
+    const name = openingName(getDirItems(path)) ?? (path.length > 1 ? '..' : null);
+    if (side === 'left') {
+      state.leftPath = path;
+      state.leftSelected = name;
+    } else {
+      state.rightPath = path;
+      state.rightSelected = name;
+    }
+    state.hexCursor = 0;
+    audio.playPaneTick(side);
+    // A guide is read in the preview, not as bytes or in the editor.
+    if (side === 'left' && (state.rightMode === 'hex' || state.rightMode === 'edit')) markRightMode('preview');
+    renderAll();
+  }
+
+  function openParent(side) {
+    const pathArr = side === 'left' ? state.leftPath : state.rightPath;
+    if (pathArr.length > 1) openFolder(side, pathArr.slice(0, -1));
+  }
+
   function activateSelectedRow(side) {
     const pathArr = side === 'left' ? state.leftPath : state.rightPath;
     const selName = side === 'left' ? state.leftSelected : state.rightSelected;
     if (selName === '..') {
-      if (pathArr.length > 1) {
-        pathArr.pop();
-        const list = getDirItems(pathArr);
-        if (side === 'left') state.leftSelected = list[0] ? list[0].name : null;
-        else state.rightSelected = list[0] ? list[0].name : null;
-        audio.playPaneTick(side);
-        renderAll();
-      }
+      openParent(side);
       return;
     }
     const item = getSelectedItem(side);
     if (!item) return;
     if (item.type === 'dir') {
-      pathArr.push(item.name);
-      const children = getDirItems(pathArr);
-      if (side === 'left') state.leftSelected = children[0] ? children[0].name : '..';
-      else state.rightSelected = children[0] ? children[0].name : '..';
-      audio.playPaneTick(side);
-      renderAll();
+      openFolder(side, [...pathArr, item.name]);
+      // A phone shows one panel at a time, so go to the guide.
+      if (isNarrow() && side === 'left') showMobileTab('right');
     } else {
       if (state.rightMode === 'dual') setRightMode('preview');
       if (isNarrow()) showMobileTab('right');
@@ -1324,6 +1339,68 @@ import { bytesOf, formatOf, renderMarkdown } from './files.js';
     }
   }
 
+  /** The ways in that follow the README. */
+  const README_EXTRAS_HTML =
+    `  <div class="hero-cta-strip">` +
+    `    <button class="btn-primary" id="btn-hero-dl" data-download-guard="true">Build it from source</button>` +
+    `    <button class="btn-secondary" id="btn-hero-hex">Inspect Bytes (Hex)</button>` +
+    `    <button class="btn-secondary" id="btn-hero-dual">Open Dual Dir (⌘2)</button>` +
+    `  </div>` +
+    `  <div class="adaptive-grid">` +
+    `    <div class="card card-craft">` +
+    `      <div class="card-eyebrow"><span>CRAFT · ACTIVE GINGER</span><span class="js-craft-pct">50%</span></div>` +
+    `      <h3 style="font-size:14.5px;margin-bottom:6px;color:var(--text-primary);">Drag the divider</h3>` +
+    `      <p style="font-size:12.5px;color:var(--text-muted);line-height:1.6;">Left for a calm list of names, right for permissions, types and dates. On this page, ginger marks the panel you’re in and indigo the other one.</p>` +
+    `    </div>` +
+    `    <div class="card card-systems">` +
+    `      <div class="card-eyebrow"><span>SYSTEMS · TARGET INDIGO</span><span class="js-sys-pct">50%</span></div>` +
+    `      <div class="metric-row">` +
+    `        <div class="metric-box"><div class="metric-label">LINE INDEX STEP</div><div class="metric-val">64 KiB</div></div>` +
+    `        <div class="metric-box"><div class="metric-label">LONGEST ROW</div><div class="metric-val">4 KiB</div></div>` +
+    `        <div class="metric-box"><div class="metric-label">HEX FILES</div><div class="metric-val">4 GB+</div></div>` +
+    `        <div class="metric-box"><div class="metric-label">FOLDERS</div><div class="metric-val">100k+ files</div></div>` +
+    `      </div>` +
+    `    </div>` +
+    `  </div>` +
+    `  <div class="hint-bar">` +
+    `    <span><strong>X-Ray Easter Egg:</strong> Hold <code>⌥ Option</code> (double-tap to lock), <code>Shift+Hover</code>, or press-and-hold any calm surface to peel into the 1:1 architectural blueprint.</span>` +
+    `  </div>`;
+
+  /** A Markdown file as Quick View shows it: the README or a folder's guide. */
+  function renderMarkdownPane(file, rightRole) {
+    const item = getSelectedItem('left');
+    const isReadme = file.name === README;
+    // The guide of a folder at the cursor offers to open the folder instead.
+    let action = `<button class="btn-secondary" id="btn-quick-edit" style="padding:2px 8px;font-size:11px;">Edit (F4)</button>`;
+    if (item.type === 'dir') {
+      action = item.name === '..' ? '' : `<button class="btn-secondary" id="btn-enter-dir" style="padding:2px 8px;font-size:11px;">Open ${escapeHtml(item.name)}/</button>`;
+    }
+    rightHeader.innerHTML =
+      `<div class="breadcrumbs"><span class="crumb current">MarkdownPreviewView</span><span class="crumb-sep">·</span><span>${escapeHtml(file.name)}</span></div>` +
+      `<div style="display:flex;align-items:center;gap:6px;">` +
+      `  ${action}` +
+      `  <span class="focus-pill"><span class="focus-dot"></span>${rightRole}</span>` +
+      `</div>`;
+
+    rightBody.innerHTML =
+      `<div class="right-scroll" id="preview-scroll"><div class="preview-container">` +
+      (isReadme ? BANNER_HTML : '') +
+      `  <article class="md-view">${renderMarkdown(file.content)}</article>` +
+      (isReadme ? README_EXTRAS_HTML : '') +
+      `</div></div>`;
+
+    document.getElementById('btn-quick-edit')?.addEventListener('click', () => setRightMode('edit'));
+    document.getElementById('btn-enter-dir')?.addEventListener('click', () => activateSelectedRow('left'));
+    if (isReadme) {
+      document.getElementById('btn-hero-dl').addEventListener('click', () => openInstallModal(false));
+      document.getElementById('btn-hero-hex').addEventListener('click', () => setRightMode('hex'));
+      document.getElementById('btn-hero-dual').addEventListener('click', () => setRightMode('dual'));
+    }
+    document.getElementById('preview-scroll').addEventListener('scroll', syncBlueprintGeometry, { passive: true });
+    updateDialReadouts();
+    syncBlueprintGeometry();
+  }
+
   let editorWidthObserver = new ResizeObserver(() => {});
 
   function renderRightPane() {
@@ -1375,12 +1452,12 @@ import { bytesOf, formatOf, renderMarkdown } from './files.js';
         rightBody.innerHTML =
           `<div style="padding:36px;color:var(--text-muted);text-align:center;">` +
           `  <p style="margin-bottom:10px;">Select a Markdown, Swift, JSON, or text file in the left panel to edit in <strong>TextEditKit</strong>.</p>` +
-          `  <button class="btn-secondary" id="btn-edit-readme">Edit README.md</button>` +
+          `  <button class="btn-secondary" id="btn-edit-readme">Edit ${README}</button>` +
           `</div>`;
         const eb = document.getElementById('btn-edit-readme');
         if (eb) eb.addEventListener('click', () => {
           state.leftPath = [HOME];
-          state.leftSelected = 'README.md';
+          state.leftSelected = README;
           renderAll();
         });
       } else {
@@ -1444,6 +1521,12 @@ import { bytesOf, formatOf, renderMarkdown } from './files.js';
     }
 
     // PREVIEW MODE (F3)
+    const shown = previewedItem();
+    if (shown?.type === 'file' && shown.name.endsWith('.md')) {
+      renderMarkdownPane(shown, rightRole);
+      return;
+    }
+
     if (!item || item.type === 'dir') {
       rightHeader.innerHTML =
         `<div class="breadcrumbs"><span class="crumb current">Quick View</span><span class="crumb-sep">·</span><span>${item ? escapeHtml(item.name) + '/' : ''}</span></div>` +
@@ -1460,54 +1543,6 @@ import { bytesOf, formatOf, renderMarkdown } from './files.js';
         `</div></div>`;
       const ed = document.getElementById('btn-enter-dir');
       if (ed) ed.addEventListener('click', () => activateSelectedRow('left'));
-      syncBlueprintGeometry();
-      return;
-    }
-
-    if (item.name === 'README.md') {
-      rightHeader.innerHTML =
-        `<div class="breadcrumbs"><span class="crumb current">MarkdownPreviewView</span><span class="crumb-sep">·</span><span>README.md</span></div>` +
-        `<div style="display:flex;align-items:center;gap:6px;">` +
-        `  <button class="btn-secondary" id="btn-quick-edit" style="padding:2px 8px;font-size:11px;">Edit (F4)</button>` +
-        `  <span class="focus-pill"><span class="focus-dot"></span>${rightRole}</span>` +
-        `</div>`;
-
-      rightBody.innerHTML =
-        `<div class="right-scroll" id="preview-scroll"><div class="preview-container">` +
-           BANNER_HTML +
-        `  <article class="md-view">${renderMarkdown(item.content)}</article>` +
-        `  <div class="hero-cta-strip">` +
-        `    <button class="btn-primary" id="btn-hero-dl" data-download-guard="true">Build it from source</button>` +
-        `    <button class="btn-secondary" id="btn-hero-hex">Inspect Bytes (Hex)</button>` +
-        `    <button class="btn-secondary" id="btn-hero-dual">Open Dual Dir (⌘2)</button>` +
-        `  </div>` +
-        `  <div class="adaptive-grid">` +
-        `    <div class="card card-craft">` +
-        `      <div class="card-eyebrow"><span>CRAFT · ACTIVE GINGER</span><span class="js-craft-pct">50%</span></div>` +
-        `      <h3 style="font-size:14.5px;margin-bottom:6px;color:var(--text-primary);">Drag the divider</h3>` +
-        `      <p style="font-size:12.5px;color:var(--text-muted);line-height:1.6;">Left for a calm list of names, right for permissions, types and dates. On this page, ginger marks the panel you’re in and indigo the other one.</p>` +
-        `    </div>` +
-        `    <div class="card card-systems">` +
-        `      <div class="card-eyebrow"><span>SYSTEMS · TARGET INDIGO</span><span class="js-sys-pct">50%</span></div>` +
-        `      <div class="metric-row">` +
-        `        <div class="metric-box"><div class="metric-label">LINE INDEX STEP</div><div class="metric-val">64 KiB</div></div>` +
-        `        <div class="metric-box"><div class="metric-label">LONGEST ROW</div><div class="metric-val">4 KiB</div></div>` +
-        `        <div class="metric-box"><div class="metric-label">HEX FILES</div><div class="metric-val">4 GB+</div></div>` +
-        `        <div class="metric-box"><div class="metric-label">MEMORY</div><div class="metric-val">tens of MB</div></div>` +
-        `      </div>` +
-        `    </div>` +
-        `  </div>` +
-        `  <div class="hint-bar">` +
-        `    <span><strong>X-Ray Easter Egg:</strong> Hold <code>⌥ Option</code> (double-tap to lock), <code>Shift+Hover</code>, or press-and-hold any calm surface to peel into the 1:1 architectural blueprint.</span>` +
-        `  </div>` +
-        `</div></div>`;
-
-      document.getElementById('btn-quick-edit').addEventListener('click', () => setRightMode('edit'));
-      document.getElementById('btn-hero-dl').addEventListener('click', () => openInstallModal(false));
-      document.getElementById('btn-hero-hex').addEventListener('click', () => setRightMode('hex'));
-      document.getElementById('btn-hero-dual').addEventListener('click', () => setRightMode('dual'));
-      document.getElementById('preview-scroll').addEventListener('scroll', syncBlueprintGeometry, { passive: true });
-      updateDialReadouts();
       syncBlueprintGeometry();
       return;
     }
@@ -1740,11 +1775,16 @@ import { bytesOf, formatOf, renderMarkdown } from './files.js';
     }
   }
 
-  function setRightMode(mode) {
+  /** Records what the right pane is to show and marks its buttons. */
+  function markRightMode(mode) {
     state.rightMode = mode;
     modeBtns.forEach((b) => b.classList.toggle('active', b.dataset.mode === mode));
     document.getElementById('fk-f3').classList.toggle('active', mode === 'preview');
     document.getElementById('fk-f4').classList.toggle('active', mode === 'edit');
+  }
+
+  function setRightMode(mode) {
+    markRightMode(mode);
     renderRightPane();
     if (isNarrow()) showNarrowPane(mode === 'dual' ? 'apps' : 'right');
   }
@@ -2010,15 +2050,7 @@ import { bytesOf, formatOf, renderMarkdown } from './files.js';
       activateSelectedRow(side);
     } else if (e.key === 'Backspace') {
       e.preventDefault();
-      const pathArr = side === 'left' ? state.leftPath : state.rightPath;
-      if (pathArr.length > 1) {
-        pathArr.pop();
-        const list = getDirItems(pathArr);
-        if (side === 'left') state.leftSelected = list[0] ? list[0].name : null;
-        else state.rightSelected = list[0] ? list[0].name : null;
-        audio.playPaneTick(side);
-        renderAll();
-      }
+      openParent(side);
     }
   });
 

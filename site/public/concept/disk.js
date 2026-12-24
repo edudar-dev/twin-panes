@@ -2,7 +2,15 @@
 import { README_MD } from './guides.js';
 
 export const HOME = '~/twin-panes.edudar.dev';
+export const README = 'README.md';
+export const GUIDE = 'Guide.md';
 export const TWIN_PANES_APP = 'Twin Panes.app';
+
+/** The file that explains a folder: its guide, or the README at the top. */
+export const guideOf = items => items.find(item => item.type !== 'dir' && (item.name === GUIDE || item.name === README));
+
+/** What a folder opens on: its guide, so that the other panel explains it, else its first item. */
+export const openingName = items => (guideOf(items) ?? items[0])?.name;
 
 const CHANGELOG_MD = [
   '# Twin Panes changelog',
