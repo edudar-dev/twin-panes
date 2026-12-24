@@ -21,10 +21,22 @@ function utf16Bytes(text) {
 /** A file's bytes: its own if it is binary, else its text in its encoding. */
 export const bytesOf = file => file.bytes ?? (file.encoding === UTF16 ? utf16Bytes(file.content ?? '') : enc.encode(file.content ?? ''));
 
+// An edit reaches the preview, so only these shapes load or lead anywhere: a web address,
+// a relative path on the mock's disk, and an image among the site's own files.
+const DISK_PATH = /^[^:/#\\][^:]*$/;
+const SITE_IMAGE = /^\/[\w-]+\.(?:jpg|png|webp)$/;
+
+// What these are given arrives escaped.
+function link(label, url) {
+  if (url.startsWith('https://')) return `<a href="${url}">${label}</a>`;
+  // A disk path is followed by the page's script, so it is never an address.
+  return DISK_PATH.test(url) ? `<a href="#" data-disk-path="${url}">${label}</a>` : `<u>${label}</u>`;
+}
+
 const TAGS = {
   heading: (level, html) => `<h${level}>${html}</h${level}>`,
-  // Both arrive escaped. Only a web address becomes a link, so that an edit can't add a script.
-  link: (label, url) => (url.startsWith('https://') ? `<a href="${url}">${label}</a>` : `<u>${label}</u>`)
+  link,
+  image: (alt, url) => (SITE_IMAGE.test(url) ? `<img src="${url}" alt="${alt}">` : `<u>${alt}</u>`)
 };
 
 /** A Markdown file as HTML. */

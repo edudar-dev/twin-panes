@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { landingPage } from "./page.js";
+import { README_MD, THEMES_MD } from "./public/concept/guides.js";
 
 const read = path => readFileSync(new URL(path, import.meta.url), "utf8");
 const app = path => read("../TwinPanesKit/Sources/" + path);
@@ -110,5 +111,13 @@ test("System colors syntax as the app does", () => {
     const name = Object.keys(VARIABLES).find(key => VARIABLES[key] === kind);
     assert.equal(resolve(vars, `var(--${name})`, "light"), "#" + light.toLowerCase(), kind);
     assert.equal(resolve(vars, `var(--${name})`, "dark"), "#" + dark.toLowerCase(), kind);
+  }
+});
+
+test("the concept counts the app's themes and names each one", () => {
+  const count = { 8: "Eight", 9: "Nine", 10: "Ten" }[appThemes().length];
+  for (const text of [README_MD, THEMES_MD]) {
+    assert.ok(text.includes(`${count} themes`), `${count} themes`);
+    for (const [, name] of appThemes()) assert.ok(text.includes(name), name);
   }
 });

@@ -58,9 +58,10 @@ function recording() {
 }
 
 // ---- Markdown: source colors and a small GitHub-flavored renderer ----
-const inline = (s, code, strong, em, gone, link) => esc(s).replace(/`([^`]+)`|\*\*([^*]+)\*\*|\*([^*]+)\*|~~([^~]+)~~|\[([^\]]+)\]\(([^)\s]+)\)/g,
-  (all, a, b, c, d, e, f) => a !== undefined ? code(a) : b !== undefined ? strong(b) : c !== undefined ? em(c) : d !== undefined ? gone(d) : link(e, f));
-const spans = s => inline(s, a => `<i class="s">\`${a}\`</i>`, a => `<i class="h">**${a}**</i>`, a => `<i class="em">*${a}*</i>`, a => `<i class="c">~~${a}~~</i>`, (a, b) => `[<i class="k">${a}</i>](<i class="t">${b}</i>)`);
+const inline = (s, code, strong, em, gone, link, image) => esc(s).replace(/`([^`]+)`|\*\*([^*]+)\*\*|\*([^*]+)\*|~~([^~]+)~~|(!?)\[([^\]]+)\]\(([^)\s]+)\)/g,
+  (all, a, b, c, d, bang, e, f) => a !== undefined ? code(a) : b !== undefined ? strong(b) : c !== undefined ? em(c) : d !== undefined ? gone(d) : bang ? image(e, f) : link(e, f));
+const sourceLink = (label, url) => `[<i class="k">${label}</i>](<i class="t">${url}</i>)`;
+const spans = s => inline(s, a => `<i class="s">\`${a}\`</i>`, a => `<i class="h">**${a}**</i>`, a => `<i class="em">*${a}*</i>`, a => `<i class="c">~~${a}~~</i>`, sourceLink, (a, b) => `!${sourceLink(a, b)}`);
 const MARKER = /^(\s*)([-*+]|\d+\.)( \[[ xX]\])?( .*)$/;
 function markdownSource(text) {
   let fenced = false;
@@ -73,12 +74,12 @@ function markdownSource(text) {
     return m ? `${m[1]}${tint("n", m[2] + (m[3] ?? ""))}${spans(m[4])}` : spans(l);
   }).join("\n") + "\n";
 }
-/** The tags a preview may swap: how it marks up a heading and a link. */
-const TAGS = { heading: (level, html) => `<div class="h${level}">${html}</div>`, link: label => `<u>${label}</u>` };
+/** The tags a preview may swap: how it marks up a heading, a link and an image. */
+const TAGS = { heading: (level, html) => `<div class="h${level}">${html}</div>`, link: label => `<u>${label}</u>`, image: alt => `!<u>${alt}</u>` };
 const cells = l => l.trim().replace(/^\||\|$/g, "").split("|").map(c => c.trim());
 function markdownPreview(text, tags) {
-  const { heading, link } = { ...TAGS, ...tags };
-  const rich = s => inline(s, a => `<code>${a}</code>`, a => `<strong>${a}</strong>`, a => `<em>${a}</em>`, a => `<del>${a}</del>`, link);
+  const { heading, link, image } = { ...TAGS, ...tags };
+  const rich = s => inline(s, a => `<code>${a}</code>`, a => `<strong>${a}</strong>`, a => `<em>${a}</em>`, a => `<del>${a}</del>`, link, image);
   const lines = text.split("\n"), out = [];
   const take = test => { const got = []; while (lines.length && test(lines[0])) got.push(lines.shift()); return got; };
   while (lines.length) {

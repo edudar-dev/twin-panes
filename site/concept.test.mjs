@@ -1,10 +1,11 @@
 // The concept page's files and how the mock reads them.
 // Run with: node --test site/*.test.mjs
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { test } from "node:test";
-import { GUIDE, HOME, makeDisk, openingName } from "./public/concept/disk.js";
+import { GUIDE, HOME, locate, makeDisk, openingName } from "./public/concept/disk.js";
 import { bytesOf, formatOf, renderMarkdown } from "./public/concept/files.js";
+import { README_MD } from "./public/concept/guides.js";
 import { markdownPreview, PRETTY, recording } from "./public/formats.js";
 import { GUEST_LEDGER_CSV, HOUSEKEEPING_YAML, KEY_CABINET_XML, ROOM_SERVICE_JSON } from "./public/sample-files.js";
 
@@ -33,8 +34,64 @@ test("the mock's Markdown has real headings and links only to web addresses", ()
   assert.doesNotMatch(html, /javascript:|<img/);
 });
 
+test("the mock's Markdown has tables, its own images and links to files on the disk", () => {
+  const html = renderMarkdown("| Key | Does |\n|---|---|\n| `F5` | [Copy](File%20work/) |\n\n![A \"hex\" view](/hex.jpg)");
+  assert.match(html, /<table><tr><th>Key<\/th><th>Does<\/th><\/tr><tr><td><code>F5<\/code><\/td>/);
+  assert.match(html, /<a href="#" data-disk-path="File%20work\/">Copy<\/a>/);
+  assert.match(html, /<img src="\/hex\.jpg" alt="A &#34;hex&#34; view">/);
+});
+
+/** Every tag the preview may write, with what each of its attributes may hold. */
+const PREVIEW_TAGS = {
+  a: { href: /^(#|https:\/\/.*)$/, "data-disk-path": /./ },
+  img: { src: /^\/[\w-]+\.(jpg|png|webp)$/, alt: /./ },
+  b: { class: /^box( done)?$/ }, li: { class: /^task$/ },
+  ...Object.fromEntries(["h1", "h2", "h3", "h4", "h5", "h6", "p", "ul", "ol", "table", "tr", "th", "td", "blockquote", "pre", "code", "strong", "em", "del", "u", "hr"].map(tag => [tag, {}])),
+};
+
+/** Fails if the HTML holds anything the preview doesn't write itself; a `<` from the text is escaped. */
+function assertHarmless(html, source) {
+  for (const [tag, closing, name, rest] of html.matchAll(/<(\/?)([^\s>\/]*)([^>]*)>?/g)) {
+    assert.ok(Object.hasOwn(PREVIEW_TAGS, name), `${source} wrote ${tag}`);
+    const attributes = [...rest.matchAll(/ ([\w-]+)="([^"]*)"/g)];
+    assert.equal(attributes.map(([all]) => all).join(""), closing ? "" : rest, `${source} wrote ${tag}`);
+    for (const [, attribute, value] of attributes) assert.match(value, PREVIEW_TAGS[name][attribute] ?? /(?!)/, `${source} wrote ${tag}`);
+  }
+}
+
+test("editing a Markdown file can't inject HTML, a script link or a load from another site", () => {
+  const hostile = [
+    "<script>alert(1)</script>", "<img src=x onerror=alert(1)>", "[x](javascript:alert)", "[x](JaVaScRiPt:alert)",
+    "[x](data:text/html,<script>)", "[x](vbscript:x)", "[x](//evil.example/)", "[x](\\\\evil.example)", "[x](\"onmouseover=\"alert)",
+    "[x](https://a\"onmouseover=\"alert)", "[<img src=x>](File%20work/)", "![x](javascript:alert)",
+    "![x](https://evil.example/track.gif)", "![x](//evil.example/track.gif)", "![x](/a.jpg?to=evil)", "![x](data:image/png;base64,AA)",
+    "![\" onerror=\"alert(1)](/hex.jpg)", "![x](/hex.jpg\"onerror=\"alert)", "[![x](/hex.jpg)](javascript:alert)",
+    "```\n</pre><script>alert(1)</script>\n```", "# <iframe>", "> <svg onload=alert(1)>", "- [ ] <object>",
+    "| <a href=javascript:x> |\n|---|\n| <form> |", "`<style>` **<base>** *<meta>* ~~<link>~~",
+  ];
+  for (const source of hostile) {
+    const html = renderMarkdown(source);
+    assertHarmless(html, source);
+    assert.doesNotMatch(html, /(src|href)="(?!#"|https:\/\/|\/[\w-]+\.)/, source);
+  }
+});
+
+test("a link leads to a folder, or to a file in one, on the disk", () => {
+  const disk = makeDisk();
+  assert.deepEqual(locate(disk, [HOME], "Quick%20View/"), { path: [HOME, "Quick View"] });
+  assert.deepEqual(locate(disk, [HOME], "Editing/Trail%20Notes.md"), { path: [HOME, "Editing"], name: "Trail Notes.md" });
+  assert.deepEqual(locate(disk, [HOME, "Editing"], "Trail%20Notes.md"), { path: [HOME, "Editing"], name: "Trail Notes.md" });
+  for (const link of ["", "Nowhere/", "Editing/Nothing.txt", "README.md/x", "%E0%A4%A", "../README.md"]) {
+    assert.equal(locate(disk, [HOME], link), null, link);
+  }
+  disk[HOME] = disk[HOME].filter(item => item.name !== "Hex");
+  assert.equal(locate(disk, [HOME], "Hex/"), null, "a folder that was moved away");
+  assert.equal(locate(disk, [HOME, "Hex"], "Tape%200224%201130.wav"), null);
+});
+
 test("the current site's Markdown preview keeps its own heading and link tags", () => {
   assert.equal(markdownPreview("# A [b](https://example.com)"), '<div class="h1">A <u>b</u></div>');
+  assert.equal(markdownPreview("![c](/hex.jpg)"), "<p>!<u>c</u></p>");
 });
 
 test("the top level is the README, then a folder for each feature", () => {
@@ -99,6 +156,63 @@ test("Under the hood shows the app's own entitlements and code", () => {
   for (const [name, path] of Object.entries(excerpts)) {
     const source = appSource(`TwinPanesKit/Sources/${path}`);
     for (const line of shown(name).split("\n").filter(line => !line.trim().startsWith("//"))) assert.ok(source.includes(line), `${name}: ${line}`);
+  }
+});
+
+/** What the README's links and images point at. */
+const targets = pattern => [...README_MD.matchAll(pattern)].map(match => match[1]);
+
+test("the README's links open every folder, and whatever else they name", () => {
+  const disk = makeDisk();
+  const found = targets(/(?<!!)\[[^\]]+\]\((?!https:)([^)\s]+)\)/g).map(link => {
+    const target = locate(disk, [HOME], link);
+    assert.ok(target, link);
+    return target;
+  });
+  const listed = found.filter(target => target.name === undefined).map(target => target.path[1]);
+  assert.deepEqual([...new Set(listed)].sort(), [...FOLDERS].sort());
+});
+
+test("the README's screenshots are the site's own files, the current site's two among them", () => {
+  const images = targets(/!\[[^\]]+\]\(([^)\s]+)\)/g);
+  for (const image of ["/quick.jpg", "/hex.jpg"]) assert.ok(images.includes(image), image);
+  for (const image of images) assert.ok(existsSync(new URL(`./public${image}`, import.meta.url)), image);
+  assert.equal([...renderMarkdown(README_MD).matchAll(/<img /g)].length, images.length);
+});
+
+/** The app's key bindings as they're written for a reader, by command. */
+function defaultKeys() {
+  const symbols = { control: "⌃", option: "⌥", shift: "⇧", command: "⌘" };
+  const named = [[/function\((\d+)\)/, m => `F${m[1]}`], [/^\.tab$/, () => "Tab"], [/^\.returnKey$/, () => "Return"],
+    [/\\u\{7f\}/, () => "⌫"], [/^KeyChord\("([^"\\])"/, m => m[1].toUpperCase()]];
+  const keys = new Map();
+  for (const [, chord, id] of appSource("TwinPanes/Commands.swift").matchAll(/registry\.bind\(\s*([\s\S]*?),\s*to: \.(\w+)/g)) {
+    const found = named.find(([pattern]) => pattern.test(chord));
+    if (!found) continue;
+    const held = chord.replace("controlCommand", ".control, .command");
+    const modifiers = Object.entries(symbols).filter(([name]) => new RegExp(`[[ ]\\.${name}\\b`).test(held)).map(([, symbol]) => symbol);
+    keys.set(id, [...keys.get(id) ?? [], modifiers.join("") + found[1](found[0].exec(chord))]);
+  }
+  return keys;
+}
+
+test("the README's table of keys is the app's default bindings", () => {
+  const commands = {
+    "View": "browserView", "Edit": "browserEdit", "Rename": "browserRename", "Copy to the other panel": "browserCopyToOtherPanel",
+    "Move to the other panel": "browserMoveToOtherPanel", "New folder": "browserNewFolder", "Move to Trash": "browserTrash",
+    "Delete permanently": "browserDeletePermanently", "Open": "browserOpen", "Go up a folder": "browserParent",
+    "Switch panels": "switchPanel", "New tab": "newBrowserTab", "Preview pane": "togglePreviewPane", "Settings": "settings",
+  };
+  const section = README_MD.split("\n## Main keys\n")[1]?.split("\n## ")[0] ?? "";
+  const [, , ...rows] = section.split("\n").filter(line => line.startsWith("|"))
+    .map(line => line.split("|").slice(1, -1).map(cell => cell.trim()));
+  assert.deepEqual(rows.map(([action]) => action), Object.keys(commands));
+  const keys = defaultKeys();
+  for (const [action, ...cells] of rows) {
+    for (const cell of cells.filter(Boolean)) {
+      const key = cell.replace(/`/g, "");
+      assert.ok(keys.get(commands[action])?.includes(key), `${action}: ${key} is not among ${keys.get(commands[action])}`);
+    }
   }
 });
 
