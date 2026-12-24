@@ -268,6 +268,22 @@ import WorkspaceKit
         #expect(keep.toolTip?.localizedCaseInsensitiveContains("follow") == false)
     }
 
+    @Test func followSitsJustLeftOfKeep() throws {
+        defer { cleanUp() }
+        let (item, _, _) = makeItem()
+        defer { item.willClose() }
+        let root = item.viewController.view
+        let follow: NSButton = try #require(view(withID: "quickViewFollow", in: root))
+        let header = try #require(follow.superview as? NSStackView)
+        let identifiers = header.arrangedSubviews.map { $0.accessibilityIdentifier() }
+        #expect(
+            identifiers.suffix(4)
+                == [
+                    "quickViewModeControl", "quickViewEditButton", "quickViewFollow",
+                    "quickViewPinButton",
+                ])
+    }
+
     @Test func headerControlsUseConsistentSizeAndShape() throws {
         defer { cleanUp() }
         let (item, _, _) = makeItem(factory: FakeHexViewerFactory())

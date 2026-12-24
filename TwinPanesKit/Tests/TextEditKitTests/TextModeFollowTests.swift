@@ -50,4 +50,41 @@ import Testing
         #expect(clip.bounds.origin.y == 0)
         #expect(!text.staysAtEnd)
     }
+
+    @Test func theButtonShowsOnlyWhileFollowingAwayFromTheEnd() async throws {
+        let url = FileManager.default.temporaryDirectory
+            .appendingPathComponent("TextModeFollowTests-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: url) }
+        let text = TextModeViewController()
+        let window = NSWindow(
+            contentRect: NSRect(origin: .zero, size: Self.windowSize), styleMask: [.titled],
+            backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        defer { window.close() }
+        window.contentViewController = text
+        window.setContentSize(Self.windowSize)
+        let clip = try #require((text.view as? NSScrollView)?.contentView)
+        try Data((0..<Self.lineCount).map { "line \($0)\n" }.joined().utf8).write(to: url)
+        await text.load(try ByteSource(url: url))
+        window.layoutIfNeeded()
+        let button = text.scrollToEndButton
+        clip.scroll(to: .zero)
+        #expect(button.isHidden)
+
+        text.followsEnd = true
+        text.scrollToEnd()
+        #expect(button.isHidden)
+        clip.scroll(to: .zero)
+        #expect(!button.isHidden)
+
+        let selection = text.textView.selectedRange()
+        button.performClick(nil)
+        #expect(button.isHidden && text.staysAtEnd && text.isScrolledToEnd)
+        #expect(text.textView.selectedRange() == selection)
+        #expect(button.refusesFirstResponder && button.toolTip?.isEmpty == false)
+
+        clip.scroll(to: .zero)
+        text.followsEnd = false
+        #expect(button.isHidden)
+    }
 }
