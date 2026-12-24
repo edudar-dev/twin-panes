@@ -2,26 +2,27 @@
    1. DESIGN TOKENS & X-RAY CSS CONTRACT
    ========================================================================= */
 :root {
-  /* Twin Panes Color Card */
-  --bg-ground: #10172a;
-  --bg-surface: #161f36;
-  --bg-surface-2: #1e2944;
-  --bg-elevated: #2a344d;
+  /* The window's colors are the app's theme's, from /themes.css. These are the roles the page
+     gives them; themes.test.mjs holds their contrast in every theme. */
+  color-scheme: light dark;
+  --tint: var(--md-link);
+  /* The accent and the tint as text, moved toward the ink so that small text stays readable. */
+  --accent-ink: color-mix(in srgb, var(--accent) 60%, var(--ink));
+  --accent-dim: color-mix(in srgb, var(--accent) 14%, transparent);
+  /* The accent behind text in the window's background color: buttons and the selected byte. */
+  --accent-fill: color-mix(in srgb, var(--accent) 88%, var(--ink));
+  --tint-ink: color-mix(in srgb, var(--tint) 70%, var(--ink));
+  --tint-dim: color-mix(in srgb, var(--tint) 14%, transparent);
 
-  --border-subtle: rgba(143, 159, 247, 0.16);
-  --border-strong: rgba(143, 159, 247, 0.32);
+  --bg-ground: var(--bg);
+  --bg-surface: var(--chrome);
+  --bg-elevated: var(--idle);
 
-  --accent: #ff743b;
-  --accent-ink: #ff9c6e;
-  --accent-dim: rgba(255, 116, 59, 0.14);
+  --border-subtle: var(--line);
+  --border-strong: color-mix(in srgb, var(--ink) 22%, transparent);
 
-  --tint: #8f9ff7;
-  --tint-ink: #b8c3ff;
-  --tint-dim: rgba(143, 159, 247, 0.14);
-
-  --text-primary: #eef2ff;
-  --text-muted: #9aa7c7;
-  --text-dim: #8391b8;
+  --text-primary: var(--ink);
+  --text-muted: var(--dim);
 
   --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", system-ui, sans-serif;
   --font-mono: "SF Mono", ui-monospace, Menlo, Monaco, Consolas, monospace;
@@ -55,6 +56,7 @@ html, body {
 }
 
 button, input, textarea { font-family: inherit; color: inherit; }
+::placeholder { color: var(--text-muted); opacity: 1; }
 button { cursor: pointer; background: none; border: none; }
 
 .mono, code, pre, .tabular {
@@ -64,8 +66,8 @@ button { cursor: pointer; background: none; border: none; }
 
 ::-webkit-scrollbar { width: 7px; height: 7px; }
 ::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: rgba(143, 159, 247, 0.24); border-radius: 99px; }
-::-webkit-scrollbar-thumb:hover { background: rgba(143, 159, 247, 0.45); }
+::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--dim) 35%, transparent); border-radius: 99px; }
+::-webkit-scrollbar-thumb:hover { background: color-mix(in srgb, var(--dim) 60%, transparent); }
 
 /* =========================================================================
    2. APP SHELL & TOP MACOS WINDOW CHROME
@@ -90,7 +92,7 @@ button { cursor: pointer; background: none; border: none; }
   --window-max: 1800px;
   --desk-x: max(0px, (100vw - var(--window-max)) / 2);
   --desk-y: min(var(--desk-x), 32px);
-  --bg-desk: #0a0f1f;
+  --bg-desk: light-dark(color-mix(in srgb, var(--chrome) 90%, #000), color-mix(in srgb, var(--chrome) 55%, #000));
   --window-bar: 44px; /* The toolbar. The first trees continue its bottom rule. */
 }
 
@@ -114,8 +116,8 @@ button { cursor: pointer; background: none; border: none; }
   height: 100%;
   --page: var(--bg-desk);
   --warm: var(--accent);
-  --tree: oklch(38% 0.055 272);
-  --branch: oklch(52% 0.1 272);
+  --tree: color-mix(in srgb, var(--dim) 45%, var(--bg-desk));
+  --branch: color-mix(in srgb, var(--tint) 75%, var(--bg-desk));
   --tree-reach: 1600;
   --tree-indent: 240;
   --tree-spread: 0.14;
@@ -213,18 +215,17 @@ a.brand-domain:hover { color: var(--text-primary); border-color: var(--tint); }
   white-space: nowrap;
 }
 
-.seg-btn:hover { color: var(--text-primary); background: rgba(143, 159, 247, 0.1); }
+.seg-btn:hover { color: var(--text-primary); background: var(--tint-dim); }
 
 .seg-btn.active {
   background: var(--bg-elevated);
-  color: #ffffff;
-  box-shadow: inset 0 0 0 1px rgba(143, 159, 247, 0.42);
+  color: var(--text-primary);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tint) 45%, transparent);
 }
 
 .seg-btn .kbd {
   font-family: var(--font-mono);
   font-size: 10px;
-  opacity: 0.72;
   margin-left: 3px;
 }
 
@@ -250,8 +251,8 @@ a.brand-domain:hover { color: var(--text-primary); border-color: var(--tint); }
 a.btn-primary, a.btn-secondary { text-decoration: none; }
 
 .btn-primary {
-  background: var(--accent);
-  color: #10172a;
+  background: var(--accent-fill);
+  color: var(--bg);
   font-size: 12px;
   font-weight: 700;
   padding: 6px 12px;
@@ -280,7 +281,7 @@ a.btn-primary, a.btn-secondary { text-decoration: none; }
   white-space: nowrap;
 }
 .btn-secondary:hover {
-  background: rgba(143, 159, 247, 0.2);
+  background: var(--tint-dim);
   border-color: var(--tint);
 }
 
@@ -339,7 +340,7 @@ a.btn-primary, a.btn-secondary { text-decoration: none; }
 
 .pane-right {
   flex: 1;
-  background: #0d1426;
+  background: var(--bg-ground);
 }
 
 .pane-header {
@@ -357,7 +358,7 @@ a.btn-primary, a.btn-secondary { text-decoration: none; }
 }
 
 .pane.pane-focused > .pane-header {
-  border-bottom-color: rgba(255, 116, 59, 0.34);
+  border-bottom-color: color-mix(in srgb, var(--accent) 34%, transparent);
 }
 
 .breadcrumbs {
@@ -381,7 +382,7 @@ a.btn-primary, a.btn-secondary { text-decoration: none; }
 }
 .crumb:hover { background: var(--pane-accent-dim); color: var(--text-primary); }
 .crumb.current { color: var(--pane-accent-soft); font-weight: 600; }
-.crumb-sep { color: var(--text-dim); }
+.crumb-sep { color: var(--text-muted); }
 
 .focus-pill {
   display: inline-flex;
@@ -394,12 +395,12 @@ a.btn-primary, a.btn-secondary { text-decoration: none; }
   font-weight: 600;
   background: var(--pane-accent-dim);
   color: var(--pane-accent-soft);
-  border: 1px solid rgba(143, 159, 247, 0.24);
+  border: 1px solid color-mix(in srgb, var(--tint) 30%, transparent);
   white-space: nowrap;
 }
 
 .pane.pane-focused .focus-pill {
-  border-color: rgba(255, 116, 59, 0.45);
+  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
 }
 
 .focus-dot {
@@ -431,7 +432,7 @@ a.btn-primary, a.btn-secondary { text-decoration: none; }
   position: sticky;
   top: 0;
   z-index: 5;
-  background: var(--bg-surface-2);
+  background: var(--bg-surface);
   border-bottom: 1px solid var(--border-subtle);
   text-align: left;
   padding: 6px 10px;
@@ -439,24 +440,28 @@ a.btn-primary, a.btn-secondary { text-decoration: none; }
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  color: var(--text-dim);
+  color: var(--text-muted);
   white-space: nowrap;
 }
 
 .file-table tbody tr.file-row {
-  border-bottom: 1px solid rgba(143, 159, 247, 0.06);
+  border-bottom: 1px solid color-mix(in srgb, var(--line) 50%, transparent);
   cursor: pointer;
   transition: background 70ms ease;
 }
 
 .file-table tbody tr.file-row:hover {
-  background: rgba(42, 52, 77, 0.45);
+  background: var(--alt);
 }
 
+/* As in the app: the selection color in the panel you're in, and a quieter one in the other. */
 .file-table tbody tr.file-row.selected {
-  background: var(--pane-accent-dim);
+  background: var(--idle);
   box-shadow: inset 3px 0 0 var(--pane-accent);
 }
+.file-table tbody tr.file-row.selected :is(td, .col-name) { color: var(--text-primary); }
+.pane-focused .file-table tbody tr.file-row.selected { background: var(--sel); }
+.pane-focused .file-table tbody tr.file-row.selected :is(td, .col-name) { color: var(--sel-ink); }
 
 .file-table td {
   padding: 7px 10px;
@@ -481,7 +486,7 @@ a.btn-primary, a.btn-secondary { text-decoration: none; }
 }
 .col-size { text-align: right; }
 .col-kind { font-size: 11.5px; color: var(--text-muted); }
-.col-uti { font-family: var(--font-mono); font-size: 10.5px; color: var(--tint); }
+.col-uti { font-family: var(--font-mono); font-size: 10.5px; color: var(--tint-ink); }
 
 /* Audience Dial Column Adaptation */
 body.dial-craft .col-kind,
@@ -508,7 +513,7 @@ body.dial-systems .col-kind { display: none; }
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
   font-size: 10.5px;
-  color: var(--text-dim);
+  color: var(--text-muted);
   -webkit-user-select: none; user-select: none;
 }
 
@@ -538,9 +543,9 @@ body.dial-systems .col-kind { display: none; }
   transform: translateX(-50%);
   background: linear-gradient(
     to bottom,
-    rgba(255, 116, 59, 0.35),
-    rgba(143, 159, 247, 0.72) 50%,
-    rgba(255, 116, 59, 0.35)
+    color-mix(in srgb, var(--accent) 35%, transparent),
+    color-mix(in srgb, var(--tint) 72%, transparent) 50%,
+    color-mix(in srgb, var(--accent) 35%, transparent)
   );
   transition: width 120ms, box-shadow 120ms;
 }
@@ -549,7 +554,7 @@ body.dial-systems .col-kind { display: none; }
 #divider.dragging::before {
   width: 2px;
   background: var(--accent);
-  box-shadow: 0 0 14px rgba(255, 116, 59, 0.75);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--accent) 75%, transparent);
 }
 
 .divider-pill {
@@ -596,7 +601,7 @@ body.dial-systems .col-kind { display: none; }
   top: 0;
   width: 1px;
   height: 5px;
-  background: rgba(143, 159, 247, 0.45);
+  background: color-mix(in srgb, var(--tint) 45%, transparent);
 }
 
 /* =========================================================================
@@ -634,7 +639,7 @@ body.dial-systems .col-kind { display: none; }
   border-radius: 12px;
   overflow: hidden;
   border: 1px solid var(--border-strong);
-  background: #10172a;
+  background: var(--alt);
   margin-bottom: 20px;
   box-shadow: 0 18px 40px rgba(0, 0, 0, 0.5);
 }
@@ -674,18 +679,18 @@ body.dial-systems .col-kind { display: none; }
 .md-view p {
   font-size: calc(13.5px + var(--craft-w) * 1.0px);
   line-height: calc(1.6 + var(--craft-w) * 0.14);
-  color: rgba(238, 242, 255, 0.88);
+  color: var(--text-primary);
   margin-bottom: 12px;
 }
 
 .md-view ul {
   padding-left: 18px;
   margin-bottom: 14px;
-  color: rgba(238, 242, 255, 0.86);
+  color: var(--text-primary);
 }
 
 .md-view li { margin-bottom: 6px; line-height: 1.58; }
-.md-view li::marker { color: var(--accent); }
+.md-view li::marker { color: var(--accent-ink); }
 
 .md-view blockquote {
   border-left: 2.5px solid var(--accent);
@@ -699,8 +704,8 @@ body.dial-systems .col-kind { display: none; }
 .md-view code {
   font-family: var(--font-mono);
   font-size: 0.86em;
-  background: rgba(143, 159, 247, 0.15);
-  border: 1px solid rgba(143, 159, 247, 0.28);
+  background: var(--md-surface);
+  border: 1px solid var(--md-border);
   padding: 1px 5px;
   border-radius: 4px;
   color: var(--tint-ink);
@@ -709,13 +714,13 @@ body.dial-systems .col-kind { display: none; }
 .md-view a { color: var(--tint-ink); text-underline-offset: 3px; }
 
 .md-view h3 { font-size: 0.98rem; font-weight: 600; margin: 18px 0 8px; }
-.md-view ol { padding-left: 20px; margin-bottom: 14px; color: rgba(238, 242, 255, 0.86); }
-.md-view ol li::marker { color: var(--accent); }
+.md-view ol { padding-left: 20px; margin-bottom: 14px; color: var(--text-primary); }
+.md-view ol li::marker { color: var(--accent-ink); }
 .md-view pre { background: var(--bg-ground); border: 1px solid var(--border-subtle); border-radius: 8px; padding: 10px 12px; margin-bottom: 14px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .md-view pre, .md-view table { font-size: 12px; }
 .md-view table { border-collapse: collapse; margin-bottom: 14px; }
 .md-view img { display: block; max-width: 100%; height: auto; border: 1px solid var(--border-strong); border-radius: 8px; }
-.md-view th, .md-view td { border: 1px solid var(--border-strong); padding: 4px 10px; text-align: left; }
+.md-view th, .md-view td { border: 1px solid var(--md-border); padding: 4px 10px; text-align: left; }
 .md-view .task { list-style: none; margin-left: -18px; }
 .md-view .box { display: inline-block; width: 10px; height: 10px; margin-right: 8px; border: 1px solid var(--text-muted); border-radius: 2px; }
 .md-view .box.done { background: var(--accent); border-color: var(--accent); }
@@ -743,13 +748,11 @@ body.dial-systems .col-kind { display: none; }
 }
 
 .card-craft {
-  opacity: clamp(0.35, calc(var(--craft-w) * 1.35), 1);
-  border-color: rgba(255, 116, 59, calc(0.16 + var(--craft-w) * 0.34));
+  border-color: color-mix(in srgb, var(--accent) calc(16% + var(--craft-w) * 60%), transparent);
 }
 
 .card-systems {
-  opacity: clamp(0.35, calc(var(--sys-w) * 1.35), 1);
-  border-color: rgba(143, 159, 247, calc(0.16 + var(--sys-w) * 0.38));
+  border-color: color-mix(in srgb, var(--tint) calc(16% + var(--sys-w) * 60%), transparent);
 }
 
 .card-eyebrow {
@@ -783,7 +786,7 @@ body.dial-systems .col-kind { display: none; }
   padding: 8px 10px;
 }
 
-.metric-label { font-size: 9.5px; color: var(--text-dim); margin-bottom: 2px; }
+.metric-label { font-size: 9.5px; color: var(--text-muted); margin-bottom: 2px; }
 .metric-val { font-size: 12.5px; font-weight: 600; color: var(--text-primary); }
 
 .hint-bar {
@@ -835,27 +838,28 @@ body.dial-systems .col-kind { display: none; }
 .code-gutter {
   padding: 0 12px 0 14px;
   text-align: right;
-  color: var(--text-dim);
+  color: var(--gutter);
   white-space: pre;
   -webkit-user-select: none; user-select: none;
   border-right: 1px solid var(--border-subtle);
   flex-shrink: 0;
 }
 
-.code-body { padding: 0 16px; white-space: pre; color: #d8e0f8; }
-.tok-kw { color: var(--accent-ink); font-weight: 600; }
-.tok-type { color: var(--tint-ink); }
-.tok-str { color: #6ee7b7; }
-.tok-num { color: #fbbf24; }
-.tok-com { color: var(--text-dim); font-style: italic; }
+.code-body { padding: 0 16px; white-space: pre; color: var(--text-primary); }
+.tok-kw { color: var(--w); font-weight: 600; }
+.tok-type { color: var(--t); }
+.tok-str { color: var(--s); }
+.tok-num { color: var(--n); }
+.tok-com { color: var(--c); font-style: italic; }
 
 /* The marks of the current site's formatters: key, string, number, word, tag, comment, header. */
 .code-body i { font-style: normal; }
-.code-body i.k { color: var(--tint-ink); }
-.code-body i.s { color: #6ee7b7; }
-.code-body i.n { color: #fbbf24; }
-.code-body i.w, .code-body i.t { color: var(--accent-ink); }
-.code-body i.c { color: var(--text-dim); font-style: italic; }
+.code-body i.k { color: var(--k); }
+.code-body i.s { color: var(--s); }
+.code-body i.n { color: var(--n); }
+.code-body i.w { color: var(--w); }
+.code-body i.t { color: var(--t); }
+.code-body i.c { color: var(--c); font-style: italic; }
 .code-body i.h { font-weight: 700; }
 
 /* Interactive Hex + ASCII Viewer */
@@ -879,15 +883,15 @@ body.dial-systems .col-kind { display: none; }
 }
 
 .hex-row { display: flex; align-items: center; gap: 14px; white-space: nowrap; }
-.hex-off { color: var(--tint); -webkit-user-select: none; user-select: none; width: 72px; flex-shrink: 0; }
+.hex-off { color: var(--gutter); -webkit-user-select: none; user-select: none; width: 72px; flex-shrink: 0; }
 .hex-bytes { display: flex; gap: 5px; flex-shrink: 0; }
 .hex-byte { padding: 0 3px; border-radius: 3px; cursor: pointer; color: var(--text-primary); }
 .hex-byte:hover { background: var(--tint-dim); }
-.hex-byte.sel { background: var(--accent); color: #10172a; font-weight: 700; }
+.hex-byte.sel { background: var(--accent-fill); color: var(--bg); font-weight: 700; }
 .hex-byte.gap { margin-right: 6px; }
 .hex-ascii { display: flex; color: var(--text-muted); border-left: 1px solid var(--border-subtle); padding-left: 12px; }
 .hex-ch { width: 8px; text-align: center; cursor: pointer; border-radius: 2px; }
-.hex-ch.sel { background: var(--accent); color: #10172a; font-weight: 700; }
+.hex-ch.sel { background: var(--accent-fill); color: var(--bg); font-weight: 700; }
 
 /* The data inspector, as the current site's formatters write it. */
 .inspector {
@@ -900,9 +904,9 @@ body.dial-systems .col-kind { display: none; }
   font-variant-numeric: tabular-nums;
   font-size: 11px;
 }
-.inspector p { color: var(--text-dim); margin-bottom: 4px; }
+.inspector p { color: var(--text-muted); margin-bottom: 4px; }
 .inspector dl { display: grid; grid-template-columns: max-content minmax(0, 1fr) max-content minmax(0, 1fr); column-gap: 16px; }
-.inspector dt { color: var(--text-dim); }
+.inspector dt { color: var(--text-muted); }
 .inspector dd { overflow-wrap: anywhere; }
 .hex-status {
   flex-shrink: 0;
@@ -911,7 +915,7 @@ body.dial-systems .col-kind { display: none; }
   padding: 3px 12px;
   font-family: var(--font-mono);
   font-size: 10.5px;
-  color: var(--text-dim);
+  color: var(--text-muted);
 }
 
 /* TextEditKit Editor */
@@ -926,7 +930,7 @@ body.dial-systems .col-kind { display: none; }
   font-variant-numeric: tabular-nums;
   font-size: 12.5px;
   line-height: 1.65;
-  color: var(--text-dim);
+  color: var(--gutter);
   background: var(--bg-surface);
   border-right: 1px solid var(--border-subtle);
   overflow: hidden;
@@ -972,7 +976,7 @@ body.dial-systems .col-kind { display: none; }
   overflow-y: auto;
   padding: 18px 22px 48px;
   border-left: 1px solid var(--border-strong);
-  background: #0d1426;
+  background: var(--bg-ground);
 }
 
 /* =========================================================================
@@ -1020,12 +1024,13 @@ body.dial-systems .col-kind { display: none; }
   color: var(--text-primary);
   border-color: var(--tint);
 }
+.fkey-btn:hover .fkey-num { color: var(--text-primary); }
 
 .fkey-btn.active,
 .fkey-btn[aria-pressed="true"] {
   background: var(--accent-dim);
   color: var(--accent-ink);
-  border-color: rgba(255, 116, 59, 0.55);
+  border-color: color-mix(in srgb, var(--accent) 55%, transparent);
 }
 
 .fkey-num {
@@ -1035,7 +1040,7 @@ body.dial-systems .col-kind { display: none; }
   color: var(--tint-ink);
 }
 .fkey-btn.active .fkey-num,
-.fkey-btn[aria-pressed="true"] .fkey-num { color: var(--accent); }
+.fkey-btn[aria-pressed="true"] .fkey-num { color: var(--accent-ink); }
 
 .audio-saved-dot {
   width: 6px;
@@ -1049,7 +1054,7 @@ body.dial-systems .col-kind { display: none; }
 .xray-hint-quiet {
   font-family: var(--font-mono);
   font-size: 10px;
-  color: var(--text-dim);
+  color: var(--text-muted);
   margin-right: 4px;
   white-space: nowrap;
 }
@@ -1057,6 +1062,16 @@ body.dial-systems .col-kind { display: none; }
 /* =========================================================================
    8. COMPANION X-RAY CSS CONTRACT & 1:1 ARCHITECTURAL BLUEPRINT OVERLAY
    ========================================================================= */
+/* The blueprint keeps its own colors over every theme. */
+.xray-layer, .xray-rim {
+  color-scheme: dark;
+  --accent: #ff743b;
+  --accent-ink: #ff9c6e;
+  --tint-ink: #b8c3ff;
+  --text-primary: #eef2ff;
+  --text-muted: #8391b8;
+}
+
 .xray-layer {
   position: fixed;
   inset: 0;
@@ -1182,7 +1197,7 @@ body.dial-systems .col-kind { display: none; }
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.7);
 }
 .bp-hud-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
-.bp-hud-k { color: var(--text-dim); }
+.bp-hud-k { color: var(--text-muted); }
 .bp-hud-v { color: var(--tint-ink); font-weight: 600; }
 .bp-hud-v.accent { color: var(--accent-ink); }
 
@@ -1193,7 +1208,7 @@ body.dial-systems .col-kind { display: none; }
   position: fixed;
   inset: 0;
   z-index: 70;
-  background: rgba(8, 12, 24, 0.76);
+  background: rgba(0, 0, 0, 0.55);
   backdrop-filter: blur(4px);
   display: none;
   align-items: center;

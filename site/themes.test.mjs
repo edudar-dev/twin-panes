@@ -41,22 +41,44 @@ function swiftColors(id, polarity) {
     .map(([, role, hex]) => [role, "#" + hex.toLowerCase()]));
 }
 
-const declarations = selector => {
+const declarations = (selector, source = css) => {
   const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const block = css.match(new RegExp(`^${escaped} \\{([^}]*)\\}`, "m"));
+  const block = source.match(new RegExp(`^${escaped} \\{([^}]*)\\}`, "m"));
   assert.ok(block, selector);
   return Object.fromEntries([...block[1].matchAll(/--([\w-]+):\s*([^;]+);/g)].map(([, name, value]) => [name, value.trim()]));
 };
 
-/** What a color variable comes to under a theme, following var() and light-dark(). */
+/** A call's arguments: its parts between the commas that no inner parentheses hold. */
+const parts = args => {
+  let depth = 0;
+  return args.split("").reduce((list, c) => {
+    depth += c === "(" ? 1 : c === ")" ? -1 : 0;
+    if (c === "," && depth === 0) list.push("");
+    else list[list.length - 1] += c;
+    return list;
+  }, [""]).map(part => part.trim());
+};
+/** A hex color as red, green, blue and opacity. */
+const channels = hex => [1, 3, 5, 7].map(i => parseInt(hex.slice(i, i + 2) || "ff", 16));
+const toHex = list => "#" + list.map(v => Math.round(v).toString(16).padStart(2, "0")).join("").replace(/^(.{6})ff$/, "$1");
+
+/** color-mix() in sRGB, which weighs each color by its opacity. */
+function mix(first, second, share) {
+  const [a, b] = [channels(first), channels(second)];
+  const alpha = (a[3] * share + b[3] * (1 - share)) / 255;
+  return toHex([...[0, 1, 2].map(i => alpha ? (a[i] * a[3] * share + b[i] * b[3] * (1 - share)) / 255 / alpha : 0), alpha * 255]);
+}
+
+/** What a color variable comes to under a theme, following var(), light-dark() and color-mix(). */
 function resolve(vars, value, polarity) {
-  const call = value.match(/^(var|light-dark)\((.*)\)$/);
+  const call = value.match(/^(var|light-dark|color-mix)\((.*)\)$/);
+  if (value === "transparent") return "#00000000";
   if (!call) return value.replace(/^#(\w)(\w)(\w)$/, "#$1$1$2$2$3$3").toLowerCase();
   if (call[1] === "var") return resolve(vars, vars[call[2].slice(2)], polarity);
-  let depth = 0;
-  const comma = [...call[2]].findIndex(c => (depth += c === "(" ? 1 : c === ")" ? -1 : 0) === 0 && c === ",");
-  const [light, dark] = [call[2].slice(0, comma), call[2].slice(comma + 1)].map(part => part.trim());
-  return resolve(vars, polarity === "light" ? light : dark, polarity);
+  const args = parts(call[2]);
+  if (call[1] === "light-dark") return resolve(vars, args[polarity === "light" ? 0 : 1], polarity);
+  const [, first, share] = args[1].match(/^(.*) ([\d.]+)%$/);
+  return mix(resolve(vars, first, polarity), resolve(vars, args[2], polarity), share / 100);
 }
 
 const siteColors = id => ({
@@ -119,5 +141,66 @@ test("the concept counts the app's themes and names each one", () => {
   for (const text of [README_MD, THEMES_MD]) {
     assert.ok(text.includes(`${count} themes`), `${count} themes`);
     for (const [, name] of appThemes()) assert.ok(text.includes(name), name);
+  }
+});
+
+const conceptCss = read("./public/concept/concept.css");
+/** The concept's stylesheet but for the X-ray, which keeps its blueprint colors in every theme. */
+const themedCss = conceptCss.slice(0, conceptCss.indexOf("8. COMPANION X-RAY")) + conceptCss.slice(conceptCss.indexOf("9. MODALS & TOASTS"));
+
+test("the concept page takes its colors from the app's themes, not from copies", () => {
+  const html = read("./public/concept/index.html");
+  assert.match(html, /<html [^>]*class="skin" data-theme="indigo"/);
+  assert.match(html, /href="\/themes\.css"[\s\S]*href="\/concept\/concept\.css"/);
+  for (const name of [...Object.keys(VARIABLES), "line", "md-link", "md-surface", "md-border"]) {
+    assert.doesNotMatch(themedCss, new RegExp(`(^|[{;])\\s*--${name}:`, "m"), `--${name} is the theme's`);
+  }
+  assert.doesNotMatch(themedCss, /(^|[{;])\s*color:\s*var\(--(accent|tint)\)/m, "text takes the -ink variant");
+  // Black is for shadows, masks and dimming; the three window buttons are the same in every theme.
+  const own = themedCss.replace(/^\.tl-\w+ \{.*$/gm, "").replace(/#000\b|rgba?\(0[, ]+0[, ]+0\b[^)]*\)/g, "");
+  assert.doesNotMatch(own + read("./public/concept/concept.js"), /#[0-9a-fA-F]{3,8}\b(?![-\w])|\b(rgba?|hsl|oklch)\(/);
+});
+
+/** WCAG's least contrast for text. */
+const READABLE = 4.5;
+/** Each color the concept writes text in, with the backgrounds it writes it on. */
+const WRITING = {
+  "text-primary": ["bg-ground", "bg-surface", "bg-elevated", "alt"],
+  "text-muted": ["bg-ground", "bg-surface", "alt"],
+  "sel-ink": ["sel"],
+  gutter: ["bg-ground", "bg-surface"],
+  "accent-ink": ["bg-ground", "bg-surface", "accent-dim"],
+  "tint-ink": ["bg-ground", "bg-surface", "alt", "tint-dim", "md-surface"],
+  bg: ["accent-fill", "accent-ink"],
+  k: ["bg-ground"], s: ["bg-ground"], n: ["bg-ground"], w: ["bg-ground"], t: ["bg-ground"], c: ["bg-ground"]
+};
+
+/** WCAG relative luminance. */
+const luminance = list => [0.2126, 0.7152, 0.0722].reduce((sum, weight, i) => {
+  const c = list[i] / 255;
+  return sum + weight * (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+}, 0);
+const contrast = (a, b) => {
+  const [low, high] = [luminance(channels(a)), luminance(channels(b))].sort((x, y) => x - y);
+  return (high + 0.05) / (low + 0.05);
+};
+
+test("the concept's text is readable in every theme, Light and Dark", () => {
+  const roles = declarations(":root", conceptCss);
+  for (const [id] of appThemes()) {
+    const theme = id === "system" ? declarations(".skin") : siteColors(id);
+    const vars = { ...theme, ...roles };
+    for (const polarity of POLARITIES) {
+      const color = name => resolve(vars, `var(--${name})`, polarity);
+      for (const [ink, backgrounds] of Object.entries(WRITING)) {
+        for (const background of backgrounds) {
+          // A translucent tint lies on a header.
+          const [red, green, blue, alpha] = channels(color(background));
+          const shown = mix(toHex([red, green, blue]), color("bg-surface"), alpha / 255);
+          const ratio = contrast(color(ink), shown);
+          assert.ok(ratio >= READABLE, `${id} ${polarity}: --${ink} on --${background} is ${ratio.toFixed(2)}`);
+        }
+      }
+    }
   }
 });
