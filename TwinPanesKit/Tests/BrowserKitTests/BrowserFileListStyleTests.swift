@@ -56,6 +56,11 @@ struct BrowserFileListStyleTests {
                 table.view(atColumn: column, row: row, makeIfNecessary: true) as? FileCell)
         }
 
+        func rowView(_ row: Int) throws -> ThemedTableRowView {
+            try #require(
+                table.rowView(atRow: row, makeIfNecessary: true) as? ThemedTableRowView)
+        }
+
         var titles: [String] { table.tableColumns.map(\.headerCell.stringValue) }
         var widths: [CGFloat] { table.tableColumns.map(\.width) }
     }
@@ -85,6 +90,62 @@ struct BrowserFileListStyleTests {
         listing.preferences.settings.theme = .system
         #expect(try fontName(name) == FileCell.font.fontName)
         #expect(parent.textField?.font == FileCell.font)
+    }
+
+    @Test func aRestyledThemeColorsFolderNamesWithItsSecondAccent() async throws {
+        let listing = try await Listing()
+        defer { listing.close() }
+        listing.preferences.settings.theme = .indigo
+        let surface = try #require(AppTheme.indigo.palette).light
+        let accent = try #require(surface.secondaryAccent)
+        let folder = try listing.cell(listing.folderRow)
+        let file = try listing.cell(listing.fileRow)
+        #expect(folder.isFolder && !file.isFolder)
+
+        #expect(try draws(accent, in: folder))
+        #expect(try !draws(accent, in: file))
+        #expect(try draws(surface.text, in: file))
+        // On the active selection every name takes the selection's text color.
+        folder.backgroundStyle = .emphasized
+        #expect(try !draws(accent, in: folder))
+
+        let parent = try #require(
+            listing.table.view(atColumn: 0, row: 0, makeIfNecessary: false)
+                as? NSTableCellView)
+        func parentColor() -> EditorRGBColor? {
+            var color: EditorRGBColor?
+            NSAppearance(named: .aqua)?.performAsCurrentDrawingAppearance {
+                color = parent.textField?.textColor.flatMap(EditorAppearance.rgbColor(from:))
+            }
+            return color
+        }
+        parent.backgroundStyle = .normal
+        #expect(parentColor() == accent)
+        parent.backgroundStyle = .emphasized
+        #expect(parentColor() == surface.selectionText)
+    }
+
+    @Test(arguments: [true, false])
+    func aSelectedRowHasTheBarOfItsPane(active: Bool) async throws {
+        let listing = try await Listing()
+        defer { listing.close() }
+        listing.table.selectRowIndexes([listing.fileRow], byExtendingSelection: false)
+        listing.preferences.settings.theme = .indigo
+        let surface = try #require(AppTheme.indigo.palette).light
+        let bar = active ? surface.accent : try #require(surface.secondaryAccent)
+        let tint = active ? surface.selection : surface.unfocusedSelection
+        let row = try listing.rowView(listing.fileRow)
+        row.isEmphasized = active
+        // The bar's two points, and the tint right after them.
+        #expect(try color(of: row, x: 0.5) == bar)
+        #expect(try color(of: row, x: 1.5) == bar)
+        #expect(try color(of: row, x: 2.5) == tint)
+
+        listing.preferences.settings.theme = .harbor
+        let harbor = try #require(AppTheme.harbor.palette).light
+        #expect(
+            try color(of: row, x: 0.5)
+                == (active ? harbor.selection : harbor.unfocusedSelection))
     }
 
     @Test func columnLabelsAreSmallAndUppercaseOnlyUnderARestyledTheme() async throws {
@@ -170,6 +231,29 @@ struct BrowserFileListStyleTests {
         }
     }
 
+    /// The color a row draws `x` points from its leading edge, near its top.
+    private func color(of view: NSView, x: CGFloat) throws -> EditorRGBColor {
+        let (bytes, width, _) = try pixels(of: view)
+        let scale = CGFloat(width) / view.bounds.width
+        let offset = (width + Int(x * scale)) * 4
+        return EditorRGBColor(
+            red: Double(bytes[offset]) / 255, green: Double(bytes[offset + 1]) / 255,
+            blue: Double(bytes[offset + 2]) / 255)
+    }
+
+    /// Whether any pixel of the cell's text is solidly `color`.
+    private func draws(_ color: EditorRGBColor, in cell: FileCell) throws -> Bool {
+        let (bytes, _, _) = try pixels(of: cell)
+        let wanted = [color.red, color.green, color.blue].map { Int(($0 * 255).rounded()) }
+        // Antialiased glyph centres come within a few steps of the fill color.
+        let tolerance = 6
+        let opaque = 250
+        return stride(from: 0, to: bytes.count, by: 4).contains { start in
+            Int(bytes[start + 3]) >= opaque
+                && (0..<3).allSatisfy { abs(Int(bytes[start + $0]) - wanted[$0]) <= tolerance }
+        }
+    }
+
     private func fontName(_ cell: FileCell) throws -> String {
         let line = cell.preparedLine(width: 200).line
         let run = try #require((CTLineGetGlyphRuns(line) as? [CTRun])?.first)
@@ -177,9 +261,17 @@ struct BrowserFileListStyleTests {
         return try #require(attributes[NSAttributedString.Key.font] as? NSFont).fontName
     }
 
-    /// The view's pixels as sRGB bytes, but for its two trailing points, where AppKit
-    /// draws the header a divider after any column resize.
+    /// The view's pixels but for its two trailing points, where AppKit draws the header a
+    /// divider after any column resize.
     private func picture(of view: NSView) throws -> [UInt8] {
+        let (bytes, width, height) = try pixels(of: view)
+        let kept = width - Int(2 * CGFloat(width) / view.bounds.width)
+        return (0..<height).flatMap { bytes[$0 * width * 4..<($0 * width + kept) * 4] }
+    }
+
+    /// The bitmap's pixels as sRGB bytes, four to a pixel.
+    private func pixels(of view: NSView) throws -> (bytes: [UInt8], width: Int, height: Int) {
+        // Drawn into sRGB, so that reading it back converts nothing.
         let bitmap = try #require(
             view.bitmapImageRepForCachingDisplay(in: view.bounds)?.retagging(with: .sRGB))
         view.cacheDisplay(in: view.bounds, to: bitmap)
@@ -193,7 +285,6 @@ struct BrowserFileListStyleTests {
                 bytesPerRow: width * 4, space: sRGB,
                 bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
         context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
-        let kept = width - Int(2 * CGFloat(width) / view.bounds.width)
-        return (0..<height).flatMap { bytes[$0 * width * 4..<($0 * width + kept) * 4] }
+        return (bytes, width, height)
     }
 }

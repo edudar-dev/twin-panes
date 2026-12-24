@@ -64,9 +64,28 @@ struct AppThemeTests {
         }
     }
 
-    @Test("Only Indigo restyles the panes")
+    @Test("Only Indigo restyles the panes, and it alone has a second accent")
     func onlyIndigoRestylesThePanes() {
-        #expect(AppTheme.allCases.filter(\.restylesPanes) == [.indigo])
+        for theme in AppTheme.allCases {
+            #expect(theme.restylesPanes == (theme == .indigo), "\(theme)")
+            for surface in [theme.palette?.light, theme.palette?.dark].compactMap({ $0 }) {
+                #expect((surface.secondaryAccent != nil) == theme.restylesPanes, "\(theme)")
+            }
+        }
+    }
+
+    @Test("A second accent reads as a name on every row it can be drawn on")
+    func secondAccentContrast() throws {
+        let readableMinimum = 4.5
+        let palette = try #require(AppTheme.indigo.palette)
+        for surface in [palette.light, palette.dark] {
+            let accent = try #require(surface.secondaryAccent)
+            for background in [
+                surface.background, surface.alternateBackground, surface.unfocusedSelection,
+            ] {
+                #expect(accent.contrastRatio(with: background) >= readableMinimum)
+            }
+        }
     }
 
     @Test("Every named theme meets readable contrast ratios in both Light and Dark variants")

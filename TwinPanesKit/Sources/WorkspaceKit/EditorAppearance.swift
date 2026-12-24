@@ -22,6 +22,7 @@ private struct ResolvedThemeColors: Sendable {
     let gutterText: NSColor
     let gutterBackground: NSColor
     let accent: NSColor
+    let secondaryAccent: NSColor?
     let selection: NSColor
     let selectionText: NSColor
     let unfocusedSelection: NSColor
@@ -41,6 +42,11 @@ private struct ResolvedThemeColors: Sendable {
         self.gutterText = pair(\.gutterText)
         self.gutterBackground = pair(\.gutterBackground)
         self.accent = pair(\.accent)
+        if let light = palette.light.secondaryAccent, let dark = palette.dark.secondaryAccent {
+            self.secondaryAccent = StructuredSyntaxPalette.dynamicColor(light: light, dark: dark)
+        } else {
+            self.secondaryAccent = nil
+        }
         self.selection = pair(\.selection)
         self.selectionText = pair(\.selectionText)
         self.unfocusedSelection = pair(\.unfocusedSelection)
@@ -78,6 +84,12 @@ public struct BrowserColors: Equatable, Sendable {
     public let selection: NSColor?
     public let selectionText: NSColor
     public let unfocusedSelection: NSColor?
+    /// Folder names under a theme that restyles the panes; `nil` colors them as other names.
+    public let folderText: NSColor?
+    /// The bar on a selected row's leading edge in the active pane under such a theme.
+    public let selectionBar: NSColor?
+    /// That bar in the inactive pane.
+    public let unfocusedSelectionBar: NSColor?
 
     public static let system = BrowserColors(theme: .system)
 
@@ -91,6 +103,9 @@ public struct BrowserColors: Equatable, Sendable {
             self.selection = resolved.selection
             self.selectionText = resolved.selectionText
             self.unfocusedSelection = resolved.unfocusedSelection
+            self.folderText = resolved.secondaryAccent
+            self.selectionBar = theme.restylesPanes ? resolved.accent : nil
+            self.unfocusedSelectionBar = resolved.secondaryAccent
         } else {
             let alternating = NSColor.alternatingContentBackgroundColors
             self.background = alternating.first ?? .textBackgroundColor
@@ -100,6 +115,9 @@ public struct BrowserColors: Equatable, Sendable {
             self.selection = nil
             self.selectionText = .alternateSelectedControlTextColor
             self.unfocusedSelection = nil
+            self.folderText = nil
+            self.selectionBar = nil
+            self.unfocusedSelectionBar = nil
         }
     }
 

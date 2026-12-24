@@ -56,6 +56,8 @@ final class FileListTableView: NSTableView, CommandScopeProviding {
 /// Row view that paints the active theme's selection color when non-system, or delegates
 /// to AppKit's native selection highlight for `.system`.
 final class ThemedTableRowView: NSTableRowView {
+    private static let selectionBarWidth: CGFloat = 2
+
     var browserColors = BrowserColors.system {
         didSet { if browserColors != oldValue { needsDisplay = true } }
     }
@@ -66,6 +68,15 @@ final class ThemedTableRowView: NSTableRowView {
         if let custom {
             custom.setFill()
             bounds.fill()
+            let bar =
+                isEmphasized ? browserColors.selectionBar : browserColors.unfocusedSelectionBar
+            if let bar {
+                bar.setFill()
+                NSRect(
+                    x: bounds.minX, y: bounds.minY, width: Self.selectionBarWidth,
+                    height: bounds.height
+                ).fill()
+            }
         } else {
             super.drawSelection(in: dirtyRect)
         }
@@ -88,6 +99,10 @@ final class FileCell: NSTableCellView {
     }
     var colors = BrowserColors.system {
         didSet { if colors != oldValue { needsDisplay = true } }
+    }
+    /// The name of a folder, which a restyled theme colors apart.
+    var isFolder = false {
+        didSet { if isFolder != oldValue { needsDisplay = true } }
     }
     let secondary: Bool
 
@@ -163,10 +178,10 @@ final class FileCell: NSTableCellView {
         guard let context = NSGraphicsContext.current?.cgContext else { return }
         let available = max(0, bounds.width - x - 2)
         let (line, width) = preparedLine(width: available)
+        let plain = secondary ? colors.secondaryText : colors.text
         let color: NSColor =
             backgroundStyle == .emphasized
-            ? colors.selectionText
-            : secondary ? colors.secondaryText : colors.text
+            ? colors.selectionText : isFolder ? colors.folderText ?? plain : plain
         context.saveGState()
         defer { context.restoreGState() }
         if isFlipped {
@@ -710,6 +725,7 @@ extension BrowserViewController: NSTableViewDataSource, NSTableViewDelegate {
         cell.icon = column == .name ? icon(for: entry) : nil
         cell.alignment = column == .size ? .right : .left
         cell.colors = browserColors
+        cell.isFolder = column == .name && entry.isDirectory
         cell.toolTip =
             column == .name && entry.isBrokenSymbolicLink
             ? "Broken symbolic link (target does not exist)" : nil

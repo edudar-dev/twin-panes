@@ -154,7 +154,7 @@ extension SmokeTest {
             }
         }
         await gate("scrolling through 100k rows") { await scrollThrough() }
-        // Indigo sets the same rows in another font (#235).
+        // Indigo sets the same rows in another font and draws its own selection (#235).
         let theme = app.editorPreferences.settings.theme
         await gate("switching 100k rows to Indigo") {
             app.editorPreferences.settings.theme = .indigo
