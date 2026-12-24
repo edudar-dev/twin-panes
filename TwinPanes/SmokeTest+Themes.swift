@@ -160,7 +160,8 @@ extension SmokeTest {
             window.makeFirstResponder(textView)
         }
         // The last theme is Indigo, which also marks the panes' roles...
-        paneRolesFlow(check, in: controller, browser: browser, editorText: textView)
+        paneRolesFlow(
+            check, in: controller, browser: browser, editorFile: note, editorText: textView)
         // ...and sets names apart by folder.
         table.scrollRowToVisible(0)
         window.layoutIfNeeded()

@@ -67,6 +67,9 @@ public protocol WorkspaceItem: AnyObject {
     var id: ItemID { get }
     var kind: ItemKind { get }
     var title: String { get }
+    /// The file the pane's header names, for an item that draws no path of its own; nil
+    /// when it has none, and the header shows the title.
+    var paneFile: URL? { get }
     /// Small image for the tab (16 pt); nil shows no icon.
     var icon: NSImage? { get }
     var isDirty: Bool { get }
@@ -116,6 +119,7 @@ public protocol WorkspaceItem: AnyObject {
 }
 
 extension WorkspaceItem {
+    public var paneFile: URL? { nil }
     public var sessionKey: AnyHashable? { nil }
     public var restorableState: ItemState? { nil }
     public var isDirty: Bool { false }

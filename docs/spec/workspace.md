@@ -22,10 +22,10 @@ Twin Panes embeds all browsing, viewing, and editing inside an AppKit-native mai
 Under a theme that restyles the panes (Indigo alone, `AppTheme.restylesPanes`, `D82`), each panel shows its role: **Active** for the panel commands act on, **Target** for the other, where copies and moves go.
 
 - A `2 pt` stripe lies along the panel's top edge, over the tab bar, so it takes no room: the orange accent when active, the indigo accent at `45%` opacity otherwise.
-- A browser's [path bar](browser.md#path-bar-completion-and-navigation) is its pane header (`PaneRoleShowing`): the path in the system monospaced font, then a dot in the accent and an uppercase `ACTIVE` or `TARGET` label. The label's color is the accent moved toward the text color, so it keeps at least `4.5:1` on the header. In a narrow panel the path truncates; the role does not.
+- The pane header shows the path in the system monospaced font, then a dot in the accent and an uppercase `ACTIVE` or `TARGET` label. The label's color is the accent moved toward the text color, so it keeps at least `4.5:1` on the header. A browser's header is its [path bar](browser.md#path-bar-completion-and-navigation) (`PaneRoleShowing`). Other items get a header row above their own controls with the file's path (`WorkspaceItem.paneFile`, truncated at its start), or the title when they show no file. In a narrow panel the path truncates; the role does not.
 - Stripes and labels follow the active panel. Single Pane Mode shows the zoomed item as Active and no Target.
 
-The other themes show no stripe or label.
+The other themes show no stripe, label or added header row, and switching themes keeps focus.
 
 ## Focus, Item Hosting, and Multi-Window Behavior
 

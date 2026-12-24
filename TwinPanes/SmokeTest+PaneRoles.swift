@@ -53,7 +53,7 @@ extension SmokeTest {
     /// focus, in Single Pane Mode and while a path is typed.
     func paneRolesFlow(
         _ check: (Bool, String) -> Void, in controller: MainWindowController,
-        browser: BrowserItem, editorText: NSView
+        browser: BrowserItem, editorFile: URL, editorText: NSView
     ) {
         guard let window = controller.window, let content = window.contentView,
             let table = browser.preferredFirstResponder as? NSTableView
@@ -62,19 +62,21 @@ extension SmokeTest {
         window.makeFirstResponder(table)
         var shown = panes(of: window)
         let active = PaneMarks(stripes: [.active], labels: [.active])
+        let target = PaneMarks(stripes: [.target], labels: [.target])
         check(
-            shown.left == active && shown.right.stripes == [.target],
+            shown.left == active && shown.right == target,
             "the focused browser's pane is Active and the editor's the Target (\(shown))")
+        let header = Self.shownViews(in: content).compactMap { $0 as? NSTextField }
+            .first { $0.stringValue == editorFile.path }
         let field = Self.view(in: browser.viewController.view, id: "browserPath") as? NSTextField
         check(
-            field?.font?.isFixedPitch == true,
-            "the browser's pane header shows the path in monospaced type")
+            header?.font?.isFixedPitch == true && field?.font?.isFixedPitch == true,
+            "both pane headers show the path in monospaced type")
 
         window.makeFirstResponder(editorText)
         shown = panes(of: window)
         check(
-            shown.left == PaneMarks(stripes: [.target], labels: [.target])
-                && shown.right.stripes == [.active],
+            shown.left == target && shown.right == active,
             "the stripes and labels follow focus to the editor (\(shown))")
 
         controller.layout.select(browser.id)
@@ -88,7 +90,7 @@ extension SmokeTest {
         _ = dispatch(singlePane, in: window)
         shown = panes(of: window)
         check(
-            shown.left == active && shown.right.stripes == [.target],
+            shown.left == active && shown.right == target,
             "leaving Single Pane Mode brings both roles back (\(shown))")
 
         narrowPaneHeader(check, window: window, browser: browser)

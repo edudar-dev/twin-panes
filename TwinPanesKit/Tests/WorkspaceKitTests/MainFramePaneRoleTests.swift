@@ -28,12 +28,16 @@ private final class HeaderedItem: WorkspaceItem, PaneRoleShowing {
 @MainActor
 @Suite("Main Frame Pane Roles")
 struct MainFramePaneRoleTests {
+    private static let longPath =
+        "/Volumes/Projects/" + String(repeating: "deeply-nested/", count: 12)
+
     let layout = MainFrameLayout(filler: .testBrowsers)
     private let left = TestItem("left")
     private let right = TestItem("right", slot: .rightPanel)
     let controller: MainWindowController
 
-    init() {
+    init() throws {
+        left.paneFile = URL(fileURLWithPath: Self.longPath + "left.txt")
         layout.insert(left)
         layout.insert(right)
         layout.activate(.leftPanel)
@@ -68,15 +72,27 @@ struct MainFramePaneRoleTests {
         shown(PaneStripeView.self, in: view).compactMap { $0.style?.role }
     }
 
+    private func headerRoles(in view: NSView) -> [PaneRole] {
+        shown(PaneHeaderView.self, in: view).compactMap { $0.badge.style?.role }
+    }
+
     @Test func otherThemesLeaveThePanesUnmarked() throws {
         try restyle(.graphite)
         #expect(try stripeRoles(in: root()).isEmpty)
+        #expect(try shown(PaneHeaderView.self, in: root()).isEmpty)
     }
 
-    @Test func eachPaneHasAStripeForItsRole() throws {
+    @Test func eachPaneHasAStripeAndAHeaderNamingItsRole() throws {
         try restyle()
         #expect(try stripeRoles(in: pane(.leftPanel)) == [.active])
         #expect(try stripeRoles(in: pane(.rightPanel)) == [.target])
+        #expect(try headerRoles(in: pane(.leftPanel)) == [.active])
+        #expect(try headerRoles(in: pane(.rightPanel)) == [.target])
+        let header = try #require(shown(PaneHeaderView.self, in: try pane(.leftPanel)).first)
+        #expect(header.pathLabel.stringValue == left.paneFile?.path)
+        #expect(header.pathLabel.font?.isFixedPitch == true)
+        let other = try #require(shown(PaneHeaderView.self, in: try pane(.rightPanel)).first)
+        #expect(other.pathLabel.stringValue == "right", "an item without a file is named")
     }
 
     @Test func theStripeSitsAtTheTopOfItsPane() throws {
@@ -89,13 +105,29 @@ struct MainFramePaneRoleTests {
         #expect(frame.width == pane.bounds.width)
     }
 
-    @Test func theStripesFollowFocus() throws {
+    @Test func theHeaderSitsAboveTheItemAndALongPathLeavesRoomForTheRole() throws {
+        try restyle()
+        let header = try #require(shown(PaneHeaderView.self, in: try pane(.leftPanel)).first)
+        let item = left.viewController.view
+        #expect(header.frame.height == PaneHeaderView.height)
+        #expect(item.frame.maxY == header.frame.minY)
+        #expect(header.badge.frame.width > 0)
+        #expect(header.badge.frame.maxX <= header.bounds.maxX)
+        // A text field's frame is wider than what it aligns by.
+        let path = header.pathLabel.alignmentRect(forFrame: header.pathLabel.frame)
+        #expect(path.maxX <= header.badge.frame.minX)
+        #expect(path.width < header.pathLabel.intrinsicContentSize.width)
+    }
+
+    @Test func theRolesFollowFocus() throws {
         try restyle()
         controller.frameController.switchPanel(nil)
         #expect(try stripeRoles(in: pane(.leftPanel)) == [.target])
         #expect(try stripeRoles(in: pane(.rightPanel)) == [.active])
+        #expect(try headerRoles(in: pane(.leftPanel)) == [.target])
+        #expect(try headerRoles(in: pane(.rightPanel)) == [.active])
         #expect(try window.makeFirstResponder(left.viewController.view))
-        #expect(try stripeRoles(in: pane(.leftPanel)) == [.active])
+        #expect(try headerRoles(in: pane(.leftPanel)) == [.active])
     }
 
     @Test func singlePaneModeShowsNoTarget() throws {
@@ -103,34 +135,36 @@ struct MainFramePaneRoleTests {
         layout.toggleZoom()
         try window.layoutIfNeeded()
         #expect(try stripeRoles(in: root()) == [.active])
+        #expect(try headerRoles(in: root()) == [.active])
         layout.toggleZoom()
         try window.layoutIfNeeded()
-        #expect(try stripeRoles(in: root()).count == 2)
+        #expect(try stripeRoles(in: root()).sorted { $0.label < $1.label } == [.active, .target])
+        #expect(try headerRoles(in: root()).count == 2)
     }
 
-    @Test func switchingThemesMovesNothingAndKeepsFocus() throws {
+    @Test func switchingThemesKeepsFocusAndGivesTheRoomBack() throws {
         let item = left.viewController.view
         #expect(try window.makeFirstResponder(item))
         try window.layoutIfNeeded()
-        let frame = item.frame
+        let height = item.frame.height
         try restyle()
-        #expect(item.frame == frame)
+        #expect(item.frame.height == height - PaneHeaderView.height)
         #expect(try window.firstResponder === item)
         try restyle(.system)
-        #expect(try stripeRoles(in: root()).isEmpty)
+        #expect(item.frame.height == height)
         #expect(try window.firstResponder === item)
+        #expect(try stripeRoles(in: root()).isEmpty)
+        #expect(try shown(PaneHeaderView.self, in: root()).isEmpty)
     }
 
-    @Test func anItemWithAPathHeaderOfItsOwnIsToldItsRole() throws {
+    @Test func anItemWithAPathHeaderOfItsOwnShowsTheRoleThere() throws {
         let item = HeaderedItem()
         layout.insert(item)
         try restyle()
         #expect(item.style?.role == .active)
+        #expect(try shown(PaneHeaderView.self, in: pane(.leftPanel)).isEmpty)
         layout.activate(.rightPanel)
         #expect(item.style?.role == .target)
-        layout.toggleZoom(item.id)
-        #expect(item.style?.role == .active)
-        layout.toggleZoom()
         try restyle(.system)
         #expect(item.style == nil)
     }
