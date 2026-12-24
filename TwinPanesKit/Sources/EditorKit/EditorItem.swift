@@ -187,6 +187,24 @@ public final class EditorItem: WorkspaceItem {
         }
     }
 
+    /// Per-tab zoom for editable Text, Large-Text, and Hex surfaces (restored in `EditorState`).
+    public var zoom: ViewerZoom = .actualSize {
+        didSet {
+            guard zoom != oldValue else { return }
+            controller.applyCurrentAppearance()
+            controller.viewIfLoaded?.window?.invalidateRestorableState()
+        }
+    }
+
+    /// Per-tab zoom for Markdown Preview (`WKWebView.pageZoom`), independent from Source in Split layout.
+    public var markdownPreviewZoom: ViewerZoom = .actualSize {
+        didSet {
+            guard markdownPreviewZoom != oldValue else { return }
+            controller.markdownController?.previewZoom = markdownPreviewZoom
+            controller.viewIfLoaded?.window?.invalidateRestorableState()
+        }
+    }
+
     /// Status line text for the current cursor and selection.
     public var statusText: String {
         guard length > 0 else {

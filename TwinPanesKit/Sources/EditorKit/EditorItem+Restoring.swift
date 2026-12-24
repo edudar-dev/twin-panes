@@ -33,6 +33,10 @@ public struct EditorState: Codable, Equatable, Sendable {
     var markdownLayout: String? = nil
     /// Split fraction for Markdown Split layout; nil in versions 1–3 (defaults to `0.5`).
     var markdownSplitFraction: Double? = nil
+    /// Per-tab zoom percent for Text/Large-Text/Hex; nil means 100%.
+    var zoomPercent: Int? = nil
+    /// Per-tab zoom percent for Markdown Preview; nil means 100%.
+    var markdownPreviewZoomPercent: Int? = nil
 }
 
 extension EditorItem {
@@ -72,7 +76,10 @@ extension EditorItem {
             isInsertMode: isInsertMode, mode: mode.rawValue, wrapsLines: wrapsLines,
             wrapsLargeTextLines: wrapsLargeTextLines, encodingOverride: encodingOverride?.rawValue,
             markdownLayout: isMarkdownType ? markdownLayout.rawValue : nil,
-            markdownSplitFraction: isMarkdownType ? markdownSplitFraction : nil)
+            markdownSplitFraction: isMarkdownType ? markdownSplitFraction : nil,
+            zoomPercent: zoom.isActualSize ? nil : zoom.percent,
+            markdownPreviewZoomPercent: (isMarkdownType && !markdownPreviewZoom.isActualSize)
+                ? markdownPreviewZoom.percent : nil)
         // Encoding numbers, strings and data doesn't fail; if it did, the tab would only
         // be left out of the saved window.
         guard let payload = try? JSONEncoder().encode(state) else { return nil }
@@ -98,6 +105,9 @@ extension EditorItem {
         wrapsLines = state.wrapsLines ?? true
         wrapsLargeTextLines = state.wrapsLargeTextLines ?? false
         encodingOverride = state.encodingOverride.flatMap(TextEncoding.init(rawValue:))
+        zoom = state.zoomPercent.map(ViewerZoom.init(percent:)) ?? .actualSize
+        markdownPreviewZoom =
+            state.markdownPreviewZoomPercent.map(ViewerZoom.init(percent:)) ?? .actualSize
         hexView.options = Self.options(from: state)
         defer { restoreMode(state) }
         guard length > 0 else {

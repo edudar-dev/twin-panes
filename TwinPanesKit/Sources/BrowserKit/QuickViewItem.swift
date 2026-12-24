@@ -27,6 +27,7 @@ public final class QuickViewItem: WorkspaceItem {
     }
     public var viewController: NSViewController { controller }
     public var preferredFirstResponder: NSView? { controller.preferredResponder }
+    public var zoom: ViewerZoom { loadedController?.zoom ?? .actualSize }
 
     public private(set) var isPinned: Bool
     public private(set) var isFollowing: Bool

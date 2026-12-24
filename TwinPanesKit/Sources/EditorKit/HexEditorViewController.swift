@@ -171,14 +171,19 @@ final class HexEditorViewController: NSViewController, CommandScopeProviding, He
         }
     }
 
+    func applyCurrentAppearance() {
+        applyEditorSettings(editorPreferences?.settings ?? .default)
+    }
+
     func applyEditorSettings(_ settings: EditorSettings) {
-        let font = EditorAppearance.font(for: settings)
+        let font = EditorAppearance.font(for: settings, zoom: item?.zoom ?? .actualSize)
         let colors = EditorAppearance.colors(for: settings)
         hexView.font = font
         hexView.colors = colors
         inspector.colors = colors
         textController?.applyAppearance(font: font, colors: colors)
         markdownController?.theme = settings.theme
+        markdownController?.previewZoom = item?.markdownPreviewZoom ?? .actualSize
         largeTextController?.applyAppearance(font: font, colors: colors)
     }
 

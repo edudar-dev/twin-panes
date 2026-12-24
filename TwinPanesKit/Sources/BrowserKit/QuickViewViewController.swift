@@ -26,6 +26,7 @@ final class QuickViewViewController: NSViewController, CommandScopeProviding, NS
     private(set) var structuredController: StructuredTextViewController?
     private var wrapOverride: Bool?
     private var hexViewer: (any HexPreviewing)?
+    private(set) var zoom: ViewerZoom = .actualSize
 
     var commandScopes: [BindingScope] { [.item(.quickView)] }
     var hexShowsUnsavedEdits: Bool { hexViewer?.showsUnsavedEdits ?? false }
@@ -389,6 +390,7 @@ final class QuickViewViewController: NSViewController, CommandScopeProviding, NS
         if let structuredController { return structuredController }
         let controller = StructuredTextViewController(
             viewer: item.virtualTextFactory.makeVirtualTextViewer())
+        controller.zoom = zoom
         addChild(controller)
         embedBodyView(controller.view)
         structuredController = controller
@@ -398,6 +400,7 @@ final class QuickViewViewController: NSViewController, CommandScopeProviding, NS
     private func ensureHexViewer(for item: QuickViewItem) -> any HexPreviewing {
         if let hexViewer { return hexViewer }
         let viewer = item.viewerFactory.makeHexViewer(style: .regular)
+        viewer.zoom = zoom
         viewer.onStateChange = { [weak self] in self?.item?.hexStateChanged() }
         addChild(viewer.viewController)
         embedBodyView(viewer.viewController.view)
@@ -487,6 +490,25 @@ final class QuickViewViewController: NSViewController, CommandScopeProviding, NS
         return structuredController
     }
 
+    private var canZoomCurrentContent: Bool {
+        if visibleStructuredText != nil { return true }
+        if item?.activeMode == .hex, let hexViewer, !hexViewer.viewController.view.isHidden {
+            return true
+        }
+        return false
+    }
+
+    private func applyZoom(_ next: ViewerZoom) {
+        guard canZoomCurrentContent, next != zoom else { return }
+        zoom = next
+        structuredController?.zoom = next
+        hexViewer?.zoom = next
+    }
+
+    @objc func zoomIn(_ sender: Any?) { applyZoom(zoom.zoomedIn()) }
+    @objc func zoomOut(_ sender: Any?) { applyZoom(zoom.zoomedOut()) }
+    @objc func resetZoom(_ sender: Any?) { applyZoom(.actualSize) }
+
     @objc func toggleFollow(_ sender: Any?) {
         guard let item else { return }
         item.setFollowsFile(!item.followsFile)
@@ -521,6 +543,10 @@ final class QuickViewViewController: NSViewController, CommandScopeProviding, NS
             return validateModeItem(menuItem, for: .text)
         case #selector(showHexMode(_:)):
             return validateModeItem(menuItem, for: .hex)
+        case #selector(ViewerZoomActions.zoomIn(_:)),
+            #selector(ViewerZoomActions.zoomOut(_:)),
+            #selector(ViewerZoomActions.resetZoom(_:)):
+            return canZoomCurrentContent
         default:
             return true
         }
