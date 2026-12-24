@@ -22,6 +22,7 @@ final class VirtualTextView: NSView {
     private var installedContent: (any VirtualTextContent)?
     var onReadFailure: (@MainActor (any Error) -> Void)?
     var onTextWidthChange: (@MainActor (CGFloat) -> Void)?
+    var onResize: (@MainActor () -> Void)?
     /// While set, a resize keeps the end of the text in view.
     var keepsTextEnd = false { didSet { placeWaitingDots() } }
     /// While set, room is kept under the text for the dots of a followed file.
@@ -288,6 +289,7 @@ final class VirtualTextView: NSView {
         if keepsTextEnd { scrollToTextEnd() }
         placeWaitingDots()
         onTextWidthChange?(max(1, viewportWidth - inset.left - inset.right))
+        onResize?()
     }
 
     /// Sizes the gutter, places the scrollers and tells the viewport how much height is

@@ -79,6 +79,22 @@ private let settleRoundLimit = 50
         #expect(visibleTexts(adapter).contains("line 119\n"))
     }
 
+    @Test func enlargingAPausedViewUntilTheEndShowsResumesFollowing() async {
+        let adapter = makeAdapter()
+        let view = adapter.textView
+        adapter.follow(numbered(0..<30), jumping: true)
+        await settle { visibleTexts(adapter).contains("line 29\n") }
+        view.viewport?.move { $0.scroll(by: -$0.viewHeight * 2) }
+        view.onUserNavigation?()
+        await settle()
+        #expect(!adapter.scrollToEndButton.isHidden)
+
+        view.setFrameSize(NSSize(width: viewSize.width, height: 900))
+        await settle()
+
+        #expect(adapter.scrollToEndButton.isHidden)
+    }
+
     @Test func theButtonShowsTheHeldTextAtItsEnd() async {
         let adapter = makeAdapter()
         let view = adapter.textView
