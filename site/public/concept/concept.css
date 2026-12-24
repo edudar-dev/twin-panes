@@ -1073,6 +1073,25 @@ a.btn-primary, a.btn-secondary { text-decoration: none; }
 :root:not([data-xray="off"]) .swap-xray { opacity: 1; visibility: visible; }
 :root:not([data-xray="off"]) .swap > .swap-app { opacity: 0; visibility: hidden; }
 
+/* Each stretch of the README shares its place with a technical version, which stays at the top
+   of the view while the stretch scrolls by. */
+.readme-part { display: grid; grid-template-columns: minmax(0, 1fr); }
+/* As far apart as the headings were before the sections had cells of their own. */
+.readme-part + .readme-part h2:first-child { margin-top: 10px; }
+.readme-part > .technical {
+  position: sticky;
+  top: 12px;
+  align-self: start;
+  padding: 12px 14px 0;
+  border: 1px solid var(--xray-line);
+  border-radius: 8px;
+  background: var(--bg);
+}
+.md-view .technical h2 { margin-top: 0; }
+.md-view .technical :where(p, li) { font-size: 12.5px; }
+/* The divider can leave the table less room than its longest words. */
+.md-view .technical :where(th, td) { overflow-wrap: anywhere; padding-inline: 8px; }
+
 .xray-facts {
   position: absolute;
   font-family: var(--font-mono);

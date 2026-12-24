@@ -14,8 +14,12 @@ export function optionKeyName(platform) {
  * the page: hands it to the one coming into sight, as X-ray turns `on` or off.
  */
 export function passFocus(focused, on) {
-  if (!focused?.classList.contains(on ? 'swap-app' : 'swap-xray')) return;
-  focused.parentElement.querySelector(on ? '.swap-xray' : '.swap-app').focus({ preventScroll: true });
+  if (focused?.classList.contains(on ? 'swap-app' : 'swap-xray')) {
+    focused.parentElement.querySelector(on ? '.swap-xray' : '.swap-app').focus({ preventScroll: true });
+  } else if (on && focused?.closest('.readme-part > .swap-app')) {
+    // The README's links go with their section, and its technical version has none to take over.
+    focused.closest('.pane').focus({ preventScroll: true });
+  }
 }
 
 const TEXT_FIELD = 'textarea, input:not([type="checkbox"]):not([type="radio"])';

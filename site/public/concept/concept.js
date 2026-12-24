@@ -6,6 +6,7 @@ import { commandFor } from './keys.js';
 import { PARTS, TAB_ORDER } from './parts.js';
 import { createDetails } from './details.js';
 import { createTags } from './tags.js';
+import { readmeParts } from './technical.js';
 import { itemNamed, transfer } from './transfer.js';
 import { createXRay, optionKeyName, passFocus } from './xray.js';
 
@@ -445,6 +446,13 @@ import { createXRay, optionKeyName, passFocus } from './xray.js';
     `    <span><strong>X-Ray Easter Egg:</strong> Press <strong>X-Ray</strong> at the bottom, or hold ${OPTION_KEY} to see the 1:1 architectural blueprint.</span>` +
     `  </div>`;
 
+  /** The README, each stretch of it sharing its place with the version X-ray shows there. */
+  const readmeHtml = (text) => readmeParts(text).map(({ readme, technical }) =>
+    `<div class="swap readme-part">` +
+    `<div class="swap-app">${renderMarkdown(readme)}</div>` +
+    `<div class="technical swap-xray">${renderMarkdown(technical)}</div>` +
+    `</div>`).join('');
+
   /** A Markdown file as Quick View shows it: the README or a folder's guide. */
   function renderMarkdownPane(file, rightRole) {
     const item = getSelectedItem('left');
@@ -466,7 +474,7 @@ import { createXRay, optionKeyName, passFocus } from './xray.js';
     rightBody.innerHTML =
       `<div class="right-scroll" id="preview-scroll"><div class="preview-container">` +
       (isReadme ? BANNER_HTML : '') +
-      `  <article class="md-view">${renderMarkdown(file.content)}</article>` +
+      `  <article class="md-view">${isReadme ? readmeHtml(file.content) : renderMarkdown(file.content)}</article>` +
       (isReadme ? README_EXTRAS_HTML : '') +
       `</div></div>`;
 

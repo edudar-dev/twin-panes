@@ -35,7 +35,7 @@ export const PARTS = [
   key(4, 'browser.edit', 'Opens the file in the editor: F4 or ⌃⌘E.'),
   key(3, 'browser.view', 'Quick View in the other panel: F3, ⌘Y or ⌃⌘V.'),
   key(2, 'browser.rename', 'Renames the selected item: F2 or ⌃⌘R.'),
-  { id: 'markdown', on: '#preview-scroll .md-view', name: 'TextEditKit.MarkdownPreviewView', says: 'renders Markdown as a page', at: [0.7, 0.35],
+  { id: 'markdown', on: '#preview-scroll .md-view', name: 'TextEditKit.MarkdownPreviewView', says: 'renders Markdown as a page', at: [0.7, 0.8],
     details: 'A locked-down WebKit view. It renders off the main thread and patches only the blocks that changed.',
     source: 'TwinPanesKit/Sources/TextEditKit/MarkdownPreviewView.swift' },
   { id: 'text', on: '.code-viewer:has(.code-gutter)', name: 'TextEditKit.VirtualTextView', says: 'draws only the lines in view', at: [0.6, 0.4],

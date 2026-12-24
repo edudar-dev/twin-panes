@@ -4,9 +4,12 @@ import assert from "node:assert/strict";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 import { BANNER_FACTS, windowFacts } from "./public/concept/facts.js";
+import * as GUIDES from "./public/concept/guides.js";
 import { KEYS } from "./public/concept/keys.js";
+import { MODULES } from "./public/concept/modules.js";
 import { PARTS, TAB_ORDER } from "./public/concept/parts.js";
 import { cardSpot, dotOn, placeTags } from "./public/concept/placement.js";
+import { readmeParts, VERSIONS } from "./public/concept/technical.js";
 
 test("the window's facts name its size, size class and pixel density", () => {
   assert.equal(windowFacts(390, 844, 3), "390 × 844 · phone · 3×");
@@ -244,4 +247,84 @@ test("a function key's details give the shortcuts the app binds", () => {
 
 test("the tags are gone through in an order that has each part once", () => {
   assert.deepEqual([...TAB_ORDER].sort(), PARTS.map(part => part.id).sort());
+});
+
+test("the README is cut where each technical version takes over, keeping every line", () => {
+  const parts = readmeParts(GUIDES.README_MD);
+  assert.deepEqual(parts.map(part => part.technical.split("\n")[0]), ["## Architecture", "## Limits", "## How it’s built"]);
+  assert.equal(parts.map(part => part.readme).join(""), GUIDES.README_MD);
+  assert.deepEqual(parts.slice(1).map(part => part.readme.split("\n")[0]), ["## What it does today", "## Main keys"]);
+});
+
+test("a README without a version's heading leaves its stretch to the one before", () => {
+  const readme = "# Title\n\n## Main keys\n\nNone.\n## Main keys, again\n";
+  const parts = readmeParts(readme);
+  assert.deepEqual(parts.map(part => part.technical), [VERSIONS[0].technical, VERSIONS[2].technical]);
+  assert.equal(parts.map(part => part.readme).join(""), readme);
+  assert.deepEqual(readmeParts("Just a line.").map(part => part.readme), ["Just a line."]);
+});
+
+const packageManifest = readFileSync(repository("TwinPanesKit/Package.swift"), "utf8");
+/** The package's library targets, each with the targets of the package it depends on. */
+const targets = new Map([...packageManifest.matchAll(/\.target\(\s*name: "(\w+)"(?:,\s*dependencies: \[([^\]]*)\])?/g)]
+  .map(([, name, uses = ""]) => [name, [...uses.matchAll(/(?<![:(] ?)"(\w+)"/g)].map(match => match[1])]));
+
+test("X-ray's modules are the package's, each using what the package gives it", () => {
+  // SandboxProbe is a diagnostic of the Debug menu, not a part of the app.
+  assert.deepEqual(MODULES.map(module => module.name).sort(), [...targets.keys()].filter(name => name !== "SandboxProbe").sort());
+  for (const [i, { name, does, uses }] of MODULES.entries()) {
+    assert.deepEqual([...uses].sort(), [...targets.get(name)].sort(), name);
+    assert.ok(does.length > 10, name);
+    const above = MODULES.slice(0, i).map(module => module.name);
+    for (const used of uses) assert.ok(above.includes(used), `${name} comes before ${used}`);
+  }
+});
+
+test("every module the technical versions name is in the package", () => {
+  const named = VERSIONS.flatMap(({ technical }) => technical.match(/\b\w+Kit\b|\bTwinPanes[A-Z]\w*/g) ?? []);
+  assert.ok(named.length >= MODULES.length);
+  // AppKit is Apple's, and TwinPanesKit the package that holds the modules.
+  for (const name of named) assert.ok(["AppKit", "TwinPanesKit"].includes(name) || targets.has(name), name);
+});
+
+/** The number a Swift constant is declared as, written as a number or a product of them. */
+function constant(path, name) {
+  const source = readFileSync(repository(`TwinPanesKit/Sources/${path}.swift`), "utf8");
+  const [, value] = source.match(new RegExp(`static (?:let|var) ${name}(?:: \\w+)? =\\s*([\\d_ *<]+)\\n`)) ?? [];
+  assert.ok(value, `${path} has no ${name}`);
+  // A shift as a power, which doesn't overflow 32 bits.
+  return Function(`return ${value.replaceAll("_", "").replace("<<", "* 2 **")}`)();
+}
+
+test("the limits are the app's own", () => {
+  const KIB = 1024, MIB = KIB * KIB;
+  const limits = VERSIONS[1].technical;
+  const mib = (path, name) => `${constant(path, name) / MIB} MiB`;
+  const stated = [
+    `up to ${mib("TwinPanesCore/TextModeLimits", "fileByteCount")} by default`,
+    `(${constant("TwinPanesCore/EditorSettings", "minEditableTextLimitMiB")}–${constant("TwinPanesCore/EditorSettings", "maxEditableTextLimitMiB")} MiB in Settings)`,
+    `lines up to ${constant("TwinPanesCore/TextModeLimits", "lineByteCount") / KIB} KiB`,
+    `up to ${mib("EditorKit/EditorMode", "syntaxHighlightByteLimit")}`,
+    `up to ${mib("TwinPanesCore/StructuredDocument", "maxPrettyBytes")}`,
+    `the first ${constant("TwinPanesCore/StructuredDocument", "maxPrefixBytes") / KIB} KiB`,
+    `up to ${mib("HexViewKit/HexSelection", "maxBytes")}`,
+    `the first ${constant("TwinPanesCore/Searcher", "defaultLimit").toLocaleString("en-US")} matches`,
+  ];
+  for (const limit of stated) assert.ok(limits.includes(limit), limit);
+  assert.equal(constant("TwinPanesCore/TwinPanesCore", "testedFileSizeLimit"), 4 * 2 ** 30);
+  assert.match(limits, /4 GB and more/);
+});
+
+test("how it's built is how the project is set up", () => {
+  const built = VERSIONS[2].technical;
+  const settings = readFileSync(repository("Config/Project.xcconfig"), "utf8");
+  assert.match(settings, /^SWIFT_VERSION = 6\.0$/m);
+  assert.match(settings, /^MACOSX_DEPLOYMENT_TARGET = 15\.0$/m);
+  assert.match(settings, /^ARCHS = arm64$/m);
+  assert.match(built, /Swift 6/);
+  assert.match(built, /macOS 15 or later on Apple silicon/);
+  const outside = [...packageManifest.matchAll(/\.package\(url: "[^"]*\/([\w-]+)\.git"/g)].map(match => match[1]);
+  assert.deepEqual(outside, ["swift-markdown", "swift-cmark"]);
+  for (const name of outside) assert.ok(built.includes(`\`${name}\``), name);
+  assert.ok(built.includes("scripts/install-local.sh") && existsSync(repository("scripts/install-local.sh")));
 });
