@@ -55,7 +55,7 @@ test("the page loads only its own files, and each one exists", async () => {
     assert.match(source, /^\/[\w-]+\.\w+$/);
     assert.ok(existsSync(asset(source.slice(1))), source);
   }
-  for (const name of ["mock.js", "samples.js", "gutters.js", "formats.js", "mock.css", "page.css"]) {
+  for (const name of ["mock.js", "samples.js", "gutters.js", "formats.js", "sample-files.js", "mock.css", "page.css"]) {
     assert.doesNotMatch(readFileSync(asset(name), "utf8"), /url\(["']?https?:|\bfetch\(|from "https?:/, name);
   }
 });
