@@ -23,7 +23,17 @@ final class VirtualTextView: NSView {
     var onReadFailure: (@MainActor (any Error) -> Void)?
     var onTextWidthChange: (@MainActor (CGFloat) -> Void)?
     /// While set, a resize keeps the end of the text in view.
-    var keepsTextEnd = false
+    var keepsTextEnd = false { didSet { placeWaitingDots() } }
+    /// While set, room is kept under the text for the dots of a followed file.
+    var showsFollowTail = false {
+        didSet {
+            guard showsFollowTail != oldValue else { return }
+            fitToBounds()
+            if keepsTextEnd { scrollToTextEnd() }
+            placeWaitingDots()
+        }
+    }
+    let waitingDots = WaitingDotsView()
     var showsGutter = true { didSet { fitToBounds() } }
     var wraps = false {
         didSet {
@@ -254,7 +264,20 @@ final class VirtualTextView: NSView {
     }
 
     private var textHeight: Double {
-        max(0, Double(textRect.height) - inset.top - inset.bottom)
+        let tail = showsFollowTail ? WaitingDotsView.stripHeight : 0
+        return max(0, Double(textRect.height - tail) - inset.top - inset.bottom)
+    }
+
+    /// The dots wait under the last row, for as long as the view follows the end of it.
+    private func placeWaitingDots() {
+        guard showsFollowTail, keepsTextEnd, content != nil, isAtTextEnd, let viewport else {
+            return waitingDots.hide()
+        }
+        let lowest = textRect.maxY - WaitingDotsView.stripHeight
+        waitingDots.color = colors.gutterText
+        waitingDots.show(
+            under: min(CGFloat(rowTop(viewport.visibleRows.count)), lowest),
+            from: textRect.minX + inset.left, in: self)
     }
 
     override func resizeSubviews(withOldSize oldSize: NSSize) {
@@ -263,6 +286,7 @@ final class VirtualTextView: NSView {
         super.resizeSubviews(withOldSize: oldSize)
         fitToBounds()
         if keepsTextEnd { scrollToTextEnd() }
+        placeWaitingDots()
         onTextWidthChange?(max(1, viewportWidth - inset.left - inset.right))
     }
 
@@ -313,6 +337,7 @@ final class VirtualTextView: NSView {
         }
         fitToBounds()
         revealPendingColumn()
+        placeWaitingDots()
     }
 
     /// Counts a shaped row's width towards the scrollable width. The shaping queue can

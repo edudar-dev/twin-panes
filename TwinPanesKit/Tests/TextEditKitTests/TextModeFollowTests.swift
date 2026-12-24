@@ -51,6 +51,52 @@ import Testing
         #expect(!text.staysAtEnd)
     }
 
+    @Test(arguments: [5, 400])
+    func theDotsSitUnderTheLastLineWhileFollowingAtTheEnd(_ lines: Int) async throws {
+        let url = FileManager.default.temporaryDirectory
+            .appendingPathComponent("TextModeFollowTests-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: url) }
+        let text = TextModeViewController()
+        let window = NSWindow(
+            contentRect: NSRect(origin: .zero, size: Self.windowSize), styleMask: [.titled],
+            backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        defer { window.close() }
+        window.contentViewController = text
+        window.setContentSize(Self.windowSize)
+        try Data((0..<lines).map { "line \($0)\n" }.joined().utf8).write(to: url)
+        await text.load(try ByteSource(url: url))
+        window.layoutIfNeeded()
+        let dots = text.waitingDots
+        #expect(dots.isHidden)
+
+        text.followsEnd = true
+        text.scrollToEnd()
+        window.layoutIfNeeded()
+        #expect(!dots.isHidden && dots.superview === text.view)
+        #expect(text.view.bounds.contains(dots.frame))
+        let layout = try #require(text.textView.textLayoutManager)
+        layout.ensureLayout(for: layout.documentRange)
+        let textBottom =
+            text.textView.textContainerOrigin.y
+            + layout.usageBoundsForTextContainer.maxY
+        let bottomInView = text.textView.convert(NSPoint(x: 0, y: textBottom), to: text.view).y
+        #expect(dots.frame.minY >= bottomInView - 1)
+        let firstDot = try #require(dots.layer?.sublayers?.first)
+        let gutter = try #require(text.lineNumberRuler).frame.maxX
+        #expect(dots.frame.minX + firstDot.frame.minX >= gutter)
+
+        if lines == Self.lineCount {
+            let clip = try #require((text.view as? NSScrollView)?.contentView)
+            clip.scroll(to: .zero)
+            #expect(dots.isHidden)
+            text.scrollToEnd()
+            #expect(!dots.isHidden)
+        }
+        text.followsEnd = false
+        #expect(dots.isHidden)
+    }
+
     @Test func theButtonShowsOnlyWhileFollowingAwayFromTheEnd() async throws {
         let url = FileManager.default.temporaryDirectory
             .appendingPathComponent("TextModeFollowTests-\(UUID().uuidString)")

@@ -35,7 +35,10 @@ final class StructuredVirtualTextAdapter: NSViewController, VirtualTextPreviewin
     /// A followed file's newer text, not shown while the view is scrolled away from the end.
     private var held: StructuredDocument?
     private var isFollowed = false {
-        didSet { showScrollToEnd() }
+        didSet {
+            textView.showsFollowTail = isFollowed
+            showScrollToEnd()
+        }
     }
     /// Set by `follow` and by scrolling, never by a resize or by the text moving.
     private var followsEnd = false {

@@ -49,6 +49,10 @@ extension SmokeTest {
             clip.bounds.maxY >= text.frame.maxY - clip.bounds.height / 2
         }
         check(item.isFollowing && isAtEnd(), "Follow jumps to the end of the file")
+        let dots = { Self.view(in: item.viewController.view, id: "waitingDots") }
+        check(
+            await waitUntil { dots()?.isHidden == false },
+            "a followed file at its end shows the waiting dots")
 
         append("first appended line\n", to: url)
         check(
@@ -57,6 +61,7 @@ extension SmokeTest {
         check(isAtEnd(), "the view stays at the end")
 
         clip.scroll(to: .zero)
+        check(dots()?.isHidden == true, "scrolling up hides the waiting dots")
         let held = clip.bounds.origin.y
         append("second appended line\n", to: url)
         check(
@@ -75,6 +80,10 @@ extension SmokeTest {
         check(
             await waitUntil { text.string.hasSuffix("third appended line\n") && isAtEnd() },
             "following resumes after Scroll to End")
+        check(dots()?.isHidden == false, "the waiting dots return at the end")
+        button.performClick(nil)
+        check(dots()?.isHidden == true, "Follow off hides the waiting dots")
+        button.performClick(nil)
 
         check(writeLines(1, to: url), "truncate the followed log")
         check(
