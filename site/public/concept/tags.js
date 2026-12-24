@@ -1,10 +1,14 @@
 // X-ray's tags on the screen: a dot on each part in sight, and a label joined to it by a line.
-// Each is a button, down to its dot alone where no label fits. What they say is in parts.js and
+// Each is a button, down to a small ring where no label fits. What they say is in parts.js and
 // where they go in placement.js; this measures and draws.
 
 import { dotOn, placeTags } from './placement.js';
 
 const SVG = 'http://www.w3.org/2000/svg';
+/** The ring that stands for a label with no room, as the stylesheet draws it. */
+const RING = { width: 18, height: 18 };
+/** Its index among a tag's sizes, after the full label and the short one. */
+const RING_SIZE = 2;
 /** A part smaller than this is out of sight, scrolled or squeezed away. */
 const LEAST_SEEN = 6;
 /**
@@ -71,18 +75,10 @@ function show({ tag, line, dot }, on) {
   for (const element of [tag, line, dot]) element.toggleAttribute('hidden', !on);
 }
 
-/** Leaves a part with no room for a label its dot, to point at and press. */
-function bare({ tag, line, dot: mark }, dot) {
-  tag.classList.add('bare');
-  tag.style.transform = `translate(${dot.x}px, ${dot.y}px) translate(-50%, -50%)`;
-  line.toggleAttribute('hidden', true);
-  mark.setAttribute('cx', dot.x);
-  mark.setAttribute('cy', dot.y);
-}
-
 /** Puts a label at its spot, its dot on its part and the line between them. */
 function position(drawing, dot, { box, size, end }) {
-  sized(drawing, size);
+  if (size === RING_SIZE) drawing.tag.classList.add('bare');
+  else sized(drawing, size);
   drawing.tag.style.transform = `translate(${box.x}px, ${box.y}px)`;
   for (const [name, value] of Object.entries({ x1: dot.x, y1: dot.y, x2: end.x, y2: end.y })) {
     drawing.line.setAttribute(name, value);
@@ -121,7 +117,7 @@ export function createTags(layer, parts, { order, onDrawn }) {
       if (!dot) continue;
       dots.push(dot);
       sights.set(part, { tag: drawing.tag, rect });
-      inSight.push({ drawing, dot, above: part.above, fromDot: part.fromDot, sizes: [sized(drawing, 0), sized(drawing, 1)] });
+      inSight.push({ drawing, dot, above: part.above, fromDot: part.fromDot, sizes: [sized(drawing, 0), sized(drawing, 1)], ring: RING });
       if (elements[0].matches('.modal-sheet')) sheets.push(rect);
     }
     return { inSight, sheets };
@@ -140,7 +136,7 @@ export function createTags(layer, parts, { order, onDrawn }) {
     placeTags(inSight, bounds, [...kept, ...sheets]).forEach((spot, i) => {
       const { drawing, dot } = inSight[i];
       if (spot) position(drawing, dot, spot);
-      else bare(drawing, dot);
+      else show(drawing, false);
     });
     onDrawn();
   }

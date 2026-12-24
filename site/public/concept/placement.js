@@ -52,12 +52,11 @@ function* spotsAround({ x, y }, { width, height }, { above, fromDot }) {
 }
 
 /**
- * The first spot around the part's dot that is free, with the size it takes and, unless
- * `across` says otherwise, a leader that crosses no kept rectangle but those the dot is on.
+ * The first spot around the part's dot that is free for a tag of one of `sizes`, taken in turn,
+ * and whose leader crosses none of the `barred` rectangles.
  */
-function spotFor(part, bounds, { keep, dots, placed }, across) {
-  const barred = across ? [] : keep.filter(kept => !near(kept, part.dot));
-  for (const [size, dimensions] of part.sizes.entries()) {
+function spotFor(part, sizes, bounds, { keep, dots, placed }, barred) {
+  for (const [size, dimensions] of sizes.entries()) {
     for (const spot of spotsAround(part.dot, dimensions, part)) {
       const box = fitted(spot, bounds);
       if (!box) break;
@@ -74,17 +73,31 @@ function spotFor(part, bounds, { keep, dots, placed }, across) {
 }
 
 /**
+ * A part's best spot: a label whose leader keeps off the kept rectangles, then one that has to
+ * cross them, then the ring. The leader may always leave a rectangle its own dot is on.
+ */
+function bestSpot(part, bounds, taken) {
+  const inTheWay = taken.keep.filter(kept => !near(kept, part.dot));
+  const label = spotFor(part, part.sizes, bounds, taken, inTheWay) ?? spotFor(part, part.sizes, bounds, taken, []);
+  if (label || !part.ring) return label;
+  const ring = spotFor(part, [part.ring], bounds, taken, []);
+  return ring && { ...ring, size: part.sizes.length };
+}
+
+/**
  * A spot for each part's tag, in order: earlier parts choose first. A part is
  * `{ dot: { x, y }, above, fromDot, sizes: [{ width, height }] }` with the sizes to try,
  * fullest first, whether its tag prefers to stand above the dot, and whether it prefers to run
- * on from the dot, as tags of parts in a row do to step over each other. Tags stay in `bounds`
- * and off the `keep` rectangles, and their leaders cross none of those where they can help it. Each result is `{ box, size, end }`, the tag's rectangle, the
- * index of the size it took and the leader's end on it, or null where no size fits.
+ * on from the dot, as tags of parts in a row do to step over each other. A part's `ring`, if it
+ * has one, is the size of what stands in where no label fits. Tags stay in `bounds` and off the
+ * `keep` rectangles, and their leaders cross none of those where they can help it. Each result is
+ * `{ box, size, end }`, the tag's rectangle, the index of the size it took (the ring's comes
+ * after the labels') and the leader's end on it, or null where nothing fits.
  */
 export function placeTags(parts, bounds, keep = []) {
   const taken = { keep, dots: parts.map(({ dot }) => dot), placed: [] };
   return parts.map((part) => {
-    const spot = spotFor(part, bounds, taken, false) ?? spotFor(part, bounds, taken, true);
+    const spot = bestSpot(part, bounds, taken);
     if (spot) taken.placed.push({ ...spot, dot: part.dot });
     return spot;
   });

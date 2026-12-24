@@ -117,6 +117,17 @@ test("a tag shortens where its full size doesn't fit, and goes where neither doe
   assert.equal(placeTags([part(20, 150)], { ...narrow, width: 40 })[0], null);
 });
 
+test("a part with no room for a label gets a ring, clear of what a tag keeps clear of", () => {
+  const ring = { width: 18, height: 18 };
+  const narrow = { x: 0, y: 0, width: 60, height: 300 };
+  const control = { x: 0, y: 150, width: 60, height: 30 };
+  const parts = [part(30, 150, { above: true, ring })];
+  const [spot] = placeTags(parts, narrow, [control]);
+  assert.equal(spot.size, parts[0].sizes.length);
+  assert.equal(spot.box.width, ring.width);
+  assertClear(parts, [spot], narrow, [control]);
+});
+
 test("a dot sits where its part asks, and moves along the part from another dot", () => {
   const rect = { x: 100, y: 50, width: 200, height: 40 };
   assert.deepEqual(dotOn(rect, [0.5, 0.25], []), { x: 200, y: 60 });

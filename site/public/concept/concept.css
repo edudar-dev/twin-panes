@@ -1170,9 +1170,10 @@ a.btn-primary, a.btn-secondary { text-decoration: none; }
 .xray-tag > span:empty, .xray-tag.short > span { display: none; }
 .xray-tag:hover, .xray-tag[aria-expanded="true"] { border-color: var(--accent); }
 .xray-tag:focus-visible, .xray-card a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-/* No room for a label: a ring on the dot, which keeps the name for who can't see it. */
-.xray-tag.bare { width: 18px; height: 18px; padding: 0; border-radius: 50%; background: transparent; box-shadow: none; overflow: hidden; color: transparent; }
-.xray-tag.bare > * { opacity: 0; }
+/* No room for a label: a small ring, which keeps the name for who can't see it. */
+.xray-tag.bare { width: 18px; height: 18px; padding: 0; border-radius: 50%; overflow: hidden; }
+.xray-tag.bare > * { position: absolute; opacity: 0; }
+.xray-tag.bare::after { content: '+'; display: block; text-align: center; line-height: 16px; color: var(--tint-ink); }
 
 /* A part's details: its frame on the part, and the card by its tag. */
 .xray-lit { position: absolute; z-index: -1; border: 2px solid var(--accent); border-radius: 3px; background: color-mix(in srgb, var(--accent) 12%, transparent); }
