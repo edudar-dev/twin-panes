@@ -1,7 +1,10 @@
 import AppKit
 import TwinPanesCore
 
+import struct WorkspaceKit.BarStyle
+import protocol WorkspaceKit.BarStyleShowing
 import enum WorkspaceKit.OperationsIndicatorState
+import class WorkspaceKit.ThemedProgressBar
 
 /// The file operations' activity popover: newest operations at the top, up to 4 rows
 /// visible at once, scrolling through the last 20 retained operations while discarding
@@ -48,6 +51,8 @@ public final class OperationsPopoverViewController: NSViewController {
     private var hadActiveOperations = false
     private var openedManually = false
     private var lastIndicatorState: OperationsIndicatorState?
+    /// The main window's, which the popover's own window doesn't have.
+    private var barStyle: BarStyle?
     private lazy var autoHide = AutoHide(linger: linger, sleep: sleep) { [weak self] in
         self?.finishAutoHide()
     }
@@ -252,6 +257,10 @@ public final class OperationsPopoverViewController: NSViewController {
 
     var isAutoHideScheduled: Bool { autoHide.isScheduled }
 
+    func progressBar(of operation: QueuedOperation) -> ThemedProgressBar? {
+        rows[operation.id]?.bar
+    }
+
     func status(of operation: QueuedOperation) -> OperationStatus? {
         rows[operation.id]?.displayedStatus
     }
@@ -311,6 +320,7 @@ public final class OperationsPopoverViewController: NSViewController {
 
     private func makeRow(for operation: QueuedOperation) -> OperationActivityRow {
         let row = OperationActivityRow()
+        row.bar.style = barStyle
         row.onPause = { [weak operation, weak row] in
             guard let operation, let row else { return }
             if operation.isPaused { operation.resume() } else { operation.pause() }
@@ -413,6 +423,13 @@ public final class OperationsPopoverViewController: NSViewController {
     }
 }
 
+extension OperationsPopoverViewController: BarStyleShowing {
+    public func showBarStyle(_ style: BarStyle?) {
+        barStyle = style
+        for row in rows.values { row.bar.style = style }
+    }
+}
+
 /// Top-left-origin container so scrolled rows start at the top of the popover.
 @MainActor
 private final class FlippedContainerView: NSView {
@@ -424,7 +441,7 @@ private final class FlippedContainerView: NSView {
 private final class OperationActivityRow: NSView {
     let title = NSTextField(labelWithString: "")
     let detail = NSTextField(labelWithString: "")
-    let bar = NSProgressIndicator()
+    let bar = ThemedProgressBar()
     let spinner = NSProgressIndicator()
     let statusIcon = NSImageView()
     let pause = NSButton()
@@ -468,10 +485,6 @@ private final class OperationActivityRow: NSView {
         detail.textColor = .secondaryLabelColor
         detail.lineBreakMode = .byTruncatingMiddle
         detail.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
-
-        bar.isIndeterminate = false
-        bar.controlSize = .small
-        bar.translatesAutoresizingMaskIntoConstraints = false
 
         let center = NSStackView(views: [title, bar, detail])
         center.orientation = .vertical
@@ -563,9 +576,10 @@ private final class OperationActivityRow: NSView {
         detail.textColor = status == .error ? .systemRed : .secondaryLabelColor
 
         let progress = operation.progress
-        bar.maxValue = Double(max(progress.bytesTotal, UInt64(progress.itemsTotal), 1))
-        bar.doubleValue = Double(
+        let total = Double(max(progress.bytesTotal, UInt64(progress.itemsTotal), 1))
+        let done = Double(
             progress.bytesTotal > 0 ? progress.bytesDone : UInt64(progress.itemsDone))
+        bar.show(fraction: done / total)
 
         let isActive = operation.result == nil
         bar.isHidden = !isActive

@@ -247,9 +247,18 @@ public final class MainFrameViewController: NSViewController, WorkspaceHost,
             item.onChange = { [weak self] in self?.render() }
         }
         refreshStatus()
+        showBarStyle()
         focusCurrentItemIfChanged()
         view.window?.invalidateRestorableState()
         onUpdate?()
+    }
+
+    /// Hands the window theme's bar style to the footers and the Activity popover.
+    private func showBarStyle() {
+        let style = (viewIfLoaded?.window as? MainWindow).flatMap { BarStyle(theme: $0.theme) }
+        for controller in slotControllers.values { controller.status.style = style }
+        zoomStatus.style = style
+        (operationsPopoverContent as? BarStyleShowing)?.showBarStyle(style)
     }
 
     /// Moves keyboard focus into the item that just became current.
@@ -620,6 +629,7 @@ public final class MainFrameViewController: NSViewController, WorkspaceHost,
         didSet {
             if operationsPopoverContent == nil { hideOperationsPopover() }
             operationsPopover.contentViewController = operationsPopoverContent
+            showBarStyle()
             updateOperationsToolbarItem()
         }
     }
