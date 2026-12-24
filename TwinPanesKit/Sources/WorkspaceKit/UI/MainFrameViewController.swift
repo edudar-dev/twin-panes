@@ -248,6 +248,7 @@ public final class MainFrameViewController: NSViewController, WorkspaceHost,
         }
         refreshStatus()
         showBarStyle()
+        showKeycapStyle()
         focusCurrentItemIfChanged()
         view.window?.invalidateRestorableState()
         onUpdate?()
@@ -259,6 +260,14 @@ public final class MainFrameViewController: NSViewController, WorkspaceHost,
         for controller in slotControllers.values { controller.status.style = style }
         zoomStatus.style = style
         (operationsPopoverContent as? BarStyleShowing)?.showBarStyle(style)
+    }
+
+    /// Hands the window theme's keycap style to the function-key bar.
+    private func showKeycapStyle() {
+        functionKeyBar?.style = (viewIfLoaded?.window as? MainWindow).flatMap {
+            KeycapStyle(theme: $0.theme)
+        }
+
     }
 
     /// Moves keyboard focus into the item that just became current.
