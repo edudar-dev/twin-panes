@@ -2,7 +2,7 @@
 // Run with: node --test site/*.test.mjs
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { createXRay, optionKeyName, passFocus, TAP_MS } from "./public/concept/xray.js";
+import { blueprintStop, createXRay, optionKeyName, passFocus, TAP_MS } from "./public/concept/xray.js";
 
 const SHORT_MS = TAP_MS / 6;
 const LONG_MS = TAP_MS * 3;
@@ -232,4 +232,13 @@ test("focus stays where it is on anything that stays in sight", () => {
   passFocus(null, true);
   passFocus({ classList: { contains: () => false }, closest: () => null }, true);
   assert.equal(cell.given, null);
+});
+
+test("Tab goes into a locked X-ray by its first tag, or by the module list's heading where no tag shows", () => {
+  const shown = { getClientRects: () => [{}] }, hidden = { getClientRects: () => [] };
+  const tag = {};
+  assert.equal(blueprintStop([tag], shown), tag);
+  assert.equal(blueprintStop([], shown), shown, "a phone's width");
+  assert.equal(blueprintStop([], hidden), undefined, "a narrow window's map is shut away");
+  assert.equal(blueprintStop([], null), undefined);
 });

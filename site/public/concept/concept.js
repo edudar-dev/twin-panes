@@ -6,10 +6,11 @@ import { commandFor } from './keys.js';
 import { moduleMapHtml } from './modules.js';
 import { PARTS, TAB_ORDER } from './parts.js';
 import { createDetails } from './details.js';
+import { fadeOnScroll } from './fade.js';
 import { createTags } from './tags.js';
 import { readmeParts } from './technical.js';
 import { itemNamed, transfer } from './transfer.js';
-import { createXRay, optionKeyName, passFocus } from './xray.js';
+import { blueprintStop, createXRay, optionKeyName, passFocus } from './xray.js';
 
 (function () {
   'use strict';
@@ -72,6 +73,7 @@ import { createXRay, optionKeyName, passFocus } from './xray.js';
   const mobTabApps = document.getElementById('mob-tab-apps');
 
   const xrayToggleBtn = document.getElementById('xray-toggle');
+  const xrayFab = document.getElementById('xray-fab');
   const xrayStatus = document.getElementById('xray-status');
 
   const installModal = document.getElementById('install-modal');
@@ -94,6 +96,7 @@ import { createXRay, optionKeyName, passFocus } from './xray.js';
   xrayToggleBtn.title = `Lock X-ray (or double-tap ${OPTION_KEY})`;
 
   const tagsLayer = document.getElementById('xray-tags');
+  const moduleMap = document.getElementById('module-map');
   const tags = createTags(tagsLayer, PARTS, { order: TAB_ORDER, onDrawn: () => details.update() });
   const isXRayOn = () => rootEl.dataset.xray !== 'off';
   const details = createDetails(tagsLayer, tags, isXRayOn);
@@ -108,10 +111,11 @@ import { createXRay, optionKeyName, passFocus } from './xray.js';
       rootEl.dataset.xray = xrayState;
       passFocus(document.activeElement, xrayState !== 'off');
       xrayToggleBtn.setAttribute('aria-pressed', String(locked));
+      xrayFab.setAttribute('aria-pressed', String(locked));
       if (xrayState !== 'off') return tags.redraw();
       details.close();
-      // A hidden tag would drop the focus to the page.
-      if (tagsLayer.contains(document.activeElement)) focusPane(state.activePane);
+      // A hidden tag or module would drop the focus to the page.
+      if ([tagsLayer, moduleMap].some((layer) => layer.contains(document.activeElement))) focusPane(paneInSight());
     },
     onLinkClick() {
       // Not for screen readers, which hear only of locking and unlocking.
@@ -877,6 +881,9 @@ import { createXRay, optionKeyName, passFocus } from './xray.js';
     showNarrowPane(tab);
   }
 
+  /** The active pane, or on a phone, which shows one at a time, that one. */
+  const paneInSight = () => (!isNarrow() ? state.activePane : bodyEl.classList.contains('mob-show-files') ? 'left' : 'right');
+
   /** On a phone, shows one pane at a time and marks its tab. */
   function showNarrowPane(tab) {
     bodyEl.classList.toggle('mob-show-files', tab === 'files');
@@ -1024,6 +1031,7 @@ import { createXRay, optionKeyName, passFocus } from './xray.js';
   window.addEventListener('blur', xray.leave);
   document.addEventListener('visibilitychange', () => { if (document.hidden) xray.leave(); });
   xrayToggleBtn.addEventListener('click', xray.toggle);
+  xrayFab.addEventListener('click', xray.toggle);
   window.addEventListener('click', xray.click, true);
   // Followed while X-ray is off too, so that its light starts where the pointer is.
   window.addEventListener('pointermove', (e) => {
@@ -1134,7 +1142,7 @@ import { createXRay, optionKeyName, passFocus } from './xray.js';
     if (focused !== null && focused.matches('input, textarea')) return;
 
     // A focused button or link keeps its own Return and Tab.
-    const onControl = focused !== null && focused.closest('a, button, #divider') !== null;
+    const onControl = focused !== null && focused.closest('a, button, summary, #divider') !== null;
     if (onControl && (e.key === 'Enter' || e.key === 'Tab')) return;
     const held = e.metaKey || e.ctrlKey || e.altKey;
     if (!held && focused === divider && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
@@ -1144,9 +1152,9 @@ import { createXRay, optionKeyName, passFocus } from './xray.js';
     }
 
     if (command === 'switchPanel') {
-      // Locked in X-ray, Tab goes from a pane to the tags.
-      const tag = rootEl.dataset.xray === 'locked' && !e.shiftKey && tagStops()[0];
-      if (tag) { e.preventDefault(); tag.focus(); return; }
+      // Locked in X-ray, Tab goes from a pane to the tags, or on a phone to the modules.
+      const stop = rootEl.dataset.xray === 'locked' && !e.shiftKey && blueprintStop(tagStops(), moduleMap.querySelector('summary'));
+      if (stop) { e.preventDefault(); stop.focus(); return; }
       if (tabLeavesPanes) return;
       e.preventDefault();
       focusPane(state.activePane === 'left' ? 'right' : 'left');
@@ -1188,6 +1196,7 @@ import { createXRay, optionKeyName, passFocus } from './xray.js';
   window.addEventListener('resize', followParts, { passive: true });
   // Captured: scrolls and image loads don't bubble.
   document.addEventListener('scroll', followParts, { capture: true, passive: true });
+  document.addEventListener('scroll', fadeOnScroll(xrayFab), { capture: true, passive: true });
   document.addEventListener('load', followParts, { capture: true });
   const changes = new MutationObserver(followParts);
   document.querySelectorAll('.app-shell, .modal-backdrop').forEach((el) => {
@@ -1199,7 +1208,7 @@ import { createXRay, optionKeyName, passFocus } from './xray.js';
   /* =======================================================================
      12. IMMEDIATE INITIALIZATION
      ======================================================================= */
-  document.getElementById('module-map').innerHTML = moduleMapHtml();
+  moduleMap.innerHTML = moduleMapHtml();
   showWindowFacts();
   setSplitPct(50);
   renderAll();

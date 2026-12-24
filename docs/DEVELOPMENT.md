@@ -258,14 +258,17 @@ the page's banner. It has a mock and copy of its own, so check it too: the mock'
 `public/concept/disk.js`, its folders' guides are `public/concept/guides.js`, and what copying
 and moving do to the disk is `public/concept/transfer.js`. The keys it answers are in
 `public/concept/keys.js`, and how Option, the button and the window work X-ray is in
-`public/concept/xray.js`. X-ray itself is the window in blueprint colors, set in section 8 of
+`public/concept/xray.js`. On a touch screen a round button takes the place of the bar's, and
+`public/concept/fade.js` fades it while something is scrolled down; `site/touch.test.mjs`
+holds what a touch screen gets. X-ray itself is the window in blueprint colors, set in section 8 of
 `public/concept/concept.css`: each part's outline and counterpart are on the part, and
 `public/concept/facts.js` holds what it says about the window and the banner. Its tags name
 the parts listed in `public/concept/parts.js`, are placed by `public/concept/placement.js` and
 drawn by `public/concept/tags.js`, and `public/concept/details.js` opens a part's details. In
 X-ray the README's sections give way to the short technical versions in
 `public/concept/technical.js`, and on ultra-wide screens a map of the modules listed in
-`public/concept/modules.js` takes the folder trees' place.
+`public/concept/modules.js` takes the folder trees' place. On a phone the same map is a list of
+two columns, in place of the tags.
 `site/blueprint.test.mjs` checks the facts and the placement, and fails when a class, command
 or script named in the parts, or its source file, is no longer in the app, or when the
 modules, limits or build settings X-ray states no longer match it. The concept shares the
