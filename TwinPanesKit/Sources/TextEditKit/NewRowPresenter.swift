@@ -63,14 +63,15 @@ final class NewRowPresenter: NSObject {
 
     /// Lays the marks out again, for a view that moved or a window that changed.
     func refresh() {
-        guard let surface else { return }
+        guard let surface else { return keepTime(false) }
         let host = surface.markHost
         let time = now()
         if isAttended(host), let visible = surface.visibleOffsets {
             marks.see(visible, at: time)
         }
         marks.prune(at: time)
-        keepTime(marks.isFading && isAttended(host))
+        // A fade once started finishes, also in a window since left.
+        keepTime(marks.isFading(at: time))
         guard !marks.isEmpty else {
             overlay.show(tints: [], separators: [])
             return overlay.removeFromSuperview()
