@@ -29,7 +29,7 @@ const banner = `<div class="spread">
 </div>
 </div>`;
 
-const THEMES = [["system", "System"], ["paper", "Paper"], ["graphite", "Graphite"], ["harbor", "Harbor"], ["ledger", "Ledger"], ["lichen", "Lichen"], ["kiln", "Kiln"], ["contrast", "High Contrast"]];
+const THEMES = [["system", "System"], ["paper", "Paper"], ["graphite", "Graphite"], ["harbor", "Harbor"], ["ledger", "Ledger"], ["lichen", "Lichen"], ["kiln", "Kiln"], ["indigo", "Indigo"], ["contrast", "High Contrast"]];
 const panel = i => `<div class="panel" data-i="${i}"><div class="tabs"></div><div class="view"></div><div class="status"></div></div>`;
 const PANEL = d => `<svg viewBox="0 0 18 14" width="18" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><rect x="1" y="1" width="16" height="12" rx="2.5"/><path d="${d}"/></svg>`;
 const tryIt = `<section id="try">
@@ -105,7 +105,7 @@ ${show("hex", "Search these bytes in the window")}
 </section>`;
 const half = scheme => `<span class="half" style="color-scheme:${scheme}"><span class="r"><i class="dot"></i>Rooms</span><span class="r on"><i class="dot"></i>Lobby.json</span><code><i class="k">"room"</i>: <i class="n">315</i></code><code><i class="k">"paid"</i>: <i class="w">true</i></code></span>`;
 const themes = `<section id="themes">
-<h2>Eight themes, light and dark</h2>
+<h2>Nine themes, light and dark</h2>
 <p>A theme covers the whole window: file lists, editors, syntax colors and Markdown previews. Pick one and every example on this page follows.</p>
 <div class="cards">
 ${THEMES.map(([id, label], k) => `<button type="button" data-pick="${id}" aria-pressed="${!k}"><strong>${label}</strong><span class="skin duo" data-theme="${id}" aria-hidden="true">${half("light")}${half("dark")}</span></button>`).join("\n")}

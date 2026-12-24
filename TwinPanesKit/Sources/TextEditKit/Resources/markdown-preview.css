@@ -167,6 +167,30 @@
     }
 }
 
+:root[data-tp-theme="indigo"] {
+    --bg: #f7f8fe;
+    --fg: #303545;
+    --muted: #5b6072;
+    --border: #cdd2e4;
+    --surface: #e6eaf8;
+    --link: #525faa;
+    --selection-bg: #ebdfde;
+    --selection-fg: #303545;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root[data-tp-theme="indigo"] {
+        --bg: #1e2338;
+        --fg: #dadeea;
+        --muted: #a0a6ba;
+        --border: #383f5d;
+        --surface: #191d31;
+        --link: #96a8f8;
+        --selection-bg: #433842;
+        --selection-fg: #dadeea;
+    }
+}
+
 :root[data-tp-theme="highContrast"] {
     --bg: #ffffff;
     --fg: #000000;
