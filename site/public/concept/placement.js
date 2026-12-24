@@ -102,3 +102,11 @@ export function dotOn(rect, at, taken) {
   }
   return null;
 }
+
+/** Where a tag's card opens: under the tag, or over it where the window ends, never on it. */
+export function cardSpot(tag, { width, height }, bounds) {
+  const x = clamp(tag.x, bounds.x + GAP, bounds.x + bounds.width - GAP - width);
+  const under = tag.y + tag.height + GAP;
+  const fits = under + height <= bounds.y + bounds.height - GAP;
+  return { x, y: fits ? under : Math.max(bounds.y + GAP, tag.y - GAP - height) };
+}

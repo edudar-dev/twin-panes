@@ -5,7 +5,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 import { BANNER_FACTS, windowFacts } from "./public/concept/facts.js";
 import { PARTS } from "./public/concept/parts.js";
-import { dotOn, placeTags } from "./public/concept/placement.js";
+import { cardSpot, dotOn, placeTags } from "./public/concept/placement.js";
 
 test("the window's facts name its size, size class and pixel density", () => {
   assert.equal(windowFacts(390, 844, 3), "390 × 844 · phone · 3×");
@@ -111,6 +111,18 @@ test("a dot sits where its part asks, and moves along the part from another dot"
   assert.equal(moved.y, 60);
   assert.ok(Math.abs(moved.x - 205) >= 24 && moved.x >= rect.x && moved.x <= rect.x + rect.width);
   assert.equal(dotOn({ ...rect, width: 10 }, [0.5, 0.25], [{ x: 105, y: 60 }]), null);
+});
+
+test("a card opens under its tag, or over it at the window's foot, inside the window", () => {
+  const size = { width: 200, height: 80 };
+  const bounds = { x: 0, y: 0, width: 400, height: 300 };
+  for (const [x, y] of [[10, 20], [330, 20], [10, 260], [330, 280]]) {
+    const tag = { x, y, width: 60, height: 16 };
+    const box = { ...cardSpot(tag, size, bounds), ...size };
+    assert.ok(box.x >= 0 && box.x + box.width <= 400 && box.y >= 0 && box.y + box.height <= 300, `${x},${y} runs off`);
+    assert.ok(!overlaps(box, tag), `${x},${y} covers its tag`);
+    assert.equal(box.y > tag.y, y < 200, `${x},${y} opens the wrong way`);
+  }
 });
 
 const repository = path => new URL("../" + path, import.meta.url);
