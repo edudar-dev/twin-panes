@@ -1,8 +1,9 @@
-// Formatting shared by the app mock, the live examples and the page build.
+// Formatting shared by the app mock, the live examples, the page build and the concept page.
 const enc = new TextEncoder(), dec = new TextDecoder();
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 // ---- Pretty printing ----
 const tint = (c, s) => `<i class="${c}">${esc(s)}</i>`;
+const ELEMENT_NODE = 1, COMMENT_NODE = 8;
 const PRETTY = {
   json: t => esc(JSON.stringify(JSON.parse(t), null, 2)).replace(/&#34;((?:(?!&#34;).)*)&#34;(:?)|\b(true|false|null)\b|(?<![\w#])(-?\d+(?:\.\d+)?)(?![\w;])/g,
     (m, s, colon, word, num) => s !== undefined ? `<i class="${colon ? "k" : "s"}">&#34;${s}&#34;</i>${colon}` : word ? `<i class="w">${word}</i>` : `<i class="n">${num}</i>`),
@@ -16,13 +17,17 @@ const PRETTY = {
   xml: t => {
     const doc = new DOMParser().parseFromString(t, "text/xml");
     if (doc.querySelector("parsererror")) throw Error("xml");
+    // Comments stay, as do the declarations before the root, which the parser doesn't keep as text.
     const walk = (e, pad) => {
+      if (e.nodeType === COMMENT_NODE) return pad + tint("c", `<!--${e.data}-->`);
       const attrs = [...e.attributes].map(a => ` ${tint("w", a.name)}=${tint("s", `"${a.value}"`)}`).join("");
-      const kids = [...e.children], open = `${pad}&lt;${tint("t", e.tagName)}${attrs}`;
+      const nodes = [...e.childNodes].filter(node => node.nodeType === ELEMENT_NODE || node.nodeType === COMMENT_NODE);
+      const kids = e.children.length || !e.textContent.trim() ? nodes : [], open = `${pad}&lt;${tint("t", e.tagName)}${attrs}`;
       if (kids.length) return `${open}&gt;\n${kids.map(k => walk(k, pad + "  ")).join("\n")}\n${pad}&lt;/${tint("t", e.tagName)}&gt;`;
       return e.textContent ? `${open}&gt;${esc(e.textContent)}&lt;/${tint("t", e.tagName)}&gt;` : `${open}/&gt;`;
     };
-    return walk(doc.documentElement, "");
+    const prolog = t.slice(0, Math.max(0, t.indexOf(`<${doc.documentElement.tagName}`))).trim();
+    return (prolog ? `${tint("k", prolog)}\n` : "") + walk(doc.documentElement, "");
   },
   csv: (t, sep = ",") => {
     const rows = t.trim().split("\n").map(l => sep === "\t" ? l.split("\t")
@@ -68,15 +73,18 @@ function markdownSource(text) {
     return m ? `${m[1]}${tint("n", m[2] + (m[3] ?? ""))}${spans(m[4])}` : spans(l);
   }).join("\n") + "\n";
 }
-const rich = s => inline(s, a => `<code>${a}</code>`, a => `<strong>${a}</strong>`, a => `<em>${a}</em>`, a => `<del>${a}</del>`, a => `<u>${a}</u>`);
+/** The tags a preview may swap: how it marks up a heading and a link. */
+const TAGS = { heading: (level, html) => `<div class="h${level}">${html}</div>`, link: label => `<u>${label}</u>` };
 const cells = l => l.trim().replace(/^\||\|$/g, "").split("|").map(c => c.trim());
-function markdownPreview(text) {
+function markdownPreview(text, tags) {
+  const { heading, link } = { ...TAGS, ...tags };
+  const rich = s => inline(s, a => `<code>${a}</code>`, a => `<strong>${a}</strong>`, a => `<em>${a}</em>`, a => `<del>${a}</del>`, link);
   const lines = text.split("\n"), out = [];
   const take = test => { const got = []; while (lines.length && test(lines[0])) got.push(lines.shift()); return got; };
   while (lines.length) {
     const l = lines[0], head = l.match(/^(#{1,6}) (.*)$/);
     if (!l.trim()) lines.shift();
-    else if (head) { lines.shift(); out.push(`<div class="h${head[1].length}">${rich(head[2])}</div>`); }
+    else if (head) { lines.shift(); out.push(heading(head[1].length, rich(head[2]))); }
     else if (/^```/.test(l)) { lines.shift(); out.push(`<pre>${esc(take(x => !/^```/.test(x)).join("\n"))}</pre>`); lines.shift(); }
     else if (/^-{3,}$/.test(l)) { lines.shift(); out.push("<hr>"); }
     else if (/^>/.test(l)) out.push(`<blockquote>${rich(take(x => /^>/.test(x)).map(x => x.replace(/^> ?/, "")).join(" "))}</blockquote>`);
@@ -130,4 +138,4 @@ Go *left* at the old fir.
 > Turn back before dark.
 `;
 
-export { PRETTY, TRAIL, dec, enc, esc, inspector, layoutPicker, markdownEdited, markdownScrolled, markdownView, numbers, recording };
+export { PRETTY, TRAIL, dec, enc, esc, inspector, layoutPicker, markdownEdited, markdownPreview, markdownScrolled, markdownView, numbers, recording };

@@ -1,3 +1,7 @@
+import { esc as escapeHtml, inspector, PRETTY } from '../formats.js';
+import { guideOf, HOME, makeDisk, openingName, README, TWIN_PANES_APP } from './disk.js';
+import { bytesOf, formatOf, renderMarkdown } from './files.js';
+
 (function () {
   'use strict';
 
@@ -894,158 +898,25 @@
   /* =======================================================================
      3. VIRTUAL FILESYSTEM & APPLICATION STATE
      ======================================================================= */
-  const README_MD = [
-    '# Two panels. Native macOS speed.',
-    '',
-    '**Twin Panes** is a file manager for macOS with two folders side by side and a key for everything. It also opens what’s inside your files, from Markdown to raw bytes, in the same window.',
-    '',
-    '> This page is a **concept** for the next website: a small mock of the app with a made-up disk. Press **Tab** to switch panels, **↑ ↓** to pick a file and **F5** to copy it. **Esc**, then **Tab**, reaches the buttons. On a phone, use the tabs at the top.',
-    '',
-    '## Why two panels',
-    '',
-    'The panel you’re in is the source and the other one is the destination. Copying or moving takes one key, with no second window to arrange. If you know Norton Commander, Total Commander or ForkLift, you already know how it works.',
-    '',
-    '## What it does today',
-    '',
-    '- **File work from the keyboard**: `F2` Rename, `F5` Copy, `F6` Move, `F7` New Folder and `F8` Trash. Long copies can be paused, name conflicts ask first, and you can undo.',
-    '- **Quick View**: `F3` shows the file under your cursor in the other panel. JSON, XML and property lists are laid out and colored, and CSV columns line up.',
-    '- **Editing in place**: `F4` opens text and Markdown beside the folder they came from, with a live preview for Markdown.',
-    '- **Any file as bytes**: the hex editor opens files of 4 GB and more, reads only the part you see, and saves only what you changed.',
-    '- **Very large folders**: rows appear as they load, so folders with 100,000+ files stay responsive.',
-    '- **A real Mac app**: built in Swift and AppKit, with tabs, eight themes in light and dark, and the macOS App Sandbox.',
-    '',
-    '## What’s next',
-    '',
-    'Dragging files between panels and Finder, a built-in terminal, remote connections, folder compare and sync, batch rename and archives. The [milestones](https://github.com/edudar-dev/twin-panes/milestones) show what’s being worked on.',
-    '',
-    '## Get it',
-    '',
-    'Twin Panes is early and changing quickly. There’s no download yet, so for now you build it from source. You need macOS 15 or later, a Mac with Apple silicon, and Xcode 16 or later.'
-  ].join('\n');
+  const fsRoots = makeDisk();
 
-  const CHANGELOG_MD = [
-    '# Twin Panes changelog',
-    '',
-    '## Unreleased',
-    '- **Themes**: Paper, Graphite, Harbor, Ledger, Lichen and Kiln join System and High Contrast.',
-    '- **Follow**: watch a log grow in the editor or Quick View, like `tail -f`.',
-    '- **App icon**: two panels with a rail between them.'
-  ].join('\n');
-
-  // Excerpts of the app's own source.
-  const LIMITS_SWIFT = [
-    '/// The large-text viewer\'s sizes.',
-    'public enum LargeTextLimits {',
-    '    /// The most bytes of one line a visual row holds (4 KiB), which bounds the memory of',
-    '    /// a shaped row; a longer line continues on further rows.',
-    '    public static let segmentByteCount = 4 * 1024',
-    '',
-    '    /// The distance between the line index\'s checkpoints (64 KiB): what a lookup scans at',
-    '    /// most, traded against the table\'s size.',
-    '    public static let checkpointByteSpacing = 64 * 1024',
-    '}'
-  ].join('\n');
-
-  const VTEXT_SWIFT = [
-    '// Excerpt',
-    '/// Read-only virtualized text surface.',
-    '/// It is window-sized, with scrollers for the whole text. Rows can wrap to the viewport,',
-    '/// and rows still loading or shaping draw blank.',
-    '@MainActor',
-    'final class VirtualTextView: NSView {',
-    '    /// While set, a resize keeps the end of the text in view.',
-    '    var keepsTextEnd = false',
-    '    var showsGutter = true { didSet { fitToBounds() } }',
-    '    private(set) var viewport: VirtualTextViewport?',
-    '}'
-  ].join('\n');
-
-  const FKEYS_SWIFT = [
-    '// Excerpt',
-    '/// The function-key bar along the bottom of the main window: the F-keys that run',
-    '/// something for what has focus.',
-    '@MainActor',
-    'public final class FunctionKeyBar: NSView {',
-    '    public static let keyCount = 10',
-    '',
-    '    private let dispatcher: CommandDispatcher',
-    '    private let buttons: [NSButton]',
-    '    /// The command each key runs from the current focus.',
-    '    private var commands: [Command?] = Array(repeating: nil, count: keyCount)',
-    '}'
-  ].join('\n');
-
-  const TOKENS_JSON = [
-    '{',
-    '  "ground": "#10172a",',
-    '  "surface": "#161f36",',
-    '  "surfaceElevated": "#2a344d",',
-    '  "activePaneGinger": "#ff743b",',
-    '  "targetPaneIndigo": "#8f9ff7"',
-    '}'
-  ].join('\n');
-
-  const TWIN_PANES_APP = 'Twin Panes.app';
-
-  const fsRoots = {
-    '~/twin-panes.edudar.dev': [
-      {
-        name: 'architecture', type: 'dir', kind: 'Folder', perms: 'drwxr-xr-x', uti: 'public.folder', size: 128, modified: 'Dec 23 17:02',
-        children: [
-          { name: 'FunctionKeyBar.swift', type: 'file', kind: 'Swift Source', perms: '-rw-r--r--', uti: 'WorkspaceKit', modified: 'Dec 23 17:01', content: FKEYS_SWIFT },
-          { name: 'VirtualTextView.swift', type: 'file', kind: 'Swift Source', perms: '-rw-r--r--', uti: 'TextEditKit', modified: 'Dec 23 16:58', content: VTEXT_SWIFT },
-          { name: 'LargeTextLimits.swift', type: 'file', kind: 'Swift Source', perms: '-rw-r--r--', uti: 'TwinPanesCore', modified: 'Dec 23 16:54', content: LIMITS_SWIFT },
-          { name: 'ThemeTokens.json', type: 'file', kind: 'JSON', perms: '-rw-r--r--', uti: 'public.json', modified: 'Dec 23 16:50', content: TOKENS_JSON }
-        ]
-      },
-      {
-        name: 'assets', type: 'dir', kind: 'Folder', perms: 'drwxr-xr-x', uti: 'public.folder', size: 32, modified: 'Dec 23 16:45',
-        children: [
-          { name: 'hero.webp', type: 'banner', kind: 'WebP Image', perms: '-rw-r--r--', uti: 'org.webmproject.webp', size: 159340, modified: 'Dec 23 16:45', content: 'The banner. Drop in an image or paste an address to try another.' }
-        ]
-      },
-      {
-        name: 'build', type: 'dir', kind: 'Folder', perms: 'drwxr-xr-x', uti: 'public.folder', size: 96, modified: 'Dec 23 17:05',
-        children: [
-          { name: TWIN_PANES_APP, type: 'app', kind: 'Application', perms: 'drwxr-xr-x', uti: 'com.apple.application-bundle', size: 21500000, modified: 'Dec 23 17:05', content: 'A stand-in for the app you build from source. Copy it to /Applications with F5.' }
-        ]
-      },
-      { name: 'README.md', type: 'file', kind: 'Markdown', perms: '-rw-r--r--', uti: 'net.daringfireball.markdown', modified: 'Dec 23 17:10', content: README_MD },
-      { name: 'CHANGELOG.md', type: 'file', kind: 'Markdown', perms: '-rw-r--r--', uti: 'net.daringfireball.markdown', modified: 'Dec 23 17:08', content: CHANGELOG_MD }
-    ],
-    '/Applications': [
-      {
-        name: 'Utilities', type: 'dir', kind: 'Folder', perms: 'drwxr-xr-x', uti: 'public.folder', size: 64, modified: 'Dec 10 09:00',
-        children: [
-          { name: 'Activity Monitor.app', type: 'app', kind: 'Application', perms: 'drwxr-xr-x', uti: 'com.apple.application-bundle', size: 12400000, modified: 'Dec 10 09:00', content: 'macOS Activity Monitor' }
-        ]
-      },
-      { name: 'Safari.app', type: 'app', kind: 'Application', perms: 'drwxr-xr-x', uti: 'com.apple.application-bundle', size: 18400000, modified: 'Dec 10 09:00', content: 'Apple Safari' },
-      { name: 'Terminal.app', type: 'app', kind: 'Application', perms: 'drwxr-xr-x', uti: 'com.apple.application-bundle', size: 9200000, modified: 'Dec 10 09:00', content: 'macOS Terminal' },
-      { name: 'Xcode.app', type: 'app', kind: 'Application', perms: 'drwxr-xr-x', uti: 'com.apple.application-bundle', size: 3200000000, modified: 'Dec 18 11:20', content: 'Apple Xcode IDE' }
-    ]
-  };
-
-  const textByteCount = (text) => new Blob([text]).size;
-
-  /** Gives every text file the size of its text. */
-  function measureTextFiles(items) {
+  /** Gives every file the size of its bytes. */
+  function measureFiles(items) {
     items.forEach((item) => {
-      if (item.type === 'file') item.size = textByteCount(item.content);
-      if (item.children) measureTextFiles(item.children);
+      if (item.type === 'file') item.size = bytesOf(item).length;
+      if (item.children) measureFiles(item.children);
     });
   }
-  Object.values(fsRoots).forEach(measureTextFiles);
+  Object.values(fsRoots).forEach(measureFiles);
 
   const state = {
-    leftPath: ['~/twin-panes.edudar.dev'],
-    leftSelected: 'README.md',
+    leftPath: [HOME],
+    leftSelected: README,
     rightPath: ['/Applications'],
     rightSelected: 'Safari.app',
     rightMode: 'preview', // 'preview' | 'hex' | 'edit' | 'dual'
     activePane: 'left',   // 'left' | 'right'
     editSidePreview: true,
-    customBannerUrl: null,
     hexCursor: 0,
     splitPct: 50,
     promptMode: null
@@ -1145,12 +1016,12 @@
 
   /** The app's own view for what the right pane shows. */
   function rightViewName() {
-    if (state.rightMode === 'hex') return 'HexViewKit.HexView';
     if (state.rightMode === 'dual') return 'BrowserKit.FileListTableView';
-    const item = getSelectedItem('left');
+    if (state.rightMode === 'hex' || getSelectedItem('left')?.bytes) return 'HexViewKit.HexView';
+    const item = state.rightMode === 'edit' ? getSelectedItem('left') : previewedItem();
     const isMarkdown = Boolean(item && item.name.endsWith('.md'));
     if (state.rightMode === 'edit') return isMarkdown ? 'TextEditKit.MarkdownModeViewController' : 'TextEditKit.TextModeViewController';
-    if (item && item.name === 'README.md') return 'TextEditKit.MarkdownPreviewView';
+    if (isMarkdown) return 'TextEditKit.MarkdownPreviewView';
     return item && item.type === 'file' ? 'TextEditKit.VirtualTextView' : 'BrowserKit.QuickViewViewController';
   }
 
@@ -1178,8 +1049,7 @@
     bpBottomDim.textContent = `${Math.round(botR.width)}×${Math.round(botR.height)}px`;
 
     const bannerEl = rightBody.querySelector('.banner-frame');
-    // The outlines trace the website's artwork, so they don't fit another picture.
-    if (bannerEl && !state.customBannerUrl) {
+    if (bannerEl) {
       const bR = bannerEl.getBoundingClientRect();
       if (bR.width > 10 && bR.height > 10 && bR.bottom > rightR.top && bR.top < rightR.bottom) {
         placeBpBox(bpBannerSlot, bR);
@@ -1215,6 +1085,13 @@
     return items.find((x) => x.name === selName) || items[0] || null;
   }
 
+  /** What the preview shows: the item at the cursor, or for a folder there, its guide. */
+  function previewedItem() {
+    const item = getSelectedItem('left');
+    if (item?.type !== 'dir') return item;
+    return guideOf(item.name === '..' ? getDirItems(state.leftPath) : item.children) ?? item;
+  }
+
   function formatSize(bytes, type) {
     if (type === 'dir') return '—';
     if (bytes < 1024) return bytes + ' B';
@@ -1223,19 +1100,10 @@
     return (bytes / (1024 * 1024 * 1024)).toFixed(1) + ' GB';
   }
 
-  function escapeHtml(str) {
-    return String(str)
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;');
-  }
-
   function getFileIconSvg(item) {
     if (item.name === '..') return '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#9aa7c7" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg>';
     if (item.type === 'dir') return '<svg width="14" height="14" viewBox="0 0 24 24" fill="rgba(143,159,247,0.22)" stroke="#8f9ff7" stroke-width="1.8"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V7z"/></svg>';
     if (item.type === 'app') return '<svg width="14" height="14" viewBox="0 0 24 24" fill="rgba(255,116,59,0.22)" stroke="#ff743b" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="4"/><line x1="12" y1="3" x2="12" y2="21"/></svg>';
-    if (item.type === 'banner') return '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#ff9c6e" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M4 17l5-5 4 4 4-6 3 4"/></svg>';
     if (item.name.endsWith('.swift')) return '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#ff743b" stroke-width="1.8"><path d="M16 18l6-6-6-6M8 6l-6 6 6 6"/></svg>';
     return '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#9aa7c7" stroke-width="1.8"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>';
   }
@@ -1247,10 +1115,7 @@
   const BANNER_URL = '/hero.webp';
   const BANNER_ALT = 'Pixel art: an orange cat walks a mountain path at dusk while a dark cat watches the sunset from a rock';
 
-  function buildBannerHtml() {
-    const [url, alt] = state.customBannerUrl ? [state.customBannerUrl, 'Your banner'] : [BANNER_URL, BANNER_ALT];
-    return `<div class="banner-frame"><img class="banner-img" src="${escapeHtml(url)}" alt="${alt}" /></div>`;
-  }
+  const BANNER_HTML = `<div class="banner-frame"><img class="banner-img" src="${BANNER_URL}" alt="${BANNER_ALT}" /></div>`;
 
   /* =======================================================================
      8. DIRECTORY TABLE & RIGHT PANE RENDERERS
@@ -1272,23 +1137,14 @@
       btn.className = 'crumb' + (idx === pathArr.length - 1 ? ' current' : '');
       btn.textContent = seg;
       btn.addEventListener('click', () => {
-        const nextPath = pathArr.slice(0, idx + 1);
-        const nextList = getDirItems(nextPath);
-        if (side === 'left') {
-          state.leftPath = nextPath;
-          state.leftSelected = nextList[0] ? nextList[0].name : null;
-        } else {
-          state.rightPath = nextPath;
-          state.rightSelected = nextList[0] ? nextList[0].name : null;
-        }
         setActivePane(side, false);
-        audio.playPaneTick(side);
-        renderAll();
+        openFolder(side, pathArr.slice(0, idx + 1));
       });
       crumbsEl.appendChild(btn);
     });
 
-    const sorted = items.slice().sort((a, b) => {
+    // The top level keeps the disk's order, a tour from the README to what's next.
+    const sorted = items === fsRoots[HOME] ? items : items.slice().sort((a, b) => {
       if (a.type === 'dir' && b.type !== 'dir') return -1;
       if (a.type !== 'dir' && b.type === 'dir') return 1;
       return a.name.localeCompare(b.name);
@@ -1322,11 +1178,17 @@
         if (side === 'left') state.leftSelected = item.name;
         else state.rightSelected = item.name;
         state.hexCursor = 0;
+        // On a phone one tap opens a folder.
+        if (isNarrow() && item.type === 'dir') {
+          activateSelectedRow(side);
+          return;
+        }
         audio.playPaneTick(side);
         renderAll();
       });
 
       tr.addEventListener('dblclick', () => {
+        if (isNarrow() && item.type === 'dir') return;
         setActivePane(side, false);
         if (side === 'left') state.leftSelected = item.name;
         else state.rightSelected = item.name;
@@ -1343,69 +1205,45 @@
     }
   }
 
+  /** Lists a folder with its guide selected, so that the other panel explains it. */
+  function openFolder(side, path) {
+    const name = openingName(getDirItems(path)) ?? (path.length > 1 ? '..' : null);
+    if (side === 'left') {
+      state.leftPath = path;
+      state.leftSelected = name;
+    } else {
+      state.rightPath = path;
+      state.rightSelected = name;
+    }
+    state.hexCursor = 0;
+    audio.playPaneTick(side);
+    // A guide is read in the preview, not as bytes or in the editor.
+    if (side === 'left' && (state.rightMode === 'hex' || state.rightMode === 'edit')) markRightMode('preview');
+    renderAll();
+  }
+
+  function openParent(side) {
+    const pathArr = side === 'left' ? state.leftPath : state.rightPath;
+    if (pathArr.length > 1) openFolder(side, pathArr.slice(0, -1));
+  }
+
   function activateSelectedRow(side) {
     const pathArr = side === 'left' ? state.leftPath : state.rightPath;
     const selName = side === 'left' ? state.leftSelected : state.rightSelected;
     if (selName === '..') {
-      if (pathArr.length > 1) {
-        pathArr.pop();
-        const list = getDirItems(pathArr);
-        if (side === 'left') state.leftSelected = list[0] ? list[0].name : null;
-        else state.rightSelected = list[0] ? list[0].name : null;
-        audio.playPaneTick(side);
-        renderAll();
-      }
+      openParent(side);
       return;
     }
     const item = getSelectedItem(side);
     if (!item) return;
     if (item.type === 'dir') {
-      pathArr.push(item.name);
-      const children = getDirItems(pathArr);
-      if (side === 'left') state.leftSelected = children[0] ? children[0].name : '..';
-      else state.rightSelected = children[0] ? children[0].name : '..';
-      audio.playPaneTick(side);
-      renderAll();
+      openFolder(side, [...pathArr, item.name]);
+      // A phone shows one panel at a time, so go to the guide.
+      if (isNarrow() && side === 'left') showMobileTab('right');
     } else {
       if (state.rightMode === 'dual') setRightMode('preview');
       if (isNarrow()) showMobileTab('right');
     }
-  }
-
-  function renderInlineMd(text) {
-    return escapeHtml(text)
-      .replace(/`([^`]+)`/g, '<code>$1</code>')
-      .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
-      .replace(/(^|[^*])\*([^*]+)\*(?!\*)/g, '$1<em>$2</em>')
-      .replace(/\[([^\]]+)\]\((https:\/\/[^\s)]+)\)/g, '<a href="$2">$1</a>');
-  }
-
-  function renderMarkdown(md) {
-    const lines = String(md || '').replace(/\r\n/g, '\n').split('\n');
-    const out = [];
-    let i = 0;
-    while (i < lines.length) {
-      const line = lines[i];
-      if (!line.trim()) { i++; continue; }
-      const h = line.match(/^(#{1,3})\s+(.*)$/);
-      if (h) { out.push(`<h${h[1].length}>${renderInlineMd(h[2])}</h${h[1].length}>`); i++; continue; }
-      if (line.trim().startsWith('>')) {
-        const q = [];
-        while (i < lines.length && lines[i].trim().startsWith('>')) q.push(lines[i++].replace(/^\s*>\s?/, ''));
-        out.push(`<blockquote>${renderInlineMd(q.join(' '))}</blockquote>`);
-        continue;
-      }
-      if (/^\s*[-*]\s+/.test(line)) {
-        const li = [];
-        while (i < lines.length && /^\s*[-*]\s+/.test(lines[i])) li.push(lines[i++].replace(/^\s*[-*]\s+/, ''));
-        out.push(`<ul>${li.map((it) => `<li>${renderInlineMd(it)}</li>`).join('')}</ul>`);
-        continue;
-      }
-      const p = [];
-      while (i < lines.length && lines[i].trim() && !/^(#{1,3}\s|>|\s*[-*]\s)/.test(lines[i])) p.push(lines[i++]);
-      out.push(`<p>${renderInlineMd(p.join(' '))}</p>`);
-    }
-    return out.join('\n');
   }
 
   // One alternative per color, tried together so that no match lands inside another's markup.
@@ -1431,64 +1269,137 @@
       for (let i = 0; i < txt.length; i++) out[hdr.length + i] = txt.charCodeAt(i);
       return out;
     }
-    const str = item.content || item.name || '';
-    const bytes = new Uint8Array(Math.min(str.length, 384));
-    for (let j = 0; j < bytes.length; j++) bytes[j] = str.charCodeAt(j) & 0xFF;
-    return bytes;
+    return item.type === 'dir' ? bytesOf({ content: item.name }) : bytesOf(item);
+  }
+
+  /** The mock draws every byte it shows, so it shows only the start of a long file. */
+  const HEX_SHOWN_BYTES = 1024;
+  const offsetHex = (offset, width) => offset.toString(16).padStart(width, '0').toUpperCase();
+
+  function hexStatus(bytes) {
+    const shown = bytes.length > HEX_SHOWN_BYTES
+      ? ` · First ${HEX_SHOWN_BYTES.toLocaleString('en-US')} of ${bytes.length.toLocaleString('en-US')} bytes` : '';
+    return `Offset 0x${offsetHex(state.hexCursor, 1)} (${state.hexCursor}) · Read-only${shown}`;
   }
 
   function renderHexView(item) {
     const bytes = getBytesForItem(item);
-    if (state.hexCursor >= bytes.length) state.hexCursor = 0;
+    const count = Math.min(bytes.length, HEX_SHOWN_BYTES);
+    const perRow = isNarrow() ? 8 : 16;
+    if (state.hexCursor >= count) state.hexCursor = 0;
 
     rightHeader.innerHTML =
       `<div class="breadcrumbs"><span class="crumb current">HexView</span><span class="crumb-sep">·</span><span>${item ? escapeHtml(item.name) : 'None'}</span></div>` +
       `<span class="focus-pill"><span class="focus-dot"></span>${state.activePane === 'right' ? 'ACTIVE' : 'TARGET'}</span>`;
 
     let rowsHtml = '';
-    for (let off = 0; off < bytes.length; off += 16) {
-      const offHex = off.toString(16).padStart(8, '0').toUpperCase();
+    for (let off = 0; off < count; off += perRow) {
       let hexCells = '', asciiCells = '';
-      for (let c = 0; c < 16; c++) {
+      for (let c = 0; c < perRow; c++) {
         const idx = off + c;
-        if (idx < bytes.length) {
+        if (idx < count) {
           const b = bytes[idx];
           const selCls = idx === state.hexCursor ? ' sel' : '';
-          const gapCls = c === 7 ? ' gap' : '';
-          hexCells += `<span class="hex-byte${selCls}${gapCls}" data-idx="${idx}">${b.toString(16).padStart(2, '0').toUpperCase()}</span>`;
+          const gapCls = c === perRow / 2 - 1 ? ' gap' : '';
+          hexCells += `<span class="hex-byte${selCls}${gapCls}" data-idx="${idx}">${offsetHex(b, 2)}</span>`;
           const ch = (b >= 32 && b <= 126) ? escapeHtml(String.fromCharCode(b)) : '·';
           asciiCells += `<span class="hex-ch${selCls}" data-idx="${idx}">${ch}</span>`;
         } else {
           hexCells += '<span class="hex-byte" style="opacity:0.15;">  </span>';
         }
       }
-      rowsHtml += `<div class="hex-row"><span class="hex-off">${offHex}</span><span class="hex-bytes">${hexCells}</span><span class="hex-ascii">${asciiCells}</span></div>`;
+      rowsHtml += `<div class="hex-row"><span class="hex-off">${offsetHex(off, 8)}</span><span class="hex-bytes">${hexCells}</span><span class="hex-ascii">${asciiCells}</span></div>`;
     }
-
-    const b0 = bytes[state.hexCursor] || 0;
-    const i8 = b0 > 127 ? b0 - 256 : b0;
-    const utf8 = (b0 >= 32 && b0 <= 126) ? `'${escapeHtml(String.fromCharCode(b0))}'` : 'non-printable';
 
     rightBody.innerHTML =
       `<div class="hex-wrap">` +
       `  <div class="hex-scroll" id="hex-grid">${rowsHtml}</div>` +
-      `  <div class="hex-inspector">` +
-      `    <div class="hex-insp-cell"><div class="hex-insp-lbl">OFFSET</div><div class="hex-insp-val">0x${state.hexCursor.toString(16).padStart(4, '0').toUpperCase()}</div></div>` +
-      `    <div class="hex-insp-cell"><div class="hex-insp-lbl">HEX</div><div class="hex-insp-val">0x${b0.toString(16).padStart(2, '0').toUpperCase()}</div></div>` +
-      `    <div class="hex-insp-cell"><div class="hex-insp-lbl">UINT8</div><div class="hex-insp-val">${b0}</div></div>` +
-      `    <div class="hex-insp-cell"><div class="hex-insp-lbl">INT8</div><div class="hex-insp-val">${i8}</div></div>` +
-      `    <div class="hex-insp-cell"><div class="hex-insp-lbl">BINARY</div><div class="hex-insp-val">${b0.toString(2).padStart(8, '0')}</div></div>` +
-      `    <div class="hex-insp-cell"><div class="hex-insp-lbl">UTF-8 CHAR</div><div class="hex-insp-val">${utf8}</div></div>` +
-      `  </div>` +
+      `  <div id="hex-inspector">${inspector({ bytes, pos: state.hexCursor })}</div>` +
+      `  <div class="hex-status">${hexStatus(bytes)}</div>` +
       `</div>`;
 
-    document.getElementById('hex-grid').addEventListener('click', (e) => {
+    // Marks the byte in place, so that the view stays where it was scrolled to.
+    const grid = document.getElementById('hex-grid');
+    grid.addEventListener('click', (e) => {
       const target = e.target.closest('[data-idx]');
       if (!target) return;
       state.hexCursor = Number(target.dataset.idx);
+      grid.querySelectorAll('[data-idx]').forEach((el) => el.classList.toggle('sel', Number(el.dataset.idx) === state.hexCursor));
+      document.getElementById('hex-inspector').innerHTML = inspector({ bytes, pos: state.hexCursor });
+      rightBody.querySelector('.hex-status').textContent = hexStatus(bytes);
       audio.playPaneTick('right');
-      renderHexView(item);
     });
+  }
+
+  /** The file laid out and colored, as Quick View shows it, or why it can't be. */
+  function prettyHtml(text, format) {
+    try {
+      return PRETTY[format](text);
+    } catch (_) {
+      return `<i class="c">This file doesn’t parse as ${format.toUpperCase()}. Showing it as text.</i>\n\n${escapeHtml(text)}`;
+    }
+  }
+
+  /** The ways in that follow the README. */
+  const README_EXTRAS_HTML =
+    `  <div class="hero-cta-strip">` +
+    `    <button class="btn-primary" id="btn-hero-dl" data-download-guard="true">Build it from source</button>` +
+    `    <button class="btn-secondary" id="btn-hero-hex">Inspect Bytes (Hex)</button>` +
+    `    <button class="btn-secondary" id="btn-hero-dual">Open Dual Dir (⌘2)</button>` +
+    `  </div>` +
+    `  <div class="adaptive-grid">` +
+    `    <div class="card card-craft">` +
+    `      <div class="card-eyebrow"><span>CRAFT · ACTIVE GINGER</span><span class="js-craft-pct">50%</span></div>` +
+    `      <h3 style="font-size:14.5px;margin-bottom:6px;color:var(--text-primary);">Drag the divider</h3>` +
+    `      <p style="font-size:12.5px;color:var(--text-muted);line-height:1.6;">Left for a calm list of names, right for permissions, types and dates. On this page, ginger marks the panel you’re in and indigo the other one.</p>` +
+    `    </div>` +
+    `    <div class="card card-systems">` +
+    `      <div class="card-eyebrow"><span>SYSTEMS · TARGET INDIGO</span><span class="js-sys-pct">50%</span></div>` +
+    `      <div class="metric-row">` +
+    `        <div class="metric-box"><div class="metric-label">LINE INDEX STEP</div><div class="metric-val">64 KiB</div></div>` +
+    `        <div class="metric-box"><div class="metric-label">LONGEST ROW</div><div class="metric-val">4 KiB</div></div>` +
+    `        <div class="metric-box"><div class="metric-label">HEX FILES</div><div class="metric-val">4 GB+</div></div>` +
+    `        <div class="metric-box"><div class="metric-label">FOLDERS</div><div class="metric-val">100k+ files</div></div>` +
+    `      </div>` +
+    `    </div>` +
+    `  </div>` +
+    `  <div class="hint-bar">` +
+    `    <span><strong>X-Ray Easter Egg:</strong> Hold <code>⌥ Option</code> (double-tap to lock), <code>Shift+Hover</code>, or press-and-hold any calm surface to peel into the 1:1 architectural blueprint.</span>` +
+    `  </div>`;
+
+  /** A Markdown file as Quick View shows it: the README or a folder's guide. */
+  function renderMarkdownPane(file, rightRole) {
+    const item = getSelectedItem('left');
+    const isReadme = file.name === README;
+    // The guide of a folder at the cursor offers to open the folder instead.
+    let action = `<button class="btn-secondary" id="btn-quick-edit" style="padding:2px 8px;font-size:11px;">Edit (F4)</button>`;
+    if (item.type === 'dir') {
+      action = item.name === '..' ? '' : `<button class="btn-secondary" id="btn-enter-dir" style="padding:2px 8px;font-size:11px;">Open ${escapeHtml(item.name)}/</button>`;
+    }
+    rightHeader.innerHTML =
+      `<div class="breadcrumbs"><span class="crumb current">MarkdownPreviewView</span><span class="crumb-sep">·</span><span>${escapeHtml(file.name)}</span></div>` +
+      `<div style="display:flex;align-items:center;gap:6px;">` +
+      `  ${action}` +
+      `  <span class="focus-pill"><span class="focus-dot"></span>${rightRole}</span>` +
+      `</div>`;
+
+    rightBody.innerHTML =
+      `<div class="right-scroll" id="preview-scroll"><div class="preview-container">` +
+      (isReadme ? BANNER_HTML : '') +
+      `  <article class="md-view">${renderMarkdown(file.content)}</article>` +
+      (isReadme ? README_EXTRAS_HTML : '') +
+      `</div></div>`;
+
+    document.getElementById('btn-quick-edit')?.addEventListener('click', () => setRightMode('edit'));
+    document.getElementById('btn-enter-dir')?.addEventListener('click', () => activateSelectedRow('left'));
+    if (isReadme) {
+      document.getElementById('btn-hero-dl').addEventListener('click', () => openInstallModal(false));
+      document.getElementById('btn-hero-hex').addEventListener('click', () => setRightMode('hex'));
+      document.getElementById('btn-hero-dual').addEventListener('click', () => setRightMode('dual'));
+    }
+    document.getElementById('preview-scroll').addEventListener('scroll', syncBlueprintGeometry, { passive: true });
+    updateDialReadouts();
+    syncBlueprintGeometry();
   }
 
   let editorWidthObserver = new ResizeObserver(() => {});
@@ -1522,6 +1433,12 @@
     }
 
     if (state.rightMode === 'edit') {
+      // Binary files open in Hex, as in the app.
+      if (item && item.bytes) {
+        renderHexView(item);
+        syncBlueprintGeometry();
+        return;
+      }
       const isEditable = item && item.type === 'file';
       const isMd = isEditable && item.name.endsWith('.md');
 
@@ -1536,12 +1453,12 @@
         rightBody.innerHTML =
           `<div style="padding:36px;color:var(--text-muted);text-align:center;">` +
           `  <p style="margin-bottom:10px;">Select a Markdown, Swift, JSON, or text file in the left panel to edit in <strong>TextEditKit</strong>.</p>` +
-          `  <button class="btn-secondary" id="btn-edit-readme">Edit README.md</button>` +
+          `  <button class="btn-secondary" id="btn-edit-readme">Edit ${README}</button>` +
           `</div>`;
         const eb = document.getElementById('btn-edit-readme');
         if (eb) eb.addEventListener('click', () => {
-          state.leftPath = ['~/twin-panes.edudar.dev'];
-          state.leftSelected = 'README.md';
+          state.leftPath = [HOME];
+          state.leftSelected = README;
           renderAll();
         });
       } else {
@@ -1580,7 +1497,7 @@
 
         const syncEditor = () => {
           item.content = ta.value;
-          item.size = textByteCount(ta.value);
+          item.size = bytesOf(item).length;
           item.modified = 'Just now';
           numberLines();
           if (liveMd) liveMd.innerHTML = renderMarkdown(ta.value);
@@ -1605,6 +1522,12 @@
     }
 
     // PREVIEW MODE (F3)
+    const shown = previewedItem();
+    if (shown?.type === 'file' && shown.name.endsWith('.md')) {
+      renderMarkdownPane(shown, rightRole);
+      return;
+    }
+
     if (!item || item.type === 'dir') {
       rightHeader.innerHTML =
         `<div class="breadcrumbs"><span class="crumb current">Quick View</span><span class="crumb-sep">·</span><span>${item ? escapeHtml(item.name) + '/' : ''}</span></div>` +
@@ -1621,116 +1544,6 @@
         `</div></div>`;
       const ed = document.getElementById('btn-enter-dir');
       if (ed) ed.addEventListener('click', () => activateSelectedRow('left'));
-      syncBlueprintGeometry();
-      return;
-    }
-
-    if (item.name === 'README.md') {
-      rightHeader.innerHTML =
-        `<div class="breadcrumbs"><span class="crumb current">MarkdownPreviewView</span><span class="crumb-sep">·</span><span>README.md</span></div>` +
-        `<div style="display:flex;align-items:center;gap:6px;">` +
-        `  <button class="btn-secondary" id="btn-quick-edit" style="padding:2px 8px;font-size:11px;">Edit (F4)</button>` +
-        `  <span class="focus-pill"><span class="focus-dot"></span>${rightRole}</span>` +
-        `</div>`;
-
-      rightBody.innerHTML =
-        `<div class="right-scroll" id="preview-scroll"><div class="preview-container">` +
-           buildBannerHtml() +
-        `  <article class="md-view">${renderMarkdown(item.content)}</article>` +
-        `  <div class="hero-cta-strip">` +
-        `    <button class="btn-primary" id="btn-hero-dl" data-download-guard="true">Build it from source</button>` +
-        `    <button class="btn-secondary" id="btn-hero-hex">Inspect Bytes (Hex)</button>` +
-        `    <button class="btn-secondary" id="btn-hero-dual">Open Dual Dir (⌘2)</button>` +
-        `  </div>` +
-        `  <div class="adaptive-grid">` +
-        `    <div class="card card-craft">` +
-        `      <div class="card-eyebrow"><span>CRAFT · ACTIVE GINGER</span><span class="js-craft-pct">50%</span></div>` +
-        `      <h3 style="font-size:14.5px;margin-bottom:6px;color:var(--text-primary);">Drag the divider</h3>` +
-        `      <p style="font-size:12.5px;color:var(--text-muted);line-height:1.6;">Left for a calm list of names, right for permissions, types and dates. On this page, ginger marks the panel you’re in and indigo the other one.</p>` +
-        `    </div>` +
-        `    <div class="card card-systems">` +
-        `      <div class="card-eyebrow"><span>SYSTEMS · TARGET INDIGO</span><span class="js-sys-pct">50%</span></div>` +
-        `      <div class="metric-row">` +
-        `        <div class="metric-box"><div class="metric-label">LINE INDEX STEP</div><div class="metric-val">64 KiB</div></div>` +
-        `        <div class="metric-box"><div class="metric-label">LONGEST ROW</div><div class="metric-val">4 KiB</div></div>` +
-        `        <div class="metric-box"><div class="metric-label">HEX FILES</div><div class="metric-val">4 GB+</div></div>` +
-        `        <div class="metric-box"><div class="metric-label">MEMORY</div><div class="metric-val">tens of MB</div></div>` +
-        `      </div>` +
-        `    </div>` +
-        `  </div>` +
-        `  <div class="hint-bar">` +
-        `    <span><strong>X-Ray Easter Egg:</strong> Hold <code>⌥ Option</code> (double-tap to lock), <code>Shift+Hover</code>, or press-and-hold any calm surface to peel into the 1:1 architectural blueprint.</span>` +
-        `  </div>` +
-        `</div></div>`;
-
-      document.getElementById('btn-quick-edit').addEventListener('click', () => setRightMode('edit'));
-      document.getElementById('btn-hero-dl').addEventListener('click', () => openInstallModal(false));
-      document.getElementById('btn-hero-hex').addEventListener('click', () => setRightMode('hex'));
-      document.getElementById('btn-hero-dual').addEventListener('click', () => setRightMode('dual'));
-      document.getElementById('preview-scroll').addEventListener('scroll', syncBlueprintGeometry, { passive: true });
-      updateDialReadouts();
-      syncBlueprintGeometry();
-      return;
-    }
-
-    if (item.type === 'banner') {
-      rightHeader.innerHTML =
-        `<div class="breadcrumbs"><span class="crumb current">Banner Asset</span><span class="crumb-sep">·</span><span>${escapeHtml(item.name)}</span></div>` +
-        `<span class="focus-pill"><span class="focus-dot"></span>${rightRole}</span>`;
-
-      rightBody.innerHTML =
-        `<div class="right-scroll" id="preview-scroll"><div class="preview-container">` +
-           buildBannerHtml() +
-        `  <div class="card" style="margin-bottom:14px;">` +
-        `    <div class="card-eyebrow"><span>USE LIVE BANNER URL / DROP IMAGE</span><span>SWAPS BANNER EVERYWHERE</span></div>` +
-        `    <div class="drop-zone" id="banner-drop-zone">` +
-        `      <p style="font-size:12px;color:var(--text-muted);">Drag &amp; drop a local PNG/SVG/JPG here, or paste your live banner URL from <code>twin-panes.edudar.dev</code>:</p>` +
-        `      <div style="display:flex;gap:8px;flex-wrap:wrap;">` +
-        `        <input type="url" id="banner-url-input" placeholder="https://twin-panes.edudar.dev/hero.webp" value="${escapeHtml(state.customBannerUrl || '')}" style="flex:1;min-width:200px;padding:7px 10px;border-radius:7px;background:var(--bg-surface);border:1px solid var(--border-strong);font-family:var(--font-mono);font-size:12px;outline:none;" />` +
-        `        <button class="btn-primary" id="btn-apply-banner">Load URL</button>` +
-        `        ${state.customBannerUrl ? '<button class="btn-secondary" id="btn-reset-banner">Reset Default</button>' : ''}` +
-        `      </div>` +
-        `    </div>` +
-        `  </div>` +
-        `  <div class="card">` +
-        `    <div class="card-eyebrow"><span>COLORS</span><span>THIS PAGE</span></div>` +
-        `    <div class="mono" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:8px;font-size:11px;">` +
-        `      <div style="display:flex;align-items:center;gap:8px;"><span style="width:18px;height:18px;border-radius:4px;background:#10172a;border:1px solid var(--border-strong);"></span>#10172a Ground</div>` +
-        `      <div style="display:flex;align-items:center;gap:8px;"><span style="width:18px;height:18px;border-radius:4px;background:#2a344d;border:1px solid var(--border-strong);"></span>#2a344d Elevated</div>` +
-        `      <div style="display:flex;align-items:center;gap:8px;"><span style="width:18px;height:18px;border-radius:4px;background:#ff743b;"></span>#ff743b Active</div>` +
-        `      <div style="display:flex;align-items:center;gap:8px;"><span style="width:18px;height:18px;border-radius:4px;background:#8f9ff7;"></span>#8f9ff7 Target</div>` +
-        `    </div>` +
-        `  </div>` +
-        `</div></div>`;
-
-      const urlInput = document.getElementById('banner-url-input');
-      document.getElementById('btn-apply-banner').addEventListener('click', () => {
-        const val = urlInput.value.trim();
-        if (!val) return;
-        state.customBannerUrl = val;
-        showToast('Custom banner loaded across prototype!');
-        renderRightPane();
-      });
-      const resetBtn = document.getElementById('btn-reset-banner');
-      if (resetBtn) resetBtn.addEventListener('click', () => {
-        state.customBannerUrl = null;
-        showToast('Restored the website’s banner.');
-        renderRightPane();
-      });
-      const dz = document.getElementById('banner-drop-zone');
-      dz.addEventListener('dragover', (e) => { e.preventDefault(); dz.classList.add('drag-over'); });
-      dz.addEventListener('dragleave', () => dz.classList.remove('drag-over'));
-      dz.addEventListener('drop', (e) => {
-        e.preventDefault();
-        dz.classList.remove('drag-over');
-        const file = e.dataTransfer.files && e.dataTransfer.files[0];
-        if (file && file.type.startsWith('image/')) {
-          state.customBannerUrl = URL.createObjectURL(file);
-          showToast(`Loaded "${file.name}" as live banner!`);
-          renderRightPane();
-        }
-      });
-      document.getElementById('preview-scroll').addEventListener('scroll', syncBlueprintGeometry, { passive: true });
       syncBlueprintGeometry();
       return;
     }
@@ -1766,11 +1579,18 @@
       return;
     }
 
-    // VirtualTextView for .swift / .json / .sha256 / CHANGELOG.md
+    if (item.bytes) {
+      renderHexView(item);
+      syncBlueprintGeometry();
+      return;
+    }
+
+    // Structured files are laid out, as in Quick View; other text shows as it is.
+    const format = formatOf(item.name);
     const lines = (item.content || '').split('\n');
     const gutterNums = lines.map((_, idx) => idx + 1).join('\n');
     rightHeader.innerHTML =
-      `<div class="breadcrumbs"><span class="crumb current">VirtualTextView</span><span class="crumb-sep">·</span><span>${escapeHtml(item.name)}</span></div>` +
+      `<div class="breadcrumbs"><span class="crumb current">${format ? 'Quick View' : 'VirtualTextView'}</span><span class="crumb-sep">·</span><span>${escapeHtml(item.name)}</span></div>` +
       `<div style="display:flex;align-items:center;gap:6px;">` +
       `  <button class="btn-secondary" id="btn-code-hex" style="padding:2px 8px;font-size:11px;">Hex (H)</button>` +
       `  <button class="btn-secondary" id="btn-code-edit" style="padding:2px 8px;font-size:11px;">Edit (F4)</button>` +
@@ -1779,8 +1599,10 @@
     rightBody.innerHTML =
       `<div class="right-scroll"><div class="preview-container">` +
       `  <div class="code-viewer">` +
-      `    <div class="code-viewer-bar"><span>${escapeHtml(item.uti)} · ${lines.length} lines · ${formatSize(item.size, 'file')}</span><span style="color:var(--indigo-soft);">UTF-8 · LF</span></div>` +
-      `    <div class="code-lines"><div class="code-gutter">${gutterNums}</div><div class="code-body">${highlightCode(item.content || '')}</div></div>` +
+      `    <div class="code-viewer-bar"><span>${escapeHtml(item.uti)} · ${format ? 'Pretty' : `${lines.length} lines`} · ${formatSize(item.size, 'file')}</span><span style="color:var(--indigo-soft);">${item.encoding ?? 'UTF-8'} · LF</span></div>` +
+      `    <div class="code-lines">${format
+        ? `<div class="code-body">${prettyHtml(item.content, format)}</div>`
+        : `<div class="code-gutter">${gutterNums}</div><div class="code-body">${item.name.endsWith('.swift') ? highlightCode(item.content) : escapeHtml(item.content || '')}</div>`}</div>` +
       `  </div>` +
       `</div></div>`;
 
@@ -1954,11 +1776,16 @@
     }
   }
 
-  function setRightMode(mode) {
+  /** Records what the right pane is to show and marks its buttons. */
+  function markRightMode(mode) {
     state.rightMode = mode;
     modeBtns.forEach((b) => b.classList.toggle('active', b.dataset.mode === mode));
     document.getElementById('fk-f3').classList.toggle('active', mode === 'preview');
     document.getElementById('fk-f4').classList.toggle('active', mode === 'edit');
+  }
+
+  function setRightMode(mode) {
+    markRightMode(mode);
     renderRightPane();
     if (isNarrow()) showNarrowPane(mode === 'dual' ? 'apps' : 'right');
   }
@@ -2224,15 +2051,7 @@
       activateSelectedRow(side);
     } else if (e.key === 'Backspace') {
       e.preventDefault();
-      const pathArr = side === 'left' ? state.leftPath : state.rightPath;
-      if (pathArr.length > 1) {
-        pathArr.pop();
-        const list = getDirItems(pathArr);
-        if (side === 'left') state.leftSelected = list[0] ? list[0].name : null;
-        else state.rightSelected = list[0] ? list[0].name : null;
-        audio.playPaneTick(side);
-        renderAll();
-      }
+      openParent(side);
     }
   });
 

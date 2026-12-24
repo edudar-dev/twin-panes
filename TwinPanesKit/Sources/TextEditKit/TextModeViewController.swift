@@ -772,14 +772,24 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
     }
 
     /// Shows the last line without moving the caret or scrolling sideways.
+    ///
+    /// Scrolls the clip view rather than asking `NSTextView` for the end of the text, which
+    /// it goes on doing in later layouts, after the user has scrolled away.
     package func scrollToEnd() {
         guard let scrollView, let layout = textView.textLayoutManager else { return }
-        layout.ensureLayout(for: NSTextRange(location: layout.documentRange.endLocation))
-        let sideways = scrollView.contentView.bounds.origin.x
-        textView.scrollRangeToVisible(NSRange(location: textView.string.utf16.count, length: 0))
         let clipView = scrollView.contentView
-        clipView.scroll(to: NSPoint(x: sideways, y: clipView.bounds.origin.y))
-        scrollView.reflectScrolledClipView(clipView)
+        for _ in 0..<Self.maxScrollSettlingPasses {
+            layout.ensureLayout(for: NSTextRange(location: layout.documentRange.endLocation))
+            layout.textViewportLayoutController.layoutViewport()
+            let below = NSPoint(x: clipView.bounds.origin.x, y: textView.frame.maxY)
+            let target = clipView.constrainBoundsRect(
+                NSRect(origin: below, size: clipView.bounds.size)
+            ).origin
+            guard abs(clipView.bounds.origin.y - target.y) >= 1 else { break }
+            clipView.scroll(to: target)
+            scrollView.reflectScrolledClipView(clipView)
+            layout.textViewportLayoutController.layoutViewport()
+        }
     }
 
     /// The top and bottom of line `lineIndex` in text container coordinates, laying out its

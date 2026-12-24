@@ -1,4 +1,5 @@
 import { enc, esc, PRETTY, numbers, inspector, recording, layoutPicker, markdownView, markdownEdited, markdownScrolled, TRAIL, dec } from "./formats.js";
+import { GUEST_LEDGER_CSV, HOUSEKEEPING_YAML, KEY_CABINET_XML, ROOM_315_TXT, ROOM_SERVICE_JSON, SHELF_LIST_TXT, STAFF_ROSTER_CSV, TRANSCRIPT_TXT, WAKE_UP_CALLS_LOG } from "./sample-files.js";
 {
 // Interactive mock of Twin Panes. Everything lives in memory; no real files are touched.
 const root = document.getElementById("app");
@@ -13,11 +14,11 @@ const two = n => String(n).padStart(2, "0");
 
 /** A real PCM WAV header followed by two seconds of a fading tone. */
 let disk = dir("/", at(26, 9, 0), dir("Volumes", at(26, 9, 0), dir("Twin Peaks", at(26, 22, 7),
-  dir("Bookhouse", at(26, 12, 20), file("Shelf List.txt", at(26, 12, 20), "Westerns, top shelf\nMaps, second shelf\nReturn what you borrow.\n")),
+  dir("Bookhouse", at(26, 12, 20), file("Shelf List.txt", at(26, 12, 20), SHELF_LIST_TXT)),
   dir("Dale Cooper", at(26, 16, 15),
     dir("Tapes to Diane", at(25, 3, 7),
       file("Tape 0224 1130.wav", at(25, 1, 10), recording()),
-      file("Transcript 0224.txt", at(25, 2, 9), "Tape 0224, side A.\nStarted at 11:30, stopped at 11:52.\n\nTalked about the road in, the trees and lunch.\nThe pie gets four minutes of its own.\n\nTo do: label side B.\n"),
+      file("Transcript 0224.txt", at(25, 2, 9), TRANSCRIPT_TXT),
       file("Transcript 0225.txt", at(25, 3, 7), "Tape 0225, side A.\nMostly rain on the window. Keep it anyway.\n"))),
   dir("Double R Diner", at(26, 13, 19),
     file("Pie Rota.csv", at(26, 13, 19), "day,pie,slices\nMonday,cherry,24\nTuesday,huckleberry,18\nWednesday,cherry,24\nThursday,apple,16\nFriday,cherry,36\n"),
@@ -26,17 +27,17 @@ let disk = dir("/", at(26, 9, 0), dir("Volumes", at(26, 9, 0), dir("Twin Peaks",
   dir("Great Northern Hotel", at(24, 10, 15),
     dir("Ballroom", at(24, 10, 15), file("Seating.csv", at(24, 10, 15), "table,seats\n1,8\n2,8\n3,6\n")),
     dir("Postcards", at(26, 9, 24)),
-    dir("Rooms", at(26, 10, 23), file("Room 315.txt", at(26, 10, 23), "Quiet side, view of the falls.\nExtra blanket in the wardrobe.\n")),
+    dir("Rooms", at(26, 10, 23), file("Room 315.txt", at(26, 10, 23), ROOM_315_TXT)),
     file("Elevator Service Record.txt", at(24, 14, 30), lines(120, i => `1988-${two(i % 12 + 1)}-${two(i % 27 + 1)}  car ${i % 2 + 1}  inspected, cable tension normal`)),
-    file("Guest Ledger 1989.csv", at(24, 12, 28), "room,guest,nights,rate\n101,M. Alder,2,48.00\n204,\"Pike, J. and family\",5,62.50\n209,S. Fern,1,48.00\n315,D. Cooper,14,40.00\n402,R. Heron,3,75.00\n"),
-    file("Housekeeping.yaml", at(24, 14, 25), "# Second floor\nshift: morning\nrooms: [201, 204, 209]\nlinen:\n  sheets: 24\n  towels: 40\nquiet_hours: true\n"),
-    file("Key Cabinet.xml", at(23, 18, 40), "<cabinet><key room=\"101\" spare=\"yes\"/><key room=\"204\" spare=\"no\"/><key room=\"315\" spare=\"yes\"/></cabinet>\n"),
+    file("Guest Ledger 1989.csv", at(24, 12, 28), GUEST_LEDGER_CSV),
+    file("Housekeeping.yaml", at(24, 14, 25), HOUSEKEEPING_YAML),
+    file("Key Cabinet.xml", at(23, 18, 40), KEY_CABINET_XML),
     file("Laundry Tickets.tsv", at(26, 16, 40), "ticket\troom\titems\n" + lines(40, i => `${1200 + i}\t${201 + i % 14}\t${i % 5 + 1}`)),
     file("Lobby Piano Tuning.txt", at(25, 10, 10), "A4 at 440 Hz.\nMiddle octave holds. Top octave runs sharp in the cold.\n"),
     file("Lost and Found.json", at(27, 11, 7), '{"items":[{"what":"umbrella","where":"lobby"},{"what":"one glove","where":"ballroom","claimed":false}]}\n'),
-    file("Room Service.json", at(24, 13, 27), '{"room":315,"guest":"D. Cooper","orders":[{"time":"07:15","item":"coffee","milk":false},{"time":"07:20","item":"grapefruit","halves":2},{"time":"07:22","item":"bacon","crisp":true}],"tip":4.25}\n'),
-    file("Staff Roster.csv", at(24, 9, 5), "name,desk,shift\n" + lines(18, i => `Clerk ${two(i + 1)},${["front", "bell", "kitchen"][i % 3]},${["day", "evening", "night"][i % 3]}`)),
-    file("Wake-up Calls.log", at(23, 13, 25), lines(60, i => `0${5 + i % 4}:${two(i * 7 % 60)} room ${201 + i * 3 % 90} answered`))),
+    file("Room Service.json", at(24, 13, 27), ROOM_SERVICE_JSON),
+    file("Staff Roster.csv", at(24, 9, 5), STAFF_ROSTER_CSV),
+    file("Wake-up Calls.log", at(23, 13, 25), WAKE_UP_CALLS_LOG)),
   dir("Packard Sawmill", at(26, 14, 47)),
   dir("Sheriff Station", at(26, 17, 13), file("Evidence Log.tsv", at(26, 17, 13), "tag\titem\tshelf\nA-1\tflashlight\t2\nA-2\tthermos\t2\nA-3\tdoughnut box, empty\t4\n")),
   file("Welcome to Twin Peaks.txt", at(25, 21, 41), "Population: 51,201\n"))));

@@ -76,17 +76,20 @@ import WorkspaceKit
         #expect(try inkedPixels(in: bar, appearance: .aqua) > 10)
     }
 
-    /// Kiln's clay selections sit close to a warm tint, so what is drawn under a modified
-    /// byte has to differ from both of them and from the plain background (#275).
-    @Test(arguments: [NSAppearance.Name.aqua, .darkAqua])
-    func kilnModifiedBytesStandApartFromSelections(appearance: NSAppearance.Name) throws {
-        // About the difference between Kiln's two selections, far above a just
+    /// Kiln's clay and Indigo's orange-tinted selections sit close to a warm tint, so what
+    /// is drawn under a modified byte has to differ from both selections and from the plain
+    /// background (#275).
+    @Test(arguments: [AppTheme.kiln, .indigo], [NSAppearance.Name.aqua, .darkAqua])
+    func modifiedBytesStandApartFromSelections(
+        theme: AppTheme, appearance: NSAppearance.Name
+    ) throws {
+        // About the difference between a theme's two selections, far above a just
         // noticeable one (2.3).
         let minimumColorDifference = 7.0
         let minimumTextContrast = 7.0
-        let palette = try #require(AppTheme.kiln.palette)
+        let palette = try #require(theme.palette)
         let surface = appearance == .aqua ? palette.light : palette.dark
-        view.colors = EditorColors(theme: .kiln, overrides: EditorColorOverrides())
+        view.colors = EditorColors(theme: theme, overrides: EditorColorOverrides())
         view.appearance = NSAppearance(named: appearance)
         source.modified = [0x20..<0x30]  // row 2; the cursor stays on row 0
         // Drawn into sRGB, so that reading it back converts nothing.
