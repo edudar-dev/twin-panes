@@ -259,8 +259,11 @@ the page's banner. It has a mock and copy of its own, so check it too: the mock'
 and moving do to the disk is `public/concept/transfer.js`. The keys it answers are in
 `public/concept/keys.js`, and how Option, the button and the window work X-ray is in
 `public/concept/xray.js`. On a touch screen a round button takes the place of the bar's, and
-`public/concept/fade.js` fades it while something is scrolled down; `site/touch.test.mjs`
-holds what a touch screen gets. X-ray itself is the window in blueprint colors, set in section 8 of
+`public/concept/fade.js` fades it while something is scrolled down. There
+`public/concept/wipe.js` also works a handle that wipes X-ray across the window, over a copy of
+it that `public/concept/twin.js` keeps in step; a rule of X-ray's that selects by `data-xray`
+reaches the copy only as `[data-xray]`, not as `:root`. `site/touch.test.mjs` and
+`site/wipe.test.mjs` hold what a touch screen gets. X-ray itself is the window in blueprint colors, set in section 8 of
 `public/concept/concept.css`: each part's outline and counterpart are on the part, and
 `public/concept/facts.js` holds what it says about the window and the banner. Its tags name
 the parts listed in `public/concept/parts.js`, are placed by `public/concept/placement.js` and
