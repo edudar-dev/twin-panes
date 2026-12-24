@@ -3,6 +3,7 @@ const enc = new TextEncoder(), dec = new TextDecoder();
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 // ---- Pretty printing ----
 const tint = (c, s) => `<i class="${c}">${esc(s)}</i>`;
+const ELEMENT_NODE = 1, COMMENT_NODE = 8;
 const PRETTY = {
   json: t => esc(JSON.stringify(JSON.parse(t), null, 2)).replace(/&#34;((?:(?!&#34;).)*)&#34;(:?)|\b(true|false|null)\b|(?<![\w#])(-?\d+(?:\.\d+)?)(?![\w;])/g,
     (m, s, colon, word, num) => s !== undefined ? `<i class="${colon ? "k" : "s"}">&#34;${s}&#34;</i>${colon}` : word ? `<i class="w">${word}</i>` : `<i class="n">${num}</i>`),
@@ -16,13 +17,17 @@ const PRETTY = {
   xml: t => {
     const doc = new DOMParser().parseFromString(t, "text/xml");
     if (doc.querySelector("parsererror")) throw Error("xml");
+    // Comments stay, as do the declarations before the root, which the parser doesn't keep as text.
     const walk = (e, pad) => {
+      if (e.nodeType === COMMENT_NODE) return pad + tint("c", `<!--${e.data}-->`);
       const attrs = [...e.attributes].map(a => ` ${tint("w", a.name)}=${tint("s", `"${a.value}"`)}`).join("");
-      const kids = [...e.children], open = `${pad}&lt;${tint("t", e.tagName)}${attrs}`;
+      const nodes = [...e.childNodes].filter(node => node.nodeType === ELEMENT_NODE || node.nodeType === COMMENT_NODE);
+      const kids = e.children.length || !e.textContent.trim() ? nodes : [], open = `${pad}&lt;${tint("t", e.tagName)}${attrs}`;
       if (kids.length) return `${open}&gt;\n${kids.map(k => walk(k, pad + "  ")).join("\n")}\n${pad}&lt;/${tint("t", e.tagName)}&gt;`;
       return e.textContent ? `${open}&gt;${esc(e.textContent)}&lt;/${tint("t", e.tagName)}&gt;` : `${open}/&gt;`;
     };
-    return walk(doc.documentElement, "");
+    const prolog = t.slice(0, Math.max(0, t.indexOf(`<${doc.documentElement.tagName}`))).trim();
+    return (prolog ? `${tint("k", prolog)}\n` : "") + walk(doc.documentElement, "");
   },
   csv: (t, sep = ",") => {
     const rows = t.trim().split("\n").map(l => sep === "\t" ? l.split("\t")
