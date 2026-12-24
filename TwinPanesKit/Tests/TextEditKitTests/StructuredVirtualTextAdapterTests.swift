@@ -90,6 +90,7 @@ private let settleRoundLimit = 50
         view.onUserNavigation?()
         await settle()
         #expect(!adapter.scrollToEndButton.isHidden)
+        expectAtBottom(adapter.scrollToEndButton, of: adapter.view)
         adapter.follow(numbered(0..<120), jumping: false)
 
         adapter.scrollToEndButton.performClick(nil)
