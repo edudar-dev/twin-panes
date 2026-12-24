@@ -255,8 +255,11 @@ and moving do to the disk is `public/concept/transfer.js`. The keys it answers a
 `public/concept/keys.js`, and how Option, the button and the window work X-ray is in
 `public/concept/xray.js`. X-ray itself is the window in blueprint colors, set in section 8 of
 `public/concept/concept.css`: each part's outline and counterpart are on the part, and
-`public/concept/facts.js` holds what it says about the window and the banner, which
-`site/blueprint.test.mjs` checks. The concept shares the formatters in `public/formats.js`, the
+`public/concept/facts.js` holds what it says about the window and the banner. Its tags name
+the parts listed in `public/concept/parts.js`, are placed by `public/concept/placement.js` and
+drawn by `public/concept/tags.js`. `site/blueprint.test.mjs` checks the facts and the
+placement, and fails when a class, command or script named in the parts is no longer in the
+app. The concept shares the formatters in `public/formats.js`, the
 app's theme colors in `public/themes.css`, and the sample files and shortcuts in
 `public/sample-files.js` with the current site.
 `public/gutters.js` draws the folder trees

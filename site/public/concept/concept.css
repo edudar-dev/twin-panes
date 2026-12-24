@@ -1136,6 +1136,36 @@ a.btn-primary, a.btn-secondary { text-decoration: none; }
 }
 :root:not([data-xray="off"]) .xray-layer { opacity: 1; }
 
+/* Each tag is a label joined to its part by a thin line that ends in a dot. */
+.xray-tags { position: fixed; inset: 0; z-index: 41; pointer-events: none; overflow: hidden; }
+.xray-tags.over-modal { z-index: 95; }
+.xray-tags [hidden] { display: none; }
+.xray-tags svg { position: absolute; width: 100%; height: 100%; fill: var(--accent); stroke: none; }
+.xray-tags line { stroke: var(--accent); stroke-width: 1; stroke-dasharray: 1; }
+:root:not([data-xray="off"]) .xray-tags line { animation: xray-draw 180ms ease-out backwards; }
+@keyframes xray-draw { from { stroke-dashoffset: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-xray="off"]) .xray-tags line { animation: none; }
+}
+.xray-tag {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: 2px 6px;
+  border: 1px solid var(--xray-line);
+  border-radius: 4px;
+  background: var(--bg);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  line-height: 13px;
+  white-space: nowrap;
+  color: var(--text-muted);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.5);
+}
+.xray-tag > b, .xray-tag > span { display: block; }
+.xray-tag > b { font-weight: 600; color: var(--tint-ink); }
+.xray-tag > span:empty, .xray-tag.short > span { display: none; }
+
 /* On a wide screen the paper is brighter near the pointer. */
 .xray-light { position: absolute; inset: 0; }
 @media (min-width: 1280px) and (hover: hover) and (prefers-reduced-motion: no-preference) {
