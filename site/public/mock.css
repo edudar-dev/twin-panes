@@ -153,7 +153,7 @@
 .sheet { width: min(25rem, 88%); padding: 1.1rem; border-radius: .8rem; background: var(--chrome); box-shadow: 0 0 0 1px var(--line), 0 1.4rem 3rem rgb(0 0 0 / .45); }
 .sheet img { width: 3rem; display: block; margin: 0 auto .7rem; }
 .sheet p { margin: 0 0 .7rem; font-weight: 600; text-align: center; overflow-wrap: anywhere; }
-.sheet .no { color: var(--mod); font-weight: 400; }
+.sheet .no { color: var(--ink); font-weight: 400; }
 .sheet input { width: 100%; padding: .4rem .55rem; border: 1px solid var(--line); border-radius: .4rem; background: var(--bg); user-select: text; -webkit-user-select: text; }
 .sheet div { display: flex; flex-direction: row-reverse; flex-wrap: wrap; gap: .5rem; margin-top: .9rem; }
 #app .sheet .btn { flex: 1; padding: .42rem .8rem !important; white-space: nowrap; }

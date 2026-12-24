@@ -12,10 +12,11 @@ const palettes = app("TwinPanesCore/ThemePalette+CalmThemes.swift") + theming;
 const preview = app("TextEditKit/Resources/markdown-preview.css");
 const css = read("./public/mock.css");
 
-/** The cases of `enum AppTheme` with their menu names, in menu order. */
+/** The cases of `enum AppTheme` with their menu names, in menu order: that of `allCases`. */
 const appThemes = () => {
   const body = theming.slice(theming.indexOf("enum AppTheme"), theming.indexOf("struct ThemeSyntaxColors"));
-  return [...body.matchAll(/case \.(\w+): "([^"]+)"/g)].map(([, id, name]) => [id, name]);
+  const names = Object.fromEntries([...body.matchAll(/case \.(\w+): "([^"]+)"/g)].map(([, id, name]) => [id, name]));
+  return [...body.matchAll(/^ +case (\w+)$/gm)].map(([, id]) => [id, names[id]]);
 };
 /** The page calls High Contrast "contrast". */
 const onSite = id => id === "highContrast" ? "contrast" : id;
