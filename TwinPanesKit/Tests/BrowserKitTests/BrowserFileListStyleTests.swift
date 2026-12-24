@@ -131,6 +131,18 @@ struct BrowserFileListStyleTests {
         #expect(listing.widths[modified] == dragged)
     }
 
+    @Test func aLastColumnDraggedShortOfThePaneKeepsItsWidth() async throws {
+        let listing = try await Listing()
+        defer { listing.close() }
+        let dragged: CGFloat = 60
+        let kind = try #require(listing.table.tableColumns.last)
+        kind.width = dragged
+        for theme in [AppTheme.indigo, .system] {
+            listing.preferences.settings.theme = theme
+            #expect(kind.width == dragged, "\(theme)")
+        }
+    }
+
     @Test func aListOpenedUnderARestyledThemeIsSetAsOneSwitchedToIt() async throws {
         let opened = try await Listing(theme: .indigo)
         defer { opened.close() }

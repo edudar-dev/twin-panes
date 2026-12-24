@@ -545,14 +545,23 @@ extension BrowserViewController: NSTableViewDataSource, NSTableViewDelegate {
         }
     }
 
+    /// Whether the last column ends at the pane's trailing edge. The table's own width
+    /// can't tell: it stretches to the pane when the columns end short of it.
+    private var columnsEndAtPaneEdge: Bool {
+        let roundingSlack: CGFloat = 1
+        guard let pane = tableView.enclosingScrollView?.contentSize.width,
+            let last = tableView.tableColumns.indices.last
+        else { return false }
+        return abs(tableView.rect(ofColumn: last).maxX - pane) < roundingSlack
+    }
+
     /// Labels the columns as the theme sets them. When the style changes from
     /// `wasRestyled`, a column still at its default width takes the new one, and a width
     /// the user dragged stays. A list that fitted its pane still does: the last column
     /// makes room, down to its minimum width.
     private func styleColumns(wasRestyled: Bool) {
         let restyled = browserColors.theme.restylesPanes
-        let pane = tableView.enclosingScrollView?.contentSize.width
-        let fitted = pane.map { tableView.frame.width <= $0 } ?? false
+        let fitted = columnsEndAtPaneEdge
         for column in Column.allCases {
             guard let tableColumn = tableView.tableColumn(withIdentifier: .init(column.rawValue))
             else { continue }
