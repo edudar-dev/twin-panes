@@ -84,7 +84,8 @@ export function createDetails(layer, tags, isOn) {
 
   /** The pointer is over `target`: opens its part's card, or shuts the open one, once it stays. */
   function point(target) {
-    if (drawn.card.contains(target)) return settle();
+    // Moving the card while its link has the keyboard would drop the focus.
+    if (drawn.card.contains(target) || drawn.card.contains(document.activeElement)) return settle();
     const part = tags.partOf(target);
     if (part === open) return settle();
     // The keyboard's card stays while the pointer is on nothing.
@@ -107,6 +108,8 @@ export function createDetails(layer, tags, isOn) {
   });
   layer.addEventListener('focusin', (event) => {
     if (event.target.closest('.xray-tag')) show(tags.partOf(event.target));
+    // The keyboard has reached the card: a pointer on its way elsewhere no longer counts.
+    else settle();
   });
   layer.addEventListener('focusout', (event) => {
     // A press on the card's own text takes the focus nowhere.
