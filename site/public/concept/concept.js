@@ -5,9 +5,6 @@ import { bytesOf, formatOf, renderMarkdown } from './files.js';
 (function () {
   'use strict';
 
-  /* =======================================================================
-     1. FAITHFUL PORT OF BinauralAudioEngine (xray-controller.ts)
-     ======================================================================= */
   const DEFAULT_INTERACTIVE_SELECTOR =
     'a, button, input, textarea, select, [contenteditable="true"], [contenteditable=""], [data-no-peel], .file-row';
 
@@ -25,307 +22,6 @@ import { bytesOf, formatOf, renderMarkdown } from './files.js';
     return value < min ? min : value > max ? max : value;
   }
 
-  function safeStorageGet(key) {
-    try { return window.localStorage.getItem(key); } catch (_) { return null; }
-  }
-
-  function safeStorageSet(key, value) {
-    try { window.localStorage.setItem(key, value); } catch (_) {}
-  }
-
-  class BinauralAudioEngine {
-    constructor(options = {}) {
-      this.ctx = null;
-      this.master = null;
-      this.noiseBuffer = null;
-      this.peelOscLow = null;
-      this.peelOscHigh = null;
-      this.peelFilter = null;
-      this.peelGain = null;
-      this.peelPanner = null;
-      this.enabled = false;
-      this.storageKey = options.storageKey === undefined ? 'twin-panes:binaural-audio' : options.storageKey;
-      this.masterGainLevel = clamp(options.masterGain ?? 0.08, 0.01, 0.25);
-      this.detents = options.dividerDetents ?? [0.33, 0.5, 0.67];
-      this.lastDividerRatio = null;
-      this.lastDetentAt = 0;
-    }
-
-    getSavedPreference() {
-      if (!this.storageKey) return false;
-      return safeStorageGet(this.storageKey) === '1';
-    }
-
-    isEnabled() { return this.enabled; }
-
-    enable() {
-      if (typeof window === 'undefined') return false;
-      const AudioCtx = window.AudioContext || window.webkitAudioContext;
-      if (!AudioCtx) return false;
-
-      if (!this.ctx) {
-        this.ctx = new AudioCtx();
-        this.master = this.ctx.createGain();
-        this.master.gain.value = this.masterGainLevel;
-        this.master.connect(this.ctx.destination);
-        this.noiseBuffer = this.createNoiseBuffer(this.ctx, 0.12);
-        this.initPeelVoice(this.ctx, this.master);
-      }
-
-      if (this.ctx.state === 'suspended') {
-        this.ctx.resume().catch(() => {});
-      }
-
-      this.enabled = true;
-      if (this.storageKey) safeStorageSet(this.storageKey, '1');
-      return true;
-    }
-
-    disable() {
-      this.enabled = false;
-      this.updatePeel(0, 0);
-      if (this.storageKey) safeStorageSet(this.storageKey, '0');
-      if (this.ctx && this.ctx.state === 'running') {
-        this.ctx.suspend().catch(() => {});
-      }
-    }
-
-    toggle() {
-      if (this.enabled) { this.disable(); return false; }
-      return this.enable();
-    }
-
-    playPaneTick(side) {
-      if (!this.ready()) return;
-      const ctx = this.ctx;
-      const now = ctx.currentTime;
-      const pan = side === 'left' ? -0.7 : 0.7;
-      const panner = this.createPanner(ctx, pan);
-      const noise = ctx.createBufferSource();
-      noise.buffer = this.noiseBuffer;
-      const filter = ctx.createBiquadFilter();
-      const env = ctx.createGain();
-
-      if (side === 'left') {
-        filter.type = 'highpass';
-        filter.frequency.setValueAtTime(1800, now);
-        env.gain.setValueAtTime(0.85, now);
-        env.gain.exponentialRampToValueAtTime(0.0001, now + 0.014);
-
-        noise.connect(filter).connect(env).connect(panner).connect(this.master);
-        noise.start(now);
-        noise.stop(now + 0.016);
-        noise.onended = () => {
-          noise.disconnect(); filter.disconnect(); env.disconnect(); panner.disconnect();
-        };
-      } else {
-        filter.type = 'bandpass';
-        filter.frequency.setValueAtTime(900, now);
-        filter.Q.setValueAtTime(1.4, now);
-        env.gain.setValueAtTime(0.65, now);
-        env.gain.exponentialRampToValueAtTime(0.0001, now + 0.018);
-
-        const osc = ctx.createOscillator();
-        const oscEnv = ctx.createGain();
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(420, now);
-        osc.frequency.exponentialRampToValueAtTime(260, now + 0.018);
-        oscEnv.gain.setValueAtTime(0.45, now);
-        oscEnv.gain.exponentialRampToValueAtTime(0.0001, now + 0.018);
-
-        noise.connect(filter).connect(env).connect(panner);
-        osc.connect(oscEnv).connect(panner);
-        panner.connect(this.master);
-
-        noise.start(now);
-        noise.stop(now + 0.02);
-        osc.start(now);
-        osc.stop(now + 0.02);
-        osc.onended = () => {
-          noise.disconnect(); filter.disconnect(); env.disconnect();
-          osc.disconnect(); oscEnv.disconnect(); panner.disconnect();
-        };
-      }
-    }
-
-    playTransferSweep(direction) {
-      if (!this.ready()) return;
-      const ctx = this.ctx;
-      const now = ctx.currentTime;
-      const duration = 0.09;
-      const startPan = direction === 'left-to-right' ? -0.7 : 0.7;
-      const endPan = -startPan;
-
-      const noise = ctx.createBufferSource();
-      noise.buffer = this.noiseBuffer;
-
-      const filter = ctx.createBiquadFilter();
-      filter.type = 'bandpass';
-      filter.Q.setValueAtTime(2.2, now);
-      filter.frequency.setValueAtTime(direction === 'left-to-right' ? 520 : 880, now);
-      filter.frequency.exponentialRampToValueAtTime(direction === 'left-to-right' ? 960 : 480, now + duration);
-
-      const env = ctx.createGain();
-      env.gain.setValueAtTime(0.0001, now);
-      env.gain.linearRampToValueAtTime(0.55, now + 0.022);
-      env.gain.exponentialRampToValueAtTime(0.0001, now + duration);
-
-      const panner = this.createPanner(ctx, startPan);
-      if (typeof StereoPannerNode !== 'undefined' && panner instanceof StereoPannerNode) {
-        panner.pan.linearRampToValueAtTime(endPan, now + duration);
-      }
-
-      noise.connect(filter).connect(env).connect(panner).connect(this.master);
-      noise.start(now);
-      noise.stop(now + duration + 0.005);
-      noise.onended = () => {
-        noise.disconnect(); filter.disconnect(); env.disconnect(); panner.disconnect();
-      };
-    }
-
-    updateDividerPosition(ratio) {
-      const clamped = clamp(ratio, 0, 1);
-      if (this.lastDividerRatio !== null) {
-        const prev = this.lastDividerRatio;
-        for (const detent of this.detents) {
-          if ((prev < detent && clamped >= detent) || (prev > detent && clamped <= detent)) {
-            this.playDividerDetent(detent);
-            break;
-          }
-        }
-      }
-      this.lastDividerRatio = clamped;
-    }
-
-    resetDividerTracking() { this.lastDividerRatio = null; }
-
-    playDividerDetent(ratio) {
-      if (!this.ready()) return;
-      const nowMs = performance.now();
-      if (nowMs - this.lastDetentAt < 35) return;
-      this.lastDetentAt = nowMs;
-
-      const ctx = this.ctx;
-      const now = ctx.currentTime;
-      const pan = clamp(ratio * 1.4 - 0.7, -0.7, 0.7);
-      const panner = this.createPanner(ctx, pan);
-
-      const noise = ctx.createBufferSource();
-      noise.buffer = this.noiseBuffer;
-
-      const filter = ctx.createBiquadFilter();
-      filter.type = 'bandpass';
-      filter.frequency.setValueAtTime(2400, now);
-      filter.Q.setValueAtTime(4.0, now);
-
-      const env = ctx.createGain();
-      env.gain.setValueAtTime(0.9, now);
-      env.gain.exponentialRampToValueAtTime(0.0001, now + 0.008);
-
-      noise.connect(filter).connect(env).connect(panner).connect(this.master);
-      noise.start(now);
-      noise.stop(now + 0.01);
-      noise.onended = () => {
-        noise.disconnect(); filter.disconnect(); env.disconnect(); panner.disconnect();
-      };
-    }
-
-    updatePeel(intensity, pan) {
-      if (!this.ctx || !this.peelGain || !this.peelFilter) return;
-      const now = this.ctx.currentTime;
-      const clampedIntensity = this.enabled ? clamp(intensity, 0, 1) : 0;
-      const targetGain = clampedIntensity > 0.005 ? clampedIntensity * 0.35 : 0;
-      const targetCutoff = 300 + clampedIntensity * 1100;
-
-      this.peelGain.gain.setTargetAtTime(targetGain, now, 0.025);
-      this.peelFilter.frequency.setTargetAtTime(targetCutoff, now, 0.03);
-      if (this.peelPanner) {
-        this.peelPanner.pan.setTargetAtTime(clamp(pan, -0.7, 0.7), now, 0.03);
-      }
-    }
-
-    playReleaseClick(pan = 0) {
-      if (!this.ready()) return;
-      const ctx = this.ctx;
-      const now = ctx.currentTime;
-      const panner = this.createPanner(ctx, clamp(pan, -0.7, 0.7));
-
-      const osc = ctx.createOscillator();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(600, now);
-      osc.frequency.exponentialRampToValueAtTime(220, now + 0.016);
-
-      const env = ctx.createGain();
-      env.gain.setValueAtTime(0.45, now);
-      env.gain.exponentialRampToValueAtTime(0.0001, now + 0.016);
-
-      osc.connect(env).connect(panner).connect(this.master);
-      osc.start(now);
-      osc.stop(now + 0.018);
-      osc.onended = () => {
-        osc.disconnect(); env.disconnect(); panner.disconnect();
-      };
-    }
-
-    ready() {
-      return this.enabled && this.ctx !== null && this.master !== null && this.noiseBuffer !== null && this.ctx.state === 'running';
-    }
-
-    createNoiseBuffer(ctx, durationSec) {
-      const length = Math.max(1, Math.floor(ctx.sampleRate * durationSec));
-      const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
-      const channel = buffer.getChannelData(0);
-      for (let i = 0; i < length; i++) channel[i] = Math.random() * 2 - 1;
-      return buffer;
-    }
-
-    createPanner(ctx, pan) {
-      if (typeof ctx.createStereoPanner === 'function') {
-        const node = ctx.createStereoPanner();
-        node.pan.setValueAtTime(clamp(pan, -1, 1), ctx.currentTime);
-        return node;
-      }
-      return ctx.createGain();
-    }
-
-    initPeelVoice(ctx, dest) {
-      const low = ctx.createOscillator();
-      const high = ctx.createOscillator();
-      low.type = 'sine';
-      high.type = 'sine';
-      low.frequency.value = 160;
-      high.frequency.value = 320;
-
-      const highTrim = ctx.createGain();
-      highTrim.gain.value = 0.45;
-
-      const filter = ctx.createBiquadFilter();
-      filter.type = 'lowpass';
-      filter.frequency.value = 300;
-      filter.Q.value = 0.9;
-
-      const gain = ctx.createGain();
-      gain.gain.value = 0;
-
-      const panner = typeof ctx.createStereoPanner === 'function' ? ctx.createStereoPanner() : null;
-
-      low.connect(filter);
-      high.connect(highTrim).connect(filter);
-      filter.connect(gain);
-      if (panner) gain.connect(panner).connect(dest);
-      else gain.connect(dest);
-
-      low.start();
-      high.start();
-
-      this.peelOscLow = low;
-      this.peelOscHigh = high;
-      this.peelFilter = filter;
-      this.peelGain = gain;
-      this.peelPanner = panner;
-    }
-  }
-
   /* =======================================================================
      2. FAITHFUL PORT OF XRayController (xray-controller.ts)
         + Double-Tap ⌥ Lock + Capture-Phase Option-Click Guard
@@ -333,7 +29,6 @@ import { bytesOf, formatOf, renderMarkdown } from './files.js';
   class XRayController {
     constructor(options = {}) {
       this.root = options.root ?? document.documentElement;
-      this.audio = options.audio;
       this.interactiveSelector = options.interactiveSelector ?? DEFAULT_INTERACTIVE_SELECTOR;
       this.enableShiftHover = options.enableShiftHover ?? true;
       this.localizedRadius = options.localizedRadius ?? 220;
@@ -422,19 +117,14 @@ import { bytesOf, formatOf, renderMarkdown } from './files.js';
       return {
         mode: this.mode,
         locked: this.locked,
-        audioEnabled: this.audio ? this.audio.isEnabled() : false,
         reducedMotion: this.reducedMotion
       };
     }
 
     setLocked(locked) {
       if (this.destroyed || this.locked === locked) return;
-      const wasActive = this.mode !== 'idle';
       this.locked = locked;
       this.root.dataset.xrayLocked = String(locked);
-      if (!locked && !this.altHeld && wasActive) {
-        if (this.audio) this.audio.playReleaseClick(0);
-      }
       this.recomputeTarget();
       this.emitState();
     }
@@ -442,13 +132,6 @@ import { bytesOf, formatOf, renderMarkdown } from './files.js';
     toggleLock() {
       this.setLocked(!this.locked);
       return this.locked;
-    }
-
-    toggleAudio() {
-      if (!this.audio) return false;
-      const enabled = this.audio.toggle();
-      this.emitState();
-      return enabled;
     }
 
     bindEvents() {
@@ -547,9 +230,6 @@ import { bytesOf, formatOf, renderMarkdown } from './files.js';
           }
           this.lastAltTapAt = now;
         }
-        if (!this.locked && this.audio) {
-          this.audio.playReleaseClick(0);
-        }
         this.recomputeTarget();
       } else if (e.key === 'Shift' && this.shiftPeeling) {
         this.shiftPeeling = false;
@@ -605,9 +285,6 @@ import { bytesOf, formatOf, renderMarkdown } from './files.js';
         }
       } else if (this.forcePeeling) {
         this.forcePeeling = false;
-        if (!this.locked && !this.altHeld && this.audio) {
-          this.audio.playReleaseClick(this.panFromX(e.clientX));
-        }
         this.recomputeTarget();
       }
     }
@@ -615,9 +292,6 @@ import { bytesOf, formatOf, renderMarkdown } from './files.js';
     onForceUp(e) {
       if (!this.forcePeeling) return;
       this.forcePeeling = false;
-      if (!this.locked && !this.altHeld && this.audio) {
-        this.audio.playReleaseClick(this.panFromX(e.clientX));
-      }
       this.recomputeTarget();
     }
 
@@ -672,9 +346,6 @@ import { bytesOf, formatOf, renderMarkdown } from './files.js';
       const wasPeeling = this.holdPeeling || this.forcePeeling;
       this.holdPeeling = false;
       this.forcePeeling = false;
-      if (wasPeeling && !this.locked && !this.altHeld && this.audio) {
-        this.audio.playReleaseClick(this.panFromX(e.clientX));
-      }
       if (wasPeeling) this.recomputeTarget();
     }
 
@@ -728,7 +399,6 @@ import { bytesOf, formatOf, renderMarkdown } from './files.js';
       this.touchPeeling = false;
       this.activeTouchId = null;
       if (wasTouching && !this.locked) {
-        if (this.audio) this.audio.playReleaseClick(this.panFromX(this.curX));
         this.recomputeTarget();
       }
     }
@@ -776,9 +446,6 @@ import { bytesOf, formatOf, renderMarkdown } from './files.js';
         this.curIntensity = nextMode === 'idle' ? 0 : 1;
         this.velR = 0;
         this.writeCssVars();
-        if (this.audio) {
-          this.audio.updatePeel(nextMode === 'localized' ? this.curIntensity : 0, this.panFromX(this.curX));
-        }
         return;
       }
       this.ensureLoop();
@@ -812,9 +479,6 @@ import { bytesOf, formatOf, renderMarkdown } from './files.js';
 
       this.writeCssVars();
 
-      const peelAudioIntensity = this.mode === 'localized' ? this.curIntensity : 0;
-      if (this.audio) this.audio.updatePeel(peelAudioIntensity, this.panFromX(this.curX));
-
       const settled =
         Math.abs(this.targetR - this.curR) < 0.35 &&
         Math.abs(this.velR) < 0.5 &&
@@ -829,7 +493,6 @@ import { bytesOf, formatOf, renderMarkdown } from './files.js';
         this.curIntensity = this.targetIntensity;
         this.velR = 0;
         this.writeCssVars();
-        if (this.mode !== 'localized' && this.audio) this.audio.updatePeel(0, 0);
         return;
       }
 
@@ -850,7 +513,7 @@ import { bytesOf, formatOf, renderMarkdown } from './files.js';
       s.setProperty('--xray-rim-opacity', rimFade.toFixed(3));
 
       if (this.onFrame) {
-        this.onFrame(this.curX, this.curY, this.curR, this.panFromX(this.curX));
+        this.onFrame(this.curX, this.curY, this.curR);
       }
     }
 
@@ -863,10 +526,6 @@ import { bytesOf, formatOf, renderMarkdown } from './files.js';
 
     emitState() {
       if (this.onStateChange) this.onStateChange(this.getState());
-    }
-
-    panFromX(clientX) {
-      return clamp((clientX / this.vw) * 1.4 - 0.7, -0.7, 0.7);
     }
 
     isInteractiveTarget(target) {
@@ -923,7 +582,7 @@ import { bytesOf, formatOf, renderMarkdown } from './files.js';
   };
 
   /* =======================================================================
-     4. DOM REFERENCES & INSTANTIATION OF AUDIO + X-RAY
+     4. DOM REFERENCES & INSTANTIATION OF X-RAY
      ======================================================================= */
   const rootEl = document.documentElement;
   const bodyEl = document.body;
@@ -933,8 +592,6 @@ import { bytesOf, formatOf, renderMarkdown } from './files.js';
   const leftPane = document.getElementById('left-pane');
   const rightPane = document.getElementById('right-pane');
   const divider = document.getElementById('divider');
-  const dividerLabel = document.getElementById('divider-label');
-  const topDialVal = document.getElementById('top-dial-val');
 
   const leftBreadcrumbs = document.getElementById('left-breadcrumbs');
   const leftFocusPill = document.getElementById('left-focus-pill');
@@ -945,14 +602,10 @@ import { bytesOf, formatOf, renderMarkdown } from './files.js';
   const rightBody = document.getElementById('right-body');
 
   const modeBtns = document.querySelectorAll('[data-mode]');
-  const dialPresetBtns = document.querySelectorAll('.dial-preset');
-  const mobileSlider = document.getElementById('mobile-dial-slider');
   const mobTabFiles = document.getElementById('mob-tab-files');
   const mobTabRight = document.getElementById('mob-tab-right');
   const mobTabApps = document.getElementById('mob-tab-apps');
 
-  const audioToggleBtn = document.getElementById('audio-toggle');
-  const audioSavedDot = document.getElementById('audio-saved-dot');
   const xrayToggleBtn = document.getElementById('xray-toggle');
 
   // Blueprint overlay boxes
@@ -984,21 +637,13 @@ import { bytesOf, formatOf, renderMarkdown } from './files.js';
   const toastContainer = document.getElementById('toast-container');
   const themePanel = document.getElementById('theme-panel');
 
-  const audio = new BinauralAudioEngine();
-  if (audio.getSavedPreference()) {
-    audioSavedDot.classList.add('visible');
-  }
-
   const xray = new XRayController({
-    audio,
     onStateChange(snap) {
       xrayToggleBtn.setAttribute('aria-pressed', String(snap.locked));
-      audioToggleBtn.setAttribute('aria-pressed', String(snap.audioEnabled));
-      if (snap.audioEnabled) audioSavedDot.classList.remove('visible');
       hudMode.textContent = snap.locked ? 'LOCKED (GLOBAL)' : snap.mode.toUpperCase();
     },
-    onFrame(x, y, r, pan) {
-      hudPos.textContent = `${Math.round(x)}, ${Math.round(y)} · ${pan >= 0 ? '+' : ''}${pan.toFixed(2)}`;
+    onFrame(x, y, r) {
+      hudPos.textContent = `${Math.round(x)}, ${Math.round(y)}`;
       hudRad.textContent = `R: ${r.toFixed(1)}px`;
     }
   });
@@ -1138,7 +783,7 @@ import { bytesOf, formatOf, renderMarkdown } from './files.js';
       btn.className = 'crumb' + (idx === pathArr.length - 1 ? ' current' : '');
       btn.textContent = seg;
       btn.addEventListener('click', () => {
-        setActivePane(side, false);
+        setActivePane(side);
         openFolder(side, pathArr.slice(0, idx + 1));
       });
       crumbsEl.appendChild(btn);
@@ -1175,7 +820,7 @@ import { bytesOf, formatOf, renderMarkdown } from './files.js';
         `<td class="col-mod">${escapeHtml(item.modified || '—')}</td>`;
 
       tr.addEventListener('click', () => {
-        setActivePane(side, false);
+        setActivePane(side);
         if (side === 'left') state.leftSelected = item.name;
         else state.rightSelected = item.name;
         state.hexCursor = 0;
@@ -1184,13 +829,12 @@ import { bytesOf, formatOf, renderMarkdown } from './files.js';
           activateSelectedRow(side);
           return;
         }
-        audio.playPaneTick(side);
         renderAll();
       });
 
       tr.addEventListener('dblclick', () => {
         if (isNarrow() && item.type === 'dir') return;
-        setActivePane(side, false);
+        setActivePane(side);
         if (side === 'left') state.leftSelected = item.name;
         else state.rightSelected = item.name;
         activateSelectedRow(side);
@@ -1217,7 +861,6 @@ import { bytesOf, formatOf, renderMarkdown } from './files.js';
       state.rightSelected = name;
     }
     state.hexCursor = 0;
-    audio.playPaneTick(side);
     // A guide is read in the preview, not as bytes or in the editor.
     if (side === 'left' && (state.rightMode === 'hex' || state.rightMode === 'edit')) markRightMode('preview');
     renderAll();
@@ -1261,7 +904,7 @@ import { bytesOf, formatOf, renderMarkdown } from './files.js';
 
   /** Lists a folder in the left panel, or selects a file there, and shows it in the right one. */
   function showOnDisk({ path, name }) {
-    focusPane('left', false);
+    focusPane('left');
     tabLeavesPanes = false;
     if (name === undefined) {
       openFolder('left', path);
@@ -1356,7 +999,6 @@ import { bytesOf, formatOf, renderMarkdown } from './files.js';
       grid.querySelectorAll('[data-idx]').forEach((el) => el.classList.toggle('sel', Number(el.dataset.idx) === state.hexCursor));
       document.getElementById('hex-inspector').innerHTML = inspector({ bytes, pos: state.hexCursor });
       rightBody.querySelector('.hex-status').textContent = hexStatus(bytes);
-      audio.playPaneTick('right');
     });
   }
 
@@ -1375,22 +1017,6 @@ import { bytesOf, formatOf, renderMarkdown } from './files.js';
     `    <button class="btn-primary" id="btn-hero-dl" data-download-guard="true">Build it from source</button>` +
     `    <button class="btn-secondary" id="btn-hero-hex">Inspect Bytes (Hex)</button>` +
     `    <button class="btn-secondary" id="btn-hero-dual">Open Dual Dir (⌘2)</button>` +
-    `  </div>` +
-    `  <div class="adaptive-grid">` +
-    `    <div class="card card-craft">` +
-    `      <div class="card-eyebrow"><span>CRAFT</span><span class="js-craft-pct">50%</span></div>` +
-    `      <h3 style="font-size:14.5px;margin-bottom:6px;color:var(--text-primary);">Drag the divider</h3>` +
-    `      <p style="font-size:12.5px;color:var(--text-muted);line-height:1.6;">Left for a calm list of names, right for permissions, types and dates. The panel you’re in is marked ACTIVE, and the other one TARGET.</p>` +
-    `    </div>` +
-    `    <div class="card card-systems">` +
-    `      <div class="card-eyebrow"><span>SYSTEMS</span><span class="js-sys-pct">50%</span></div>` +
-    `      <div class="metric-row">` +
-    `        <div class="metric-box"><div class="metric-label">LINE INDEX STEP</div><div class="metric-val">64 KiB</div></div>` +
-    `        <div class="metric-box"><div class="metric-label">LONGEST ROW</div><div class="metric-val">4 KiB</div></div>` +
-    `        <div class="metric-box"><div class="metric-label">HEX FILES</div><div class="metric-val">4 GB+</div></div>` +
-    `        <div class="metric-box"><div class="metric-label">FOLDERS</div><div class="metric-val">100k+ files</div></div>` +
-    `      </div>` +
-    `    </div>` +
     `  </div>` +
     `  <div class="hint-bar">` +
     `    <span><strong>X-Ray Easter Egg:</strong> Hold <code>⌥ Option</code> (double-tap to lock), <code>Shift+Hover</code>, or press-and-hold any calm surface to peel into the 1:1 architectural blueprint.</span>` +
@@ -1430,7 +1056,6 @@ import { bytesOf, formatOf, renderMarkdown } from './files.js';
       document.getElementById('btn-hero-dual').addEventListener('click', () => setRightMode('dual'));
     }
     document.getElementById('preview-scroll').addEventListener('scroll', syncBlueprintGeometry, { passive: true });
-    updateDialReadouts();
     syncBlueprintGeometry();
   }
 
@@ -1545,7 +1170,7 @@ import { bytesOf, formatOf, renderMarkdown } from './files.js';
         editorWidthObserver.observe(ta);
         ta.addEventListener('input', syncEditor);
         ta.addEventListener('scroll', () => { gutter.scrollTop = ta.scrollTop; });
-        ta.addEventListener('focus', () => setActivePane('right', false));
+        ta.addEventListener('focus', () => setActivePane('right'));
       }
 
       const bp = document.getElementById('btn-back-preview');
@@ -1656,7 +1281,7 @@ import { bytesOf, formatOf, renderMarkdown } from './files.js';
 
   function opCopyOrMove(isMove) {
     const srcSide = fileSide();
-    focusPane(srcSide, false);
+    focusPane(srcSide);
     if (state.rightMode !== 'dual') setRightMode('dual');
     const dstSide = srcSide === 'left' ? 'right' : 'left';
     const srcPath = srcSide === 'left' ? state.leftPath : state.rightPath;
@@ -1688,7 +1313,6 @@ import { bytesOf, formatOf, renderMarkdown } from './files.js';
     if (dstSide === 'left') state.leftSelected = moved.name;
     else state.rightSelected = moved.name;
 
-    audio.playTransferSweep(srcSide === 'left' ? 'left-to-right' : 'right-to-left');
     renderAll();
 
     if (moved.name === TWIN_PANES_APP && dstPath.join('/') === '/Applications') {
@@ -1749,66 +1373,29 @@ import { bytesOf, formatOf, renderMarkdown } from './files.js';
   }
 
   /* =======================================================================
-     10. AUDIENCE DIAL, FOCUS & MODE CONTROLS
+     10. DIVIDER, FOCUS & MODE CONTROLS
      ======================================================================= */
   function setSplitPct(pct) {
     state.splitPct = clamp(pct, 20, 80);
-    const dial = (state.splitPct - 20) / 60;
-    rootEl.style.setProperty('--dial', dial.toFixed(4));
-    rootEl.style.setProperty('--craft-w', (1 - dial).toFixed(4));
-    rootEl.style.setProperty('--sys-w', dial.toFixed(4));
     rootEl.style.setProperty('--left-pct', state.splitPct + '%');
-
-    bodyEl.classList.remove('dial-craft', 'dial-balanced', 'dial-systems');
-    let modeWord = 'BALANCED';
-    if (state.splitPct < 36) { bodyEl.classList.add('dial-craft'); modeWord = 'CRAFT'; }
-    else if (state.splitPct > 64) { bodyEl.classList.add('dial-systems'); modeWord = 'SYSTEMS'; }
-    else { bodyEl.classList.add('dial-balanced'); }
-
-    dividerLabel.textContent = `${Math.round(state.splitPct)}% ${modeWord}`;
-    topDialVal.textContent = dial.toFixed(2);
     divider.setAttribute('aria-valuenow', String(Math.round(state.splitPct)));
-    mobileSlider.value = Math.round(state.splitPct);
-
-    dialPresetBtns.forEach((btn) => {
-      btn.classList.toggle('active', Math.abs(state.splitPct - Number(btn.dataset.snap)) < 6);
-    });
-
-    updateDialReadouts();
     syncBlueprintGeometry();
   }
 
-  function updateDialReadouts() {
-    const dial = (state.splitPct - 20) / 60;
-    const sPct = Math.round(dial * 100);
-    document.querySelectorAll('.js-craft-pct').forEach((el) => { el.textContent = (100 - sPct) + '%'; });
-    document.querySelectorAll('.js-sys-pct').forEach((el) => { el.textContent = sPct + '%'; });
-  }
-
-  function cycleDial() {
-    if (state.splitPct < 36) setSplitPct(50);
-    else if (state.splitPct < 64) setSplitPct(78);
-    else setSplitPct(22);
-  }
-
   /** Makes a pane active and gives it the keyboard. */
-  function focusPane(side, playSweep) {
-    setActivePane(side, playSweep);
+  function focusPane(side) {
+    setActivePane(side);
     (side === 'left' ? leftPane : rightPane).focus({ preventScroll: true });
   }
 
-  function setActivePane(side, playSweep = true) {
+  function setActivePane(side) {
     if (state.activePane === side) return;
-    const prev = state.activePane;
     state.activePane = side;
     leftPane.classList.toggle('pane-focused', side === 'left');
     rightPane.classList.toggle('pane-focused', side === 'right');
     leftFocusPill.innerHTML = `<span class="focus-dot"></span>${side === 'left' ? 'ACTIVE' : 'TARGET'}`;
     const rp = rightHeader.querySelector('.focus-pill');
     if (rp) rp.innerHTML = `<span class="focus-dot"></span>${side === 'right' ? 'ACTIVE' : 'TARGET'}`;
-    if (playSweep) {
-      audio.playTransferSweep(prev === 'left' ? 'left-to-right' : 'right-to-left');
-    }
   }
 
   /** Records what the right pane is to show and marks its buttons. */
@@ -1880,7 +1467,7 @@ import { bytesOf, formatOf, renderMarkdown } from './files.js';
     if (!modal) return;
     modal.classList.remove('open');
     if (focusBeforeModal && focusBeforeModal.isConnected && focusBeforeModal !== bodyEl) focusBeforeModal.focus();
-    else focusPane(state.activePane, false);
+    else focusPane(state.activePane);
   }
 
   function openInstallModal(celebrate) {
@@ -1900,17 +1487,14 @@ import { bytesOf, formatOf, renderMarkdown } from './files.js';
      11. EVENT WIRING
      ======================================================================= */
   modeBtns.forEach((btn) => btn.addEventListener('click', () => setRightMode(btn.dataset.mode)));
-  dialPresetBtns.forEach((btn) => btn.addEventListener('click', () => setSplitPct(Number(btn.dataset.snap))));
-  document.getElementById('btn-cycle-dial').addEventListener('click', cycleDial);
-  mobileSlider.addEventListener('input', (e) => setSplitPct(Number(e.target.value)));
   mobTabFiles.addEventListener('click', () => showMobileTab('files'));
   mobTabRight.addEventListener('click', () => showMobileTab('right'));
   mobTabApps.addEventListener('click', () => showMobileTab('apps'));
 
-  leftPane.addEventListener('mousedown', () => setActivePane('left', true));
-  rightPane.addEventListener('mousedown', () => setActivePane('right', true));
+  leftPane.addEventListener('mousedown', () => setActivePane('left'));
+  rightPane.addEventListener('mousedown', () => setActivePane('right'));
 
-  // Draggable Divider with BinauralAudioEngine detent tracking
+  // Draggable Divider
   let dragging = false;
   divider.addEventListener('pointerdown', (e) => {
     dragging = true;
@@ -1923,13 +1507,11 @@ import { bytesOf, formatOf, renderMarkdown } from './files.js';
     const rect = workspace.getBoundingClientRect();
     const ratio = clamp((e.clientX - rect.left) / rect.width, 0.2, 0.8);
     setSplitPct(ratio * 100);
-    audio.updateDividerPosition(ratio);
   });
   const endDrag = (e) => {
     if (!dragging) return;
     dragging = false;
     divider.classList.remove('dragging');
-    audio.resetDividerTracking();
     try { divider.releasePointerCapture(e.pointerId); } catch (_) {}
   };
   divider.addEventListener('pointerup', endDrag);
@@ -1945,10 +1527,6 @@ import { bytesOf, formatOf, renderMarkdown } from './files.js';
   document.getElementById('fk-f7').addEventListener('click', () => opOpenPrompt('mkdir'));
   document.getElementById('fk-f8').addEventListener('click', opTrash);
 
-  audioToggleBtn.addEventListener('click', () => {
-    const on = xray.toggleAudio();
-    showToast(on ? 'Binaural stereo audio enabled' : 'Binaural audio muted');
-  });
   xrayToggleBtn.addEventListener('click', () => xray.toggleLock());
 
   // Download Modal
@@ -2003,11 +1581,11 @@ import { bytesOf, formatOf, renderMarkdown } from './files.js';
     const focused = document.activeElement;
     if (!clicked || openedModal() || (focused && focused.matches('input, textarea'))) return;
     tabLeavesPanes = false;
-    focusPane(state.activePane, false);
+    focusPane(state.activePane);
   });
   [['left', leftPane], ['right', rightPane]].forEach(([side, pane]) => {
     pane.addEventListener('pointerdown', () => { tabLeavesPanes = false; });
-    pane.addEventListener('focus', () => setActivePane(side, false));
+    pane.addEventListener('focus', () => setActivePane(side));
   });
 
   window.addEventListener('keydown', (e) => {
@@ -2021,11 +1599,10 @@ import { bytesOf, formatOf, renderMarkdown } from './files.js';
     }
     if (e.key === 'Escape') {
       // From the editor, back to the files; from there, Tab goes on to the page's buttons.
-      if (e.target instanceof Element && e.target.matches('input, textarea')) focusPane('left', false);
+      if (e.target instanceof Element && e.target.matches('input, textarea')) focusPane('left');
       else tabLeavesPanes = true;
       return;
     }
-    if ((e.metaKey || e.ctrlKey) && e.key === '\\') { e.preventDefault(); cycleDial(); return; }
     if ((e.metaKey || e.ctrlKey) && e.key === '2') {
       e.preventDefault();
       setRightMode(state.rightMode === 'dual' ? 'preview' : 'dual');
@@ -2034,7 +1611,7 @@ import { bytesOf, formatOf, renderMarkdown } from './files.js';
 
     const focused = document.activeElement;
     const typing = focused !== null && focused.matches('input, textarea');
-    if (e.key === 'F3') { e.preventDefault(); if (typing) focusPane('left', false); setRightMode('preview'); return; }
+    if (e.key === 'F3') { e.preventDefault(); if (typing) focusPane('left'); setRightMode('preview'); return; }
     if (typing || e.metaKey || e.ctrlKey || e.altKey) return;
     // A focused button or link keeps its own Return and Tab.
     const onControl = focused !== null && focused.closest('a, button, #divider') !== null;
@@ -2055,7 +1632,7 @@ import { bytesOf, formatOf, renderMarkdown } from './files.js';
     if (e.key === 'Tab') {
       if (tabLeavesPanes) return;
       e.preventDefault();
-      focusPane(state.activePane === 'left' ? 'right' : 'left', true);
+      focusPane(state.activePane === 'left' ? 'right' : 'left');
       return;
     }
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'Enter') tabLeavesPanes = false;
@@ -2074,14 +1651,12 @@ import { bytesOf, formatOf, renderMarkdown } from './files.js';
       const next = rows[Math.min(rows.length - 1, idx + 1)];
       if (side === 'left') state.leftSelected = next.dataset.name; else state.rightSelected = next.dataset.name;
       state.hexCursor = 0;
-      audio.playPaneTick(side);
       renderAll();
     } else if (e.key === 'ArrowUp' || e.key === 'k') {
       e.preventDefault();
       const prev = rows[Math.max(0, idx - 1)];
       if (side === 'left') state.leftSelected = prev.dataset.name; else state.rightSelected = prev.dataset.name;
       state.hexCursor = 0;
-      audio.playPaneTick(side);
       renderAll();
     } else if (e.key === 'Enter') {
       e.preventDefault();
@@ -2100,5 +1675,5 @@ import { bytesOf, formatOf, renderMarkdown } from './files.js';
   setSplitPct(50);
   renderAll();
   if (isNarrow()) showNarrowPane('right');
-  focusPane('left', false);
+  focusPane('left');
 })();
