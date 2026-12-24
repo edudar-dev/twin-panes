@@ -44,7 +44,7 @@ function fill({ card, name, details, link }, part, tag) {
 /** Puts the frame around the part and the card by its tag. */
 function place({ frame, card }, { tag, rect }) {
   Object.assign(frame.style, { left: `${rect.x}px`, top: `${rect.y}px`, width: `${rect.width}px`, height: `${rect.height}px` });
-  const bounds = { x: 0, y: 0, width: window.innerWidth, height: window.innerHeight };
+  const bounds = document.querySelector('.app-shell').getBoundingClientRect();
   const spot = cardSpot(tag.getBoundingClientRect(), { width: card.offsetWidth, height: card.offsetHeight }, bounds);
   Object.assign(card.style, { left: `${spot.x}px`, top: `${spot.y}px` });
 }
