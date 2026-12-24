@@ -1,0 +1,159 @@
+// How Option, the button and the window work the concept's X-ray.
+// Run with: node --test site/*.test.mjs
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { createXRay, TAP_MS } from "./public/concept/xray.js";
+
+const SHORT_MS = TAP_MS / 6;
+const LONG_MS = TAP_MS * 3;
+
+const TEXT_FIELD = { matches: () => true };
+const PAGE = { matches: () => false };
+
+/** An X-ray with a clock of its own, and the keys and clicks a visitor gives it. */
+function visit() {
+  let now = 0, state = "off";
+  const changes = [];
+  const xray = createXRay({ onChange: next => { state = next; changes.push(next); } });
+  const send = (handler, key, more) => {
+    const event = {
+      key, timeStamp: now, target: PAGE, repeat: false, ctrlKey: false, metaKey: false, shiftKey: false,
+      defaultPrevented: false, preventDefault() { this.defaultPrevented = true; }, ...more,
+    };
+    xray[handler](event);
+    return event;
+  };
+  const down = (key = "Alt", more) => send("keydown", key, more);
+  const up = (key = "Alt", more) => send("keyup", key, more);
+  const wait = ms => { now += ms; };
+  /** Presses Option for `ms`, then pauses briefly. */
+  const tap = (ms = SHORT_MS, more) => { down("Alt", more); wait(ms); up("Alt", more); wait(SHORT_MS); };
+  return { xray, changes, down, up, wait, tap, state: () => state };
+}
+
+test("holding Option peeks until it is released", () => {
+  const page = visit();
+  page.down();
+  assert.equal(page.state(), "peek");
+  page.wait(LONG_MS);
+  page.up();
+  assert.equal(page.state(), "off");
+});
+
+test("a double-tap of Option locks, and one tap unlocks", () => {
+  const page = visit();
+  page.tap();
+  assert.equal(page.state(), "off");
+  page.tap();
+  assert.equal(page.state(), "locked");
+  page.wait(LONG_MS);
+  page.tap();
+  assert.equal(page.state(), "off");
+  page.tap();
+  assert.equal(page.state(), "off", "the unlocking tap doesn't start a double-tap");
+});
+
+test("taps further apart than the double-tap window don't lock", () => {
+  const page = visit();
+  page.tap();
+  page.wait(TAP_MS);
+  page.tap();
+  assert.equal(page.state(), "off");
+});
+
+test("a hold is not a tap: it neither starts a double-tap nor unlocks", () => {
+  const page = visit();
+  page.tap(LONG_MS);
+  page.tap();
+  assert.equal(page.state(), "off");
+  page.tap();
+  assert.equal(page.state(), "locked");
+  page.tap(LONG_MS);
+  assert.equal(page.state(), "locked");
+});
+
+test("the button locks and unlocks, and so does Escape unlock", () => {
+  const page = visit();
+  page.xray.toggle();
+  assert.equal(page.state(), "locked");
+  page.xray.toggle();
+  assert.equal(page.state(), "off");
+  page.xray.toggle();
+  page.down("Escape");
+  assert.equal(page.state(), "off");
+});
+
+test("another key with Option cancels the peek until Option is released", () => {
+  const page = visit();
+  page.down();
+  assert.equal(page.state(), "peek");
+  page.down("Tab");
+  assert.equal(page.state(), "off");
+  page.down("Alt", { repeat: true });
+  assert.equal(page.state(), "off", "Windows repeats a held Alt");
+  page.up();
+  page.tap();
+  assert.equal(page.state(), "off", "the cancelled press was no tap");
+});
+
+test("another key between two taps makes them two single taps", () => {
+  const page = visit();
+  page.tap();
+  page.down("a");
+  page.tap();
+  assert.equal(page.state(), "off");
+});
+
+test("Option pressed after another modifier is that shortcut, not a peek", () => {
+  for (const held of ["ctrlKey", "metaKey", "shiftKey"]) {
+    const page = visit();
+    page.tap(SHORT_MS, { [held]: true });
+    page.tap(SHORT_MS, { [held]: true });
+    assert.deepEqual(page.changes, [], held);
+  }
+});
+
+test("Option does nothing while typing in a field", () => {
+  const page = visit();
+  page.tap(SHORT_MS, { target: TEXT_FIELD });
+  page.tap(SHORT_MS, { target: TEXT_FIELD });
+  assert.deepEqual(page.changes, []);
+  page.xray.toggle();
+  page.tap(SHORT_MS, { target: TEXT_FIELD });
+  assert.equal(page.state(), "locked");
+});
+
+test("leaving the page ends a peek, keeps a lock and forgets a tap", () => {
+  const page = visit();
+  page.down();
+  page.xray.leave();
+  assert.equal(page.state(), "off");
+  page.up();
+  page.tap();
+  page.xray.leave();
+  page.tap();
+  assert.equal(page.state(), "off");
+  page.xray.toggle();
+  page.xray.leave();
+  assert.equal(page.state(), "locked");
+});
+
+test("a press with a click in it is no tap", () => {
+  const page = visit();
+  page.xray.toggle();
+  page.down();
+  page.xray.pointerdown();
+  page.up();
+  assert.equal(page.state(), "locked");
+});
+
+test("releasing a peek keeps Alt from opening the browser's menu bar", () => {
+  const page = visit();
+  assert.ok(page.down().defaultPrevented);
+  assert.ok(page.up().defaultPrevented);
+  assert.ok(!page.down("Alt", { target: TEXT_FIELD }).defaultPrevented);
+  assert.ok(!page.up("Alt", { target: TEXT_FIELD }).defaultPrevented);
+  page.down();
+  page.down("d");
+  assert.ok(!page.up().defaultPrevented, "a shortcut is the browser's own");
+});
