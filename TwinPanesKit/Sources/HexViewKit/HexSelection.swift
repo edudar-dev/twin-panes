@@ -113,7 +113,7 @@ public enum HexCopy {
             }
             return String(decoding: out, as: UTF8.self)
         case .text(let encoding):
-            return String(bytes.map { encoding.character(for: $0) ?? "." })
+            return HexTextDecoder.decodeText(bytes, encoding: encoding)
         }
     }
 }
