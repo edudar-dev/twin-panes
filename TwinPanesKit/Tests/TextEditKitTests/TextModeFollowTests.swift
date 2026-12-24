@@ -97,6 +97,32 @@ import Testing
         #expect(dots.isHidden)
     }
 
+    @Test func enlargingAPausedViewUntilTheEndShowsResumesFollowing() async throws {
+        let url = FileManager.default.temporaryDirectory
+            .appendingPathComponent("TextModeFollowTests-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: url) }
+        let text = TextModeViewController()
+        let window = NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: 600, height: 300), styleMask: [.titled],
+            backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        defer { window.close() }
+        window.contentViewController = text
+        window.setContentSize(NSSize(width: 600, height: 300))
+        try Data((0..<30).map { "line \($0)\n" }.joined().utf8).write(to: url)
+        await text.load(try ByteSource(url: url))
+        window.layoutIfNeeded()
+        text.followsEnd = true
+        text.scrollToEnd()
+        try #require((text.view as? NSScrollView)?.contentView).scroll(to: .zero)
+        #expect(!text.scrollToEndButton.isHidden)
+
+        window.setContentSize(NSSize(width: 600, height: 800))
+        window.layoutIfNeeded()
+
+        #expect(text.scrollToEndButton.isHidden && text.staysAtEnd)
+    }
+
     @Test func theButtonShowsOnlyWhileFollowingAwayFromTheEnd() async throws {
         let url = FileManager.default.temporaryDirectory
             .appendingPathComponent("TextModeFollowTests-\(UUID().uuidString)")
