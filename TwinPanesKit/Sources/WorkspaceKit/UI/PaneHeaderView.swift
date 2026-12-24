@@ -4,7 +4,7 @@ import AppKit
 /// Quick View: the path, then the role.
 final class PaneHeaderView: NSView {
     /// As tall as a browser's path bar row, so the two panels' headers line up.
-    static let height: CGFloat = 31
+    static let height: CGFloat = 34
     private static let pathInset: CGFloat = 8
     private static let badgeInset: CGFloat = 6
 

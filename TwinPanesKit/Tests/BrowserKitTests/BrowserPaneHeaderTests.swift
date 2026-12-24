@@ -74,6 +74,13 @@ import Testing
         #expect(pathFonts() == before, "the other themes keep the fonts they had")
     }
 
+    @Test func theRowLinesUpWithTheHeaderOfOtherPanes() throws {
+        defer { cleanUp() }
+        try show(.active)
+        let fromTop = controller.view.bounds.height - controller.roleBadge.frame.midY
+        #expect(fromTop == PaneHeaderView.height / 2)
+    }
+
     @Test func theNextFolderKeepsTheMonospacedPath() async throws {
         defer { cleanUp() }
         try show(.target)
