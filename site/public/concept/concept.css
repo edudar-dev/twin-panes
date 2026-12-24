@@ -986,11 +986,17 @@ a.btn-primary, a.btn-secondary { text-decoration: none; }
   /* No outlines until X-ray. */
   --xray-line: transparent;
   --xray-line-strong: transparent;
+  --xray-width: 1px;
   transition-property:
     --bg, --alt, --chrome, --ink, --dim, --line, --sel, --sel-ink, --idle, --accent,
     --gutter, --md-link, --md-surface, --md-border, --k, --s, --n, --w, --t, --c,
     --xray-line, --xray-line-strong;
   transition-duration: var(--xray-fade);
+}
+
+/* Forced colors paint even a transparent line, so outside X-ray there is none to paint. */
+@media (forced-colors: active) {
+  :root[data-xray="off"] { --xray-width: 0px; }
 }
 
 /* The blueprint keeps its own colors over every theme. */
@@ -1027,13 +1033,13 @@ a.btn-primary, a.btn-secondary { text-decoration: none; }
   .editor-live-preview, .hex-off, .hex-bytes, .hex-ascii, .inspector, .hex-status,
   .fkey-btn, .divider-pill):not(:focus-visible),
 .editor-textarea {
-  outline: 1px dashed var(--xray-line);
+  outline: var(--xray-width) dashed var(--xray-line);
   outline-offset: -1px;
 }
-.pane { outline: 1px solid var(--xray-line-strong); outline-offset: -3px; }
-.modal-sheet { outline: 1px solid var(--xray-line-strong); outline-offset: 3px; }
+.pane { outline: var(--xray-width) solid var(--xray-line-strong); outline-offset: -3px; }
+.modal-sheet { outline: var(--xray-width) solid var(--xray-line-strong); outline-offset: 3px; }
 .modal-sheet :where(button, input, a, .code-snippet, .conflict-all):not(:focus-visible) {
-  outline: 1px dashed var(--xray-line);
+  outline: var(--xray-width) dashed var(--xray-line);
   outline-offset: 2px;
 }
 /* The way out of X-ray stands out in it. */
