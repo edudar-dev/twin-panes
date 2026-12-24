@@ -33,6 +33,9 @@ private struct ResolvedThemeColors: Sendable {
     let activePane: PaneRoleStyle?
     let targetPane: PaneRoleStyle?
 
+    /// Under a theme with a hairline, which restyles the bars.
+    let barStyle: BarStyle?
+
     /// How much of its color the target pane's stripe keeps.
     private static let targetStripeAlpha = 0.45
     /// How far a role label moves from its accent toward the text color; the light orange
@@ -79,6 +82,14 @@ private struct ResolvedThemeColors: Sendable {
         } else {
             self.activePane = nil
             self.targetPane = nil
+        }
+        if let light = palette.light.hairline, let dark = palette.dark.hairline {
+            self.barStyle = BarStyle(
+                text: self.secondaryText,
+                hairline: StructuredSyntaxPalette.dynamicColor(light: light, dark: dark),
+                accent: self.accent)
+        } else {
+            self.barStyle = nil
         }
     }
 
@@ -172,6 +183,38 @@ extension PaneRoleStyle {
         }
         self = style
     }
+}
+
+/// How a theme that restyles the panes draws footers and progress bars (#233,
+/// docs/spec/workspace.md#window-chrome-and-themes).
+public struct BarStyle: Equatable, Sendable {
+    /// Footer text.
+    public let text: NSColor
+    /// The line parting a footer from its pane, and the track of a progress bar.
+    public let hairline: NSColor
+    /// What a progress bar fills its track with.
+    public let accent: NSColor
+
+    fileprivate init(text: NSColor, hairline: NSColor, accent: NSColor) {
+        self.text = text
+        self.hairline = hairline
+        self.accent = accent
+    }
+
+    /// `nil` under a theme that leaves the bars as they are.
+    public init?(theme: AppTheme) {
+        guard theme.restylesPanes, let style = ResolvedThemeColors.forTheme(theme)?.barStyle
+        else { return nil }
+        self = style
+    }
+}
+
+/// Content that draws bars but can't read the theme from its own window, such as the
+/// Activity popover, so the main frame hands it the style.
+@MainActor
+public protocol BarStyleShowing: AnyObject {
+    /// `nil` under a theme that leaves the bars as they are.
+    func showBarStyle(_ style: BarStyle?)
 }
 
 /// Resolved AppKit colors for editor surfaces. Individual color overrides layer on top of

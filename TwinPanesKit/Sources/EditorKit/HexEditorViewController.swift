@@ -181,6 +181,7 @@ final class HexEditorViewController: NSViewController, CommandScopeProviding, He
         hexView.font = font
         hexView.colors = colors
         inspector.colors = colors
+        streamProgressBar.style = BarStyle(theme: settings.theme)
         textController?.applyAppearance(font: font, colors: colors)
         markdownController?.theme = settings.theme
         markdownController?.previewZoom = item?.markdownPreviewZoom ?? .actualSize

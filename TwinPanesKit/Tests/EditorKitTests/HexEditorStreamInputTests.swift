@@ -179,6 +179,26 @@ private final class RecordingHost: WorkspaceHost {
         #expect(item.controller.findBar.frame.minY >= hex.frame.maxY - 0.5)
     }
 
+    @Test func streamProgressBarTakesIndigosStyleAndGivesItBack() throws {
+        defer { cleanUp() }
+        let preferences = EditorPreferences(initial: EditorSettings(theme: .indigo))
+        let session = try EditorSession(
+            url: targetURL, sessionsRoot: folder.appendingPathComponent("Sessions"))
+        let item = EditorItem(session: session, editorPreferences: preferences)
+        _ = item.viewController.view
+        let bar = item.controller.streamProgressBar
+        bar.update(title: "Inserting payload.bin…", fraction: 0.45)
+
+        #expect(bar.progress.style == BarStyle(theme: .indigo))
+        #expect(bar.progress.indicator.isHidden)
+        #expect(bar.progress.fraction == 0.45)
+
+        preferences.settings.theme = .system
+        #expect(bar.progress.style == nil)
+        #expect(!bar.progress.indicator.isHidden)
+        #expect(bar.progress.indicator.doubleValue == 0.45)
+    }
+
     @Test func concurrentShrinkDuringStreamingReportsFileEditedWithoutTrapping() async throws {
         defer { cleanUp() }
         let bigTarget = folder.appendingPathComponent("shrink-target.bin")
