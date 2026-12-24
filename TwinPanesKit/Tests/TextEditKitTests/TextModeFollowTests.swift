@@ -76,6 +76,10 @@ import Testing
         #expect(button.isHidden)
         clip.scroll(to: .zero)
         #expect(!button.isHidden)
+        expectAtBottom(button, of: text.view)
+        window.setContentSize(NSSize(width: 300, height: 250))
+        window.layoutIfNeeded()
+        expectAtBottom(button, of: text.view)
 
         let selection = text.textView.selectedRange()
         button.performClick(nil)

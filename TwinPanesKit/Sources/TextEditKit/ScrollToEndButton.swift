@@ -20,6 +20,8 @@ final class ScrollToEndButton: NSButton {
         button.title = title
         button.image = NSImage(systemSymbolName: "arrow.down", accessibilityDescription: nil)
         button.imagePosition = .imageLeading
+        button.imageHugsTitle = true
+        button.contentTintColor = .labelColor
         button.isBordered = false
         button.controlSize = .small
         button.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
@@ -30,14 +32,32 @@ final class ScrollToEndButton: NSButton {
         button.target = button
         button.action = #selector(press)
         button.isHidden = true
-        button.translatesAutoresizingMaskIntoConstraints = false
         surface.addSubview(button)
-        NSLayoutConstraint.activate([
-            button.centerXAnchor.constraint(equalTo: surface.centerXAnchor),
-            button.bottomAnchor.constraint(
-                equalTo: surface.bottomAnchor, constant: -bottomMargin),
-        ])
+        surface.postsFrameChangedNotifications = true
+        NotificationCenter.default.addObserver(
+            button, selector: #selector(place), name: NSView.frameDidChangeNotification,
+            object: surface)
+        button.place()
         return button
+    }
+
+    /// Placed by frame: `NSScrollView` neither lays constraints out for a view added to it
+    /// nor resizes it.
+    @objc private func place() {
+        guard let surface = superview else { return }
+        let size = intrinsicContentSize
+        let y =
+            surface.isFlipped
+            ? surface.bounds.maxY - size.height - Self.bottomMargin
+            : surface.bounds.minY + Self.bottomMargin
+        frame = NSRect(
+            x: (surface.bounds.midX - size.width / 2).rounded(), y: y, width: size.width,
+            height: size.height)
+    }
+
+    override func viewDidUnhide() {
+        super.viewDidUnhide()
+        place()
     }
 
     @objc private func press() { onPress?() }
