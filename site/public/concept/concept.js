@@ -1,3 +1,6 @@
+import { esc as escapeHtml, inspector, PRETTY } from '../formats.js';
+import { bytesOf, formatOf, renderMarkdown } from './files.js';
+
 (function () {
   'use strict';
 
@@ -1026,16 +1029,14 @@
     ]
   };
 
-  const textByteCount = (text) => new Blob([text]).size;
-
-  /** Gives every text file the size of its text. */
-  function measureTextFiles(items) {
+  /** Gives every file the size of its bytes. */
+  function measureFiles(items) {
     items.forEach((item) => {
-      if (item.type === 'file') item.size = textByteCount(item.content);
-      if (item.children) measureTextFiles(item.children);
+      if (item.type === 'file') item.size = bytesOf(item).length;
+      if (item.children) measureFiles(item.children);
     });
   }
-  Object.values(fsRoots).forEach(measureTextFiles);
+  Object.values(fsRoots).forEach(measureFiles);
 
   const state = {
     leftPath: ['~/twin-panes.edudar.dev'],
@@ -1145,7 +1146,7 @@
 
   /** The app's own view for what the right pane shows. */
   function rightViewName() {
-    if (state.rightMode === 'hex') return 'HexViewKit.HexView';
+    if (state.rightMode === 'hex' || getSelectedItem('left')?.bytes) return 'HexViewKit.HexView';
     if (state.rightMode === 'dual') return 'BrowserKit.FileListTableView';
     const item = getSelectedItem('left');
     const isMarkdown = Boolean(item && item.name.endsWith('.md'));
@@ -1221,14 +1222,6 @@
     if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
     if (bytes < 1024 * 1024 * 1024) return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
     return (bytes / (1024 * 1024 * 1024)).toFixed(1) + ' GB';
-  }
-
-  function escapeHtml(str) {
-    return String(str)
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;');
   }
 
   function getFileIconSvg(item) {
@@ -1372,42 +1365,6 @@
     }
   }
 
-  function renderInlineMd(text) {
-    return escapeHtml(text)
-      .replace(/`([^`]+)`/g, '<code>$1</code>')
-      .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
-      .replace(/(^|[^*])\*([^*]+)\*(?!\*)/g, '$1<em>$2</em>')
-      .replace(/\[([^\]]+)\]\((https:\/\/[^\s)]+)\)/g, '<a href="$2">$1</a>');
-  }
-
-  function renderMarkdown(md) {
-    const lines = String(md || '').replace(/\r\n/g, '\n').split('\n');
-    const out = [];
-    let i = 0;
-    while (i < lines.length) {
-      const line = lines[i];
-      if (!line.trim()) { i++; continue; }
-      const h = line.match(/^(#{1,3})\s+(.*)$/);
-      if (h) { out.push(`<h${h[1].length}>${renderInlineMd(h[2])}</h${h[1].length}>`); i++; continue; }
-      if (line.trim().startsWith('>')) {
-        const q = [];
-        while (i < lines.length && lines[i].trim().startsWith('>')) q.push(lines[i++].replace(/^\s*>\s?/, ''));
-        out.push(`<blockquote>${renderInlineMd(q.join(' '))}</blockquote>`);
-        continue;
-      }
-      if (/^\s*[-*]\s+/.test(line)) {
-        const li = [];
-        while (i < lines.length && /^\s*[-*]\s+/.test(lines[i])) li.push(lines[i++].replace(/^\s*[-*]\s+/, ''));
-        out.push(`<ul>${li.map((it) => `<li>${renderInlineMd(it)}</li>`).join('')}</ul>`);
-        continue;
-      }
-      const p = [];
-      while (i < lines.length && lines[i].trim() && !/^(#{1,3}\s|>|\s*[-*]\s)/.test(lines[i])) p.push(lines[i++]);
-      out.push(`<p>${renderInlineMd(p.join(' '))}</p>`);
-    }
-    return out.join('\n');
-  }
-
   // One alternative per color, tried together so that no match lands inside another's markup.
   const TOKENS = /(?<com>\/\/.*$)|(?<str>"(?:[^"\\\n]|\\.)*")|\b(?:(?<kw>import|public|private|final|class|enum|struct|func|let|var|return|static|true|false|nil)|(?<type>NSView|NSButton|Command|CommandDispatcher|FunctionKeyBar|LargeTextLimits|VirtualTextView|VirtualTextViewport)|(?<num>\d+(?:[._]\d+)*))\b/gm;
 
@@ -1431,64 +1388,75 @@
       for (let i = 0; i < txt.length; i++) out[hdr.length + i] = txt.charCodeAt(i);
       return out;
     }
-    const str = item.content || item.name || '';
-    const bytes = new Uint8Array(Math.min(str.length, 384));
-    for (let j = 0; j < bytes.length; j++) bytes[j] = str.charCodeAt(j) & 0xFF;
-    return bytes;
+    return item.type === 'dir' ? bytesOf({ content: item.name }) : bytesOf(item);
+  }
+
+  /** The mock draws every byte it shows, so it shows only the start of a long file. */
+  const HEX_SHOWN_BYTES = 1024;
+  const offsetHex = (offset, width) => offset.toString(16).padStart(width, '0').toUpperCase();
+
+  function hexStatus(bytes) {
+    const shown = bytes.length > HEX_SHOWN_BYTES
+      ? ` · First ${HEX_SHOWN_BYTES.toLocaleString('en-US')} of ${bytes.length.toLocaleString('en-US')} bytes` : '';
+    return `Offset 0x${offsetHex(state.hexCursor, 1)} (${state.hexCursor}) · Read-only${shown}`;
   }
 
   function renderHexView(item) {
     const bytes = getBytesForItem(item);
-    if (state.hexCursor >= bytes.length) state.hexCursor = 0;
+    const count = Math.min(bytes.length, HEX_SHOWN_BYTES);
+    const perRow = isNarrow() ? 8 : 16;
+    if (state.hexCursor >= count) state.hexCursor = 0;
 
     rightHeader.innerHTML =
       `<div class="breadcrumbs"><span class="crumb current">HexView</span><span class="crumb-sep">·</span><span>${item ? escapeHtml(item.name) : 'None'}</span></div>` +
       `<span class="focus-pill"><span class="focus-dot"></span>${state.activePane === 'right' ? 'ACTIVE' : 'TARGET'}</span>`;
 
     let rowsHtml = '';
-    for (let off = 0; off < bytes.length; off += 16) {
-      const offHex = off.toString(16).padStart(8, '0').toUpperCase();
+    for (let off = 0; off < count; off += perRow) {
       let hexCells = '', asciiCells = '';
-      for (let c = 0; c < 16; c++) {
+      for (let c = 0; c < perRow; c++) {
         const idx = off + c;
-        if (idx < bytes.length) {
+        if (idx < count) {
           const b = bytes[idx];
           const selCls = idx === state.hexCursor ? ' sel' : '';
-          const gapCls = c === 7 ? ' gap' : '';
-          hexCells += `<span class="hex-byte${selCls}${gapCls}" data-idx="${idx}">${b.toString(16).padStart(2, '0').toUpperCase()}</span>`;
+          const gapCls = c === perRow / 2 - 1 ? ' gap' : '';
+          hexCells += `<span class="hex-byte${selCls}${gapCls}" data-idx="${idx}">${offsetHex(b, 2)}</span>`;
           const ch = (b >= 32 && b <= 126) ? escapeHtml(String.fromCharCode(b)) : '·';
           asciiCells += `<span class="hex-ch${selCls}" data-idx="${idx}">${ch}</span>`;
         } else {
           hexCells += '<span class="hex-byte" style="opacity:0.15;">  </span>';
         }
       }
-      rowsHtml += `<div class="hex-row"><span class="hex-off">${offHex}</span><span class="hex-bytes">${hexCells}</span><span class="hex-ascii">${asciiCells}</span></div>`;
+      rowsHtml += `<div class="hex-row"><span class="hex-off">${offsetHex(off, 8)}</span><span class="hex-bytes">${hexCells}</span><span class="hex-ascii">${asciiCells}</span></div>`;
     }
-
-    const b0 = bytes[state.hexCursor] || 0;
-    const i8 = b0 > 127 ? b0 - 256 : b0;
-    const utf8 = (b0 >= 32 && b0 <= 126) ? `'${escapeHtml(String.fromCharCode(b0))}'` : 'non-printable';
 
     rightBody.innerHTML =
       `<div class="hex-wrap">` +
       `  <div class="hex-scroll" id="hex-grid">${rowsHtml}</div>` +
-      `  <div class="hex-inspector">` +
-      `    <div class="hex-insp-cell"><div class="hex-insp-lbl">OFFSET</div><div class="hex-insp-val">0x${state.hexCursor.toString(16).padStart(4, '0').toUpperCase()}</div></div>` +
-      `    <div class="hex-insp-cell"><div class="hex-insp-lbl">HEX</div><div class="hex-insp-val">0x${b0.toString(16).padStart(2, '0').toUpperCase()}</div></div>` +
-      `    <div class="hex-insp-cell"><div class="hex-insp-lbl">UINT8</div><div class="hex-insp-val">${b0}</div></div>` +
-      `    <div class="hex-insp-cell"><div class="hex-insp-lbl">INT8</div><div class="hex-insp-val">${i8}</div></div>` +
-      `    <div class="hex-insp-cell"><div class="hex-insp-lbl">BINARY</div><div class="hex-insp-val">${b0.toString(2).padStart(8, '0')}</div></div>` +
-      `    <div class="hex-insp-cell"><div class="hex-insp-lbl">UTF-8 CHAR</div><div class="hex-insp-val">${utf8}</div></div>` +
-      `  </div>` +
+      `  <div id="hex-inspector">${inspector({ bytes, pos: state.hexCursor })}</div>` +
+      `  <div class="hex-status">${hexStatus(bytes)}</div>` +
       `</div>`;
 
-    document.getElementById('hex-grid').addEventListener('click', (e) => {
+    // Marks the byte in place, so that the view stays where it was scrolled to.
+    const grid = document.getElementById('hex-grid');
+    grid.addEventListener('click', (e) => {
       const target = e.target.closest('[data-idx]');
       if (!target) return;
       state.hexCursor = Number(target.dataset.idx);
+      grid.querySelectorAll('[data-idx]').forEach((el) => el.classList.toggle('sel', Number(el.dataset.idx) === state.hexCursor));
+      document.getElementById('hex-inspector').innerHTML = inspector({ bytes, pos: state.hexCursor });
+      rightBody.querySelector('.hex-status').textContent = hexStatus(bytes);
       audio.playPaneTick('right');
-      renderHexView(item);
     });
+  }
+
+  /** The file laid out and colored, as Quick View shows it, or why it can't be. */
+  function prettyHtml(text, format) {
+    try {
+      return PRETTY[format](text);
+    } catch (_) {
+      return `<i class="c">This file doesn’t parse as ${format.toUpperCase()}. Showing it as text.</i>\n\n${escapeHtml(text)}`;
+    }
   }
 
   let editorWidthObserver = new ResizeObserver(() => {});
@@ -1522,6 +1490,12 @@
     }
 
     if (state.rightMode === 'edit') {
+      // Binary files open in Hex, as in the app.
+      if (item && item.bytes) {
+        renderHexView(item);
+        syncBlueprintGeometry();
+        return;
+      }
       const isEditable = item && item.type === 'file';
       const isMd = isEditable && item.name.endsWith('.md');
 
@@ -1580,7 +1554,7 @@
 
         const syncEditor = () => {
           item.content = ta.value;
-          item.size = textByteCount(ta.value);
+          item.size = bytesOf(item).length;
           item.modified = 'Just now';
           numberLines();
           if (liveMd) liveMd.innerHTML = renderMarkdown(ta.value);
@@ -1766,11 +1740,18 @@
       return;
     }
 
-    // VirtualTextView for .swift / .json / .sha256 / CHANGELOG.md
+    if (item.bytes) {
+      renderHexView(item);
+      syncBlueprintGeometry();
+      return;
+    }
+
+    // Structured files are laid out, as in Quick View; other text shows as it is.
+    const format = formatOf(item.name);
     const lines = (item.content || '').split('\n');
     const gutterNums = lines.map((_, idx) => idx + 1).join('\n');
     rightHeader.innerHTML =
-      `<div class="breadcrumbs"><span class="crumb current">VirtualTextView</span><span class="crumb-sep">·</span><span>${escapeHtml(item.name)}</span></div>` +
+      `<div class="breadcrumbs"><span class="crumb current">${format ? 'Quick View' : 'VirtualTextView'}</span><span class="crumb-sep">·</span><span>${escapeHtml(item.name)}</span></div>` +
       `<div style="display:flex;align-items:center;gap:6px;">` +
       `  <button class="btn-secondary" id="btn-code-hex" style="padding:2px 8px;font-size:11px;">Hex (H)</button>` +
       `  <button class="btn-secondary" id="btn-code-edit" style="padding:2px 8px;font-size:11px;">Edit (F4)</button>` +
@@ -1779,8 +1760,10 @@
     rightBody.innerHTML =
       `<div class="right-scroll"><div class="preview-container">` +
       `  <div class="code-viewer">` +
-      `    <div class="code-viewer-bar"><span>${escapeHtml(item.uti)} · ${lines.length} lines · ${formatSize(item.size, 'file')}</span><span style="color:var(--indigo-soft);">UTF-8 · LF</span></div>` +
-      `    <div class="code-lines"><div class="code-gutter">${gutterNums}</div><div class="code-body">${highlightCode(item.content || '')}</div></div>` +
+      `    <div class="code-viewer-bar"><span>${escapeHtml(item.uti)} · ${format ? 'Pretty' : `${lines.length} lines`} · ${formatSize(item.size, 'file')}</span><span style="color:var(--indigo-soft);">UTF-8 · LF</span></div>` +
+      `    <div class="code-lines">${format
+        ? `<div class="code-body">${prettyHtml(item.content, format)}</div>`
+        : `<div class="code-gutter">${gutterNums}</div><div class="code-body">${highlightCode(item.content || '')}</div>`}</div>` +
       `  </div>` +
       `</div></div>`;
 
