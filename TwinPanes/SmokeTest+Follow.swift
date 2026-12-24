@@ -153,6 +153,15 @@ extension SmokeTest {
         check(
             await copiedQuickViewText(view) { $0.hasSuffix("appended line\n") } != nil,
             "Quick View shows a line appended to the followed file")
+        let button =
+            Self.view(in: view.viewController.view, id: "quickViewFollow") as? NSButton
+        check(button?.state == .on, "the Follow toggle shows following")
+        button?.performClick(nil)
+        check(
+            button?.state == .off && !view.followsFile, "the Follow toggle turns following off")
+        button?.performClick(nil)
+        check(
+            button?.state == .on && view.followsFile, "the Follow toggle turns following on")
     }
 
     private func writeLines(_ count: Int, to url: URL) -> Bool {

@@ -58,7 +58,8 @@ final class HexEditorViewController: NSViewController, CommandScopeProviding, He
     let findBar = FindBarView(frame: NSRect(x: 0, y: 0, width: 600, height: 32))
     let inspector = InspectorView(frame: NSRect(x: 0, y: 0, width: 280, height: 400))
     let insertModeControl = NSSegmentedControl()
-    let followButton = NSButton(checkboxWithTitle: "Follow", target: nil, action: nil)
+    let followButton = HeaderToggleButton.make(
+        symbol: "arrow.down.to.line", label: "Follow")
     let modeControl = NSSegmentedControl(
         labels: ["Text", "Hex"], trackingMode: .selectOne, target: nil, action: nil)
     let markdownLayoutControl: NSSegmentedControl = {
@@ -224,7 +225,7 @@ final class HexEditorViewController: NSViewController, CommandScopeProviding, He
         markdownLayoutControl.setAccessibilityIdentifier("editorMarkdownLayout")
         configureEncodingPopUp()
         configureLineEndingPopUp()
-        followButton.controlSize = .small
+        followButton.toolTip = "Follow the end of the file"
         followButton.target = self
         followButton.action = #selector(toggleFollow(_:))
         followButton.setAccessibilityIdentifier("editorFollow")

@@ -230,13 +230,16 @@ extension SmokeTest {
                 as? NSButton
         {
             keepButton.performClick(nil)
-            check(keepButton.title == "Keep" && qv.isPinned, "Keep freezes Quick View")
+            check(
+                keepButton.imagePosition == .imageOnly && keepButton.state == .on && qv.isPinned,
+                "Keep toggle freezes Quick View")
             select(name: "hello.txt", in: browser, table: table)
             await settle(milliseconds: 50)
             check(
                 qv.currentURL?.lastPathComponent == "raw.bin",
                 "kept Quick View ignores selection changes")
             keepButton.performClick(nil)
+            check(keepButton.state == .off && !qv.isPinned, "Keep toggle turns off")
             select(name: "raw.bin", in: browser, table: table)
             await waitFor { qv.currentURL?.lastPathComponent == "raw.bin" }
         } else {
