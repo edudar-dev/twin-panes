@@ -69,6 +69,10 @@ final class StructuredVirtualTextAdapter: NSViewController, VirtualTextPreviewin
         textView.setAccessibilityIdentifier("structuredPreviewTextView")
         textView.showsGutter = false
         textView.onTextWidthChange = { [weak self] width in self?.reflow(width) }
+        // A paused view that a resize leaves showing the end is at the end.
+        textView.onResize = { [weak self] in
+            if self?.textView.isAtTextEnd == true { self?.trackEnd() }
+        }
         // Looked at on the next turn, once the view has moved.
         textView.onUserNavigation = { [weak self] in
             DispatchQueue.main.async { MainActor.assumeIsolated { self?.trackEnd() } }
