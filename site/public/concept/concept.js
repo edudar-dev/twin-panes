@@ -7,160 +7,53 @@ import { itemNamed, transfer } from './transfer.js';
 (function () {
   'use strict';
 
-  const DEFAULT_INTERACTIVE_SELECTOR =
-    'a, button, input, textarea, select, [contenteditable="true"], [contenteditable=""], [data-no-peel], .file-row';
-
-  const FORCE_MOUSE_DOWN =
-    typeof MouseEvent !== 'undefined' && 'WEBKIT_FORCE_AT_MOUSE_DOWN' in MouseEvent
-      ? Number(MouseEvent.WEBKIT_FORCE_AT_MOUSE_DOWN)
-      : 1.0;
-
-  const FORCE_DEEP_DOWN =
-    typeof MouseEvent !== 'undefined' && 'WEBKIT_FORCE_AT_FORCE_MOUSE_DOWN' in MouseEvent
-      ? Number(MouseEvent.WEBKIT_FORCE_AT_FORCE_MOUSE_DOWN)
-      : 2.0;
-
   function clamp(value, min, max) {
     return value < min ? min : value > max ? max : value;
   }
 
   /* =======================================================================
-     2. FAITHFUL PORT OF XRayController (xray-controller.ts)
-        + Double-Tap ⌥ Lock + Capture-Phase Option-Click Guard
+     2. X-RAY: HOLD ⌥ TO PEEK, DOUBLE-TAP ⌥ TO LOCK
+        + Capture-Phase Option-Click Guard
      ======================================================================= */
   class XRayController {
     constructor(options = {}) {
       this.root = options.root ?? document.documentElement;
-      this.interactiveSelector = options.interactiveSelector ?? DEFAULT_INTERACTIVE_SELECTOR;
-      this.enableShiftHover = options.enableShiftHover ?? true;
-      this.localizedRadius = options.localizedRadius ?? 220;
-      this.maxForceRadius = options.maxForceRadius ?? 280;
-      this.touchRadius = options.touchRadius ?? 140;
-      this.touchOffsetY = options.touchOffsetY ?? -48;
-      this.holdDelayMs = options.holdDelayMs ?? 180;
-      this.touchHoldDelayMs = options.touchHoldDelayMs ?? 220;
-      this.moveTolerancePx = options.moveTolerancePx ?? 6;
       this.onStateChange = options.onStateChange;
-      this.onFrame = options.onFrame;
-
-      this.vw = 1280;
-      this.vh = 800;
-      this.globalRadius = 1600;
-
-      this.curX = 640;
-      this.curY = 400;
-      this.curR = 0;
-      this.curIntensity = 0;
-
-      this.targetX = 640;
-      this.targetY = 400;
-      this.targetR = 0;
-      this.targetIntensity = 0;
-
-      this.velR = 0;
-      this.rafId = null;
-      this.lastFrameMs = 0;
 
       this.altHeld = false;
       this.locked = false;
-      this.forcePeeling = false;
-      this.holdPeeling = false;
-      this.shiftPeeling = false;
-      this.touchPeeling = false;
-      this.activeTouchId = null;
 
       // Double-tap Alt tracking
       this.lastAltTapAt = 0;
       this.altCleanPress = false;
 
-      this.holdTimer = null;
-      this.touchTimer = null;
-      this.downX = 0;
-      this.downY = 0;
-      this.pointerKnown = false;
-
-      this.mode = 'idle';
-      this.destroyed = false;
-
-      this.updateViewport();
-      this.curX = this.targetX = this.vw * 0.5;
-      this.curY = this.targetY = this.vh * 0.5;
-
-      this.reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
-      this.reducedMotion = this.reducedMotionQuery.matches;
-      this.root.dataset.xrayReducedMotion = String(this.reducedMotion);
-      this.root.dataset.xrayLocked = 'false';
-
-      this.onResize = this.onResize.bind(this);
-      this.onReducedMotionChange = this.onReducedMotionChange.bind(this);
       this.onKeyDown = this.onKeyDown.bind(this);
       this.onKeyUp = this.onKeyUp.bind(this);
       this.onWindowBlur = this.onWindowBlur.bind(this);
       this.onVisibilityChange = this.onVisibilityChange.bind(this);
-      this.onForceWillBegin = this.onForceWillBegin.bind(this);
-      this.onForceChanged = this.onForceChanged.bind(this);
-      this.onForceUp = this.onForceUp.bind(this);
-      this.onPointerDown = this.onPointerDown.bind(this);
-      this.onPointerMove = this.onPointerMove.bind(this);
-      this.onPointerUp = this.onPointerUp.bind(this);
-      this.onTouchStart = this.onTouchStart.bind(this);
-      this.onTouchMoveGuard = this.onTouchMoveGuard.bind(this);
-      this.onTouchMoveActive = this.onTouchMoveActive.bind(this);
-      this.onTouchEnd = this.onTouchEnd.bind(this);
       this.onCaptureClick = this.onCaptureClick.bind(this);
-      this.tick = this.tick.bind(this);
 
-      this.writeCssVars();
-      this.syncModeAttr('idle');
+      this.update();
       this.bindEvents();
     }
 
-    getState() {
-      return {
-        mode: this.mode,
-        locked: this.locked,
-        reducedMotion: this.reducedMotion
-      };
-    }
-
     setLocked(locked) {
-      if (this.destroyed || this.locked === locked) return;
+      if (this.locked === locked) return;
       this.locked = locked;
-      this.root.dataset.xrayLocked = String(locked);
-      this.recomputeTarget();
-      this.emitState();
+      this.update();
     }
 
     toggleLock() {
       this.setLocked(!this.locked);
-      return this.locked;
     }
 
     bindEvents() {
-      window.addEventListener('resize', this.onResize, { passive: true });
       window.addEventListener('keydown', this.onKeyDown);
       window.addEventListener('keyup', this.onKeyUp);
       window.addEventListener('blur', this.onWindowBlur);
       document.addEventListener('visibilitychange', this.onVisibilityChange);
       // Capture-phase Option-click guard
       document.addEventListener('click', this.onCaptureClick, { capture: true });
-
-      window.addEventListener('webkitmouseforcewillbegin', this.onForceWillBegin, { passive: false });
-      window.addEventListener('webkitmouseforcechanged', this.onForceChanged, { passive: true });
-      window.addEventListener('webkitmouseforceup', this.onForceUp, { passive: true });
-
-      window.addEventListener('pointerdown', this.onPointerDown, { passive: true });
-      window.addEventListener('pointermove', this.onPointerMove, { passive: true });
-      window.addEventListener('pointerup', this.onPointerUp, { passive: true });
-      window.addEventListener('pointercancel', this.onPointerUp, { passive: true });
-
-      window.addEventListener('touchstart', this.onTouchStart, { passive: true });
-      window.addEventListener('touchend', this.onTouchEnd, { passive: true });
-      window.addEventListener('touchcancel', this.onTouchEnd, { passive: true });
-
-      if (this.reducedMotionQuery && this.reducedMotionQuery.addEventListener) {
-        this.reducedMotionQuery.addEventListener('change', this.onReducedMotionChange);
-      }
     }
 
     onCaptureClick(e) {
@@ -172,27 +65,6 @@ import { itemNamed, transfer } from './transfer.js';
       }
     }
 
-    updateViewport() {
-      this.vw = window.innerWidth || 1280;
-      this.vh = window.innerHeight || 800;
-      this.globalRadius = Math.ceil(Math.hypot(this.vw, this.vh));
-    }
-
-    onResize() {
-      this.updateViewport();
-      if (this.mode === 'global') {
-        this.targetR = this.globalRadius;
-        this.ensureLoop();
-      }
-    }
-
-    onReducedMotionChange(e) {
-      this.reducedMotion = e.matches;
-      this.root.dataset.xrayReducedMotion = String(this.reducedMotion);
-      this.recomputeTarget();
-      this.emitState();
-    }
-
     onKeyDown(e) {
       if (e.key !== 'Alt') {
         this.altCleanPress = false;
@@ -201,20 +73,7 @@ import { itemNamed, transfer } from './transfer.js';
       if (e.key === 'Alt' && !this.altHeld && !this.isTypingTarget(e.target)) {
         this.altHeld = true;
         this.altCleanPress = true;
-        if (!this.pointerKnown) {
-          this.targetX = this.vw * 0.5;
-          this.targetY = this.vh * 0.5;
-        }
-        this.recomputeTarget();
-      } else if (
-        e.key === 'Shift' &&
-        this.enableShiftHover &&
-        this.pointerKnown &&
-        !this.isTypingTarget(e.target) &&
-        !this.hasActiveSelection()
-      ) {
-        this.shiftPeeling = true;
-        this.recomputeTarget();
+        this.update();
       } else if (e.key === 'Escape' && this.locked) {
         this.setLocked(false);
       }
@@ -232,10 +91,7 @@ import { itemNamed, transfer } from './transfer.js';
           }
           this.lastAltTapAt = now;
         }
-        this.recomputeTarget();
-      } else if (e.key === 'Shift' && this.shiftPeeling) {
-        this.shiftPeeling = false;
-        this.recomputeTarget();
+        this.update();
       }
     }
 
@@ -243,317 +99,20 @@ import { itemNamed, transfer } from './transfer.js';
     onVisibilityChange() { if (document.hidden) this.releaseTransientInputs(); }
 
     releaseTransientInputs() {
-      const wasActive = this.altHeld || this.forcePeeling || this.holdPeeling || this.shiftPeeling || this.touchPeeling;
-      this.clearTimers();
-      this.detachActiveTouchMove();
+      if (!this.altHeld) return;
       this.altHeld = false;
-      this.forcePeeling = false;
-      this.holdPeeling = false;
-      this.shiftPeeling = false;
-      this.touchPeeling = false;
-      this.activeTouchId = null;
-      if (wasActive && !this.locked) this.recomputeTarget();
+      this.update();
     }
 
-    onForceWillBegin(e) {
-      if (this.isInteractiveTarget(e.target)) return;
-      e.preventDefault();
-    }
-
-    onForceChanged(e) {
-      if (typeof e.webkitForce !== 'number') return;
-      const force = e.webkitForce;
-      this.pointerKnown = true;
-      this.targetX = e.clientX;
-      this.targetY = e.clientY;
-
-      const threshold = FORCE_MOUSE_DOWN + 0.15;
-      if (force > threshold) {
-        if (this.isInteractiveTarget(e.target) && !this.forcePeeling) return;
-        this.clearHoldTimer();
-        this.forcePeeling = true;
-
-        const denom = Math.max(0.2, FORCE_DEEP_DOWN - threshold);
-        const rawNormalized = (force - threshold) / denom;
-        const intensity = clamp(rawNormalized, 0, 1);
-        const overshoot = clamp(rawNormalized - 1, 0, 0.5) * 2;
-        const baseRadius = 240;
-
-        if (!this.locked && !this.altHeld) {
-          this.targetIntensity = intensity;
-          this.targetR = intensity * baseRadius + overshoot * (this.maxForceRadius - baseRadius);
-          this.syncModeAttr('localized');
-          this.ensureLoop();
-        }
-      } else if (this.forcePeeling) {
-        this.forcePeeling = false;
-        this.recomputeTarget();
-      }
-    }
-
-    onForceUp(e) {
-      if (!this.forcePeeling) return;
-      this.forcePeeling = false;
-      this.recomputeTarget();
-    }
-
-    onPointerDown(e) {
-      if (e.pointerType === 'touch' || e.button !== 0) return;
-      this.pointerKnown = true;
-      this.downX = e.clientX;
-      this.downY = e.clientY;
-      this.targetX = e.clientX;
-      this.targetY = e.clientY;
-
-      if (this.isInteractiveTarget(e.target) || this.forcePeeling) return;
-
-      this.clearHoldTimer();
-      this.holdTimer = window.setTimeout(() => {
-        this.holdTimer = null;
-        if (this.forcePeeling || this.hasActiveSelection()) return;
-        this.holdPeeling = true;
-        this.recomputeTarget();
-      }, this.holdDelayMs);
-    }
-
-    onPointerMove(e) {
-      if (e.pointerType === 'touch') return;
-      this.pointerKnown = true;
-      this.targetX = e.clientX;
-      this.targetY = e.clientY;
-
-      if (this.holdTimer !== null) {
-        const dist = Math.hypot(e.clientX - this.downX, e.clientY - this.downY);
-        if (dist > this.moveTolerancePx) this.clearHoldTimer();
-      }
-
-      if (this.enableShiftHover) {
-        const wantsShiftPeel =
-          e.shiftKey &&
-          e.buttons === 0 &&
-          !this.hasActiveSelection() &&
-          !this.isTypingTarget(document.activeElement);
-        if (wantsShiftPeel !== this.shiftPeeling) {
-          this.shiftPeeling = wantsShiftPeel;
-          this.recomputeTarget();
-        }
-      }
-
-      if (this.mode !== 'idle') this.ensureLoop();
-    }
-
-    onPointerUp(e) {
-      if (e.pointerType === 'touch') return;
-      this.clearHoldTimer();
-      const wasPeeling = this.holdPeeling || this.forcePeeling;
-      this.holdPeeling = false;
-      this.forcePeeling = false;
-      if (wasPeeling) this.recomputeTarget();
-    }
-
-    onTouchStart(e) {
-      if (e.touches.length !== 1) { this.cancelTouchPeel(); return; }
-      const touch = e.touches[0];
-      if (this.isInteractiveTarget(e.target)) return;
-
-      this.activeTouchId = touch.identifier;
-      this.downX = touch.clientX;
-      this.downY = touch.clientY;
-      this.targetX = touch.clientX;
-      this.targetY = clamp(touch.clientY + this.touchOffsetY, 24, this.vh - 24);
-      this.pointerKnown = true;
-
-      window.addEventListener('touchmove', this.onTouchMoveGuard, { passive: true });
-      this.clearTouchTimer();
-      this.touchTimer = window.setTimeout(() => {
-        this.touchTimer = null;
-        window.removeEventListener('touchmove', this.onTouchMoveGuard);
-        this.touchPeeling = true;
-        window.addEventListener('touchmove', this.onTouchMoveActive, { passive: false });
-        this.recomputeTarget();
-      }, this.touchHoldDelayMs);
-    }
-
-    onTouchMoveGuard(e) {
-      const touch = this.findActiveTouch(e.touches);
-      if (!touch) return;
-      if (Math.hypot(touch.clientX - this.downX, touch.clientY - this.downY) > this.moveTolerancePx) {
-        this.clearTouchTimer();
-        window.removeEventListener('touchmove', this.onTouchMoveGuard);
-      }
-    }
-
-    onTouchMoveActive(e) {
-      const touch = this.findActiveTouch(e.touches);
-      if (!touch) return;
-      e.preventDefault();
-      this.targetX = touch.clientX;
-      this.targetY = clamp(touch.clientY + this.touchOffsetY, 24, this.vh - 24);
-      this.ensureLoop();
-    }
-
-    onTouchEnd() { this.cancelTouchPeel(); }
-
-    cancelTouchPeel() {
-      this.clearTouchTimer();
-      this.detachActiveTouchMove();
-      const wasTouching = this.touchPeeling;
-      this.touchPeeling = false;
-      this.activeTouchId = null;
-      if (wasTouching && !this.locked) {
-        this.recomputeTarget();
-      }
-    }
-
-    detachActiveTouchMove() {
-      window.removeEventListener('touchmove', this.onTouchMoveGuard);
-      window.removeEventListener('touchmove', this.onTouchMoveActive);
-    }
-
-    findActiveTouch(list) {
-      for (let i = 0; i < list.length; i++) {
-        if (list[i].identifier === this.activeTouchId) return list[i];
-      }
-      return null;
-    }
-
-    recomputeTarget() {
-      let nextMode = 'idle';
-      if (this.locked || this.altHeld) {
-        nextMode = 'global';
-        this.targetR = this.globalRadius;
-        this.targetIntensity = 1;
-      } else if (this.forcePeeling) {
-        nextMode = 'localized';
-      } else if (this.touchPeeling) {
-        nextMode = 'localized';
-        this.targetR = this.touchRadius;
-        this.targetIntensity = 1;
-      } else if (this.holdPeeling || this.shiftPeeling) {
-        nextMode = 'localized';
-        this.targetR = this.localizedRadius;
-        this.targetIntensity = 1;
-      } else {
-        nextMode = 'idle';
-        this.targetR = 0;
-        this.targetIntensity = 0;
-      }
-
-      this.syncModeAttr(nextMode);
-
-      if (this.reducedMotion) {
-        this.curX = this.targetX;
-        this.curY = this.targetY;
-        this.curR = nextMode === 'idle' ? 0 : this.globalRadius;
-        this.curIntensity = nextMode === 'idle' ? 0 : 1;
-        this.velR = 0;
-        this.writeCssVars();
-        return;
-      }
-      this.ensureLoop();
-    }
-
-    ensureLoop() {
-      if (this.rafId !== null || this.destroyed) return;
-      this.lastFrameMs = performance.now();
-      this.rafId = requestAnimationFrame(this.tick);
-    }
-
-    tick(nowMs) {
-      this.rafId = null;
-      if (this.destroyed) return;
-
-      const dt = Math.min(0.05, Math.max(0.001, (nowMs - this.lastFrameMs) / 1000));
-      this.lastFrameMs = nowMs;
-
-      const posAlpha = 1 - Math.exp(-26 * dt);
-      this.curX += (this.targetX - this.curX) * posAlpha;
-      this.curY += (this.targetY - this.curY) * posAlpha;
-
-      const stiffness = this.targetR > this.curR ? 240 : 320;
-      const damping = this.targetR > this.curR ? 26 : 32;
-      const accel = (this.targetR - this.curR) * stiffness - this.velR * damping;
-      this.velR += accel * dt;
-      this.curR = Math.max(0, this.curR + this.velR * dt);
-
-      const intAlpha = 1 - Math.exp(-18 * dt);
-      this.curIntensity += (this.targetIntensity - this.curIntensity) * intAlpha;
-
-      this.writeCssVars();
-
-      const settled =
-        Math.abs(this.targetR - this.curR) < 0.35 &&
-        Math.abs(this.velR) < 0.5 &&
-        Math.abs(this.targetX - this.curX) < 0.25 &&
-        Math.abs(this.targetY - this.curY) < 0.25 &&
-        Math.abs(this.targetIntensity - this.curIntensity) < 0.005;
-
-      if (settled) {
-        this.curX = this.targetX;
-        this.curY = this.targetY;
-        this.curR = this.targetR;
-        this.curIntensity = this.targetIntensity;
-        this.velR = 0;
-        this.writeCssVars();
-        return;
-      }
-
-      this.rafId = requestAnimationFrame(this.tick);
-    }
-
-    writeCssVars() {
-      const s = this.root.style;
-      s.setProperty('--xray-x', `${this.curX.toFixed(1)}px`);
-      s.setProperty('--xray-y', `${this.curY.toFixed(1)}px`);
-      s.setProperty('--xray-r', `${this.curR.toFixed(1)}px`);
-      s.setProperty('--xray-intensity', this.curIntensity.toFixed(3));
-
-      const rimVisible = !this.reducedMotion && this.curR > 4 && this.curR < this.globalRadius * 0.55;
-      const rimFade = rimVisible
-        ? clamp(1 - (this.curR - this.maxForceRadius) / 140, 0, 1) * clamp(this.curR / 40, 0, 1)
-        : 0;
-      s.setProperty('--xray-rim-opacity', rimFade.toFixed(3));
-
-      if (this.onFrame) {
-        this.onFrame(this.curX, this.curY, this.curR);
-      }
-    }
-
-    syncModeAttr(nextMode) {
-      if (this.mode === nextMode && this.root.dataset.xrayMode === nextMode) return;
-      this.mode = nextMode;
-      this.root.dataset.xrayMode = nextMode;
-      this.emitState();
-    }
-
-    emitState() {
-      if (this.onStateChange) this.onStateChange(this.getState());
-    }
-
-    isInteractiveTarget(target) {
-      if (!(target instanceof Element)) return false;
-      return target.closest(this.interactiveSelector) !== null || this.holdsSelectableText(target);
-    }
-
-    /** Pressing on text selects it or looks it up, so only empty surfaces peel. */
-    holdsSelectableText(target) {
-      const style = getComputedStyle(target);
-      if ((style.userSelect || style.webkitUserSelect) === 'none') return false;
-      return Array.from(target.childNodes).some((node) => node.nodeType === Node.TEXT_NODE && node.data.trim() !== '');
+    /** Shows the blueprint while Option is held or X-ray is locked. */
+    update() {
+      this.root.dataset.xrayMode = this.locked || this.altHeld ? 'global' : 'idle';
+      this.onStateChange?.({ locked: this.locked });
     }
 
     isTypingTarget(target) {
       return target instanceof Element && target.matches('input, textarea, select, [contenteditable="true"], [contenteditable=""]');
     }
-
-    hasActiveSelection() {
-      const sel = window.getSelection();
-      return Boolean(sel && sel.type === 'Range' && sel.toString().length > 0);
-    }
-
-    clearHoldTimer() { if (this.holdTimer !== null) { clearTimeout(this.holdTimer); this.holdTimer = null; } }
-    clearTouchTimer() { if (this.touchTimer !== null) { clearTimeout(this.touchTimer); this.touchTimer = null; } }
-    clearTimers() { this.clearHoldTimer(); this.clearTouchTimer(); }
   }
 
   /* =======================================================================
@@ -625,10 +184,6 @@ import { itemNamed, transfer } from './transfer.js';
   const bpBottomDim = document.getElementById('bp-bottom-dim');
   const bpBannerSlot = document.getElementById('bp-banner-slot');
 
-  const hudMode = document.getElementById('hud-mode');
-  const hudPos = document.getElementById('hud-pos');
-  const hudRad = document.getElementById('hud-rad');
-
   const installModal = document.getElementById('install-modal');
   const installCelebration = document.getElementById('install-celebration');
   const promptModal = document.getElementById('prompt-modal');
@@ -646,11 +201,6 @@ import { itemNamed, transfer } from './transfer.js';
   const xray = new XRayController({
     onStateChange(snap) {
       xrayToggleBtn.setAttribute('aria-pressed', String(snap.locked));
-      hudMode.textContent = snap.locked ? 'LOCKED (GLOBAL)' : snap.mode.toUpperCase();
-    },
-    onFrame(x, y, r) {
-      hudPos.textContent = `${Math.round(x)}, ${Math.round(y)}`;
-      hudRad.textContent = `R: ${r.toFixed(1)}px`;
     }
   });
 
@@ -1026,7 +576,7 @@ import { itemNamed, transfer } from './transfer.js';
     `    <button class="btn-secondary" id="btn-hero-dual">Open Dual Dir</button>` +
     `  </div>` +
     `  <div class="hint-bar">` +
-    `    <span><strong>X-Ray Easter Egg:</strong> Press <strong>X-Ray</strong> at the bottom, or press-and-hold any calm surface, to peel into the 1:1 architectural blueprint.</span>` +
+    `    <span><strong>X-Ray Easter Egg:</strong> Press <strong>X-Ray</strong> at the bottom, or hold ⌥ to see the 1:1 architectural blueprint.</span>` +
     `  </div>`;
 
   /** A Markdown file as Quick View shows it: the README or a folder's guide. */
