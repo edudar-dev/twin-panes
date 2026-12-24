@@ -1,8 +1,17 @@
 import AppKit
 import Foundation
 import Testing
+import TwinPanesCore
 
 @testable import TextEditKit
+
+private struct InMemoryByteSource: ByteReading {
+    let data: Data
+    var length: UInt64 { UInt64(data.count) }
+    func read(_ range: Range<UInt64>) throws -> Data {
+        data[Int(range.lowerBound)..<Int(range.upperBound)]
+    }
+}
 
 /// Runs the preview's line mapping in a real page.
 @MainActor
@@ -53,6 +62,56 @@ struct MarkdownScrollSyncTests {
 
         #expect(abs(try #require(reported) - Self.paragraphLine - 0.5) < Self.lineTolerance)
     }
+
+    @Test func returningFromPreviewToSplitKeepsPreviewAtTopOfSource() async throws {
+        let textController = TextModeViewController()
+        let modeController = MarkdownModeViewController(
+            textController: textController, parentFolder: FileManager.default.temporaryDirectory)
+        let size = NSSize(width: 800, height: 300)
+        let window = NSWindow(
+            contentRect: NSRect(origin: .zero, size: size),
+            styleMask: [.titled], backing: .buffered, defer: true)
+        window.isReleasedWhenClosed = false
+        defer { window.close() }
+        window.contentViewController = modeController
+        window.setContentSize(size)
+        await textController.load(InMemoryByteSource(data: Data(Self.sectionedDocument.utf8)))
+        window.layoutIfNeeded()
+
+        modeController.setLayout(.split)
+        window.layoutIfNeeded()
+        let preview = try #require(modeController.previewView)
+        await preview.waitForPageLoad()
+        window.layoutIfNeeded()
+
+        let targetLine = 41.0
+        textController.scrollToLine(targetLine)
+        await preview.finishScrolling()
+
+        let sourceBefore = textController.topVisibleLine
+        let previewBefore = try await Self.number(preview, "return window.scrollY")
+        try #require(sourceBefore >= targetLine - 1 && sourceBefore <= targetLine + 1)
+        try #require(previewBefore > 200)
+
+        modeController.setLayout(.preview)
+        window.layoutIfNeeded()
+        _ = await preview.evaluatePreviewScript("window.scrollTo(0, 0)")
+        try #require(try await Self.number(preview, "return window.scrollY") == 0)
+
+        modeController.setLayout(.split)
+        await preview.finishScrolling()
+
+        let sourceAfter = textController.topVisibleLine
+        let previewAfter = try await Self.number(preview, "return window.scrollY")
+        #expect(abs(sourceAfter - sourceBefore) < 1)
+        #expect(abs(previewAfter - previewBefore) < Self.offsetTolerance)
+    }
+
+    private static let sectionedDocument =
+        (1...60).map {
+            "## Section \($0)\n\n"
+                + String(repeating: "Paragraph text for section \($0). ", count: 4) + "\n\n"
+        }.joined()
 
     /// One page pixel of the paragraph, as a fraction of its line.
     private static let lineTolerance = 0.01

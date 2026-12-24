@@ -125,18 +125,22 @@ public final class MarkdownModeViewController: NSViewController, NSSplitViewDele
             window.map { ($0.firstResponder as? NSView)?.isDescendant(of: view) == true } ?? false
         layout = newLayout
         if newLayout != .source { lastPreviewLayout = newLayout }
+        let preview: MarkdownPreviewView?
         if newLayout == .source {
             previewView?.hidePreview()
+            preview = nil
         } else {
             let wasNewOrHidden = previewView == nil || previous == .source
             onWillShowPreview?()
-            let preview = ensurePreviewView()
-            preview.update(source: textController.shownText, immediate: wasNewOrHidden)
-            if newLayout == .split {
-                preview.scrollToSourceLine(textController.topVisibleLine)
-            }
+            let ensured = ensurePreviewView()
+            ensured.update(source: textController.shownText, immediate: wasNewOrHidden)
+            preview = ensured
         }
         applyLayoutVisibility()
+        if newLayout == .split, let preview {
+            splitView.layoutSubtreeIfNeeded()
+            preview.scrollToSourceLine(textController.topVisibleLine)
+        }
         if hadFocus { window?.makeFirstResponder(preferredFocusView) }
         onLayoutChange?(newLayout)
     }
