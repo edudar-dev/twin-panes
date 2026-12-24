@@ -513,7 +513,7 @@ import { bytesOf, formatOf, renderMarkdown } from './files.js';
       s.setProperty('--xray-rim-opacity', rimFade.toFixed(3));
 
       if (this.onFrame) {
-        this.onFrame(this.curX, this.curY, this.curR, this.panFromX(this.curX));
+        this.onFrame(this.curX, this.curY, this.curR);
       }
     }
 
@@ -526,10 +526,6 @@ import { bytesOf, formatOf, renderMarkdown } from './files.js';
 
     emitState() {
       if (this.onStateChange) this.onStateChange(this.getState());
-    }
-
-    panFromX(clientX) {
-      return clamp((clientX / this.vw) * 1.4 - 0.7, -0.7, 0.7);
     }
 
     isInteractiveTarget(target) {
@@ -646,8 +642,8 @@ import { bytesOf, formatOf, renderMarkdown } from './files.js';
       xrayToggleBtn.setAttribute('aria-pressed', String(snap.locked));
       hudMode.textContent = snap.locked ? 'LOCKED (GLOBAL)' : snap.mode.toUpperCase();
     },
-    onFrame(x, y, r, pan) {
-      hudPos.textContent = `${Math.round(x)}, ${Math.round(y)} · ${pan >= 0 ? '+' : ''}${pan.toFixed(2)}`;
+    onFrame(x, y, r) {
+      hudPos.textContent = `${Math.round(x)}, ${Math.round(y)}`;
       hudRad.textContent = `R: ${r.toFixed(1)}px`;
     }
   });
