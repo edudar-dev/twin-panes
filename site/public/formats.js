@@ -1,4 +1,4 @@
-// Formatting shared by the app mock, the live examples and the page build.
+// Formatting shared by the app mock, the live examples, the page build and the concept page.
 const enc = new TextEncoder(), dec = new TextDecoder();
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 // ---- Pretty printing ----
@@ -68,15 +68,18 @@ function markdownSource(text) {
     return m ? `${m[1]}${tint("n", m[2] + (m[3] ?? ""))}${spans(m[4])}` : spans(l);
   }).join("\n") + "\n";
 }
-const rich = s => inline(s, a => `<code>${a}</code>`, a => `<strong>${a}</strong>`, a => `<em>${a}</em>`, a => `<del>${a}</del>`, a => `<u>${a}</u>`);
+/** The tags a preview may swap: how it marks up a heading and a link. */
+const TAGS = { heading: (level, html) => `<div class="h${level}">${html}</div>`, link: label => `<u>${label}</u>` };
 const cells = l => l.trim().replace(/^\||\|$/g, "").split("|").map(c => c.trim());
-function markdownPreview(text) {
+function markdownPreview(text, tags) {
+  const { heading, link } = { ...TAGS, ...tags };
+  const rich = s => inline(s, a => `<code>${a}</code>`, a => `<strong>${a}</strong>`, a => `<em>${a}</em>`, a => `<del>${a}</del>`, link);
   const lines = text.split("\n"), out = [];
   const take = test => { const got = []; while (lines.length && test(lines[0])) got.push(lines.shift()); return got; };
   while (lines.length) {
     const l = lines[0], head = l.match(/^(#{1,6}) (.*)$/);
     if (!l.trim()) lines.shift();
-    else if (head) { lines.shift(); out.push(`<div class="h${head[1].length}">${rich(head[2])}</div>`); }
+    else if (head) { lines.shift(); out.push(heading(head[1].length, rich(head[2]))); }
     else if (/^```/.test(l)) { lines.shift(); out.push(`<pre>${esc(take(x => !/^```/.test(x)).join("\n"))}</pre>`); lines.shift(); }
     else if (/^-{3,}$/.test(l)) { lines.shift(); out.push("<hr>"); }
     else if (/^>/.test(l)) out.push(`<blockquote>${rich(take(x => /^>/.test(x)).map(x => x.replace(/^> ?/, "")).join(" "))}</blockquote>`);
@@ -130,4 +133,4 @@ Go *left* at the old fir.
 > Turn back before dark.
 `;
 
-export { PRETTY, TRAIL, dec, enc, esc, inspector, layoutPicker, markdownEdited, markdownScrolled, markdownView, numbers, recording };
+export { PRETTY, TRAIL, dec, enc, esc, inspector, layoutPicker, markdownEdited, markdownPreview, markdownScrolled, markdownView, numbers, recording };

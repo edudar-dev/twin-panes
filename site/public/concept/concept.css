@@ -659,6 +659,17 @@ body.dial-systems .col-kind { display: none; }
 
 .md-view a { color: var(--indigo-soft); text-underline-offset: 3px; }
 
+.md-view h3 { font-size: 0.98rem; font-weight: 600; margin: 18px 0 8px; }
+.md-view ol { padding-left: 20px; margin-bottom: 14px; color: rgba(238, 242, 255, 0.86); }
+.md-view ol li::marker { color: var(--ginger); }
+.md-view pre { background: var(--bg-ground); border: 1px solid var(--border-subtle); border-radius: 8px; padding: 10px 12px; margin-bottom: 14px; overflow-x: auto; }
+.md-view pre, .md-view table { font-size: 12px; }
+.md-view table { border-collapse: collapse; margin-bottom: 14px; }
+.md-view th, .md-view td { border: 1px solid var(--border-strong); padding: 4px 10px; text-align: left; }
+.md-view .task { list-style: none; margin-left: -18px; }
+.md-view .box { display: inline-block; width: 10px; height: 10px; margin-right: 8px; border: 1px solid var(--text-muted); border-radius: 2px; }
+.md-view .box.done { background: var(--ginger); border-color: var(--ginger); }
+
 .hero-cta-strip {
   display: flex;
   flex-wrap: wrap;
@@ -804,6 +815,15 @@ body.dial-systems .col-kind { display: none; }
 .tok-num { color: #fbbf24; }
 .tok-com { color: var(--text-dim); font-style: italic; }
 
+/* The marks of the current site's formatters: key, string, number, word, tag, comment, header. */
+.code-body i { font-style: normal; }
+.code-body i.k { color: var(--indigo-soft); }
+.code-body i.s { color: #6ee7b7; }
+.code-body i.n { color: #fbbf24; }
+.code-body i.w, .code-body i.t { color: var(--ginger-soft); }
+.code-body i.c { color: var(--text-dim); font-style: italic; }
+.code-body i.h { font-weight: 700; }
+
 /* Interactive Hex + ASCII Viewer */
 .hex-wrap {
   flex: 1;
@@ -835,27 +855,30 @@ body.dial-systems .col-kind { display: none; }
 .hex-ch { width: 8px; text-align: center; cursor: pointer; border-radius: 2px; }
 .hex-ch.sel { background: var(--ginger); color: #10172a; font-weight: 700; }
 
-.hex-inspector {
-  flex-shrink: 0;
+/* The data inspector, as the current site's formatters write it. */
+.inspector {
+  max-height: 34vh;
+  overflow-y: auto;
   background: var(--bg-surface);
   border-top: 1px solid var(--border-strong);
   padding: 8px 12px;
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
-  gap: 8px;
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
   font-size: 11px;
 }
-
-.hex-insp-cell {
-  background: var(--bg-ground);
-  border: 1px solid var(--border-subtle);
-  border-radius: 6px;
-  padding: 5px 8px;
+.inspector p { color: var(--text-dim); margin-bottom: 4px; }
+.inspector dl { display: grid; grid-template-columns: max-content minmax(0, 1fr) max-content minmax(0, 1fr); column-gap: 16px; }
+.inspector dt { color: var(--text-dim); }
+.inspector dd { overflow-wrap: anywhere; }
+.hex-status {
+  flex-shrink: 0;
+  background: var(--bg-surface);
+  border-top: 1px solid var(--border-subtle);
+  padding: 3px 12px;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--text-dim);
 }
-.hex-insp-lbl { font-size: 9.5px; color: var(--text-dim); }
-.hex-insp-val { color: var(--text-primary); font-weight: 600; }
 
 /* TextEditKit Editor */
 .editor-wrap { flex: 1; min-height: 0; display: flex; flex-direction: column; background: var(--bg-ground); }
@@ -1252,4 +1275,9 @@ body.dial-systems .col-kind { display: none; }
   .pane-left, .pane-right { width: 100% !important; flex: 1 1 100% !important; }
   body.mob-show-files .pane-right { display: none; }
   body.mob-show-right .pane-left { display: none; }
+  .inspector dl { grid-template-columns: max-content minmax(0, 1fr); }
+  /* Eight bytes and their characters fit a phone's width. */
+  .hex-row { gap: 9px; }
+  .hex-bytes { gap: 3px; }
+  .hex-off { width: 64px; }
 }

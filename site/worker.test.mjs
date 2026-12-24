@@ -14,6 +14,16 @@ const asset = name => new URL("./public/" + name, import.meta.url);
 const loaded = html => [...html.matchAll(/<(?:script|img)\b[^>]*?\ssrc="([^"]*)"|<link\b[^>]*?\shref="([^"]*)"/g)]
   .map(match => match[1] ?? match[2]);
 
+/** A module and everything it imports, as paths on the site. */
+const scriptModules = (path, seen = new Set()) => {
+  if (seen.has(path)) return [...seen];
+  seen.add(path);
+  for (const [, target] of readFileSync(asset(path.slice(1)), "utf8").matchAll(/^import [^;]*?from ['"]([^'"]+)['"];/gms)) {
+    scriptModules(new URL(target, ORIGIN + path).pathname, seen);
+  }
+  return [...seen];
+};
+
 test("the page is served at / and /index.html, cached for five minutes", async () => {
   for (const path of ["/", "/index.html"]) {
     const response = await request(path);
@@ -77,8 +87,10 @@ test("the concept page is linked, says what it is, links back and loads only its
   assert.match(html, /<a class="brand-domain" href="\/"/);
   const sources = loaded(html).filter(source => !source.startsWith("data:"));
   assert.deepEqual(sources, ["/concept/concept.css", "/concept/concept.js"]);
-  for (const source of sources) {
-    assert.doesNotMatch(readFileSync(asset(source.slice(1)), "utf8"), /url\(["']?https?:|\bfetch\(|from "https?:/, source);
+  const modules = scriptModules("/concept/concept.js");
+  assert.ok(modules.includes("/formats.js"), "the concept uses the current site's formatters");
+  for (const source of [...sources, ...modules]) {
+    assert.doesNotMatch(readFileSync(asset(source.slice(1)), "utf8"), /url\(["']?https?:|\bfetch\(|from "https?:|from 'https?:/, source);
   }
 });
 
