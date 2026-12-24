@@ -52,11 +52,11 @@ function* spotsAround({ x, y }, { width, height }, { above, fromDot }) {
 }
 
 /**
- * The first spot around the part's dot that is free, with the size it takes and a leader that
- * crosses none of the `barred` rectangles.
+ * The first spot around the part's dot that is free for a tag of one of `sizes`, taken in turn,
+ * and whose leader crosses none of the `barred` rectangles.
  */
-function spotFor(part, bounds, { keep, dots, placed }, barred) {
-  for (const [size, dimensions] of part.sizes.entries()) {
+function spotFor(part, sizes, bounds, { keep, dots, stands, placed }, barred) {
+  for (const [size, dimensions] of sizes.entries()) {
     for (const spot of spotsAround(part.dot, dimensions, part)) {
       const box = fitted(spot, bounds);
       if (!box) break;
@@ -65,6 +65,7 @@ function spotFor(part, bounds, { keep, dots, placed }, barred) {
       const free = !keep.some(kept => overlaps(box, kept))
         && !barred.some(kept => crosses(part.dot, end, kept))
         && !dots.some(dot => near(box, dot))
+        && !stands.some(stand => overlaps(box, stand))
         && !placed.some(other => overlaps(box, other.box) || crosses(part.dot, end, other.box) || crosses(other.dot, other.end, box));
       if (free) return { box, size, end };
     }
@@ -72,24 +73,53 @@ function spotFor(part, bounds, { keep, dots, placed }, barred) {
   return null;
 }
 
+/** Where a part's ring stands when there is nowhere else: on its dot, or just over it. */
+function standOf({ dot, above, ring }, bounds) {
+  return fitted({ x: dot.x - ring.width / 2, y: dot.y - (above ? ring.height : ring.height / 2), ...ring }, bounds);
+}
+
+/**
+ * A part's best spot: a label whose leader keeps off the kept rectangles, then one that has to
+ * cross them, then the ring, and at the last the ring by its own dot, where `taken.stands` has
+ * places for that. The leader may always leave a rectangle its own dot is on.
+ */
+function bestSpot(part, bounds, taken) {
+  const inTheWay = taken.keep.filter(kept => !near(kept, part.dot));
+  const label = spotFor(part, part.sizes, bounds, taken, inTheWay) ?? spotFor(part, part.sizes, bounds, taken, []);
+  if (label || !part.ring) return label;
+  const size = part.sizes.length;
+  const ring = spotFor(part, [part.ring], bounds, taken, []);
+  if (ring) return { ...ring, size };
+  const stand = taken.stands.length > 0 && standOf(part, bounds);
+  return stand ? { box: stand, size, end: part.dot } : null;
+}
+
+/** A spot for each part in turn, with the tags keeping off the `stands`. */
+function placeInTurn(parts, bounds, keep, stands) {
+  const taken = { keep, dots: parts.map(({ dot }) => dot), stands, placed: [] };
+  return parts.map((part) => {
+    const spot = bestSpot(part, bounds, taken);
+    if (spot) taken.placed.push({ ...spot, dot: part.dot });
+    return spot;
+  });
+}
+
 /**
  * A spot for each part's tag, in order: earlier parts choose first. A part is
  * `{ dot: { x, y }, above, fromDot, sizes: [{ width, height }] }` with the sizes to try,
  * fullest first, whether its tag prefers to stand above the dot, and whether it prefers to run
- * on from the dot, as tags of parts in a row do to step over each other. Tags stay in `bounds`
- * and off the `keep` rectangles, and their leaders cross none of those where they can help it.
- * Each result is `{ box, size, end }`, the tag's rectangle, the index of the size it took and
- * the leader's end on it, or null where no size fits.
+ * on from the dot, as tags of parts in a row do to step over each other. A part's `ring`, if it
+ * has one, is the size of what stands in where no label fits. Tags stay in `bounds` and off the
+ * `keep` rectangles, and their leaders cross none of those where they can help it. Each result is
+ * `{ box, size, end }`, the tag's rectangle, the index of the size it took (the ring's comes
+ * after the labels') and the leader's end on it, or null where nothing fits.
  */
 export function placeTags(parts, bounds, keep = []) {
-  const taken = { keep, dots: parts.map(({ dot }) => dot), placed: [] };
-  return parts.map((part) => {
-    // Its leader has to leave what its dot is on, and may cross the rest only as a last resort.
-    const barred = keep.filter(kept => !near(kept, part.dot));
-    const spot = spotFor(part, bounds, taken, barred) ?? spotFor(part, bounds, taken, []);
-    if (spot) taken.placed.push({ ...spot, dot: part.dot });
-    return spot;
-  });
+  const spots = placeInTurn(parts, bounds, keep, []);
+  if (spots.every(Boolean)) return spots;
+  // Kept places cost labels, so they're kept only where a part would be left with nothing.
+  const stands = parts.filter(part => part.ring).map(part => standOf(part, bounds)).filter(Boolean);
+  return placeInTurn(parts, bounds, keep, stands);
 }
 
 /** The nearest two dots may sit: each is to be pointed at and pressed on its own. */
@@ -108,4 +138,12 @@ export function dotOn(rect, at, taken) {
     if (!taken.some(dot => Math.hypot(dot.x - x, dot.y - y) < DOT_SPACING)) return { x, y };
   }
   return null;
+}
+
+/** Where a tag's card opens: under the tag, or over it where the window ends, never on it. */
+export function cardSpot(tag, { width, height }, bounds) {
+  const x = clamp(tag.x, bounds.x + GAP, bounds.x + bounds.width - GAP - width);
+  const under = tag.y + tag.height + GAP;
+  const fits = under + height <= bounds.y + bounds.height - GAP;
+  return { x, y: fits ? under : Math.max(bounds.y + GAP, tag.y - GAP - height) };
 }

@@ -4,8 +4,9 @@ import assert from "node:assert/strict";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 import { BANNER_FACTS, windowFacts } from "./public/concept/facts.js";
-import { PARTS } from "./public/concept/parts.js";
-import { dotOn, placeTags } from "./public/concept/placement.js";
+import { KEYS } from "./public/concept/keys.js";
+import { PARTS, TAB_ORDER } from "./public/concept/parts.js";
+import { cardSpot, dotOn, placeTags } from "./public/concept/placement.js";
 
 test("the window's facts name its size, size class and pixel density", () => {
   assert.equal(windowFacts(390, 844, 3), "390 × 844 · phone · 3×");
@@ -116,6 +117,40 @@ test("a tag shortens where its full size doesn't fit, and goes where neither doe
   assert.equal(placeTags([part(20, 150)], { ...narrow, width: 40 })[0], null);
 });
 
+test("a part with no room for a label gets a ring, clear of what a tag keeps clear of", () => {
+  const ring = { width: 18, height: 18 };
+  const narrow = { x: 0, y: 0, width: 60, height: 300 };
+  const control = { x: 0, y: 150, width: 60, height: 30 };
+  const parts = [part(30, 150, { above: true, ring })];
+  const [spot] = placeTags(parts, narrow, [control]);
+  assert.equal(spot.size, parts[0].sizes.length);
+  assert.equal(spot.box.width, ring.width);
+  assertClear(parts, [spot], narrow, [control]);
+});
+
+test("every part with a ring has something to press, however crowded", () => {
+  const bounds = { x: 0, y: 0, width: 200, height: 80 };
+  const ring = { width: 18, height: 18 };
+  const keys = [0, 1, 2, 3, 4, 5, 6].map(i => part(20 + i * 26, 60, { above: true, ring }));
+  const spots = placeTags(keys, bounds, [{ x: 0, y: 60, width: 200, height: 20 }]);
+  spots.forEach((spot, i) => {
+    assert.ok(spot, `${i} has nothing to press`);
+    const { box } = spot;
+    assert.ok(box.x >= 0 && box.x + box.width <= bounds.width && box.y >= 0 && box.y + box.height <= bounds.height, `${i} runs off`);
+    spots.forEach((other, j) => assert.ok(j === i || !other || !overlaps(box, other.box), `${i} and ${j} overlap`));
+  });
+});
+
+test("a row with room for its labels keeps them, however many could stand as rings", () => {
+  const ring = { width: 18, height: 18 };
+  // The function keys' tags at 1440 px wide, F8 first: each full label's width, then its short one's.
+  const widths = [[103, 45], [121, 66], [152, 112], [152, 112], [85, 34], [85, 34], [97, 52]];
+  const keys = widths.map((labels, i) => part(49 + (6 - i) * 66, 870,
+    { above: true, fromDot: true, ring, sizes: labels.map(width => ({ width, height: 19 })) }));
+  const spots = placeTags(keys, { x: 0, y: 0, width: 1440, height: 900 }, [{ x: 0, y: 870, width: 720, height: 30 }]);
+  spots.forEach((spot, i) => assert.ok(spot && spot.size < keys[i].sizes.length, `${i} lost its label`));
+});
+
 test("a dot sits where its part asks, and moves along the part from another dot", () => {
   const rect = { x: 100, y: 50, width: 200, height: 40 };
   assert.deepEqual(dotOn(rect, [0.5, 0.25], []), { x: 200, y: 60 });
@@ -123,6 +158,18 @@ test("a dot sits where its part asks, and moves along the part from another dot"
   assert.equal(moved.y, 60);
   assert.ok(Math.abs(moved.x - 205) >= 24 && moved.x >= rect.x && moved.x <= rect.x + rect.width);
   assert.equal(dotOn({ ...rect, width: 10 }, [0.5, 0.25], [{ x: 105, y: 60 }]), null);
+});
+
+test("a card opens under its tag, or over it at the window's foot, inside the window", () => {
+  const size = { width: 200, height: 80 };
+  const bounds = { x: 0, y: 0, width: 400, height: 300 };
+  for (const [x, y] of [[10, 20], [330, 20], [10, 260], [330, 280]]) {
+    const tag = { x, y, width: 60, height: 16 };
+    const box = { ...cardSpot(tag, size, bounds), ...size };
+    assert.ok(box.x >= 0 && box.x + box.width <= 400 && box.y >= 0 && box.y + box.height <= 300, `${x},${y} runs off`);
+    assert.ok(!overlaps(box, tag), `${x},${y} covers its tag`);
+    assert.equal(box.y > tag.y, y < 200, `${x},${y} opens the wrong way`);
+  }
 });
 
 const repository = path => new URL("../" + path, import.meta.url);
@@ -167,4 +214,34 @@ test("each part of the window that X-ray shows is tagged", () => {
     "#conflict-modal .modal-sheet", "#prompt-modal .modal-sheet",
   ];
   for (const selector of window) assert.ok(tagged.includes(selector), selector);
+});
+
+test("every part says more, and links to the file that has what it names", () => {
+  for (const { id, name, details, source } of PARTS) {
+    assert.ok(details?.length > 20, `${id} has no details`);
+    assert.ok(source && existsSync(repository(source)), `${id}: ${source}`);
+    const text = readFileSync(repository(source), "utf8");
+    const [owner, type] = name.split(".");
+    if (name.startsWith("scripts/")) assert.equal(source, name, id);
+    else if (/^[a-z]/.test(owner)) assert.ok(text.includes(`CommandID = "${name}"`), `${id}: ${source}`);
+    else {
+      assert.ok(source.startsWith(`TwinPanesKit/Sources/${owner}/`), `${id}: ${source}`);
+      assert.match(text, new RegExp(`^[\\w@ ]*\\b(class|struct|enum|actor) ${type}\\b`, "m"), `${id}: ${source}`);
+    }
+  }
+});
+
+test("a function key's details give the shortcuts the app binds", () => {
+  const keys = PARTS.filter(part => part.name.startsWith("browser."));
+  assert.equal(keys.length, 7);
+  for (const { id, name, details } of keys) {
+    const bound = KEYS[name.replace(/\.(\w)/, (_, first) => first.toUpperCase())];
+    const named = details.match(/[⌃⌥⇧⌘]+\S|\bF\d\b/g).map(chord => chord.replace(/[.,]$/, ""));
+    assert.ok(named.includes(id.toUpperCase()), `${id} does not name its key`);
+    for (const chord of named) assert.ok(bound.includes(chord), `${id}: ${chord} is not bound to ${name}`);
+  }
+});
+
+test("the tags are gone through in an order that has each part once", () => {
+  assert.deepEqual([...TAB_ORDER].sort(), PARTS.map(part => part.id).sort());
 });
