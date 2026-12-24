@@ -641,10 +641,16 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
         guard isViewLoaded else { return }
         let wasAtEnd = staysAtEnd
         applyWrapping()
+        if wasAtEnd {
+            // Placing the dots lays text out, which moves the end; so scroll afterwards too.
+            scrollToEnd()
+            placeWaitingDots()
+            scrollToEnd()
+        } else {
+            textView.scrollRangeToVisible(textView.selectedRange())
+        }
         // Text that still fits moves without a scroll or an edit to place the dots by.
-        defer { placeWaitingDots() }
-        guard !wasAtEnd else { return scrollToEnd() }
-        textView.scrollRangeToVisible(textView.selectedRange())
+        placeWaitingDots()
     }
 
     private var scrollView: NSScrollView? { viewIfLoaded as? NSScrollView }

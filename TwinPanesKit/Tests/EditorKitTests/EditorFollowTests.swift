@@ -152,6 +152,11 @@ import TextEditKit
         text.select(units: 0..<0)
         text.scrollToEnd()
 
+        let scroller = try #require(text.view as? NSScrollView)
+        scroller.scrollerStyle = .legacy
+        scroller.autohidesScrollers = false
+        window.layoutIfNeeded()
+        text.scrollToEnd()
         text.setWrapsLines(false)
         #expect(text.staysAtEnd && text.isScrolledToEnd)
         text.setWrapsLines(true)
