@@ -107,6 +107,7 @@ final class VirtualTextView: NSView {
         didSet {
             guard colors != oldValue else { return }
             needsDisplay = true
+            waitingDots.color = colors.gutterText
         }
     }
     private(set) var rowHeight: Double = 16
@@ -274,10 +275,9 @@ final class VirtualTextView: NSView {
         guard showsFollowTail, keepsTextEnd, content != nil, isAtTextEnd, let viewport else {
             return waitingDots.hide()
         }
-        let lowest = textRect.maxY - WaitingDotsView.stripHeight
         waitingDots.color = colors.gutterText
         waitingDots.show(
-            under: min(CGFloat(rowTop(viewport.visibleRows.count)), lowest),
+            under: CGFloat(rowTop(viewport.visibleRows.count)),
             from: textRect.minX + inset.left, in: self)
     }
 
