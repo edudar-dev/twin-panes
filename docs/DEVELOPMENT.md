@@ -205,7 +205,8 @@ Python 3 is required for affected-path selection. Run its regression tests with
 `python3 scripts/test-verification-selection.py`.
 Perl's core POSIX and Fcntl modules provide timeouts and the per-user smoke lock.
 Concurrent sessions should use separate worktrees when editing source files.
-Sandboxed workers still use the reduced workflow in `AGENTS.md`.
+Sandboxed workers use the [reduced workflow](#verifying-in-a-sandboxed-worker) instead of
+this wrapper.
 
 ## Continuous integration
 
