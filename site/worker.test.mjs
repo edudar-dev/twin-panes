@@ -55,7 +55,7 @@ test("the page loads only its own files, and each one exists", async () => {
     assert.match(source, /^\/[\w-]+\.\w+$/);
     assert.ok(existsSync(asset(source.slice(1))), source);
   }
-  for (const name of ["mock.js", "samples.js", "gutters.js", "formats.js", "mock.css", "page.css"]) {
+  for (const name of ["mock.js", "samples.js", "gutters.js", "formats.js", "sample-files.js", "mock.css", "page.css"]) {
     assert.doesNotMatch(readFileSync(asset(name), "utf8"), /url\(["']?https?:|\bfetch\(|from "https?:/, name);
   }
 });
@@ -100,8 +100,8 @@ test("the concept page shows the same banner as the current website", async () =
 });
 
 test("the concept page offers no download that would fail", () => {
-  for (const name of ["index.html", "concept.js"]) {
-    assert.doesNotMatch(readFileSync(asset("concept/" + name), "utf8"), /brew install|\.dmg|releases\/download|SHA-256/, name);
+  for (const path of ["/concept/index.html", ...scriptModules("/concept/concept.js")]) {
+    assert.doesNotMatch(readFileSync(asset(path.slice(1)), "utf8"), /brew install|\.dmg|releases\/download|SHA-256/, path);
   }
   assert.match(readFileSync(asset("concept/index.html"), "utf8"), /There’s no download yet/);
 });

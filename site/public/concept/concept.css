@@ -751,22 +751,6 @@ body.dial-systems .col-kind { display: none; }
   gap: 10px;
 }
 
-/* Banner drop zone, shown for assets/hero.webp */
-.drop-zone {
-  border: 1.5px dashed var(--border-strong);
-  border-radius: 10px;
-  padding: 14px;
-  background: var(--bg-ground);
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  transition: border-color 120ms, background 120ms;
-}
-.drop-zone.drag-over {
-  border-color: var(--ginger);
-  background: var(--ginger-dim);
-}
-
 /* Code Viewer */
 .code-viewer {
   background: var(--bg-ground);

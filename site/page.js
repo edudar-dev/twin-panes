@@ -2,6 +2,7 @@
 
 import { edition } from "./edition.js";
 import { esc, PRETTY, inspector, recording, markdownView, layoutPicker, TRAIL } from "./public/formats.js";
+import { SHORTCUTS } from "./public/sample-files.js";
 
 const REPO = "https://github.com/edudar-dev/twin-panes";
 
@@ -112,12 +113,11 @@ ${THEMES.map(([id, label], k) => `<button type="button" data-pick="${id}" aria-p
 </div>
 <p class="small">Follow the system or stay light or dark. Settings also has the editor font, size and your own colors.</p>
 </section>`;
-const KEYS = [["View", "⌘Y", "F3"], ["Edit", "⌃⌘E", "F4"], ["Rename", "⌃⌘R", "F2"], ["Copy to the other panel", "⌃⌘C", "F5"], ["Move to the other panel", "⌃⌘M", "F6"], ["New folder", "⇧⌘N", "F7"], ["Move to Trash", "⌘⌫", "F8"], ["Delete permanently", "⌥⌘⌫", "⇧F8"]];
 const keyboard = `<section id="keyboard">
 <h2>Keyboard</h2>
 <p>The panel you’re in is the source and the other one is the destination, so copying takes one key.</p>
 <table><thead><tr><th>Action</th><th>Mac keys</th><th>F-keys</th></tr></thead><tbody>
-${KEYS.map(([a, m, f]) => `<tr><td>${a}</td><td><kbd>${m}</kbd></td><td><kbd>${f}</kbd></td></tr>`).join("\n")}
+${SHORTCUTS.map(([a, m, f]) => `<tr><td>${a}</td><td><kbd>${m}</kbd></td><td><kbd>${f}</kbd></td></tr>`).join("\n")}
 </tbody></table>
 <p class="small" style="margin-top:.9rem">Change any of these in Settings. The function-key bar is optional; turn it on from the View menu.</p>
 </section>`;

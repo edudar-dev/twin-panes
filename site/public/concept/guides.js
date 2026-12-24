@@ -1,0 +1,30 @@
+// The text the mock's files explain Twin Panes with, as Markdown.
+
+export const README_MD = [
+  '# Two panels. Native macOS speed.',
+  '',
+  '**Twin Panes** is a file manager for macOS with two folders side by side and a key for everything. It also opens what’s inside your files, from Markdown to raw bytes, in the same window.',
+  '',
+  '> This page is a **concept** for the next website: a small mock of the app with a made-up disk. Press **Tab** to switch panels, **↑ ↓** to pick a file and **F5** to copy it. **Esc**, then **Tab**, reaches the buttons. On a phone, use the tabs at the top.',
+  '',
+  '## Why two panels',
+  '',
+  'The panel you’re in is the source and the other one is the destination. Copying or moving takes one key, with no second window to arrange. If you know Norton Commander, Total Commander or ForkLift, you already know how it works.',
+  '',
+  '## What it does today',
+  '',
+  '- **File work from the keyboard**: `F2` Rename, `F5` Copy, `F6` Move, `F7` New Folder and `F8` Trash. Long copies can be paused, name conflicts ask first, and you can undo.',
+  '- **Quick View**: `F3` shows the file under your cursor in the other panel. JSON, XML and property lists are laid out and colored, and CSV columns line up.',
+  '- **Editing in place**: `F4` opens text and Markdown beside the folder they came from, with a live preview for Markdown.',
+  '- **Any file as bytes**: the hex editor opens files of 4 GB and more, reads only the part you see, and saves only what you changed.',
+  '- **Very large folders**: rows appear as they load, so folders with 100,000+ files stay responsive.',
+  '- **A real Mac app**: built in Swift and AppKit, with tabs, eight themes in light and dark, and the macOS App Sandbox.',
+  '',
+  '## What’s next',
+  '',
+  'Dragging files between panels and Finder, a built-in terminal, remote connections, folder compare and sync, batch rename and archives. The [milestones](https://github.com/edudar-dev/twin-panes/milestones) show what’s being worked on.',
+  '',
+  '## Get it',
+  '',
+  'Twin Panes is early and changing quickly. There’s no download yet, so for now you build it from source. You need macOS 15 or later, a Mac with Apple silicon, and Xcode 16 or later.'
+].join('\n');
