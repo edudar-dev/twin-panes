@@ -1206,12 +1206,13 @@ a.btn-primary, a.btn-secondary { text-decoration: none; }
 .wipe { position: fixed; inset: 0; z-index: 40; overflow: hidden; clip-path: inset(0 0 0 var(--wipe, 100%)); color: var(--text-primary); --xray-width: 1px; }
 .wipe:not(:empty) { background: var(--bg-ground); }
 /* A touch screen's handle: a line where the app ends, shown while it is part way, and a grip
-   that hugs the side it rests at. Only the grip takes touches, and lets them scroll up and down. */
+   that hugs the side it rests at. Neither takes touches, so that a finger scrolls what's under
+   them: wipe.js takes the finger that leaves the grip sideways. */
 .wipe-handle { display: none; }
 @media (pointer: coarse) {
   .wipe-handle { display: block; position: fixed; top: 0; bottom: 0; left: var(--wipe, 100%); width: 0; z-index: 45; pointer-events: none; }
   :root[data-wipe] .wipe-handle { border-left: 2px solid var(--accent); margin-left: -1px; }
-  .wipe-grip { position: absolute; top: 26%; left: 0; width: 44px; height: 72px; translate: calc(0% - var(--wipe, 100%)); display: grid; place-items: center; pointer-events: auto; touch-action: pan-y; cursor: ew-resize; -webkit-user-select: none; user-select: none; }
+  .wipe-grip { position: absolute; top: 26%; left: 0; width: 44px; height: 72px; translate: calc(0% - var(--wipe, 100%)); display: grid; place-items: center; }
   .wipe-grip::before { content: '‹›'; display: grid; place-items: center; width: 20px; height: 56px; border: 1px solid var(--accent); border-radius: 99px; background: var(--bg-elevated); color: var(--text-primary); font: 700 12px var(--font-mono); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45); }
 }
 

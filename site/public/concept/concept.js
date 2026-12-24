@@ -143,6 +143,7 @@ import { blueprintStop, createXRay, optionKeyName, passFocus } from './xray.js';
     // All that X-ray is seen on: the window, the paper over it, the tags and the phone's list.
     sources: [shell, document.getElementById('xray-layer'), tagsLayer, moduleMap],
     width: () => window.innerWidth,
+    grip: () => wipeGrip.getBoundingClientRect(),
     isLocked: () => rootEl.dataset.xray === 'locked',
     toggleLock: () => xray.toggle(),
     onShow: () => tags.redraw()
@@ -1017,6 +1018,8 @@ import { blueprintStop, createXRay, optionKeyName, passFocus } from './xray.js';
   // Draggable Divider
   let dragging = false;
   divider.addEventListener('pointerdown', (e) => {
+    // Under the wipe's grip, the finger is the wipe's.
+    if (wipe.holds(e)) return;
     dragging = true;
     divider.classList.add('dragging');
     divider.setPointerCapture(e.pointerId);
@@ -1058,14 +1061,15 @@ import { blueprintStop, createXRay, optionKeyName, passFocus } from './xray.js';
   xrayToggleBtn.addEventListener('click', xray.toggle);
   xrayFab.addEventListener('click', xray.toggle);
   window.addEventListener('click', xray.click, true);
-  // Captured by the grip, so that the finger can leave it as it drags.
-  wipeGrip.addEventListener('pointerdown', (e) => {
-    wipeGrip.setPointerCapture(e.pointerId);
-    wipe.press(e);
-  });
-  wipeGrip.addEventListener('pointermove', wipe.move);
-  wipeGrip.addEventListener('pointerup', wipe.release);
-  wipeGrip.addEventListener('pointercancel', wipe.release);
+  // The wipe's grip is heard from here, under what lies over it.
+  const OVER_THE_GRIP = '.modal-backdrop, .theme-panel, .toast';
+  window.addEventListener('touchstart', (e) => {
+    if (!e.target.closest(OVER_THE_GRIP)) wipe.press(e);
+  }, { passive: true });
+  // Not passive: a finger the grip takes is kept from scrolling and from clicking.
+  window.addEventListener('touchmove', wipe.move, { passive: false });
+  window.addEventListener('touchend', wipe.release, { passive: false });
+  window.addEventListener('touchcancel', wipe.release);
   // Followed while X-ray is off too, so that its light starts where the pointer is.
   window.addEventListener('pointermove', (e) => {
     xrayLight.style.setProperty('--pointer-x', `${e.clientX}px`);
