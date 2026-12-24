@@ -59,3 +59,8 @@ The collapsible leading sidebar (`⌃⌘S`, `D48`) displays:
   fragments. Text › Wrap Long Lines changes presentation for the Quick View tab. Reflow
   runs off the main actor, cancels superseded work, and preserves selection and position.
   Colors resolve on draw without re-parsing.
+- **Per-tab zoom (`ViewerZoom`):** Quick View tabs in Pretty, Text, or Hex mode respond to
+  `View › Zoom In` (`⌘+`/`⌘=`), `Zoom Out` (`⌘-`), and `Actual Size` (`⌘0`), scaling in
+  `10%` steps from `30%` to `500%` independently of other panes and carrying the zoom across
+  Quick View mode switches (transient, since Quick View is non-restorable). Quick Look
+  (`QLPreviewView`) previews and placeholders disable the zoom commands.

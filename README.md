@@ -74,6 +74,11 @@ Twin Panes is early and changing quickly. Right now it offers:
 - **Following logs:** the **Follow** button in the editor or Quick View header (or
   **View › Follow**)
   shows new lines as another process writes them, like `tail -f`; scroll up to pause.
+- **Per-pane zoom:** When an editor or Quick View text/hex viewer has focus, `⌘+` (or
+  `⌘=`), `⌘-`, and `⌘0` (**View › Zoom In / Zoom Out / Actual Size**) zoom that pane in
+  10% steps (30%–500%) or reset to 100%, leaving other panes and global font settings
+  untouched. In Markdown Split layout, zoom follows whichever half (source or preview) has
+  focus.
 - **Appearance, themes, editor settings, and key bindings:** **Twin Panes › Settings…** (`⌘,`)
   lets you choose **System**, **Light**, or **Dark** appearance and a coherent color theme
   (**System**, **Paper**, **Graphite**, **Harbor**, **Ledger**, **Lichen**, **Kiln**,
