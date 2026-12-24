@@ -75,7 +75,7 @@ export const PARTS = [
     details: 'Holds the path bar and the list. Click a folder in the path, or press ⇧⌘G and type one, with completion.',
     source: 'TwinPanesKit/Sources/BrowserKit/BrowserViewController.swift' },
   { id: 'columns', on: '#left-pane thead', name: 'BrowserKit.FileListTableView', says: 'columns sort the list', at: [0.8, 0.5],
-    details: 'Sorted by name, size, date or kind, with folders on top unless you choose otherwise.',
+    details: 'Sorted by name, size, date or kind, up or down, with folders always on top.',
     source: 'TwinPanesKit/Sources/BrowserKit/FileListTable.swift' },
   { id: 'divider', on: '.divider-pill', name: 'WorkspaceKit.MainFrameViewController', says: 'splits the panels', at: [0.5, 0.5],
     details: 'Lays out the two panels, the sidebar and the preview pane, and each panel’s tabs and status line.',
