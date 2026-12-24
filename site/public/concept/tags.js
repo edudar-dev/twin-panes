@@ -113,7 +113,8 @@ export function createTags(layer, parts) {
     const modal = document.querySelector('.modal-backdrop.open');
     layer.classList.toggle('over-modal', Boolean(modal));
     const { inSight, sheets } = partsInSight(modal);
-    const bounds = { x: 0, y: 0, width: window.innerWidth, height: window.innerHeight };
+    // The mock's window, which a wide screen has desk around.
+    const bounds = document.querySelector('.app-shell').getBoundingClientRect();
     const kept = Array.from(document.querySelectorAll(KEPT), el => seenTogether([el])).filter(Boolean);
     // A dialog's tag stands outside it, so the dialog is kept clear too.
     placeTags(inSight, bounds, [...kept, ...sheets]).forEach((spot, i) => {
