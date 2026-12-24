@@ -1036,7 +1036,15 @@ a.btn-primary, a.btn-secondary { text-decoration: none; }
   outline: var(--xray-width) dashed var(--xray-line);
   outline-offset: -1px;
 }
-.pane { outline: var(--xray-width) solid var(--xray-line-strong); outline-offset: -3px; }
+/* Over the pane's content, whose own layers would paint over an outline. */
+.pane::after {
+  content: '';
+  position: absolute;
+  inset: 2px;
+  border: var(--xray-width) solid var(--xray-line-strong);
+  pointer-events: none;
+  z-index: 16;
+}
 .modal-sheet { outline: var(--xray-width) solid var(--xray-line-strong); outline-offset: 3px; }
 .modal-sheet :where(button, input, a, .code-snippet, .conflict-all):not(:focus-visible) {
   outline: var(--xray-width) dashed var(--xray-line);
