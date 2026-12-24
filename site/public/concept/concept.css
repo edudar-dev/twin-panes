@@ -1032,7 +1032,8 @@ a.btn-primary, a.btn-secondary { text-decoration: none; }
   .file-table th, .file-table td, .pane-footer, .preview-container > *, .editor-gutter,
   .editor-live-preview, .hex-off, .hex-bytes, .hex-ascii, .inspector, .hex-status,
   .fkey-btn, .divider-pill):not(:focus-visible),
-.editor-textarea {
+/* The text fields show their caret for a focus ring, so they're outlined even when focused. */
+.editor-textarea, #prompt-input {
   outline: var(--xray-width) dashed var(--xray-line);
   outline-offset: -1px;
 }
