@@ -1016,8 +1016,8 @@ import { bytesOf, formatOf, renderMarkdown } from './files.js';
 
   /** The app's own view for what the right pane shows. */
   function rightViewName() {
-    if (state.rightMode === 'hex' || getSelectedItem('left')?.bytes) return 'HexViewKit.HexView';
     if (state.rightMode === 'dual') return 'BrowserKit.FileListTableView';
+    if (state.rightMode === 'hex' || getSelectedItem('left')?.bytes) return 'HexViewKit.HexView';
     const item = state.rightMode === 'edit' ? getSelectedItem('left') : previewedItem();
     const isMarkdown = Boolean(item && item.name.endsWith('.md'));
     if (state.rightMode === 'edit') return isMarkdown ? 'TextEditKit.MarkdownModeViewController' : 'TextEditKit.TextModeViewController';
