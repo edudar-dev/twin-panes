@@ -1046,8 +1046,12 @@ a.btn-primary, a.btn-secondary { text-decoration: none; }
 .swap > * {
   grid-area: 1 / 1;
   justify-content: center;
-  transition: opacity var(--xray-fade) ease, visibility var(--xray-fade);
 }
+/* The one coming into sight can take the focus at once; the one leaving hides after its fade. */
+.swap-app, .swap-xray { transition: opacity var(--xray-fade) ease, visibility 0s; }
+.swap-xray,
+:root:not([data-xray="off"]) .swap > .swap-app { transition: opacity var(--xray-fade) ease, visibility 0s var(--xray-fade); }
+:root:not([data-xray="off"]) .swap-xray { transition: opacity var(--xray-fade) ease, visibility 0s; }
 .swap-xray { opacity: 0; visibility: hidden; }
 /* Narrower, the footer is clipped at its end, so the counterpart stays at the cell's start. */
 @media (min-width: 1100px) { .pane-footer .swap > .swap-xray { justify-self: end; } }

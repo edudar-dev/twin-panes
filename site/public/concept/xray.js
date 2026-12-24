@@ -9,6 +9,15 @@ export function optionKeyName(platform) {
   return /^(Mac|iPhone|iPad|iPod)/.test(platform) ? '⌥' : 'Alt';
 }
 
+/**
+ * A part and its counterpart trade places, and hiding the focused one would drop the focus to
+ * the page: hands it to the one coming into sight, as X-ray turns `on` or off.
+ */
+export function passFocus(focused, on) {
+  if (!focused?.classList.contains(on ? 'swap-app' : 'swap-xray')) return;
+  focused.parentElement.querySelector(on ? '.swap-xray' : '.swap-app').focus({ preventScroll: true });
+}
+
 const TEXT_FIELD = 'textarea, input:not([type="checkbox"]):not([type="radio"])';
 
 /**

@@ -2,7 +2,7 @@
 // Run with: node --test site/*.test.mjs
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { createXRay, optionKeyName, TAP_MS } from "./public/concept/xray.js";
+import { createXRay, optionKeyName, passFocus, TAP_MS } from "./public/concept/xray.js";
 
 const SHORT_MS = TAP_MS / 6;
 const LONG_MS = TAP_MS * 3;
@@ -193,4 +193,31 @@ test("a click on a link is the browser's own when X-ray isn't peeking", () => {
 test("the Option key is called Alt off Apple's systems", () => {
   for (const platform of ["MacIntel", "iPhone", "iPad"]) assert.equal(optionKeyName(platform), "⌥", platform);
   for (const platform of ["Win32", "Linux x86_64", "Linux armv81", ""]) assert.equal(optionKeyName(platform), "Alt", platform);
+});
+
+/** A part and its counterpart in their shared cell, and which of them was given the focus. */
+function swapCell() {
+  const cell = { given: null, querySelector: selector => side(selector.slice(1)) };
+  const side = name => ({
+    classList: { contains: other => other === name }, parentElement: cell,
+    focus() { cell.given = name; }
+  });
+  return { cell, app: side("swap-app"), xray: side("swap-xray") };
+}
+
+test("a part that trades places passes its focus to its counterpart, and back", () => {
+  const { cell, app, xray } = swapCell();
+  passFocus(app, true);
+  assert.equal(cell.given, "swap-xray");
+  passFocus(xray, false);
+  assert.equal(cell.given, "swap-app");
+});
+
+test("focus stays where it is on anything that stays in sight", () => {
+  const { cell, app, xray } = swapCell();
+  passFocus(app, false);
+  passFocus(xray, true);
+  passFocus(null, true);
+  passFocus({ classList: { contains: () => false } }, true);
+  assert.equal(cell.given, null);
 });

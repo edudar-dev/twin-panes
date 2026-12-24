@@ -4,7 +4,7 @@ import { BANNER_FACTS, windowFacts } from './facts.js';
 import { bytesOf, formatOf, renderMarkdown } from './files.js';
 import { commandFor } from './keys.js';
 import { itemNamed, transfer } from './transfer.js';
-import { createXRay, optionKeyName } from './xray.js';
+import { createXRay, optionKeyName, passFocus } from './xray.js';
 
 (function () {
   'use strict';
@@ -94,6 +94,7 @@ import { createXRay, optionKeyName } from './xray.js';
       // A peek comes and goes unannounced.
       if (locked !== (rootEl.dataset.xray === 'locked')) xrayStatus.textContent = locked ? 'X-ray locked' : 'X-ray unlocked';
       rootEl.dataset.xray = state;
+      passFocus(document.activeElement, state !== 'off');
       xrayToggleBtn.setAttribute('aria-pressed', String(locked));
     },
     onLinkClick() {
