@@ -10,6 +10,16 @@
   <link rel="stylesheet" href="/concept/concept.css" />
 </head>
 <body class="dial-balanced mob-show-files">
+  <!-- On ultra-wide screens the window stops growing, and folder trees grow from its sides. -->
+  <div class="desk frame" aria-hidden="true">
+    <svg class="gutter tree-left"></svg>
+    <svg class="gutter tree-right"></svg>
+    <span class="row"></span>
+    <span class="row"></span>
+    <span class="row"></span>
+  </div>
+  <script type="module" src="/gutters.js"></script>
+
   <div class="app-shell">
 
     <!-- TOP MACOS WINDOW CHROME -->

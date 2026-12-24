@@ -71,16 +71,62 @@ button { cursor: pointer; background: none; border: none; }
    2. APP SHELL & TOP MACOS WINDOW CHROME
    ========================================================================= */
 .app-shell {
-  height: 100dvh;
-  width: 100vw;
+  position: relative; /* Over the desk. */
+  height: calc(100dvh - 2 * var(--desk-y));
+  width: min(100vw, var(--window-max));
+  margin: var(--desk-y) auto;
+  border-radius: min(var(--desk-x), 12px);
+  /* The rim and shadow fall outside the screen while the window fills it. */
+  box-shadow: 0 0 0 1px var(--border-strong), 0 18px 60px rgba(0, 0, 0, 0.65);
   display: flex;
   flex-direction: column;
   overflow: hidden;
   background: var(--bg-ground);
 }
 
+/* Ultra-wide screens: the window stops growing and the desk shows around it, with a tree on each side.
+   Everything is measured from the screen's width, so resizing across the limit has no jump. */
+:root {
+  --window-max: 1800px;
+  --desk-x: max(0px, (100vw - var(--window-max)) / 2);
+  --desk-y: min(var(--desk-x), 32px);
+  --bg-desk: #0a0f1f;
+  --window-bar: 44px; /* The toolbar. The first trees continue its bottom rule. */
+}
+
+.desk {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  padding: calc(var(--desk-y) + var(--window-bar) - 1px) 0 var(--desk-y);
+  background: var(--bg-desk);
+  pointer-events: none;
+}
+/* A tree hangs from the top of each. */
+.desk .row { flex: 1; min-height: 0; }
+
+/* The trees are the current website's, drawn by /gutters.js. */
+.desk .gutter {
+  position: absolute;
+  top: 0;
+  width: var(--desk-x);
+  height: 100%;
+  --page: var(--bg-desk);
+  --warm: var(--ginger);
+  --tree: oklch(38% 0.055 272);
+  --branch: oklch(52% 0.1 272);
+  --tree-reach: 1600;
+  --tree-indent: 240;
+  --tree-spread: 0.14;
+}
+.desk .tree-left { left: 0; mask-image: linear-gradient(270deg, #000, rgb(0 0 0 / 0.8) 30%, transparent calc(100% - 24px)); }
+.desk .tree-right { right: 0; mask-image: linear-gradient(90deg, #000, rgb(0 0 0 / 0.8) 30%, transparent calc(100% - 24px)); }
+/* Below this, the sides are under 140px: too narrow for a tree to read. */
+@media (max-width: 2079px) { .desk .gutter { display: none; } }
+
 .toolbar {
-  height: 44px;
+  height: var(--window-bar);
   flex-shrink: 0;
   background: var(--bg-surface);
   border-bottom: 1px solid var(--border-subtle);
@@ -1109,8 +1155,8 @@ body.dial-systems .col-kind { display: none; }
 /* Floating Blueprint HUD inside .xray-layer */
 .bp-hud {
   position: absolute;
-  top: 52px;
-  right: 16px;
+  top: calc(52px + var(--desk-y));
+  right: calc(16px + var(--desk-x));
   background: rgba(9, 14, 30, 0.95);
   border: 1px solid var(--ginger);
   border-radius: 9px;
@@ -1188,8 +1234,8 @@ body.dial-systems .col-kind { display: none; }
 
 .toast-container {
   position: fixed;
-  bottom: 48px;
-  right: 16px;
+  bottom: calc(48px + var(--desk-y));
+  right: calc(16px + var(--desk-x));
   z-index: 80;
   display: flex;
   flex-direction: column;

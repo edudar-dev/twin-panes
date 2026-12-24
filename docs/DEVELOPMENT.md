@@ -248,8 +248,10 @@ step, and the page loads nothing from other origins.
 
 The page's interactive window is a mock. When the app gains or changes a behavior the page
 shows, update `site/` with it; unshipped features are labelled "coming soon".
-`public/concept/` is a self-contained concept for the next website, served at `/concept/`
-and linked from the page's banner. It has a mock and copy of its own, so check it too.
+`public/concept/` is a concept for the next website, served at `/concept/` and linked from
+the page's banner. It has a mock and copy of its own, so check it too. `public/gutters.js`
+draws the folder trees beside both pages, on the concept only on ultra-wide screens, so
+check both when it changes.
 `site/themes.test.mjs` reads the app's themes from `TwinPanesKit` and fails when the page's
 list or colors differ, so a theme change updates `site/public/mock.css` in the same pull
 request.

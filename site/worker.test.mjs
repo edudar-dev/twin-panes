@@ -76,7 +76,7 @@ test("the concept page is linked, says what it is, links back and loads only its
   assert.match(html, /<title>Twin Panes: a concept /);
   assert.match(html, /<a class="brand-domain" href="\/"/);
   const sources = loaded(html).filter(source => !source.startsWith("data:"));
-  assert.deepEqual(sources, ["/concept/concept.css", "/concept/concept.js"]);
+  assert.deepEqual(sources, ["/concept/concept.css", "/gutters.js", "/concept/concept.js"]);
   for (const source of sources) {
     assert.doesNotMatch(readFileSync(asset(source.slice(1)), "utf8"), /url\(["']?https?:|\bfetch\(|from "https?:/, source);
   }
