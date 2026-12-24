@@ -7,10 +7,10 @@ const SVG = 'http://www.w3.org/2000/svg';
 /** A part smaller than this is out of sight, scrolled or squeezed away. */
 const LEAST_SEEN = 6;
 /**
- * What no tag may cover: the window's controls, X-Ray's among them, which panel is the active
- * one, and what X-ray says in place.
+ * What no tag may cover: the title bar, the window's controls, X-Ray's among them, which panel
+ * is the active one, and what X-ray says in place.
  */
-const KEPT = '.app-shell button, .focus-pill, .pane-footer .swap-xray, #xray-window-facts, .banner-frame > .xray-facts';
+const KEPT = '.toolbar, .app-shell button, .focus-pill, .pane-footer .swap-xray, #xray-window-facts, .banner-frame > .xray-facts';
 
 /** What of an element shows: its rectangle within the window and whatever clips it. */
 function seen(element) {
