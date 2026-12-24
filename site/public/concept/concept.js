@@ -3,6 +3,8 @@ import { guideOf, HOME, locate, makeDisk, openingName, README, TWIN_PANES_APP } 
 import { BANNER_FACTS, windowFacts } from './facts.js';
 import { bytesOf, formatOf, renderMarkdown } from './files.js';
 import { commandFor } from './keys.js';
+import { PARTS } from './parts.js';
+import { createTags } from './tags.js';
 import { itemNamed, transfer } from './transfer.js';
 import { createXRay, optionKeyName, passFocus } from './xray.js';
 
@@ -88,6 +90,8 @@ import { createXRay, optionKeyName, passFocus } from './xray.js';
   document.querySelectorAll('.option-key').forEach((el) => { el.textContent = OPTION_KEY; });
   xrayToggleBtn.title = `Lock X-ray (or double-tap ${OPTION_KEY})`;
 
+  const redrawTags = createTags(document.getElementById('xray-tags'), PARTS);
+
   const xray = createXRay({
     onChange(state) {
       const locked = state === 'locked';
@@ -96,6 +100,7 @@ import { createXRay, optionKeyName, passFocus } from './xray.js';
       rootEl.dataset.xray = state;
       passFocus(document.activeElement, state !== 'off');
       xrayToggleBtn.setAttribute('aria-pressed', String(locked));
+      if (state !== 'off') redrawTags();
     },
     onLinkClick() {
       // Not for screen readers, which hear only of locking and unlocking.
@@ -1152,6 +1157,21 @@ import { createXRay, optionKeyName, passFocus } from './xray.js';
   });
 
   window.addEventListener('resize', showWindowFacts, { passive: true });
+
+  // The tags follow their parts through whatever moves or redraws them while X-ray is on.
+  function followParts() {
+    if (rootEl.dataset.xray !== 'off') redrawTags();
+  }
+  window.addEventListener('resize', followParts, { passive: true });
+  // Captured: scrolls and image loads don't bubble.
+  document.addEventListener('scroll', followParts, { capture: true, passive: true });
+  document.addEventListener('load', followParts, { capture: true });
+  const changes = new MutationObserver(followParts);
+  document.querySelectorAll('.app-shell, .modal-backdrop').forEach((el) => {
+    changes.observe(el, { childList: true, subtree: true, attributes: true, characterData: true });
+  });
+  const sizes = new ResizeObserver(followParts);
+  [leftPane, rightPane].forEach((el) => sizes.observe(el));
 
   /* =======================================================================
      12. IMMEDIATE INITIALIZATION

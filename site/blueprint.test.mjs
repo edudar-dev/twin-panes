@@ -1,9 +1,11 @@
 // What the concept's X-ray says and where it says it.
 // Run with: node --test site/*.test.mjs
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 import { BANNER_FACTS, windowFacts } from "./public/concept/facts.js";
+import { PARTS } from "./public/concept/parts.js";
+import { dotOn, placeTags } from "./public/concept/placement.js";
 
 test("the window's facts name its size, size class and pixel density", () => {
   assert.equal(windowFacts(390, 844, 3), "390 × 844 · phone · 3×");
@@ -27,4 +29,142 @@ function webpSize(bytes) {
 test("the banner's facts are its file's real format and size", () => {
   const [width, height] = webpSize(readFileSync(new URL("./public/hero.webp", import.meta.url)));
   assert.equal(BANNER_FACTS, `hero.webp · WebP · ${width} × ${height}`);
+});
+
+const WINDOW = { x: 0, y: 0, width: 400, height: 300 };
+const FULL = { width: 160, height: 30 };
+const SHORT = { width: 70, height: 16 };
+const part = (x, y, more) => ({ dot: { x, y }, sizes: [FULL, SHORT], ...more });
+
+const overlaps = (a, b) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+const holds = (box, { x, y }) => x >= box.x && x <= box.x + box.width && y >= box.y && y <= box.y + box.height;
+/** Whether the line from `a` to `b` passes through `box`, walked in small steps. */
+function crosses(a, b, box) {
+  const STEPS = 200;
+  return Array.from({ length: STEPS + 1 }, (_, i) => i / STEPS)
+    .some(t => holds(box, { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t }));
+}
+
+/** Fails if a tag leaves the window, covers another or a dot, or a leader runs through a tag. */
+function assertClear(parts, spots, bounds, keep = []) {
+  spots.forEach((spot, i) => {
+    if (!spot) return;
+    const { box, end } = spot;
+    assert.ok(box.x >= bounds.x && box.x + box.width <= bounds.x + bounds.width, `${i} runs off sideways`);
+    assert.ok(box.y >= bounds.y && box.y + box.height <= bounds.y + bounds.height, `${i} runs off the top or bottom`);
+    assert.ok(holds(box, end), `${i}'s leader ends off its tag`);
+    for (const kept of keep) assert.ok(!overlaps(box, kept), `${i} covers a kept control`);
+    parts.forEach(({ dot }, j) => assert.ok(!holds(box, dot), `tag ${i} covers dot ${j}`));
+    spots.forEach((other, j) => {
+      if (j === i || !other) return;
+      assert.ok(!overlaps(box, other.box), `tags ${i} and ${j} overlap`);
+      assert.ok(!crosses(parts[j].dot, other.end, box), `${j}'s leader runs through tag ${i}`);
+    });
+  });
+}
+
+test("a lone tag takes its full size just off its dot, on the side it prefers", () => {
+  const parts = [part(200, 150)];
+  const [below] = placeTags(parts, WINDOW);
+  assert.equal(below.size, 0);
+  assert.ok(below.box.y > 150);
+  assertClear(parts, [below], WINDOW);
+  const [above] = placeTags([part(200, 150, { above: true })], WINDOW);
+  assert.ok(above.box.y + above.box.height < 150);
+});
+
+test("tags of crowded dots keep clear of each other, and of the window's edges", () => {
+  const corners = [part(4, 4), part(396, 4), part(4, 296), part(396, 296)];
+  const cluster = [part(200, 150), part(215, 150), part(230, 150), part(200, 165), part(215, 165), part(230, 165)];
+  const parts = [...corners, ...cluster];
+  const spots = placeTags(parts, WINDOW);
+  assert.ok(spots.filter(Boolean).length >= 8, "most find room");
+  assertClear(parts, spots, WINDOW);
+});
+
+test("a row of parts aligned at their start steps its tags up with no line through any", () => {
+  const bounds = { x: 0, y: 0, width: 700, height: 300 };
+  const keys = [7, 6, 5, 4, 3, 2, 1].map(i => ({ dot: { x: 40 + i * 60, y: 260 }, above: true, fromDot: true, sizes: [{ width: 150, height: 16 }] }));
+  const spots = placeTags(keys, bounds, [{ x: 0, y: 260, width: 700, height: 40 }]);
+  assert.equal(spots.filter(Boolean).length, keys.length, "each key is tagged in full");
+  assertClear(keys, spots, bounds);
+});
+
+test("tags keep off the controls that must stay usable", () => {
+  const keep = [{ x: 0, y: 160, width: 400, height: 140 }];
+  const parts = [part(200, 150)];
+  const spots = placeTags(parts, WINDOW, keep);
+  assert.ok(spots[0].box.y + spots[0].box.height <= 160);
+  assertClear(parts, spots, WINDOW, keep);
+});
+
+test("a leader goes round a kept control where it can, but may leave the one its dot is on", () => {
+  const badge = { x: 170, y: 162, width: 60, height: 8 };
+  const own = { x: 190, y: 140, width: 20, height: 20 };
+  const parts = [part(200, 150)];
+  const [spot] = placeTags(parts, WINDOW, [badge, own]);
+  assert.ok(!crosses(parts[0].dot, spot.end, badge), "the line runs through the badge");
+  assertClear(parts, [spot], WINDOW, [badge, own]);
+  const walls = [{ x: 0, y: 120, width: 400, height: 10 }, { x: 0, y: 170, width: 400, height: 10 }];
+  const [beyond] = placeTags(parts, WINDOW, [...walls, { x: 0, y: 133, width: 400, height: 34 }]);
+  assert.ok(beyond, "crosses where there is no other way");
+});
+
+test("a tag shortens where its full size doesn't fit, and goes where neither does", () => {
+  const narrow = { x: 0, y: 0, width: 100, height: 300 };
+  assert.equal(placeTags([part(50, 150)], narrow)[0].size, 1);
+  assert.equal(placeTags([part(20, 150)], { ...narrow, width: 40 })[0], null);
+});
+
+test("a dot sits where its part asks, and moves along the part from another dot", () => {
+  const rect = { x: 100, y: 50, width: 200, height: 40 };
+  assert.deepEqual(dotOn(rect, [0.5, 0.25], []), { x: 200, y: 60 });
+  const moved = dotOn(rect, [0.5, 0.25], [{ x: 205, y: 62 }]);
+  assert.equal(moved.y, 60);
+  assert.ok(Math.abs(moved.x - 205) >= 24 && moved.x >= rect.x && moved.x <= rect.x + rect.width);
+  assert.equal(dotOn({ ...rect, width: 10 }, [0.5, 0.25], [{ x: 105, y: 60 }]), null);
+});
+
+const repository = path => new URL("../" + path, import.meta.url);
+const commands = readFileSync(repository("TwinPanes/Commands.swift"), "utf8");
+const moduleSources = module => {
+  const folder = `TwinPanesKit/Sources/${module}/`;
+  if (!existsSync(repository(folder))) return "";
+  return readdirSync(repository(folder), { recursive: true }).filter(file => file.endsWith(".swift"))
+    .map(file => readFileSync(repository(folder + file), "utf8")).join("\n");
+};
+
+/** Whether the app still has what a tag names: a class in its module, a command or a script. */
+function inTheApp(name) {
+  if (name.startsWith("scripts/")) return existsSync(repository(name));
+  const [owner, type] = name.split(".");
+  if (/^[a-z]/.test(owner)) return commands.includes(`CommandID = "${name}"`);
+  return new RegExp(`^[\\w@ ]*\\b(class|struct|enum|actor) ${type}\\b`, "m").test(moduleSources(owner));
+}
+
+test("the check for names knows what the app has from what it hasn't", () => {
+  for (const name of ["BrowserKit.FileListTableView", "browser.view", "scripts/install-local.sh"]) assert.ok(inTheApp(name), name);
+  for (const name of ["BrowserKit.HexView", "NoKit.HexView", "browser.zip", "scripts/release.sh", "TextEditKit.MarkdownView"]) {
+    assert.ok(!inTheApp(name), name);
+  }
+});
+
+test("every class, module, command and script named in X-ray is in the app", () => {
+  for (const { id, name, says } of PARTS) {
+    assert.ok(inTheApp(name), `${id}: ${name}`);
+    assert.doesNotMatch(says, /\b[A-Z][a-z]+[A-Z]\w*|\b[A-Z]{3,}[a-z]\w*/, `${id} names a class outside its name`);
+  }
+  assert.equal(new Set(PARTS.map(part => part.id)).size, PARTS.length, "ids are unique");
+});
+
+test("each part of the window that X-ray shows is tagged", () => {
+  const tagged = PARTS.map(part => part.on).join(" ");
+  const window = [
+    ".segmented", "#left-breadcrumbs", "#left-pane thead", "#left-tbody", "#left-pane .pane-footer",
+    ".divider-pill", ".md-view", ".code-viewer", ".card", "#right-tbody", ".editor-gutter", ".editor-textarea",
+    ".editor-live-preview", ".hex-off", ".hex-bytes", ".hex-ascii", ".inspector",
+    "#fk-f2", "#fk-f3", "#fk-f4", "#fk-f5", "#fk-f6", "#fk-f7", "#fk-f8", "#btn-copy-build",
+    "#conflict-modal .modal-sheet", "#prompt-modal .modal-sheet",
+  ];
+  for (const selector of window) assert.ok(tagged.includes(selector), selector);
 });
