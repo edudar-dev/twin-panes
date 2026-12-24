@@ -69,6 +69,9 @@ extension CommandID {
     static let togglePreviewPane: CommandID = "view.togglePreviewPane"
     static let toggleFunctionKeys: CommandID = "view.toggleFunctionKeys"
     static let toggleFollow: CommandID = "view.follow"
+    static let viewZoomIn: CommandID = "view.zoomIn"
+    static let viewZoomOut: CommandID = "view.zoomOut"
+    static let viewActualSize: CommandID = "view.actualSize"
     static let switchPanel: CommandID = "panel.switch"
     static let moveTabToOtherPanel: CommandID = "panel.moveTab"
     static let browserView: CommandID = "browser.view"
@@ -170,6 +173,11 @@ enum DefaultCommands {
             .editorTextWrapLines, "Wrap Long Lines",
             #selector(HexEditorActions.toggleWrapLines(_:)), scope: editor)
         add(.toggleFollow, "Follow", #selector(HexEditorActions.toggleFollow(_:)), scope: editor)
+        add(.viewZoomIn, "Zoom In", #selector(ViewerZoomActions.zoomIn(_:)), scope: editor)
+        add(.viewZoomOut, "Zoom Out", #selector(ViewerZoomActions.zoomOut(_:)), scope: editor)
+        add(
+            .viewActualSize, "Actual Size", #selector(ViewerZoomActions.resetZoom(_:)),
+            scope: editor)
         add(
             .editorTextConvertToUTF8, "Convert to UTF-8…",
             #selector(HexEditorActions.convertToUTF8(_:)), scope: editor)
@@ -376,6 +384,12 @@ enum DefaultCommands {
             KeyChord("p", [.command, .shift]), to: .markdownTogglePreview, in: markdownEditor)
         registry.bind(KeyChord("t", controlCommand), to: .editorModeText, in: quickView)
         registry.bind(KeyChord("h", controlCommand), to: .editorModeHex, in: quickView)
+        for scope in [editor, quickView] {
+            registry.bind(KeyChord("+", .command), to: .viewZoomIn, in: scope)
+            registry.bind(KeyChord("=", .command), to: .viewZoomIn, in: scope)
+            registry.bind(KeyChord("-", .command), to: .viewZoomOut, in: scope)
+            registry.bind(KeyChord("0", .command), to: .viewActualSize, in: scope)
+        }
         registry.bind(KeyChord("e", controlCommand), to: .browserEdit, in: quickView)
         registry.bind(.function(4), to: .browserEdit, in: quickView)
         registry.bind(KeyChord("r", controlCommand), to: .browserRename, in: browser)
