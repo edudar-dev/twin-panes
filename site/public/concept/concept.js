@@ -12,32 +12,13 @@ import { itemNamed, transfer } from './transfer.js';
   }
 
   /* =======================================================================
-     2. FAITHFUL PORT OF XRayController (xray-controller.ts)
-        + Double-Tap ⌥ Lock + Capture-Phase Option-Click Guard
+     2. X-RAY: HOLD ⌥ TO PEEK, DOUBLE-TAP ⌥ TO LOCK
+        + Capture-Phase Option-Click Guard
      ======================================================================= */
   class XRayController {
     constructor(options = {}) {
       this.root = options.root ?? document.documentElement;
       this.onStateChange = options.onStateChange;
-      this.onFrame = options.onFrame;
-
-      this.vw = 1280;
-      this.vh = 800;
-      this.globalRadius = 1600;
-
-      this.curX = 640;
-      this.curY = 400;
-      this.curR = 0;
-      this.curIntensity = 0;
-
-      this.targetX = 640;
-      this.targetY = 400;
-      this.targetR = 0;
-      this.targetIntensity = 0;
-
-      this.velR = 0;
-      this.rafId = null;
-      this.lastFrameMs = 0;
 
       this.altHeld = false;
       this.locked = false;
@@ -46,65 +27,33 @@ import { itemNamed, transfer } from './transfer.js';
       this.lastAltTapAt = 0;
       this.altCleanPress = false;
 
-      this.mode = 'idle';
-      this.destroyed = false;
-
-      this.updateViewport();
-      this.curX = this.targetX = this.vw * 0.5;
-      this.curY = this.targetY = this.vh * 0.5;
-
-      this.reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
-      this.reducedMotion = this.reducedMotionQuery.matches;
-      this.root.dataset.xrayReducedMotion = String(this.reducedMotion);
-      this.root.dataset.xrayLocked = 'false';
-
-      this.onResize = this.onResize.bind(this);
-      this.onReducedMotionChange = this.onReducedMotionChange.bind(this);
       this.onKeyDown = this.onKeyDown.bind(this);
       this.onKeyUp = this.onKeyUp.bind(this);
       this.onWindowBlur = this.onWindowBlur.bind(this);
       this.onVisibilityChange = this.onVisibilityChange.bind(this);
       this.onCaptureClick = this.onCaptureClick.bind(this);
-      this.tick = this.tick.bind(this);
 
-      this.writeCssVars();
-      this.syncModeAttr('idle');
+      this.update();
       this.bindEvents();
     }
 
-    getState() {
-      return {
-        mode: this.mode,
-        locked: this.locked,
-        reducedMotion: this.reducedMotion
-      };
-    }
-
     setLocked(locked) {
-      if (this.destroyed || this.locked === locked) return;
+      if (this.locked === locked) return;
       this.locked = locked;
-      this.root.dataset.xrayLocked = String(locked);
-      this.recomputeTarget();
-      this.emitState();
+      this.update();
     }
 
     toggleLock() {
       this.setLocked(!this.locked);
-      return this.locked;
     }
 
     bindEvents() {
-      window.addEventListener('resize', this.onResize, { passive: true });
       window.addEventListener('keydown', this.onKeyDown);
       window.addEventListener('keyup', this.onKeyUp);
       window.addEventListener('blur', this.onWindowBlur);
       document.addEventListener('visibilitychange', this.onVisibilityChange);
       // Capture-phase Option-click guard
       document.addEventListener('click', this.onCaptureClick, { capture: true });
-
-      if (this.reducedMotionQuery && this.reducedMotionQuery.addEventListener) {
-        this.reducedMotionQuery.addEventListener('change', this.onReducedMotionChange);
-      }
     }
 
     onCaptureClick(e) {
@@ -116,27 +65,6 @@ import { itemNamed, transfer } from './transfer.js';
       }
     }
 
-    updateViewport() {
-      this.vw = window.innerWidth || 1280;
-      this.vh = window.innerHeight || 800;
-      this.globalRadius = Math.ceil(Math.hypot(this.vw, this.vh));
-    }
-
-    onResize() {
-      this.updateViewport();
-      if (this.mode === 'global') {
-        this.targetR = this.globalRadius;
-        this.ensureLoop();
-      }
-    }
-
-    onReducedMotionChange(e) {
-      this.reducedMotion = e.matches;
-      this.root.dataset.xrayReducedMotion = String(this.reducedMotion);
-      this.recomputeTarget();
-      this.emitState();
-    }
-
     onKeyDown(e) {
       if (e.key !== 'Alt') {
         this.altCleanPress = false;
@@ -145,7 +73,7 @@ import { itemNamed, transfer } from './transfer.js';
       if (e.key === 'Alt' && !this.altHeld && !this.isTypingTarget(e.target)) {
         this.altHeld = true;
         this.altCleanPress = true;
-        this.recomputeTarget();
+        this.update();
       } else if (e.key === 'Escape' && this.locked) {
         this.setLocked(false);
       }
@@ -163,7 +91,7 @@ import { itemNamed, transfer } from './transfer.js';
           }
           this.lastAltTapAt = now;
         }
-        this.recomputeTarget();
+        this.update();
       }
     }
 
@@ -173,110 +101,13 @@ import { itemNamed, transfer } from './transfer.js';
     releaseTransientInputs() {
       if (!this.altHeld) return;
       this.altHeld = false;
-      this.recomputeTarget();
+      this.update();
     }
 
-    recomputeTarget() {
-      let nextMode = 'idle';
-      if (this.locked || this.altHeld) {
-        nextMode = 'global';
-        this.targetR = this.globalRadius;
-        this.targetIntensity = 1;
-      } else {
-        nextMode = 'idle';
-        this.targetR = 0;
-        this.targetIntensity = 0;
-      }
-
-      this.syncModeAttr(nextMode);
-
-      if (this.reducedMotion) {
-        this.curX = this.targetX;
-        this.curY = this.targetY;
-        this.curR = nextMode === 'idle' ? 0 : this.globalRadius;
-        this.curIntensity = nextMode === 'idle' ? 0 : 1;
-        this.velR = 0;
-        this.writeCssVars();
-        return;
-      }
-      this.ensureLoop();
-    }
-
-    ensureLoop() {
-      if (this.rafId !== null || this.destroyed) return;
-      this.lastFrameMs = performance.now();
-      this.rafId = requestAnimationFrame(this.tick);
-    }
-
-    tick(nowMs) {
-      this.rafId = null;
-      if (this.destroyed) return;
-
-      const dt = Math.min(0.05, Math.max(0.001, (nowMs - this.lastFrameMs) / 1000));
-      this.lastFrameMs = nowMs;
-
-      const posAlpha = 1 - Math.exp(-26 * dt);
-      this.curX += (this.targetX - this.curX) * posAlpha;
-      this.curY += (this.targetY - this.curY) * posAlpha;
-
-      const stiffness = this.targetR > this.curR ? 240 : 320;
-      const damping = this.targetR > this.curR ? 26 : 32;
-      const accel = (this.targetR - this.curR) * stiffness - this.velR * damping;
-      this.velR += accel * dt;
-      this.curR = Math.max(0, this.curR + this.velR * dt);
-
-      const intAlpha = 1 - Math.exp(-18 * dt);
-      this.curIntensity += (this.targetIntensity - this.curIntensity) * intAlpha;
-
-      this.writeCssVars();
-
-      const settled =
-        Math.abs(this.targetR - this.curR) < 0.35 &&
-        Math.abs(this.velR) < 0.5 &&
-        Math.abs(this.targetX - this.curX) < 0.25 &&
-        Math.abs(this.targetY - this.curY) < 0.25 &&
-        Math.abs(this.targetIntensity - this.curIntensity) < 0.005;
-
-      if (settled) {
-        this.curX = this.targetX;
-        this.curY = this.targetY;
-        this.curR = this.targetR;
-        this.curIntensity = this.targetIntensity;
-        this.velR = 0;
-        this.writeCssVars();
-        return;
-      }
-
-      this.rafId = requestAnimationFrame(this.tick);
-    }
-
-    writeCssVars() {
-      const s = this.root.style;
-      s.setProperty('--xray-x', `${this.curX.toFixed(1)}px`);
-      s.setProperty('--xray-y', `${this.curY.toFixed(1)}px`);
-      s.setProperty('--xray-r', `${this.curR.toFixed(1)}px`);
-      s.setProperty('--xray-intensity', this.curIntensity.toFixed(3));
-
-      const rimVisible = !this.reducedMotion && this.curR > 4 && this.curR < this.globalRadius * 0.55;
-      const rimFade = rimVisible
-        ? clamp(1 - (this.curR - this.maxForceRadius) / 140, 0, 1) * clamp(this.curR / 40, 0, 1)
-        : 0;
-      s.setProperty('--xray-rim-opacity', rimFade.toFixed(3));
-
-      if (this.onFrame) {
-        this.onFrame(this.curX, this.curY, this.curR);
-      }
-    }
-
-    syncModeAttr(nextMode) {
-      if (this.mode === nextMode && this.root.dataset.xrayMode === nextMode) return;
-      this.mode = nextMode;
-      this.root.dataset.xrayMode = nextMode;
-      this.emitState();
-    }
-
-    emitState() {
-      if (this.onStateChange) this.onStateChange(this.getState());
+    /** Shows the blueprint while Option is held or X-ray is locked. */
+    update() {
+      this.root.dataset.xrayMode = this.locked || this.altHeld ? 'global' : 'idle';
+      this.onStateChange?.({ locked: this.locked });
     }
 
     isTypingTarget(target) {
@@ -353,10 +184,6 @@ import { itemNamed, transfer } from './transfer.js';
   const bpBottomDim = document.getElementById('bp-bottom-dim');
   const bpBannerSlot = document.getElementById('bp-banner-slot');
 
-  const hudMode = document.getElementById('hud-mode');
-  const hudPos = document.getElementById('hud-pos');
-  const hudRad = document.getElementById('hud-rad');
-
   const installModal = document.getElementById('install-modal');
   const installCelebration = document.getElementById('install-celebration');
   const promptModal = document.getElementById('prompt-modal');
@@ -374,11 +201,6 @@ import { itemNamed, transfer } from './transfer.js';
   const xray = new XRayController({
     onStateChange(snap) {
       xrayToggleBtn.setAttribute('aria-pressed', String(snap.locked));
-      hudMode.textContent = snap.locked ? 'LOCKED (GLOBAL)' : snap.mode.toUpperCase();
-    },
-    onFrame(x, y, r) {
-      hudPos.textContent = `${Math.round(x)}, ${Math.round(y)}`;
-      hudRad.textContent = `R: ${r.toFixed(1)}px`;
     }
   });
 

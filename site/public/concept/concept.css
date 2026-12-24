@@ -1,5 +1,5 @@
 /* =========================================================================
-   1. DESIGN TOKENS & X-RAY CSS CONTRACT
+   1. DESIGN TOKENS
    ========================================================================= */
 :root {
   /* The window's colors are the app's theme's, from /themes.css. These are the roles the page
@@ -28,13 +28,6 @@
   --font-mono: "SF Mono", ui-monospace, Menlo, Monaco, Consolas, monospace;
 
   --left-pct: 50%;
-
-  /* Companion X-Ray CSS Contract */
-  --xray-x: 50vw;
-  --xray-y: 50vh;
-  --xray-r: 0px;
-  --xray-intensity: 0;
-  --xray-rim-opacity: 0;
 }
 
 :root[data-appearance="light"] { color-scheme: light; }
@@ -959,22 +952,19 @@ a.btn-primary, a.btn-secondary { text-decoration: none; }
    8. COMPANION X-RAY CSS CONTRACT & 1:1 ARCHITECTURAL BLUEPRINT OVERLAY
    ========================================================================= */
 /* The blueprint keeps its own colors over every theme. */
-.xray-layer, .xray-rim {
+.xray-layer {
   color-scheme: dark;
   --accent: #ff743b;
   --accent-ink: #ff9c6e;
   --tint-ink: #b8c3ff;
   --text-primary: #eef2ff;
   --text-muted: #8391b8;
-}
-
-.xray-layer {
   position: fixed;
   inset: 0;
   pointer-events: none;
   z-index: 40;
-  clip-path: circle(var(--xray-r) at var(--xray-x) var(--xray-y));
-  will-change: clip-path;
+  opacity: 0;
+  transition: opacity 150ms ease;
   background-color: rgba(9, 14, 30, 0.92);
   background-image:
     linear-gradient(to right, rgba(143, 159, 247, 0.09) 1px, transparent 1px),
@@ -983,35 +973,8 @@ a.btn-primary, a.btn-secondary { text-decoration: none; }
   overflow: hidden;
 }
 
-.xray-rim {
-  position: fixed;
-  left: var(--xray-x);
-  top: var(--xray-y);
-  width: calc(var(--xray-r) * 2);
-  height: calc(var(--xray-r) * 2);
-  transform: translate(-50%, -50%);
-  border-radius: 50%;
-  pointer-events: none;
-  z-index: 41;
-  opacity: var(--xray-rim-opacity);
-  border: 1px solid rgba(129, 140, 248, 0.65);
-  box-shadow:
-    0 0 24px rgba(99, 102, 241, 0.28),
-    inset 0 0 18px rgba(165, 180, 252, 0.16);
-}
-
-/* Reduced motion: swap circular reveal for a clean 150ms crossfade */
-:root[data-xray-reduced-motion="true"] .xray-layer {
-  clip-path: none;
-  opacity: 0;
-  transition: opacity 150ms ease;
-}
-:root[data-xray-reduced-motion="true"][data-xray-mode="localized"] .xray-layer,
-:root[data-xray-reduced-motion="true"][data-xray-mode="global"] .xray-layer {
+:root[data-xray-mode="global"] .xray-layer {
   opacity: 1;
-}
-:root[data-xray-reduced-motion="true"] .xray-rim {
-  display: none;
 }
 
 /* 1:1 Architectural Blueprint Boxes inside .xray-layer */
@@ -1073,29 +1036,6 @@ a.btn-primary, a.btn-secondary { text-decoration: none; }
   left: var(--banner-focus);
   transform: translateX(calc(var(--banner-focus) * -1));
 }
-
-/* Floating Blueprint HUD inside .xray-layer */
-.bp-hud {
-  position: absolute;
-  top: calc(52px + var(--desk-y));
-  right: calc(16px + var(--desk-x));
-  background: rgba(9, 14, 30, 0.95);
-  border: 1px solid var(--accent);
-  border-radius: 9px;
-  padding: 8px 12px;
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
-  font-size: 10.5px;
-  color: var(--text-primary);
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.7);
-}
-.bp-hud-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
-.bp-hud-k { color: var(--text-muted); }
-.bp-hud-v { color: var(--tint-ink); font-weight: 600; }
-.bp-hud-v.accent { color: var(--accent-ink); }
 
 /* =========================================================================
    9. MODALS & TOASTS
