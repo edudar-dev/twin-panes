@@ -39,6 +39,9 @@ struct BrowserFileListStyleTests {
             ) { _, _ in }
             controller = item.controller
             controller.view.appearance = NSAppearance(named: .aqua)
+            // A legacy scroller, which a Mac without a trackpad gets, takes its width from the
+            // columns whenever AppKit next tiles: not at the same moment in two lists.
+            try #require(controller.tableView.enclosingScrollView).hasVerticalScroller = false
             controller.view.frame = NSRect(x: 0, y: 0, width: 700, height: 320)
             controller.view.layoutSubtreeIfNeeded()
             item.go(to: directory)
