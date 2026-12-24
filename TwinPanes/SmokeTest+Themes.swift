@@ -165,6 +165,7 @@ extension SmokeTest {
         check(
             themes.last?.restylesPanes == true && drawsFolderAccent(in: table, theme: .indigo),
             "Indigo draws folder names in its accent")
+        await keycapBar(check, showing: folder)
     }
 
     /// The column labels, and the font of "..", the one row with a text field of its own.
@@ -269,7 +270,7 @@ extension SmokeTest {
     }
 
     /// The color `view` draws at `point`, in points from its top leading corner.
-    private func drawnColor(of view: NSView, at point: CGPoint) -> EditorRGBColor? {
+    func drawnColor(of view: NSView, at point: CGPoint) -> EditorRGBColor? {
         // Drawn into sRGB, so that reading it back converts nothing.
         guard
             let bitmap = view.bitmapImageRepForCachingDisplay(in: view.bounds)?
@@ -296,7 +297,7 @@ extension SmokeTest {
     }
 
     /// `color` as CSS computes it, which also compares colors at 8 bits a channel.
-    private static func cssColor(_ color: EditorRGBColor) -> String {
+    static func cssColor(_ color: EditorRGBColor) -> String {
         let channels = [color.red, color.green, color.blue].map { Int(($0 * 255).rounded()) }
         return "rgb(\(channels.map(String.init).joined(separator: ", ")))"
     }
