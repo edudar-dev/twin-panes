@@ -1,0 +1,40 @@
+{
+  "commit" : "002f5c3",
+  "date" : "2026-12-24T08:17:12Z",
+  "elapsedTestSeconds" : 206.234030542,
+  "formatVersion" : 1,
+  "hasTestsPage" : true,
+  "lines" : {
+    "covered" : 0,
+    "total" : 0
+  },
+  "modules" : [
+
+  ],
+  "subject" : "Markdown: sync preview to source after unhiding split panes (#328)",
+  "testGroups" : [
+    {
+      "counts" : {
+        "failed" : 1,
+        "skipped" : 0,
+        "total" : 2381
+      },
+      "elapsedSeconds" : 206.234030542,
+      "label" : "unit"
+    },
+    {
+      "counts" : {
+        "failed" : 0,
+        "skipped" : 0,
+        "total" : 4
+      },
+      "label" : "smoke"
+    }
+  ],
+  "tests" : {
+    "failed" : 1,
+    "skipped" : 0,
+    "total" : 2385
+  },
+  "unavailable" : "The package tests failed"
+}
