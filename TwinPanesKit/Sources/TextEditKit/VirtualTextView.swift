@@ -34,6 +34,7 @@ final class VirtualTextView: NSView {
         }
     }
     let waitingDots = WaitingDotsView()
+    let newRows = NewRowPresenter()
     var showsGutter = true { didSet { fitToBounds() } }
     var wraps = false {
         didSet {
@@ -126,6 +127,7 @@ final class VirtualTextView: NSView {
         self.shapingQueue = shapingQueue
         self.scrollers = scrollers
         super.init(frame: frame)
+        newRows.surface = self
         updateFontMetrics()
         // Views don't clip by default; partly scrolled rows would paint outside.
         clipsToBounds = true
@@ -287,6 +289,7 @@ final class VirtualTextView: NSView {
         fitToBounds()
         if keepsTextEnd { scrollToTextEnd() }
         placeWaitingDots()
+        newRows.refresh()
         onTextWidthChange?(max(1, viewportWidth - inset.left - inset.right))
     }
 
@@ -338,6 +341,7 @@ final class VirtualTextView: NSView {
         fitToBounds()
         revealPendingColumn()
         placeWaitingDots()
+        newRows.refresh()
     }
 
     /// Counts a shaped row's width towards the scrollable width. The shaping queue can

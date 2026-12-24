@@ -10,6 +10,12 @@ protocol NewRowSurface: AnyObject {
     var visibleOffsets: Range<UInt64>? { get }
     /// Where the part of `rows` in view is, in `markHost`; nil when none of it is.
     func markFrame(of rows: Range<UInt64>) -> NSRect?
+    /// Adds the marks' overlay, under any control floating over the text.
+    func addMarks(_ overlay: NSView)
+}
+
+extension NewRowSurface {
+    func addMarks(_ overlay: NSView) { markHost.addSubview(overlay) }
 }
 
 /// Draws a surface's new-row marks over it and times their fade, without redrawing the text
@@ -75,7 +81,7 @@ final class NewRowPresenter: NSObject {
             overlay.show(tints: [], separators: [])
             return overlay.removeFromSuperview()
         }
-        if overlay.superview !== host { host.addSubview(overlay) }
+        if overlay.superview !== host { surface.addMarks(overlay) }
         overlay.frame = host.bounds
         let reducing = reducesMotion()
         overlay.show(

@@ -126,6 +126,25 @@ private let settleRoundLimit = 50
         #expect(dots.isHidden)
     }
 
+    @Test func appendedRowsAreMarkedUntilTheViewIsShownAfresh() async {
+        let adapter = makeAdapter()
+        let view = adapter.textView
+        view.newRows.isAttended = { _ in false }
+        adapter.follow(numbered(0..<3), jumping: true)
+        await settle { visibleTexts(adapter).contains("line 2\n") }
+        #expect(view.newRows.overlay.tintLayers.isEmpty)
+
+        adapter.follow(numbered(0..<5), jumping: false)
+        await settle { visibleTexts(adapter).contains("line 4\n") }
+        let tint = view.newRows.overlay.tintLayers.first?.frame
+        #expect(tint?.minY == CGFloat(view.rowTop(3)))
+        #expect(tint?.height == CGFloat(2 * view.rowHeight))
+        #expect(view.newRows.overlay.separatorLayers.count == 1)
+
+        adapter.show(numbered(0..<5))
+        #expect(view.newRows.overlay.tintLayers.isEmpty)
+    }
+
     private func numbered(_ numbers: Range<Int>) -> StructuredDocument {
         StructuredDocument(text: numbers.map { "line \($0)\n" }.joined())
     }

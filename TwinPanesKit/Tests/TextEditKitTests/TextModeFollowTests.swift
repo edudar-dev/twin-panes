@@ -97,6 +97,38 @@ import Testing
         #expect(dots.isHidden)
     }
 
+    @Test func appendedLinesAreTintedUntilFollowIsOff() async throws {
+        let url = FileManager.default.temporaryDirectory
+            .appendingPathComponent("TextModeFollowTests-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: url) }
+        let text = TextModeViewController()
+        let window = NSWindow(
+            contentRect: NSRect(origin: .zero, size: Self.windowSize), styleMask: [.titled],
+            backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        defer { window.close() }
+        window.contentViewController = text
+        window.setContentSize(Self.windowSize)
+        text.newRows.isAttended = { _ in false }
+        try Data("one\ntwo\n".utf8).write(to: url)
+        await text.load(try ByteSource(url: url))
+        text.followsEnd = true
+        let previous = text.textLength
+        try Data("one\ntwo\nthree\nfour\n".utf8).write(to: url)
+        await text.load(try ByteSource(url: url))
+        text.markAppended(from: previous)
+        window.layoutIfNeeded()
+
+        let tint = try #require(text.newRows.overlay.tintLayers.first?.frame)
+        let line = TextLineMetrics.lineHeight(for: try #require(text.textView.font))
+        #expect(abs(tint.height - 2 * line) <= 2 && tint.minY > line)
+        #expect(tint.minX >= (text.lineNumberRuler?.frame.maxX ?? 0))
+        #expect(text.newRows.overlay.separatorLayers.count == 1)
+
+        text.followsEnd = false
+        #expect(text.newRows.overlay.tintLayers.isEmpty)
+    }
+
     @Test func theButtonShowsOnlyWhileFollowingAwayFromTheEnd() async throws {
         let url = FileManager.default.temporaryDirectory
             .appendingPathComponent("TextModeFollowTests-\(UUID().uuidString)")

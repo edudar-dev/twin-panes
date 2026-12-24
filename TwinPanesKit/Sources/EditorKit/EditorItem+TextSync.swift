@@ -93,8 +93,18 @@ extension EditorItem {
             let isSameFile = shownText?.buffer.history == target.buffer.history
             let followsEnd = isFollowing && (!isSameFile || text.staysAtEnd)
             let keptLine = isFollowing && !followsEnd ? text.topVisibleLine : nil
+            // Only what a followed file gained is new, not what was typed or reloaded.
+            let appendedFrom =
+                isSameFile && isFollowing && !session.isDirty
+                    && target.snapshot.length > (shownText?.snapshot.length ?? .max)
+                ? text.textLength : nil
             await bringText(text, to: target)
             guard mode.usesTextSurface, !Task.isCancelled else { return }
+            if let appendedFrom {
+                text.markAppended(from: appendedFrom)
+            } else if !isSameFile {
+                text.resetNewRows()
+            }
             if followsEnd {
                 text.scrollToEnd()
             } else if let keptLine, shownText?.buffer.lineage != target.buffer.lineage {

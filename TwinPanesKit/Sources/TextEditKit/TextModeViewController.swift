@@ -253,6 +253,7 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
         super.init(nibName: nil, bundle: nil)
         configureTextView()
         textView.delegate = self
+        newRows.surface = self
         composingView.onCompositionMayHaveEnded = { [weak self] in
             self?.finishCompositionIfEnded()
         }
@@ -684,6 +685,7 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
     @objc private func viewportMoved(_ notification: Notification) {
         trackEnd()
         placeWaitingDots()
+        newRows.refresh()
         guard !isRestoringScroll else { return }
         fitWidthToLaidOutLines()
         syntaxHighlighter?.viewportChanged()
@@ -734,6 +736,18 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
     }
 
     let waitingDots = WaitingDotsView()
+    let newRows = NewRowPresenter()
+
+    package var textLength: Int { textView.textStorage?.length ?? 0 }
+
+    /// Marks the text from `length` on, which a followed file just gained.
+    package func markAppended(from length: Int) {
+        guard followsEnd, length >= 0, textLength > length else { return }
+        newRows.append(UInt64(length)..<UInt64(textLength))
+    }
+
+    /// Forgets the marks of a text that was replaced.
+    package func resetNewRows() { newRows.reset() }
 
     private(set) lazy var scrollToEndButton = ScrollToEndButton.install(in: view) {
         [weak self] in self?.scrollToEnd()
@@ -745,6 +759,7 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
             guard followsEnd != oldValue else { return }
             staysAtEnd = followsEnd
             keepRoomForDots()
+            if !followsEnd { newRows.reset() }
             trackedViewSize = scrollView?.contentView.bounds.size ?? .zero
             showScrollToEnd()
         }
@@ -795,7 +810,10 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
     /// The text changed under a view that did not move.
     @objc private func textChanged(_ notification: Notification) {
         DispatchQueue.main.async { [weak self] in
-            MainActor.assumeIsolated { self?.placeWaitingDots() }
+            MainActor.assumeIsolated {
+                self?.placeWaitingDots()
+                self?.newRows.refresh()
+            }
         }
     }
 

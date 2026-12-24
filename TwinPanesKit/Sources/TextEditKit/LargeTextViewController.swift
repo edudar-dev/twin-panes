@@ -62,6 +62,7 @@ public final class LargeTextViewController: NSViewController {
         didSet {
             if followsEnd != oldValue { staysAtEnd = followsEnd }
             textView.showsFollowTail = followsEnd
+            if !followsEnd { textView.newRows.reset() }
             showScrollToEnd()
         }
     }
@@ -161,6 +162,8 @@ public final class LargeTextViewController: NSViewController {
     private var content: LargeTextContent? { textView.content as? LargeTextContent }
     /// Where the next content opens; while one is shown, the view holds the place.
     private var kept = Place(selection: .caret(at: 0), topByte: 0)
+    /// The length of the last version asked for, which an append starts at.
+    private var followedLength: UInt64?
 
     public convenience init() {
         self.init(reader: LargeTextReader())
@@ -231,7 +234,15 @@ public final class LargeTextViewController: NSViewController {
         } else {
             content?.highlight([])
         }
+        let before = followedLength
+        followedLength = version.snapshot.length
+        let isAppend = reader.isAppend(version)
         reader.read(version, as: encoding)
+        if reader.readsReplacement {
+            textView.newRows.reset()
+        } else if followsEnd, isAppend, let before, version.snapshot.length > before {
+            textView.newRows.append(before..<version.snapshot.length)
+        }
     }
 
     /// Ends the reading and indexing, for when the viewer is left. `read` takes it up again.

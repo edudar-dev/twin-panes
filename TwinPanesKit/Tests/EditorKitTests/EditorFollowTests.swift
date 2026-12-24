@@ -74,6 +74,30 @@ import TextEditKit
         await item.finishTextLoad()
     }
 
+    @Test func onlyWhatAFollowedFileGainsIsMarked() async throws {
+        let (item, window) = try await makeItem()
+        defer { close(item, window) }
+        let text = try #require(item.textView)
+        let marks = {
+            text.enclosingScrollView?.subviews.first {
+                $0.accessibilityIdentifier() == "newRowMarks"
+            }
+        }
+        item.setFollowing(true)
+        // An append is only recognized once the first look has seen the file as it was.
+        await item.session.followLook?.value
+        await item.finishTextLoad()
+        #expect(marks() == nil)
+
+        let added = Self.lines(Self.lineCount..<Self.lineCount + 2)
+        try append(added)
+        await shown(Self.lines(0..<Self.lineCount + 2).utf8.count, in: item)
+        #expect(marks() != nil)
+
+        item.setFollowing(false)
+        #expect(marks() == nil)
+    }
+
     @Test func appendedLinesAppearAtTheEnd() async throws {
         let (item, window) = try await makeItem()
         defer { close(item, window) }
