@@ -1638,8 +1638,9 @@ import { itemNamed, transfer } from './transfer.js';
       // Escape stops the operation, as in the app.
       if (e.key === 'Escape') asking ? settleConflict('stop') : closeModal();
       else if (e.key === 'Tab') wrapModalFocus(e, modal);
-      // A held Return answers one question, not every one after it; F5 would reload the page.
-      else if (asking && ((e.key === 'Enter' && e.repeat) || e.key === 'F5')) e.preventDefault();
+      // A held Return answers one question, not every one after it. A held F5 would reload the
+      // page, and a held F6 moves to the address bar in some browsers.
+      else if (asking && ((e.key === 'Enter' && e.repeat) || e.key === 'F5' || e.key === 'F6')) e.preventDefault();
       return;
     }
     if (e.key === 'Escape') {
