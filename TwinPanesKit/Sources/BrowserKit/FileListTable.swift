@@ -56,6 +56,8 @@ final class FileListTableView: NSTableView, CommandScopeProviding {
 /// Row view that paints the active theme's selection color when non-system, or delegates
 /// to AppKit's native selection highlight for `.system`.
 final class ThemedTableRowView: NSTableRowView {
+    private static let selectionBarWidth: CGFloat = 2
+
     var browserColors = BrowserColors.system {
         didSet { if browserColors != oldValue { needsDisplay = true } }
     }
@@ -66,6 +68,15 @@ final class ThemedTableRowView: NSTableRowView {
         if let custom {
             custom.setFill()
             bounds.fill()
+            let bar =
+                isEmphasized ? browserColors.selectionBar : browserColors.unfocusedSelectionBar
+            if let bar {
+                bar.setFill()
+                NSRect(
+                    x: bounds.minX, y: bounds.minY, width: Self.selectionBarWidth,
+                    height: bounds.height
+                ).fill()
+            }
         } else {
             super.drawSelection(in: dirtyRect)
         }

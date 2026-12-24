@@ -56,6 +56,11 @@ struct BrowserFileListStyleTests {
                 table.view(atColumn: column, row: row, makeIfNecessary: true) as? FileCell)
         }
 
+        func rowView(_ row: Int) throws -> ThemedTableRowView {
+            try #require(
+                table.rowView(atRow: row, makeIfNecessary: true) as? ThemedTableRowView)
+        }
+
         var titles: [String] { table.tableColumns.map(\.headerCell.stringValue) }
         var widths: [CGFloat] { table.tableColumns.map(\.width) }
     }
@@ -118,6 +123,29 @@ struct BrowserFileListStyleTests {
         #expect(parentColor() == accent)
         parent.backgroundStyle = .emphasized
         #expect(parentColor() == surface.selectionText)
+    }
+
+    @Test(arguments: [true, false])
+    func aSelectedRowHasTheBarOfItsPane(active: Bool) async throws {
+        let listing = try await Listing()
+        defer { listing.close() }
+        listing.table.selectRowIndexes([listing.fileRow], byExtendingSelection: false)
+        listing.preferences.settings.theme = .indigo
+        let surface = try #require(AppTheme.indigo.palette).light
+        let bar = active ? surface.accent : try #require(surface.secondaryAccent)
+        let tint = active ? surface.selection : surface.unfocusedSelection
+        let row = try listing.rowView(listing.fileRow)
+        row.isEmphasized = active
+        // The bar's two points, and the tint right after them.
+        #expect(try color(of: row, x: 0.5) == bar)
+        #expect(try color(of: row, x: 1.5) == bar)
+        #expect(try color(of: row, x: 2.5) == tint)
+
+        listing.preferences.settings.theme = .harbor
+        let harbor = try #require(AppTheme.harbor.palette).light
+        #expect(
+            try color(of: row, x: 0.5)
+                == (active ? harbor.selection : harbor.unfocusedSelection))
     }
 
     @Test func columnLabelsAreSmallAndUppercaseOnlyUnderARestyledTheme() async throws {
@@ -201,6 +229,16 @@ struct BrowserFileListStyleTests {
             #expect(listing.table.selectedRowIndexes == selected, "\(theme)")
             #expect(listing.table.visibleRect.origin == top, "\(theme)")
         }
+    }
+
+    /// The color a row draws `x` points from its leading edge, near its top.
+    private func color(of view: NSView, x: CGFloat) throws -> EditorRGBColor {
+        let (bytes, width, _) = try pixels(of: view)
+        let scale = CGFloat(width) / view.bounds.width
+        let offset = (width + Int(x * scale)) * 4
+        return EditorRGBColor(
+            red: Double(bytes[offset]) / 255, green: Double(bytes[offset + 1]) / 255,
+            blue: Double(bytes[offset + 2]) / 255)
     }
 
     /// Whether any pixel of the cell's text is solidly `color`.

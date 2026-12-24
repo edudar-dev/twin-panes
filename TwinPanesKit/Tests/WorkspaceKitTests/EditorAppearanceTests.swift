@@ -100,9 +100,12 @@ import TwinPanesCore
                 blue: mix(top.blueComponent, bottom.blueComponent), alpha: 1))
     }
 
-    @Test func folderTextComesOnlyWithARestyledTheme() throws {
+    @Test func folderTextAndSelectionBarsComeOnlyWithARestyledTheme() throws {
         for theme in AppTheme.allCases where !theme.restylesPanes {
-            #expect(BrowserColors(theme: theme).folderText == nil, "\(theme)")
+            let colors = BrowserColors(theme: theme)
+            #expect(colors.folderText == nil, "\(theme)")
+            #expect(colors.selectionBar == nil, "\(theme)")
+            #expect(colors.unfocusedSelectionBar == nil, "\(theme)")
         }
 
         let colors = BrowserColors(theme: .indigo)
@@ -111,8 +114,10 @@ import TwinPanesCore
             (NSAppearance.Name.aqua, palette.light), (.darkAqua, palette.dark),
         ] {
             try #require(NSAppearance(named: name)).performAsCurrentDrawingAppearance {
-                let shown = colors.folderText.flatMap(EditorAppearance.rgbColor(from:))
-                #expect(shown == surface.secondaryAccent)
+                let shown = [colors.folderText, colors.selectionBar, colors.unfocusedSelectionBar]
+                    .map { $0.flatMap(EditorAppearance.rgbColor(from:)) }
+                let wanted = [surface.secondaryAccent, surface.accent, surface.secondaryAccent]
+                #expect(shown == wanted)
             }
         }
     }
