@@ -96,6 +96,26 @@ private final class Clock {
         #expect(presenter.overlay.tintLayers.map(\.frame.height) == [2 * rowHeight])
     }
 
+    @Test func aFadeFinishesAfterTheWindowIsLeft() {
+        let presenter = makePresenter()
+        presenter.append(4..<6)
+        clock.isAttended = false
+        clock.seconds += fade / 2
+        presenter.refresh()
+        #expect(presenter.isTiming)
+    }
+
+    @Test func aReleasedViewStopsTheTimer() {
+        let presenter = makePresenter()
+        var shortLived: FakeSurface? = FakeSurface()
+        presenter.surface = shortLived
+        presenter.append(4..<6)
+        #expect(presenter.isTiming)
+        shortLived = nil
+        presenter.refresh()
+        #expect(!presenter.isTiming)
+    }
+
     @Test func resetRemovesTheMarks() {
         let presenter = makePresenter()
         presenter.append(4..<6)

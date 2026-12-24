@@ -36,15 +36,26 @@ public struct NewRowMarks: Sendable {
     public var isEmpty: Bool { batches.isEmpty }
 
     /// Whether any mark is on its way out, so that time alone changes what is shown.
-    public var isFading: Bool {
-        batches.contains { $0.seenAt != nil || $0.hasSeparator && $0.separatorSeenAt != nil }
+    public func isFading(at now: Double) -> Bool {
+        func isUnderWay(_ seenAt: Double?) -> Bool {
+            seenAt != nil && !Self.isOver(seenAt, at: now)
+        }
+        return batches.contains {
+            isUnderWay($0.seenAt) || $0.hasSeparator && isUnderWay($0.separatorSeenAt)
+        }
     }
 
     /// New text at `rows`. `isAttended` says whether the window is active and key.
     public mutating func append(_ rows: Range<UInt64>, at now: Double, isAttended: Bool) {
         guard !rows.isEmpty else { return }
         let followsQuiet = lastArrival.map { now - $0 >= Self.quietGap } ?? true
-        let isFirstMissed = !isAttended && !batches.contains(where: \.isUnseen)
+        // Rows not seen on leaving the window start the separator, else the new ones do.
+        var isFirstMissed =
+            !isAttended && !batches.contains { $0.isUnseen && $0.hasSeparator }
+        if isFirstMissed, let unseen = batches.firstIndex(where: \.isUnseen) {
+            batches[unseen].hasSeparator = true
+            isFirstMissed = false
+        }
         let hasSeparator = followsQuiet || isFirstMissed
         lastArrival = now
         if !hasSeparator, let last = batches.last, last.rows.upperBound >= rows.lowerBound,
@@ -55,7 +66,11 @@ public struct NewRowMarks: Sendable {
             return
         }
         batches.append(Batch(rows: rows, arrivedAt: now, hasSeparator: hasSeparator))
-        if batches.count > Self.maxBatchCount {
+        guard batches.count > Self.maxBatchCount else { return }
+        // A seen batch goes first: merged with it, rows never seen would count as seen.
+        if let seen = batches.firstIndex(where: { !$0.isUnseen }) {
+            batches.remove(at: seen)
+        } else {
             // The two oldest become one, under the older separator.
             let second = batches.remove(at: 1)
             batches[0].rows = batches[0].rows.lowerBound..<second.rows.upperBound

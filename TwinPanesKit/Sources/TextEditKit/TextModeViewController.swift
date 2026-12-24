@@ -326,6 +326,7 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
         let needsHighlightRepaint = highlightChanged && !highlightedUnits.isEmpty
         editorFont = font
         editorColors = colors
+        waitingDots.color = colors.gutterText
         textView.backgroundColor = colors.background
         if let scrollView { fillScroller(of: scrollView) }
         textView.drawsBackground = true
@@ -641,6 +642,8 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
         guard isViewLoaded else { return }
         let wasAtEnd = staysAtEnd
         applyWrapping()
+        // Text that still fits moves without a scroll or an edit to place the dots by.
+        defer { placeWaitingDots() }
         guard !wasAtEnd else { return scrollToEnd() }
         textView.scrollRangeToVisible(textView.selectedRange())
     }
@@ -789,7 +792,7 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
             top: 0, left: 0, bottom: followsEnd ? WaitingDotsView.stripHeight : 0, right: 0)
     }
 
-    /// Under the last line, or at the bottom of the view when the text fills it.
+    /// Under the last line, moving with it, at the left edge of the text.
     private func placeWaitingDots() {
         guard followsEnd, staysAtEnd, let scrollView,
             let layout = textView.textLayoutManager
@@ -798,16 +801,14 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
         let textBottom = NSPoint(
             x: 0,
             y: textView.textContainerOrigin.y + layout.usageBoundsForTextContainer.maxY)
-        let clip = scrollView.contentView.frame
-        let textStart = NSPoint(
-            x: textView.textContainerOrigin.x
-                + (textView.textContainer?.lineFragmentPadding ?? 0), y: 0)
+        // Not converted from the text view, which scrolls sideways when lines don't wrap.
+        let gutterEdge = lineNumberRuler?.frame.maxX ?? scrollView.contentView.frame.minX
         waitingDots.color = editorColors.gutterText
         waitingDots.show(
-            under: min(
-                textView.convert(textBottom, to: scrollView).y,
-                clip.maxY - WaitingDotsView.stripHeight),
-            from: textView.convert(textStart, to: scrollView).x, in: scrollView)
+            under: textView.convert(textBottom, to: scrollView).y,
+            from: gutterEdge + textView.textContainerOrigin.x
+                + (textView.textContainer?.lineFragmentPadding ?? 0),
+            in: scrollView)
     }
 
     /// The text changed under a view that did not move.

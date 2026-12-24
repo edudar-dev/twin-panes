@@ -71,7 +71,7 @@ final class WaitingDotsView: NSView {
 
     /// Starts or stops the pulse to match what is shown and the system's settings.
     @objc func syncAnimation() {
-        let animates = !isHidden && isOnScreen(self) && !reducesMotion()
+        let animates = !isHiddenOrHasHiddenAncestor && isOnScreen(self) && !reducesMotion()
         guard animates != isAnimating else { return }
         isAnimating = animates
         for (index, dot) in dots.enumerated() {
@@ -99,6 +99,16 @@ final class WaitingDotsView: NSView {
                 self, selector: #selector(syncAnimation),
                 name: NSWindow.didChangeOcclusionStateNotification, object: window)
         }
+        syncAnimation()
+    }
+
+    override func viewDidHide() {
+        super.viewDidHide()
+        syncAnimation()
+    }
+
+    override func viewDidUnhide() {
+        super.viewDidUnhide()
         syncAnimation()
     }
 
