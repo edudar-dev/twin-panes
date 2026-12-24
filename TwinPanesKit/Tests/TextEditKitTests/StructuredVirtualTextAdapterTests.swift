@@ -95,6 +95,13 @@ private let settleRoundLimit = 50
         #expect(adapter.scrollToEndButton.isHidden)
     }
 
+    @Test func theDotsTakeANewThemeColorAtOnce() {
+        let view = makeAdapter().textView
+        let indigo = EditorColors(theme: .indigo, overrides: EditorColorOverrides())
+        view.colors = indigo
+        #expect(view.waitingDots.color == indigo.gutterText)
+    }
+
     @Test func theButtonShowsTheHeldTextAtItsEnd() async {
         let adapter = makeAdapter()
         let view = adapter.textView

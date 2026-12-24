@@ -48,6 +48,15 @@ import Testing
         #expect(!dots.isAnimating)
     }
 
+    @Test func hidingAParentStopsThePulse() {
+        let dots = makeDots()
+        dots.show(under: 40, in: surface)
+        surface.isHidden = true
+        #expect(!dots.isAnimating)
+        surface.isHidden = false
+        #expect(dots.isAnimating)
+    }
+
     @Test func theDotsTakeNoClicks() {
         let dots = makeDots()
         dots.show(under: 40, in: surface)
