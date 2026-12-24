@@ -81,8 +81,8 @@ export const EDITING_MD = md(
   '',
   '## Try it',
   '',
-  '1. Pick `Trail Notes.md`, press `F4` and type: the preview changes with you.',
-  '2. Pick `Desk Memo UTF-16.txt`, then **Hex** above it: each letter takes two bytes.',
+  '1. Pick `Trail Notes.md`, press `F4` and type: the preview changes with you. `F3` goes back to viewing.',
+  '2. Pick `Desk Memo UTF-16.txt`, then **Hex** above it: each letter takes two bytes. `F3` shows it as text again.',
   '3. `Wake-up Calls.log` is the kind of file you’d follow. The mock doesn’t add lines to it.'
 );
 

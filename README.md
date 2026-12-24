@@ -32,7 +32,8 @@ Twin Panes is early and changing quickly. Right now it offers:
   F6), rename (F2), new folder (F7), new file (File menu), trash (F8) and delete (⇧F8)
   with an optional function-key bar. Copies and moves queue and run one at a time, with a
   toolbar activity popover where they can be paused or cancelled, conflict handling
-  (replace, skip, keep both, merge) and undo, also across volumes and for iCloud files.
+  (replace, skip, keep both or merge, for one item or all) and undo, also across volumes
+  and for iCloud files.
 - **Preview pane, Quick View, and F4 editing:** A collapsible right preview pane (`⇧⌘P`)
   with Quick Look and file metadata (permissions, flags, extended attributes). F3 Quick
   View follows the cursor in the opposite panel (`⇧F3` opens one in the same panel), can
