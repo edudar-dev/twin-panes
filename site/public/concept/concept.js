@@ -10,6 +10,8 @@ import { fadeOnScroll } from './fade.js';
 import { createTags } from './tags.js';
 import { readmeParts } from './technical.js';
 import { itemNamed, transfer } from './transfer.js';
+import { createTwin } from './twin.js';
+import { createWipe } from './wipe.js';
 import { blueprintStop, createXRay, optionKeyName, passFocus } from './xray.js';
 
 (function () {
@@ -97,7 +99,17 @@ import { blueprintStop, createXRay, optionKeyName, passFocus } from './xray.js';
 
   const tagsLayer = document.getElementById('xray-tags');
   const moduleMap = document.getElementById('module-map');
-  const tags = createTags(tagsLayer, PARTS, { order: TAB_ORDER, onDrawn: () => details.update() });
+  const shell = document.querySelector('.app-shell');
+  const wipeLayer = document.getElementById('xray-wipe');
+  const wipeGrip = document.getElementById('xray-wipe-grip');
+  const twin = createTwin(wipeLayer);
+  const tags = createTags(tagsLayer, PARTS, {
+    order: TAB_ORDER,
+    onDrawn() {
+      details.update();
+      if (wipe.showing()) twin.draw(tagsLayer);
+    }
+  });
   const isXRayOn = () => rootEl.dataset.xray !== 'off';
   const details = createDetails(tagsLayer, tags, isXRayOn);
   /** The tags and the open card's link that Tab can reach. */
@@ -106,9 +118,11 @@ import { blueprintStop, createXRay, optionKeyName, passFocus } from './xray.js';
   const xray = createXRay({
     onChange(xrayState) {
       const locked = xrayState === 'locked';
+      const turned = locked !== (rootEl.dataset.xray === 'locked');
       // A peek comes and goes unannounced.
-      if (locked !== (rootEl.dataset.xray === 'locked')) xrayStatus.textContent = locked ? 'X-ray locked' : 'X-ray unlocked';
+      if (turned) xrayStatus.textContent = locked ? 'X-ray locked' : 'X-ray unlocked';
       rootEl.dataset.xray = xrayState;
+      if (turned) wipe.follow(locked);
       passFocus(document.activeElement, xrayState !== 'off');
       xrayToggleBtn.setAttribute('aria-pressed', String(locked));
       xrayFab.setAttribute('aria-pressed', String(locked));
@@ -121,6 +135,18 @@ import { blueprintStop, createXRay, optionKeyName, passFocus } from './xray.js';
       // Not for screen readers, which hear only of locking and unlocking.
       showToast(`Double-tap ${OPTION_KEY} to lock X-ray.`).setAttribute('aria-hidden', 'true');
     }
+  });
+
+  const wipe = createWipe({
+    root: rootEl,
+    twin,
+    // All that X-ray is seen on: the window, the paper over it, the tags and the phone's list.
+    sources: [shell, document.getElementById('xray-layer'), tagsLayer, moduleMap],
+    width: () => window.innerWidth,
+    grip: () => wipeGrip.getBoundingClientRect(),
+    isLocked: () => rootEl.dataset.xray === 'locked',
+    toggleLock: () => xray.toggle(),
+    onShow: () => tags.redraw()
   });
 
   /* =======================================================================
@@ -992,6 +1018,8 @@ import { blueprintStop, createXRay, optionKeyName, passFocus } from './xray.js';
   // Draggable Divider
   let dragging = false;
   divider.addEventListener('pointerdown', (e) => {
+    // Under the wipe's grip, the finger is the wipe's.
+    if (wipe.holds(e)) return;
     dragging = true;
     divider.classList.add('dragging');
     divider.setPointerCapture(e.pointerId);
@@ -1033,6 +1061,15 @@ import { blueprintStop, createXRay, optionKeyName, passFocus } from './xray.js';
   xrayToggleBtn.addEventListener('click', xray.toggle);
   xrayFab.addEventListener('click', xray.toggle);
   window.addEventListener('click', xray.click, true);
+  // The wipe's grip is heard from here, under what lies over it.
+  const OVER_THE_GRIP = '.modal-backdrop, .theme-panel, .toast';
+  window.addEventListener('touchstart', (e) => {
+    if (!e.target.closest(OVER_THE_GRIP)) wipe.press(e);
+  }, { passive: true });
+  // Not passive: a finger the grip takes is kept from scrolling and from clicking.
+  window.addEventListener('touchmove', wipe.move, { passive: false });
+  window.addEventListener('touchend', wipe.release, { passive: false });
+  window.addEventListener('touchcancel', wipe.release);
   // Followed while X-ray is off too, so that its light starts where the pointer is.
   window.addEventListener('pointermove', (e) => {
     xrayLight.style.setProperty('--pointer-x', `${e.clientX}px`);
@@ -1123,6 +1160,7 @@ import { blueprintStop, createXRay, optionKeyName, passFocus } from './xray.js';
       return;
     }
     if (e.key === 'Escape') {
+      wipe.close();
       // From the editor, back to the files; from there, Tab goes on to the page's buttons.
       if (e.target instanceof Element && e.target.matches('input, textarea')) focusPane('left');
       else tabLeavesPanes = true;
@@ -1189,16 +1227,27 @@ import { blueprintStop, createXRay, optionKeyName, passFocus } from './xray.js';
 
   window.addEventListener('resize', showWindowFacts, { passive: true });
 
-  // The tags follow their parts through whatever moves or redraws them while X-ray is on.
+  // The tags follow their parts through whatever moves or redraws them while they're in sight.
   function followParts() {
-    if (isXRayOn()) tags.redraw();
+    if (isXRayOn() || wipe.showing()) tags.redraw();
   }
   window.addEventListener('resize', followParts, { passive: true });
+  /** Hears an event of the page's, and not of the wipe's copy of it. */
+  const ofThePage = (listen) => (event) => {
+    if (!wipeLayer.contains(event.target)) listen(event);
+  };
+  const fadeFab = fadeOnScroll(xrayFab);
   // Captured: scrolls and image loads don't bubble.
-  document.addEventListener('scroll', followParts, { capture: true, passive: true });
-  document.addEventListener('scroll', fadeOnScroll(xrayFab), { capture: true, passive: true });
-  document.addEventListener('load', followParts, { capture: true });
-  const changes = new MutationObserver(followParts);
+  document.addEventListener('scroll', ofThePage((e) => {
+    fadeFab(e);
+    twin.scrolled(e.target);
+    followParts();
+  }), { capture: true, passive: true });
+  document.addEventListener('load', ofThePage(followParts), { capture: true });
+  const changes = new MutationObserver(() => {
+    if (wipe.showing()) twin.draw(shell);
+    followParts();
+  });
   document.querySelectorAll('.app-shell, .modal-backdrop').forEach((el) => {
     changes.observe(el, { childList: true, subtree: true, attributes: true, characterData: true });
   });

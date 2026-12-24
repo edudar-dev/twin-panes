@@ -1,10 +1,9 @@
 /* =========================================================================
    1. DESIGN TOKENS
    ========================================================================= */
-:root {
+:root, .wipe {
   /* The window's colors are the app's theme's, from /themes.css. These are the roles the page
      gives them; themes.test.mjs holds their contrast in every theme. */
-  color-scheme: light dark;
   --tint: var(--md-link);
   /* The accent and the tint as text, moved toward the ink so that small text stays readable. */
   --accent-ink: color-mix(in srgb, var(--accent) 60%, var(--ink));
@@ -23,6 +22,10 @@
 
   --text-primary: var(--ink);
   --text-muted: var(--dim);
+}
+
+:root {
+  color-scheme: light dark;
 
   --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", system-ui, sans-serif;
   --font-mono: "SF Mono", ui-monospace, Menlo, Monaco, Consolas, monospace;
@@ -1031,7 +1034,7 @@ a.btn-primary, a.btn-secondary { text-decoration: none; }
 }
 
 /* The blueprint keeps its own colors over every theme. */
-:root.skin:not([data-xray="off"]) {
+.skin[data-xray]:not([data-xray="off"]) {
   color-scheme: dark;
   --bg: #0a1024;
   --alt: #101831;
@@ -1083,8 +1086,8 @@ a.btn-primary, a.btn-secondary { text-decoration: none; }
   outline-offset: 2px;
 }
 /* The way out of X-ray stands out in it. */
-:root:not([data-xray="off"]) :is(#xray-toggle, .xray-fab) { background: var(--accent-fill); border-color: var(--accent); }
-:root:not([data-xray="off"]) :is(#xray-toggle, .xray-fab), :root:not([data-xray="off"]) #xray-toggle .fkey-num { color: var(--bg); }
+[data-xray]:not([data-xray="off"]) :is(#xray-toggle, .xray-fab) { background: var(--accent-fill); border-color: var(--accent); }
+[data-xray]:not([data-xray="off"]) :is(#xray-toggle, .xray-fab), [data-xray]:not([data-xray="off"]) #xray-toggle .fkey-num { color: var(--bg); }
 
 /* On a touch screen X-Ray's button is a round one over the window's bottom right, under a thumb,
    in place of the one at the far end of the function keys. */
@@ -1121,13 +1124,13 @@ a.btn-primary, a.btn-secondary { text-decoration: none; }
 /* The one coming into sight can take the focus at once; the one leaving hides after its fade. */
 .swap-app, .swap-xray { transition: opacity var(--xray-fade) ease, visibility 0s; }
 .swap-xray,
-:root:not([data-xray="off"]) .swap > .swap-app { transition: opacity var(--xray-fade) ease, visibility 0s var(--xray-fade); }
-:root:not([data-xray="off"]) .swap-xray { transition: opacity var(--xray-fade) ease, visibility 0s; }
+[data-xray]:not([data-xray="off"]) .swap > .swap-app { transition: opacity var(--xray-fade) ease, visibility 0s var(--xray-fade); }
+[data-xray]:not([data-xray="off"]) .swap-xray { transition: opacity var(--xray-fade) ease, visibility 0s; }
 .swap-xray { opacity: 0; visibility: hidden; }
 /* Narrower, the footer is clipped at its end, so the counterpart stays at the cell's start. */
 @media (min-width: 1100px) { .pane-footer .swap > .swap-xray { justify-self: end; } }
-:root:not([data-xray="off"]) .swap-xray { opacity: 1; visibility: visible; }
-:root:not([data-xray="off"]) .swap > .swap-app { opacity: 0; visibility: hidden; }
+[data-xray]:not([data-xray="off"]) .swap-xray { opacity: 1; visibility: visible; }
+[data-xray]:not([data-xray="off"]) .swap > .swap-app { opacity: 0; visibility: hidden; }
 
 /* Each stretch of the README shares its place with a technical version, which stays at the top
    of the view while the stretch scrolls by. */
@@ -1188,7 +1191,7 @@ a.btn-primary, a.btn-secondary { text-decoration: none; }
 
 /* The artwork dims behind its drawing, which is cropped as it is, and names its file. */
 .banner-img { transition: opacity var(--xray-fade) ease, visibility var(--xray-fade); }
-:root:not([data-xray="off"]) .banner-img:not(.banner-blueprint) { opacity: 0.22; }
+[data-xray]:not([data-xray="off"]) .banner-img:not(.banner-blueprint) { opacity: 0.22; }
 .banner-blueprint { position: absolute; inset: 0; }
 .banner-frame > .xray-facts {
   left: 8px;
@@ -1197,6 +1200,20 @@ a.btn-primary, a.btn-secondary { text-decoration: none; }
   background: var(--bg);
   border: 1px solid var(--xray-line);
   border-radius: 4px;
+}
+
+/* The wipe's copy of the window, over it and clipped to the right of the handle. */
+.wipe { position: fixed; inset: 0; z-index: 40; overflow: hidden; clip-path: inset(0 0 0 var(--wipe, 100%)); color: var(--text-primary); --xray-width: 1px; }
+.wipe:not(:empty) { background: var(--bg-ground); }
+/* A touch screen's handle: a line where the app ends, shown while it is part way, and a grip
+   that hugs the side it rests at. Neither takes touches, so that a finger scrolls what's under
+   them: wipe.js takes the finger that leaves the grip sideways. */
+.wipe-handle { display: none; }
+@media (pointer: coarse) {
+  .wipe-handle { display: block; position: fixed; top: 0; bottom: 0; left: var(--wipe, 100%); width: 0; z-index: 45; pointer-events: none; }
+  :root[data-wipe] .wipe-handle { border-left: 2px solid var(--accent); margin-left: -1px; }
+  .wipe-grip { position: absolute; top: 26%; left: 0; width: 44px; height: 72px; translate: calc(0% - var(--wipe, 100%)); display: grid; place-items: center; }
+  .wipe-grip::before { content: '‹›'; display: grid; place-items: center; width: 20px; height: 56px; border: 1px solid var(--accent); border-radius: 99px; background: var(--bg-elevated); color: var(--text-primary); font: 700 12px var(--font-mono); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45); }
 }
 
 /* The blueprint paper: a grid over the window, which it leaves usable. */
@@ -1213,7 +1230,7 @@ a.btn-primary, a.btn-secondary { text-decoration: none; }
     linear-gradient(to bottom, rgb(143 159 247 / 0.07) 1px, transparent 1px);
   background-size: 24px 24px;
 }
-:root:not([data-xray="off"]) .xray-layer { opacity: 1; }
+[data-xray]:not([data-xray="off"]) .xray-layer { opacity: 1; }
 
 /* Each tag is a label joined to its part by a thin line that ends in a dot. */
 .xray-tags { position: fixed; inset: 0; z-index: 41; pointer-events: none; overflow: hidden; }
