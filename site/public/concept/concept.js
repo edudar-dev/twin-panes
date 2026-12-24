@@ -3,116 +3,13 @@ import { guideOf, HOME, locate, makeDisk, openingName, README, TWIN_PANES_APP } 
 import { bytesOf, formatOf, renderMarkdown } from './files.js';
 import { commandFor } from './keys.js';
 import { itemNamed, transfer } from './transfer.js';
+import { createXRay } from './xray.js';
 
 (function () {
   'use strict';
 
   function clamp(value, min, max) {
     return value < min ? min : value > max ? max : value;
-  }
-
-  /* =======================================================================
-     2. X-RAY: HOLD ⌥ TO PEEK, DOUBLE-TAP ⌥ TO LOCK
-        + Capture-Phase Option-Click Guard
-     ======================================================================= */
-  class XRayController {
-    constructor(options = {}) {
-      this.root = options.root ?? document.documentElement;
-      this.onStateChange = options.onStateChange;
-
-      this.altHeld = false;
-      this.locked = false;
-
-      // Double-tap Alt tracking
-      this.lastAltTapAt = 0;
-      this.altCleanPress = false;
-
-      this.onKeyDown = this.onKeyDown.bind(this);
-      this.onKeyUp = this.onKeyUp.bind(this);
-      this.onWindowBlur = this.onWindowBlur.bind(this);
-      this.onVisibilityChange = this.onVisibilityChange.bind(this);
-      this.onCaptureClick = this.onCaptureClick.bind(this);
-
-      this.update();
-      this.bindEvents();
-    }
-
-    setLocked(locked) {
-      if (this.locked === locked) return;
-      this.locked = locked;
-      this.update();
-    }
-
-    toggleLock() {
-      this.setLocked(!this.locked);
-    }
-
-    bindEvents() {
-      window.addEventListener('keydown', this.onKeyDown);
-      window.addEventListener('keyup', this.onKeyUp);
-      window.addEventListener('blur', this.onWindowBlur);
-      document.addEventListener('visibilitychange', this.onVisibilityChange);
-      // Capture-phase Option-click guard
-      document.addEventListener('click', this.onCaptureClick, { capture: true });
-    }
-
-    onCaptureClick(e) {
-      if (!e.altKey) return;
-      const el = e.target instanceof Element ? e.target.closest('a, [data-download-guard]') : null;
-      if (el) {
-        e.preventDefault();
-        e.stopPropagation();
-      }
-    }
-
-    onKeyDown(e) {
-      if (e.key !== 'Alt') {
-        this.altCleanPress = false;
-      }
-
-      if (e.key === 'Alt' && !this.altHeld && !this.isTypingTarget(e.target)) {
-        this.altHeld = true;
-        this.altCleanPress = true;
-        this.update();
-      } else if (e.key === 'Escape' && this.locked) {
-        this.setLocked(false);
-      }
-    }
-
-    onKeyUp(e) {
-      if (e.key === 'Alt' && this.altHeld) {
-        this.altHeld = false;
-        const now = performance.now();
-        if (this.altCleanPress) {
-          if (now - this.lastAltTapAt <= 320) {
-            this.lastAltTapAt = 0;
-            this.toggleLock();
-            return;
-          }
-          this.lastAltTapAt = now;
-        }
-        this.update();
-      }
-    }
-
-    onWindowBlur() { this.releaseTransientInputs(); }
-    onVisibilityChange() { if (document.hidden) this.releaseTransientInputs(); }
-
-    releaseTransientInputs() {
-      if (!this.altHeld) return;
-      this.altHeld = false;
-      this.update();
-    }
-
-    /** Shows the blueprint while Option is held or X-ray is locked. */
-    update() {
-      this.root.dataset.xrayMode = this.locked || this.altHeld ? 'global' : 'idle';
-      this.onStateChange?.({ locked: this.locked });
-    }
-
-    isTypingTarget(target) {
-      return target instanceof Element && target.matches('input, textarea, select, [contenteditable="true"], [contenteditable=""]');
-    }
   }
 
   /* =======================================================================
@@ -198,9 +95,10 @@ import { itemNamed, transfer } from './transfer.js';
   const conflictChoices = document.getElementById('conflict-choices');
   const themePanel = document.getElementById('theme-panel');
 
-  const xray = new XRayController({
-    onStateChange(snap) {
-      xrayToggleBtn.setAttribute('aria-pressed', String(snap.locked));
+  const xray = createXRay({
+    onChange(state) {
+      rootEl.dataset.xray = state;
+      xrayToggleBtn.setAttribute('aria-pressed', String(state === 'locked'));
     }
   });
 
@@ -1150,7 +1048,21 @@ import { itemNamed, transfer } from './transfer.js';
   document.getElementById('fk-f7').addEventListener('click', COMMANDS.browserNewFolder);
   document.getElementById('fk-f8').addEventListener('click', COMMANDS.browserTrash);
 
-  xrayToggleBtn.addEventListener('click', () => xray.toggleLock());
+  // X-ray hears keys and clicks first, so that nothing on the page can stop them on their way.
+  window.addEventListener('keydown', xray.keydown, true);
+  window.addEventListener('keyup', xray.keyup, true);
+  window.addEventListener('pointerdown', xray.pointerdown, true);
+  window.addEventListener('contextmenu', xray.leave, true);
+  // Not captured: every control's blur would pass through.
+  window.addEventListener('blur', xray.leave);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) xray.leave(); });
+  xrayToggleBtn.addEventListener('click', xray.toggle);
+  // Option-click downloads a link in some browsers.
+  document.addEventListener('click', (e) => {
+    if (!e.altKey || !e.target.closest?.('a, [data-download-guard]')) return;
+    e.preventDefault();
+    e.stopPropagation();
+  }, true);
 
   // Download Modal
   document.getElementById('btn-open-download').addEventListener('click', () => openInstallModal(false));

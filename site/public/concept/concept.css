@@ -973,7 +973,7 @@ a.btn-primary, a.btn-secondary { text-decoration: none; }
   overflow: hidden;
 }
 
-:root[data-xray-mode="global"] .xray-layer {
+:root:not([data-xray="off"]) .xray-layer {
   opacity: 1;
 }
 
