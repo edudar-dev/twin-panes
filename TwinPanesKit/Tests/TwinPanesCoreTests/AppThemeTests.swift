@@ -74,6 +74,31 @@ struct AppThemeTests {
         }
     }
 
+    @Test("Only a theme that restyles the panes has a hairline")
+    func onlyIndigoHasAHairline() throws {
+        for theme in AppTheme.allCases {
+            for surface in [theme.palette?.light, theme.palette?.dark].compactMap({ $0 }) {
+                #expect((surface.hairline != nil) == theme.restylesPanes, "\(theme)")
+            }
+        }
+        let palette = try #require(AppTheme.indigo.palette)
+        #expect(palette.light.hairline == EditorRGBColor(hex: 0xCDD2E4))
+        #expect(palette.dark.hairline == EditorRGBColor(hex: 0x383F5D))
+    }
+
+    @Test("Footer text and progress fills read on what they're drawn on under Indigo")
+    func barContrast() throws {
+        let textMinimum = 4.5
+        let graphicMinimum = 3.0
+        let palette = try #require(AppTheme.indigo.palette)
+        for surface in [palette.light, palette.dark] {
+            let track = try #require(surface.hairline)
+            #expect(
+                surface.secondaryText.contrastRatio(with: surface.gutterBackground) >= textMinimum)
+            #expect(surface.accent.contrastRatio(with: track) >= graphicMinimum)
+        }
+    }
+
     @Test("A second accent reads as a name on every row it can be drawn on")
     func secondAccentContrast() throws {
         let readableMinimum = 4.5

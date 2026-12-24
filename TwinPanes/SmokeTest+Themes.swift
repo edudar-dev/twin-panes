@@ -101,6 +101,7 @@ extension SmokeTest {
                     && (table.selectedRowIndexes, table.visibleRect.origin) == listPosition,
                 "\(theme.displayName) keeps the file list's selection and scroll position")
             checkFileListStyle(check, theme: theme, table: table)
+            checkFooterStyle(check, theme: theme, in: window)
             checkPaneMarks(check, theme: theme, window: window)
             for (appearance, surface) in [
                 (AppAppearance.light, palette.light), (.dark, palette.dark),
@@ -181,6 +182,26 @@ extension SmokeTest {
                 == (theme.restylesPanes ? titles.map { $0.uppercased() } : titles)
                 && parent?.textField?.font?.isFixedPitch == theme.restylesPanes,
             "\(theme.displayName) sets the file list's type and column labels")
+    }
+
+    /// The left panel's footer: its type, and the hairline above it.
+    private func checkFooterStyle(
+        _ check: (Bool, String) -> Void, theme: AppTheme, in window: NSWindow
+    ) {
+        guard let panel = window.contentView.flatMap({ Self.view(in: $0, id: "leftPanel") }),
+            let line = Self.view(in: panel, id: "statusLine") as? NSTextField,
+            let footer = line.superview, let palette = theme.palette
+        else { return check(false, "the left panel has a footer") }
+        var parted = false
+        window.effectiveAppearance.performAsCurrentDrawingAppearance {
+            let dark = window.effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
+            let hairline = (dark ? palette.dark : palette.light).hairline.map(Self.cssColor)
+            let top = drawnColor(of: footer, at: CGPoint(x: footer.bounds.midX, y: 0))
+            parted = hairline != nil && top.map(Self.cssColor) == hairline
+        }
+        check(
+            line.font?.isFixedPitch == theme.restylesPanes && parted == theme.restylesPanes,
+            "\(theme.displayName) sets the footer's type and hairline")
     }
 
     /// Whether the selected row's leading edge is drawn as `theme` marks a selection: with
