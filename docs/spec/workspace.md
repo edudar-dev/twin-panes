@@ -14,7 +14,8 @@ Twin Panes embeds all browsing, viewing, and editing inside an AppKit-native mai
 
 - Under a named theme (`D82`), `MainWindow.theme` makes the title bar transparent and sets the window's background to the theme's Light or Dark chrome color (`EditorAppearance.chromeBackground(for:)`, the gutter background). Views that draw no surface of their own (toolbar, tab bars, path bars, pane headers, footers, function-key bar, editor headers, find bars and preview pane) show it.
 - A view that paints its own surface fills with `NSView.chromeFill(orSystem:)`: the sidebar, the stream progress bar, the large-text banner, the Markdown grant banner and the hovered scroller track. The file list, text editor and hex Data Inspector also give their scroll view their own content background (the alternating rows' base color or the editor background), which an always-visible scroll bar's track shows. The inspector takes the theme's editor background without the user's color override, because its labels keep system colors.
-- Control bezels, text fields, icons and labels keep system colors, which follow the window's Light or Dark appearance. Menus, sheets, dialogs, popovers and the Settings window are not themed.
+- Under a theme that restyles the panes (Indigo alone, `AppTheme.restylesPanes`), `BarStyle` also restyles footers. A panel's footer (`PanelStatusView`, in Single Pane Mode too) sets the same text in the system monospaced font and the theme's secondary text color, under a `1 pt` hairline; long messages truncate at the tail before the trailing status, as under the other themes.
+- Control bezels, text fields, icons and labels otherwise keep system colors, which follow the window's Light or Dark appearance. Menus, sheets, dialogs, popovers and the Settings window are not themed.
 - `System` leaves every surface as AppKit draws it.
 
 ## Focus, Item Hosting, and Multi-Window Behavior
