@@ -64,8 +64,12 @@
           <button class="seg-btn" id="mob-tab-apps">/Applications</button>
         </div>
         <button class="btn-secondary theme-button" id="theme-button" popovertarget="theme-panel" title="Theme and appearance" aria-label="Theme" hidden>◐ <span>Theme</span></button>
-        <button class="btn-primary" id="btn-open-download">Build it</button>
+        <span class="swap">
+          <button class="btn-primary swap-app" id="btn-open-download">Build it</button>
+          <button class="btn-primary swap-xray" id="btn-copy-build" title="Copy the build commands">Copy</button>
+        </span>
       </div>
+      <p class="xray-facts swap-xray"><span id="xray-window-facts"></span></p>
     </header>
 
     <!-- MAIN DUAL-PANE WORKSPACE -->
@@ -90,7 +94,10 @@
         </div>
         <div class="pane-footer">
           <span id="left-footer-left">0 items</span>
-          <span class="desktop-only">Tab switches panels · Esc, then Tab, for buttons</span>
+          <span class="swap desktop-only">
+            <span class="swap-app">Tab switches panels · Esc, then Tab, for buttons</span>
+            <span class="swap-xray">Big folders list in batches</span>
+          </span>
         </div>
       </section>
 

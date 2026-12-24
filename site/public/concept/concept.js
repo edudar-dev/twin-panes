@@ -1,5 +1,6 @@
 import { esc as escapeHtml, inspector, PRETTY } from '../formats.js';
 import { guideOf, HOME, locate, makeDisk, openingName, README, TWIN_PANES_APP } from './disk.js';
+import { BANNER_FACTS, windowFacts } from './facts.js';
 import { bytesOf, formatOf, renderMarkdown } from './files.js';
 import { commandFor } from './keys.js';
 import { itemNamed, transfer } from './transfer.js';
@@ -57,6 +58,7 @@ import { createXRay, optionKeyName } from './xray.js';
 
   const rightHeader = document.getElementById('right-header');
   const rightBody = document.getElementById('right-body');
+  const windowFactsLine = document.getElementById('xray-window-facts');
   const xrayLight = document.querySelector('.xray-light');
 
   const modeBtns = document.querySelectorAll('[data-mode]');
@@ -99,6 +101,13 @@ import { createXRay, optionKeyName } from './xray.js';
       showToast(`Double-tap ${OPTION_KEY} to lock X-ray.`).setAttribute('aria-hidden', 'true');
     }
   });
+
+  /* =======================================================================
+     5. WHAT X-RAY SAYS ABOUT THE WINDOW
+     ======================================================================= */
+  function showWindowFacts() {
+    windowFactsLine.textContent = windowFacts(window.innerWidth, window.innerHeight, window.devicePixelRatio);
+  }
 
   /* =======================================================================
      6. FILESYSTEM & FORMATTING HELPERS
@@ -153,7 +162,13 @@ import { createXRay, optionKeyName } from './xray.js';
   const BANNER_URL = '/hero.webp';
   const BANNER_ALT = 'Pixel art: an orange cat walks a mountain path at dusk while a dark cat watches the sunset from a rock';
 
-  const BANNER_HTML = `<div class="banner-frame"><img class="banner-img" src="${BANNER_URL}" alt="${BANNER_ALT}" /></div>`;
+  // In X-ray the artwork dims behind a drawing of it, cropped as it is.
+  const BANNER_HTML =
+    `<div class="banner-frame">` +
+    `<img class="banner-img" src="${BANNER_URL}" alt="${BANNER_ALT}" />` +
+    `<img class="banner-img banner-blueprint swap-xray" src="/concept/banner-blueprint.svg" alt="" />` +
+    `<span class="xray-facts swap-xray">${BANNER_FACTS}</span>` +
+    `</div>`;
 
   /* =======================================================================
      8. DIRECTORY TABLE & RIGHT PANE RENDERERS
@@ -994,14 +1009,16 @@ import { createXRay, optionKeyName } from './xray.js';
   // Download Modal
   document.getElementById('btn-open-download').addEventListener('click', () => openInstallModal(false));
   document.getElementById('btn-close-install').addEventListener('click', closeModal);
-  document.getElementById('btn-copy-commands').addEventListener('click', async () => {
+  async function copyBuildCommands() {
     try {
       await navigator.clipboard.writeText(document.getElementById('install-commands').textContent);
       showToast('Copied the commands');
     } catch (_) {
       showToast('Your browser blocked copying. Select the commands instead.');
     }
-  });
+  }
+  document.getElementById('btn-copy-commands').addEventListener('click', copyBuildCommands);
+  document.getElementById('btn-copy-build').addEventListener('click', copyBuildCommands);
 
   conflictChoices.addEventListener('click', (e) => {
     const button = e.target.closest('[data-choice]');
@@ -1133,9 +1150,12 @@ import { createXRay, optionKeyName } from './xray.js';
     renderAll();
   });
 
+  window.addEventListener('resize', showWindowFacts, { passive: true });
+
   /* =======================================================================
      12. IMMEDIATE INITIALIZATION
      ======================================================================= */
+  showWindowFacts();
   setSplitPct(50);
   renderAll();
   if (isNarrow()) showNarrowPane('right');

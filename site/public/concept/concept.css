@@ -1026,7 +1026,7 @@ a.btn-primary, a.btn-secondary { text-decoration: none; }
 
 /* Each part's outline is drawn on the part itself, so that it stays on it through scrolling,
    resizing and dragging the divider. A focused control keeps its focus ring. */
-:where(.brand-title, .segmented, .seg-btn, .theme-button, #btn-open-download, .pane-header > *,
+:where(.brand-title, .segmented, .seg-btn, .theme-button, .swap > button, .pane-header > *,
   .file-table th, .file-table td, .pane-footer, .preview-container > *, .editor-gutter,
   .editor-live-preview, .hex-off, .hex-bytes, .hex-ascii, .inspector, .hex-status,
   .fkey-btn, .divider-pill):not(:focus-visible),
@@ -1043,6 +1043,67 @@ a.btn-primary, a.btn-secondary { text-decoration: none; }
 /* The way out of X-ray stands out in it. */
 :root:not([data-xray="off"]) #xray-toggle { background: var(--accent-fill); border-color: var(--accent); }
 :root:not([data-xray="off"]) #xray-toggle, :root:not([data-xray="off"]) #xray-toggle .fkey-num { color: var(--bg); }
+
+/* A part and its counterpart share one grid cell, sized by the larger, and trade places. The
+   hidden one can't be focused or read by a screen reader. */
+.swap { display: inline-grid; }
+.swap > * {
+  grid-area: 1 / 1;
+  justify-content: center;
+  transition: opacity var(--xray-fade) ease, visibility var(--xray-fade), background 120ms ease;
+}
+.swap-xray { opacity: 0; visibility: hidden; }
+/* Narrower, the footer is clipped at its end, so the counterpart stays at the cell's start. */
+@media (min-width: 1100px) { .pane-footer .swap > .swap-xray { justify-self: end; } }
+:root:not([data-xray="off"]) .swap-xray { opacity: 1; visibility: visible; }
+:root:not([data-xray="off"]) .swap > .swap-app { opacity: 0; visibility: hidden; }
+
+.xray-facts {
+  position: absolute;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 10px;
+  line-height: 12px;
+  white-space: nowrap;
+  color: var(--accent-ink);
+  pointer-events: none;
+  transition: opacity var(--xray-fade) ease, visibility var(--xray-fade);
+}
+
+/* A dimension line along the toolbar's edge, broken by the window's facts. */
+.toolbar { position: relative; }
+.toolbar > .xray-facts {
+  left: 12px;
+  right: 12px;
+  bottom: -6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+/* Over the edge it measures, which would strike it through. */
+.toolbar > .xray-facts > span { padding: 0 4px; background: var(--bg-surface); }
+.toolbar > .xray-facts::before, .toolbar > .xray-facts::after {
+  content: '';
+  flex: 1;
+  height: 7px;
+  background: linear-gradient(var(--xray-line-strong) 0 0) center / 100% 1px no-repeat;
+}
+.toolbar > .xray-facts::before { border-left: 1px solid var(--xray-line-strong); }
+.toolbar > .xray-facts::after { border-right: 1px solid var(--xray-line-strong); }
+
+/* The artwork dims behind its drawing, which is cropped as it is, and names its file. */
+.banner-img { transition: opacity var(--xray-fade) ease, visibility var(--xray-fade); }
+:root:not([data-xray="off"]) .banner-img:not(.banner-blueprint) { opacity: 0.22; }
+.banner-blueprint { position: absolute; inset: 0; }
+.banner-frame > .xray-facts {
+  left: 8px;
+  top: 8px;
+  padding: 1px 6px;
+  background: var(--bg);
+  border: 1px solid var(--xray-line);
+  border-radius: 4px;
+}
 
 /* The blueprint paper: a grid over the window, which it leaves usable. */
 .xray-layer {
