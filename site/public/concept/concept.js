@@ -12,7 +12,7 @@ import { readmeParts } from './technical.js';
 import { itemNamed, transfer } from './transfer.js';
 import { createTwin } from './twin.js';
 import { createWipe } from './wipe.js';
-import { createXRay, optionKeyName, passFocus } from './xray.js';
+import { blueprintStop, createXRay, optionKeyName, passFocus } from './xray.js';
 
 (function () {
   'use strict';
@@ -98,6 +98,7 @@ import { createXRay, optionKeyName, passFocus } from './xray.js';
   xrayToggleBtn.title = `Lock X-ray (or double-tap ${OPTION_KEY})`;
 
   const tagsLayer = document.getElementById('xray-tags');
+  const moduleMap = document.getElementById('module-map');
   const shell = document.querySelector('.app-shell');
   const wipeLayer = document.getElementById('xray-wipe');
   const wipeGrip = document.getElementById('xray-wipe-grip');
@@ -127,8 +128,8 @@ import { createXRay, optionKeyName, passFocus } from './xray.js';
       xrayFab.setAttribute('aria-pressed', String(locked));
       if (xrayState !== 'off') return tags.redraw();
       details.close();
-      // A hidden tag would drop the focus to the page.
-      if (tagsLayer.contains(document.activeElement)) focusPane(state.activePane);
+      // A hidden tag or module would drop the focus to the page.
+      if ([tagsLayer, moduleMap].some((layer) => layer.contains(document.activeElement))) focusPane(paneInSight());
     },
     onLinkClick() {
       // Not for screen readers, which hear only of locking and unlocking.
@@ -140,7 +141,7 @@ import { createXRay, optionKeyName, passFocus } from './xray.js';
     root: rootEl,
     twin,
     // All that X-ray is seen on: the window, the paper over it, the tags and the phone's list.
-    sources: [shell, document.getElementById('xray-layer'), tagsLayer, document.getElementById('module-map')],
+    sources: [shell, document.getElementById('xray-layer'), tagsLayer, moduleMap],
     width: () => window.innerWidth,
     isLocked: () => rootEl.dataset.xray === 'locked',
     toggleLock: () => xray.toggle(),
@@ -905,6 +906,9 @@ import { createXRay, optionKeyName, passFocus } from './xray.js';
     showNarrowPane(tab);
   }
 
+  /** The active pane, or on a phone, which shows one at a time, that one. */
+  const paneInSight = () => (!isNarrow() ? state.activePane : bodyEl.classList.contains('mob-show-files') ? 'left' : 'right');
+
   /** On a phone, shows one pane at a time and marks its tab. */
   function showNarrowPane(tab) {
     bodyEl.classList.toggle('mob-show-files', tab === 'files');
@@ -1182,9 +1186,9 @@ import { createXRay, optionKeyName, passFocus } from './xray.js';
     }
 
     if (command === 'switchPanel') {
-      // Locked in X-ray, Tab goes from a pane to the tags.
-      const tag = rootEl.dataset.xray === 'locked' && !e.shiftKey && tagStops()[0];
-      if (tag) { e.preventDefault(); tag.focus(); return; }
+      // Locked in X-ray, Tab goes from a pane to the tags, or on a phone to the modules.
+      const stop = rootEl.dataset.xray === 'locked' && !e.shiftKey && blueprintStop(tagStops(), moduleMap.querySelector('summary'));
+      if (stop) { e.preventDefault(); stop.focus(); return; }
       if (tabLeavesPanes) return;
       e.preventDefault();
       focusPane(state.activePane === 'left' ? 'right' : 'left');
@@ -1249,7 +1253,7 @@ import { createXRay, optionKeyName, passFocus } from './xray.js';
   /* =======================================================================
      12. IMMEDIATE INITIALIZATION
      ======================================================================= */
-  document.getElementById('module-map').innerHTML = moduleMapHtml();
+  moduleMap.innerHTML = moduleMapHtml();
   showWindowFacts();
   setSplitPct(50);
   renderAll();
