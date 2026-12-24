@@ -52,11 +52,10 @@ function* spotsAround({ x, y }, { width, height }, { above, fromDot }) {
 }
 
 /**
- * The first spot around the part's dot that is free, with the size it takes and, unless
- * `across` says otherwise, a leader that crosses no kept rectangle but those the dot is on.
+ * The first spot around the part's dot that is free, with the size it takes and a leader that
+ * crosses none of the `barred` rectangles.
  */
-function spotFor(part, bounds, { keep, dots, placed }, across) {
-  const barred = across ? [] : keep.filter(kept => !near(kept, part.dot));
+function spotFor(part, bounds, { keep, dots, placed }, barred) {
   for (const [size, dimensions] of part.sizes.entries()) {
     for (const spot of spotsAround(part.dot, dimensions, part)) {
       const box = fitted(spot, bounds);
@@ -78,13 +77,16 @@ function spotFor(part, bounds, { keep, dots, placed }, across) {
  * `{ dot: { x, y }, above, fromDot, sizes: [{ width, height }] }` with the sizes to try,
  * fullest first, whether its tag prefers to stand above the dot, and whether it prefers to run
  * on from the dot, as tags of parts in a row do to step over each other. Tags stay in `bounds`
- * and off the `keep` rectangles, and their leaders cross none of those where they can help it. Each result is `{ box, size, end }`, the tag's rectangle, the
- * index of the size it took and the leader's end on it, or null where no size fits.
+ * and off the `keep` rectangles, and their leaders cross none of those where they can help it.
+ * Each result is `{ box, size, end }`, the tag's rectangle, the index of the size it took and
+ * the leader's end on it, or null where no size fits.
  */
 export function placeTags(parts, bounds, keep = []) {
   const taken = { keep, dots: parts.map(({ dot }) => dot), placed: [] };
   return parts.map((part) => {
-    const spot = spotFor(part, bounds, taken, false) ?? spotFor(part, bounds, taken, true);
+    // Its leader has to leave what its dot is on, and may cross the rest only as a last resort.
+    const barred = keep.filter(kept => !near(kept, part.dot));
+    const spot = spotFor(part, bounds, taken, barred) ?? spotFor(part, bounds, taken, []);
     if (spot) taken.placed.push({ ...spot, dot: part.dot });
     return spot;
   });
