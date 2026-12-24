@@ -238,7 +238,7 @@ test("laid out XML keeps its comments and whatever stands before the root", () =
 });
 
 test("the concept has no dial and plays no sound, as the app has neither", () => {
-  for (const name of ["index.html", "concept.js", "disk.js", "files.js", "guides.js"]) {
+  for (const name of ["index.html", "concept.js", "concept.css", "disk.js", "files.js", "guides.js"]) {
     assert.doesNotMatch(appSource(`site/public/concept/${name}`), /\bdial(?!og)|AudioContext|createOscillator|binaural|\bcraft\b|detent/i, name);
   }
 });

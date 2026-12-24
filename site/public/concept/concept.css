@@ -222,19 +222,6 @@ a.brand-domain:hover { color: var(--text-primary); border-color: var(--tint); }
   margin-left: 3px;
 }
 
-.dial-pill {
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
-  font-size: 10.5px;
-  color: var(--tint-ink);
-  background: var(--bg-ground);
-  border: 1px solid var(--border-subtle);
-  border-radius: 7px;
-  padding: 4px 8px;
-  white-space: nowrap;
-}
-.dial-pill:hover { border-color: var(--tint); }
-
 .toolbar-right {
   display: flex;
   align-items: center;
@@ -471,7 +458,7 @@ a.btn-primary, a.btn-secondary { text-decoration: none; }
 }
 .col-name.is-dir { color: var(--tint-ink); }
 
-.col-perms, .col-size, .col-mod {
+.col-size {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
   font-size: 11px;
@@ -479,9 +466,6 @@ a.btn-primary, a.btn-secondary { text-decoration: none; }
 }
 .col-size { text-align: right; }
 .col-kind { font-size: 11.5px; color: var(--text-muted); }
-.col-uti { font-family: var(--font-mono); font-size: 10.5px; color: var(--tint-ink); }
-
-.col-perms, .col-uti, .col-mod { display: none; }
 
 .pane-footer {
   height: 26px;
@@ -684,26 +668,11 @@ a.btn-primary, a.btn-secondary { text-decoration: none; }
   margin: 16px 0 20px;
 }
 
-.adaptive-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(235px, 1fr));
-  gap: 14px;
-  margin-top: 18px;
-}
-
 .card {
   background: var(--bg-surface);
   border: 1px solid var(--border-subtle);
   border-radius: 11px;
   padding: 15px;
-}
-
-.card-craft {
-  border-color: color-mix(in srgb, var(--accent) calc(16% + var(--craft-w) * 60%), transparent);
-}
-
-.card-systems {
-  border-color: color-mix(in srgb, var(--tint) calc(16% + var(--sys-w) * 60%), transparent);
 }
 
 .card-eyebrow {
@@ -718,27 +687,6 @@ a.btn-primary, a.btn-secondary { text-decoration: none; }
   justify-content: space-between;
   align-items: center;
 }
-
-.card-craft .card-eyebrow { color: var(--accent-ink); }
-
-.metric-row {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 8px;
-  margin-top: 10px;
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
-}
-
-.metric-box {
-  background: var(--bg-ground);
-  border: 1px solid var(--border-subtle);
-  border-radius: 7px;
-  padding: 8px 10px;
-}
-
-.metric-label { font-size: 9.5px; color: var(--text-muted); margin-bottom: 2px; }
-.metric-val { font-size: 12.5px; font-weight: 600; color: var(--text-primary); }
 
 .hint-bar {
   margin-top: 18px;
@@ -992,15 +940,6 @@ a.btn-primary, a.btn-secondary { text-decoration: none; }
 }
 .fkey-btn.active .fkey-num,
 .fkey-btn[aria-pressed="true"] .fkey-num { color: var(--accent-ink); }
-
-.audio-saved-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--tint);
-  display: none;
-}
-.audio-saved-dot.visible { display: inline-block; }
 
 .xray-hint-quiet {
   font-family: var(--font-mono);
@@ -1269,18 +1208,6 @@ a.btn-primary, a.btn-secondary { text-decoration: none; }
 /* =========================================================================
    10. MOBILE / NARROW VIEWPORT (< 780px)
    ========================================================================= */
-.mobile-bar {
-  display: none;
-  background: var(--bg-surface);
-  border-top: 1px solid var(--border-subtle);
-  padding: 7px 12px;
-  align-items: center;
-  gap: 10px;
-  font-family: var(--font-mono);
-  font-size: 11px;
-  color: var(--text-muted);
-}
-
 .mobile-pane-toggle { display: none; }
 
 /* Too narrow for the whole toolbar and its hints. */
@@ -1305,7 +1232,6 @@ a.btn-primary, a.btn-secondary { text-decoration: none; }
   .fkey-bar { overflow-x: auto; justify-content: flex-start; scrollbar-width: none; }
   .fkey-group { flex-shrink: 0; overflow: visible; }
   .mobile-pane-toggle { display: inline-flex; }
-  .mobile-bar { display: flex; }
   #divider { display: none !important; }
   .pane-left, .pane-right { width: 100% !important; flex: 1 1 100% !important; }
   body.mob-show-files .pane-right { display: none; }

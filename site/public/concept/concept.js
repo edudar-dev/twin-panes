@@ -817,11 +817,8 @@ import { bytesOf, formatOf, renderMarkdown } from './files.js';
 
       tr.innerHTML =
         `<td><div class="${nameClass}">${getFileIconSvg(item)}<span>${escapeHtml(displayName)}</span></div></td>` +
-        `<td class="col-perms">${escapeHtml(item.perms || '-rw-r--r--')}</td>` +
-        `<td class="col-uti">${escapeHtml(item.uti || 'public.data')}</td>` +
         `<td class="col-kind">${escapeHtml(item.kind || 'File')}</td>` +
-        `<td class="col-size">${formatSize(item.size || 0, item.type)}</td>` +
-        `<td class="col-mod">${escapeHtml(item.modified || '—')}</td>`;
+        `<td class="col-size">${formatSize(item.size || 0, item.type)}</td>`;
 
       tr.addEventListener('click', () => {
         setActivePane(side);
@@ -1077,7 +1074,7 @@ import { bytesOf, formatOf, renderMarkdown } from './files.js';
       rightBody.innerHTML =
         `<div class="file-list-wrap">` +
         `  <table class="file-table" aria-label="Right directory listing">` +
-        `    <thead><tr><th>Name</th><th class="col-perms">Perms</th><th class="col-uti">Module / UTI</th><th class="col-kind">Kind</th><th class="col-size" style="text-align:right;">Size</th><th class="col-mod">Modified</th></tr></thead>` +
+        `    <thead><tr><th>Name</th><th class="col-kind">Kind</th><th class="col-size" style="text-align:right;">Size</th></tr></thead>` +
         `    <tbody id="right-tbody"></tbody>` +
         `  </table>` +
         `</div>` +
