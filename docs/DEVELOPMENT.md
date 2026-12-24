@@ -248,6 +248,9 @@ step, and the page loads nothing from other origins.
 
 The page's interactive window is a mock. When the app gains or changes a behavior the page
 shows, update `site/` with it; unshipped features are labelled "coming soon".
+`site/themes.test.mjs` reads the app's themes from `TwinPanesKit` and fails when the page's
+list or colors differ, so a theme change updates `site/public/mock.css` in the same pull
+request.
 
 ```sh
 node --test site/*.test.mjs        # tests, also run by CI
