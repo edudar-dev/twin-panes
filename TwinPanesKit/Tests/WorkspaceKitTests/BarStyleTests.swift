@@ -4,13 +4,14 @@ import TwinPanesCore
 
 @testable import WorkspaceKit
 
-/// Footers under a theme that restyles the panes (#233).
+/// Footers and progress bars under a theme that restyles the panes (#233).
 @MainActor
 @Suite struct BarStyleTests {
     nonisolated static let light = NSAppearance.Name.aqua
     nonisolated static let dark = NSAppearance.Name.darkAqua
     /// How far a drawn channel may be from the palette's, which a bitmap rounds.
     static let channelTolerance = 0.02
+    static let barSize = NSSize(width: 200, height: 12)
 
     let layout = MainFrameLayout(filler: .testBrowsers)
     let left = TestItem("left")
@@ -150,4 +151,74 @@ import TwinPanesCore
         status.style = BarStyle(theme: .indigo)
         #expect(status.fittingSize.height == height)
     }
+
+    @Test(arguments: [light, dark])
+    func indigoFillsAProgressBarWithItsAccentOnAHairlineTrack(
+        appearance: NSAppearance.Name
+    )
+        throws
+    {
+        let palette = try #require(AppTheme.indigo.palette)
+        let surface = appearance == Self.light ? palette.light : palette.dark
+        let bar = ThemedProgressBar()
+        bar.frame = NSRect(origin: .zero, size: Self.barSize)
+        bar.style = BarStyle(theme: .indigo)
+        bar.show(fraction: 0.5)
+        let filled = NSPoint(x: Self.barSize.width * 0.25, y: Self.barSize.height / 2)
+        let unfilled = NSPoint(x: Self.barSize.width * 0.75, y: Self.barSize.height / 2)
+
+        #expect(bar.indicator.isHidden)
+        #expect(isClose(try drawn(bar, in: appearance, at: filled), to: surface.accent))
+        let track = try #require(surface.hairline)
+        #expect(isClose(try drawn(bar, in: appearance, at: unfilled), to: track))
+    }
+
+    @Test func otherThemesKeepAppKitsProgressBar() {
+        let bar = ThemedProgressBar()
+        bar.show(fraction: 0.5)
+        #expect(!bar.indicator.isHidden)
+        #expect(!bar.indicator.isIndeterminate)
+        #expect(bar.indicator.doubleValue == 0.5)
+        bar.style = BarStyle(theme: .indigo)
+        bar.style = nil
+        #expect(!bar.indicator.isHidden)
+    }
+
+    @Test func progressOfUnknownExtentStaysAppKits() {
+        let bar = ThemedProgressBar()
+        bar.style = BarStyle(theme: .indigo)
+        bar.show(fraction: nil)
+        #expect(!bar.indicator.isHidden)
+        #expect(bar.indicator.isIndeterminate)
+    }
+
+    @Test func theFrameHandsTheBarStyleToThePopoversContent() throws {
+        let (frame, window) = frameInWindow()
+        defer { window.close() }
+        let content = BarStyleRecorder()
+        frame.operationsPopoverContent = content
+        window.theme = .indigo
+        let style = try #require(BarStyle(theme: .indigo))
+        #expect(content.style == style)
+        window.theme = .system
+        #expect(content.style == nil)
+    }
+
+    @Test func contentSetUnderIndigoGetsTheStyleAtOnce() throws {
+        let (frame, window) = frameInWindow()
+        defer { window.close() }
+        window.theme = .indigo
+        let content = BarStyleRecorder()
+        frame.operationsPopoverContent = content
+        let style = try #require(BarStyle(theme: .indigo))
+        #expect(content.style == style)
+    }
+}
+
+private final class BarStyleRecorder: NSViewController, BarStyleShowing {
+    private(set) var style: BarStyle?
+
+    override func loadView() { view = NSView() }
+
+    func showBarStyle(_ style: BarStyle?) { self.style = style }
 }

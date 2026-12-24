@@ -117,8 +117,8 @@ public struct ThemeSurfaceColors: Equatable, Hashable, Sendable {
     /// The second accent of a theme that restyles the panes, marking folder names and the
     /// inactive pane; `nil` in the others.
     public let secondaryAccent: EditorRGBColor?
-    /// The thin line parting the restyled surfaces in a theme that restyles the panes; `nil`
-    /// in the others.
+    /// The thin line parting the restyled surfaces, and the track of a progress bar, in a
+    /// theme that restyles the panes; `nil` in the others.
     public let hairline: EditorRGBColor?
     public let selection: EditorRGBColor
     public let selectionText: EditorRGBColor

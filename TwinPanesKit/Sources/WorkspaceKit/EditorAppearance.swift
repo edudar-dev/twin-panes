@@ -65,7 +65,8 @@ private struct ResolvedThemeColors: Sendable {
         if let light = palette.light.hairline, let dark = palette.dark.hairline {
             self.barStyle = BarStyle(
                 text: self.secondaryText,
-                hairline: StructuredSyntaxPalette.dynamicColor(light: light, dark: dark))
+                hairline: StructuredSyntaxPalette.dynamicColor(light: light, dark: dark),
+                accent: self.accent)
         } else {
             self.barStyle = nil
         }
@@ -135,17 +136,20 @@ public struct BrowserColors: Equatable, Sendable {
     }
 }
 
-/// How a theme that restyles the panes draws footers (#233,
+/// How a theme that restyles the panes draws footers and progress bars (#233,
 /// docs/spec/workspace.md#window-chrome-and-themes).
 public struct BarStyle: Equatable, Sendable {
     /// Footer text.
     public let text: NSColor
-    /// The line parting a footer from its pane.
+    /// The line parting a footer from its pane, and the track of a progress bar.
     public let hairline: NSColor
+    /// What a progress bar fills its track with.
+    public let accent: NSColor
 
-    fileprivate init(text: NSColor, hairline: NSColor) {
+    fileprivate init(text: NSColor, hairline: NSColor, accent: NSColor) {
         self.text = text
         self.hairline = hairline
+        self.accent = accent
     }
 
     /// `nil` under a theme that leaves the bars as they are.
@@ -154,6 +158,14 @@ public struct BarStyle: Equatable, Sendable {
         else { return nil }
         self = style
     }
+}
+
+/// Content that draws bars but can't read the theme from its own window, such as the
+/// Activity popover, so the main frame hands it the style.
+@MainActor
+public protocol BarStyleShowing: AnyObject {
+    /// `nil` under a theme that leaves the bars as they are.
+    func showBarStyle(_ style: BarStyle?)
 }
 
 /// Resolved AppKit colors for editor surfaces. Individual color overrides layer on top of
