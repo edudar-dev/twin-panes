@@ -3,6 +3,7 @@ import { guideOf, HOME, locate, makeDisk, openingName, README, TWIN_PANES_APP } 
 import { BANNER_FACTS, windowFacts } from './facts.js';
 import { bytesOf, formatOf, renderMarkdown } from './files.js';
 import { commandFor } from './keys.js';
+import { moduleMapHtml } from './modules.js';
 import { PARTS, TAB_ORDER } from './parts.js';
 import { createDetails } from './details.js';
 import { createTags } from './tags.js';
@@ -1198,6 +1199,7 @@ import { createXRay, optionKeyName, passFocus } from './xray.js';
   /* =======================================================================
      12. IMMEDIATE INITIALIZATION
      ======================================================================= */
+  document.getElementById('module-map').innerHTML = moduleMapHtml();
   showWindowFacts();
   setSplitPct(50);
   renderAll();

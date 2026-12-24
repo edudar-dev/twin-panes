@@ -6,7 +6,7 @@ import { test } from "node:test";
 import { BANNER_FACTS, windowFacts } from "./public/concept/facts.js";
 import * as GUIDES from "./public/concept/guides.js";
 import { KEYS } from "./public/concept/keys.js";
-import { MODULES } from "./public/concept/modules.js";
+import { moduleMapHtml, MODULES } from "./public/concept/modules.js";
 import { PARTS, TAB_ORDER } from "./public/concept/parts.js";
 import { cardSpot, dotOn, placeTags } from "./public/concept/placement.js";
 import { readmeParts, VERSIONS } from "./public/concept/technical.js";
@@ -278,6 +278,30 @@ test("X-ray's modules are the package's, each using what the package gives it", 
     const above = MODULES.slice(0, i).map(module => module.name);
     for (const used of uses) assert.ok(above.includes(used), `${name} comes before ${used}`);
   }
+});
+
+test("the map shows each module once, with what it uses, the features on the left", () => {
+  const columns = moduleMapHtml().split("</ul>").slice(0, -1)
+    .map(column => [...column.matchAll(/<li><b>(\w+)<\/b><span>[^<]+<\/span><span class="uses">([^<]+)<\/span><\/li>/g)]);
+  assert.deepEqual(columns.map(column => column.map(([, name]) => name)),
+    [["BrowserKit", "EditorKit"], ["TextEditKit", "HexViewKit", "WorkspaceKit", "TwinPanesCore"]]);
+  for (const [, name, uses] of columns.flat()) {
+    const used = targets.get(name);
+    if (!used.length) assert.equal(uses, "uses no other module", name);
+    else assert.deepEqual(uses.replace(/^uses /, "").split(", ").sort(), [...used].sort(), name);
+  }
+});
+
+test("the map stands beside the window for screen readers to read, unlike the trees it replaces", () => {
+  const html = readFileSync(new URL("./public/concept/index.html", import.meta.url), "utf8");
+  const [desk] = html.match(/<div class="desk frame" aria-hidden="true">[\s\S]*?<\/div>/);
+  assert.ok(!desk.includes("module-map"));
+  assert.match(html, /<section class="module-map swap-xray" id="module-map" aria-label="[^"]+"><\/section>/);
+  const styles = readFileSync(new URL("./public/concept/concept.css", import.meta.url), "utf8");
+  // The trees give way to it, and only where they are shown.
+  assert.match(styles, /:root:not\(\[data-xray="off"\]\) \.desk \.gutter \{ opacity: 0; visibility: hidden; \}/);
+  const [, treesBelow] = styles.match(/@media \(max-width: (\d+)px\) \{ \.desk \.gutter \{ display: none; \} \}/);
+  assert.match(styles, new RegExp(`@media \\(max-width: ${treesBelow}px\\) \\{ \\.module-map \\{ display: none; \\} \\}`));
 });
 
 test("every module the technical versions name is in the package", () => {
