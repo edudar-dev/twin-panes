@@ -5,6 +5,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 import { BANNER_FACTS, windowFacts } from "./public/concept/facts.js";
 import { PARTS } from "./public/concept/parts.js";
+import { dotOn, placeTags } from "./public/concept/placement.js";
 
 test("the window's facts name its size, size class and pixel density", () => {
   assert.equal(windowFacts(390, 844, 3), "390 × 844 · phone · 3×");
@@ -28,6 +29,88 @@ function webpSize(bytes) {
 test("the banner's facts are its file's real format and size", () => {
   const [width, height] = webpSize(readFileSync(new URL("./public/hero.webp", import.meta.url)));
   assert.equal(BANNER_FACTS, `hero.webp · WebP · ${width} × ${height}`);
+});
+
+const WINDOW = { x: 0, y: 0, width: 400, height: 300 };
+const FULL = { width: 160, height: 30 };
+const SHORT = { width: 70, height: 16 };
+const part = (x, y, more) => ({ dot: { x, y }, sizes: [FULL, SHORT], ...more });
+
+const overlaps = (a, b) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+const holds = (box, { x, y }) => x >= box.x && x <= box.x + box.width && y >= box.y && y <= box.y + box.height;
+/** Whether the line from `a` to `b` passes through `box`, walked in small steps. */
+function crosses(a, b, box) {
+  const STEPS = 200;
+  return Array.from({ length: STEPS + 1 }, (_, i) => i / STEPS)
+    .some(t => holds(box, { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t }));
+}
+
+/** Fails if a tag leaves the window, covers another or a dot, or a leader runs through a tag. */
+function assertClear(parts, spots, bounds, keep = []) {
+  spots.forEach((spot, i) => {
+    if (!spot) return;
+    const { box, end } = spot;
+    assert.ok(box.x >= bounds.x && box.x + box.width <= bounds.x + bounds.width, `${i} runs off sideways`);
+    assert.ok(box.y >= bounds.y && box.y + box.height <= bounds.y + bounds.height, `${i} runs off the top or bottom`);
+    assert.ok(holds(box, end), `${i}'s leader ends off its tag`);
+    for (const kept of keep) assert.ok(!overlaps(box, kept), `${i} covers a kept control`);
+    parts.forEach(({ dot }, j) => assert.ok(!holds(box, dot), `tag ${i} covers dot ${j}`));
+    spots.forEach((other, j) => {
+      if (j === i || !other) return;
+      assert.ok(!overlaps(box, other.box), `tags ${i} and ${j} overlap`);
+      assert.ok(!crosses(parts[j].dot, other.end, box), `${j}'s leader runs through tag ${i}`);
+    });
+  });
+}
+
+test("a lone tag takes its full size just off its dot, on the side it prefers", () => {
+  const parts = [part(200, 150)];
+  const [below] = placeTags(parts, WINDOW);
+  assert.equal(below.size, 0);
+  assert.ok(below.box.y > 150);
+  assertClear(parts, [below], WINDOW);
+  const [above] = placeTags([part(200, 150, { above: true })], WINDOW);
+  assert.ok(above.box.y + above.box.height < 150);
+});
+
+test("tags of crowded dots keep clear of each other, and of the window's edges", () => {
+  const corners = [part(4, 4), part(396, 4), part(4, 296), part(396, 296)];
+  const cluster = [part(200, 150), part(215, 150), part(230, 150), part(200, 165), part(215, 165), part(230, 165)];
+  const parts = [...corners, ...cluster];
+  const spots = placeTags(parts, WINDOW);
+  assert.ok(spots.filter(Boolean).length >= 8, "most find room");
+  assertClear(parts, spots, WINDOW);
+});
+
+test("a row of parts aligned at their start steps its tags up with no line through any", () => {
+  const bounds = { x: 0, y: 0, width: 700, height: 300 };
+  const keys = [7, 6, 5, 4, 3, 2, 1].map(i => ({ dot: { x: 40 + i * 60, y: 260 }, above: true, fromDot: true, sizes: [{ width: 150, height: 16 }] }));
+  const spots = placeTags(keys, bounds, [{ x: 0, y: 260, width: 700, height: 40 }]);
+  assert.equal(spots.filter(Boolean).length, keys.length, "each key is tagged in full");
+  assertClear(keys, spots, bounds);
+});
+
+test("tags keep off the controls that must stay usable", () => {
+  const keep = [{ x: 0, y: 160, width: 400, height: 140 }];
+  const parts = [part(200, 150)];
+  const spots = placeTags(parts, WINDOW, keep);
+  assert.ok(spots[0].box.y + spots[0].box.height <= 160);
+  assertClear(parts, spots, WINDOW, keep);
+});
+
+test("a tag shortens where its full size doesn't fit, and goes where neither does", () => {
+  const narrow = { x: 0, y: 0, width: 100, height: 300 };
+  assert.equal(placeTags([part(50, 150)], narrow)[0].size, 1);
+  assert.equal(placeTags([part(20, 150)], { ...narrow, width: 40 })[0], null);
+});
+
+test("a dot sits where its part asks, and moves along the part from another dot", () => {
+  const rect = { x: 100, y: 50, width: 200, height: 40 };
+  assert.deepEqual(dotOn(rect, [0.5, 0.25], []), { x: 200, y: 60 });
+  const moved = dotOn(rect, [0.5, 0.25], [{ x: 205, y: 62 }]);
+  assert.equal(moved.y, 60);
+  assert.ok(Math.abs(moved.x - 205) >= 24 && moved.x >= rect.x && moved.x <= rect.x + rect.width);
+  assert.equal(dotOn({ ...rect, width: 10 }, [0.5, 0.25], [{ x: 105, y: 60 }]), null);
 });
 
 const repository = path => new URL("../" + path, import.meta.url);
