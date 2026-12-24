@@ -199,7 +199,7 @@ test("the Option key is called Alt off Apple's systems", () => {
 function swapCell() {
   const cell = { given: null, querySelector: selector => side(selector.slice(1)) };
   const side = name => ({
-    classList: { contains: other => other === name }, parentElement: cell,
+    classList: { contains: other => other === name }, parentElement: cell, closest: () => null,
     focus() { cell.given = name; }
   });
   return { cell, app: side("swap-app"), xray: side("swap-xray") };
@@ -213,11 +213,23 @@ test("a part that trades places passes its focus to its counterpart, and back", 
   assert.equal(cell.given, "swap-app");
 });
 
+test("a link in a README section that trades places leaves its focus to the pane", () => {
+  const given = [];
+  const link = {
+    classList: { contains: () => false },
+    closest: selector => selector === ".readme-part > .swap-app" ? {} : { focus: () => given.push(selector) }
+  };
+  passFocus(link, false);
+  assert.deepEqual(given, []);
+  passFocus(link, true);
+  assert.deepEqual(given, [".pane"]);
+});
+
 test("focus stays where it is on anything that stays in sight", () => {
   const { cell, app, xray } = swapCell();
   passFocus(app, false);
   passFocus(xray, true);
   passFocus(null, true);
-  passFocus({ classList: { contains: () => false } }, true);
+  passFocus({ classList: { contains: () => false }, closest: () => null }, true);
   assert.equal(cell.given, null);
 });

@@ -6,7 +6,7 @@ const md = (...lines) => lines.join('\n');
 
 // What the README and a guide both say, written once.
 const NO_DOWNLOAD = 'There’s no download yet (signed downloads are coming soon), so for now you build it from source.';
-const BUILD_COMMANDS = md(
+export const BUILD_COMMANDS = md(
   '```',
   'git clone https://github.com/edudar-dev/twin-panes',
   'cd twin-panes',

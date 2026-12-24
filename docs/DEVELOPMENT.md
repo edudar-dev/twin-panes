@@ -262,10 +262,14 @@ and moving do to the disk is `public/concept/transfer.js`. The keys it answers a
 `public/concept/concept.css`: each part's outline and counterpart are on the part, and
 `public/concept/facts.js` holds what it says about the window and the banner. Its tags name
 the parts listed in `public/concept/parts.js`, are placed by `public/concept/placement.js` and
-drawn by `public/concept/tags.js`, and `public/concept/details.js` opens a part's details.
+drawn by `public/concept/tags.js`, and `public/concept/details.js` opens a part's details. In
+X-ray the README's sections give way to the short technical versions in
+`public/concept/technical.js`, and on ultra-wide screens a map of the modules listed in
+`public/concept/modules.js` takes the folder trees' place.
 `site/blueprint.test.mjs` checks the facts and the placement, and fails when a class, command
-or script named in the parts, or its source file, is no longer in the app. The concept shares
-the formatters in `public/formats.js`, the app's theme colors in `public/themes.css`, and the
+or script named in the parts, or its source file, is no longer in the app, or when the
+modules, limits or build settings X-ray states no longer match it. The concept shares the
+formatters in `public/formats.js`, the app's theme colors in `public/themes.css`, and the
 sample files and shortcuts in `public/sample-files.js` with the current site.
 `public/gutters.js` draws the folder trees
 beside both pages, on the concept only on ultra-wide screens, so check both when it changes.

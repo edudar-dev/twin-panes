@@ -122,6 +122,34 @@ button { cursor: pointer; background: none; border: none; }
 /* Below this, the sides are under 140px: too narrow for a tree to read. */
 @media (max-width: 2079px) { .desk .gutter { display: none; } }
 
+/* X-ray's map of the modules takes the trees' place, a column on each side, by the window. */
+.module-map {
+  position: fixed;
+  inset: calc(var(--desk-y) + var(--window-bar)) 0 var(--desk-y);
+  display: flex;
+  justify-content: space-between;
+  overflow: hidden;
+  font: 11px/15px var(--font-mono);
+  color: var(--text-muted);
+  pointer-events: none;
+}
+@media (max-width: 2079px) { .module-map { display: none; } }
+.module-map > div { width: var(--desk-x); padding: 16px 6px; display: flex; flex-direction: column; align-items: flex-end; }
+.module-map > div + div { align-items: flex-start; }
+.module-map h2, .module-map ul { width: min(100%, 280px); }
+.module-map h2 { padding: 0 14px; font: inherit; font-weight: 600; color: var(--accent-ink); }
+/* A trunk by the window, with a branch to each module, as the trees had. */
+.module-map ul { list-style: none; padding: 0 10px 0 0; border-right: 1px solid var(--xray-line); }
+.module-map > div + div ul { padding: 0 0 0 10px; border-right: none; border-left: 1px solid var(--xray-line); }
+.module-map li { position: relative; margin-top: 12px; padding: 6px 8px; border: 1px solid var(--xray-line); border-radius: 6px; background: var(--bg); overflow-wrap: anywhere; }
+.module-map li::after { content: ''; position: absolute; top: 13px; left: 100%; width: 10px; border-top: 1px solid var(--xray-line); }
+.module-map > div + div li::after { left: auto; right: 100%; }
+.module-map li > * { display: block; }
+.module-map b { font-weight: 600; color: var(--tint-ink); }
+.module-map .uses { margin-top: 3px; font-size: 10px; }
+/* A short window has room in the narrowest columns for names and what they use only. */
+@media (max-height: 719px) { .module-map li > span:not(.uses) { display: none; } }
+
 .toolbar {
   height: var(--window-bar);
   flex-shrink: 0;
@@ -1073,6 +1101,25 @@ a.btn-primary, a.btn-secondary { text-decoration: none; }
 :root:not([data-xray="off"]) .swap-xray { opacity: 1; visibility: visible; }
 :root:not([data-xray="off"]) .swap > .swap-app { opacity: 0; visibility: hidden; }
 
+/* Each stretch of the README shares its place with a technical version, which stays at the top
+   of the view while the stretch scrolls by. */
+.readme-part { display: grid; grid-template-columns: minmax(0, 1fr); }
+/* As far apart as the headings were before the sections had cells of their own. */
+.readme-part + .readme-part > .swap-app h2:first-child { margin-top: 10px; }
+.readme-part > .technical {
+  position: sticky;
+  top: 12px;
+  align-self: start;
+  padding: 12px 14px 0;
+  border: 1px solid var(--xray-line);
+  border-radius: 8px;
+  background: var(--bg);
+}
+.md-view .technical h2 { margin-top: 0; }
+.md-view .technical :where(p, li) { font-size: 12.5px; }
+/* The divider can leave the table less room than its longest words. */
+.md-view .technical :where(th, td) { overflow-wrap: anywhere; padding-inline: 8px; }
+
 .xray-facts {
   position: absolute;
   font-family: var(--font-mono);
@@ -1106,6 +1153,10 @@ a.btn-primary, a.btn-secondary { text-decoration: none; }
 }
 .toolbar > .xray-facts::before { border-left: 1px solid var(--xray-line-strong); }
 .toolbar > .xray-facts::after { border-right: 1px solid var(--xray-line-strong); }
+
+/* The trees give way to the module map. */
+.desk .gutter { transition: opacity var(--xray-fade) ease, visibility var(--xray-fade); }
+:root:not([data-xray="off"]) .desk .gutter { opacity: 0; visibility: hidden; }
 
 /* The artwork dims behind its drawing, which is cropped as it is, and names its file. */
 .banner-img { transition: opacity var(--xray-fade) ease, visibility var(--xray-fade); }

@@ -15,7 +15,7 @@ const LEAST_SEEN = 6;
  * What no tag may cover: the title bar, the window's controls, X-Ray's among them, which panel
  * is the active one, and what X-ray says in place.
  */
-const KEPT = '.toolbar, .app-shell button, .focus-pill, .pane-footer .swap-xray, #xray-window-facts, .banner-frame > .xray-facts';
+const KEPT = '.toolbar, .app-shell button, .focus-pill, .pane-footer .swap-xray, #xray-window-facts, .banner-frame > .xray-facts, .technical';
 
 /** What of an element shows: its rectangle within the window and whatever clips it. */
 function seen(element) {
