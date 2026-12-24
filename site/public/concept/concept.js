@@ -1476,7 +1476,9 @@ import { itemNamed, transfer } from './transfer.js';
 
   /** Shows the file as Quick View does, or closes it and shows the other panel's folder. */
   function toggleQuickView() {
-    const shown = state.rightMode === 'preview' && !(isNarrow() && bodyEl.classList.contains('mob-show-files'));
+    // Its Hex view is still Quick View; the editor's Hex isn't.
+    const inQuickView = state.rightMode === 'preview' || (state.rightMode === 'hex' && state.textMode === 'preview');
+    const shown = inQuickView && !(isNarrow() && bodyEl.classList.contains('mob-show-files'));
     setRightMode(shown ? 'dual' : 'preview');
   }
 
