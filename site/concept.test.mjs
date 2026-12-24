@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { GUIDE, HOME, makeDisk, openingName } from "./public/concept/disk.js";
+import { GUIDE, HOME, locate, makeDisk, openingName } from "./public/concept/disk.js";
 import { bytesOf, formatOf, renderMarkdown } from "./public/concept/files.js";
 import { markdownPreview, PRETTY, recording } from "./public/formats.js";
 import { GUEST_LEDGER_CSV, HOUSEKEEPING_YAML, KEY_CABINET_XML, ROOM_SERVICE_JSON } from "./public/sample-files.js";
@@ -33,8 +33,64 @@ test("the mock's Markdown has real headings and links only to web addresses", ()
   assert.doesNotMatch(html, /javascript:|<img/);
 });
 
+test("the mock's Markdown has tables, its own images and links to files on the disk", () => {
+  const html = renderMarkdown("| Key | Does |\n|---|---|\n| `F5` | [Copy](File%20work/) |\n\n![A \"hex\" view](/hex.jpg)");
+  assert.match(html, /<table><tr><th>Key<\/th><th>Does<\/th><\/tr><tr><td><code>F5<\/code><\/td>/);
+  assert.match(html, /<a href="#" data-disk-path="File%20work\/">Copy<\/a>/);
+  assert.match(html, /<img src="\/hex\.jpg" alt="A &#34;hex&#34; view">/);
+});
+
+/** Every tag the preview may write, with what each of its attributes may hold. */
+const PREVIEW_TAGS = {
+  a: { href: /^(#|https:\/\/.*)$/, "data-disk-path": /./ },
+  img: { src: /^\/[\w-]+\.(jpg|png|webp)$/, alt: /./ },
+  b: { class: /^box( done)?$/ }, li: { class: /^task$/ },
+  ...Object.fromEntries(["h1", "h2", "h3", "h4", "h5", "h6", "p", "ul", "ol", "table", "tr", "th", "td", "blockquote", "pre", "code", "strong", "em", "del", "u", "hr"].map(tag => [tag, {}])),
+};
+
+/** Fails if the HTML holds anything the preview doesn't write itself; a `<` from the text is escaped. */
+function assertHarmless(html, source) {
+  for (const [tag, closing, name, rest] of html.matchAll(/<(\/?)([^\s>\/]*)([^>]*)>?/g)) {
+    assert.ok(Object.hasOwn(PREVIEW_TAGS, name), `${source} wrote ${tag}`);
+    const attributes = [...rest.matchAll(/ ([\w-]+)="([^"]*)"/g)];
+    assert.equal(attributes.map(([all]) => all).join(""), closing ? "" : rest, `${source} wrote ${tag}`);
+    for (const [, attribute, value] of attributes) assert.match(value, PREVIEW_TAGS[name][attribute] ?? /(?!)/, `${source} wrote ${tag}`);
+  }
+}
+
+test("editing a Markdown file can't inject HTML, a script link or a load from another site", () => {
+  const hostile = [
+    "<script>alert(1)</script>", "<img src=x onerror=alert(1)>", "[x](javascript:alert)", "[x](JaVaScRiPt:alert)",
+    "[x](data:text/html,<script>)", "[x](vbscript:x)", "[x](//evil.example/)", "[x](\\\\evil.example)", "[x](\"onmouseover=\"alert)",
+    "[x](https://a\"onmouseover=\"alert)", "[<img src=x>](File%20work/)", "![x](javascript:alert)",
+    "![x](https://evil.example/track.gif)", "![x](//evil.example/track.gif)", "![x](/a.jpg?to=evil)", "![x](data:image/png;base64,AA)",
+    "![\" onerror=\"alert(1)](/hex.jpg)", "![x](/hex.jpg\"onerror=\"alert)", "[![x](/hex.jpg)](javascript:alert)",
+    "```\n</pre><script>alert(1)</script>\n```", "# <iframe>", "> <svg onload=alert(1)>", "- [ ] <object>",
+    "| <a href=javascript:x> |\n|---|\n| <form> |", "`<style>` **<base>** *<meta>* ~~<link>~~",
+  ];
+  for (const source of hostile) {
+    const html = renderMarkdown(source);
+    assertHarmless(html, source);
+    assert.doesNotMatch(html, /(src|href)="(?!#"|https:\/\/|\/[\w-]+\.)/, source);
+  }
+});
+
+test("a link leads to a folder, or to a file in one, on the disk", () => {
+  const disk = makeDisk();
+  assert.deepEqual(locate(disk, [HOME], "Quick%20View/"), { path: [HOME, "Quick View"] });
+  assert.deepEqual(locate(disk, [HOME], "Editing/Trail%20Notes.md"), { path: [HOME, "Editing"], name: "Trail Notes.md" });
+  assert.deepEqual(locate(disk, [HOME, "Editing"], "Trail%20Notes.md"), { path: [HOME, "Editing"], name: "Trail Notes.md" });
+  for (const link of ["", "Nowhere/", "Editing/Nothing.txt", "README.md/x", "%E0%A4%A", "../README.md"]) {
+    assert.equal(locate(disk, [HOME], link), null, link);
+  }
+  disk[HOME] = disk[HOME].filter(item => item.name !== "Hex");
+  assert.equal(locate(disk, [HOME], "Hex/"), null, "a folder that was moved away");
+  assert.equal(locate(disk, [HOME, "Hex"], "Tape%200224%201130.wav"), null);
+});
+
 test("the current site's Markdown preview keeps its own heading and link tags", () => {
   assert.equal(markdownPreview("# A [b](https://example.com)"), '<div class="h1">A <u>b</u></div>');
+  assert.equal(markdownPreview("![c](/hex.jpg)"), "<p>!<u>c</u></p>");
 });
 
 test("the top level is the README, then a folder for each feature", () => {

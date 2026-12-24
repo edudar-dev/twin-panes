@@ -1,5 +1,5 @@
 import { esc as escapeHtml, inspector, PRETTY } from '../formats.js';
-import { guideOf, HOME, makeDisk, openingName, README, TWIN_PANES_APP } from './disk.js';
+import { guideOf, HOME, locate, makeDisk, openingName, README, TWIN_PANES_APP } from './disk.js';
 import { bytesOf, formatOf, renderMarkdown } from './files.js';
 
 (function () {
@@ -1246,6 +1246,34 @@ import { bytesOf, formatOf, renderMarkdown } from './files.js';
     }
   }
 
+  /** Makes a rendered Markdown file's disk links open what they name, from the file's folder. */
+  function wireDiskLinks(view, folder) {
+    view.addEventListener('click', (e) => {
+      const link = e.target.closest('a[data-disk-path]');
+      if (!link) return;
+      e.preventDefault();
+      const target = locate(fsRoots, folder, link.dataset.diskPath);
+      if (target) showOnDisk(target);
+      else showToast(`“${link.textContent}” isn’t where this link expects it.`);
+    });
+  }
+
+  /** Lists a folder in the left panel, or selects a file there, and shows it in the right one. */
+  function showOnDisk({ path, name }) {
+    focusPane('left', false);
+    tabLeavesPanes = false;
+    if (name === undefined) {
+      openFolder('left', path);
+    } else {
+      state.leftPath = path;
+      state.leftSelected = name;
+      state.hexCursor = 0;
+      markRightMode('preview');
+      renderAll();
+    }
+    if (isNarrow()) showMobileTab('right');
+  }
+
   // One alternative per color, tried together so that no match lands inside another's markup.
   const TOKENS = /(?<com>\/\/.*$)|(?<str>"(?:[^"\\\n]|\\.)*")|\b(?:(?<kw>import|public|private|final|class|enum|struct|func|let|var|return|static|true|false|nil)|(?<type>NSView|NSButton|Command|CommandDispatcher|FunctionKeyBar|LargeTextLimits|VirtualTextView|VirtualTextViewport)|(?<num>\d+(?:[._]\d+)*))\b/gm;
 
@@ -1390,6 +1418,9 @@ import { bytesOf, formatOf, renderMarkdown } from './files.js';
       (isReadme ? README_EXTRAS_HTML : '') +
       `</div></div>`;
 
+    // A folder at the cursor is shown by its guide, whose links start inside it.
+    const folder = item.type === 'dir' && item.name !== '..' ? [...state.leftPath, item.name] : state.leftPath;
+    wireDiskLinks(rightBody.querySelector('article'), folder);
     document.getElementById('btn-quick-edit')?.addEventListener('click', () => setRightMode('edit'));
     document.getElementById('btn-enter-dir')?.addEventListener('click', () => activateSelectedRow('left'));
     if (isReadme) {
@@ -1503,7 +1534,10 @@ import { bytesOf, formatOf, renderMarkdown } from './files.js';
           if (liveMd) liveMd.innerHTML = renderMarkdown(ta.value);
           renderFileList('left', leftBreadcrumbs, leftTbody, leftFooterLeft);
         };
-        if (liveMd) liveMd.innerHTML = renderMarkdown(ta.value);
+        if (liveMd) {
+          liveMd.innerHTML = renderMarkdown(ta.value);
+          wireDiskLinks(liveMd, state.leftPath);
+        }
         // Runs once on start, and again whenever the divider or the window changes the wrapping.
         editorWidthObserver.disconnect();
         editorWidthObserver = new ResizeObserver(numberLines);

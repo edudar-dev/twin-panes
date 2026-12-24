@@ -21,6 +21,27 @@ export const guideOf = items => items.find(item => item.type !== 'dir' && (item.
 /** What a folder opens on: its guide, so that the other panel explains it, else its first item. */
 export const openingName = items => (guideOf(items) ?? items[0])?.name;
 
+/**
+ * What a link in a Markdown file leads to, from the folder that holds it: the folder to list,
+ * with the name to select there if the link names a file. Null if the disk has no such thing.
+ */
+export function locate(disk, folder, link) {
+  let names;
+  try {
+    names = link.split('/').filter(Boolean).map(decodeURIComponent);
+  } catch (_) {
+    return null; // A stray % that an edit left behind.
+  }
+  let item = { type: 'dir', children: disk[folder[0]] };
+  for (const name of [...folder.slice(1), ...names]) {
+    item = item.type === 'dir' ? item.children.find(child => child.name === name) : undefined;
+    if (!item) return null;
+  }
+  if (!names.length) return null;
+  if (item.type === 'dir') return { path: [...folder, ...names] };
+  return { path: [...folder, ...names.slice(0, -1)], name: names.at(-1) };
+}
+
 const SHORTCUTS_CSV = [['Action', 'Mac', 'F-key'], ...SHORTCUTS].map(row => row.join(',')).join('\n') + '\n';
 
 // The file the app is signed with, comments and all.
