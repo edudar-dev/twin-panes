@@ -1,6 +1,7 @@
 import { esc as escapeHtml, inspector, PRETTY } from '../formats.js';
 import { guideOf, HOME, locate, makeDisk, openingName, README, TWIN_PANES_APP } from './disk.js';
 import { bytesOf, formatOf, renderMarkdown } from './files.js';
+import { itemNamed, transfer } from './transfer.js';
 
 (function () {
   'use strict';
@@ -635,6 +636,9 @@ import { bytesOf, formatOf, renderMarkdown } from './files.js';
   const promptSubmit = document.getElementById('prompt-submit');
   const promptForm = document.getElementById('prompt-form');
   const toastContainer = document.getElementById('toast-container');
+  const conflictModal = document.getElementById('conflict-modal');
+  const conflictAll = document.getElementById('conflict-all');
+  const conflictChoices = document.getElementById('conflict-choices');
   const themePanel = document.getElementById('theme-panel');
 
   const xray = new XRayController({
@@ -1276,7 +1280,7 @@ import { bytesOf, formatOf, renderMarkdown } from './files.js';
     return state.activePane === 'right' && state.rightMode === 'dual' ? 'right' : 'left';
   }
 
-  function opCopyOrMove(isMove) {
+  async function opCopyOrMove(isMove) {
     const srcSide = fileSide();
     focusPane(srcSide);
     if (state.rightMode !== 'dual') setRightMode('dual');
@@ -1293,30 +1297,61 @@ import { bytesOf, formatOf, renderMarkdown } from './files.js';
     }
     const idx = srcList.findIndex((x) => x.name === selName);
     if (idx === -1) return;
+    const item = srcList[idx];
+    const itemName = item.name; // Keep Both renames a moved item.
+    const { name, stopped } = await transfer(item, {
+      from: srcList, into: dstList, folder: folderName(dstPath), move: isMove, ask: askConflict
+    });
 
-    // A moved folder stays the same object, so an Undo from before the move still finds it.
-    const moved = isMove ? srcList[idx] : structuredClone(srcList[idx]);
-    const existingIdx = dstList.findIndex((x) => x.name === moved.name);
-    if (existingIdx !== -1) dstList.splice(existingIdx, 1);
-    dstList.push(moved);
-
-    if (isMove) {
-      srcList.splice(idx, 1);
+    if (!srcList.includes(item)) {
       const nextSel = srcList[Math.min(idx, srcList.length - 1)];
       if (srcSide === 'left') state.leftSelected = nextSel ? nextSel.name : (srcPath.length > 1 ? '..' : null);
       else state.rightSelected = nextSel ? nextSel.name : (srcPath.length > 1 ? '..' : null);
     }
-
-    if (dstSide === 'left') state.leftSelected = moved.name;
-    else state.rightSelected = moved.name;
+    if (name !== null) {
+      if (dstSide === 'left') state.leftSelected = name;
+      else state.rightSelected = name;
+    }
 
     renderAll();
 
-    if (moved.name === TWIN_PANES_APP && dstPath.join('/') === '/Applications') {
+    if (stopped) showToast(`Stopped ${isMove ? 'moving' : 'copying'} "${itemName}"`);
+    else if (name === null) showToast(`Skipped "${itemName}"`);
+    else if (itemName === TWIN_PANES_APP && dstPath.join('/') === '/Applications') {
       openInstallModal(true);
     } else {
-      showToast(`${isMove ? 'Moved' : 'Copied'} "${moved.name}" → ${dstPath.join('/')}`);
+      showToast(`${isMove ? 'Moved' : 'Copied'} "${name}" → ${dstPath.join('/')}`);
     }
+  }
+
+  const folderName = (pathArr) => pathArr[pathArr.length - 1].split('/').pop();
+
+  /* The question a taken name raises, answered by the dialog's buttons. */
+  let answerConflict = null;
+
+  /** A file or folder as the question describes it, so that the two can be told apart. */
+  function describeItem(item) {
+    const modified = item.modified === 'Just now' ? 'just now' : item.modified;
+    const kind = item.type === 'dir' ? 'folder' : `file, ${formatSize(item.size, 'file')}`;
+    return `${kind}, modified ${modified}`;
+  }
+
+  function askConflict({ item, existing, folder, choices }) {
+    document.getElementById('conflict-title').textContent = `An item named “${existing.name}” already exists in “${folder}”.`;
+    document.getElementById('conflict-detail').textContent = `New: ${describeItem(item)}\nExisting: ${describeItem(existing)}`;
+    conflictAll.checked = false;
+    const buttons = Array.from(conflictChoices.querySelectorAll('[data-choice]'));
+    buttons.forEach((button) => {
+      button.hidden = !choices.includes(button.dataset.choice);
+      button.className = button.dataset.choice === choices[0] ? 'btn-primary' : 'btn-secondary';
+    });
+    openModal(conflictModal, buttons.find((button) => button.dataset.choice === choices[0]));
+    return new Promise((resolve) => { answerConflict = resolve; });
+  }
+
+  function settleConflict(choice) {
+    closeModal();
+    answerConflict({ choice, applyToAll: choice !== 'stop' && conflictAll.checked });
   }
 
   function opOpenPrompt(mode) {
@@ -1358,7 +1393,7 @@ import { bytesOf, formatOf, renderMarkdown } from './files.js';
 
     renderAll();
     showToast(`Moved "${removed.name}" to Trash`, () => {
-      if (list.some((x) => x.name === removed.name)) {
+      if (itemNamed(list, removed.name)) {
         showToast(`"${removed.name}" already exists.`);
         return;
       }
@@ -1538,6 +1573,12 @@ import { bytesOf, formatOf, renderMarkdown } from './files.js';
     }
   });
 
+  conflictChoices.addEventListener('click', (e) => {
+    const button = e.target.closest('[data-choice]');
+    // A double click answers one question, not the next one too.
+    if (button && e.detail <= 1) settleConflict(button.dataset.choice);
+  });
+
   // Prompt Modal (Mkdir / Rename)
   document.getElementById('btn-close-prompt').addEventListener('click', closeModal);
   document.getElementById('btn-cancel-prompt').addEventListener('click', closeModal);
@@ -1550,13 +1591,14 @@ import { bytesOf, formatOf, renderMarkdown } from './files.js';
     const list = getDirItems(pathArr);
 
     if (state.promptMode === 'mkdir') {
-      if (list.some((x) => x.name === val)) { showToast(`"${val}" already exists.`); return; }
+      if (itemNamed(list, val)) { showToast(`"${val}" already exists.`); return; }
       list.push({ name: val, type: 'dir', kind: 'Folder', perms: 'drwxr-xr-x', uti: 'public.folder', size: 0, modified: 'Just now', children: [] });
       if (side === 'left') state.leftSelected = val; else state.rightSelected = val;
       showToast(`Created folder "${val}/"`);
     } else if (state.promptMode === 'rename') {
       const sel = getSelectedItem(side);
-      if (list.some((x) => x !== sel && x.name === val)) { showToast(`"${val}" already exists.`); return; }
+      const taken = itemNamed(list, val);
+      if (taken && taken !== sel) { showToast(`"${val}" already exists.`); return; }
       if (sel) {
         sel.name = val;
         if (side === 'left') state.leftSelected = val; else state.rightSelected = val;
@@ -1590,8 +1632,12 @@ import { bytesOf, formatOf, renderMarkdown } from './files.js';
     if (themePanel.matches(':popover-open')) return;
     const modal = openedModal();
     if (modal) {
-      if (e.key === 'Escape') closeModal();
+      const asking = modal === conflictModal;
+      // Escape stops the operation, as in the app.
+      if (e.key === 'Escape') asking ? settleConflict('stop') : closeModal();
       else if (e.key === 'Tab') wrapModalFocus(e, modal);
+      // A held Return answers one question, not every one after it; F5 would reload the page.
+      else if (asking && ((e.key === 'Enter' && e.repeat) || e.key === 'F5')) e.preventDefault();
       return;
     }
     if (e.key === 'Escape') {

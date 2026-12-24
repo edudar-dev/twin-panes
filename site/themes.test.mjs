@@ -166,7 +166,7 @@ test("the concept page takes its colors from the app's themes, not from copies",
 const READABLE = 4.5;
 /** Each color the concept writes text in, with the backgrounds it writes it on. */
 const WRITING = {
-  "text-primary": ["bg-ground", "bg-surface", "bg-elevated", "alt"],
+  "text-primary": ["bg-ground", "bg-surface", "bg-elevated", "alt", "tint-dim"],
   "text-muted": ["bg-ground", "bg-surface", "alt"],
   "sel-ink": ["sel"],
   gutter: ["bg-ground", "bg-surface"],
