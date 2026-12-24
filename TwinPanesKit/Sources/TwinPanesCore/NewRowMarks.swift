@@ -35,6 +35,11 @@ public struct NewRowMarks: Sendable {
     /// Whether anything is still marked.
     public var isEmpty: Bool { batches.isEmpty }
 
+    /// Whether any mark is on its way out, so that time alone changes what is shown.
+    public var isFading: Bool {
+        batches.contains { $0.seenAt != nil || $0.hasSeparator && $0.separatorSeenAt != nil }
+    }
+
     /// New text at `rows`. `isAttended` says whether the window is active and key.
     public mutating func append(_ rows: Range<UInt64>, at now: Double, isAttended: Bool) {
         guard !rows.isEmpty else { return }
