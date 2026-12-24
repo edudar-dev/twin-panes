@@ -80,8 +80,8 @@ function standOf({ dot, above, ring }, bounds) {
 
 /**
  * A part's best spot: a label whose leader keeps off the kept rectangles, then one that has to
- * cross them, then the ring, and at the last the ring by its own dot, which tags keep clear for
- * it. The leader may always leave a rectangle its own dot is on.
+ * cross them, then the ring, and at the last the ring by its own dot, where `taken.stands` has
+ * places for that. The leader may always leave a rectangle its own dot is on.
  */
 function bestSpot(part, bounds, taken) {
   const inTheWay = taken.keep.filter(kept => !near(kept, part.dot));
@@ -90,8 +90,18 @@ function bestSpot(part, bounds, taken) {
   const size = part.sizes.length;
   const ring = spotFor(part, [part.ring], bounds, taken, []);
   if (ring) return { ...ring, size };
-  const stand = standOf(part, bounds);
-  return stand && { box: stand, size, end: part.dot };
+  const stand = taken.stands.length > 0 && standOf(part, bounds);
+  return stand ? { box: stand, size, end: part.dot } : null;
+}
+
+/** A spot for each part in turn, with the tags keeping off the `stands`. */
+function placeInTurn(parts, bounds, keep, stands) {
+  const taken = { keep, dots: parts.map(({ dot }) => dot), stands, placed: [] };
+  return parts.map((part) => {
+    const spot = bestSpot(part, bounds, taken);
+    if (spot) taken.placed.push({ ...spot, dot: part.dot });
+    return spot;
+  });
 }
 
 /**
@@ -105,13 +115,11 @@ function bestSpot(part, bounds, taken) {
  * after the labels') and the leader's end on it, or null where nothing fits.
  */
 export function placeTags(parts, bounds, keep = []) {
+  const spots = placeInTurn(parts, bounds, keep, []);
+  if (spots.every(Boolean)) return spots;
+  // Kept places cost labels, so they're kept only where a part would be left with nothing.
   const stands = parts.filter(part => part.ring).map(part => standOf(part, bounds)).filter(Boolean);
-  const taken = { keep, dots: parts.map(({ dot }) => dot), stands, placed: [] };
-  return parts.map((part) => {
-    const spot = bestSpot(part, bounds, taken);
-    if (spot) taken.placed.push({ ...spot, dot: part.dot });
-    return spot;
-  });
+  return placeInTurn(parts, bounds, keep, stands);
 }
 
 /** The nearest two dots may sit: each is to be pointed at and pressed on its own. */

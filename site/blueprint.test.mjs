@@ -141,6 +141,16 @@ test("every part with a ring has something to press, however crowded", () => {
   });
 });
 
+test("a row with room for its labels keeps them, however many could stand as rings", () => {
+  const ring = { width: 18, height: 18 };
+  // The function keys' tags at 1440 px wide, F8 first: each full label's width, then its short one's.
+  const widths = [[103, 45], [121, 66], [152, 112], [152, 112], [85, 34], [85, 34], [97, 52]];
+  const keys = widths.map((labels, i) => part(49 + (6 - i) * 66, 870,
+    { above: true, fromDot: true, ring, sizes: labels.map(width => ({ width, height: 19 })) }));
+  const spots = placeTags(keys, { x: 0, y: 0, width: 1440, height: 900 }, [{ x: 0, y: 870, width: 720, height: 30 }]);
+  spots.forEach((spot, i) => assert.ok(spot && spot.size < keys[i].sizes.length, `${i} lost its label`));
+});
+
 test("a dot sits where its part asks, and moves along the part from another dot", () => {
   const rect = { x: 100, y: 50, width: 200, height: 40 };
   assert.deepEqual(dotOn(rect, [0.5, 0.25], []), { x: 200, y: 60 });
