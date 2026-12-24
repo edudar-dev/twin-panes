@@ -101,7 +101,7 @@ const FKEYS_SWIFT = [
   '    public static let keyCount = 10',
   '',
   '    private let dispatcher: CommandDispatcher',
-  '    private let buttons: [NSButton]',
+  '    private let buttons: [KeycapButton]',
   '    /// The command each key runs from the current focus.',
   '    private var commands: [Command?] = Array(repeating: nil, count: keyCount)',
   '}'
