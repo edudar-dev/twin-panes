@@ -175,7 +175,7 @@ extension HexEditorViewController {
         viewer.editableTextByteLimit =
             item?.activeEditableTextByteLimit ?? TextModeLimits.fileByteCount
         viewer.applyAppearance(
-            font: EditorAppearance.font(for: settings),
+            font: EditorAppearance.font(for: settings, zoom: item?.zoom ?? .actualSize),
             colors: EditorAppearance.colors(for: settings))
         viewer.canSave = item?.canSave ?? false
         viewer.wrapsLines = item?.wrapsLargeTextLines ?? false
@@ -203,7 +203,7 @@ extension HexEditorViewController {
         let settings = editorPreferences?.settings ?? .default
         text.detectionByteLimit = item?.activeEditableTextByteLimit ?? TextModeLimits.fileByteCount
         text.applyAppearance(
-            font: EditorAppearance.font(for: settings),
+            font: EditorAppearance.font(for: settings, zoom: item?.zoom ?? .actualSize),
             colors: EditorAppearance.colors(for: settings))
         text.setSyntaxHighlightMode(item?.syntaxHighlightMode)
         text.setWrapsLines(item?.wrapsLines ?? true)
@@ -236,6 +236,7 @@ extension HexEditorViewController {
                 textController: text, parentFolder: item.url.deletingLastPathComponent())
             md.webViewSpare = item.markdownWebViewSpare
             md.theme = settings.theme
+            md.previewZoom = item.markdownPreviewZoom
             md.onWillShowPreview = { [weak self] in self?.updateMarkdownDocumentLocation() }
             md.splitFraction = item.markdownSplitFraction
             md.onLayoutChange = { [weak self] newLayout in

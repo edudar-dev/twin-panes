@@ -1,5 +1,7 @@
 import AppKit
 import HexViewKit
+import TwinPanesCore
+import WorkspaceKit
 
 /// View options from the View menu, and menu validation (checkmarks on the current
 /// choice). The menu item's `representedObject` carries the chosen value.
@@ -18,6 +20,21 @@ extension HexEditorViewController: NSMenuItemValidation {
             item.wrapsLines.toggle()
         }
     }
+
+    private func adjustZoom(_ transform: (ViewerZoom) -> ViewerZoom) {
+        guard let item else { return }
+        if item.mode.usesTextSurface, item.largeText == nil,
+            markdownController?.isPreviewFocused == true
+        {
+            item.markdownPreviewZoom = transform(item.markdownPreviewZoom)
+        } else {
+            item.zoom = transform(item.zoom)
+        }
+    }
+
+    @objc func zoomIn(_ sender: Any?) { adjustZoom { $0.zoomedIn() } }
+    @objc func zoomOut(_ sender: Any?) { adjustZoom { $0.zoomedOut() } }
+    @objc func resetZoom(_ sender: Any?) { adjustZoom { _ in .actualSize } }
 
     @objc func setBytesPerRow(_ sender: Any?) {
         guard let value = (sender as? NSMenuItem)?.representedObject as? Int else { return }
@@ -118,6 +135,10 @@ extension HexEditorViewController: NSMenuItemValidation {
         case #selector(toggleFollow(_:)):
             menuItem.state = item?.isFollowing == true ? .on : .off
             return item?.mode.usesTextSurface == true
+        case #selector(ViewerZoomActions.zoomIn(_:)),
+            #selector(ViewerZoomActions.zoomOut(_:)),
+            #selector(ViewerZoomActions.resetZoom(_:)):
+            return item != nil
         case #selector(toggleMarkdownPreview(_:)):
             menuItem.title =
                 item?.markdownLayout == .source
