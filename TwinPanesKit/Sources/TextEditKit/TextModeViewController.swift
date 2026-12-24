@@ -750,7 +750,10 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
     package func resetNewRows() { newRows.reset() }
 
     private(set) lazy var scrollToEndButton = ScrollToEndButton.install(in: view) {
-        [weak self] in self?.scrollToEnd()
+        [weak self] in
+        // Already in view, the end posts no scroll to resume following from.
+        self?.staysAtEnd = true
+        self?.scrollToEnd()
     }
 
     /// While set, scrolling decides whether the view stays at the end; a resize does not.
@@ -830,6 +833,8 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
             size != trackedViewSize
         else { return }
         trackedViewSize = size
+        // A paused view that now shows the end is at the end.
+        if !staysAtEnd && isScrolledToEnd { staysAtEnd = true }
         guard staysAtEnd else { return }
         scrollToEnd()
         placeWaitingDots()

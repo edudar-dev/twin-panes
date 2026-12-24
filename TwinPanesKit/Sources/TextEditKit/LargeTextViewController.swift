@@ -79,7 +79,7 @@ public final class LargeTextViewController: NSViewController {
         scrollToEndButton.isHidden = !followsEnd || staysAtEnd
     }
 
-    private(set) lazy var scrollToEndButton = ScrollToEndButton.install(in: view) {
+    private(set) lazy var scrollToEndButton = ScrollToEndButton.install(in: textView) {
         [weak self] in self?.scrollToEnd()
     }
 
@@ -190,6 +190,10 @@ public final class LargeTextViewController: NSViewController {
             self?.viewIfLoaded?.window?.invalidateRestorableState()
             // Looked at on the next turn, once the view has moved.
             DispatchQueue.main.async { MainActor.assumeIsolated { self?.trackEnd() } }
+        }
+        // A paused view that a resize leaves showing the end is at the end.
+        textView.onResize = { [weak self] in
+            if self?.isAtTextEnd == true { self?.trackEnd() }
         }
         textView.onSelectionChange = { [weak self] _ in self?.selectionDidChange() }
         textView.onCopyRefusal = { [weak self] in self?.status.copyRefusal = $0 }
