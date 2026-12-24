@@ -1511,8 +1511,10 @@ import { itemNamed, transfer } from './transfer.js';
   function wrapModalFocus(e, modal) {
     const stops = Array.from(modal.querySelectorAll('a[href], button, input'));
     const first = stops[0], last = stops[stops.length - 1];
-    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
-    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    // A click on the dialog's text takes the focus off its controls.
+    const outside = !modal.contains(document.activeElement);
+    if (e.shiftKey && (outside || document.activeElement === first)) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && (outside || document.activeElement === last)) { e.preventDefault(); first.focus(); }
   }
 
   /* =======================================================================
