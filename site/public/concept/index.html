@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" class="skin" data-theme="indigo" data-xray-mode="idle">
+<html lang="en" class="skin" data-theme="indigo" data-xray="off">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -64,7 +64,7 @@
           <button class="seg-btn" id="mob-tab-apps">/Applications</button>
         </div>
         <button class="btn-secondary theme-button" id="theme-button" popovertarget="theme-panel" title="Theme and appearance" aria-label="Theme" hidden>◐ <span>Theme</span></button>
-        <button class="btn-primary" id="btn-open-download" data-download-guard="true">Build it</button>
+        <button class="btn-primary" id="btn-open-download">Build it</button>
       </div>
     </header>
 
@@ -125,9 +125,9 @@
         <button class="fkey-btn" id="fk-f8"><span class="fkey-num">F8</span> Trash</button>
       </div>
       <div class="fkey-group" style="flex-shrink:0;">
-        <span class="xray-hint-quiet desktop-only">Hold ⌥ · Double-tap ⌥ to lock</span>
-        <button class="fkey-btn" id="xray-toggle" aria-pressed="false" title="Toggle Locked Global X-Ray (or Double-tap ⌥)">
-          <span class="fkey-num">⌥</span> X-Ray
+        <span class="xray-hint-quiet desktop-only">Hold <span class="option-key">⌥</span> · Double-tap <span class="option-key">⌥</span> to lock</span>
+        <button class="fkey-btn" id="xray-toggle" aria-pressed="false" title="Lock X-ray (or double-tap ⌥)">
+          <span class="fkey-num option-key">⌥</span> X-Ray
         </button>
       </div>
     </footer>
@@ -239,6 +239,8 @@ scripts/install-local.sh</pre>
       </div>
     </div>
   </div>
+
+  <p class="sr-only" id="xray-status" role="status"></p>
 
   <!-- TOAST STACK -->
   <div class="toast-container" id="toast-container" aria-live="polite"></div>
