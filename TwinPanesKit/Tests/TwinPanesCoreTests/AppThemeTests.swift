@@ -86,14 +86,16 @@ struct AppThemeTests {
         #expect(palette.dark.hairline == EditorRGBColor(hex: 0x383F5D))
     }
 
-    @Test("Footer text reads on the footer under Indigo")
-    func footerContrast() throws {
-        let readableMinimum = 4.5
+    @Test("Footer text and progress fills read on what they're drawn on under Indigo")
+    func barContrast() throws {
+        let textMinimum = 4.5
+        let graphicMinimum = 3.0
         let palette = try #require(AppTheme.indigo.palette)
         for surface in [palette.light, palette.dark] {
+            let track = try #require(surface.hairline)
             #expect(
-                surface.secondaryText.contrastRatio(with: surface.gutterBackground)
-                    >= readableMinimum)
+                surface.secondaryText.contrastRatio(with: surface.gutterBackground) >= textMinimum)
+            #expect(surface.accent.contrastRatio(with: track) >= graphicMinimum)
         }
     }
 
