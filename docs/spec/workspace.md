@@ -17,6 +17,15 @@ Twin Panes embeds all browsing, viewing, and editing inside an AppKit-native mai
 - Control bezels, text fields, icons and labels keep system colors, which follow the window's Light or Dark appearance. Menus, sheets, dialogs, popovers and the Settings window are not themed.
 - `System` leaves every surface as AppKit draws it.
 
+## Pane Roles
+
+Under a theme that restyles the panes (Indigo alone, `AppTheme.restylesPanes`, `D82`), each panel shows its role: **Active** for the panel commands act on, **Target** for the other, where copies and moves go.
+
+- A `2 pt` stripe lies along the panel's top edge, over the tab bar, so it takes no room: the orange accent when active, the indigo accent at `45%` opacity otherwise.
+- The stripes follow the active panel. Single Pane Mode shows the zoomed item as active and no target.
+
+The other themes show no stripe.
+
 ## Focus, Item Hosting, and Multi-Window Behavior
 
 - **Focus routing (`D46`):** `MainWindow` tracks first responder changes so clicking or tabbing into a panel activates it without stealing focus from nested controls (Find bar, `PathField`). `Tab`/`⇧Tab` switches panels only in file-list scope.
