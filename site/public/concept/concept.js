@@ -483,7 +483,8 @@ import { blueprintStop, createXRay, optionKeyName, passFocus } from './xray.js';
     });
     hexKeys = (key) => {
       const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -perRow, ArrowDown: perRow }[key];
-      if (step === undefined && key !== 'Home' && key !== 'End') return false;
+      // An empty file has no byte to move to.
+      if (!count || (step === undefined && key !== 'Home' && key !== 'End')) return false;
       moveCursor(key === 'Home' ? 0 : key === 'End' ? count - 1 : state.hexCursor + step);
       const cell = grid.querySelector('[role="gridcell"][aria-selected="true"]');
       cell.scrollIntoView({ block: 'nearest' });

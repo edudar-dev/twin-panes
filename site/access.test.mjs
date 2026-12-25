@@ -159,3 +159,13 @@ test("on a narrow window the keyboard goes with the panel that comes into view",
   assert.equal(page.selected("left"), shown, "the arrows scroll it");
   assert.ok(page.$("#preview-scroll").scrollTop > 0);
 });
+
+test("the arrows do nothing in the hex view of an empty file", async () => {
+  const page = await opened();
+  page.key("F4");
+  page.$("#edit-textarea").value = "";
+  page.fire(page.$("#edit-textarea"), "input");
+  page.click("[data-mode=\"hex\"]");
+  page.$("#right-pane").focus();
+  assert.equal(page.key("ArrowDown").defaultPrevented, false);
+});
