@@ -13,7 +13,7 @@ import { readmeParts } from './technical.js';
 import { itemNamed, transfer } from './transfer.js';
 import { createTwin } from './twin.js';
 import { createWipe } from './wipe.js';
-import { blueprintStop, createXRay, optionKeyName, passFocus } from './xray.js';
+import { createXRay, optionKeyName, passFocus } from './xray.js';
 
 (function () {
   'use strict';
@@ -131,8 +131,9 @@ import { blueprintStop, createXRay, optionKeyName, passFocus } from './xray.js';
       xrayFab.setAttribute('aria-pressed', String(locked));
       if (xrayState !== 'off') return tags.redraw();
       details.close();
-      // A hidden tag or module would drop the focus to the page.
-      if ([tagsLayer, moduleMap].some((layer) => layer.contains(document.activeElement))) focusPane(paneInSight());
+      // A hidden tag, module or card would drop the focus to the page.
+      const focused = document.activeElement;
+      if (tagsLayer.contains(focused) || moduleMap.contains(focused) || focused?.closest('.technical')) focusPane(paneInSight());
     },
     onLinkClick() {
       // Not for screen readers, which hear only of locking and unlocking.
@@ -143,7 +144,7 @@ import { blueprintStop, createXRay, optionKeyName, passFocus } from './xray.js';
   const wipe = createWipe({
     root: rootEl,
     twin,
-    // All that X-ray is seen on: the window, the paper over it, the tags and the phone's list.
+    // All that X-ray is seen on: the window, the paper over it, the tags and the module map.
     sources: [shell, document.getElementById('xray-layer'), tagsLayer, moduleMap],
     width: () => window.innerWidth,
     grip: () => wipeGrip.getBoundingClientRect(),
@@ -544,11 +545,14 @@ import { blueprintStop, createXRay, optionKeyName, passFocus } from './xray.js';
     `    <span><strong>X-Ray Easter Egg:</strong> Press <strong>X-Ray</strong> at the bottom, or hold ${OPTION_KEY} to see the 1:1 architectural blueprint.</span>` +
     `  </div>`;
 
+  /** The first version, of the architecture, with the modules as cards after its bullets, for a phone. */
+  const withModuleCards = (html) => html.replace('</ul>', () => `</ul><div class="module-list">${moduleMapHtml()}</div>`);
+
   /** The README, each stretch of it sharing its place with the version X-ray shows there. */
-  const readmeHtml = (text) => readmeParts(text).map(({ readme, technical }) =>
+  const readmeHtml = (text) => readmeParts(text).map(({ readme, technical }, index) =>
     `<div class="swap readme-part">` +
     `<div class="swap-app">${renderMarkdown(readme)}</div>` +
-    `<div class="technical swap-xray">${renderMarkdown(technical)}</div>` +
+    `<div class="technical swap-xray">${index ? renderMarkdown(technical) : withModuleCards(renderMarkdown(technical))}</div>` +
     `</div>`).join('');
 
   /** A Markdown file as Quick View shows it: the README or a folder's guide. */
@@ -1415,8 +1419,8 @@ import { blueprintStop, createXRay, optionKeyName, passFocus } from './xray.js';
     }
 
     if (command === 'switchPanel') {
-      // Locked in X-ray, Tab goes from a pane to the tags, or on a phone to the modules.
-      const stop = rootEl.dataset.xray === 'locked' && !e.shiftKey && blueprintStop(tagStops(), moduleMap.querySelector('summary'));
+      // Locked in X-ray, Tab goes from a pane to the tags, which a phone has none of.
+      const stop = rootEl.dataset.xray === 'locked' && !e.shiftKey && tagStops()[0];
       if (stop) { e.preventDefault(); stop.focus(); return; }
       // A narrow window shows one panel at a time, so there's no other one to go to.
       if (isNarrow()) return;
