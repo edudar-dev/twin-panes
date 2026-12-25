@@ -1137,6 +1137,8 @@ a.btn-primary, a.btn-secondary { text-decoration: none; }
     box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
     z-index: 46; /* Over the blueprint, under dialogs. */
     -webkit-user-select: none; user-select: none;
+    /* On and off in two quick taps is two presses, not iOS Safari's double tap to zoom. */
+    touch-action: manipulation;
     transition: opacity 200ms ease;
   }
   .xray-fab.faded { opacity: 0.2; }

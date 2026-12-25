@@ -70,6 +70,8 @@ test("a touch screen's X-Ray button is at the bottom right, large enough for a t
   assert.match(rule, /position: fixed/);
   assert.match(rule, /\bright: /);
   assert.match(rule, /\bbottom: /);
+  // Otherwise iOS Safari zooms the page in when X-Ray is turned on and off in two quick taps.
+  assert.match(rule, /touch-action: manipulation;/);
 });
 
 test("on a phone, X-ray's README scrolls with the finger, with nothing held at the top", () => {
