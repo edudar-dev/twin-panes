@@ -29,9 +29,10 @@ final class StallGate {
     }
 
     func check(
-        _ what: String, _ check: (Bool, String) -> Void, _ body: () async -> Void
+        _ what: String, _ check: (Bool, String) -> Void, base: Duration = SmokeTest.stallBase,
+        _ body: () async -> Void
     ) async {
-        let (meter, limit) = await measure(what, body)
+        let (meter, limit) = await measure(what, base: base, body)
         let (wall, busy) = (
             SmokeTest.milliseconds(meter.worstWall), SmokeTest.milliseconds(meter.worstBusy)
         )
@@ -57,12 +58,12 @@ final class StallGate {
     /// machine's limit in milliseconds. For work that is reported but held to no limit.
     @discardableResult
     func measure(
-        _ what: String, _ body: () async -> Void
+        _ what: String, base: Duration = SmokeTest.stallBase, _ body: () async -> Void
     ) async -> (meter: GapMeter, limit: Double) {
         // Measured again for each check: a shared runner's speed changes as it runs.
         // Its leftovers (the table's layers, autoreleased objects) are cleared before the
         // check starts, so they don't count against it.
-        let stall = autoreleasepool { SmokeTest.stallLimit(rowsIn: referenceWindow) }
+        let stall = autoreleasepool { SmokeTest.stallLimit(rowsIn: referenceWindow, base: base) }
         await smoke.settle(milliseconds: 100)
         recorder.reset()
         StepTiming.recorder = recorder

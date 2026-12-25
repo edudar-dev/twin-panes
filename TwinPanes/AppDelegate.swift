@@ -212,6 +212,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
             child.run(app: self)
             return
         }
+        // Once the launch's own work is done, so no first tab pays for it.
+        DispatchQueue.main.async { EditorItem.measureFindBar() }
         if CommandLine.arguments.contains("--smoke-test") {
             SmokeTest(app: self, includeBenchmarks: CommandLine.arguments.contains("--bench")).run()
             return

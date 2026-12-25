@@ -19,10 +19,11 @@ extension HexEditorViewController {
     func syncFindBarMode() {
         if isSearching { cancelSearch() }
         clearFindResults()
-        findBar.show("")
-        findBar.isTextMode = item?.mode.usesTextSurface == true
-        findBar.isLargeTextMode = item?.mode.usesTextSurface == true && item?.largeText != nil
-        findBar.isMarkdownPreviewMode = item?.isMarkdownPreviewOnly == true
+        builtFindBar?.show("")
+        findSurface = FindBarView.Surface(
+            isText: item?.mode.usesTextSurface == true,
+            isLargeText: item?.mode.usesTextSurface == true && item?.largeText != nil,
+            isMarkdownPreview: item?.isMarkdownPreviewOnly == true)
     }
 
     func findInMarkdownPreview(_ direction: Searcher.Direction) {
