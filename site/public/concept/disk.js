@@ -1,8 +1,8 @@
 // The mock's made-up disk: its folders and files.
 import { recording, TRAIL } from '../formats.js';
 import {
-  GUEST_LEDGER_CSV, HOUSEKEEPING_YAML, KEY_CABINET_XML, ROOM_315_TXT, ROOM_SERVICE_JSON, SHELF_LIST_TXT, SHORTCUTS,
-  STAFF_ROSTER_CSV, WAKE_UP_CALLS_LOG
+  FRONT_DESK_TOML, GUEST_LEDGER_CSV, HOUSEKEEPING_YAML, KEY_CABINET_XML, ROOM_315_TXT, ROOM_SERVICE_JSON, SHELF_LIST_TXT, SHORTCUTS,
+  STAFF_ROSTER_CSV
 } from '../sample-files.js';
 import { UTF16 } from './files.js';
 import {
@@ -113,9 +113,9 @@ const KINDS = {
   csv: ['CSV', 'public.comma-separated-values-text'],
   entitlements: ['Entitlements', 'com.apple.xcode.entitlements-property-list'],
   json: ['JSON', 'public.json'],
-  log: ['Log', 'com.apple.log'],
   md: ['Markdown', 'net.daringfireball.markdown'],
   swift: ['Swift Source', 'public.swift-source'],
+  toml: ['TOML', 'public.toml'],
   txt: ['Plain Text', 'public.plain-text'],
   wav: ['WAV Audio', 'com.microsoft.waveform-audio'],
   xml: ['XML', 'public.xml'],
@@ -136,6 +136,7 @@ export const makeDisk = () => ({
     file(README, README_MD),
     folder('File work', [
       guide(FILE_WORK_MD),
+      file('Front Desk.toml', FRONT_DESK_TOML),
       file('Room 315.txt', ROOM_315_TXT),
       file('Shelf List.txt', SHELF_LIST_TXT),
       file('Staff Roster.csv', STAFF_ROSTER_CSV)
@@ -150,8 +151,7 @@ export const makeDisk = () => ({
     folder('Editing', [
       guide(EDITING_MD),
       file('Desk Memo UTF-16.txt', DESK_MEMO_TXT, { encoding: UTF16 }),
-      file('Trail Notes.md', TRAIL),
-      file('Wake-up Calls.log', WAKE_UP_CALLS_LOG)
+      file('Trail Notes.md', TRAIL)
     ]),
     folder('Hex', [
       guide(HEX_MD),

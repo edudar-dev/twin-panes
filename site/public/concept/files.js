@@ -1,7 +1,7 @@
 // How the mock reads its files: their bytes, their format and their Markdown.
 import { enc, markdownPreview } from '../formats.js';
 
-const FORMATS = new Map([['json', 'json'], ['csv', 'csv'], ['tsv', 'tsv'], ['yaml', 'yaml'], ['yml', 'yaml'], ['xml', 'xml'], ['entitlements', 'xml']]);
+const FORMATS = new Map([['json', 'json'], ['csv', 'csv'], ['tsv', 'tsv'], ['yaml', 'yaml'], ['yml', 'yaml'], ['toml', 'toml'], ['xml', 'xml'], ['entitlements', 'xml']]);
 
 /** The format Quick View lays a file out as, or undefined to show it as it is. */
 export const formatOf = name => (name.includes('.') ? FORMATS.get(name.split('.').pop().toLowerCase()) : undefined);

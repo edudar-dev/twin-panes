@@ -16,8 +16,8 @@ const topLevel = () => makeDisk()[HOME];
 const folder = name => topLevel().find(item => item.name === name).children;
 
 test("Quick View lays out the structured formats, whatever the case of the extension", () => {
-  const names = ["a.json", "b.CSV", "c.tsv", "d.yaml", "e.yml", "f.xml"];
-  assert.deepEqual(names.map(formatOf), ["json", "csv", "tsv", "yaml", "yaml", "xml"]);
+  const names = ["a.json", "b.CSV", "c.tsv", "d.yaml", "e.yml", "f.xml", "g.toml"];
+  assert.deepEqual(names.map(formatOf), ["json", "csv", "tsv", "yaml", "yaml", "xml", "toml"]);
   assert.equal(formatOf("TwinPanes.entitlements"), "xml", "a property list");
   for (const name of ["README.md", "Tape.wav", "json", "a.constructor"]) assert.equal(formatOf(name), undefined, name);
 });
@@ -132,6 +132,14 @@ test("Quick View's samples are the current site's, and are laid out and colored"
   assert.deepEqual(samples, { csv: GUEST_LEDGER_CSV, yaml: HOUSEKEEPING_YAML, xml: KEY_CABINET_XML, json: ROOM_SERVICE_JSON });
   // XML takes a browser's parser.
   for (const format of ["json", "csv", "yaml"]) assert.match(PRETTY[format](samples[format]), /<i class="/, format);
+});
+
+test("File work has a TOML and a CSV file to show laid out and colored", () => {
+  const files = Object.fromEntries(folder("File work").map(file => [formatOf(file.name), file.content]));
+  for (const format of ["toml", "csv"]) assert.match(PRETTY[format](files[format]), /<i class="/, format);
+  const shown = PRETTY.toml('# <a>\n[desk]\nopen = true\nrooms = 40\nname = "<b>"');
+  assert.doesNotMatch(shown, /<[ab]>/, "what is in the file stays text");
+  assert.equal(shown.replace(/<\/?i[^>]*>/g, ""), "# &#60;a&#62;\n[desk]\nopen = true\nrooms = 40\nname = &#34;&#60;b&#62;&#34;");
 });
 
 test("the recording is a real WAV file", () => {

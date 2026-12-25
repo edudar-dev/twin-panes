@@ -14,6 +14,15 @@ const PRETTY = {
     const v = m[4], c = /^\s*(true|false)$/.test(v) ? "w" : /^\s*[\d.]+$/.test(v) ? "n" : "s";
     return `${m[1]}${tint("k", m[2])}:${v ? tint(c, v) : ""}`;
   }).join("\n"),
+  // Comments, table headers and one `key = value` a line, which is what the samples hold.
+  toml: t => t.split("\n").map(l => {
+    if (/^\s*#/.test(l)) return tint("c", l);
+    if (/^\s*\[/.test(l)) return tint("t", l);
+    const m = l.match(/^(\s*[\w.-]+)(\s*=\s*)(.*)$/);
+    if (!m) return esc(l);
+    const v = m[3], c = /^(true|false)$/.test(v) ? "w" : /^-?[\d.]+$/.test(v) ? "n" : "s";
+    return `${tint("k", m[1])}${m[2]}${tint(c, v)}`;
+  }).join("\n"),
   xml: t => {
     const doc = new DOMParser().parseFromString(t, "text/xml");
     if (doc.querySelector("parsererror")) throw Error("xml");
