@@ -33,6 +33,8 @@ extension BrowserItem {
         defer { step?.end() }
         switch change {
         case .names(let names):
+            // A queued scan can absorb the change without reading the name again.
+            IconCache.shared.forget(names, in: folder)
             // The lister may still deliver these: read them once it's done instead.
             if isListing || isRelisting {
                 guard !relistRequested else { return }
@@ -77,7 +79,6 @@ extension BrowserItem {
         for name in names {
             latestReadSequence[name] = seq
         }
-        IconCache.shared.forget(names, in: folder)
         readsInFlight += 1
         // Only a weak box crosses: even `self?` held over the hop would keep a closed
         // tab alive until the main actor ran it.
