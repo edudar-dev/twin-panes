@@ -117,8 +117,9 @@ struct MarkdownScrollSyncTests {
         if splitFraction == nil {
             #expect(abs(previewAfter - previewBefore) < Self.offsetTolerance)
         } else {
-            // The wider preview wraps differently, so measure the offset at its new width.
-            let wanted = try await Self.offset(of: preview, at: sourceBefore)
+            // The wider preview wraps differently. Use the actual source position after
+            // AppKit rounds the restored scroll origin to a display pixel.
+            let wanted = try await Self.offset(of: preview, at: sourceAfter)
             #expect(abs(previewAfter - wanted) < Self.offsetTolerance)
         }
     }
