@@ -148,7 +148,7 @@ export const FILE_WORK_MD = md(
   '',
   '1. Pick `Shelf List.txt` and press `F5`. A copy lands in the other panel.',
   '2. Press `F5` again. The name is taken now, so you’re asked what to do, as in the app. On a phone, tap **Files** to get back to this list first.',
-  '3. Press `F8` to move the file to the Trash, then press **Undo**.',
+  '3. Press `F8` to move the file to the Trash, then press `⌘Z` or **Undo**.',
   '',
   '> This mock is simpler than the app: it has no queue, and what you replace is gone.'
 );
