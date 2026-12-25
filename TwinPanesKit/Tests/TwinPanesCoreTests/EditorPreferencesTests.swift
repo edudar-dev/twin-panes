@@ -3,6 +3,22 @@ import Testing
 
 @testable import TwinPanesCore
 
+/// Keeps values in this process, so a test can set and reread them without `cfprefsd`. A reread
+/// on a loaded CI runner once missed the stored values (issue 261). Numbers read as strings, as
+/// they do from real defaults.
+private final class InProcessDefaults: UserDefaults, @unchecked Sendable {
+    private var values: [String: Any] = [:]
+
+    override func object(forKey key: String) -> Any? { values[key] }
+    override func string(forKey key: String) -> String? {
+        (values[key] as? String) ?? (values[key] as? NSNumber)?.stringValue
+    }
+    override func set(_ value: Any?, forKey key: String) { values[key] = value }
+    override func set(_ value: Int, forKey key: String) { values[key] = value }
+    override func set(_ value: Double, forKey key: String) { values[key] = value }
+    override func removeObject(forKey key: String) { values[key] = nil }
+}
+
 @MainActor
 @Suite struct EditorPreferencesTests {
     private func makeIsolatedDefaults() throws -> (UserDefaults, URL) {
@@ -79,9 +95,8 @@ import Testing
         #expect(defaults.object(forKey: EditorPreferences.textColorKey) == nil)
     }
 
-    @Test func invalidStoredValuesFallBackOrClampSafely() throws {
-        let (defaults, dir) = try makeIsolatedDefaults()
-        defer { try? FileManager.default.removeItem(at: dir) }
+    @Test func invalidStoredValuesFallBackOrClampSafely() {
+        let defaults = InProcessDefaults()
 
         defaults.set("   ", forKey: EditorPreferences.fontNameKey)
         defaults.set(-10.0, forKey: EditorPreferences.fontSizeKey)
