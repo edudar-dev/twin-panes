@@ -1023,6 +1023,8 @@ import { blueprintStop, createXRay, optionKeyName, passFocus } from './xray.js';
       button.setAttribute('aria-selected', String(name === tab));
       button.tabIndex = name === tab ? 0 : -1;
     }
+    // The commands act on the active panel, which mustn't be one that's out of sight.
+    if (isNarrow()) setActivePane(shown);
     if (held) focusPane(shown);
   }
 

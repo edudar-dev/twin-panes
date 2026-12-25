@@ -184,3 +184,19 @@ test("a key acts on the row that has the focus, selected or not, as a screen rea
   page.key("Enter");
   assert.match(page.$("#left-breadcrumbs").textContent, /Editing$/);
 });
+
+test("on a narrow window the commands act on the panel in sight", async () => {
+  const page = await opened({ width: 375, hash: "#file-work" });
+  page.click("#mob-tab-files");
+  page.click(page.row("left", "Shelf List.txt"));
+  page.key("F5");
+  await settled();
+  page.click("#mob-tab-files");
+  page.key("F5");
+  await settled();
+  assert.match(page.$("#conflict-title").textContent, /Applications/, "it's copied there again");
+  page.key("Escape");
+  page.key("F8");
+  assert.equal(page.row("left", "Shelf List.txt"), undefined);
+  assert.ok(page.row("right", "Shelf List.txt"), "the other panel keeps its copy");
+});
