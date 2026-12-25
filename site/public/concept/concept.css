@@ -526,6 +526,11 @@ a.btn-primary, a.btn-secondary { text-decoration: none; }
   -webkit-user-select: none; user-select: none;
 }
 
+/* In a narrow panel the counts give way, so that the hint beside them stays whole. */
+.pane-footer { gap: 14px; }
+.pane-footer > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pane-footer > .swap { flex-shrink: 0; }
+
 /* =========================================================================
    5. DRAGGABLE CENTER DIVIDER
    ========================================================================= */
