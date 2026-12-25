@@ -105,6 +105,10 @@ test("only two folders can be merged", () => {
   }
 });
 
+test("an item that would land on itself can't replace or merge, as in the app", () => {
+  for (const item of [file("a"), folder("d")]) assert.deepEqual(conflictChoices(item, item), ["keepBoth", "skip", "stop"]);
+});
+
 const merging = () => ({
   from: [folder("f", file("one", "new"), file("two", "new"), file("three", "new"), folder("sub", file("deep", "new")))],
   into: [folder("f", file("one", "old"), file("two", "old"), folder("sub", file("kept", "old")))]

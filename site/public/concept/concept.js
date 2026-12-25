@@ -1,5 +1,5 @@
 import { esc as escapeHtml, inspector, PRETTY } from '../formats.js';
-import { guideOf, HOME, locate, makeDisk, openingName, README, TWIN_PANES_APP } from './disk.js';
+import { guideOf, GUIDE, HOME, locate, makeDisk, openingName, README, SECOND_FOLDER } from './disk.js';
 import { BANNER_ALT, BANNER_FACTS, BANNER_URL, windowFacts } from './facts.js';
 import { bytesOf, formatOf, renderMarkdown } from './files.js';
 import { commandFor } from './keys.js';
@@ -39,8 +39,8 @@ import { createXRay, optionKeyName, passFocus } from './xray.js';
   const state = {
     leftPath: [HOME],
     leftSelected: README,
-    rightPath: ['/Applications'],
-    rightSelected: 'Safari.app',
+    rightPath: [HOME, SECOND_FOLDER],
+    rightSelected: GUIDE,
     rightMode: 'preview', // 'preview' | 'hex' | 'edit' | 'dual'
     activePane: 'left',   // 'left' | 'right'
     editSidePreview: true,
@@ -73,15 +73,13 @@ import { createXRay, optionKeyName, passFocus } from './xray.js';
   const modeBtns = document.querySelectorAll('[data-mode]');
   const mobTabFiles = document.getElementById('mob-tab-files');
   const mobTabRight = document.getElementById('mob-tab-right');
-  const mobTabApps = document.getElementById('mob-tab-apps');
-  const mobTabs = { files: mobTabFiles, right: mobTabRight, apps: mobTabApps };
+  const mobTabs = { files: mobTabFiles, right: mobTabRight };
 
   const xrayToggleBtn = document.getElementById('xray-toggle');
   const xrayFab = document.getElementById('xray-fab');
   const xrayStatus = document.getElementById('xray-status');
 
   const installModal = document.getElementById('install-modal');
-  const installCelebration = document.getElementById('install-celebration');
   const promptModal = document.getElementById('prompt-modal');
   const promptTitle = document.getElementById('prompt-title');
   const promptHint = document.getElementById('prompt-hint');
@@ -248,6 +246,8 @@ import { createXRay, optionKeyName, passFocus } from './xray.js';
       });
       crumbsEl.appendChild(btn);
     });
+    // Where the path is longer than the header, as on a phone, the folder listed is what shows.
+    crumbsEl.scrollLeft = crumbsEl.scrollWidth;
 
     const rows = [];
     if (pathArr.length > 1) {
@@ -347,6 +347,8 @@ import { createXRay, optionKeyName, passFocus } from './xray.js';
       openFolder(side, [...pathArr, item.name]);
       // Go to the guide.
       if (isNarrow() && side === 'left') showMobileTab('right');
+    } else if (side === 'right') {
+      showSecondPanelFile();
     } else {
       if (state.rightMode === 'dual') setRightMode('preview');
       if (isNarrow()) showMobileTab('right');
@@ -354,6 +356,14 @@ import { createXRay, optionKeyName, passFocus } from './xray.js';
     // Back undoes that step too. A folder of the top one has its entry by now; a file, or a
     // folder further in, gets one here.
     if (fromList && history.state.list) history.pushState({ path: state.leftPath, name: state.leftSelected }, '');
+  }
+
+  /**
+   * The second panel only lists files, so what it opens is shown from the left panel, which goes
+   * there: never the file the left one had selected.
+   */
+  function showSecondPanelFile() {
+    showOnDisk({ path: state.rightPath, name: state.rightSelected });
   }
 
   /** Gives each disk link the address of what it names, from the folder of the file that holds it. */
@@ -591,7 +601,7 @@ import { createXRay, optionKeyName, passFocus } from './xray.js';
     document.getElementById('btn-quick-edit')?.addEventListener('click', () => setRightMode('edit'));
     document.getElementById('btn-enter-dir')?.addEventListener('click', () => activateSelectedRow('left'));
     if (isReadme) {
-      document.getElementById('btn-hero-dl').addEventListener('click', () => openInstallModal(false));
+      document.getElementById('btn-hero-dl').addEventListener('click', openInstallModal);
       document.getElementById('btn-hero-hex').addEventListener('click', () => setRightMode('hex'));
       document.getElementById('btn-hero-dual').addEventListener('click', () => setRightMode('dual'));
     }
@@ -627,7 +637,7 @@ import { createXRay, optionKeyName, passFocus } from './xray.js';
         `    <tbody id="right-tbody"></tbody>` +
         `  </table>` +
         `</div>` +
-        `<div class="pane-footer"><span id="right-footer-left">0 items</span><span>/Applications · F5 Copy</span></div>`;
+        `<div class="pane-footer"><span id="right-footer-left">0 items</span><span>F5 Copy · F6 Move</span></div>`;
       renderFileList('right', document.getElementById('right-breadcrumbs'), document.getElementById('right-tbody'), document.getElementById('right-footer-left'));
       return;
     }
@@ -757,7 +767,6 @@ import { createXRay, optionKeyName, passFocus } from './xray.js';
     }
 
     if (item.type === 'app') {
-      const isTwinPanes = item.name === TWIN_PANES_APP;
       rightHeader.innerHTML =
         `<div class="breadcrumbs"><span class="crumb current">Application</span><span class="crumb-sep">·</span><span>${escapeHtml(item.name)}</span></div>` +
         `<span class="focus-pill"><span class="focus-dot"></span>${rightRole}</span>`;
@@ -765,24 +774,18 @@ import { createXRay, optionKeyName, passFocus } from './xray.js';
       rightBody.innerHTML =
         `<div class="right-scroll"><div class="preview-container">` +
         `  <div class="card" style="display:flex;flex-direction:column;gap:14px;">` +
-        `    <div class="card-eyebrow"><span>${isTwinPanes ? 'APPLE SILICON · MACOS 15 OR LATER' : escapeHtml(item.kind)}</span><span>${formatSize(item.size, item.type)}</span></div>` +
+        `    <div class="card-eyebrow"><span>APPLE SILICON · MACOS 15 OR LATER</span><span>${formatSize(item.size, item.type)}</span></div>` +
         `    <h2 style="font-size:20px;color:var(--text-primary);">${escapeHtml(item.name)}</h2>` +
         `    <p style="color:var(--text-muted);">${escapeHtml(item.content)}</p>` +
         `    <div style="display:flex;flex-wrap:wrap;gap:8px;">` +
-        `      <button class="btn-primary" id="btn-rel-dual">Open /Applications beside it</button>` +
+        `      <button class="btn-primary" id="btn-rel-dl">Build it from source</button>` +
         `      <button class="btn-secondary" id="btn-rel-hex">Inspect Bytes (Hex)</button>` +
-        (isTwinPanes ? `      <button class="btn-secondary" id="btn-rel-dl">Build it from source</button>` : '') +
         `    </div>` +
         `  </div>` +
         `</div></div>`;
 
-      document.getElementById('btn-rel-dual').addEventListener('click', () => {
-        state.rightPath = ['/Applications'];
-        setRightMode('dual');
-        showToast(`Press F5 to copy ${item.name} to /Applications.`);
-      });
       document.getElementById('btn-rel-hex').addEventListener('click', () => setRightMode('hex'));
-      if (isTwinPanes) document.getElementById('btn-rel-dl').addEventListener('click', () => openInstallModal(false));
+      document.getElementById('btn-rel-dl').addEventListener('click', openInstallModal);
       return;
     }
 
@@ -877,7 +880,8 @@ import { createXRay, optionKeyName, passFocus } from './xray.js';
   async function opCopyOrMove(isMove) {
     const srcSide = fileSide();
     focusPane(srcSide);
-    if (state.rightMode !== 'dual') setRightMode('dual');
+    // A phone shows one panel at a time, so each copy from the list shows where it lands.
+    if (state.rightMode !== 'dual' || (isNarrow() && srcSide === 'left')) setRightMode('dual');
     const dstSide = srcSide === 'left' ? 'right' : 'left';
     const srcPath = srcSide === 'left' ? state.leftPath : state.rightPath;
     const dstPath = dstSide === 'left' ? state.leftPath : state.rightPath;
@@ -891,6 +895,11 @@ import { createXRay, optionKeyName, passFocus } from './xray.js';
     }
     const item = srcList.find((x) => x.name === selName);
     if (!item) return;
+    // As the app refuses: a folder can't go into itself or a folder inside it.
+    if (item.type === 'dir' && isWithin(dstPath, [...srcPath, item.name])) {
+      showToast(`“${item.name}” can’t be ${isMove ? 'moved' : 'copied'} into itself.`);
+      return;
+    }
     const row = listed(srcList).indexOf(item);
     const itemName = item.name; // Keep Both renames a moved item.
     const { name, stopped } = await transfer(item, {
@@ -913,14 +922,14 @@ import { createXRay, optionKeyName, passFocus } from './xray.js';
 
     if (stopped) showToast(`Stopped ${isMove ? 'moving' : 'copying'} "${itemName}"`);
     else if (name === null) showToast(`Skipped "${itemName}"`);
-    else if (itemName === TWIN_PANES_APP && dstPath.join('/') === '/Applications') {
-      openInstallModal(true);
-    } else {
+    else {
       showToast(`${isMove ? 'Moved' : 'Copied'} "${name}" → ${dstPath.join('/')}`);
     }
   }
 
   const folderName = (pathArr) => pathArr[pathArr.length - 1].split('/').pop();
+
+  const isWithin = (path, folder) => folder.every((name, i) => path[i] === name);
 
   /* The question a taken name raises, answered by the dialog's buttons. */
   let answerConflict = null;
@@ -933,8 +942,13 @@ import { createXRay, optionKeyName, passFocus } from './xray.js';
   }
 
   function askConflict({ item, existing, folder, choices }) {
-    document.getElementById('conflict-title').textContent = `An item named “${existing.name}” already exists in “${folder}”.`;
-    document.getElementById('conflict-detail').textContent = `New: ${describeItem(item)}\nExisting: ${describeItem(existing)}`;
+    const onItself = item === existing;
+    document.getElementById('conflict-title').textContent = onItself
+      ? `You’re putting “${existing.name}” where it already is.`
+      : `An item named “${existing.name}” already exists in “${folder}”.`;
+    document.getElementById('conflict-detail').textContent = onItself
+      ? 'Keep Both makes a copy beside it.'
+      : `New: ${describeItem(item)}\nExisting: ${describeItem(existing)}`;
     conflictAll.checked = false;
     const buttons = Array.from(conflictChoices.querySelectorAll('[data-choice]'));
     buttons.forEach((button) => {
@@ -1054,15 +1068,15 @@ import { createXRay, optionKeyName, passFocus } from './xray.js';
   function setRightMode(mode) {
     markRightMode(mode);
     renderRightPane();
-    if (isNarrow()) showNarrowPane(mode === 'dual' ? 'apps' : 'right');
+    if (isNarrow()) showNarrowPane('right');
   }
 
   const NARROW_WIDTH = 780; // matches the stylesheet's breakpoint
   const isNarrow = () => window.innerWidth < NARROW_WIDTH;
 
   function showMobileTab(tab) {
-    if (tab === 'apps') setRightMode('dual');
-    else if (tab === 'right' && state.rightMode === 'dual') setRightMode('preview');
+    // On a phone the second panel takes the preview's place, and the preview's tab brings that back.
+    if (tab === 'right' && state.rightMode === 'dual') setRightMode('preview');
     showNarrowPane(tab);
   }
 
@@ -1104,8 +1118,12 @@ import { createXRay, optionKeyName, passFocus } from './xray.js';
 
   /** What each command does, by the app's name for it. Panels, Text and Hex depend on the focus. */
   const COMMANDS = {
-    browserView: toggleQuickView,
-    browserEdit: () => setRightMode('edit'),
+    // With the second panel active, both act on the file under its cursor.
+    browserView: () => (fileSide() === 'right' ? showSecondPanelFile() : toggleQuickView()),
+    browserEdit: () => {
+      if (fileSide() === 'right') showSecondPanelFile();
+      setRightMode('edit');
+    },
     browserRename: () => opOpenPrompt('rename'),
     browserCopyToOtherPanel: () => opCopyOrMove(false),
     browserMoveToOtherPanel: () => opCopyOrMove(true),
@@ -1115,7 +1133,24 @@ import { createXRay, optionKeyName, passFocus } from './xray.js';
     browserParent: () => openParent(fileSide())
   };
 
+  /**
+   * What one panel moves, renames or trashes can be the other's folder or row: a panel then lists
+   * the nearest folder still there, with its cursor on a row that is.
+   */
+  function catchUpWithDisk() {
+    for (const side of ['left', 'right']) {
+      let path = state[`${side}Path`];
+      while (!hasFolder(fsRoots, path)) path = path.slice(0, -1);
+      state[`${side}Path`] = path;
+      const items = getDirItems(path);
+      const name = state[`${side}Selected`];
+      if (name === '..' ? path.length > 1 : items.some((item) => item.name === name)) continue;
+      state[`${side}Selected`] = openingName(listed(items)) ?? (path.length > 1 ? '..' : null);
+    }
+  }
+
   function renderAll() {
+    catchUpWithDisk();
     keepingFocus(() => {
       renderFileList('left', leftBreadcrumbs, leftTbody, leftFooterLeft);
       drawRightPane();
@@ -1190,11 +1225,7 @@ import { createXRay, optionKeyName, passFocus } from './xray.js';
     else focusPane(state.activePane);
   }
 
-  function openInstallModal(celebrate) {
-    installCelebration.style.display = celebrate ? 'block' : 'none';
-    // Read out with the dialog's name, if there is a celebration to read.
-    installModal.toggleAttribute('aria-describedby', celebrate);
-    if (celebrate) installModal.setAttribute('aria-describedby', 'install-celebration');
+  function openInstallModal() {
     openModal(installModal, document.getElementById('btn-copy-commands'));
   }
 
@@ -1215,7 +1246,6 @@ import { createXRay, optionKeyName, passFocus } from './xray.js';
   modeBtns.forEach((btn) => btn.addEventListener('click', () => setRightMode(btn.dataset.mode)));
   mobTabFiles.addEventListener('click', () => showMobileTab('files'));
   mobTabRight.addEventListener('click', () => showMobileTab('right'));
-  mobTabApps.addEventListener('click', () => showMobileTab('apps'));
   // As in any tab list, the arrows move between the tabs and show the one they reach.
   Object.entries(mobTabs).forEach(([name, button], index, tabs) => button.addEventListener('keydown', (e) => {
     const step = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
@@ -1291,7 +1321,7 @@ import { createXRay, optionKeyName, passFocus } from './xray.js';
   }, { passive: true });
 
   // Download Modal
-  document.getElementById('btn-open-download').addEventListener('click', () => openInstallModal(false));
+  document.getElementById('btn-open-download').addEventListener('click', openInstallModal);
   document.getElementById('btn-close-install').addEventListener('click', closeModal);
   async function copyBuildCommands() {
     try {

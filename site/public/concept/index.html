@@ -78,7 +78,6 @@
         <div class="segmented mobile-pane-toggle" role="tablist" aria-label="Panels">
           <button class="seg-btn active" id="mob-tab-files" role="tab" aria-selected="true" aria-controls="left-pane">Files</button>
           <button class="seg-btn" id="mob-tab-right" role="tab" aria-selected="false" aria-controls="right-pane" tabindex="-1">Preview &amp; Edit</button>
-          <button class="seg-btn" id="mob-tab-apps" role="tab" aria-selected="false" aria-controls="right-pane" tabindex="-1">/Applications</button>
         </div>
         <button class="btn-secondary theme-button" id="theme-button" popovertarget="theme-panel" title="Theme and appearance" aria-label="Theme" hidden>◐ <span>Theme</span></button>
         <span class="swap">
@@ -182,9 +181,6 @@
         <button class="btn-secondary" id="btn-close-install" aria-label="Close" style="padding:3px 8px;">✕</button>
       </div>
       <div class="modal-body">
-        <div id="install-celebration" style="display:none;background:var(--accent-dim);border:1px solid var(--accent);border-radius:8px;padding:10px 12px;font-size:12px;color:var(--text-primary);">
-          ✓ <strong>That’s how installing works in two panels.</strong> This disk is made up, so here’s how to get the real app.
-        </div>
         <p style="font-size:12.5px;">There’s no download yet, so for now you build it yourself:</p>
         <div class="code-snippet">
           <pre id="install-commands">git clone https://github.com/edudar-dev/twin-panes

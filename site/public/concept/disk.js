@@ -13,7 +13,8 @@ import {
 export const HOME = '~/twin-panes.edudar.dev';
 export const README = 'README.md';
 export const GUIDE = 'Guide.md';
-export const TWIN_PANES_APP = 'Twin Panes.app';
+/** The folder of the top one that the second panel starts on, one that no walkthrough copies from. */
+export const SECOND_FOLDER = 'What\'s next';
 
 /** The file that explains a folder: its guide, or the README at the top. */
 export const guideOf = items => items.find(item => item.type !== 'dir' && (item.name === GUIDE || item.name === README));
@@ -185,22 +186,11 @@ export const makeDisk = () => ({
     ]),
     folder('Install', [
       guide(INSTALL_MD),
-      { name: TWIN_PANES_APP, type: 'app', kind: 'Application', perms: 'drwxr-xr-x', uti: 'com.apple.application-bundle', size: 21500000, modified: MODIFIED, content: 'A stand-in for the app you build from source. Copy it to /Applications with F5.' }
+      { name: 'Twin Panes.app', type: 'app', kind: 'Application', perms: 'drwxr-xr-x', uti: 'com.apple.application-bundle', size: 21500000, modified: MODIFIED, content: 'A stand-in for the app you build from source.' }
     ]),
     folder('What\'s next', [
       guide(WHATS_NEXT_MD),
       file('Planned features.md', PLANNED_MD)
     ])
-  ],
-  '/Applications': [
-    {
-      name: 'Utilities', type: 'dir', kind: 'Folder', perms: 'drwxr-xr-x', uti: 'public.folder', size: 64, modified: 'Dec 10 09:00',
-      children: [
-        { name: 'Activity Monitor.app', type: 'app', kind: 'Application', perms: 'drwxr-xr-x', uti: 'com.apple.application-bundle', size: 12400000, modified: 'Dec 10 09:00', content: 'macOS Activity Monitor' }
-      ]
-    },
-    { name: 'Safari.app', type: 'app', kind: 'Application', perms: 'drwxr-xr-x', uti: 'com.apple.application-bundle', size: 18400000, modified: 'Dec 10 09:00', content: 'Apple Safari' },
-    { name: 'Terminal.app', type: 'app', kind: 'Application', perms: 'drwxr-xr-x', uti: 'com.apple.application-bundle', size: 9200000, modified: 'Dec 10 09:00', content: 'macOS Terminal' },
-    { name: 'Xcode.app', type: 'app', kind: 'Application', perms: 'drwxr-xr-x', uti: 'com.apple.application-bundle', size: 3200000000, modified: 'Dec 18 11:20', content: 'Apple Xcode IDE' }
   ]
 });

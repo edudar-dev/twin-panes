@@ -22,6 +22,8 @@ export function keepBothName(name, isTaken) {
 
 /** What can be done about `item` meeting `existing`, in the app's order; the first is the default. */
 export function conflictChoices(item, existing) {
+  // The item would land on itself: both panels show the same folder.
+  if (item === existing) return ['keepBoth', 'skip', 'stop'];
   const choices = ['replace', 'skip', 'keepBoth', 'stop'];
   return item.type === 'dir' && existing.type === 'dir' ? ['merge', ...choices] : choices;
 }

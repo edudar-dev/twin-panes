@@ -113,7 +113,7 @@ test("the right panel switches between preview, hex, editor and a second folder"
     assert.match(header(page), shows, mode);
   }
   page.click("[data-mode=\"dual\"]");
-  assert.ok(page.names("right").includes("Terminal.app"));
+  assert.ok(page.names("right").includes("Planned features.md"));
   page.click("[data-mode=\"preview\"]");
   assert.equal(page.$("#right-tbody"), null);
 });
