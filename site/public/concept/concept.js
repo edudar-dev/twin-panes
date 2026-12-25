@@ -5,6 +5,7 @@ import { bytesOf, formatOf, renderMarkdown } from './files.js';
 import { commandFor } from './keys.js';
 import { moduleMapHtml } from './modules.js';
 import { PARTS, TAB_ORDER } from './parts.js';
+import { addressOf, hasFolder, placeAt } from './places.js';
 import { createDetails } from './details.js';
 import { fadeOnScroll } from './fade.js';
 import { createTags } from './tags.js';
@@ -337,11 +338,21 @@ import { blueprintStop, createXRay, optionKeyName, passFocus } from './xray.js';
     }
   }
 
+  /** Gives each disk link the address of what it names, from the folder of the file that holds it. */
+  function addressLinks(view, folder) {
+    view.querySelectorAll('a[data-disk-path]').forEach((link) => {
+      const target = locate(fsRoots, folder, link.dataset.diskPath);
+      if (target) link.href = '#' + addressOf(target);
+    });
+  }
+
   /** Makes a rendered Markdown file's disk links open what they name, from the file's folder. */
   function wireDiskLinks(view, folder) {
+    addressLinks(view, folder);
     view.addEventListener('click', (e) => {
       const link = e.target.closest('a[data-disk-path]');
-      if (!link) return;
+      // A new tab or window opens the address, as for any link.
+      if (!link || e.metaKey || e.ctrlKey || e.shiftKey) return;
       e.preventDefault();
       const target = locate(fsRoots, folder, link.dataset.diskPath);
       if (target) showOnDisk(target);
@@ -613,7 +624,10 @@ import { blueprintStop, createXRay, optionKeyName, passFocus } from './xray.js';
           item.size = bytesOf(item).length;
           item.modified = 'Just now';
           numberLines();
-          if (liveMd) liveMd.innerHTML = renderMarkdown(ta.value);
+          if (liveMd) {
+            liveMd.innerHTML = renderMarkdown(ta.value);
+            addressLinks(liveMd, state.leftPath);
+          }
           renderFileList('left', leftBreadcrumbs, leftTbody, leftFooterLeft);
         };
         if (liveMd) {
@@ -723,7 +737,39 @@ import { blueprintStop, createXRay, optionKeyName, passFocus } from './xray.js';
   }
 
   /* =======================================================================
-     9. NORTON COMMANDER OPERATIONS (F2, F5, F6, F7, F8)
+     9. ADDRESSES AND HISTORY
+     ======================================================================= */
+  /** A folder's feature folder, or the top itself: what the history tells apart. */
+  const featureOf = (path) => path.slice(0, 2);
+  /** The feature folder that the history's current entry stands for. */
+  let recorded = [HOME];
+  const addressUrl = (address) => (address ? `#${address}` : location.pathname + location.search);
+
+  /** Gives each feature folder the left panel goes to an entry of its own, so that Back returns. */
+  function recordPlace() {
+    const path = featureOf(state.leftPath);
+    if (path.join('/') === recorded.join('/')) return;
+    recorded = path;
+    // The entry keeps the path, as folders that a visitor names can share an address.
+    history.pushState({ path }, '', addressUrl(addressOf({ path })));
+  }
+
+  /**
+   * Shows the folder that the history's entry keeps, while the disk has it, or else what the
+   * page's address names, or else the README.
+   */
+  function showAddress() {
+    const kept = history.state?.path;
+    const place = kept && hasFolder(fsRoots, kept) ? { path: kept } : placeAt(fsRoots, location.hash);
+    // The disk may have changed since the entry was made.
+    if (!place) history.replaceState(null, '', addressUrl(''));
+    const shown = place ?? { path: [HOME] };
+    recorded = featureOf(shown.path);
+    showOnDisk(shown);
+  }
+
+  /* =======================================================================
+     10. NORTON COMMANDER OPERATIONS (F2, F5, F6, F7, F8)
      ======================================================================= */
   /** The side whose file list has the cursor: the right one only while it lists files. */
   function fileSide() {
@@ -753,12 +799,14 @@ import { blueprintStop, createXRay, optionKeyName, passFocus } from './xray.js';
       from: srcList, into: dstList, folder: folderName(dstPath), move: isMove, ask: askConflict
     });
 
-    if (!srcList.includes(item)) {
+    // Back may have left the folder while a taken name was asked about.
+    const stayed = (side, path) => (side === 'left' ? state.leftPath : state.rightPath) === path;
+    if (!srcList.includes(item) && stayed(srcSide, srcPath)) {
       const nextSel = srcList[Math.min(idx, srcList.length - 1)];
       if (srcSide === 'left') state.leftSelected = nextSel ? nextSel.name : (srcPath.length > 1 ? '..' : null);
       else state.rightSelected = nextSel ? nextSel.name : (srcPath.length > 1 ? '..' : null);
     }
-    if (name !== null) {
+    if (name !== null && stayed(dstSide, dstPath)) {
       if (dstSide === 'left') state.leftSelected = name;
       else state.rightSelected = name;
     }
@@ -855,7 +903,7 @@ import { blueprintStop, createXRay, optionKeyName, passFocus } from './xray.js';
   }
 
   /* =======================================================================
-     10. DIVIDER, FOCUS & MODE CONTROLS
+     11. DIVIDER, FOCUS & MODE CONTROLS
      ======================================================================= */
   function setSplitPct(pct) {
     state.splitPct = clamp(pct, 20, 80);
@@ -947,6 +995,7 @@ import { blueprintStop, createXRay, optionKeyName, passFocus } from './xray.js';
   function renderAll() {
     renderFileList('left', leftBreadcrumbs, leftTbody, leftFooterLeft);
     renderRightPane();
+    recordPlace();
   }
 
   function showToast(msg, undoFn) {
@@ -1001,7 +1050,7 @@ import { blueprintStop, createXRay, optionKeyName, passFocus } from './xray.js';
   }
 
   /* =======================================================================
-     11. EVENT WIRING
+     12. EVENT WIRING
      ======================================================================= */
   modeBtns.forEach((btn) => btn.addEventListener('click', () => setRightMode(btn.dataset.mode)));
   mobTabFiles.addEventListener('click', () => showMobileTab('files'));
@@ -1221,6 +1270,14 @@ import { blueprintStop, createXRay, optionKeyName, passFocus } from './xray.js';
     renderAll();
   });
 
+  // Back, Forward, a link and an edit of the address all arrive here.
+  window.addEventListener('popstate', () => {
+    // A question left open is answered first: Stop, so that nothing more is changed.
+    if (openedModal() === conflictModal) settleConflict('stop');
+    else closeModal();
+    showAddress();
+  });
+
   window.addEventListener('resize', showWindowFacts, { passive: true });
 
   // The tags follow their parts through whatever moves or redraws them while they're in sight.
@@ -1251,12 +1308,12 @@ import { blueprintStop, createXRay, optionKeyName, passFocus } from './xray.js';
   [leftPane, rightPane].forEach((el) => sizes.observe(el));
 
   /* =======================================================================
-     12. IMMEDIATE INITIALIZATION
+     13. IMMEDIATE INITIALIZATION
      ======================================================================= */
   moduleMap.innerHTML = moduleMapHtml();
   showWindowFacts();
   setSplitPct(50);
-  renderAll();
   if (isNarrow()) showNarrowPane('right');
-  focusPane('left');
+  // The first drawing: the folder the page's address names, or the README.
+  showAddress();
 })();
