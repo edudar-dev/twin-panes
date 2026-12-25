@@ -217,7 +217,7 @@ class Element extends Target {
     return dispatch(this, "click", init);
   }
   select() {}
-  scrollIntoView() {}
+  scrollIntoView() { this.broughtIntoView = true; }
 }
 
 /** What had the keyboard is gone from the page, so the page has it. */

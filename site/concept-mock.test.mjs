@@ -114,6 +114,7 @@ test("as its rows change, the hex view keeps its place and its byte", async () =
     page.resize(page.$("#right-body"), width);
     assert.equal(grid().scrollTop, grid().scrollHeight / 2, `${width}`);
     assert.equal(page.active().dataset.idx, byte, `${width}`);
+    assert.ok(page.active().broughtIntoView, `${width}`);
   }
 });
 

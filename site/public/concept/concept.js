@@ -441,7 +441,11 @@ import { blueprintStop, createXRay, optionKeyName, passFocus } from './xray.js';
     renderRightPane();
     const drawn = document.getElementById('hex-grid');
     drawn.scrollTop = passed * drawn.scrollHeight;
-    if (held) drawn.querySelector('[role="gridcell"][aria-selected="true"]').focus({ preventScroll: true });
+    if (!held) return;
+    const cell = drawn.querySelector('[role="gridcell"][aria-selected="true"]');
+    cell.focus({ preventScroll: true });
+    // Half as many bytes fit in view when the rows halve, which can leave this one below it.
+    cell.scrollIntoView({ block: 'nearest' });
   }
 
   function renderHexView(item) {
