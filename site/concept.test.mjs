@@ -16,8 +16,8 @@ const topLevel = () => makeDisk()[HOME];
 const folder = name => topLevel().find(item => item.name === name).children;
 
 test("Quick View lays out the structured formats, whatever the case of the extension", () => {
-  const names = ["a.json", "b.CSV", "c.tsv", "d.yaml", "e.yml", "f.xml", "g.toml"];
-  assert.deepEqual(names.map(formatOf), ["json", "csv", "tsv", "yaml", "yaml", "xml", "toml"]);
+  const names = ["a.json", "b.CSV", "c.tsv", "d.yaml", "e.yml", "f.xml", "g.toml", "h.plist"];
+  assert.deepEqual(names.map(formatOf), ["json", "csv", "tsv", "yaml", "yaml", "xml", "toml", "xml"]);
   assert.equal(formatOf("TwinPanes.entitlements"), "xml", "a property list");
   for (const name of ["README.md", "Tape.wav", "json", "a.constructor"]) assert.equal(formatOf(name), undefined, name);
 });
@@ -141,6 +141,18 @@ test("File work has a TOML and a CSV file to show laid out and colored", () => {
   const shown = PRETTY.toml('# <a>\n[desk]\nopen = true\nrooms = 40\nname = "<b>"');
   assert.doesNotMatch(shown, /<[ab]>/, "what is in the file stays text");
   assert.equal(shown.replace(/<\/?i[^>]*>/g, ""), "# &#60;a&#62;\n[desk]\nopen = true\nrooms = 40\nname = &#34;&#60;b&#62;&#34;");
+});
+
+test("the settings file holds the app's own keys, under its bundle identifier", () => {
+  const read = path => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
+  const [settings] = folder("Themes and settings").filter(file => file.name.endsWith(".plist"));
+  const identifier = read("Config/TwinPanes.xcconfig").match(/^PRODUCT_BUNDLE_IDENTIFIER = (\S+)/m)[1];
+  assert.equal(settings.name, `${identifier}.plist`);
+  const stored = Object.fromEntries([...settings.content.matchAll(/<key>([^<]+)<\/key>\s*<(?:string|real)>([^<]+)</g)].map(m => m.slice(1)));
+  const keys = [...read("TwinPanesKit/Sources/TwinPanesCore/EditorPreferences.swift").matchAll(/static let \w+Key = "([^"]+)"/g)].map(m => m[1]);
+  for (const key of Object.keys(stored)) assert.ok(keys.includes(key), key);
+  const themes = read("TwinPanesKit/Sources/TwinPanesCore/AppTheme.swift");
+  for (const value of [stored["app.theme"], stored["app.appearance"]]) assert.match(themes, new RegExp(`case ${value}\\b`));
 });
 
 test("the recording is a real WAV file", () => {

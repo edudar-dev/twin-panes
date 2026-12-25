@@ -1,7 +1,7 @@
 // The mock's made-up disk: its folders and files.
 import { recording, TRAIL } from '../formats.js';
 import {
-  FRONT_DESK_TOML, GUEST_LEDGER_CSV, HOUSEKEEPING_YAML, KEY_CABINET_XML, ROOM_315_TXT, ROOM_SERVICE_JSON, SHELF_LIST_TXT, SHORTCUTS,
+  FRONT_DESK_TOML, GUEST_LEDGER_CSV, HOUSEKEEPING_YAML, KEY_CABINET_XML, ROOM_315_TXT, ROOM_SERVICE_JSON, SHELF_LIST_TXT,
   STAFF_ROSTER_CSV
 } from '../sample-files.js';
 import { UTF16 } from './files.js';
@@ -42,7 +42,21 @@ export function locate(disk, folder, link) {
   return { path: [...folder, ...names.slice(0, -1)], name: names.at(-1) };
 }
 
-const SHORTCUTS_CSV = [['Action', 'Mac', 'F-key'], ...SHORTCUTS].map(row => row.join(',')).join('\n') + '\n';
+// Where the app keeps the choices made in Settings, under the keys it uses.
+const SETTINGS_PLIST_NAME = 'io.github.edudar.twinpanes.plist';
+const SETTINGS_PLIST = `<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>app.appearance</key>
+	<string>system</string>
+	<key>app.theme</key>
+	<string>indigo</string>
+	<key>editor.fontSize</key>
+	<real>13</real>
+</dict>
+</plist>
+`;
 
 // The file the app is signed with, comments and all.
 const ENTITLEMENTS = `<?xml version="1.0" encoding="UTF-8"?>
@@ -114,6 +128,7 @@ const KINDS = {
   entitlements: ['Entitlements', 'com.apple.xcode.entitlements-property-list'],
   json: ['JSON', 'public.json'],
   md: ['Markdown', 'net.daringfireball.markdown'],
+  plist: ['Property List', 'com.apple.property-list'],
   swift: ['Swift Source', 'public.swift-source'],
   toml: ['TOML', 'public.toml'],
   txt: ['Plain Text', 'public.plain-text'],
@@ -159,7 +174,7 @@ export const makeDisk = () => ({
     ]),
     folder('Themes and settings', [
       guide(THEMES_MD),
-      file('Shortcuts.csv', SHORTCUTS_CSV)
+      file(SETTINGS_PLIST_NAME, SETTINGS_PLIST)
     ]),
     folder('Under the hood', [
       guide(UNDER_THE_HOOD_MD),

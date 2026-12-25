@@ -214,7 +214,7 @@ export const THEMES_MD = md(
   '',
   '## Try it',
   '',
-  'Open **Theme** (◐) at the top and pick one: the whole window changes, light or dark as your system is or as you choose. Pick `Shortcuts.csv` for the main keys.'
+  'Open **Theme** (◐) at the top and pick one: the whole window changes, light or dark as your system is or as you choose. Pick `io.github.edudar.twinpanes.plist` to see where the app keeps your theme.'
 );
 
 export const UNDER_THE_HOOD_MD = md(
