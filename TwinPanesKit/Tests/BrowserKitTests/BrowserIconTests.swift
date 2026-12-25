@@ -334,6 +334,25 @@ import UniformTypeIdentifiers
         #expect(try await waitIcon(cache, custom, excluding: [plain, first]) != nil)
     }
 
+    @Test func queuedRelistStillInvalidatesChangedAppIcon() async throws {
+        let (root, grants) = try tempFolder()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let item = BrowserItem(folder: root, grants: grants) { _, _ in }
+        defer { item.willClose() }
+        await item.listed()
+        let app = DirectoryEntry(
+            url: root.appendingPathComponent("Tool.app"), name: "Tool.app", isDirectory: true,
+            isPackage: true, isSymbolicLink: false, isHidden: false, size: nil, modified: nil,
+            type: .application)
+        let cache = IconCache.shared
+        _ = await loaded(cache, app, in: .default)
+        item.folderChanged(.relist)
+        item.folderChanged(.relist)
+        item.folderChanged(.names([app.name]))
+        #expect(cache.cachedIcon(for: app, scale: 2, appearance: .aqua) == nil)
+        await item.listed()
+    }
+
     @Test func deallocatingControllerRemovesIconObserver() throws {
         let (root, grants) = try tempFolder()
         defer { try? FileManager.default.removeItem(at: root) }

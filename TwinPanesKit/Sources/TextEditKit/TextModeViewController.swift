@@ -709,6 +709,20 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
         return Double(lineIndex + 1) + Double(min(max(0, fraction), 1))
     }
 
+    /// Restoring a hidden viewport can revise estimated heights above it. Check the
+    /// position after each layout and stop if the clip view cannot scroll any further.
+    func restoreVisibleLine(_ line: Double) {
+        guard let clip = scrollView?.contentView else { return }
+        // Subpixel rounding can leave a small fraction of a line after scrolling.
+        let lineTolerance = 0.01
+        for _ in 0..<Self.maxScrollSettlingPasses {
+            if abs(topVisibleLine - line) < lineTolerance { break }
+            let previousY = clip.bounds.minY
+            scrollToLine(line)
+            if clip.bounds.minY == previousY { break }
+        }
+    }
+
     /// Scrolls the viewport to a position in `topVisibleLine`'s terms without moving the caret.
     public func scrollToLine(_ line: Double) {
         guard line.isFinite, case .loaded(let loaded) = loadState, let scrollView else { return }
