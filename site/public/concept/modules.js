@@ -10,13 +10,19 @@ export const MODULES = [
   { name: 'BrowserKit', does: 'folder panels, file operations and Quick View', uses: ['WorkspaceKit', 'TwinPanesCore'] }
 ];
 
-/** The map's two columns, one for each side of the window: the features, and what's underneath. */
+const SOURCES_AT = 'https://github.com/edudar-dev/twin-panes/tree/main/TwinPanesKit/Sources/';
+
+/**
+ * The map's two columns, one for each side of the window: the features, and what's underneath.
+ * On a phone they are one list, two modules to a row, which its heading shuts.
+ */
 export function moduleMapHtml() {
   const used = new Set(MODULES.flatMap(module => module.uses));
   const card = ({ name, does, uses }) =>
-    `<li><b>${name}</b><span>${does}</span><span class="uses">uses ${uses.join(', ') || 'no other module'}</span></li>`;
+    `<li><b><a href="${SOURCES_AT}${name}" target="_blank" rel="noopener">${name}</a></b><span>${does}</span><span class="uses">uses ${uses.join(', ') || 'no other module'}</span></li>`;
   // A feature is what no other module uses. Each column lists a module above what it uses.
-  return [['Features', module => !used.has(module.name)], ['Underneath', module => used.has(module.name)]]
+  const columns = [['Features', module => !used.has(module.name)], ['Underneath', module => used.has(module.name)]]
     .map(([title, shown]) => `<div><h2>${title}</h2><ul>${MODULES.filter(shown).reverse().map(card).join('')}</ul></div>`)
     .join('');
+  return `<details open><summary>Modules</summary><div class="module-columns">${columns}</div></details>`;
 }

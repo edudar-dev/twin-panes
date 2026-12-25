@@ -233,6 +233,10 @@ and on manual dispatch, not on pushes or pull requests.
 `covane-data` branch and deploys the site to GitHub Pages. The report's hue and icon are
 set in [.covane.json](../.covane.json).
 
+When that job fails, it also uploads any macOS crash report from the runner as
+`crash-reports-package`: a crash ends the run without naming the test, and the report has
+the stack.
+
 To generate a local coverage and JUnit HTML report from the same checkout, install
 Covane (`brew install edudar-dev/covane/covane`) and run from the repository root:
 
@@ -258,14 +262,20 @@ the page's banner. It has a mock and copy of its own, so check it too: the mock'
 `public/concept/disk.js`, its folders' guides are `public/concept/guides.js`, and what copying
 and moving do to the disk is `public/concept/transfer.js`. The keys it answers are in
 `public/concept/keys.js`, and how Option, the button and the window work X-ray is in
-`public/concept/xray.js`. X-ray itself is the window in blueprint colors, set in section 8 of
+`public/concept/xray.js`. On a touch screen a round button takes the place of the bar's, and
+`public/concept/fade.js` fades it while something is scrolled down. There
+`public/concept/wipe.js` also works a handle that wipes X-ray across the window, over a copy of
+it that `public/concept/twin.js` keeps in step; a rule of X-ray's that selects by `data-xray`
+reaches the copy only as `[data-xray]`, not as `:root`. `site/touch.test.mjs` and
+`site/wipe.test.mjs` hold what a touch screen gets. X-ray itself is the window in blueprint colors, set in section 8 of
 `public/concept/concept.css`: each part's outline and counterpart are on the part, and
 `public/concept/facts.js` holds what it says about the window and the banner. Its tags name
 the parts listed in `public/concept/parts.js`, are placed by `public/concept/placement.js` and
 drawn by `public/concept/tags.js`, and `public/concept/details.js` opens a part's details. In
 X-ray the README's sections give way to the short technical versions in
 `public/concept/technical.js`, and on ultra-wide screens a map of the modules listed in
-`public/concept/modules.js` takes the folder trees' place.
+`public/concept/modules.js` takes the folder trees' place. On a phone the same map is a list of
+two columns, in place of the tags.
 `site/blueprint.test.mjs` checks the facts and the placement, and fails when a class, command
 or script named in the parts, or its source file, is no longer in the app, or when the
 modules, limits or build settings X-ray states no longer match it. The concept shares the
@@ -280,6 +290,20 @@ request; it also checks the themes the concept names, that the concept states no
 colors of its own and that its text reaches 4.5:1 in every theme. `site/concept.test.mjs`
 holds the concept's keys, its README's table of keys and every key it names to the default
 bindings in `TwinPanes/Commands.swift`.
+
+The concept is also a document: the Worker puts the README and the guides, rendered by
+`public/concept/document.js` from the same text, into `public/concept/index.html`, so that it
+reads without scripts. `wrangler.json` sends `/concept/` to the Worker first for that, and
+`public/concept/theme.js` marks the page before its first paint so that scripts show the mock
+instead. While it is a concept, the page asks not to be indexed; `site/document.test.mjs`
+holds these and the tags a shared link shows.
+
+Each feature folder has an address, such as `/concept/#file-work`, and so does each file that
+a text links to; `public/concept/places.js` maps the two. The mock keeps a history entry for
+each feature folder it shows, so that Back returns. `site/concept-stub.mjs` is a small DOM
+that loads the whole page and script in Node, so that the tests can drive the mock with
+clicks and keys; `site/addresses.test.mjs` holds the addresses and `site/access.test.mjs` what
+the keyboard and a screen reader get. `site/concept-mock.test.mjs` drives what the mock does.
 
 ```sh
 node --test site/*.test.mjs        # tests, also run by CI

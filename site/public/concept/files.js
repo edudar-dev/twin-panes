@@ -1,7 +1,7 @@
 // How the mock reads its files: their bytes, their format and their Markdown.
 import { enc, markdownPreview } from '../formats.js';
 
-const FORMATS = new Map([['json', 'json'], ['csv', 'csv'], ['tsv', 'tsv'], ['yaml', 'yaml'], ['yml', 'yaml'], ['xml', 'xml'], ['entitlements', 'xml']]);
+const FORMATS = new Map([['json', 'json'], ['csv', 'csv'], ['tsv', 'tsv'], ['yaml', 'yaml'], ['yml', 'yaml'], ['toml', 'toml'], ['xml', 'xml'], ['plist', 'xml'], ['entitlements', 'xml']]);
 
 /** The format Quick View lays a file out as, or undefined to show it as it is. */
 export const formatOf = name => (name.includes('.') ? FORMATS.get(name.split('.').pop().toLowerCase()) : undefined);
@@ -39,5 +39,5 @@ const TAGS = {
   image: (alt, url) => (SITE_IMAGE.test(url) ? `<img src="${url}" alt="${alt}">` : `<u>${alt}</u>`)
 };
 
-/** A Markdown file as HTML. */
-export const renderMarkdown = text => markdownPreview(String(text ?? '').replace(/\r\n/g, '\n'), TAGS);
+/** A Markdown file as HTML, with any of `TAGS` marked up as `tags` has it. */
+export const renderMarkdown = (text, tags) => markdownPreview(String(text ?? '').replace(/\r\n/g, '\n'), { ...TAGS, ...tags });

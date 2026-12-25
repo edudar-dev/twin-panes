@@ -17,6 +17,20 @@ import WorkspaceKit
     }
     func cleanUp() { try? FileManager.default.removeItem(at: root) }
 
+    /// The overrides every item of a test shares. In memory, since a loaded CI runner has
+    /// read a removed value back from a real suite.
+    private let overrideStore = MemoryDefaults()
+
+    /// Only what `PreviewFormatOverrides` calls.
+    private final class MemoryDefaults: UserDefaults, @unchecked Sendable {
+        private var values: [String: Any] = [:]
+        override func dictionary(forKey key: String) -> [String: Any]? {
+            values[key] as? [String: Any]
+        }
+        override func set(_ value: Any?, forKey key: String) { values[key] = value }
+        override func removeObject(forKey key: String) { values[key] = nil }
+    }
+
     final class FakeQuickLookViewer: QuickLookViewing {
         let view = NSView()
         var shown: [URL?] = []
@@ -546,8 +560,7 @@ import WorkspaceKit
     }
 
     private func makeOverrides() -> PreviewFormatOverrides {
-        let suite = root.appendingPathComponent("defaults.plist").path
-        return PreviewFormatOverrides(defaults: UserDefaults(suiteName: suite) ?? .standard)
+        PreviewFormatOverrides(defaults: overrideStore)
     }
 
     @Test(arguments: [PreviewMode.pretty, .text], [SlotID.leftPanel, .rightPanel])

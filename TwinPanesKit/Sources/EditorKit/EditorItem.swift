@@ -35,6 +35,15 @@ public final class EditorItem: WorkspaceItem {
     public var hasMarkdownFolderGrant: (@MainActor (URL) -> Bool)?
     public var requestMarkdownFolderGrant: (@MainActor (EditorItem, URL) -> Void)?
     public var openMarkdownRelativeLink: (@MainActor (EditorItem, String) -> Void)?
+
+    /// Measures how wide the find bar needs the editor in Hex and Text. It takes building
+    /// a bar, which the first tab to open would otherwise wait for.
+    public static func measureFindBar() {
+        for surface in [FindBarView.Surface(), FindBarView.Surface(isText: true)] {
+            _ = FindBarView.minimumWidth(for: surface)
+        }
+    }
+
     /// The app's spare preview web view, so this tab's first preview opens without a wait.
     public var markdownWebViewSpare: MarkdownWebViewSpare?
 
