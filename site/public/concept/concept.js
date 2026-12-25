@@ -1,5 +1,5 @@
 import { esc as escapeHtml, inspector, PRETTY } from '../formats.js';
-import { guideOf, GUIDE, HOME, locate, makeDisk, openingName, README, SECOND_FOLDER } from './disk.js';
+import { emptyFile, guideOf, GUIDE, HOME, locate, makeDisk, openingName, README, SECOND_FOLDER } from './disk.js';
 import { BANNER_ALT, BANNER_FACTS, BANNER_URL, windowFacts } from './facts.js';
 import { bytesOf, formatOf, renderMarkdown } from './files.js';
 import { commandFor } from './keys.js';
@@ -341,22 +341,32 @@ import { createXRay, optionKeyName, passFocus } from './xray.js';
     const item = getSelectedItem(side);
     if (!item) return;
     // A phone shows one panel at a time, so opening from its list goes on to the other one.
+    openingFromList(side, selName, () => {
+      if (item.type === 'dir') {
+        openFolder(side, [...pathArr, item.name]);
+        // Go to the guide.
+        if (isNarrow() && side === 'left') showMobileTab('right');
+      } else if (side === 'right') {
+        showSecondPanelFile();
+      } else {
+        if (state.rightMode === 'dual') setRightMode('preview');
+        if (isNarrow()) showMobileTab('right');
+      }
+    });
+  }
+
+  /**
+   * Runs `open`, which goes on from a panel's list. Where that takes a phone from the file list
+   * to the other panel, Back returns to the list, with `name` selected.
+   */
+  function openingFromList(side, name, open) {
     const fromList = side === 'left' && isNarrow() && paneInSight() === 'left';
     if (fromList) {
       // A tap on a folder gets here before the row it picked is drawn.
-      drawn = { path: pathArr, name: selName };
+      drawn = { path: state.leftPath, name };
       noteInEntry({ ...drawn, list: true });
     }
-    if (item.type === 'dir') {
-      openFolder(side, [...pathArr, item.name]);
-      // Go to the guide.
-      if (isNarrow() && side === 'left') showMobileTab('right');
-    } else if (side === 'right') {
-      showSecondPanelFile();
-    } else {
-      if (state.rightMode === 'dual') setRightMode('preview');
-      if (isNarrow()) showMobileTab('right');
-    }
+    open();
     // Back undoes that step too. A folder of the top one has its entry by now; a file, or a
     // folder further in, gets one here.
     if (fromList && history.state.list) history.pushState({ path: state.leftPath, name: state.leftSelected }, '');
@@ -874,7 +884,7 @@ import { createXRay, optionKeyName, passFocus } from './xray.js';
   }
 
   /* =======================================================================
-     10. NORTON COMMANDER OPERATIONS (F2, F5, F6, F7, F8)
+     10. NORTON COMMANDER OPERATIONS (F2, ⇧F4, F5, F6, F7, F8)
      ======================================================================= */
   /** The side whose file list has the cursor: the right one only while it lists files. */
   function fileSide() {
@@ -968,6 +978,9 @@ import { createXRay, optionKeyName, passFocus } from './xray.js';
     answerConflict({ choice, applyToAll: choice !== 'stop' && conflictAll.checked });
   }
 
+  /** The name New File offers, as the app does. */
+  const NEW_FILE_NAME = 'untitled.txt';
+
   function opOpenPrompt(mode) {
     state.promptMode = mode;
     const side = fileSide();
@@ -978,6 +991,12 @@ import { createXRay, optionKeyName, passFocus } from './xray.js';
       promptInput.value = '';
       promptInput.placeholder = 'folder-name';
       promptSubmit.textContent = 'Create Folder';
+    } else if (mode === 'newfile') {
+      promptTitle.textContent = 'New File (⇧F4)';
+      promptHint.textContent = `Create inside: ${pathArr.join('/')}/`;
+      promptInput.value = NEW_FILE_NAME;
+      promptInput.placeholder = NEW_FILE_NAME;
+      promptSubmit.textContent = 'Create File';
     } else {
       const sel = getSelectedItem(side);
       if (!sel || sel.name === '..') return;
@@ -988,7 +1007,21 @@ import { createXRay, optionKeyName, passFocus } from './xray.js';
       promptSubmit.textContent = 'Rename';
     }
     openModal(promptModal, promptInput);
-    promptInput.select();
+    // As in the app, typing over a new file's name keeps its extension.
+    if (mode === 'newfile') promptInput.setSelectionRange(0, NEW_FILE_NAME.lastIndexOf('.'));
+    else promptInput.select();
+  }
+
+  /** Opens a file just made in the editor, with the keyboard in it, as the app does. */
+  function editNewFile(side, name) {
+    if (side === 'right') {
+      state.rightSelected = name;
+      showSecondPanelFile();
+    } else {
+      state.leftSelected = name;
+      renderAll();
+    }
+    showFileAs('edit');
   }
 
   /** How to put back each thing that's still in the Trash, the latest last. */
@@ -1132,6 +1165,7 @@ import { createXRay, optionKeyName, passFocus } from './xray.js';
     browserCopyToOtherPanel: () => opCopyOrMove(false),
     browserMoveToOtherPanel: () => opCopyOrMove(true),
     browserNewFolder: () => opOpenPrompt('mkdir'),
+    browserNewFile: () => opOpenPrompt('newfile'),
     browserTrash: opTrash,
     browserOpen: () => activateSelectedRow(fileSide()),
     browserParent: () => openParent(fileSide())
@@ -1293,6 +1327,7 @@ import { createXRay, optionKeyName, passFocus } from './xray.js';
   document.getElementById('fk-f2').addEventListener('click', COMMANDS.browserRename);
   document.getElementById('fk-f3').addEventListener('click', COMMANDS.browserView);
   document.getElementById('fk-f4').addEventListener('click', COMMANDS.browserEdit);
+  document.getElementById('fk-new-file').addEventListener('click', COMMANDS.browserNewFile);
   document.getElementById('fk-f5').addEventListener('click', COMMANDS.browserCopyToOtherPanel);
   document.getElementById('fk-f6').addEventListener('click', COMMANDS.browserMoveToOtherPanel);
   document.getElementById('fk-f7').addEventListener('click', COMMANDS.browserNewFolder);
@@ -1368,6 +1403,15 @@ import { createXRay, optionKeyName, passFocus } from './xray.js';
       list.push({ name: val, type: 'dir', kind: 'Folder', perms: 'drwxr-xr-x', uti: 'public.folder', size: 0, modified: 'Just now', children: [] });
       if (side === 'left') state.leftSelected = val; else state.rightSelected = val;
       showToast(`Created folder "${val}/"`);
+    } else if (state.promptMode === 'newfile') {
+      if (val === '.' || val === '..') { showToast(`"${val}" can't be a file's name.`); return; }
+      if (itemNamed(list, val)) { showToast(`"${val}" already exists.`); return; }
+      list.push(emptyFile(val));
+      closeModal();
+      openingFromList(side, val, () => editNewFile(side, val));
+      // The editor that opens shows it, so only a screen reader is told.
+      announce(`Created file "${val}"`);
+      return;
     } else if (state.promptMode === 'rename') {
       const sel = getSelectedItem(side);
       const taken = itemNamed(list, val);

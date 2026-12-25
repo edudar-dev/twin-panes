@@ -20,9 +20,9 @@ const PLANNED_LIST = md(
   '3. **More file-manager features** (coming soon): dragging files between panels and Finder, remote connections, folder compare and sync, batch rename, archives and Norton Commander-style marking.'
 );
 
-/** The app's other main keys, which have no F-key. */
+/** The app's other main keys, which the current site's table leaves out. */
 const MORE_KEYS = [
-  ['Open', 'Return'], ['Go up a folder', '⌫'], ['Switch panels', 'Tab'], ['Show as bytes', '⌃⌘H'], ['Show as text', '⌃⌘T'],
+  ['New file', '', '⇧F4'], ['Open', 'Return'], ['Go up a folder', '⌫'], ['Switch panels', 'Tab'], ['Show as bytes', '⌃⌘H'], ['Show as text', '⌃⌘T'],
   ['New tab', '⌘T'], ['Preview pane', '⇧⌘P'], ['Settings', '⌘,']
 ];
 const key = name => (name ? `\`${name}\`` : '');
@@ -56,7 +56,7 @@ export const README_MD = md(
   '',
   '### File work',
   '',
-  'Copy, move, rename, make a folder and trash with one key each, with tabs in each panel, a sidebar of favorites and volumes, and windows that come back after a relaunch. Copies and moves run one at a time and can be paused or cancelled; answer a name conflict once for all of them, and undo.',
+  'Copy, move, rename, make a folder or a file and trash with one key each, with tabs in each panel, a sidebar of favorites and volumes, and windows that come back after a relaunch. Copies and moves run one at a time and can be paused or cancelled; answer a name conflict once for all of them, and undo.',
   '',
   '[Open File work](File%20work/)',
   '',
@@ -138,7 +138,7 @@ export const FILE_WORK_MD = md(
   '',
   'The panel you’re in is the source and the other one is the destination.',
   '',
-  '- **Copy and move**: `F5` copies and `F6` moves to the other panel. `F2` renames and `F7` makes a folder.',
+  '- **Copy and move**: `F5` copies and `F6` moves to the other panel. `F2` renames, `F7` makes a folder and `⇧F4` a file, which opens in the editor.',
   '- **Name conflicts**: the app asks whether to replace, skip, keep both or merge folders, and can apply the answer to the rest. What’s replaced goes to the Trash.',
   '- **Undo**: `⌘Z` takes back a copy, a move, a rename or a trip to the Trash.',
   '- **Operations queue**: copies and moves run one at a time, and can be paused or cancelled from the toolbar.',

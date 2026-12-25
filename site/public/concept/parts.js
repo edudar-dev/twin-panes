@@ -1,11 +1,12 @@
 // The parts X-ray tags: where each is on the page, what of the app is behind it and what that
 // does. site/blueprint.test.mjs fails when a name is no longer in the app.
 
-/** A function key's tag: the command the key runs, over the key. */
-const key = (number, name, details) => ({
-  id: `f${number}`, on: `#fk-f${number}`, name, says: '', at: [0.5, 0], above: true, fromDot: true,
+/** The tag of a button on the function-key bar: the command it runs, over the button. */
+const barKey = (id, name, details) => ({
+  id, on: `#fk-${id}`, name, says: '', at: [0.5, 0], above: true, fromDot: true,
   details, source: 'TwinPanes/Commands.swift'
 });
+const key = (number, name, details) => barKey(`f${number}`, name, details);
 
 /**
  * A part: `on` selects its elements, tagged as one; `name` is the app's `Module.Class`, a
@@ -19,7 +20,7 @@ export const PARTS = [
     details: 'Offers Replace, Skip, Keep Both or, for folders, Merge, with Apply to All for the rest.',
     source: 'TwinPanesKit/Sources/BrowserKit/ConflictSheet.swift' },
   { id: 'prompt', on: '#prompt-modal .modal-sheet', name: 'BrowserKit.TextSheet', says: 'asks for one line of text', at: [0.5, 0], above: true,
-    details: 'Asks for F5 and F6’s destination, F2’s new name and F7’s folder name. Return confirms, Escape cancels.',
+    details: 'Asks for F5 and F6’s destination, F2’s new name and the name of F7’s folder or ⇧F4’s file. Return confirms, Escape cancels.',
     source: 'TwinPanesKit/Sources/BrowserKit/OperationSheets.swift' },
   { id: 'rows', on: '#left-tbody', name: 'BrowserKit.FileListTableView', says: 'big folders list in batches', at: [0.45, 0.85],
     details: 'Folders are read off the main thread in batches, so one with 100,000 items shows its first rows right away.',
@@ -32,6 +33,7 @@ export const PARTS = [
   key(7, 'browser.newFolder', 'Makes a new folder: F7 or ⇧⌘N.'),
   key(6, 'browser.moveToOtherPanel', 'Moves the selection to the other panel: F6 or ⌃⌘M.'),
   key(5, 'browser.copyToOtherPanel', 'Copies the selection to the other panel: F5 or ⌃⌘C.'),
+  barKey('new-file', 'browser.newFile', 'Makes an empty file and opens it in the editor: ⇧F4.'),
   key(4, 'browser.edit', 'Opens the file in the editor: F4 or ⌃⌘E.'),
   key(3, 'browser.view', 'Quick View in the other panel: F3, ⌘Y or ⌃⌘V.'),
   key(2, 'browser.rename', 'Renames the selected item: F2 or ⌃⌘R.'),
@@ -92,5 +94,5 @@ export const PARTS = [
 export const TAB_ORDER = [
   'toolbar', 'build', 'path', 'columns', 'rows', 'status', 'divider',
   'markdown', 'card', 'pretty', 'text', 'lines', 'source', 'live', 'offsets', 'bytes', 'characters', 'inspector', 'target',
-  'f2', 'f3', 'f4', 'f5', 'f6', 'f7', 'f8', 'conflict', 'prompt'
+  'f2', 'f3', 'f4', 'new-file', 'f5', 'f6', 'f7', 'f8', 'conflict', 'prompt'
 ];

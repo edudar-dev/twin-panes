@@ -143,6 +143,13 @@ function file(name, content, details) {
   return { name, type: 'file', kind, uti, perms: '-rw-r--r--', modified: MODIFIED, content, ...details };
 }
 
+/** What New File makes: an empty file, of the kind its extension names where the disk knows it. */
+export function emptyFile(name) {
+  const extension = name.includes('.') ? name.split('.').pop().toLowerCase() : '';
+  const [kind, uti] = Object.hasOwn(KINDS, extension) ? KINDS[extension] : ['Document', 'public.data'];
+  return { name, type: 'file', kind, uti, perms: '-rw-r--r--', modified: 'Just now', content: '', size: 0 };
+}
+
 const folder = (name, children) => ({ name, type: 'dir', kind: 'Folder', uti: 'public.folder', perms: 'drwxr-xr-x', size: 128, modified: MODIFIED, children });
 const guide = text => file(GUIDE, text);
 

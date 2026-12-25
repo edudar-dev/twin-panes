@@ -1544,6 +1544,8 @@ a.btn-primary, a.btn-secondary { text-decoration: none; }
   .mobile-pane-toggle .seg-btn { flex: 1; }
   .fkey-bar { overflow-x: auto; justify-content: flex-start; scrollbar-width: none; }
   .fkey-group { flex-shrink: 0; overflow: visible; }
+  /* Short enough to show whole beside F2 to F4. */
+  .fkey-btn .roomy-only { display: none; }
   .mobile-pane-toggle { display: inline-flex; }
   #divider { display: none !important; }
   .pane-left, .pane-right { width: 100% !important; flex: 1 1 100% !important; }
