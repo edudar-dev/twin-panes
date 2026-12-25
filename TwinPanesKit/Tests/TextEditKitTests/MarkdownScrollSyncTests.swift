@@ -89,10 +89,11 @@ struct MarkdownScrollSyncTests {
 
         let targetLine = 41.0
         textController.scrollToLine(targetLine)
-        await preview.finishScrolling()
-
+        window.layoutIfNeeded()
         let sourceBefore = textController.topVisibleLine
-        let previewBefore = try await Self.number(preview, "return window.scrollY")
+        // Establish the baseline from the laid-out source, after TextKit settles the
+        // viewport. The first bounds notification can precede its final pixel rounding.
+        let previewBefore = try await Self.offset(of: preview, at: sourceBefore)
         try #require(sourceBefore >= targetLine - 1 && sourceBefore <= targetLine + 1)
         try #require(previewBefore > 200)
 
@@ -115,12 +116,18 @@ struct MarkdownScrollSyncTests {
         let previewAfter = try await Self.number(preview, "return window.scrollY")
         #expect(abs(sourceAfter - sourceBefore) < 1)
         if splitFraction == nil {
-            #expect(abs(previewAfter - previewBefore) < Self.offsetTolerance)
+            #expect(
+                abs(previewAfter - previewBefore) < Self.offsetTolerance,
+                "source \(sourceBefore) -> \(sourceAfter), preview \(previewBefore) -> \(previewAfter)"
+            )
         } else {
             // The wider preview wraps differently. Use the actual source position after
             // AppKit rounds the restored scroll origin to a display pixel.
             let wanted = try await Self.offset(of: preview, at: sourceAfter)
-            #expect(abs(previewAfter - wanted) < Self.offsetTolerance)
+            #expect(
+                abs(previewAfter - wanted) < Self.offsetTolerance,
+                "source \(sourceBefore) -> \(sourceAfter), preview \(previewAfter), expected \(wanted)"
+            )
         }
     }
 
