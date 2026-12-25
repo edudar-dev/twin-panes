@@ -30,11 +30,28 @@ import Testing
     @Test func textUsesTheColumnEncoding() throws {
         #expect(try HexPasteParser.parse("Hello ~", as: .text(.ascii)) == Data("Hello ~".utf8))
         #expect(try HexPasteParser.parse("éÿ", as: .text(.latin1)) == Data([0xE9, 0xFF]))
+        #expect(try HexPasteParser.parse("A€😀", as: .text(.utf8)) == Data("A€😀".utf8))
+        #expect(
+            try HexPasteParser.parse("A€", as: .text(.utf16LittleEndian))
+                == Data([0x41, 0x00, 0xAC, 0x20]))
+        #expect(
+            try HexPasteParser.parse("A€", as: .text(.utf16BigEndian))
+                == Data([0x00, 0x41, 0x20, 0xAC]))
+        #expect(try HexPasteParser.parse("Hi", as: .text(.ebcdicCP037)) == Data([0xC8, 0x89]))
         #expect(throws: HexPasteParser.Failure.unencodable("é")) {
             try HexPasteParser.parse("oké", as: .text(.ascii))
         }
         #expect(throws: HexPasteParser.Failure.unencodable("🙂")) {
             try HexPasteParser.parse("ok🙂", as: .text(.latin1))
+        }
+        #expect(throws: HexPasteParser.Failure.unencodable("€")) {
+            try HexPasteParser.parse("ok€", as: .text(.ebcdicCP037))
+        }
+        #expect(throws: HexPasteParser.Failure.unencodable("\n")) {
+            try HexPasteParser.parse("ok\n", as: .text(.utf8))
+        }
+        #expect(throws: HexPasteParser.Failure.unencodable("\n")) {
+            try HexPasteParser.parse("ok\n", as: .text(.utf16LittleEndian))
         }
     }
 
@@ -140,5 +157,34 @@ import Testing
             ) { _ in chunksBeforeCancel += 1 }
         }
         #expect(chunksBeforeCancel == 1)
+    }
+
+    @Test func streamParseSupportsUTF8UTF16AndEBCDIC() throws {
+        var utf8Out = Data()
+        let utf8Count = try HexPasteParser.streamParse(
+            Data("A€😀".utf8), as: .text(.utf8), chunkSize: 3
+        ) { utf8Out.append($0) }
+        #expect(utf8Count == 8)
+        #expect(utf8Out == Data("A€😀".utf8))
+
+        var leOut = Data()
+        let leCount = try HexPasteParser.streamParse(
+            Data("A€".utf8), as: .text(.utf16LittleEndian), chunkSize: 2
+        ) { leOut.append($0) }
+        #expect(leCount == 4)
+        #expect(leOut == Data([0x41, 0x00, 0xAC, 0x20]))
+
+        var ebcdicOut = Data()
+        let ebcdicCount = try HexPasteParser.streamParse(
+            Data("Hi".utf8), as: .text(.ebcdicCP037), chunkSize: 1
+        ) { ebcdicOut.append($0) }
+        #expect(ebcdicCount == 2)
+        #expect(ebcdicOut == Data([0xC8, 0x89]))
+
+        #expect(throws: HexPasteParser.Failure.runsPastEnd) {
+            try HexPasteParser.streamParse(
+                Data("AB".utf8), as: .text(.utf16BigEndian), maxBytes: 3, chunkSize: 2
+            ) { _ in }
+        }
     }
 }

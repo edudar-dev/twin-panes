@@ -311,6 +311,22 @@ extension SmokeTest {
             promoted?.url.lastPathComponent == "raw.bin"
                 && promoted?.hexView.options == targetOptions,
             "F4 from Quick View opens EditorItem in the same panel with shared hex options")
+        for encoding in [
+            HexViewOptions.TextEncoding.utf8, .utf16LittleEndian, .utf16BigEndian, .ebcdicCP037,
+        ] {
+            let item = NSMenuItem(
+                title: encoding.displayName,
+                action: #selector(HexEditorActions.setTextEncoding(_:)), keyEquivalent: "")
+            item.representedObject = encoding.rawValue
+            _ = window.firstResponder?.tryToPerform(
+                #selector(HexEditorActions.setTextEncoding(_:)), with: item)
+            promoted?.hexView.displayIfNeeded()
+            check(
+                promoted?.hexView.options.textEncoding == encoding
+                    && quickHex?.options.textEncoding == encoding
+                    && promoted?.isDirty == false,
+                "View › Text Column switches to \(encoding.displayName) without modifying bytes")
+        }
         app.hexViewPreferences.options = HexViewOptions()
         check(
             quickHex?.options == HexViewOptions() && promoted?.hexView.options == HexViewOptions(),

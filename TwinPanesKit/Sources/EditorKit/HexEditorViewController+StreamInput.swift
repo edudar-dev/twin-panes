@@ -89,7 +89,10 @@ extension HexEditorViewController {
         let rawBound: UInt64
         switch format {
         case .hex: rawBound = UInt64(utf8Data.count / 2)
-        case .text(.ascii), .text(.latin1): rawBound = UInt64(utf8Data.count)
+        case .text(.ascii), .text(.latin1), .text(.utf8), .text(.ebcdicCP037):
+            rawBound = UInt64(utf8Data.count)
+        case .text(.utf16LittleEndian), .text(.utf16BigEndian):
+            rawBound = UInt64(utf8Data.count) * 2
         }
         let expectedSpace = maxBytes.map { min(rawBound, $0) } ?? rawBound
         runStreamInput(title: "Pasting…") { token, progress in
