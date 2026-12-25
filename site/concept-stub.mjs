@@ -267,7 +267,8 @@ export async function mountConcept({ width = 1280, hash = "", platform = "MacInt
   const location = { pathname: "/concept/", search: "", hash };
   const entries = [{ hash, state: null }];
   let at = 0;
-  const entry = (state, url) => ({ hash: url.startsWith("#") ? url : "", state });
+  // As in a browser, an entry made without an address keeps the one there.
+  const entry = (state, url = location.hash) => ({ hash: url.startsWith("#") ? url : "", state });
   const arrive = () => {
     location.hash = entries[at].hash;
     dispatch(window, "popstate");

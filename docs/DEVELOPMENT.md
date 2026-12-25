@@ -273,9 +273,11 @@ reaches the copy only as `[data-xray]`, not as `:root`. `site/touch.test.mjs` an
 the parts listed in `public/concept/parts.js`, are placed by `public/concept/placement.js` and
 drawn by `public/concept/tags.js`, and `public/concept/details.js` opens a part's details. In
 X-ray the README's sections give way to the short technical versions in
-`public/concept/technical.js`, and on ultra-wide screens a map of the modules listed in
-`public/concept/modules.js` takes the folder trees' place. On a phone the same map is a list of
-two columns, in place of the tags.
+`public/concept/technical.js`, which are held at the top of the view while their sections go
+by, except on a phone, where they scroll with the page. On ultra-wide screens a map of the
+modules listed in `public/concept/modules.js` takes the folder trees' place. On a phone, in
+place of the tags, the same cards are a list of two columns in the README's technical version
+of the architecture.
 `site/blueprint.test.mjs` checks the facts and the placement, and fails when a class, command
 or script named in the parts, or its source file, is no longer in the app, or when the
 modules, limits or build settings X-ray states no longer match it. The concept shares the
@@ -300,10 +302,12 @@ holds these and the tags a shared link shows.
 
 Each feature folder has an address, such as `/concept/#file-work`, and so does each file that
 a text links to; `public/concept/places.js` maps the two. The mock keeps a history entry for
-each feature folder it shows, so that Back returns. `site/concept-stub.mjs` is a small DOM
-that loads the whole page and script in Node, so that the tests can drive the mock with
-clicks and keys; `site/addresses.test.mjs` holds the addresses and `site/access.test.mjs` what
-the keyboard and a screen reader get. `site/concept-mock.test.mjs` drives what the mock does.
+each feature folder it shows, so that Back returns. On a phone, opening something from the
+file list is a step of its own, from which Back returns to the list. `site/concept-stub.mjs`
+is a small DOM that loads the whole page and script in Node, so that the tests can drive the
+mock with clicks and keys; `site/addresses.test.mjs` holds the addresses and
+`site/access.test.mjs` what the keyboard and a screen reader get. `site/concept-mock.test.mjs`
+drives what the mock does.
 
 ```sh
 node --test site/*.test.mjs        # tests, also run by CI

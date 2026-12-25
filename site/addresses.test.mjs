@@ -128,3 +128,97 @@ test("on a phone, a link to a folder shows its guide", async () => {
   assert.equal(page.$("body").classList.contains("mob-show-right"), true);
   assert.match(page.$("#right-header").textContent, /Guide\.md/);
 });
+
+/** Which panel a phone shows. */
+const panel = page => (page.$("body").classList.contains("mob-show-files") ? "files" : "right");
+
+/** A phone on its file list, with a folder of the top one tapped. */
+async function tapped(name) {
+  const page = await mountConcept({ width: 375 });
+  page.click("#mob-tab-files");
+  page.click(page.row("left", name));
+  return page;
+}
+
+test("on a phone, Back from a folder opened in the list returns to the list", async () => {
+  const page = await tapped("Editing");
+  assert.deepEqual([panel(page), page.address()], ["right", "#editing"]);
+  page.back();
+  assert.deepEqual([panel(page), page.selected("left"), page.address()], ["files", "Editing", ""]);
+  assert.equal(page.active(), page.row("left", "Editing"), "the keyboard is back on the folder");
+  page.forward();
+  assert.deepEqual([panel(page), page.selected("left"), page.address()], ["right", "Guide.md", "#editing"]);
+  page.back();
+  assert.deepEqual([panel(page), page.selected("left")], ["files", "Editing"]);
+});
+
+test("on a phone, Back from a file or an inner folder opened in the list returns to the list", async () => {
+  const page = await tapped("Editing");
+  page.click("#mob-tab-files");
+  page.fire(page.row("left", "Trail Notes.md"), "dblclick");
+  assert.equal(panel(page), "right");
+  page.back();
+  assert.deepEqual([panel(page), page.selected("left")], ["files", "Trail Notes.md"]);
+  page.forward();
+  assert.deepEqual([panel(page), page.selected("left")], ["right", "Trail Notes.md"]);
+
+  page.click("#mob-tab-files");
+  page.key("F7");
+  page.$("#prompt-input").value = "Drafts";
+  page.fire(page.$("#prompt-form"), "submit");
+  page.click(page.row("left", "Drafts"));
+  assert.equal(panel(page), "right");
+  page.back();
+  assert.deepEqual([panel(page), page.selected("left")], ["files", "Drafts"]);
+});
+
+test("on a phone, Back after going up in the list returns to the folder's list", async () => {
+  const page = await tapped("Editing");
+  page.click("#mob-tab-files");
+  page.click(page.row("left", ".."));
+  assert.deepEqual([panel(page), page.address()], ["files", ""]);
+  page.back();
+  assert.deepEqual([panel(page), page.address()], ["files", "#editing"]);
+});
+
+test("on a phone, Back after moving on in a list returned to shows what was left, not the folder tapped before", async () => {
+  const page = await tapped("Editing");
+  page.back();
+  page.click(page.row("left", "README.md"));
+  page.click("#mob-tab-right");
+  page.click(page.$$("#right-body a[data-disk-path]").find(each => each.textContent === "Open Editing"));
+  page.back();
+  assert.deepEqual([panel(page), page.selected("left"), page.address()], ["right", "README.md", ""]);
+});
+
+test("on a phone, Back after going up twice returns to the last folder's list", async () => {
+  const page = await tapped("Editing");
+  page.click("#mob-tab-files");
+  page.key("F7");
+  page.$("#prompt-input").value = "Drafts";
+  page.fire(page.$("#prompt-form"), "submit");
+  page.click(page.row("left", "Drafts"));
+  page.click("#mob-tab-files");
+  page.click(page.row("left", ".."));
+  page.click(page.row("left", ".."));
+  page.back();
+  assert.deepEqual([panel(page), page.selected("left"), page.address()], ["files", "Guide.md", "#editing"]);
+  assert.ok(page.row("left", "Trail Notes.md"), "it's Editing that's listed");
+});
+
+test("on a phone, Back from a link in a text returns to that text", async () => {
+  const page = await mountConcept({ width: 375 });
+  page.click(page.$$("#right-body a[data-disk-path]").find(each => each.textContent === "Open Editing"));
+  assert.deepEqual([panel(page), page.address()], ["right", "#editing"]);
+  page.back();
+  assert.deepEqual([panel(page), page.selected("left"), page.address()], ["right", "README.md", ""]);
+});
+
+test("a wide window keeps no list to return to", async () => {
+  const page = await mountConcept();
+  page.click(page.row("left", "Editing"));
+  page.key("Enter");
+  page.back();
+  assert.deepEqual([page.selected("left"), page.address()], ["README.md", ""]);
+  assert.equal(history.state?.list, undefined);
+});

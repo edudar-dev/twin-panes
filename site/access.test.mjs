@@ -13,6 +13,14 @@ async function opened(options) {
   return page;
 }
 
+test("Tab goes into a locked X-ray by its first tag", async () => {
+  const page = await opened();
+  page.click("#xray-toggle");
+  page.row("left", "README.md").focus();
+  page.key("Tab");
+  assert.equal(page.active(), page.$("#xray-tags button"));
+});
+
 test("a file list is a grid whose selected row holds the keyboard", async () => {
   const page = await opened();
   assert.equal(page.$("#left-tbody").closest("table").getAttribute("role"), "grid");

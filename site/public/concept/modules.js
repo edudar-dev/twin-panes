@@ -14,7 +14,7 @@ const SOURCES_AT = 'https://github.com/edudar-dev/twin-panes/tree/main/TwinPanes
 
 /**
  * The map's two columns, one for each side of the window: the features, and what's underneath.
- * On a phone they are one list, two modules to a row, which its heading shuts.
+ * On a phone they are one list in the README, two modules to a row.
  */
 export function moduleMapHtml() {
   const used = new Set(MODULES.flatMap(module => module.uses));
@@ -24,5 +24,5 @@ export function moduleMapHtml() {
   const columns = [['Features', module => !used.has(module.name)], ['Underneath', module => used.has(module.name)]]
     .map(([title, shown]) => `<div><h2>${title}</h2><ul>${MODULES.filter(shown).reverse().map(card).join('')}</ul></div>`)
     .join('');
-  return `<details open><summary>Modules</summary><div class="module-columns">${columns}</div></details>`;
+  return `<div class="module-columns">${columns}</div>`;
 }

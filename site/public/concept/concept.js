@@ -13,7 +13,7 @@ import { readmeParts } from './technical.js';
 import { itemNamed, transfer } from './transfer.js';
 import { createTwin } from './twin.js';
 import { createWipe } from './wipe.js';
-import { blueprintStop, createXRay, optionKeyName, passFocus } from './xray.js';
+import { createXRay, optionKeyName, passFocus } from './xray.js';
 
 (function () {
   'use strict';
@@ -131,8 +131,9 @@ import { blueprintStop, createXRay, optionKeyName, passFocus } from './xray.js';
       xrayFab.setAttribute('aria-pressed', String(locked));
       if (xrayState !== 'off') return tags.redraw();
       details.close();
-      // A hidden tag or module would drop the focus to the page.
-      if ([tagsLayer, moduleMap].some((layer) => layer.contains(document.activeElement))) focusPane(paneInSight());
+      // A hidden tag, module or card would drop the focus to the page.
+      const focused = document.activeElement;
+      if (tagsLayer.contains(focused) || moduleMap.contains(focused) || focused?.closest('.technical')) focusPane(paneInSight());
     },
     onLinkClick() {
       // Not for screen readers, which hear only of locking and unlocking.
@@ -143,7 +144,7 @@ import { blueprintStop, createXRay, optionKeyName, passFocus } from './xray.js';
   const wipe = createWipe({
     root: rootEl,
     twin,
-    // All that X-ray is seen on: the window, the paper over it, the tags and the phone's list.
+    // All that X-ray is seen on: the window, the paper over it, the tags and the module map.
     sources: [shell, document.getElementById('xray-layer'), tagsLayer, moduleMap],
     width: () => window.innerWidth,
     grip: () => wipeGrip.getBoundingClientRect(),
@@ -335,14 +336,24 @@ import { blueprintStop, createXRay, optionKeyName, passFocus } from './xray.js';
     }
     const item = getSelectedItem(side);
     if (!item) return;
+    // A phone shows one panel at a time, so opening from its list goes on to the other one.
+    const fromList = side === 'left' && isNarrow() && paneInSight() === 'left';
+    if (fromList) {
+      // A tap on a folder gets here before the row it picked is drawn.
+      drawn = { path: pathArr, name: selName };
+      noteInEntry({ ...drawn, list: true });
+    }
     if (item.type === 'dir') {
       openFolder(side, [...pathArr, item.name]);
-      // A phone shows one panel at a time, so go to the guide.
+      // Go to the guide.
       if (isNarrow() && side === 'left') showMobileTab('right');
     } else {
       if (state.rightMode === 'dual') setRightMode('preview');
       if (isNarrow()) showMobileTab('right');
     }
+    // Back undoes that step too. A folder of the top one has its entry by now; a file, or a
+    // folder further in, gets one here.
+    if (fromList && history.state.list) history.pushState({ path: state.leftPath, name: state.leftSelected }, '');
   }
 
   /** Gives each disk link the address of what it names, from the folder of the file that holds it. */
@@ -538,11 +549,14 @@ import { blueprintStop, createXRay, optionKeyName, passFocus } from './xray.js';
     `    <span><strong>X-Ray Easter Egg:</strong> Press <strong>X-Ray</strong> at the bottom, or hold ${OPTION_KEY} to see the 1:1 architectural blueprint.</span>` +
     `  </div>`;
 
+  /** The first version, of the architecture, with the modules as cards after its bullets, for a phone. */
+  const withModuleCards = (html) => html.replace('</ul>', () => `</ul><div class="module-list">${moduleMapHtml()}</div>`);
+
   /** The README, each stretch of it sharing its place with the version X-ray shows there. */
-  const readmeHtml = (text) => readmeParts(text).map(({ readme, technical }) =>
+  const readmeHtml = (text) => readmeParts(text).map(({ readme, technical }, index) =>
     `<div class="swap readme-part">` +
     `<div class="swap-app">${renderMarkdown(readme)}</div>` +
-    `<div class="technical swap-xray">${renderMarkdown(technical)}</div>` +
+    `<div class="technical swap-xray">${index ? renderMarkdown(technical) : withModuleCards(renderMarkdown(technical))}</div>` +
     `</div>`).join('');
 
   /** A Markdown file as Quick View shows it: the README or a folder's guide. */
@@ -811,10 +825,22 @@ import { blueprintStop, createXRay, optionKeyName, passFocus } from './xray.js';
   let recorded = [HOME];
   const addressUrl = (address) => (address ? `#${address}` : location.pathname + location.search);
 
+  /** Adds to what the history's current entry keeps, for when Back returns to it. */
+  function noteInEntry(note) {
+    history.replaceState({ ...history.state, ...note }, '');
+  }
+
+  /** The left panel's folder and row as last drawn. */
+  let drawn;
+
   /** Gives each feature folder the left panel goes to an entry of its own, so that Back returns. */
   function recordPlace() {
+    const left = drawn;
+    drawn = { path: state.leftPath, name: state.leftSelected };
     const path = featureOf(state.leftPath);
     if (path.join('/') === recorded.join('/')) return;
+    // What a phone showed last is what Back shows again, and whether that was the list.
+    if (isNarrow()) noteInEntry({ ...left, list: paneInSight() === 'left' });
     recorded = path;
     // The entry keeps the path, as folders that a visitor names can share an address.
     history.pushState({ path }, '', addressUrl(addressOf({ path })));
@@ -822,16 +848,22 @@ import { blueprintStop, createXRay, optionKeyName, passFocus } from './xray.js';
 
   /**
    * Shows the folder that the history's entry keeps, while the disk has it, or else what the
-   * page's address names, or else the README.
+   * page's address names, or else the README. A phone shows the list, if the entry says so.
    */
   function showAddress() {
-    const kept = history.state?.path;
-    const place = kept && hasFolder(fsRoots, kept) ? { path: kept } : placeAt(fsRoots, location.hash);
+    const { path: kept, name, list } = history.state ?? {};
+    const place = kept && hasFolder(fsRoots, kept)
+      ? { path: kept, name: getDirItems(kept).find((item) => item.name === name)?.name }
+      : placeAt(fsRoots, location.hash);
     // The disk may have changed since the entry was made.
     if (!place) history.replaceState(null, '', addressUrl(''));
     const shown = place ?? { path: [HOME] };
     recorded = featureOf(shown.path);
     showOnDisk(shown);
+    if (list && isNarrow()) {
+      showNarrowPane('files');
+      focusPane('left');
+    }
   }
 
   /* =======================================================================
@@ -1396,8 +1428,8 @@ import { blueprintStop, createXRay, optionKeyName, passFocus } from './xray.js';
     }
 
     if (command === 'switchPanel') {
-      // Locked in X-ray, Tab goes from a pane to the tags, or on a phone to the modules.
-      const stop = rootEl.dataset.xray === 'locked' && !e.shiftKey && blueprintStop(tagStops(), moduleMap.querySelector('summary'));
+      // Locked in X-ray, Tab goes from a pane to the tags, which a phone has none of.
+      const stop = rootEl.dataset.xray === 'locked' && !e.shiftKey && tagStops()[0];
       if (stop) { e.preventDefault(); stop.focus(); return; }
       // A narrow window shows one panel at a time, so there's no other one to go to.
       if (isNarrow()) return;

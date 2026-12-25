@@ -17,14 +17,9 @@ export function passFocus(focused, on) {
   if (focused?.classList.contains(on ? 'swap-app' : 'swap-xray')) {
     focused.parentElement.querySelector(on ? '.swap-xray' : '.swap-app').focus({ preventScroll: true });
   } else if (on && focused?.closest('.readme-part > .swap-app')) {
-    // The README's links go with their section, and its technical version has none to take over.
+    // The README's links go with their section, and no link of its technical version stands for one.
     focused.closest('.pane').focus({ preventScroll: true });
   }
-}
-
-/** Where Tab goes into a locked X-ray: the first of its `tags`, or the module list's `heading`. */
-export function blueprintStop(tags, heading) {
-  return tags[0] ?? (heading?.getClientRects().length ? heading : undefined);
 }
 
 const TEXT_FIELD = 'textarea, input:not([type="checkbox"]):not([type="radio"])';

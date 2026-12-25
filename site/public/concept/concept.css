@@ -145,8 +145,8 @@ button { cursor: pointer; background: none; border: none; }
   pointer-events: none;
 }
 @media (max-width: 2079px) { .module-map { display: none; } }
-/* The heading is the phone list's, to shut it with; beside the window the map stays open. */
-.module-map summary { display: none; }
+/* The map's cards again, in the README's architecture version, for a phone. */
+.module-list { display: none; }
 .module-columns { display: flex; justify-content: space-between; }
 .module-columns > div { width: var(--desk-x); padding: 16px 6px; display: flex; flex-direction: column; align-items: flex-end; }
 .module-columns > div + div { align-items: flex-start; }
@@ -1174,6 +1174,15 @@ a.btn-primary, a.btn-secondary { text-decoration: none; }
 .md-view .technical :where(p, li) { font-size: 12.5px; }
 /* The divider can leave the table less room than its longest words. */
 .md-view .technical :where(th, td) { overflow-wrap: anywhere; padding-inline: 8px; }
+/* On a phone, held upright or on its side, a version held at the top reads as a scroll that lags
+   behind the finger: it scrolls with the page instead, and the section it stands for keeps the
+   outlines of its blocks, so that no stretch is empty. */
+@media (max-width: 779px), (pointer: coarse) and (max-height: 480px) {
+  .readme-part > .technical { position: relative; top: 0; }
+  [data-xray]:not([data-xray="off"]) .readme-part > .swap-app { opacity: 1; }
+  .readme-part > .swap-app :where(h2, h3, p, li, table, pre, blockquote) { position: relative; }
+  .readme-part > .swap-app :where(h2, h3, p, li, table, pre, blockquote)::after { content: ''; position: absolute; inset: 0; border: var(--xray-width) dashed var(--xray-line); border-radius: 4px; visibility: visible; pointer-events: none; }
+}
 
 .xray-facts {
   position: absolute;
@@ -1523,24 +1532,17 @@ a.btn-primary, a.btn-secondary { text-decoration: none; }
 }
 
 @media (max-width: 779px) {
-  /* A phone has no room for tags by their parts: the modules are listed over the window's foot,
-     two to a row, above the function keys. */
+  /* A phone has no room for tags by their parts: the README's architecture version has the
+     modules as cards, two to a row, in place of its bullets. */
   .xray-tags { display: none; }
-  .module-map { display: block; inset: auto 8px 46px; z-index: 42; }
-  .module-map details { max-height: 45dvh; overflow-y: auto; padding: 0 8px; border: 1px solid var(--xray-line); border-radius: 8px; background: var(--bg); pointer-events: auto; }
-  /* Shut, it takes only its heading's room. */
-  .module-map details:not([open]) { width: max-content; }
-  .module-map summary { display: list-item; position: sticky; top: 0; padding: 8px 0; background: var(--bg); font-weight: 600; color: var(--accent-ink); cursor: pointer; }
-  .module-columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; padding-bottom: 8px; }
-  .module-columns > div, .module-map ul { display: contents; }
-  .module-map h2, .module-map .uses, .module-map li::after { display: none; }
-  .module-map li { margin: 0; padding: 4px 6px; font-size: 10px; line-height: 13px; }
+  .technical ul:has(+ .module-list) { display: none; }
+  .module-list { display: block; }
+  .module-columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin-bottom: 14px; }
+  .module-columns > div, .module-list ul { display: contents; }
+  .module-list h2, .module-list .uses { display: none; }
+  .technical .module-list li { position: relative; margin: 0; padding: 4px 6px; border: 1px solid var(--xray-line); border-radius: 6px; list-style: none; font: 10px/13px var(--font-mono); color: var(--text-muted); overflow-wrap: anywhere; }
+  .module-list li > span { display: block; }
+  .module-list li > .uses { display: none; }
   /* The whole card takes the tap. */
-  .module-map a::after { content: ''; position: absolute; inset: 0; }
-  /* Also on a short phone, where the columns beside a wide window leave these out. */
-  .module-map li > span:not(.uses) { display: block; }
-}
-/* Above a touch screen's X-Ray button, which stays where it is. */
-@media (max-width: 779px) and (pointer: coarse) {
-  .module-map { bottom: 108px; }
+  .module-list a::after { content: ''; position: absolute; inset: 0; }
 }
