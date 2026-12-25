@@ -1368,7 +1368,9 @@ a.btn-primary, a.btn-secondary { text-decoration: none; }
   background: var(--bg-surface);
   border: 1px solid var(--border-strong);
   border-radius: 13px;
-  overflow: hidden;
+  /* A window made short, as by zooming in, scrolls the dialog. */
+  max-height: 100%;
+  overflow-y: auto;
   box-shadow: 0 24px 60px rgba(0, 0, 0, 0.72);
 }
 
@@ -1391,7 +1393,7 @@ a.btn-primary, a.btn-secondary { text-decoration: none; }
 /* A taken name, asked as the app's sheet asks: the question, then a column of choices. It lies
    over the toasts too, so that nothing else can be pressed while it waits. */
 #conflict-modal { z-index: 90; }
-.conflict-sheet { max-width: 340px; max-height: 100%; overflow-y: auto; }
+.conflict-sheet { max-width: 340px; }
 .conflict-sheet h2 { font-size: 13.5px; font-weight: 600; overflow-wrap: anywhere; }
 .conflict-sheet p { font-size: 12px; color: var(--text-muted); white-space: pre-line; overflow-wrap: anywhere; }
 .conflict-all { display: flex; align-items: center; gap: 8px; font-size: 12px; cursor: pointer; }
