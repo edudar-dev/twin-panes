@@ -12,6 +12,7 @@ final class TestItem: WorkspaceItem {
     var ownDirty = false
     var canSave = true
     var restorableState: ItemState?
+    var paneFile: URL?
     private(set) var closes = 0
     weak var host: WorkspaceHost?
     var onChange: (() -> Void)?

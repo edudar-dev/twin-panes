@@ -22,8 +22,20 @@ final class VirtualTextView: NSView {
     private var installedContent: (any VirtualTextContent)?
     var onReadFailure: (@MainActor (any Error) -> Void)?
     var onTextWidthChange: (@MainActor (CGFloat) -> Void)?
+    var onResize: (@MainActor () -> Void)?
     /// While set, a resize keeps the end of the text in view.
-    var keepsTextEnd = false
+    var keepsTextEnd = false { didSet { placeWaitingDots() } }
+    /// While set, room is kept under the text for the dots of a followed file.
+    var showsFollowTail = false {
+        didSet {
+            guard showsFollowTail != oldValue else { return }
+            fitToBounds()
+            if keepsTextEnd { scrollToTextEnd() }
+            placeWaitingDots()
+        }
+    }
+    let waitingDots = WaitingDotsView()
+    let newRows = NewRowPresenter()
     var showsGutter = true { didSet { fitToBounds() } }
     var wraps = false {
         didSet {
@@ -96,6 +108,7 @@ final class VirtualTextView: NSView {
         didSet {
             guard colors != oldValue else { return }
             needsDisplay = true
+            waitingDots.color = colors.gutterText
         }
     }
     private(set) var rowHeight: Double = 16
@@ -116,6 +129,7 @@ final class VirtualTextView: NSView {
         self.shapingQueue = shapingQueue
         self.scrollers = scrollers
         super.init(frame: frame)
+        newRows.surface = self
         updateFontMetrics()
         // Views don't clip by default; partly scrolled rows would paint outside.
         clipsToBounds = true
@@ -254,7 +268,19 @@ final class VirtualTextView: NSView {
     }
 
     private var textHeight: Double {
-        max(0, Double(textRect.height) - inset.top - inset.bottom)
+        let tail = showsFollowTail ? WaitingDotsView.stripHeight : 0
+        return max(0, Double(textRect.height - tail) - inset.top - inset.bottom)
+    }
+
+    /// The dots wait under the last row, for as long as the view follows the end of it.
+    private func placeWaitingDots() {
+        guard showsFollowTail, keepsTextEnd, content != nil, isAtTextEnd, let viewport else {
+            return waitingDots.hide()
+        }
+        waitingDots.color = colors.gutterText
+        waitingDots.show(
+            under: CGFloat(rowTop(viewport.visibleRows.count)),
+            from: textRect.minX + inset.left, in: self)
     }
 
     override func resizeSubviews(withOldSize oldSize: NSSize) {
@@ -263,7 +289,10 @@ final class VirtualTextView: NSView {
         super.resizeSubviews(withOldSize: oldSize)
         fitToBounds()
         if keepsTextEnd { scrollToTextEnd() }
+        placeWaitingDots()
+        newRows.refresh()
         onTextWidthChange?(max(1, viewportWidth - inset.left - inset.right))
+        onResize?()
     }
 
     /// Sizes the gutter, places the scrollers and tells the viewport how much height is
@@ -313,6 +342,8 @@ final class VirtualTextView: NSView {
         }
         fitToBounds()
         revealPendingColumn()
+        placeWaitingDots()
+        newRows.refresh()
     }
 
     /// Counts a shaped row's width towards the scrollable width. The shaping queue can

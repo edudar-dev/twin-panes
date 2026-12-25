@@ -22,7 +22,7 @@
 
 ## Path Bar, Completion, and Navigation
 
-- **Path bar & history (`D41`, `D43`):** A clickable `NSPathControl` switches to an editable `PathField` on `⇧⌘G`. Per-tab Back/Forward history (`⌘[` / `⌘]`) restores selection.
+- **Path bar & history (`D41`, `D43`):** A clickable `NSPathControl` switches to an editable `PathField` on `⇧⌘G`. Per-tab Back/Forward history (`⌘[` / `⌘]`) restores selection. Under Indigo the path bar is the [pane's header](workspace.md#pane-roles): the path, typed or clickable, is monospaced and ends before the role label.
 - **Shell-style path completion (`D49`):** `PathCompletion` and `CompletionNames` (bounded `OperationQueue` of `4`) read directory names off `@MainActor` and cache while `PathField` is open:
   - First `Tab` completes the longest case-insensitive prefix (`~` expands to real home; dot-entries appear only when the typed component begins with `.`; ungranted folders return nothing without prompting).
   - Second `Tab` opens `NSTextSuggestionsDelegate` (`PathSuggestions`, capped at **500** entries) aligned to the field's font and text.
@@ -51,16 +51,17 @@ The collapsible leading sidebar (`⌃⌘S`, `D48`) displays:
 - **Collapsible trailing preview pane (`⇧⌘P`, `D58`, `D59`):** Regular `NSSplitViewItem` with a 45/55 vertical split hosting `QuickLookHostView` (`60 ms` coalesced resize refresh) above `PreviewMetadataView` (`FileMetadata`: O(1) stat, permissions, flags, symlink target, and up to **64** xattrs without reading file bytes). Selection changes coalesce over `40 ms`. Returning to a file whose metadata read was invalidated starts a fresh read. Completed targets reuse their preview; multi-selections sum byte totals off `@MainActor`; collapsing suspends loading and releases Quick Look resources.
 - **Quick View (`F3`/`⌘Y`/`⌃⌘V` opposite panel, `⇧F3`/`⇧⌃⌘V` same panel, `D56`, `D57`, `D60`):** Non-restorable `QuickViewItem` that tracks cursor moves from its source browser without stealing focus (toggling closed if frontmost, surfacing if buried) or runs detached via `⇧F3` / `Keep` (moving into its source panel or closing its source also detaches it). `F4` (`⌃⌘E`) promotes to an editor tab in Quick View's panel.
 - **Modes & bounds (`D61`):** `PreviewClassifier` chooses **Pretty | Text | Hex** (JSON, XML, plist, YAML, TOML, CSV/TSV, `.properties`), **Text | Hex** (plain text), **Preview | Hex** (Quick Look documents), or **Hex** only (unknown binaries), with transient or per-extension overrides (`PreviewFormatOverrides`). `StructuredPreviewLoader` formats up to **2 MiB** (`maxPrettyBytes`) off `@MainActor` (XXE-safe XML, order-preserving JSON capped at 2 Mi UTF-16 units / 128 Ki tokens, width-capped RFC 4180 CSV/TSV, muted appearance-adaptive `StructuredSyntaxPalette`) and truncates larger files to **128 KiB** (`maxPrefixBytes`) with a notice.
-- **Follow (Text mode):** the header toggle and `View › Follow` show the end of a file
+- **Follow (Text mode):** the header toggle, just left of **Keep**, and `View › Follow` show the end of a file
   another process writes and keep reading it; offered for regular files in Text mode only,
   off by default, per tab, and not restored. Each change reads at most the last `128 KiB`,
   from the start of a line, off the main actor, one read at a time, so the cost does not grow
   with the file; a longer file says it is showing the end. A view scrolled away from the end
-  keeps its text until scrolled back;
+  keeps its text until scrolled back
+  or `Scroll to End` is clicked ([editors](editors.md#following-a-file));
   resizing is not scrolling. A selection stays while text is only appended and is cleared once
   the shown window slides. A truncated or rotated file is followed at its path
   ([storage](storage.md#following-a-file)); while it is missing, the text read last stays.
-  The status line says `Following`.
+  The status line says `Following`. The waiting dots and new-row marks are those of [editors](editors.md#following-a-file); text held while the view is scrolled away is marked once shown, and a sliding tail keeps its marks.
 - **Read-only Hex Quick View (`D57`):** Injected via `WorkspaceKit.HexViewerFactory` (`ReadOnlyHexViewController`, `2 MiB` page cache, zero `EditorSession`s created). If `SessionRegistry` already holds a dirty session for the file, Quick View renders `session.snapshot` live with an unsaved-edits banner; dataless iCloud files show a `Download` placeholder.
 
 - **Virtual text surface:** `StructuredTextViewController` hosts the virtual viewer. Text wraps

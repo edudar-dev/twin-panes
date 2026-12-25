@@ -8,12 +8,29 @@ import TwinPanesCore
 @MainActor
 final class ItemHostViewController: NSViewController {
     private(set) var current: (any WorkspaceItem)?
+    /// Above an item without a path header of its own, while the panes show their roles.
+    private let header = PaneHeaderView()
+    private var itemTop: NSLayoutConstraint?
 
     override func loadView() {
         view = NSView()
+        header.isHidden = true
+        view.addSubview(header)
+        NSLayoutConstraint.activate([
+            header.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            header.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            header.topAnchor.constraint(equalTo: view.topAnchor),
+            header.heightAnchor.constraint(equalToConstant: PaneHeaderView.height),
+        ])
     }
 
-    func display(_ item: (any WorkspaceItem)?) {
+    /// Shows `item`, marked with the pane's role if the theme restyles the panes.
+    func display(_ item: (any WorkspaceItem)?, paneStyle: PaneRoleStyle?) {
+        attach(item)
+        showPaneRole(paneStyle)
+    }
+
+    private func attach(_ item: (any WorkspaceItem)?) {
         if let current, current.id == item?.id, current.viewController.parent === self {
             return
         }
@@ -32,14 +49,30 @@ final class ItemHostViewController: NSViewController {
         childView.removeFromSuperview()
         childView.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(childView)
+        let top = childView.topAnchor.constraint(equalTo: view.topAnchor)
+        itemTop = top
         NSLayoutConstraint.activate([
             childView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             childView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
-            childView.topAnchor.constraint(equalTo: view.topAnchor),
+            top,
             childView.bottomAnchor.constraint(equalTo: view.bottomAnchor),
         ])
     }
 
+    /// The item's own path header shows the role where it has one; else this host's does.
+    private func showPaneRole(_ style: PaneRoleStyle?) {
+        let ownHeader = current as? any PaneRoleShowing
+        ownHeader?.showPaneRole(style)
+        if let current, ownHeader == nil, let style {
+            header.show(path: current.paneFile?.path ?? current.title, style: style)
+            header.isHidden = false
+            itemTop?.constant = PaneHeaderView.height
+        } else {
+            header.isHidden = true
+            itemTop?.constant = 0
+        }
+    }
+
     /// Releases the item if this host still shows it.
-    func release() { display(nil) }
+    func release() { display(nil, paneStyle: nil) }
 }

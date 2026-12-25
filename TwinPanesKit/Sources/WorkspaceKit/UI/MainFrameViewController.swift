@@ -75,6 +75,7 @@ public final class MainFrameViewController: NSViewController, WorkspaceHost,
     private var isPlacingSidePanes = false
     private var lastNotifiedPreviewShown: Bool?
     private let zoomStatus = PanelStatusView()
+    private let zoomStripe = PaneStripeView()
     private var token: ObservationToken?
     private var lastFocusedItemID: ItemID?
     /// Set once the divider is placed, when the window first appears.
@@ -158,6 +159,7 @@ public final class MainFrameViewController: NSViewController, WorkspaceHost,
         contentView.addSubview(split)
         contentView.addSubview(zoomHost.view)
         contentView.addSubview(zoomStatus)
+        contentView.addSubview(zoomStripe)
         contentView.addSubview(titlebarSeparator)
         accessoryHolder.translatesAutoresizingMaskIntoConstraints = false
         contentView.addSubview(accessoryHolder)
@@ -175,6 +177,10 @@ public final class MainFrameViewController: NSViewController, WorkspaceHost,
             zoomHost.view.trailingAnchor.constraint(equalTo: split.trailingAnchor),
             zoomHost.view.topAnchor.constraint(equalTo: split.topAnchor),
             zoomHost.view.bottomAnchor.constraint(equalTo: zoomStatus.topAnchor),
+            zoomStripe.leadingAnchor.constraint(equalTo: zoomHost.view.leadingAnchor),
+            zoomStripe.trailingAnchor.constraint(equalTo: zoomHost.view.trailingAnchor),
+            zoomStripe.topAnchor.constraint(equalTo: zoomHost.view.topAnchor),
+            zoomStripe.heightAnchor.constraint(equalToConstant: PaneStripeView.height),
             zoomStatus.leadingAnchor.constraint(equalTo: split.leadingAnchor),
             zoomStatus.trailingAnchor.constraint(equalTo: split.trailingAnchor),
             zoomStatus.bottomAnchor.constraint(equalTo: split.bottomAnchor),
@@ -232,9 +238,13 @@ public final class MainFrameViewController: NSViewController, WorkspaceHost,
             controller.update(
                 items: layout.items(in: slot),
                 showing: selected?.id == zoomed?.id ? nil : selected,
-                isActive: layout.activePanel == slot)
+                isActive: layout.activePanel == slot,
+                paneStyle: paneStyle(layout.activePanel == slot ? .active : .target))
         }
-        zoomHost.display(zoomed)
+        // Single Pane Mode shows the active pane only, and no target.
+        let zoomStyle = zoomed == nil ? nil : paneStyle(.active)
+        zoomStripe.style = zoomStyle
+        zoomHost.display(zoomed, paneStyle: zoomStyle)
         zoomHost.view.isHidden = zoomed == nil
         split.isHidden = zoomed != nil
         let items = layout.allItems
@@ -252,6 +262,13 @@ public final class MainFrameViewController: NSViewController, WorkspaceHost,
         focusCurrentItemIfChanged()
         view.window?.invalidateRestorableState()
         onUpdate?()
+    }
+
+    /// How the window's theme marks a pane in `role`; `nil` while it leaves them as they are.
+    private func paneStyle(_ role: PaneRole) -> PaneRoleStyle? {
+        (viewIfLoaded?.window as? MainWindow).flatMap {
+            PaneRoleStyle(role: role, theme: $0.theme)
+        }
     }
 
     /// Hands the window theme's bar style to the footers and the Activity popover.
@@ -947,6 +964,7 @@ final class SlotViewController: NSViewController, CommandScopeProviding {
     private weak var frame: MainFrameViewController?
     private let tabBar = TabBarView()
     private let host = ItemHostViewController()
+    private let stripe = PaneStripeView()
     let status = PanelStatusView()
 
     init(slot: SlotID, frame: MainFrameViewController) {
@@ -973,12 +991,18 @@ final class SlotViewController: NSViewController, CommandScopeProviding {
         host.view.translatesAutoresizingMaskIntoConstraints = false
         root.addSubview(tabBar)
         root.addSubview(host.view)
+        // Over the tab bar's top edge, so a theme switch moves nothing.
+        root.addSubview(stripe)
         status.translatesAutoresizingMaskIntoConstraints = false
         root.addSubview(status)
         NSLayoutConstraint.activate([
             tabBar.leadingAnchor.constraint(equalTo: root.leadingAnchor),
             tabBar.trailingAnchor.constraint(equalTo: root.trailingAnchor),
             tabBar.topAnchor.constraint(equalTo: root.topAnchor),
+            stripe.leadingAnchor.constraint(equalTo: root.leadingAnchor),
+            stripe.trailingAnchor.constraint(equalTo: root.trailingAnchor),
+            stripe.topAnchor.constraint(equalTo: root.topAnchor),
+            stripe.heightAnchor.constraint(equalToConstant: PaneStripeView.height),
             host.view.leadingAnchor.constraint(equalTo: root.leadingAnchor),
             host.view.trailingAnchor.constraint(equalTo: root.trailingAnchor),
             host.view.topAnchor.constraint(equalTo: tabBar.bottomAnchor),
@@ -1002,14 +1026,18 @@ final class SlotViewController: NSViewController, CommandScopeProviding {
         view = root
     }
 
-    func update(items: [any WorkspaceItem], showing: (any WorkspaceItem)?, isActive: Bool) {
+    func update(
+        items: [any WorkspaceItem], showing: (any WorkspaceItem)?, isActive: Bool,
+        paneStyle: PaneRoleStyle?
+    ) {
         _ = view
+        stripe.style = paneStyle
         StepTiming.measure("tab bar") {
             tabBar.update(
                 items: items, selected: frame?.layout.selection[slot], isActivePanel: isActive,
                 canClose: { [weak self] id in self?.frame?.layout.canRemove(id) ?? false })
         }
-        host.display(showing)
+        host.display(showing, paneStyle: paneStyle)
     }
 }
 

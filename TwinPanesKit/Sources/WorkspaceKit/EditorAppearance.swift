@@ -29,10 +29,21 @@ private struct ResolvedThemeColors: Sendable {
     let modifiedBytes: NSColor
     let findHighlight: NSColor
     let findHighlightText: NSColor
+    /// How the panes are marked, under a theme with a second accent to mark the target.
+    let activePane: PaneRoleStyle?
+    let targetPane: PaneRoleStyle?
+
     /// Under a theme with a hairline, which restyles the bars.
     let barStyle: BarStyle?
     /// Under a theme with the colors of raised controls, which restyles the function-key bar.
     let keycapStyle: KeycapStyle?
+
+    /// How much of its color the target pane's stripe keeps.
+    private static let targetStripeAlpha = 0.45
+    /// How far a role label moves from its accent toward the text color; the light orange
+    /// is otherwise too pale to read at its size.
+    private static let activeInkShift = 0.4
+    private static let targetInkShift = 0.3
 
     init(palette: ThemePalette) {
         func pair(_ path: KeyPath<ThemeSurfaceColors, EditorRGBColor>) -> NSColor {
@@ -64,6 +75,16 @@ private struct ResolvedThemeColors: Sendable {
             ? EditorRGBColor(hex: 0xFFFFFF) : EditorRGBColor(hex: 0x000000)
         self.findHighlightText = StructuredSyntaxPalette.dynamicColor(
             light: lightText, dark: darkText)
+        if let light = palette.light.secondaryAccent, let dark = palette.dark.secondaryAccent {
+            self.activePane = Self.paneStyle(
+                .active, light: (palette.light.accent, palette.light.text),
+                dark: (palette.dark.accent, palette.dark.text))
+            self.targetPane = Self.paneStyle(
+                .target, light: (light, palette.light.text), dark: (dark, palette.dark.text))
+        } else {
+            self.activePane = nil
+            self.targetPane = nil
+        }
         if let light = palette.light.hairline, let dark = palette.dark.hairline {
             self.barStyle = BarStyle(
                 text: self.secondaryText,
@@ -86,6 +107,23 @@ private struct ResolvedThemeColors: Sendable {
         } else {
             self.keycapStyle = nil
         }
+    }
+
+    private static func paneStyle(
+        _ role: PaneRole, light: (accent: EditorRGBColor, text: EditorRGBColor),
+        dark: (accent: EditorRGBColor, text: EditorRGBColor)
+    ) -> PaneRoleStyle {
+        let dot = StructuredSyntaxPalette.dynamicColor(light: light.accent, dark: dark.accent)
+        let stripe =
+            role == .active
+            ? dot
+            : StructuredSyntaxPalette.dynamicColor(
+                light: light.accent, dark: dark.accent, alpha: targetStripeAlpha)
+        let shift = role == .active ? activeInkShift : targetInkShift
+        let ink = StructuredSyntaxPalette.dynamicColor(
+            light: light.accent.mixed(with: light.text, fraction: shift),
+            dark: dark.accent.mixed(with: dark.text, fraction: shift))
+        return PaneRoleStyle(role: role, dot: dot, stripe: stripe, ink: ink)
     }
 
     private static let byTheme = Dictionary(
@@ -149,6 +187,17 @@ public struct BrowserColors: Equatable, Sendable {
 
     public func stripe(forRow row: Int) -> NSColor {
         row.isMultiple(of: 2) ? background : alternateBackground
+    }
+}
+
+extension PaneRoleStyle {
+    /// `nil` under a theme that leaves the panes as they are.
+    public init?(role: PaneRole, theme: AppTheme) {
+        let resolved = theme.restylesPanes ? ResolvedThemeColors.forTheme(theme) : nil
+        guard let style = role == .active ? resolved?.activePane : resolved?.targetPane else {
+            return nil
+        }
+        self = style
     }
 }
 

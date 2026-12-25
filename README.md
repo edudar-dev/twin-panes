@@ -73,7 +73,9 @@ Twin Panes is early and changing quickly. Right now it offers:
   endings, and goes to a line with `⌘L`.
 - **Following logs:** the **Follow** button in the editor or Quick View header (or
   **View › Follow**)
-  shows new lines as another process writes them, like `tail -f`; scroll up to pause.
+  shows new lines as another process writes them, like `tail -f`, marked until you have
+  seen them; scroll up to pause
+  and click **Scroll to End** to resume.
 - **Per-pane zoom:** When an editor or Quick View text/hex viewer has focus, `⌘+` (or
   `⌘=`), `⌘-`, and `⌘0` (**View › Zoom In / Zoom Out / Actual Size**) zoom that pane in
   10% steps (30%–500%) or reset to 100%, leaving other panes and global font settings
@@ -84,8 +86,9 @@ Twin Panes is early and changing quickly. Right now it offers:
   (**System**, **Paper**, **Graphite**, **Harbor**, **Ledger**, **Lichen**, **Kiln**,
   **Indigo**, or **High Contrast**) applied live across the file browser, Hex/Text editors,
   syntax highlighting, selections, and previews (**Indigo** also sets file lists in a
-  monospaced font, with a marker bar on selected rows, restyles footers and progress
-  bars, and draws the function-key bar as keycaps), alongside editor font and size, default Hex bytes per row, optional editor color
+  monospaced font, with a marker bar on selected rows, marks the panels **Active** and
+  **Target**, restyles footers and progress bars, and draws the function-key bar as
+  keycaps), alongside editor font and size, default Hex bytes per row, optional editor color
   overrides, and the editable-text file-size limit—without discarding open files, edits, or
   undo history. The
   **Shortcuts** tab lists commands by readable name and context, detects overlapping-scope

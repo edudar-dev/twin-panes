@@ -22,6 +22,7 @@ public final class QuickViewItem: WorkspaceItem {
     public var isDirty: Bool { false }
     public var restorableState: ItemState? { nil }
     public var title: String { currentURL?.lastPathComponent ?? "Quick View" }
+    public var paneFile: URL? { currentURL }
     public var icon: NSImage? {
         NSImage(systemSymbolName: "eye", accessibilityDescription: "Quick View")
     }
@@ -277,7 +278,7 @@ public final class QuickViewItem: WorkspaceItem {
     }
 
     private func applyTarget(_ entry: DirectoryEntry?, scope: SecurityScope?) {
-        let oldTitle = title
+        let oldURL = currentURL
         let url = entry?.url.standardizedFileURL
         if url != currentURL {
             userOverrideMode = nil
@@ -294,21 +295,22 @@ public final class QuickViewItem: WorkspaceItem {
             activeMode = .preview
             classification = PreviewClassification(
                 availableModes: [.preview], defaultMode: .preview)
-            finishTargetUpdate(oldTitle: oldTitle)
+            finishTargetUpdate(oldURL: oldURL)
             return
         }
 
         currentScope = scope
         attachSession(sessions?.session(for: url))
         refreshModeFromClassifier(for: entry, url: url)
-        finishTargetUpdate(oldTitle: oldTitle)
+        finishTargetUpdate(oldURL: oldURL)
     }
 
-    private func finishTargetUpdate(oldTitle: String) {
+    private func finishTargetUpdate(oldURL: URL?) {
         updateFollower()
         loadedController?.syncView()
         updateStatus()
-        if title != oldTitle { onChange?() }
+        // The tab's title and the pane's header both name the file.
+        if currentURL != oldURL { onChange?() }
     }
 
     private func refreshModeFromClassifier(for entry: DirectoryEntry, url: URL) {
