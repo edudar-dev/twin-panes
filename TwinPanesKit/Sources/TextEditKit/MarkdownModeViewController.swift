@@ -292,8 +292,13 @@ public final class MarkdownModeViewController: NSViewController, NSSplitViewDele
         }
         sourcePositionBeforePreview = nil
         isSyncingFromPreview = true
+        defer { isSyncingFromPreview = false }
+        if textController.staysAtEnd {
+            textController.scrollToEnd()
+            previewView?.scrollToSourceLine(textController.topVisibleLine)
+            return
+        }
         textController.restoreVisibleLine(position)
-        isSyncingFromPreview = false
         // Both panes target the saved line. Feeding AppKit's rounded scroll origin
         // back to WebKit can move the preview a pixel.
         previewView?.scrollToSourceLine(position)

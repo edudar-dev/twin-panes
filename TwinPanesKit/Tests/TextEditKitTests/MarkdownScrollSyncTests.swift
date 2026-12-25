@@ -67,34 +67,14 @@ struct MarkdownScrollSyncTests {
 
     @Test(.timeLimit(.minutes(1)), arguments: [nil, narrowSourceFraction])
     func returningFromPreviewToSplitKeepsPreviewAtTopOfSource(splitFraction: Double?) async throws {
-        let textController = TextModeViewController()
-        let modeController = MarkdownModeViewController(
-            textController: textController, parentFolder: FileManager.default.temporaryDirectory)
-        let size = NSSize(width: 800, height: 300)
-        let window = NSWindow(
-            contentRect: NSRect(origin: .zero, size: size),
-            styleMask: [.titled], backing: .buffered, defer: true)
-        window.isReleasedWhenClosed = false
+        let (window, modeController, preview) = try await splitAtMiddle()
         defer { window.close() }
-        window.contentViewController = modeController
-        window.setContentSize(size)
-        await textController.load(InMemoryByteSource(data: Data(Self.sectionedDocument.utf8)))
-        window.layoutIfNeeded()
-
-        modeController.setLayout(.split)
-        window.layoutIfNeeded()
-        let preview = try #require(modeController.previewView)
-        await preview.waitForPageLoad()
-        window.layoutIfNeeded()
-
-        let targetLine = 41.0
-        textController.scrollToLine(targetLine)
-        window.layoutIfNeeded()
+        let textController = modeController.textController
         let sourceBefore = textController.topVisibleLine
         // Establish the baseline from the laid-out source, after TextKit settles the
         // viewport. The first bounds notification can precede its final pixel rounding.
         let previewBefore = try await Self.offset(of: preview, at: sourceBefore)
-        try #require(sourceBefore >= targetLine - 1 && sourceBefore <= targetLine + 1)
+        try #require(sourceBefore >= Self.targetLine - 1 && sourceBefore <= Self.targetLine + 1)
         try #require(previewBefore > 200)
 
         await Self.watchForResize(of: preview)
@@ -129,6 +109,58 @@ struct MarkdownScrollSyncTests {
                 "source \(sourceBefore) -> \(sourceAfter), preview \(previewAfter), expected \(wanted)"
             )
         }
+    }
+
+    @Test(.timeLimit(.minutes(1))) func enablingFollowInPreviewKeepsTheEndInSplit() async throws {
+        let (window, modeController, preview) = try await splitAtMiddle()
+        defer { window.close() }
+        let text = modeController.textController
+        let middle = try await Self.offset(of: preview, at: text.topVisibleLine)
+        await Self.watchForResize(of: preview)
+        modeController.setLayout(.preview)
+        window.layoutIfNeeded()
+        await Self.resize(of: preview)
+        text.followsEnd = true
+        text.scrollToEnd()
+
+        await Self.watchForResize(of: preview)
+        modeController.setLayout(.split)
+        window.layoutIfNeeded()
+        await preview.finishScrolling()
+        await Self.resize(of: preview)
+
+        #expect(text.staysAtEnd)
+        #expect(text.isScrolledToEnd)
+        #expect(try await Self.number(preview, "return window.scrollY") > middle)
+    }
+
+    private static let targetLine = 41.0
+
+    private func splitAtMiddle() async throws -> (
+        NSWindow, MarkdownModeViewController, MarkdownPreviewView
+    ) {
+        let textController = TextModeViewController()
+        let modeController = MarkdownModeViewController(
+            textController: textController, parentFolder: FileManager.default.temporaryDirectory)
+        let size = NSSize(width: 800, height: 300)
+        let window = NSWindow(
+            contentRect: NSRect(origin: .zero, size: size),
+            styleMask: [.titled], backing: .buffered, defer: true)
+        window.isReleasedWhenClosed = false
+        window.contentViewController = modeController
+        window.setContentSize(size)
+        await textController.load(InMemoryByteSource(data: Data(Self.sectionedDocument.utf8)))
+        window.layoutIfNeeded()
+
+        modeController.setLayout(.split)
+        window.layoutIfNeeded()
+        let preview = try #require(modeController.previewView)
+        await preview.waitForPageLoad()
+        window.layoutIfNeeded()
+
+        textController.scrollToLine(Self.targetLine)
+        window.layoutIfNeeded()
+        return (window, modeController, preview)
     }
 
     @Test(.timeLimit(.minutes(1))) func narrowingThePreviewKeepsItsSourceLine() async throws {
