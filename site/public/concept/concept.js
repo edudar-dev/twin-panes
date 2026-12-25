@@ -185,7 +185,7 @@ import { blueprintStop, createXRay, optionKeyName, passFocus } from './xray.js';
     const selName = side === 'left' ? state.leftSelected : state.rightSelected;
     const items = getDirItems(pathArr);
     if (selName === '..') return { ...PARENT_ROW, children: getDirItems(pathArr.slice(0, -1)) };
-    return items.find((x) => x.name === selName) || items[0] || null;
+    return items.find((x) => x.name === selName) || listed(items)[0] || null;
   }
 
   /** What the preview shows: the item at the cursor, or for a folder there, its guide. */
@@ -307,7 +307,7 @@ import { blueprintStop, createXRay, optionKeyName, passFocus } from './xray.js';
 
   /** Lists a folder with its guide selected, so that the other panel explains it. */
   function openFolder(side, path) {
-    const name = openingName(getDirItems(path)) ?? (path.length > 1 ? '..' : null);
+    const name = openingName(listed(getDirItems(path))) ?? (path.length > 1 ? '..' : null);
     if (side === 'left') {
       state.leftPath = path;
       state.leftSelected = name;

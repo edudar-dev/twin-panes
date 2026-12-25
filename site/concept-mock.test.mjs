@@ -45,6 +45,15 @@ test("F8 and F6 select the row that takes the removed one's place", async () => 
   }
 });
 
+test("without the README, the top level opens on its first row", async () => {
+  const page = await selecting("README.md");
+  page.key("F8");
+  page.click(page.row("left", "Hex"));
+  page.key("Enter");
+  page.key("Backspace");
+  assert.equal(page.selected("left"), "Editing");
+});
+
 test("F5 copies the selected file to the other panel", async () => {
   const page = await selecting("Shelf List.txt", "#file-work");
   page.key("F5");
