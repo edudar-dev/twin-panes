@@ -113,7 +113,10 @@ extension HexView {
     /// The insert-mode cursor: a bar before byte `index` of the row, bold in the active
     /// column and light in the other.
     private func drawInsertionBars(at index: Int, y: Double) {
-        let hexX = x(cell: layout.hexCell(index)) - 2
+        // The byte before this one in the file is on its right in a reversed group.
+        let hexX =
+            layout.options.reversesGroups
+            ? x(cell: layout.hexCell(index) + 2) : x(cell: layout.hexCell(index)) - 2
         let textX = x(cell: layout.textCell(index)) - 1
         for (barX, active) in [(hexX, activeColumn == .hex), (textX, activeColumn == .text)] {
             (active ? colors.accent : NSColor.tertiaryLabelColor).setFill()
@@ -126,11 +129,12 @@ extension HexView {
         guard !range.isEmpty else { return }
         let a = Int(range.lowerBound - rowRange.lowerBound)
         let b = Int(range.upperBound - rowRange.lowerBound) - 1
-        NSRect(
-            x: x(cell: layout.hexCell(a)) - 2, y: y,
-            width: Double(layout.hexCell(b) + 2 - layout.hexCell(a)) * charWidth + 4,
-            height: rowHeight
-        ).fill()
+        for span in layout.hexSpans(a..<(b + 1)) {
+            NSRect(
+                x: x(cell: span.lowerBound) - 2, y: y,
+                width: Double(span.count) * charWidth + 4, height: rowHeight
+            ).fill()
+        }
         NSRect(
             x: x(cell: layout.textCell(a)), y: y,
             width: Double(b - a + 1) * charWidth, height: rowHeight

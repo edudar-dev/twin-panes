@@ -12,6 +12,15 @@ public struct HexViewOptions: Equatable, Sendable {
         case autoFit
     }
 
+    /// The order the hex column draws the bytes of a group in. It never changes the file,
+    /// offsets, selection, copy or the text column.
+    public enum ByteOrder: String, CaseIterable, Sendable {
+        /// File order, so a group reads as a big-endian number.
+        case bigEndian
+        /// Each group reversed, so it reads as a little-endian number.
+        case littleEndian
+    }
+
     /// How the text column draws bytes. More encodings (UTF-8, UTF-16, EBCDIC) are M10.
     public enum TextEncoding: String, CaseIterable, Sendable {
         case ascii
@@ -53,15 +62,20 @@ public struct HexViewOptions: Equatable, Sendable {
     }
     public var offsetBase: OffsetBase
     public var textEncoding: TextEncoding
+    public var byteOrder: ByteOrder
+
+    /// Whether the hex column draws any bytes out of file order; single bytes can't be.
+    public var reversesGroups: Bool { byteOrder == .littleEndian && grouping > 1 }
 
     public init(
         bytesPerRow: BytesPerRow = .fixed(16), grouping: Int = 1, offsetBase: OffsetBase = .hex,
-        textEncoding: TextEncoding = .ascii
+        textEncoding: TextEncoding = .ascii, byteOrder: ByteOrder = .bigEndian
     ) {
         self.bytesPerRow = Self.valid(bytesPerRow)
         self.grouping = Self.valid(grouping: grouping)
         self.offsetBase = offsetBase
         self.textEncoding = textEncoding
+        self.byteOrder = byteOrder
     }
 
     private static func valid(_ value: BytesPerRow) -> BytesPerRow {
