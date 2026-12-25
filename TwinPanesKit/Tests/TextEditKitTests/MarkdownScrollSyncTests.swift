@@ -63,8 +63,10 @@ struct MarkdownScrollSyncTests {
         #expect(abs(try #require(reported) - Self.paragraphLine - 0.5) < Self.lineTolerance)
     }
 
-    @Test(.timeLimit(.minutes(1)))
-    func returningFromPreviewToSplitKeepsPreviewAtTopOfSource() async throws {
+    private nonisolated static let narrowSourceFraction = 0.25
+
+    @Test(.timeLimit(.minutes(1)), arguments: [nil, narrowSourceFraction])
+    func returningFromPreviewToSplitKeepsPreviewAtTopOfSource(splitFraction: Double?) async throws {
         let textController = TextModeViewController()
         let modeController = MarkdownModeViewController(
             textController: textController, parentFolder: FileManager.default.temporaryDirectory)
@@ -99,18 +101,26 @@ struct MarkdownScrollSyncTests {
         window.layoutIfNeeded()
         // The page takes the new width later, and keeps its line when it does.
         await Self.resize(of: preview)
+        if let splitFraction { modeController.splitFraction = splitFraction }
         await Self.scrollByHandToTop(preview)
         try #require(try await Self.number(preview, "return window.scrollY") == 0)
 
         await Self.watchForResize(of: preview)
         modeController.setLayout(.split)
+        window.layoutIfNeeded()
         await preview.finishScrolling()
         await Self.resize(of: preview)
 
         let sourceAfter = textController.topVisibleLine
         let previewAfter = try await Self.number(preview, "return window.scrollY")
         #expect(abs(sourceAfter - sourceBefore) < 1)
-        #expect(abs(previewAfter - previewBefore) < Self.offsetTolerance)
+        if splitFraction == nil {
+            #expect(abs(previewAfter - previewBefore) < Self.offsetTolerance)
+        } else {
+            // The wider preview wraps differently, so measure the offset at its new width.
+            let wanted = try await Self.offset(of: preview, at: sourceBefore)
+            #expect(abs(previewAfter - wanted) < Self.offsetTolerance)
+        }
     }
 
     @Test(.timeLimit(.minutes(1))) func narrowingThePreviewKeepsItsSourceLine() async throws {

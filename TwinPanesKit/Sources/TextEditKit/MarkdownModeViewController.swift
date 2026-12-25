@@ -75,6 +75,9 @@ public final class MarkdownModeViewController: NSViewController, NSSplitViewDele
     private var isRecordingSplitFraction = false
     private var needsSplitPosition = false
     private var isSyncingFromPreview = false
+    private var isChangingLayout = false
+    /// Hiding the source can invalidate TextKit's estimated heights above the viewport.
+    private var sourcePositionBeforePreview: Double?
 
     public init(
         textController: TextModeViewController,
@@ -119,7 +122,14 @@ public final class MarkdownModeViewController: NSViewController, NSSplitViewDele
 
     public func setLayout(_ newLayout: MarkdownLayout) {
         guard newLayout != layout else { return }
+        isChangingLayout = true
+        defer { isChangingLayout = false }
         let previous = layout
+        if newLayout == .preview, previous == .split {
+            sourcePositionBeforePreview = textController.topVisibleLine
+        } else if newLayout == .source {
+            sourcePositionBeforePreview = nil
+        }
         let window = view.window
         let hadFocus =
             window.map { ($0.firstResponder as? NSView)?.isDescendant(of: view) == true } ?? false
@@ -138,8 +148,15 @@ public final class MarkdownModeViewController: NSViewController, NSSplitViewDele
         }
         applyLayoutVisibility()
         if newLayout == .split, let preview {
-            splitView.layoutSubtreeIfNeeded()
-            preview.scrollToSourceLine(textController.topVisibleLine)
+            if let position = sourcePositionBeforePreview {
+                // Hiding and showing a pane can temporarily resize the split view before
+                // its host lays it out again. Restore only at the new source width.
+                splitView.needsLayout = true
+                preview.scrollToSourceLine(position)
+            } else {
+                splitView.layoutSubtreeIfNeeded()
+                preview.scrollToSourceLine(textController.topVisibleLine)
+            }
         }
         if hadFocus { window?.makeFirstResponder(preferredFocusView) }
         onLayoutChange?(newLayout)
@@ -181,6 +198,7 @@ public final class MarkdownModeViewController: NSViewController, NSSplitViewDele
         let hadFocus =
             window.map { ($0.firstResponder as? NSView)?.isDescendant(of: view) == true } ?? false
         let wasPreviewing = layout != .source
+        sourcePositionBeforePreview = nil
         previewView?.tearDown()
         previewView?.removeFromSuperview()
         previewView = nil
@@ -213,7 +231,9 @@ public final class MarkdownModeViewController: NSViewController, NSSplitViewDele
         preview.theme = theme
         preview.zoom = previewZoom
         preview.onPreviewScrollToLine = { [weak self] line in
-            guard let self, self.layout == .split else { return }
+            guard let self, self.layout == .split, self.sourcePositionBeforePreview == nil else {
+                return
+            }
             self.isSyncingFromPreview = true
             defer { self.isSyncingFromPreview = false }
             self.textController.scrollToLine(line)
@@ -225,7 +245,9 @@ public final class MarkdownModeViewController: NSViewController, NSSplitViewDele
 
     private func wireSourceScrollSync() {
         textController.onViewportScroll = { [weak self] line in
-            guard let self, !self.isSyncingFromPreview, self.layout == .split else { return }
+            guard let self, !self.isSyncingFromPreview, self.layout == .split,
+                self.sourcePositionBeforePreview == nil
+            else { return }
             self.previewView?.scrollToSourceLine(line)
         }
     }
@@ -266,6 +288,14 @@ public final class MarkdownModeViewController: NSViewController, NSSplitViewDele
     override public func viewDidLayout() {
         super.viewDidLayout()
         applySplitPositionIfNeeded()
+        guard !isChangingLayout, layout == .split, let position = sourcePositionBeforePreview else {
+            return
+        }
+        sourcePositionBeforePreview = nil
+        isSyncingFromPreview = true
+        textController.restoreVisibleLine(position)
+        isSyncingFromPreview = false
+        previewView?.scrollToSourceLine(textController.topVisibleLine)
     }
 
     public func splitViewDidResizeSubviews(_ notification: Notification) {
