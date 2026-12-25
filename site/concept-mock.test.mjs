@@ -26,6 +26,34 @@ test("the mock opens on the README, and Return opens a folder on its guide", asy
   assert.match(page.$("#right-body").textContent, /F4 opens a file in an editor/);
 });
 
+test("the top level lists folders first, then files, each alphabetically", async () => {
+  const page = await mountConcept();
+  assert.deepEqual(page.names("left"), [
+    "Editing", "File work", "Hex", "Install", "Quick View", "Themes and settings", "Under the hood", "What's next",
+    "README.md"
+  ]);
+});
+
+test("F8 and F6 select the row that takes the removed one's place", async () => {
+  for (const key of ["F8", "F6"]) {
+    for (const [name, next] of [["File work", "Hex"], ["Editing", "File work"], ["README.md", "What's next"]]) {
+      const page = await selecting(name);
+      page.key(key);
+      await settled();
+      assert.equal(page.selected("left"), next, `${key} on ${name}`);
+    }
+  }
+});
+
+test("without the README, the top level opens on its first row", async () => {
+  const page = await selecting("README.md");
+  page.key("F8");
+  page.click(page.row("left", "Hex"));
+  page.key("Enter");
+  page.key("Backspace");
+  assert.equal(page.selected("left"), "Editing");
+});
+
 test("F5 copies the selected file to the other panel", async () => {
   const page = await selecting("Shelf List.txt", "#file-work");
   page.key("F5");
