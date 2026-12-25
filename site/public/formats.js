@@ -17,7 +17,7 @@ const PRETTY = {
   // Comments, table headers and one `key = value` a line, which is what the samples hold.
   toml: t => t.split("\n").map(l => {
     if (/^\s*#/.test(l)) return tint("c", l);
-    if (/^\s*\[/.test(l)) return tint("t", l);
+    if (/^\s*\[/.test(l)) return tint("h", l);
     const m = l.match(/^(\s*[\w.-]+)(\s*=\s*)(.*)$/);
     if (!m) return esc(l);
     const v = m[3], c = /^(true|false)$/.test(v) ? "w" : /^-?[\d.]+$/.test(v) ? "n" : "s";

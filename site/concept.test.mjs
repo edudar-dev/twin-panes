@@ -137,6 +137,7 @@ test("Quick View's samples are the current site's, and are laid out and colored"
 test("File work has a TOML and a CSV file to show laid out and colored", () => {
   const files = Object.fromEntries(folder("File work").map(file => [formatOf(file.name), file.content]));
   for (const format of ["toml", "csv"]) assert.match(PRETTY[format](files[format]), /<i class="/, format);
+  assert.match(PRETTY.toml(files.toml), /<i class="h">\[desk\]<\/i>/, "a table header is bold, not tinted");
   const shown = PRETTY.toml('# <a>\n[desk]\nopen = true\nrooms = 40\nname = "<b>"');
   assert.doesNotMatch(shown, /<[ab]>/, "what is in the file stays text");
   assert.equal(shown.replace(/<\/?i[^>]*>/g, ""), "# &#60;a&#62;\n[desk]\nopen = true\nrooms = 40\nname = &#34;&#60;b&#62;&#34;");

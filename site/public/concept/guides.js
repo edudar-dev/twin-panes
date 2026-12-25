@@ -62,7 +62,7 @@ export const README_MD = md(
   '',
   '### Quick View',
   '',
-  '`F3` shows the file under your cursor in the other panel and follows it. JSON, XML and property lists are laid out and colored, and CSV and TSV columns line up, and YAML and TOML are colored. A preview pane adds permissions, flags and extended attributes.',
+  '`F3` shows the file under your cursor in the other panel and follows it. JSON, XML and property lists are laid out and colored, CSV and TSV columns line up, and YAML and TOML are colored. A preview pane adds permissions, flags and extended attributes.',
   '',
   '![Quick View showing a one-line JSON file laid out and colored, beside the folder that holds it](/quick.jpg)',
   '',
