@@ -196,7 +196,7 @@ test("the README's links open every folder, and whatever else they name", () => 
   assert.deepEqual([...new Set(listed)].sort(), [...FOLDERS].sort());
 });
 
-test("the README's screenshots are the site's own files, the current site's two among them", () => {
+test("the README's screenshots are the site's own files, the three Indigo ones among them", () => {
   const images = targets(/!\[[^\]]+\]\(([^)\s]+)\)/g);
   for (const image of ["/panels-indigo.jpg", "/quick-indigo.jpg", "/hex-indigo.jpg"]) assert.ok(images.includes(image), image);
   for (const image of images) assert.ok(existsSync(new URL(`./public${image}`, import.meta.url)), image);
