@@ -771,15 +771,21 @@ struct SmokeTest {
     /// starts at 0x41 + 256·k, 781 times in 200,000 bytes.
     private func find(_ check: (Bool, String) -> Void, hex: EditorItem, window: NSWindow) async {
         let root = hex.viewController.view
-        guard let field = Self.view(in: root, id: "findField") as? NSSearchField,
-            let status = Self.view(in: root, id: "findStatus") as? NSTextField
-        else { return check(false, "editor has a find bar") }
+        root.layoutSubtreeIfNeeded()
         let contentHeight = hex.hexView.frame.height
+        let widthBeforeFind = root.frame.width
+        check(Self.view(in: root, id: "findField") == nil, "a new tab builds no find bar")
         check(Self.view(in: root, id: "inspectorTable") != nil, "editor has an inspector")
         window.makeFirstResponder(hex.hexView)
         check(dispatch(KeyChord("f", .command), in: window), "⌘F opens the find bar")
+        guard let field = Self.view(in: root, id: "findField") as? NSSearchField,
+            let status = Self.view(in: root, id: "findStatus") as? NSTextField
+        else { return check(false, "editor has a find bar") }
         check(window.firstResponder === field.currentEditor(), "find field has focus")
-        root.layoutSubtreeIfNeeded()
+        window.layoutIfNeeded()
+        check(
+            root.frame.width == widthBeforeFind,
+            "opening the find bar leaves the divider: \(widthBeforeFind) → \(root.frame.width)")
         check(
             hex.hexView.frame.height == contentHeight
                 - (field.superview?.superview?.frame.height ?? 0),

@@ -128,7 +128,7 @@ extension HexEditorViewController {
         // Asked before hiding, which moves the keyboard to the window.
         let responder = view.window?.firstResponder as? NSView
         let editorView = markdownController?.view ?? textController?.view
-        let hadFocus = [editorView, largeTextController?.view, findBar].contains {
+        let hadFocus = [editorView, largeTextController?.view, builtFindBar].contains {
             $0.map { responder?.isDescendant(of: $0) == true } ?? false
         }
         let surface = unhideTextSurface()
