@@ -10,6 +10,16 @@ const slug = (name) => name.toLowerCase().replace(/[’']/g, '').replace(/[^a-z0
 /** The address of a folder, by its `path` from the top of the disk, or of the file `name` in it. */
 export const addressOf = ({ path, name }) => [...path.slice(1), ...(name === undefined ? [] : [name])].map(slug).join('/');
 
+/** Whether `disk` has the folder at `path`. */
+export function hasFolder(disk, path) {
+  let items = disk[HOME];
+  for (const name of path.slice(1)) {
+    items = items.find((item) => item.type === 'dir' && item.name === name)?.children;
+    if (!items) return false;
+  }
+  return true;
+}
+
 /**
  * What an address names on `disk`: the folder to list, with the name to select there if it
  * names a file. Null if the disk has no such thing.

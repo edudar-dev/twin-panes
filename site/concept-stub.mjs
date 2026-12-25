@@ -263,17 +263,27 @@ export async function mountConcept({ width = 1280, hash = "", platform = "MacInt
     querySelectorAll: selector => html.querySelectorAll(selector)
   });
   const location = { pathname: "/concept/", search: "", hash };
-  const entries = [hash];
+  const entries = [{ hash, state: null }];
   let at = 0;
-  const show = url => { location.hash = url.startsWith("#") ? url : ""; };
-  const travel = step => {
-    at = Math.min(Math.max(at + step, 0), entries.length - 1);
-    location.hash = entries[at];
+  const entry = (state, url) => ({ hash: url.startsWith("#") ? url : "", state });
+  const arrive = () => {
+    location.hash = entries[at].hash;
     dispatch(window, "popstate");
   };
+  const travel = step => {
+    at = Math.min(Math.max(at + step, 0), entries.length - 1);
+    arrive();
+  };
   const history = {
-    pushState(_, __, url) { show(url); entries.splice(++at, entries.length, location.hash); },
-    replaceState(_, __, url) { show(url); entries[at] = location.hash; }
+    get state() { return entries[at].state; },
+    pushState(state, _, url) {
+      entries.splice(++at, entries.length, entry(state, url));
+      location.hash = entries[at].hash;
+    },
+    replaceState(state, _, url) {
+      entries[at] = entry(state, url);
+      location.hash = entries[at].hash;
+    }
   };
   const copied = [];
   const observer = class { observe() {} disconnect() {} };
@@ -303,7 +313,7 @@ export async function mountConcept({ width = 1280, hash = "", platform = "MacInt
     /** A visitor edits the address or follows a link to it. */
     go(address) {
       history.pushState(null, "", address);
-      dispatch(window, "popstate");
+      arrive();
     },
     copied,
     names: side => rows(side).map(row => row.dataset.name),

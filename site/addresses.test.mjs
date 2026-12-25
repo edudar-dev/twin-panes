@@ -80,6 +80,22 @@ test("the links of the editor's preview keep their addresses as it is typed in",
   assert.equal(link.href, "#under-the-hood/twinpanes-entitlements");
 });
 
+test("Back and Forward tell apart the folders a visitor made, whatever their addresses", async () => {
+  for (const [name, address] of [["Фото", ""], ["Editing!", "#editing"]]) {
+    const page = await mountConcept();
+    page.key("F7");
+    page.$("#prompt-input").value = name;
+    page.fire(page.$("#prompt-form"), "submit");
+    page.click(page.row("left", name));
+    page.key("Enter");
+    assert.deepEqual([page.address(), page.entries()], [address, 2], name);
+    page.back();
+    assert.ok(page.names("left").includes("README.md"), name);
+    page.forward();
+    assert.ok(page.$("#left-breadcrumbs").textContent.endsWith(name), name);
+  }
+});
+
 test("an address that names nothing shows the README and is taken away", async () => {
   const page = await mountConcept({ hash: "#gone" });
   assert.deepEqual([page.selected("left"), page.address()], ["README.md", ""]);

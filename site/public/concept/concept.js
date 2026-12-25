@@ -5,7 +5,7 @@ import { bytesOf, formatOf, renderMarkdown } from './files.js';
 import { commandFor } from './keys.js';
 import { moduleMapHtml } from './modules.js';
 import { PARTS, TAB_ORDER } from './parts.js';
-import { addressOf, placeAt } from './places.js';
+import { addressOf, hasFolder, placeAt } from './places.js';
 import { createDetails } from './details.js';
 import { fadeOnScroll } from './fade.js';
 import { createTags } from './tags.js';
@@ -739,27 +739,32 @@ import { blueprintStop, createXRay, optionKeyName, passFocus } from './xray.js';
   /* =======================================================================
      9. ADDRESSES AND HISTORY
      ======================================================================= */
-  /** The address of a folder's feature folder, under which the history knows it, or none at the top. */
-  const featureAddress = (path) => addressOf({ path: path.slice(0, 2) });
+  /** A folder's feature folder, or the top itself: what the history tells apart. */
+  const featureOf = (path) => path.slice(0, 2);
   /** The feature folder that the history's current entry stands for. */
-  let recorded = '';
+  let recorded = [HOME];
   const addressUrl = (address) => (address ? `#${address}` : location.pathname + location.search);
 
   /** Gives each feature folder the left panel goes to an entry of its own, so that Back returns. */
   function recordPlace() {
-    const address = featureAddress(state.leftPath);
-    if (address === recorded) return;
-    recorded = address;
-    history.pushState(null, '', addressUrl(address));
+    const path = featureOf(state.leftPath);
+    if (path.join('/') === recorded.join('/')) return;
+    recorded = path;
+    // The entry keeps the path, as folders that a visitor names can share an address.
+    history.pushState({ path }, '', addressUrl(addressOf({ path })));
   }
 
-  /** Shows what the page's address names, or the README if it names nothing on the disk. */
+  /**
+   * Shows the folder that the history's entry keeps, while the disk has it, or else what the
+   * page's address names, or else the README.
+   */
   function showAddress() {
-    const place = placeAt(fsRoots, location.hash);
+    const kept = history.state?.path;
+    const place = kept && hasFolder(fsRoots, kept) ? { path: kept } : placeAt(fsRoots, location.hash);
     // The disk may have changed since the entry was made.
     if (!place) history.replaceState(null, '', addressUrl(''));
     const shown = place ?? { path: [HOME] };
-    recorded = featureAddress(shown.path);
+    recorded = featureOf(shown.path);
     showOnDisk(shown);
   }
 
