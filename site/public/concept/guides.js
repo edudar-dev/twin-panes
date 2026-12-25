@@ -6,7 +6,7 @@ const md = (...lines) => lines.join('\n');
 
 // What the README and a guide both say, written once.
 const NO_DOWNLOAD = 'There’s no download yet (signed downloads are coming soon), so for now you build it from source.';
-const BUILD_COMMANDS = md(
+export const BUILD_COMMANDS = md(
   '```',
   'git clone https://github.com/edudar-dev/twin-panes',
   'cd twin-panes',
@@ -21,7 +21,10 @@ const PLANNED_LIST = md(
 );
 
 /** The app's other main keys, which have no F-key. */
-const MORE_KEYS = [['Open', 'Return'], ['Go up a folder', '⌫'], ['Switch panels', 'Tab'], ['New tab', '⌘T'], ['Preview pane', '⇧⌘P'], ['Settings', '⌘,']];
+const MORE_KEYS = [
+  ['Open', 'Return'], ['Go up a folder', '⌫'], ['Switch panels', 'Tab'], ['Show as bytes', '⌃⌘H'], ['Show as text', '⌃⌘T'],
+  ['New tab', '⌘T'], ['Preview pane', '⇧⌘P'], ['Settings', '⌘,']
+];
 const key = name => (name ? `\`${name}\`` : '');
 const KEY_TABLE = md(
   '| Action | Mac keys | F-key |',
@@ -29,20 +32,23 @@ const KEY_TABLE = md(
   ...[...SHORTCUTS, ...MORE_KEYS].map(([action, mac, fkey]) => `| ${action} | ${key(mac)} | ${key(fkey)} |`)
 );
 
+/** What the README says about the mock, which the document without scripts leaves out. */
+export const MOCK_NOTE = '> This page is a **concept** for the next website. The window you’re in is a small mock of the app with a made-up disk: press **↑ ↓** to pick a file and **F5** to copy it, or follow a link here to open a folder. On a phone, use the tabs at the top.';
+
 export const README_MD = md(
-  '# Two panels. Native macOS speed.',
+  '# Eight paws. All the speed.',
   '',
   '**Twin Panes** is a fast, keyboard-first file manager for macOS with two folders side by side, tabs in each and a hex editor built in. It also opens what’s inside your files, from Markdown to raw bytes, in the same window.',
   '',
   'It’s for people who know Norton Commander, Total Commander or ForkLift and want that on a modern Mac. You don’t need to have used any of them.',
   '',
-  '> This page is a **concept** for the next website. The window you’re in is a small mock of the app with a made-up disk: press **↑ ↓** to pick a file and **F5** to copy it, or follow a link here to open a folder. On a phone, use the tabs at the top.',
+  MOCK_NOTE,
   '',
   '## Why two panels',
   '',
   'Most file work goes from one folder to another. With two panels both are already on screen: the panel you’re in is the source and the other one is the destination. Pick a file, press `F5`, confirm, and it’s copied across. There’s no second window to open or arrange, and nothing to drag.',
   '',
-  '![Twin Panes with a hotel’s folder in the left panel and the top folder of its volume in the right one](/panels.jpg)',
+  '![Twin Panes with a hotel’s folder in the left panel and the top folder of its volume in the right one](/panels-indigo.jpg)',
   '',
   '## What it does today',
   '',
@@ -56,9 +62,9 @@ export const README_MD = md(
   '',
   '### Quick View',
   '',
-  '`F3` shows the file under your cursor in the other panel and follows it. JSON, XML and property lists are laid out and colored, and CSV and TSV columns line up. A preview pane adds permissions, flags and extended attributes.',
+  '`F3` shows the file under your cursor in the other panel and follows it. JSON, XML and property lists are laid out and colored, CSV and TSV columns line up, and YAML and TOML are colored. A preview pane adds permissions, flags and extended attributes.',
   '',
-  '![Quick View showing a one-line JSON file laid out and colored, beside the folder that holds it](/quick.jpg)',
+  '![Quick View showing a one-line JSON file laid out and colored, beside the folder that holds it](/quick-indigo.jpg)',
   '',
   '[Open Quick View](Quick%20View/)',
   '',
@@ -72,7 +78,7 @@ export const README_MD = md(
   '',
   'Any file opens as bytes, even one of 4 GB and more, because only the part you see is read. Search for hex or text, inspect the values at the cursor, and insert, delete or overwrite: saving patches only what changed.',
   '',
-  '![The hex editor with a recording open, a search match highlighted and the data inspector beside it](/hex.jpg)',
+  '![The hex editor with a recording open, a search match highlighted and the data inspector beside it](/hex-indigo.jpg)',
   '',
   '[Open Hex](Hex/)',
   '',
@@ -94,15 +100,7 @@ export const README_MD = md(
   '',
   'These are the app’s default keys, and Settings can change them. On most Mac keyboards, hold `fn` for the F-keys. The app’s function-key bar is optional: turn it on from the View menu.',
   '',
-  '### Only in this mock',
-  '',
-  'This mock answers `F2` to `F8`, `Return`, `Tab` and `⌫`, not the `⌘` shortcuts above. It also has keys that the app doesn’t:',
-  '',
-  '- `H` shows the other panel as bytes, and back.',
-  '- `J` and `K` move down and up.',
-  '- `⌘2` shows /Applications in the other panel, and back.',
-  '- `⌥` held down shows the X-ray blueprint; tap it twice to keep it.',
-  '- `Esc`, then `Tab`, reaches the buttons and links.',
+  'The mock answers these keys for what it has: it has no tabs, preview pane, permanent delete or Settings window. `⌃⌘H` and `⌃⌘T` work in the panel that shows the file, so press `Tab` first. Your browser may keep a key for itself (most keep `⇧⌘N`); the F-key or the button does the same.',
   '',
   '## Build it from source',
   '',
@@ -145,12 +143,14 @@ export const FILE_WORK_MD = md(
   '- **Undo**: `⌘Z` takes back a copy, a move, a rename or a trip to the Trash.',
   '- **Operations queue**: copies and moves run one at a time, and can be paused or cancelled from the toolbar.',
   '- **Very large folders**: rows appear as they load, so folders with 100,000+ files stay responsive.',
+  '- **Structured files**: Quick View lays out JSON, XML and property lists, lines up CSV and TSV columns, and colors YAML, TOML and `.properties`.',
   '',
   '## Try it',
   '',
   '1. Pick `Shelf List.txt` and press `F5`. A copy lands in the other panel.',
   '2. Press `F5` again. The name is taken now, so you’re asked what to do, as in the app. On a phone, tap **Files** to get back to this list first.',
-  '3. Press `F8` to move the file to the Trash, then press **Undo**.',
+  '3. Press `F8` to move the file to the Trash, then press `⌘Z` or **Undo**.',
+  '4. Pick `Front Desk.toml` to see it colored, then `Staff Roster.csv` to see its columns line up.',
   '',
   '> This mock is simpler than the app: it has no queue, and what you replace is gone.'
 );
@@ -158,7 +158,7 @@ export const FILE_WORK_MD = md(
 export const QUICK_VIEW_MD = md(
   '# Quick View',
   '',
-  '`F3` shows the file under your cursor in the other panel, without opening it for editing.',
+  '`F3` shows the file under your cursor in the other panel, without opening it for editing. Press it again to close Quick View and see that panel’s own folder.',
   '',
   '- JSON, XML and property lists are laid out and colored.',
   '- CSV and TSV columns line up.',
@@ -181,9 +181,8 @@ export const EDITING_MD = md(
   '',
   '## Try it',
   '',
-  '1. Pick `Trail Notes.md`, press `F4` and type: the preview changes with you. `F3` goes back to viewing.',
-  '2. Pick `Desk Memo UTF-16.txt`, then **Hex** above it: each letter takes two bytes. `F3` shows it as text again.',
-  '3. `Wake-up Calls.log` is the kind of file you’d follow. The mock doesn’t add lines to it.'
+  '1. Pick `Trail Notes.md`, press `F4` and type: the preview changes with you. **Done** goes back to viewing.',
+  '2. Pick `Desk Memo UTF-16.txt`, then **Hex** above it: each letter takes two bytes. **Text**, or `⌃⌘T`, shows it as text again.'
 );
 
 export const HEX_MD = md(
@@ -215,7 +214,7 @@ export const THEMES_MD = md(
   '',
   '## Try it',
   '',
-  'Open **Theme** (◐) at the top and pick one: the whole window changes, light or dark as your system is or as you choose. Pick `Shortcuts.csv` for the main keys.'
+  'Open **Theme** (◐) at the top and pick one: the whole window changes, light or dark as your system is or as you choose. Pick `io.github.edudar.twinpanes.plist` to see where the app keeps your theme.'
 );
 
 export const UNDER_THE_HOOD_MD = md(

@@ -71,6 +71,36 @@ import WorkspaceKit
             type: name == ".." ? .folder : .text)
     }
 
+    @Test func returningToAnInvalidatedReadLoadsTheFinalSelection() async throws {
+        try await withTempDir { dir in
+            let final = dir.appendingPathComponent("final.txt")
+            let other = dir.appendingPathComponent("other.txt")
+            let (started, signal) = AsyncStream<Void>.makeStream()
+            let release = DispatchSemaphore(value: 0)
+            let reads = ReadCounter()
+            let (controller, fakeQL) = makeController { url in
+                reads.increment()
+                if reads.count == 1 {
+                    signal.yield()
+                    release.wait()
+                }
+                return Self.metadata(for: url)
+            }
+            defer { controller.tearDown() }
+            controller.show(file: final, scope: nil)
+            var iterator = started.makeAsyncIterator()
+            await iterator.next()
+            await waitForLoad(controller) {
+                controller.show(file: other, scope: nil)
+                controller.show(file: final, scope: nil)
+                release.signal()
+            }
+            #expect(reads.count == 2)
+            #expect(fakeQL.shown == [final])
+            #expect(controller.metadataView.titleText == final.lastPathComponent)
+        }
+    }
+
     @Test func debouncesRapidSelectionUpdatesToSingleLoad() async throws {
         try await withTempDir { dir in
             let readCounter = ReadCounter()
