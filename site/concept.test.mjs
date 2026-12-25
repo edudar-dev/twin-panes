@@ -148,7 +148,7 @@ test("the settings file holds the app's own keys, under its bundle identifier", 
   const [settings] = folder("Themes and settings").filter(file => file.name.endsWith(".plist"));
   const identifier = read("Config/TwinPanes.xcconfig").match(/^PRODUCT_BUNDLE_IDENTIFIER = (\S+)/m)[1];
   assert.equal(settings.name, `${identifier}.plist`);
-  const stored = Object.fromEntries([...settings.content.matchAll(/<key>([^<]+)<\/key>\s*<(?:string|integer)>([^<]+)</g)].map(m => m.slice(1)));
+  const stored = Object.fromEntries([...settings.content.matchAll(/<key>([^<]+)<\/key>\s*<(?:string|real)>([^<]+)</g)].map(m => m.slice(1)));
   const keys = [...read("TwinPanesKit/Sources/TwinPanesCore/EditorPreferences.swift").matchAll(/static let \w+Key = "([^"]+)"/g)].map(m => m[1]);
   for (const key of Object.keys(stored)) assert.ok(keys.includes(key), key);
   const themes = read("TwinPanesKit/Sources/TwinPanesCore/AppTheme.swift");

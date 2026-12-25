@@ -53,7 +53,7 @@ const SETTINGS_PLIST = `<?xml version="1.0" encoding="UTF-8"?>
 	<key>app.theme</key>
 	<string>indigo</string>
 	<key>editor.fontSize</key>
-	<integer>13</integer>
+	<real>13</real>
 </dict>
 </plist>
 `;
