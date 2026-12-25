@@ -1,4 +1,5 @@
 import Foundation
+import Synchronization
 
 /// Following a file as it is written (docs/spec/storage.md#following-a-file): the file is
 /// read off the main actor, one look at a time, and a clean session takes what it finds.
@@ -38,9 +39,7 @@ extension EditorSession {
         let (url, buffer, probe) = (url, buffer, appendProbe)
         let expected = identity
         followLook = Task {
-            let found = try? await Self.offMain {
-                try FollowedFile(at: url, loadedAs: expected, probe: probe)
-            }
+            let found = await FollowedRead().read(at: url, loadedAs: expected, probe: probe)
             self.followLook = nil
             // Edited, saved or reloaded meanwhile: what was found may be out of date.
             if self.buffer === buffer && self.url == url && self.identity == expected {
@@ -79,6 +78,24 @@ extension EditorSession {
         adopt(
             source, keepingLineage: found.isAppend && isFromOpened,
             keepingHistory: found.isAppend)
+    }
+}
+
+/// The checked continuation orders the worker's writes before adoption, but Thread
+/// Sanitizer can miss that edge (#396). Publish the completed read under a per-look
+/// lock so it sees the ordering of the new ByteSource's initialization too.
+private final class FollowedRead: Sendable {
+    private let result = Mutex<FollowedFile?>(nil)
+
+    @MainActor
+    func read(
+        at url: URL, loadedAs identity: FileIdentity, probe: AppendProbe?
+    ) async -> FollowedFile? {
+        try? await EditorSession.offMain {
+            let found = try FollowedFile(at: url, loadedAs: identity, probe: probe)
+            self.result.withLock { $0 = found }
+        }
+        return result.withLock { $0 }
     }
 }
 
