@@ -9,6 +9,7 @@ import { addressOf, hasFolder, placeAt } from './places.js';
 import { createDetails } from './details.js';
 import { fadeOnScroll } from './fade.js';
 import { createTags } from './tags.js';
+import { createTagTouch } from './tag-touch.js';
 import { readmeParts } from './technical.js';
 import { itemNamed, transfer } from './transfer.js';
 import { createTwin } from './twin.js';
@@ -113,6 +114,7 @@ import { createXRay, optionKeyName, passFocus } from './xray.js';
   });
   const isXRayOn = () => rootEl.dataset.xray !== 'off';
   const details = createDetails(tagsLayer, tags, isXRayOn);
+  const tagTouch = createTagTouch({ layer: tagsLayer, tagAt: (x, y) => (isXRayOn() ? tags.at(x, y) : null) });
   /** The tags and the open card's link that Tab can reach. */
   const tagStops = () => (isXRayOn() ? Array.from(tagsLayer.querySelectorAll('button, a')).filter((el) => el.getClientRects().length) : []);
 
@@ -1314,6 +1316,14 @@ import { createXRay, optionKeyName, passFocus } from './xray.js';
   window.addEventListener('touchmove', wipe.move, { passive: false });
   window.addEventListener('touchend', wipe.release, { passive: false });
   window.addEventListener('touchcancel', wipe.release);
+  // The tags let a finger through, to scroll, so a tap on one is heard from here too.
+  window.addEventListener('pointerdown', tagTouch.pointer, true);
+  window.addEventListener('pointermove', tagTouch.pointer, { passive: true });
+  window.addEventListener('touchstart', (e) => {
+    if (!e.target.closest('.theme-panel, .toast')) tagTouch.press(e);
+  }, { passive: true });
+  window.addEventListener('touchmove', tagTouch.move, { passive: true });
+  window.addEventListener('touchend', tagTouch.release, { passive: false });
   // Followed while X-ray is off too, so that its light starts where the pointer is.
   window.addEventListener('pointermove', (e) => {
     xrayLight.style.setProperty('--pointer-x', `${e.clientX}px`);

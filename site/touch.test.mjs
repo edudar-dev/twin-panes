@@ -7,6 +7,7 @@ import { mountConcept } from "./concept-stub.mjs";
 import { windowFacts } from "./public/concept/facts.js";
 import { fadeOnScroll, STILL_MS } from "./public/concept/fade.js";
 import { MODULES } from "./public/concept/modules.js";
+import { createTagTouch } from "./public/concept/tag-touch.js";
 
 const page = name => readFileSync(new URL("./public/concept/" + name, import.meta.url), "utf8");
 
@@ -105,4 +106,79 @@ test("on a phone, the modules are listed in the page, and nothing lies over it",
   mock.$("#right-body .module-list a").focus();
   mock.key("Escape");
   assert.equal(mock.active(), mock.$("#right-pane"), "a hidden card can't keep the keyboard");
+});
+
+/** The tags' touch handling over one tag, at `TAG`, and what it did to the page and the tag. */
+function tagUnderFinger() {
+  const TAG = [200, 100];
+  const done = [], classes = new Set(), card = {}, under = {};
+  const tag = { focus: () => done.push("focus"), click: () => done.push("click") };
+  const layer = {
+    classList: { toggle: (name, on) => (on ? classes.add(name) : classes.delete(name)) },
+    contains: target => target === card
+  };
+  const touch = createTagTouch({ layer, tagAt: (x, y) => (x === TAG[0] && y === TAG[1] ? tag : null) });
+  const event = (points, target) => {
+    const touches = points.map(([clientX, clientY]) => ({ clientX, clientY }));
+    return { target, touches, changedTouches: touches, cancelable: true, preventDefault: () => done.push("no click under") };
+  };
+  return {
+    TAG, card, done,
+    pointer: pointerType => touch.pointer({ pointerType }),
+    seeThrough: () => classes.has("see-through"),
+    /** A finger down at the first point, over `target`, through the others and up at the last. */
+    finger(points, target = under) {
+      touch.press(event([points[0]], target));
+      for (const point of points.slice(1)) touch.move(event([point], target));
+      touch.release(event([points.at(-1)], target));
+    },
+    press: points => touch.press(event(points, under)),
+    release: point => touch.release(event([point], under))
+  };
+}
+
+test("a finger goes through X-ray's tags, to scroll what's under them, and a mouse doesn't", () => {
+  const tags = tagUnderFinger();
+  tags.pointer("touch");
+  assert.ok(tags.seeThrough());
+  tags.pointer("mouse");
+  assert.ok(!tags.seeThrough());
+  assert.match(page("concept.css"), /\n\.xray-tags\.see-through \.xray-tag \{ pointer-events: none; \}/);
+});
+
+test("a tap on a tag opens it, and a swipe from it, or another finger, doesn't", () => {
+  const tags = tagUnderFinger();
+  const [x, y] = tags.TAG;
+  tags.pointer("touch");
+  tags.finger([[x, y], [x + 2, y + 3]]);
+  assert.deepEqual(tags.done, ["no click under", "focus", "click"]);
+  tags.done.length = 0;
+
+  tags.finger([[x, y], [x, y - 40], [x, y - 90]]);
+  tags.finger([[x, y], [x, y - 40], [x, y]]);
+  tags.press([tags.TAG, [20, 20]]);
+  tags.release(tags.TAG);
+  // The open card lies over the tags, and has its own taps.
+  tags.finger([tags.TAG], tags.card);
+  assert.deepEqual(tags.done, []);
+});
+
+test("a mouse's tags leave a touch to them", () => {
+  const tags = tagUnderFinger();
+  tags.pointer("mouse");
+  tags.finger([tags.TAG]);
+  assert.deepEqual(tags.done, []);
+});
+
+test("in the page, a finger's tap over a tag reaches the tag", async () => {
+  const mock = await mountConcept({ width: 1180 });
+  mock.click("#xray-fab");
+  const under = mock.$("#right-body");
+  const finger = [{ clientX: 500, clientY: 400 }];
+  mock.fire(under, "pointerdown", { pointerType: "touch" });
+  assert.ok(mock.$("#xray-tags").classList.contains("see-through"));
+  mock.fire(under, "touchstart", { touches: finger, changedTouches: finger, cancelable: true });
+  const end = mock.fire(under, "touchend", { touches: [], changedTouches: finger, cancelable: true });
+  assert.ok(end.defaultPrevented);
+  assert.ok(mock.active().classList.contains("xray-tag"));
 });

@@ -1272,6 +1272,8 @@ a.btn-primary, a.btn-secondary { text-decoration: none; }
 .xray-tags { position: fixed; inset: 0; z-index: 41; pointer-events: none; overflow: hidden; }
 .xray-tags.over-modal { z-index: 95; }
 .xray-tags [hidden] { display: none; }
+/* For a finger, which scrolls what's under a tag: tag-touch.js hears its taps. */
+.xray-tags.see-through .xray-tag { pointer-events: none; }
 .xray-tags svg { position: absolute; width: 100%; height: 100%; fill: var(--accent); stroke: none; }
 .xray-tags line { stroke: var(--accent); stroke-width: 1; stroke-dasharray: 1; }
 :root:not([data-xray="off"]) .xray-tags line { animation: xray-draw 180ms ease-out backwards; }
