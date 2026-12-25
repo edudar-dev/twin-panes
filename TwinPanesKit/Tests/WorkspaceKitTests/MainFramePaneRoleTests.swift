@@ -1,0 +1,114 @@
+import AppKit
+import Testing
+import TwinPanesCore
+
+@testable import WorkspaceKit
+
+/// Which pane is active and which is the target, as the frame shows it under a theme that
+/// restyles the panes (#236, docs/spec/workspace.md#pane-roles).
+@MainActor
+@Suite("Main Frame Pane Roles")
+struct MainFramePaneRoleTests {
+    let layout = MainFrameLayout(filler: .testBrowsers)
+    private let left = TestItem("left")
+    private let right = TestItem("right", slot: .rightPanel)
+    let controller: MainWindowController
+
+    init() {
+        layout.insert(left)
+        layout.insert(right)
+        layout.activate(.leftPanel)
+        controller = MainWindowController(
+            layout: layout, workspace: WorkspaceRegistry(),
+            dispatcher: CommandDispatcher(registry: CommandRegistry()),
+            closeCoordinator: CloseCoordinator(openItems: { [] }) { _ in .discard })
+    }
+
+    private var window: MainWindow { get throws { try #require(controller.window as? MainWindow) } }
+
+    private func restyle(_ theme: AppTheme = .indigo) throws {
+        try window.theme = theme
+        try window.layoutIfNeeded()
+    }
+
+    /// The views of `type` under `view` that aren't hidden themselves or by an ancestor.
+    private func shown<View: NSView>(_ type: View.Type, in view: NSView) -> [View] {
+        guard !view.isHidden else { return [] }
+        return (view as? View).map { [$0] }
+            ?? view.subviews.flatMap { shown(type, in: $0) }
+    }
+
+    private func root() throws -> NSView { try #require(try window.contentView) }
+
+    private func pane(_ slot: SlotID) throws -> NSView {
+        let found = try root().firstDescendant { $0.accessibilityIdentifier() == slot.rawValue }
+        return try #require(found)
+    }
+
+    private func stripeRoles(in view: NSView) -> [PaneRole] {
+        shown(PaneStripeView.self, in: view).compactMap { $0.style?.role }
+    }
+
+    @Test func otherThemesLeaveThePanesUnmarked() throws {
+        try restyle(.graphite)
+        #expect(try stripeRoles(in: root()).isEmpty)
+    }
+
+    @Test func eachPaneHasAStripeForItsRole() throws {
+        try restyle()
+        #expect(try stripeRoles(in: pane(.leftPanel)) == [.active])
+        #expect(try stripeRoles(in: pane(.rightPanel)) == [.target])
+    }
+
+    @Test func theStripeSitsAtTheTopOfItsPane() throws {
+        try restyle()
+        let pane = try pane(.leftPanel)
+        let stripe = try #require(shown(PaneStripeView.self, in: pane).first)
+        let frame = stripe.convert(stripe.bounds, to: pane)
+        #expect(frame.height == PaneStripeView.height)
+        #expect(frame.maxY == pane.bounds.maxY)
+        #expect(frame.width == pane.bounds.width)
+    }
+
+    @Test func theStripesFollowFocus() throws {
+        try restyle()
+        controller.frameController.switchPanel(nil)
+        #expect(try stripeRoles(in: pane(.leftPanel)) == [.target])
+        #expect(try stripeRoles(in: pane(.rightPanel)) == [.active])
+        #expect(try window.makeFirstResponder(left.viewController.view))
+        #expect(try stripeRoles(in: pane(.leftPanel)) == [.active])
+    }
+
+    @Test func singlePaneModeShowsNoTarget() throws {
+        try restyle()
+        layout.toggleZoom()
+        try window.layoutIfNeeded()
+        #expect(try stripeRoles(in: root()) == [.active])
+        layout.toggleZoom()
+        try window.layoutIfNeeded()
+        #expect(try stripeRoles(in: root()).count == 2)
+    }
+
+    @Test func switchingThemesMovesNothingAndKeepsFocus() throws {
+        let item = left.viewController.view
+        #expect(try window.makeFirstResponder(item))
+        try window.layoutIfNeeded()
+        let frame = item.frame
+        try restyle()
+        #expect(item.frame == frame)
+        #expect(try window.firstResponder === item)
+        try restyle(.system)
+        #expect(try stripeRoles(in: root()).isEmpty)
+        #expect(try window.firstResponder === item)
+    }
+}
+
+extension NSView {
+    fileprivate func firstDescendant(where matches: (NSView) -> Bool) -> NSView? {
+        if matches(self) { return self }
+        for subview in subviews {
+            if let found = subview.firstDescendant(where: matches) { return found }
+        }
+        return nil
+    }
+}
