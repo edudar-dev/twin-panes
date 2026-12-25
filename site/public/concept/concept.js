@@ -253,11 +253,16 @@ import { blueprintStop, createXRay, optionKeyName, passFocus } from './xray.js';
     }
     rows.push(...sorted);
 
+    const held = tbodyEl.contains(document.activeElement);
+    tbodyEl.closest('table').setAttribute('aria-label', `${side === 'left' ? 'Left' : 'Right'} panel: ${pathArr.join('/')}`);
     tbodyEl.innerHTML = '';
     rows.forEach((item) => {
       const tr = document.createElement('tr');
       tr.className = 'file-row' + (item.name === selName ? ' selected' : '');
       tr.dataset.name = item.name;
+      tr.setAttribute('aria-selected', String(item.name === selName));
+      // One row of the list is Tab's stop, and the arrows move it.
+      tr.tabIndex = item.name === selName ? 0 : -1;
 
       const nameClass = item.type === 'dir' ? 'col-name is-dir' : 'col-name';
       const displayName = item.type === 'dir' && item.name !== '..' ? item.name + '/' : item.name;
@@ -290,6 +295,7 @@ import { blueprintStop, createXRay, optionKeyName, passFocus } from './xray.js';
 
       tbodyEl.appendChild(tr);
     });
+    if (held) tbodyEl.querySelector('tr.selected')?.focus();
 
     if (footerLeftEl) {
       const sel = getSelectedItem(side);
@@ -363,7 +369,6 @@ import { blueprintStop, createXRay, optionKeyName, passFocus } from './xray.js';
   /** Lists a folder in the left panel, or selects a file there, and shows it in the right one. */
   function showOnDisk({ path, name }) {
     focusPane('left');
-    tabLeavesPanes = false;
     if (name === undefined) {
       openFolder('left', path);
     } else {
@@ -402,6 +407,9 @@ import { blueprintStop, createXRay, optionKeyName, passFocus } from './xray.js';
     return item.type === 'dir' ? bytesOf({ content: item.name }) : bytesOf(item);
   }
 
+  /** Moves the hex view's cursor by a key, while there is a hex view; says whether it took the key. */
+  let hexKeys = null;
+
   /** The mock draws every byte it shows, so it shows only the start of a long file. */
   const HEX_SHOWN_BYTES = 1024;
   const offsetHex = (offset, width) => offset.toString(16).padStart(width, '0').toUpperCase();
@@ -435,33 +443,51 @@ import { blueprintStop, createXRay, optionKeyName, passFocus } from './xray.js';
           const b = bytes[idx];
           const selCls = idx === state.hexCursor ? ' sel' : '';
           const gapCls = c === perRow / 2 - 1 ? ' gap' : '';
-          hexCells += `<span class="hex-byte${selCls}${gapCls}" data-idx="${idx}">${offsetHex(b, 2)}</span>`;
+          const cursor = idx === state.hexCursor;
+          hexCells += `<span class="hex-byte${selCls}${gapCls}" data-idx="${idx}" role="gridcell" aria-selected="${cursor}" tabindex="${cursor ? 0 : -1}">${offsetHex(b, 2)}</span>`;
           const ch = (b >= 32 && b <= 126) ? escapeHtml(String.fromCharCode(b)) : '·';
           asciiCells += `<span class="hex-ch${selCls}" data-idx="${idx}">${ch}</span>`;
         } else {
-          hexCells += '<span class="hex-byte" style="opacity:0.15;">  </span>';
+          hexCells += '<span class="hex-byte" style="opacity:0.15;" aria-hidden="true">  </span>';
         }
       }
-      rowsHtml += `<div class="hex-row"><span class="hex-off">${offsetHex(off, 8)}</span><span class="hex-bytes">${hexCells}</span><span class="hex-ascii">${asciiCells}</span></div>`;
+      // The characters repeat the bytes, so a screen reader reads the bytes alone.
+      rowsHtml += `<div class="hex-row" role="row"><span class="hex-off" role="rowheader">${offsetHex(off, 8)}</span><span class="hex-bytes">${hexCells}</span><span class="hex-ascii" aria-hidden="true">${asciiCells}</span></div>`;
     }
 
     rightBody.innerHTML =
       `<div class="hex-wrap">` +
-      `  <div class="hex-scroll" id="hex-grid">${rowsHtml}</div>` +
-      `  <div id="hex-inspector">${inspector({ bytes, pos: state.hexCursor })}</div>` +
+      `  <div class="hex-scroll" id="hex-grid" role="grid" aria-label="Bytes of ${item ? escapeHtml(item.name) : 'nothing'}">${rowsHtml}</div>` +
+      `  <div id="hex-inspector" role="region" aria-label="Data inspector" tabindex="0">${inspector({ bytes, pos: state.hexCursor })}</div>` +
       `  <div class="hex-status">${hexStatus(bytes)}</div>` +
       `</div>`;
 
     // Marks the byte in place, so that the view stays where it was scrolled to.
     const grid = document.getElementById('hex-grid');
-    grid.addEventListener('click', (e) => {
-      const target = e.target.closest('[data-idx]');
-      if (!target) return;
-      state.hexCursor = Number(target.dataset.idx);
+    const moveCursor = (to) => {
+      state.hexCursor = clamp(to, 0, count - 1);
       grid.querySelectorAll('[data-idx]').forEach((el) => el.classList.toggle('sel', Number(el.dataset.idx) === state.hexCursor));
+      grid.querySelectorAll('[role="gridcell"]').forEach((el) => {
+        const cursor = Number(el.dataset.idx) === state.hexCursor;
+        el.setAttribute('aria-selected', String(cursor));
+        el.tabIndex = cursor ? 0 : -1;
+      });
       document.getElementById('hex-inspector').innerHTML = inspector({ bytes, pos: state.hexCursor });
       rightBody.querySelector('.hex-status').textContent = hexStatus(bytes);
+    };
+    grid.addEventListener('click', (e) => {
+      const target = e.target.closest('[data-idx]');
+      if (target) moveCursor(Number(target.dataset.idx));
     });
+    hexKeys = (key) => {
+      const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -perRow, ArrowDown: perRow }[key];
+      if (step === undefined && key !== 'Home' && key !== 'End') return false;
+      moveCursor(key === 'Home' ? 0 : key === 'End' ? count - 1 : state.hexCursor + step);
+      const cell = grid.querySelector('[role="gridcell"][aria-selected="true"]');
+      cell.scrollIntoView({ block: 'nearest' });
+      if (grid.contains(document.activeElement)) cell.focus();
+      return true;
+    };
   }
 
   /** The file laid out and colored, as Quick View shows it, or why it can't be. */
@@ -510,7 +536,7 @@ import { blueprintStop, createXRay, optionKeyName, passFocus } from './xray.js';
       `</div>`;
 
     rightBody.innerHTML =
-      `<div class="right-scroll" id="preview-scroll"><div class="preview-container">` +
+      `<div class="right-scroll" id="preview-scroll" role="region" aria-label="${escapeHtml(file.name)}" tabindex="0"><div class="preview-container">` +
       (isReadme ? BANNER_HTML : '') +
       `  <article class="md-view">${isReadme ? readmeHtml(file.content) : renderMarkdown(file.content)}</article>` +
       (isReadme ? README_EXTRAS_HTML : '') +
@@ -531,7 +557,19 @@ import { blueprintStop, createXRay, optionKeyName, passFocus } from './xray.js';
 
   let editorWidthObserver = new ResizeObserver(() => {});
 
+  /** Draws with `draw`, and if that took away what had the keyboard, gives it to the panel again. */
+  function keepingFocus(draw) {
+    const side = leftPane.contains(document.activeElement) ? 'left' : rightPane.contains(document.activeElement) ? 'right' : null;
+    draw();
+    if (side && (document.activeElement === bodyEl || !document.activeElement)) focusPane(side);
+  }
+
   function renderRightPane() {
+    keepingFocus(drawRightPane);
+  }
+
+  function drawRightPane() {
+    hexKeys = null;
     editorWidthObserver.disconnect();
     const item = getSelectedItem('left');
     const rightRole = state.activePane === 'right' ? 'ACTIVE' : 'TARGET';
@@ -542,7 +580,7 @@ import { blueprintStop, createXRay, optionKeyName, passFocus } from './xray.js';
         `<span class="focus-pill"><span class="focus-dot"></span>${rightRole}</span>`;
       rightBody.innerHTML =
         `<div class="file-list-wrap">` +
-        `  <table class="file-table" aria-label="Right directory listing">` +
+        `  <table class="file-table" role="grid">` +
         `    <thead><tr><th>Name</th><th class="col-kind">Kind</th><th class="col-size" style="text-align:right;">Size</th></tr></thead>` +
         `    <tbody id="right-tbody"></tbody>` +
         `  </table>` +
@@ -591,9 +629,9 @@ import { blueprintStop, createXRay, optionKeyName, passFocus } from './xray.js';
           `  <div class="editor-pane">` +
           `    <div class="editor-gutter" id="edit-gutter" aria-hidden="true"></div>` +
           `    <div class="editor-measure" id="edit-measure" aria-hidden="true"></div>` +
-          `    <textarea class="editor-textarea" id="edit-textarea" spellcheck="false" aria-label="TextEditKit Editor"></textarea>` +
+          `    <textarea class="editor-textarea" id="edit-textarea" spellcheck="false" aria-label="Editing ${escapeHtml(item.name)}"></textarea>` +
           `  </div>` +
-          (isMd && state.editSidePreview ? `<div class="editor-live-preview md-view" id="edit-live-md"></div>` : '') +
+          (isMd && state.editSidePreview ? `<div class="editor-live-preview md-view" id="edit-live-md" role="region" aria-label="Preview" tabindex="0"></div>` : '') +
           `</div></div>`;
 
         const ta = document.getElementById('edit-textarea');
@@ -726,7 +764,7 @@ import { blueprintStop, createXRay, optionKeyName, passFocus } from './xray.js';
       `<div class="right-scroll"><div class="preview-container">` +
       `  <div class="code-viewer">` +
       `    <div class="code-viewer-bar"><span>${escapeHtml(item.uti)} · ${format ? 'Pretty' : `${lines.length} lines`} · ${formatSize(item.size, 'file')}</span><span style="color:var(--tint-ink);">${item.encoding ?? 'UTF-8'} · LF</span></div>` +
-      `    <div class="code-lines">${format
+      `    <div class="code-lines" role="region" aria-label="Contents of ${escapeHtml(item.name)}" tabindex="0">${format
         ? `<div class="code-body">${prettyHtml(item.content, format)}</div>`
         : `<div class="code-gutter">${gutterNums}</div><div class="code-body">${item.name.endsWith('.swift') ? highlightCode(item.content) : escapeHtml(item.content || '')}</div>`}</div>` +
       `  </div>` +
@@ -911,10 +949,13 @@ import { blueprintStop, createXRay, optionKeyName, passFocus } from './xray.js';
     divider.setAttribute('aria-valuenow', String(Math.round(state.splitPct)));
   }
 
-  /** Makes a pane active and gives it the keyboard. */
+  /** The list with the cursor in a panel, or null if the panel shows something else. */
+  const listOf = (side) => (side === 'left' ? leftTbody : state.rightMode === 'dual' ? document.getElementById('right-tbody') : null);
+
+  /** Makes a pane active and gives it the keyboard: its list's selected row, or else the panel. */
   function focusPane(side) {
     setActivePane(side);
-    (side === 'left' ? leftPane : rightPane).focus({ preventScroll: true });
+    (listOf(side)?.querySelector('tr.selected') ?? (side === 'left' ? leftPane : rightPane)).focus({ preventScroll: true });
   }
 
   function setActivePane(side) {
@@ -993,8 +1034,10 @@ import { blueprintStop, createXRay, optionKeyName, passFocus } from './xray.js';
   };
 
   function renderAll() {
-    renderFileList('left', leftBreadcrumbs, leftTbody, leftFooterLeft);
-    renderRightPane();
+    keepingFocus(() => {
+      renderFileList('left', leftBreadcrumbs, leftTbody, leftFooterLeft);
+      drawRightPane();
+    });
     recordPlace();
   }
 
@@ -1171,23 +1214,34 @@ import { blueprintStop, createXRay, optionKeyName, passFocus } from './xray.js';
     renderAll();
   });
 
+  /** How far an arrow scrolls what the right panel shows. */
+  const SCROLL_STEP = 40;
+
+  /** Scrolls the file the right panel shows, by a key pressed on the panel itself. */
+  function scrollShown(e) {
+    const shown = rightBody.querySelector('.right-scroll');
+    const to = shown && {
+      ArrowUp: shown.scrollTop - SCROLL_STEP, ArrowDown: shown.scrollTop + SCROLL_STEP,
+      PageUp: shown.scrollTop - shown.clientHeight, PageDown: shown.scrollTop + shown.clientHeight,
+      Home: 0, End: shown.scrollHeight
+    }[e.key];
+    if (to === undefined || to === null) return;
+    e.preventDefault();
+    shown.scrollTop = to;
+  }
+
   // Keyboard Shortcuts & Navigation
   const DIVIDER_KEY_STEP = 5; // percent of the window
-  /** Set by Escape: Tab then moves through the page's controls instead of switching panes. */
-  let tabLeavesPanes = false;
-
   // After a click on a button, the keyboard goes on working the panes.
   document.addEventListener('click', (e) => {
     const clicked = e.detail > 0 && e.target instanceof Element && e.target.closest('button:not([popovertarget])');
     const focused = document.activeElement;
     // A tag keeps the keyboard, for its details.
     if (!clicked || tagsLayer.contains(clicked) || openedModal() || (focused && focused.matches('input, textarea'))) return;
-    tabLeavesPanes = false;
     focusPane(state.activePane);
   });
   [['left', leftPane], ['right', rightPane]].forEach(([side, pane]) => {
-    pane.addEventListener('pointerdown', () => { tabLeavesPanes = false; });
-    pane.addEventListener('focus', () => setActivePane(side));
+    pane.addEventListener('focusin', () => setActivePane(side));
   });
 
   window.addEventListener('keydown', (e) => {
@@ -1206,9 +1260,8 @@ import { blueprintStop, createXRay, optionKeyName, passFocus } from './xray.js';
     }
     if (e.key === 'Escape') {
       wipe.close();
-      // From the editor, back to the files; from there, Tab goes on to the page's buttons.
-      if (e.target instanceof Element && e.target.matches('input, textarea')) focusPane('left');
-      else tabLeavesPanes = true;
+      // From the editor, back to the files.
+      if (e.target instanceof Element && e.target.matches('textarea')) focusPane('left');
       return;
     }
     const command = commandFor(e);
@@ -1238,9 +1291,15 @@ import { blueprintStop, createXRay, optionKeyName, passFocus } from './xray.js';
       // Locked in X-ray, Tab goes from a pane to the tags, or on a phone to the modules.
       const stop = rootEl.dataset.xray === 'locked' && !e.shiftKey && blueprintStop(tagStops(), moduleMap.querySelector('summary'));
       if (stop) { e.preventDefault(); stop.focus(); return; }
-      if (tabLeavesPanes) return;
+      // A narrow window shows one panel at a time, so there's no other one to go to.
+      if (isNarrow()) return;
+      // Tab goes on from the left panel to the right one, and Shift-Tab back. Every other Tab is the
+      // browser's, so that it goes through the whole page and is never caught in the panels.
+      const side = e.shiftKey ? 'right' : 'left';
+      const panel = side === 'left' ? leftPane : rightPane;
+      if (focused !== panel && !listOf(side)?.contains(focused)) return;
       e.preventDefault();
-      focusPane(state.activePane === 'left' ? 'right' : 'left');
+      focusPane(e.shiftKey ? 'left' : 'right');
       return;
     }
     if (command) {
@@ -1248,15 +1307,23 @@ import { blueprintStop, createXRay, optionKeyName, passFocus } from './xray.js';
       const inEditor = state.rightMode === 'edit' || (state.rightMode === 'hex' && state.textMode === 'edit');
       if (command === 'browserView' && state.activePane === 'right' && inEditor) return;
       e.preventDefault();
-      if (command === 'browserOpen') tabLeavesPanes = false;
       COMMANDS[command]();
       return;
     }
-    if (held || (e.key !== 'ArrowDown' && e.key !== 'ArrowUp')) return;
-    tabLeavesPanes = false;
+    if (held) return;
+    // A panel that shows a file keeps its own keys: they move the bytes' cursor or scroll.
+    if (state.activePane === 'right' && state.rightMode !== 'dual') {
+      if (hexKeys && (focused === rightPane || focused?.closest('#hex-grid'))) {
+        if (hexKeys(e.key)) e.preventDefault();
+      } else if (focused === rightPane) {
+        scrollShown(e);
+      }
+      return;
+    }
+    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
 
     const side = fileSide();
-    const tbody = side === 'left' ? leftTbody : document.getElementById('right-tbody');
+    const tbody = listOf(side);
     if (!tbody) return;
     const rows = Array.from(tbody.querySelectorAll('tr.file-row'));
     if (!rows.length) return;
@@ -1268,6 +1335,8 @@ import { blueprintStop, createXRay, optionKeyName, passFocus } from './xray.js';
     if (side === 'left') state.leftSelected = next.dataset.name; else state.rightSelected = next.dataset.name;
     state.hexCursor = 0;
     renderAll();
+    // A focused button or link keeps the keyboard; otherwise it goes with the selected row.
+    if (!onControl) listOf(side).querySelector('tr.selected').focus();
   });
 
   // Back, Forward, a link and an edit of the address all arrive here.

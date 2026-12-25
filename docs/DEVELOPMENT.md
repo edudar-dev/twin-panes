@@ -302,7 +302,8 @@ Each feature folder has an address, such as `/concept/#file-work`, and so does e
 a text links to; `public/concept/places.js` maps the two. The mock keeps a history entry for
 each feature folder it shows, so that Back returns. `site/concept-stub.mjs` is a small DOM
 that loads the whole page and script in Node, so that the tests can drive the mock with
-clicks and keys; `site/addresses.test.mjs` holds the addresses.
+clicks and keys; `site/addresses.test.mjs` holds the addresses and `site/access.test.mjs` what
+the keyboard and a screen reader get.
 
 ```sh
 node --test site/*.test.mjs        # tests, also run by CI

@@ -92,13 +92,13 @@
     <!-- MAIN DUAL-PANE WORKSPACE -->
     <main class="workspace" id="workspace">
       <!-- LEFT PANE: NATIVE MACOS FILE MANAGER -->
-      <section class="pane pane-left pane-focused" id="left-pane" tabindex="0" aria-label="Left File Manager Pane">
+      <section class="pane pane-left pane-focused" id="left-pane" tabindex="-1" aria-label="Left panel">
         <div class="pane-header">
           <div class="breadcrumbs" id="left-breadcrumbs"></div>
           <span class="focus-pill" id="left-focus-pill"><span class="focus-dot"></span>ACTIVE</span>
         </div>
         <div class="file-list-wrap">
-          <table class="file-table" aria-label="Left directory listing">
+          <table class="file-table" role="grid">
             <thead>
               <tr>
                 <th>Name</th>
@@ -112,21 +112,21 @@
         <div class="pane-footer">
           <span id="left-footer-left">0 items</span>
           <span class="swap desktop-only">
-            <span class="swap-app">Tab switches panels · Esc, then Tab, for buttons</span>
+            <span class="swap-app">Tab: right panel · Shift-Tab: left</span>
             <span class="swap-xray">Big folders list in batches</span>
           </span>
         </div>
       </section>
 
-      <div id="divider" role="separator" aria-orientation="vertical" aria-valuemin="20" aria-valuemax="80" aria-valuenow="50" aria-label="Divider between the panels" tabindex="0" title="Drag to resize the panels · Double-click to reset">
-        <div class="divider-pill"></div>
-      </div>
-
       <!-- RIGHT PANE: PREVIEW / HEX / EDIT / DUAL DIR -->
-      <section class="pane pane-right" id="right-pane" tabindex="0" aria-label="Right Twin Pane">
+      <section class="pane pane-right" id="right-pane" tabindex="-1" aria-label="Right panel">
         <div class="pane-header" id="right-header"></div>
         <div class="right-body" id="right-body"></div>
       </section>
+
+      <div id="divider" role="separator" aria-orientation="vertical" aria-valuemin="20" aria-valuemax="80" aria-valuenow="50" aria-label="Divider between the panels" tabindex="0" title="Drag to resize the panels · Double-click to reset">
+        <div class="divider-pill"></div>
+      </div>
     </main>
 
     <!-- BOTTOM NORTON COMMANDER FUNCTION-KEY & UTILITY BAR -->
