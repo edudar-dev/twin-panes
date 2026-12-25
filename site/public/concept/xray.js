@@ -22,6 +22,11 @@ export function passFocus(focused, on) {
   }
 }
 
+/** Where Tab goes into a locked X-ray: the first of its `tags`, or the module list's `heading`. */
+export function blueprintStop(tags, heading) {
+  return tags[0] ?? (heading?.getClientRects().length ? heading : undefined);
+}
+
 const TEXT_FIELD = 'textarea, input:not([type="checkbox"]):not([type="radio"])';
 
 /**

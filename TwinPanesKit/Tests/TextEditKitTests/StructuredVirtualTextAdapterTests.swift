@@ -357,7 +357,7 @@ private let settleRoundLimit = 50
         adapter.show(StructuredDocument(text: word), wrapping: true)
         await settle()
         shapingQueue.sync {}
-        let row = try #require(adapter.textView.viewport?.visibleRows[1])
+        let row = try #require(adapter.textView.viewport?.visibleRows.row(1))
         let line = try #require(adapter.textView.viewport?.lines.line(for: row.id))
         let point = CGPoint(
             x: adapter.textView.textRect.minX + adapter.textView.inset.left

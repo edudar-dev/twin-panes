@@ -13,6 +13,8 @@
   ];
   const storageKey = (name) => `twin-panes:concept-${name}`;
   const root = document.documentElement;
+  // Without scripts the page reads as a document; with them it is the mock.
+  root.dataset.js = '';
 
   function apply(name, value) {
     root.dataset[name] = value;

@@ -203,6 +203,8 @@ public final class PreviewPaneViewController: NSViewController {
             task = nil
         }
         generation += 1
+        // An invalidated read can no longer publish if the selection returns to its key.
+        if !isLoadComplete { activeKey = nil }
     }
 
     private func enqueue(_ target: Target) {
