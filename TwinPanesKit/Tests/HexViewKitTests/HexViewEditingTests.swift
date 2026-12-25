@@ -267,6 +267,45 @@ import Testing
         #expect(spy.unencodable.count == 4)
     }
 
+    @Test func textColumnWritesMultiByteAndEBCDICAndEnforcesBounds() {
+        view.go(to: 10)
+        view.insertTab(nil)
+
+        // UTF-8 overwrite writes 3 bytes for '€' and advances cursor by 3.
+        view.options.textEncoding = .utf8
+        view.insertText("€")
+        #expect(Array(source.data[10..<13]) == [0xE2, 0x82, 0xAC])
+        #expect(view.selection.cursor == 13)
+
+        // UTF-16 LE overwrite writes 2 bytes for 'A' and rejects overwrite past EOF.
+        view.options.textEncoding = .utf16LittleEndian
+        view.insertText("A")
+        #expect(Array(source.data[13..<15]) == [0x41, 0x00])
+        #expect(view.selection.cursor == 15)
+        view.moveToEndOfDocument(nil)  // offset 999: only 1 byte left
+        let lastBefore = source.data[999]
+        view.insertText("Z")
+        #expect(source.data[999] == lastBefore)
+
+        // EBCDIC CP037 writes mapped byte and rejects unencodable scalars.
+        view.options.textEncoding = .ebcdicCP037
+        view.go(to: 20)
+        view.insertText("Hi")
+        #expect(Array(source.data[20..<22]) == [0xC8, 0x89])
+        let unencodableBefore = spy.unencodable.count
+        view.insertText("€")
+        #expect(spy.unencodable.count == unencodableBefore + 1)
+
+        // Insert mode inserts multi-byte UTF-16 BE cleanly.
+        view.isInsertMode = true
+        view.options.textEncoding = .utf16BigEndian
+        view.go(to: 0)
+        view.insertText("A")
+        #expect(source.data.count == 1002)
+        #expect(Array(source.data[0..<2]) == [0x00, 0x41])
+        #expect(view.selection.cursor == 2)
+    }
+
     /// Drawing the changed-bytes fill with ranges past the end and short data must not trap.
     @Test func drawsModifiedRangesEvenOnShortData() throws {
         source.modified = [0..<5, 990..<5000]
