@@ -338,7 +338,11 @@ import { createXRay, optionKeyName, passFocus } from './xray.js';
     if (!item) return;
     // A phone shows one panel at a time, so opening from its list goes on to the other one.
     const fromList = side === 'left' && isNarrow() && paneInSight() === 'left';
-    if (fromList) noteInEntry({ path: pathArr, name: selName, list: true });
+    if (fromList) {
+      // A tap on a folder gets here before the row it picked is drawn.
+      drawn = { path: pathArr, name: selName };
+      noteInEntry({ ...drawn, list: true });
+    }
     if (item.type === 'dir') {
       openFolder(side, [...pathArr, item.name]);
       // Go to the guide.
@@ -826,12 +830,17 @@ import { createXRay, optionKeyName, passFocus } from './xray.js';
     history.replaceState({ ...history.state, ...note }, '');
   }
 
+  /** The left panel's folder and row as last drawn. */
+  let drawn;
+
   /** Gives each feature folder the left panel goes to an entry of its own, so that Back returns. */
   function recordPlace() {
+    const left = drawn;
+    drawn = { path: state.leftPath, name: state.leftSelected };
     const path = featureOf(state.leftPath);
     if (path.join('/') === recorded.join('/')) return;
-    // Whether a phone showed the list of the folder that is left, to show it again.
-    if (isNarrow()) noteInEntry({ list: paneInSight() === 'left' });
+    // What a phone showed last is what Back shows again, and whether that was the list.
+    if (isNarrow()) noteInEntry({ ...left, list: paneInSight() === 'left' });
     recorded = path;
     // The entry keeps the path, as folders that a visitor names can share an address.
     history.pushState({ path }, '', addressUrl(addressOf({ path })));
