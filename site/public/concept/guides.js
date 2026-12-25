@@ -62,7 +62,7 @@ export const README_MD = md(
   '',
   '### Quick View',
   '',
-  '`F3` shows the file under your cursor in the other panel and follows it. JSON, XML and property lists are laid out and colored, and CSV and TSV columns line up. A preview pane adds permissions, flags and extended attributes.',
+  '`F3` shows the file under your cursor in the other panel and follows it. JSON, XML and property lists are laid out and colored, CSV and TSV columns line up, and YAML and TOML are colored. A preview pane adds permissions, flags and extended attributes.',
   '',
   '![Quick View showing a one-line JSON file laid out and colored, beside the folder that holds it](/quick.jpg)',
   '',
@@ -143,12 +143,14 @@ export const FILE_WORK_MD = md(
   '- **Undo**: `⌘Z` takes back a copy, a move, a rename or a trip to the Trash.',
   '- **Operations queue**: copies and moves run one at a time, and can be paused or cancelled from the toolbar.',
   '- **Very large folders**: rows appear as they load, so folders with 100,000+ files stay responsive.',
+  '- **Structured files**: Quick View lays out JSON, XML and property lists, lines up CSV and TSV columns, and colors YAML, TOML and `.properties`.',
   '',
   '## Try it',
   '',
   '1. Pick `Shelf List.txt` and press `F5`. A copy lands in the other panel.',
   '2. Press `F5` again. The name is taken now, so you’re asked what to do, as in the app. On a phone, tap **Files** to get back to this list first.',
   '3. Press `F8` to move the file to the Trash, then press `⌘Z` or **Undo**.',
+  '4. Pick `Front Desk.toml` to see it colored, then `Staff Roster.csv` to see its columns line up.',
   '',
   '> This mock is simpler than the app: it has no queue, and what you replace is gone.'
 );
@@ -180,8 +182,7 @@ export const EDITING_MD = md(
   '## Try it',
   '',
   '1. Pick `Trail Notes.md`, press `F4` and type: the preview changes with you. **Done** goes back to viewing.',
-  '2. Pick `Desk Memo UTF-16.txt`, then **Hex** above it: each letter takes two bytes. **Text**, or `⌃⌘T`, shows it as text again.',
-  '3. `Wake-up Calls.log` is the kind of file you’d follow. The mock doesn’t add lines to it.'
+  '2. Pick `Desk Memo UTF-16.txt`, then **Hex** above it: each letter takes two bytes. **Text**, or `⌃⌘T`, shows it as text again.'
 );
 
 export const HEX_MD = md(
