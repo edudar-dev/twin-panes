@@ -146,3 +146,16 @@ test("each message's Undo puts back its own file, and ⌘Z the latest still gone
   page.key("z", { metaKey: true });
   assert.ok(page.row("left", second));
 });
+
+test("on a narrow window the keyboard goes with the panel that comes into view", async () => {
+  const page = await opened({ width: 640 });
+  page.click("#mob-tab-files");
+  page.click(page.row("left", "Editing"), { detail: 0 });
+  page.row("left", "Editing")?.focus();
+  page.key("Enter");
+  assert.ok(page.$("#right-pane").contains(page.active()), "the guide is what shows");
+  const shown = page.selected("left");
+  page.key("ArrowDown");
+  assert.equal(page.selected("left"), shown, "the arrows scroll it");
+  assert.ok(page.$("#preview-scroll").scrollTop > 0);
+});

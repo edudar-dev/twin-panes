@@ -1012,6 +1012,9 @@ import { blueprintStop, createXRay, optionKeyName, passFocus } from './xray.js';
 
   /** On a phone, shows one pane at a time and marks its tab. */
   function showNarrowPane(tab) {
+    const [shown, hidden] = tab === 'files' ? ['left', rightPane] : ['right', leftPane];
+    // The keyboard goes along when the panel that has it is about to be hidden.
+    const held = isNarrow() && hidden.contains(document.activeElement);
     bodyEl.classList.toggle('mob-show-files', tab === 'files');
     bodyEl.classList.toggle('mob-show-right', tab !== 'files');
     for (const [name, button] of Object.entries(mobTabs)) {
@@ -1019,6 +1022,7 @@ import { blueprintStop, createXRay, optionKeyName, passFocus } from './xray.js';
       button.setAttribute('aria-selected', String(name === tab));
       button.tabIndex = name === tab ? 0 : -1;
     }
+    if (held) focusPane(shown);
   }
 
   /** Shows the file as Quick View does, or closes it and shows the other panel's folder. */
