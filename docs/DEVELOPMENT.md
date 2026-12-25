@@ -153,7 +153,7 @@ inside Seatbelt.
 | `TwinPanes/` | App sources: entry point, menus, command bindings, window restoration, recent files, smoke tests (`SmokeTest*.swift`, `SmokeChild*.swift`), `AppIcon.icon`, and `AppIconDev.icon`. |
 | `Config/` | Build settings (`.xcconfig`), `Info.plist` additions and entitlements. |
 | `TwinPanesKit/` | Single Swift package holding every library module (`Sources/`) and its test target (`Tests/`). |
-| `scripts/` | Verification wrapper (`verify.sh`), affected-target selector (`verification-selection.py`), docs linter (`check-docs.py`), timeout runner (`run-with-timeout.pl`), test-run check (`check-test-runs.sh`), and their Python unit tests. |
+| `scripts/` | Verification wrapper (`verify.sh`), affected-target selector (`verification-selection.py`), docs linter (`check-docs.py`), timeout runner (`run-with-timeout.pl`), CI build decision (`ci-code-changes.py`), test-run check (`check-test-runs.sh`), and their Python unit tests. |
 | `docs/` | Active documentation ([spec/](spec/README.md), [DECISIONS.md](DECISIONS.md), [DEVELOPMENT.md](DEVELOPMENT.md), [SANDBOX-SPIKE.md](SANDBOX-SPIKE.md)), visual assets (`assets/`), and frozen historical records ([archive/](archive/README.md)). |
 | `site/` | The website Worker, its tests and static files; see [Website](#website). |
 | `.github/` | CI workflows (`workflows/ci.yml`, `workflows/codeql.yml`) and issue/PR templates. |
@@ -191,7 +191,8 @@ processes or the app, return status 124 and print the last 40 log lines. CI runs
 package test steps through the same script with a 900-second limit and unbuffered
 output (`NSUnbufferedIO`), so a hung test run names itself in the job log. Full
 verification also runs `python3 scripts/test-run-with-timeout.py`,
-`python3 scripts/check-docs.py` (also in `--affected`), and
+`python3 scripts/check-docs.py` (also in `--affected`),
+`python3 scripts/test-ci-code-changes.py`, and
 `python3 scripts/test-check-docs.py`.
 Tests don't set `.timeLimit`: it counts the time a test waits behind the rest of the
 parallel run, over a minute on a slow runner, so these script limits guard against hangs.
@@ -205,7 +206,8 @@ Python 3 is required for affected-path selection. Run its regression tests with
 `python3 scripts/test-verification-selection.py`.
 Perl's core POSIX and Fcntl modules provide timeouts and the per-user smoke lock.
 Concurrent sessions should use separate worktrees when editing source files.
-Sandboxed workers still use the reduced workflow in `AGENTS.md`.
+Sandboxed workers use the [reduced workflow](#verifying-in-a-sandboxed-worker) instead of
+this wrapper.
 
 ## Continuous integration
 
@@ -213,9 +215,12 @@ Sandboxed workers still use the reduced workflow in `AGENTS.md`.
 pull requests and `main` (running on `xcode-27`, arm64, with parallel `Package tests`,
 `App & smoke`, and `Thread Sanitizer` jobs, plus `Publish` on `main` pushes).
 `Thread Sanitizer` runs on `main` and on pull requests labelled `run-tsan` (from the next
-push after labelling); label a pull request that changes concurrency. Pull requests that
-change only `docs/`, `site/` or root Markdown files run the documentation check and website
-tests on Linux and no macOS job.
+push after labelling); label a pull request that changes concurrency. Pull requests and
+`main` pushes that change only `docs/`, `site/`, root Markdown files, agent instructions
+(`.agents/`, `.claude/`, `.gemini/`) or GitHub issue and PR templates run the documentation
+check and website tests on Linux and no macOS job, so such a push publishes no report.
+[scripts/ci-code-changes.py](../scripts/ci-code-changes.py) decides: for a push, over every
+commit since the last successful `main` run; a re-run always builds.
 `main` builds from scratch and seeds baseline caches for PRs; PRs run one fuzz seed by
 default while `main` sets `ALL_FUZZ_SEEDS=1`. CodeQL analysis for `actions`,
 `javascript-typescript`, `python` and `swift` is configured in [.github/workflows/codeql.yml](../.github/workflows/codeql.yml):
@@ -227,6 +232,10 @@ and on manual dispatch, not on pushes or pull requests.
 `covane-report` artifact. On `main` pushes, `Publish` adds it to the run history on the
 `covane-data` branch and deploys the site to GitHub Pages. The report's hue and icon are
 set in [.covane.json](../.covane.json).
+
+When that job fails, it also uploads any macOS crash report from the runner as
+`crash-reports-package`: a crash ends the run without naming the test, and the report has
+the stack.
 
 To generate a local coverage and JUnit HTML report from the same checkout, install
 Covane (`brew install edudar-dev/covane/covane`) and run from the repository root:
@@ -251,9 +260,27 @@ shows, update `site/` with it; unshipped features are labelled "coming soon".
 `public/concept/` is a concept for the next website, served at `/concept/` and linked from
 the page's banner. It has a mock and copy of its own, so check it too: the mock's disk is
 `public/concept/disk.js`, its folders' guides are `public/concept/guides.js`, and what copying
-and moving do to the disk is `public/concept/transfer.js`. It shares
-the formatters in `public/formats.js`, the app's theme colors in `public/themes.css`, and
-the sample files and shortcuts in `public/sample-files.js` with the current site.
+and moving do to the disk is `public/concept/transfer.js`. The keys it answers are in
+`public/concept/keys.js`, and how Option, the button and the window work X-ray is in
+`public/concept/xray.js`. On a touch screen a round button takes the place of the bar's, and
+`public/concept/fade.js` fades it while something is scrolled down. There
+`public/concept/wipe.js` also works a handle that wipes X-ray across the window, over a copy of
+it that `public/concept/twin.js` keeps in step; a rule of X-ray's that selects by `data-xray`
+reaches the copy only as `[data-xray]`, not as `:root`. `site/touch.test.mjs` and
+`site/wipe.test.mjs` hold what a touch screen gets. X-ray itself is the window in blueprint colors, set in section 8 of
+`public/concept/concept.css`: each part's outline and counterpart are on the part, and
+`public/concept/facts.js` holds what it says about the window and the banner. Its tags name
+the parts listed in `public/concept/parts.js`, are placed by `public/concept/placement.js` and
+drawn by `public/concept/tags.js`, and `public/concept/details.js` opens a part's details. In
+X-ray the README's sections give way to the short technical versions in
+`public/concept/technical.js`, and on ultra-wide screens a map of the modules listed in
+`public/concept/modules.js` takes the folder trees' place. On a phone the same map is a list of
+two columns, in place of the tags.
+`site/blueprint.test.mjs` checks the facts and the placement, and fails when a class, command
+or script named in the parts, or its source file, is no longer in the app, or when the
+modules, limits or build settings X-ray states no longer match it. The concept shares the
+formatters in `public/formats.js`, the app's theme colors in `public/themes.css`, and the
+sample files and shortcuts in `public/sample-files.js` with the current site.
 `public/gutters.js` draws the folder trees
 beside both pages, on the concept only on ultra-wide screens, so check both when it changes.
 `public/concept/theme.js` lists the themes the concept offers and keeps the visitor's choice.
@@ -261,8 +288,22 @@ beside both pages, on the concept only on ultra-wide screens, so check both when
 list or colors differ, so a theme change updates `site/public/themes.css` in the same pull
 request; it also checks the themes the concept names, that the concept states no window
 colors of its own and that its text reaches 4.5:1 in every theme. `site/concept.test.mjs`
-holds the concept README's table of keys to the default bindings in
-`TwinPanes/Commands.swift`.
+holds the concept's keys, its README's table of keys and every key it names to the default
+bindings in `TwinPanes/Commands.swift`.
+
+The concept is also a document: the Worker puts the README and the guides, rendered by
+`public/concept/document.js` from the same text, into `public/concept/index.html`, so that it
+reads without scripts. `wrangler.json` sends `/concept/` to the Worker first for that, and
+`public/concept/theme.js` marks the page before its first paint so that scripts show the mock
+instead. While it is a concept, the page asks not to be indexed; `site/document.test.mjs`
+holds these and the tags a shared link shows.
+
+Each feature folder has an address, such as `/concept/#file-work`, and so does each file that
+a text links to; `public/concept/places.js` maps the two. The mock keeps a history entry for
+each feature folder it shows, so that Back returns. `site/concept-stub.mjs` is a small DOM
+that loads the whole page and script in Node, so that the tests can drive the mock with
+clicks and keys; `site/addresses.test.mjs` holds the addresses and `site/access.test.mjs` what
+the keyboard and a screen reader get. `site/concept-mock.test.mjs` drives what the mock does.
 
 ```sh
 node --test site/*.test.mjs        # tests, also run by CI
