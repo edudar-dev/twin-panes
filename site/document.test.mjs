@@ -86,12 +86,12 @@ test("while it is a concept, the page asks not to be indexed", async () => {
   assert.match(await page(), /<meta name="robots" content="noindex" \/>/);
 });
 
-test("the Worker is asked for the concept's page first, and serves it like the current one", async () => {
+test("the Worker is asked for the concept's page first, which is revalidated like its scripts", async () => {
   const config = JSON.parse(readFileSync(new URL("./wrangler.json", import.meta.url), "utf8"));
   assert.deepEqual(config.assets, { directory: "./public", binding: "ASSETS", run_worker_first: ["/concept/"] });
   const response = await served();
   assert.equal(response.headers.get("content-type"), "text/html; charset=utf-8");
-  assert.equal(response.headers.get("cache-control"), "public, max-age=300");
+  assert.equal(response.headers.get("cache-control"), "public, max-age=0, must-revalidate");
   assert.equal(await (await served("/concept/", "HEAD")).text(), "");
   assert.equal((await served("/concept/", "POST")).status, 405);
   const missing = { fetch: async () => new Response("gone", { status: 404 }) };

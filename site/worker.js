@@ -14,7 +14,9 @@ async function conceptPage(request, assets) {
   if (!file.ok) return file;
   documents ??= documentHtml(makeDisk());
   const html = (await file.text()).replace(DOCUMENTS, () => documents);
-  return new Response(request.method === "HEAD" ? null : html, { headers: HTML_HEADERS });
+  // Revalidated like the scripts beside it, which expect this version's elements.
+  const headers = { ...HTML_HEADERS, "cache-control": "public, max-age=0, must-revalidate" };
+  return new Response(request.method === "HEAD" ? null : html, { headers });
 }
 
 /**
