@@ -101,12 +101,15 @@ struct MarkdownScrollSyncTests {
                 "source \(sourceBefore) -> \(sourceAfter), preview \(previewBefore) -> \(previewAfter)"
             )
         } else {
-            // The wider preview wraps differently. Measure the saved source position
-            // at the new width, independently of AppKit's scroll rounding.
-            let wanted = try await Self.offset(of: preview, at: sourceBefore)
+            // Measure the rendered heading at its new width without issuing a second
+            // scroll. A second scroll can land on a different device pixel in WebKit.
+            let headingTop = try await Self.number(
+                preview,
+                "return document.querySelector('[data-line=\\'\(Int(Self.targetLine))\\']')"
+                    + ".getBoundingClientRect().top")
             #expect(
-                abs(previewAfter - wanted) < Self.offsetTolerance,
-                "source \(sourceBefore) -> \(sourceAfter), preview \(previewAfter), expected \(wanted)"
+                abs(headingTop) < Self.offsetTolerance,
+                "source \(sourceBefore) -> \(sourceAfter), preview \(previewAfter), heading \(headingTop)"
             )
         }
     }
