@@ -110,6 +110,49 @@ import Testing
         frame.isFunctionKeyBarShown = true
         #expect(frame.functionKeyBar?.isHidden == false)
     }
+
+    /// Showing and then hiding the bar must not leave the window wider than a window
+    /// that never showed it.
+    @Test func hidingTheBarRestoresMinimumContentWidth() {
+        let wideRegistry = CommandRegistry()
+        let titles = [
+            "Help", "Rename…", "View", "Edit", "Copy…", "Move…", "New Folder", "Delete",
+        ]
+        for (offset, title) in titles.enumerated() {
+            let id = CommandID(rawValue: "wide.\(offset + 1)")
+            wideRegistry.register(Command(id, title: title, action: #selector(KeyTarget.view(_:))))
+            wideRegistry.bind(.function(offset + 1), to: id)
+        }
+        let target = KeyTarget(scopes: [browserScope])
+        let layout = MainFrameLayout(filler: .testBrowsers)
+        layout.fillEmptyPanels()
+        let frame = MainFrameViewController(
+            layout: layout, closeCoordinator: CloseCoordinator(openItems: { [] }) { _ in .discard },
+            dispatcher: CommandDispatcher(registry: wideRegistry))
+        let window = MainWindow(
+            contentRect: NSRect(x: 0, y: 0, width: 1120, height: 700),
+            styleMask: [.titled, .closable, .resizable], backing: .buffered, defer: true)
+        window.contentViewController = frame
+        frame.view.addSubview(target)
+        _ = window.makeFirstResponder(target)
+        window.layoutIfNeeded()
+
+        let baselineWidth = frame.view.fittingSize.width
+        #expect(baselineWidth == 481)
+
+        frame.isFunctionKeyBarShown = true
+        window.layoutIfNeeded()
+        #expect(frame.view.fittingSize.width > baselineWidth)
+
+        frame.isFunctionKeyBarShown = false
+        window.layoutIfNeeded()
+        #expect(frame.view.fittingSize.width == baselineWidth)
+
+        frame.isFunctionKeyBarShown = true
+        window.layoutIfNeeded()
+        #expect(frame.functionKeyBar?.title(ofKey: 3) == "View")
+        #expect(frame.view.fittingSize.width > baselineWidth)
+    }
 }
 
 final class KeyTarget: NSView, CommandScopeProviding, NSMenuItemValidation {

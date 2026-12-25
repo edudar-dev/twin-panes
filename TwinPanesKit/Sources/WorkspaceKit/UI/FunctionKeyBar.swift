@@ -62,6 +62,12 @@ public final class FunctionKeyBar: NSView {
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
 
+    public override var isHidden: Bool {
+        didSet {
+            if isHidden { hideAllKeys() }
+        }
+    }
+
     /// AppKit updates each window after every event; the bar follows, so a key's label
     /// and state track focus and selection without each view telling it.
     public override func viewDidMoveToWindow() {
@@ -72,7 +78,16 @@ public final class FunctionKeyBar: NSView {
         NotificationCenter.default.addObserver(
             self, selector: #selector(windowDidUpdate(_:)), name: NSWindow.didUpdateNotification,
             object: window)
-        update(for: window)
+        if !isHidden { update(for: window) }
+    }
+
+    /// Hides every key button so the horizontal stack detaches them and stops holding
+    /// the window wide while the bar itself is hidden.
+    private func hideAllKeys() {
+        for index in buttons.indices {
+            commands[index] = nil
+            if !buttons[index].isHidden { buttons[index].isHidden = true }
+        }
     }
 
     @objc private func windowDidUpdate(_ notification: Notification) {
