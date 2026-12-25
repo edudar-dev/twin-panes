@@ -915,8 +915,8 @@ import { blueprintStop, createXRay, optionKeyName, passFocus } from './xray.js';
     promptInput.select();
   }
 
-  /** Puts back what was trashed last, until it has been. */
-  let undoTrash = null;
+  /** How to put back each thing that's still in the Trash, the latest last. */
+  const inTrash = [];
 
   function opTrash() {
     const side = fileSide();
@@ -933,8 +933,11 @@ import { blueprintStop, createXRay, optionKeyName, passFocus } from './xray.js';
     else state.rightSelected = nextSel ? nextSel.name : (pathArr.length > 1 ? '..' : null);
 
     renderAll();
-    undoTrash = () => {
-      undoTrash = null;
+    const putBack = () => {
+      // A second press of its button or of ⌘Z has nothing left to take back.
+      const at = inTrash.indexOf(putBack);
+      if (at < 0) return;
+      inTrash.splice(at, 1);
       if (itemNamed(list, removed.name)) {
         showToast(`"${removed.name}" already exists.`);
         return;
@@ -945,9 +948,8 @@ import { blueprintStop, createXRay, optionKeyName, passFocus } from './xray.js';
       renderAll();
       announce(`Restored "${removed.name}"`);
     };
-    const undo = undoTrash;
-    // A second press of the button or of ⌘Z has nothing left to take back.
-    showToast(`Moved "${removed.name}" to Trash`, () => { if (undoTrash === undo) undo(); }, '. Press ⌘Z to undo.');
+    inTrash.push(putBack);
+    showToast(`Moved "${removed.name}" to Trash`, putBack, '. Press ⌘Z to undo.');
   }
 
   /* =======================================================================
@@ -1334,9 +1336,9 @@ import { blueprintStop, createXRay, optionKeyName, passFocus } from './xray.js';
     const onControl = focused !== null && focused.closest('a, button, summary, #divider') !== null;
     if (onControl && (e.key === 'Enter' || e.key === 'Tab')) return;
     const held = e.metaKey || e.ctrlKey || e.altKey;
-    if (undoTrash && e.metaKey && !e.ctrlKey && !e.altKey && !e.shiftKey && e.key === 'z') {
+    if (inTrash.length && e.metaKey && !e.ctrlKey && !e.altKey && !e.shiftKey && e.key === 'z') {
       e.preventDefault();
-      undoTrash();
+      inTrash.at(-1)();
       return;
     }
     if (!held && focused === divider && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {

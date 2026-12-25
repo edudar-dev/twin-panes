@@ -134,3 +134,15 @@ test("the mode buttons and a phone's tabs say which is on", async () => {
   phone.key("ArrowLeft");
   assert.deepEqual(chosen(), ["mob-tab-apps"], "the arrows go round");
 });
+
+test("each message's Undo puts back its own file, and ⌘Z the latest still gone", async () => {
+  const page = await opened();
+  page.key("F8");
+  const second = page.selected("left");
+  page.key("F8");
+  page.click("#toast-container button");
+  assert.ok(page.row("left", "README.md"), "the first message's file");
+  assert.equal(page.row("left", second), undefined);
+  page.key("z", { metaKey: true });
+  assert.ok(page.row("left", second));
+});
