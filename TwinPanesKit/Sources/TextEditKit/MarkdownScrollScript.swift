@@ -38,17 +38,21 @@ enum MarkdownScrollScript {
         };
         """
 
-    /// Scrolls to the `line` argument. Records where it landed, so the listener can tell
-    /// its own scroll event from the user's, however many scrolls one event covers.
-    static let scrollToLine =
-        anchors + """
-            if (blocks.length === 0) return;
-            const points = anchors(lastBlockAtOrBefore(startLine, line));
-            window.scrollTo(0, interpolate(points, 0, 1, line));
-            window.__tpMdEchoY = window.scrollY;
-            """
+    /// Puts `line` at the top. Records where it landed, so the listener can tell its own
+    /// scroll event from the user's, however many scrolls one event covers.
+    private static let showLine = """
+        if (blocks.length === 0) return;
+        const points = anchors(lastBlockAtOrBefore(startLine, line));
+        window.scrollTo(0, interpolate(points, 0, 1, line));
+        window.__tpMdEchoY = window.scrollY;
+        """
 
-    /// Posts the source position for every scroll the user makes in the page.
+    /// Scrolls to the `line` argument, which a resize then keeps.
+    static let scrollToLine = "window.__tpMdLine = line;\n" + anchors + showLine
+
+    /// Posts the source position for every scroll the user makes in the page, and keeps
+    /// the last position through a resize: the reflow is not the user's scroll. A page runs
+    /// its resize listeners before the scroll events of the same frame.
     static let installListener = """
         if (window.__tpMdScrollInstalled) return;
         window.__tpMdScrollInstalled = true;
@@ -57,9 +61,15 @@ enum MarkdownScrollScript {
             if (Math.abs(y - window.__tpMdEchoY) < 1) return;
             window.__tpMdEchoY = undefined;
         """ + anchors + """
-                if (blocks.length === 0) return;
-                const points = anchors(lastBlockAtOrBefore(startY, y));
-                window.webkit.messageHandlers.tpMdScroll.postMessage(interpolate(points, 1, 0, y));
-            }, { passive: true });
+                    if (blocks.length === 0) return;
+                    const points = anchors(lastBlockAtOrBefore(startY, y));
+                    window.__tpMdLine = interpolate(points, 1, 0, y);
+                    window.webkit.messageHandlers.tpMdScroll.postMessage(window.__tpMdLine);
+                }, { passive: true });
+            window.addEventListener('resize', () => {
+                const line = window.__tpMdLine;
+                if (line === undefined) return;
+            """ + anchors + showLine + """
+            });
             """
 }

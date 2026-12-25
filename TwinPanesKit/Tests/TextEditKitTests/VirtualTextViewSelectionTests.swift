@@ -27,10 +27,18 @@ private func shown(
     return (view, content)
 }
 
+extension [VirtualTextRow?] {
+    /// The row at `index`, nil when it is not in view or not loaded yet. A subscript past
+    /// the end would end the whole test run without naming the test.
+    func row(_ index: Int) -> VirtualTextRow? {
+        indices.contains(index) ? self[index] : nil
+    }
+}
+
 /// The place in row `index` of the view where the caret before `unit` is drawn.
 @MainActor
 private func point(_ view: VirtualTextView, row index: Int, unit: Int) throws -> CGPoint {
-    let row = try #require(view.viewport?.visibleRows[index])
+    let row = try #require(view.viewport?.visibleRows.row(index))
     let line = try #require(view.viewport?.lines.line(for: row.id))
     return CGPoint(
         x: view.textRect.minX + view.inset.left + line.caretX(forUnit: unit)
@@ -147,7 +155,7 @@ private func doubleClickSelections(
     inEachHalfOfUnit unit: Int
 ) async throws -> [Range<UInt64>] {
     let (view, _) = await shown(["ab שלום cd\n"])
-    let row = try #require(view.viewport?.visibleRows[0])
+    let row = try #require(view.viewport?.visibleRows.row(0))
     let line = try #require(view.viewport?.lines.line(for: row.id))
     let extent = try #require(
         ShapedTextLine.extents(of: [unit..<unit + 1], in: line.line, text: row.text).first)

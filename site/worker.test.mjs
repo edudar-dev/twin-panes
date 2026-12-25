@@ -96,7 +96,7 @@ test("the concept page is linked, says what it is, links back and loads only its
 
 test("the concept page shows the same banner as the current website", async () => {
   assert.match(await page(), /<img src="\/hero\.webp"/);
-  assert.match(readFileSync(asset("concept/concept.js"), "utf8"), /const BANNER_URL = '\/hero\.webp';/);
+  assert.match(readFileSync(asset("concept/facts.js"), "utf8"), /const BANNER_URL = '\/hero\.webp';/);
 });
 
 test("the concept page offers no download that would fail", () => {
