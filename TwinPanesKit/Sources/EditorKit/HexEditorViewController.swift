@@ -106,9 +106,9 @@ final class HexEditorViewController: NSViewController, CommandScopeProviding, He
     private let divider = NSBox()
     private let saveSelectionQueue = DispatchQueue(
         label: "TwinPanes.HexEditorViewController.saveSelection", qos: .userInitiated)
-    /// Switched by `applyVisibility()` as the stream progress bar, find bar, and inspector come and go.
     private var minimumWidth: NSLayoutConstraint?
     private weak var headerDivider: NSView?
+    /// Switched by `applyVisibility()` as the stream progress bar, find bar, and inspector come and go.
     private var findBarBelowTop: NSLayoutConstraint?
     private var findBarBelowStreamBar: NSLayoutConstraint?
     private var hexBelowTop: NSLayoutConstraint?
@@ -324,6 +324,7 @@ final class HexEditorViewController: NSViewController, CommandScopeProviding, He
             bar.trailingAnchor.constraint(equalTo: view.trailingAnchor),
         ])
         applyVisibility()
+        joinKeyViewLoop()
     }
 
     /// The data inspector, built and installed hidden on first use, like the find bar.
@@ -355,6 +356,13 @@ final class HexEditorViewController: NSViewController, CommandScopeProviding, He
             inspector.widthAnchor.constraint(equalToConstant: 280),
         ])
         applyVisibility()
+        joinKeyViewLoop()
+    }
+
+    /// AppKit built the window's key view loop without a panel that comes later, which
+    /// would leave Tab stuck on it.
+    private func joinKeyViewLoop() {
+        view.window?.recalculateKeyViewLoop()
     }
 
     private func updateMinimumWidth() {

@@ -171,9 +171,6 @@ final class FindBarView: NSView, CommandScopeProviding, NSSearchFieldDelegate {
                 equalTo: replaceAndFind.trailingAnchor, constant: 8),
             replaceAll.centerYAnchor.constraint(equalTo: replaceField.centerYAnchor),
         ])
-        // The bar joins a window that already has its key view loop, so it says itself
-        // where Tab goes from the find field.
-        field.nextKeyView = replaceField
         optionsChanged(nil)
     }
 

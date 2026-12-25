@@ -102,7 +102,10 @@ import Testing
         #expect(minimumWidth(of: controller.view) > hex)
     }
 
-    @Test func tabMovesFromTheFindFieldToTheReplaceField() throws {
+    /// The replace row shows or not, and the window has a key view loop from before the
+    /// bar existed (a restored tab's) or not.
+    @Test(arguments: [false, true], [false, true])
+    func tabLeavesTheFindField(replacing: Bool, inAShownWindow: Bool) throws {
         defer { try? FileManager.default.removeItem(at: url) }
         let item = try makeItem()
         let controller = item.controller
@@ -114,14 +117,33 @@ import Testing
         window.contentViewController = controller
         item.setMode(.hex)
         window.layoutIfNeeded()
+        // What AppKit does when it first shows a window.
+        if inAShownWindow { window.recalculateKeyViewLoop() }
 
-        controller.editorShowReplace(nil)
-        // What the Tab key does in a focused field.
-        let fieldEditor = try #require(window.firstResponder as? NSTextView)
-        fieldEditor.insertTab(nil)
-
+        if replacing {
+            controller.editorShowReplace(nil)
+        } else {
+            controller.editorFind(nil)
+        }
         let bar = try #require(controller.builtFindBar)
-        let editor = window.firstResponder as? NSText
-        #expect(editor?.delegate === bar.replaceField)
+        // What the Tab key does in a focused field.
+        func pressTab() throws {
+            try #require(window.firstResponder as? NSTextView).insertTab(nil)
+        }
+        func focused() -> AnyObject? {
+            (window.firstResponder as? NSTextView)?.delegate ?? window.firstResponder
+        }
+
+        try pressTab()
+
+        if replacing {
+            #expect(focused() === bar.replaceField)
+            if inAShownWindow {
+                try pressTab()
+                #expect(focused() === controller.hexView)
+            }
+        } else if inAShownWindow {
+            #expect(focused() === controller.hexView)
+        }
     }
 }
