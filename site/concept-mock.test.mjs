@@ -1,6 +1,7 @@
 // The concept's mock, driven as a visitor drives it.
 // Run with: node --test site/*.test.mjs
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { mountConcept } from "./concept-stub.mjs";
 
@@ -126,4 +127,14 @@ test("a double tap of Option locks X-ray and another tap unlocks it", async () =
   at += 1000;
   tap();
   assert.equal(page.root().dataset.xray, "off");
+});
+
+test("less motion stops whatever slides or grows", () => {
+  const css = readFileSync(new URL("./public/concept/concept.css", import.meta.url), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+  const still = [...css.matchAll(/@media \(prefers-reduced-motion: reduce\) \{\s*([^{}]+)\{ transition: none; \}/g)]
+    .flatMap(([, selectors]) => selectors.split(",").map(selector => selector.trim()));
+  const moving = [...css.matchAll(/([^{}]+)\{[^{}]*?transition:[^;}]*\b(?:transform|translate|width|height|top|left)\b[^{}]*\}/g)]
+    .map(([, selector]) => selector.trim());
+  assert.ok(moving.length >= 3);
+  for (const selector of moving) assert.ok(still.includes(selector), selector);
 });

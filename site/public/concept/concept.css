@@ -589,6 +589,11 @@ a.btn-primary, a.btn-secondary { text-decoration: none; }
   border-color: var(--accent);
 }
 
+/* Nothing slides or grows for someone who asked for less motion. */
+@media (prefers-reduced-motion: reduce) {
+  .btn-primary, #divider::before, .divider-pill { transition: none; }
+}
+
 /* =========================================================================
    6. RIGHT PANE: PREVIEW / HEX / EDIT / DUAL DIR
    ========================================================================= */
