@@ -847,7 +847,7 @@ a.btn-primary, a.btn-secondary { text-decoration: none; }
 .hex-ch { width: 8px; text-align: center; cursor: pointer; border-radius: 2px; }
 .hex-ch.sel { background: var(--accent-fill); color: var(--bg); font-weight: 700; }
 /* The narrowest phones need eight bytes set smaller to fit. */
-@media (max-width: 374px) {
+@media (max-width: 379px) {
   .hex-scroll { padding: 10px 8px; font-size: 10.5px; }
   .hex-row { gap: 6px; }
   .hex-bytes { gap: 2px; }

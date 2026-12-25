@@ -422,8 +422,8 @@ import { blueprintStop, createXRay, optionKeyName, passFocus } from './xray.js';
     return `Offset 0x${offsetHex(state.hexCursor, 1)} (${state.hexCursor}) · Read-only${shown}`;
   }
 
-  /** The width that sixteen bytes to a row take, with their offsets and characters. */
-  const WIDE_HEX_PX = 632;
+  /** The width that sixteen bytes to a row take, with offsets, characters and the scrollbar. */
+  const WIDE_HEX_PX = 640;
   /** Sixteen, as in the app unless set otherwise, or eight where the panel is too narrow. */
   const bytesPerRow = () => (rightBody.clientWidth < WIDE_HEX_PX ? 8 : 16);
 
