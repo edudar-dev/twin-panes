@@ -1174,6 +1174,15 @@ a.btn-primary, a.btn-secondary { text-decoration: none; }
 .md-view .technical :where(p, li) { font-size: 12.5px; }
 /* The divider can leave the table less room than its longest words. */
 .md-view .technical :where(th, td) { overflow-wrap: anywhere; padding-inline: 8px; }
+/* On a phone, held upright or on its side, a version held at the top reads as a scroll that lags
+   behind the finger: it scrolls with the page instead, and the section it stands for keeps the
+   outlines of its blocks, so that no stretch is empty. */
+@media (max-width: 779px), (pointer: coarse) and (max-height: 480px) {
+  .readme-part > .technical { position: relative; top: 0; }
+  [data-xray]:not([data-xray="off"]) .readme-part > .swap-app { opacity: 1; }
+  .readme-part > .swap-app :where(h2, h3, p, li, table, pre, blockquote) { position: relative; }
+  .readme-part > .swap-app :where(h2, h3, p, li, table, pre, blockquote)::after { content: ''; position: absolute; inset: 0; border: var(--xray-width) dashed var(--xray-line); border-radius: 4px; visibility: visible; pointer-events: none; }
+}
 
 .xray-facts {
   position: absolute;

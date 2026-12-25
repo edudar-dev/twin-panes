@@ -70,6 +70,17 @@ test("a touch screen's X-Ray button is at the bottom right, large enough for a t
   assert.match(rule, /\bbottom: /);
 });
 
+test("on a phone, X-ray's README scrolls with the finger, with nothing held at the top", () => {
+  const css = page("concept.css");
+  const pinned = css.indexOf("\n.readme-part > .technical {");
+  const phone = css.match(/@media \(max-width: 779px\), \(pointer: coarse\) and \(max-height: 480px\) \{\n([\s\S]*?)\n\}/);
+  // After the rule that pins the technical versions, or it wouldn't undo it.
+  assert.ok(phone && phone.index > pinned);
+  assert.match(phone[1], /\.readme-part > \.technical \{ position: relative; top: 0; \}/);
+  // The hidden section keeps its blocks' outlines, so that no stretch of the scroll is empty.
+  assert.match(phone[1], /\.readme-part > \.swap-app :where\([^)]*\)::after \{[^}]*border: [^}]*visibility: visible/);
+});
+
 test("on a phone, a list of the modules takes the tags' place", () => {
   const [, widest, phone] = page("concept.css").match(/@media \(max-width: (\d+)px\) \{\n  \/\* A phone[^*]*\*\/\n([\s\S]*?)\n\}/);
   assert.match(windowFacts(Number(widest), 800, 1), /· phone ·/);

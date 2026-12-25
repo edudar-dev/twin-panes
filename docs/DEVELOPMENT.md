@@ -273,7 +273,9 @@ reaches the copy only as `[data-xray]`, not as `:root`. `site/touch.test.mjs` an
 the parts listed in `public/concept/parts.js`, are placed by `public/concept/placement.js` and
 drawn by `public/concept/tags.js`, and `public/concept/details.js` opens a part's details. In
 X-ray the README's sections give way to the short technical versions in
-`public/concept/technical.js`, and on ultra-wide screens a map of the modules listed in
+`public/concept/technical.js`, which are held at the top of the view while their sections go
+by, except on a phone, where they scroll with the page. On ultra-wide screens a map of the
+modules listed in
 `public/concept/modules.js` takes the folder trees' place. On a phone the same map is a list of
 two columns, in place of the tags.
 `site/blueprint.test.mjs` checks the facts and the placement, and fails when a class, command
