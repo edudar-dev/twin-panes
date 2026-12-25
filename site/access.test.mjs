@@ -83,3 +83,54 @@ test("the hex view is a grid of bytes that the arrows walk", async () => {
   assert.equal(cursor(), 0);
   assert.equal(page.selected("left"), "README.md", "the list stays where it was");
 });
+
+test("a finished copy is announced", async () => {
+  const page = await opened();
+  page.click(page.row("left", "Editing"));
+  page.key("F5");
+  await settled();
+  assert.equal(page.$("#announce").getAttribute("role"), "status");
+  assert.match(page.$("#announce").textContent, /Editing/);
+});
+
+test("a file in the Trash is announced with its way back, which ⌘Z takes once", async () => {
+  const page = await opened();
+  page.key("F8");
+  assert.equal(page.$("#announce").textContent, "Moved \"README.md\" to Trash. Press ⌘Z to undo.");
+  assert.equal(page.row("left", "README.md"), undefined);
+  assert.ok(page.key("z", { metaKey: true }).defaultPrevented);
+  assert.equal(page.$("#announce").textContent, "Restored \"README.md\"");
+  assert.ok(page.row("left", "README.md"));
+  assert.equal(page.key("z", { metaKey: true }).defaultPrevented, false);
+});
+
+test("nothing behind a dialog can be reached, and closing it gives the keyboard back", async () => {
+  const page = await opened();
+  const behind = () => [page.$(".app-shell").inert, page.$("#module-map").inert];
+  page.key("F7");
+  assert.deepEqual(behind(), [true, true]);
+  assert.equal(page.active().id, "prompt-input");
+  assert.equal(page.active().getAttribute("aria-labelledby"), "prompt-title");
+  page.key("Escape");
+  assert.deepEqual(behind(), [false, false]);
+  assert.equal(rowName(page), "README.md");
+  assert.ok(page.$$(".modal-backdrop").every(modal => !modal.closest(".app-shell, #module-map")));
+});
+
+test("the mode buttons and a phone's tabs say which is on", async () => {
+  const page = await mountConcept();
+  const pressed = () => page.$$("[data-mode]").filter(button => button.getAttribute("aria-pressed") === "true").map(button => button.dataset.mode);
+  assert.deepEqual(pressed(), ["preview"]);
+  page.click("[data-mode=\"dual\"]");
+  assert.deepEqual(pressed(), ["dual"]);
+
+  const phone = await mountConcept({ width: 375 });
+  const chosen = () => phone.$$("[role=\"tab\"]").filter(tab => tab.getAttribute("aria-selected") === "true").map(tab => tab.id);
+  assert.equal(phone.$("#mob-tab-files").closest("[role=\"tablist\"]").getAttribute("aria-label"), "Panels");
+  assert.deepEqual(chosen(), ["mob-tab-right"], "a phone opens on the README");
+  phone.$("#mob-tab-right").focus();
+  phone.key("ArrowLeft");
+  assert.deepEqual([chosen(), phone.active().id], [["mob-tab-files"], "mob-tab-files"]);
+  phone.key("ArrowLeft");
+  assert.deepEqual(chosen(), ["mob-tab-apps"], "the arrows go round");
+});

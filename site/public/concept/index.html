@@ -70,15 +70,15 @@
 
       <div class="toolbar-right">
         <div class="segmented desktop-only" role="group" aria-label="Right Pane Mode">
-          <button class="seg-btn active" data-mode="preview">Preview<span class="kbd">F3</span></button>
-          <button class="seg-btn" data-mode="hex">Hex<span class="kbd">⌃⌘H</span></button>
-          <button class="seg-btn" data-mode="edit">Edit<span class="kbd">F4</span></button>
-          <button class="seg-btn" data-mode="dual">Dual Dir</button>
+          <button class="seg-btn active" aria-pressed="true" data-mode="preview">Preview<span class="kbd">F3</span></button>
+          <button class="seg-btn" aria-pressed="false" data-mode="hex">Hex<span class="kbd">⌃⌘H</span></button>
+          <button class="seg-btn" aria-pressed="false" data-mode="edit">Edit<span class="kbd">F4</span></button>
+          <button class="seg-btn" aria-pressed="false" data-mode="dual">Dual Dir</button>
         </div>
-        <div class="segmented mobile-pane-toggle">
-          <button class="seg-btn active" id="mob-tab-files">Files</button>
-          <button class="seg-btn" id="mob-tab-right">Preview &amp; Edit</button>
-          <button class="seg-btn" id="mob-tab-apps">/Applications</button>
+        <div class="segmented mobile-pane-toggle" role="tablist" aria-label="Panels">
+          <button class="seg-btn active" id="mob-tab-files" role="tab" aria-selected="true" aria-controls="left-pane">Files</button>
+          <button class="seg-btn" id="mob-tab-right" role="tab" aria-selected="false" aria-controls="right-pane" tabindex="-1">Preview &amp; Edit</button>
+          <button class="seg-btn" id="mob-tab-apps" role="tab" aria-selected="false" aria-controls="right-pane" tabindex="-1">/Applications</button>
         </div>
         <button class="btn-secondary theme-button" id="theme-button" popovertarget="theme-panel" title="Theme and appearance" aria-label="Theme" hidden>◐ <span>Theme</span></button>
         <span class="swap">
@@ -166,7 +166,7 @@
   <div class="xray-tags swap-xray" id="xray-tags"><svg aria-hidden="true"></svg></div>
 
   <!-- THEME PANEL (filled in by theme.js) -->
-  <div class="theme-panel" id="theme-panel" popover aria-label="Theme">
+  <div class="theme-panel" id="theme-panel" popover role="dialog" aria-label="Theme">
     <fieldset id="choose-appearance"><legend>Appearance</legend></fieldset>
     <fieldset id="choose-theme"><legend>Theme</legend></fieldset>
   </div>
@@ -206,11 +206,11 @@ scripts/install-local.sh</pre>
     <div class="modal-sheet" style="max-width:360px;">
       <div class="modal-head">
         <h2 id="prompt-title" style="font-size:13.5px;font-weight:600;">New Folder (F7)</h2>
-        <button class="btn-secondary" id="btn-close-prompt" style="padding:2px 7px;">✕</button>
+        <button class="btn-secondary" id="btn-close-prompt" aria-label="Close" style="padding:2px 7px;">✕</button>
       </div>
       <form class="modal-body" id="prompt-form">
         <div class="mono" style="font-size:11.5px;color:var(--text-muted);" id="prompt-hint"></div>
-        <input type="text" id="prompt-input" required autocomplete="off"
+        <input type="text" id="prompt-input" required autocomplete="off" aria-labelledby="prompt-title" aria-describedby="prompt-hint"
           style="width:100%;padding:8px 10px;border-radius:8px;background:var(--bg-ground);border:1px solid var(--border-strong);font-family:var(--font-mono);font-size:12.5px;" />
         <div style="display:flex;justify-content:flex-end;gap:8px;">
           <button type="button" class="btn-secondary" id="btn-cancel-prompt">Cancel</button>
@@ -240,8 +240,9 @@ scripts/install-local.sh</pre>
 
   <p class="sr-only" id="xray-status" role="status"></p>
 
-  <!-- TOAST STACK -->
-  <div class="toast-container" id="toast-container" aria-live="polite"></div>
+  <!-- TOAST STACK, whose messages are announced above. -->
+  <p class="sr-only" id="announce" role="status"></p>
+  <div class="toast-container" id="toast-container"></div>
 
   <script type="module" src="/concept/concept.js"></script>
 </body>

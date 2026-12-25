@@ -74,6 +74,7 @@ import { blueprintStop, createXRay, optionKeyName, passFocus } from './xray.js';
   const mobTabFiles = document.getElementById('mob-tab-files');
   const mobTabRight = document.getElementById('mob-tab-right');
   const mobTabApps = document.getElementById('mob-tab-apps');
+  const mobTabs = { files: mobTabFiles, right: mobTabRight, apps: mobTabApps };
 
   const xrayToggleBtn = document.getElementById('xray-toggle');
   const xrayFab = document.getElementById('xray-fab');
@@ -88,6 +89,7 @@ import { blueprintStop, createXRay, optionKeyName, passFocus } from './xray.js';
   const promptSubmit = document.getElementById('prompt-submit');
   const promptForm = document.getElementById('prompt-form');
   const toastContainer = document.getElementById('toast-container');
+  const announcer = document.getElementById('announce');
   const conflictModal = document.getElementById('conflict-modal');
   const conflictAll = document.getElementById('conflict-all');
   const conflictChoices = document.getElementById('conflict-choices');
@@ -134,7 +136,7 @@ import { blueprintStop, createXRay, optionKeyName, passFocus } from './xray.js';
     },
     onLinkClick() {
       // Not for screen readers, which hear only of locking and unlocking.
-      showToast(`Double-tap ${OPTION_KEY} to lock X-ray.`).setAttribute('aria-hidden', 'true');
+      popToast(`Double-tap ${OPTION_KEY} to lock X-ray.`).setAttribute('aria-hidden', 'true');
     }
   });
 
@@ -196,11 +198,11 @@ import { blueprintStop, createXRay, optionKeyName, passFocus } from './xray.js';
   }
 
   function getFileIconSvg(item) {
-    if (item.name === '..') return '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--dim)" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg>';
-    if (item.type === 'dir') return '<svg width="14" height="14" viewBox="0 0 24 24" fill="var(--tint-dim)" stroke="var(--tint)" stroke-width="1.8"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V7z"/></svg>';
-    if (item.type === 'app') return '<svg width="14" height="14" viewBox="0 0 24 24" fill="var(--accent-dim)" stroke="var(--accent)" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="4"/><line x1="12" y1="3" x2="12" y2="21"/></svg>';
-    if (item.name.endsWith('.swift')) return '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="1.8"><path d="M16 18l6-6-6-6M8 6l-6 6 6 6"/></svg>';
-    return '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--dim)" stroke-width="1.8"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>';
+    if (item.name === '..') return '<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--dim)" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg>';
+    if (item.type === 'dir') return '<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="var(--tint-dim)" stroke="var(--tint)" stroke-width="1.8"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V7z"/></svg>';
+    if (item.type === 'app') return '<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="var(--accent-dim)" stroke="var(--accent)" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="4"/><line x1="12" y1="3" x2="12" y2="21"/></svg>';
+    if (item.name.endsWith('.swift')) return '<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="1.8"><path d="M16 18l6-6-6-6M8 6l-6 6 6 6"/></svg>';
+    return '<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--dim)" stroke-width="1.8"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>';
   }
 
   /* =======================================================================
@@ -913,6 +915,9 @@ import { blueprintStop, createXRay, optionKeyName, passFocus } from './xray.js';
     promptInput.select();
   }
 
+  /** Puts back what was trashed last, until it has been. */
+  let undoTrash = null;
+
   function opTrash() {
     const side = fileSide();
     const pathArr = side === 'left' ? state.leftPath : state.rightPath;
@@ -928,7 +933,8 @@ import { blueprintStop, createXRay, optionKeyName, passFocus } from './xray.js';
     else state.rightSelected = nextSel ? nextSel.name : (pathArr.length > 1 ? '..' : null);
 
     renderAll();
-    showToast(`Moved "${removed.name}" to Trash`, () => {
+    undoTrash = () => {
+      undoTrash = null;
       if (itemNamed(list, removed.name)) {
         showToast(`"${removed.name}" already exists.`);
         return;
@@ -937,7 +943,11 @@ import { blueprintStop, createXRay, optionKeyName, passFocus } from './xray.js';
       if (getDirItems(state.leftPath) === list) state.leftSelected = removed.name;
       if (getDirItems(state.rightPath) === list) state.rightSelected = removed.name;
       renderAll();
-    });
+      announce(`Restored "${removed.name}"`);
+    };
+    const undo = undoTrash;
+    // A second press of the button or of ⌘Z has nothing left to take back.
+    showToast(`Moved "${removed.name}" to Trash`, () => { if (undoTrash === undo) undo(); }, '. Press ⌘Z to undo.');
   }
 
   /* =======================================================================
@@ -972,7 +982,10 @@ import { blueprintStop, createXRay, optionKeyName, passFocus } from './xray.js';
   function markRightMode(mode) {
     if (mode === 'hex' && state.rightMode !== 'hex') state.textMode = state.rightMode === 'edit' ? 'edit' : 'preview';
     state.rightMode = mode;
-    modeBtns.forEach((b) => b.classList.toggle('active', b.dataset.mode === mode));
+    modeBtns.forEach((b) => {
+      b.classList.toggle('active', b.dataset.mode === mode);
+      b.setAttribute('aria-pressed', String(b.dataset.mode === mode));
+    });
     document.getElementById('fk-f3').classList.toggle('active', mode === 'preview');
     document.getElementById('fk-f4').classList.toggle('active', mode === 'edit');
   }
@@ -999,9 +1012,11 @@ import { blueprintStop, createXRay, optionKeyName, passFocus } from './xray.js';
   function showNarrowPane(tab) {
     bodyEl.classList.toggle('mob-show-files', tab === 'files');
     bodyEl.classList.toggle('mob-show-right', tab !== 'files');
-    mobTabFiles.classList.toggle('active', tab === 'files');
-    mobTabRight.classList.toggle('active', tab === 'right');
-    mobTabApps.classList.toggle('active', tab === 'apps');
+    for (const [name, button] of Object.entries(mobTabs)) {
+      button.classList.toggle('active', name === tab);
+      button.setAttribute('aria-selected', String(name === tab));
+      button.tabIndex = name === tab ? 0 : -1;
+    }
   }
 
   /** Shows the file as Quick View does, or closes it and shows the other panel's folder. */
@@ -1041,7 +1056,21 @@ import { blueprintStop, createXRay, optionKeyName, passFocus } from './xray.js';
     recordPlace();
   }
 
-  function showToast(msg, undoFn) {
+  /** Says `message` to a screen reader, which reads a change, so a repeat is made to differ. */
+  function announce(message) {
+    announcer.textContent = announcer.textContent === message ? `${message}\u00a0` : message;
+  }
+
+  /** How long a message stays. */
+  const TOAST_MS = 4200;
+
+  /** Shows a message and announces it, with `heard` for whatever only a screen reader needs. */
+  function showToast(msg, undoFn, heard = '') {
+    announce(msg + heard);
+    popToast(msg, undoFn);
+  }
+
+  function popToast(msg, undoFn) {
     const el = document.createElement('div');
     el.className = 'toast';
     el.innerHTML = `<span>${escapeHtml(msg)}</span>`;
@@ -1054,7 +1083,11 @@ import { blueprintStop, createXRay, optionKeyName, passFocus } from './xray.js';
       el.appendChild(btn);
     }
     toastContainer.appendChild(el);
-    setTimeout(() => el.remove(), 4200);
+    // Not from under the keyboard: a message with it stays until it leaves.
+    setTimeout(() => {
+      if (el.contains(document.activeElement)) el.addEventListener('focusout', () => el.remove());
+      else el.remove();
+    }, TOAST_MS);
     return el;
   }
 
@@ -1062,8 +1095,15 @@ import { blueprintStop, createXRay, optionKeyName, passFocus } from './xray.js';
 
   const openedModal = () => document.querySelector('.modal-backdrop.open');
 
+  /** A dialog keeps the window behind it out of reach, of a screen reader too. */
+  function setBehindModal(behind) {
+    shell.inert = behind;
+    moduleMap.inert = behind;
+  }
+
   function openModal(modal, firstFocus) {
     focusBeforeModal = document.activeElement;
+    setBehindModal(true);
     modal.classList.add('open');
     firstFocus.focus();
   }
@@ -1072,12 +1112,16 @@ import { blueprintStop, createXRay, optionKeyName, passFocus } from './xray.js';
     const modal = openedModal();
     if (!modal) return;
     modal.classList.remove('open');
+    setBehindModal(false);
     if (focusBeforeModal && focusBeforeModal.isConnected && focusBeforeModal !== bodyEl) focusBeforeModal.focus();
     else focusPane(state.activePane);
   }
 
   function openInstallModal(celebrate) {
     installCelebration.style.display = celebrate ? 'block' : 'none';
+    // Read out with the dialog's name, if there is a celebration to read.
+    installModal.toggleAttribute('aria-describedby', celebrate);
+    if (celebrate) installModal.setAttribute('aria-describedby', 'install-celebration');
     openModal(installModal, document.getElementById('btn-copy-commands'));
   }
 
@@ -1099,6 +1143,15 @@ import { blueprintStop, createXRay, optionKeyName, passFocus } from './xray.js';
   mobTabFiles.addEventListener('click', () => showMobileTab('files'));
   mobTabRight.addEventListener('click', () => showMobileTab('right'));
   mobTabApps.addEventListener('click', () => showMobileTab('apps'));
+  // As in any tab list, the arrows move between the tabs and show the one they reach.
+  Object.entries(mobTabs).forEach(([name, button], index, tabs) => button.addEventListener('keydown', (e) => {
+    const step = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
+    if (!step) return;
+    e.preventDefault();
+    const [next, to] = tabs[(index + step + tabs.length) % tabs.length];
+    showMobileTab(next);
+    to.focus();
+  }));
 
   leftPane.addEventListener('mousedown', () => setActivePane('left'));
   rightPane.addEventListener('mousedown', () => setActivePane('right'));
@@ -1281,6 +1334,11 @@ import { blueprintStop, createXRay, optionKeyName, passFocus } from './xray.js';
     const onControl = focused !== null && focused.closest('a, button, summary, #divider') !== null;
     if (onControl && (e.key === 'Enter' || e.key === 'Tab')) return;
     const held = e.metaKey || e.ctrlKey || e.altKey;
+    if (undoTrash && e.metaKey && !e.ctrlKey && !e.altKey && !e.shiftKey && e.key === 'z') {
+      e.preventDefault();
+      undoTrash();
+      return;
+    }
     if (!held && focused === divider && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
       e.preventDefault();
       setSplitPct(state.splitPct + (e.key === 'ArrowLeft' ? -DIVIDER_KEY_STEP : DIVIDER_KEY_STEP));
