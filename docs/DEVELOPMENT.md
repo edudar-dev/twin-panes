@@ -260,7 +260,14 @@ shows, update `site/` with it; unshipped features are labelled "coming soon".
 `public/concept/` is a concept for the next website, served at `/concept/` and linked from
 the page's banner. It has a mock and copy of its own, so check it too: the mock's disk is
 `public/concept/disk.js`, its folders' guides are `public/concept/guides.js`, and what copying
-and moving do to the disk is `public/concept/transfer.js`. The keys it answers are in
+and moving do to the disk is `public/concept/transfer.js`.
+
+The concept is also a document: the Worker puts the README and the guides, rendered by
+`public/concept/document.js` from the same text, into `public/concept/index.html`, so that it
+reads without scripts. `wrangler.json` sends `/concept/` to the Worker first for that, and
+`public/concept/theme.js` marks the page before its first paint so that scripts show the mock
+instead. While it is a concept, the page asks not to be indexed; `site/document.test.mjs`
+holds these and the tags a shared link shows. The keys it answers are in
 `public/concept/keys.js`, and how Option, the button and the window work X-ray is in
 `public/concept/xray.js`. On a touch screen a round button takes the place of the bar's, and
 `public/concept/fade.js` fades it while something is scrolled down. There

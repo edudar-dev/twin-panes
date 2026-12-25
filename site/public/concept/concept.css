@@ -67,6 +67,16 @@ button { cursor: pointer; background: none; border: none; }
 ::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--dim) 35%, transparent); border-radius: 99px; }
 ::-webkit-scrollbar-thumb:hover { background: color-mix(in srgb, var(--dim) 60%, transparent); }
 
+/* The document the page is without scripts; theme.js marks the root before the first paint. */
+:root[data-js] .documents { display: none; }
+:root:not([data-js]), :root:not([data-js]) body { height: auto; width: auto; overflow: auto; }
+:root:not([data-js]) body > :not(.documents) { display: none; }
+.documents { max-width: 770px; margin: 0 auto; padding: 24px clamp(16px, 4vw, 34px) 56px; }
+.documents section { margin-top: 32px; padding-top: 24px; border-top: 1px solid var(--border-strong); }
+.documents section > img { width: 100%; margin-bottom: 20px; }
+.documents-path { color: var(--text-muted); font-family: var(--font-mono); }
+.documents table { display: block; overflow-x: auto; }
+
 /* =========================================================================
    2. APP SHELL & TOP MACOS WINDOW CHROME
    ========================================================================= */
