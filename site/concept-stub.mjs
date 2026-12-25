@@ -304,6 +304,7 @@ export async function mountConcept({ width = 1280, hash = "", platform = "MacInt
   const rows = side => $(`#${side}-tbody`)?.children ?? [];
   return {
     $,
+    root: () => document.documentElement,
     $$: selector => document.querySelectorAll(selector),
     active: () => document.activeElement,
     address: () => location.hash,
