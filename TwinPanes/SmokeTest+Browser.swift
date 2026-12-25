@@ -167,28 +167,7 @@ extension SmokeTest {
             stalls.recorder.steps(from: .now - .seconds(600), to: .now)
             .first { $0.name == "cell draw" }?.count ?? 0
         check(drawn >= 100, "scrolling draws the rows' cells (\(drawn) drawn)")
-        // The first Dark Aqua redraw on shared runners reached 137 ms at reference
-        // speed (#372). Bound that setup separately and check both subsequent switches
-        // at the ordinary limit so recurring work cannot hide in the allowance.
-        let firstDarkBase = Duration.milliseconds(150)
-        let appearanceCycles = 3
-        for cycle in 1...appearanceCycles {
-            for appearance in [NSAppearance.Name.darkAqua, .aqua] {
-                let base = cycle == 1 && appearance == .darkAqua ? firstDarkBase : Self.stallBase
-                let label = "switching 100k rows to \(appearance.rawValue) (cycle \(cycle))"
-                func iconsAreCurrent() -> Bool {
-                    table?.effectiveAppearance.name == appearance && browser.shownIconsAreCurrent
-                }
-                await stalls.check(label, check, base: base) {
-                    window.appearance = NSAppearance(named: appearance)
-                    await waitFor(iconsAreCurrent)
-                }
-                check(
-                    iconsAreCurrent(),
-                    "rows show \(appearance.rawValue) icons (cycle \(cycle))")
-            }
-        }
-        window.appearance = nil
+        await checkAppearances(check, browser: browser, window: window, stalls: stalls)
         await gate("100 outside changes in a 100k folder") {
             await Task.detached { Self.changeOutside(folder) }.value
             // 25 deleted, one more removed, 50 created (renames keep the count). The
@@ -234,6 +213,49 @@ extension SmokeTest {
                     == trashed.deletingLastPathComponent().standardizedFileURL.path,
             "deleting the shown folder sends the tab to its parent")
         await Task.detached { try? FileManager.default.removeItem(at: trashed) }.value
+    }
+
+    /// Start from Aqua even on a Dark Mode Mac so the first budget covers a real switch.
+    private func checkAppearances(
+        _ check: (Bool, String) -> Void, browser: BrowserItem, window: NSWindow, stalls: StallGate
+    ) async {
+        let original = window.appearance
+        defer { window.appearance = original }
+        let table = browser.preferredFirstResponder as? NSTableView
+        func show(_ appearance: NSAppearance.Name) async -> Bool {
+            window.appearance = NSAppearance(named: appearance)
+            await waitFor {
+                table?.effectiveAppearance.name == appearance && browser.shownIconsAreCurrent
+            }
+            // Cached icons can be ready before AppKit draws the invalidated cells.
+            window.displayIfNeeded()
+            // Layer-backed rows can defer their own display past the window flush.
+            table?.enumerateAvailableRowViews { row, _ in row.display() }
+            return table?.effectiveAppearance.name == appearance && browser.shownIconsAreCurrent
+        }
+
+        let ready = await show(.aqua)
+        check(ready, "100k rows start in Aqua with current icons")
+        guard ready else { return }
+
+        // The first Dark Aqua redraw reached 137 ms at reference speed (#372).
+        // Check both repeats at the ordinary limit to catch recurring work.
+        let firstDarkBase = Duration.milliseconds(150)
+        let appearanceCycles = 3
+        for cycle in 1...appearanceCycles {
+            for appearance in [NSAppearance.Name.darkAqua, .aqua] {
+                let base = cycle == 1 && appearance == .darkAqua ? firstDarkBase : Self.stallBase
+                let label = "switching 100k rows to \(appearance.rawValue) (cycle \(cycle))"
+                var current = false
+                let start = ContinuousClock.now
+                await stalls.check(label, check, base: base) {
+                    current = await show(appearance)
+                }
+                check(current, "rows show \(appearance.rawValue) icons (cycle \(cycle))")
+                let steps = stalls.recorder.steps(from: start, to: .now)
+                check(steps.contains { $0.name == "cell draw" }, "cells draw when \(label)")
+            }
+        }
     }
 
     /// Another app unlinking the files of a shown 100k folder: first slowly enough that
@@ -395,7 +417,11 @@ extension SmokeTest {
 
     /// Waits up to 10 s for `condition`, letting the run loop turn.
     func waitFor(_ condition: () -> Bool) async {
-        for _ in 0..<400 where !condition() { await settle(milliseconds: 25) }
+        let attempts = 400
+        for _ in 0..<attempts {
+            if condition() { return }
+            await settle(milliseconds: 25)
+        }
     }
 
     /// 100k empty files of a few types, 100 hidden ones and 50 folders.

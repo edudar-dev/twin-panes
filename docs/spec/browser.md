@@ -8,8 +8,10 @@
 - **Live updates (`D40`):** `FolderWatcher` monitors direct entries via FSEvents (`F_GETPATH` / `realpath`, `0.2 s` latency) on its own queue. Up to **100** changed rows update in place (rank-moving updates emit remove + insert so selection follows moved items); **> 1,000** changed names or dropped events trigger a serialized re-list; folder deletion or unmount navigates to the nearest existing ancestor. Names changed during a re-list are read again after the snapshot lands, or covered by a follow-up re-list if the backlog exceeds 1,000 names. Another app unlinking every file of a shown 100k-file folder stays within the main-thread stall gate (smoke-tested).
 - **Row and icon caching (`D44`, `D82`):** `IconCache` renders type/app bitmaps on a dedicated queue per scale and Light/Dark appearance (`Mutex`-guarded lookup), probing `com.apple.FinderInfo` custom icons lazily off `@MainActor` (up to `1,024` cached probes). Table cells cache laid-out text lines until text, width, or style changes, and `BrowserItem` observes `EditorPreferences` to apply `BrowserColors` (background, alternating stripes, cell text, and selection) live without reloading the folder or losing selection.
 - **Appearance stall gate:** The sandboxed smoke test switches a 100k-row table to Dark Aqua
-  and back to Aqua three times, checking the effective appearance and visible icons each
-  time. Each switch must stay within its own main-thread CPU budget between heartbeats.
+  and back to Aqua three times from a verified Aqua baseline, then restores the original
+  appearance. Each switch checks the effective appearance and visible icons, flushes
+  pending display and records a cell draw within the measured interval. Each switch must
+  stay within its own main-thread CPU budget between heartbeats.
   The first Dark Aqua switch has a 150 ms base for setup. Both repeats and every Aqua
   switch use 130 ms. Each base scales by the slower of the drawing and table-row reference
   workloads, from 1× to 4×. Shared runners needed up to 137 ms at reference speed on the
