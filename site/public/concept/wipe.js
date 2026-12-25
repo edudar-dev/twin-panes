@@ -12,14 +12,15 @@ export const LINGER_MS = 160;
 /**
  * The wipe over a window `width()` pixels wide. It marks `root` with `data-wipe` and `--wipe`,
  * the app's share of the window, and draws `sources` in `twin` while the blueprint shows beside
- * the app. `grip()` is where the handle's grip is, `isButton` says if that grip is a button, which
- * keeps its taps, `isLocked` and `toggleLock` are X-ray's, and `onShow` hears of the copy's start.
+ * the app. `grip()` is where the handle's grip is, `isButton` says if that grip is a button,
+ * which keeps its taps, `isLocked` and `toggleLock` are X-ray's, and `onShow` hears of the
+ * copy's start.
  *
  * `press`, `move` and `release` take the page's touch events, and keep from the browser only
- * those of a finger that leaves the grip sideways, or that taps a grip which is no button: such a
- * grip takes no touches of its own, or a finger couldn't scroll what's under it. `holds` says if a point is on the grip,
- * `follow` hears of X-ray locking and unlocking, `close` leaves the app alone and `showing` says
- * if the copy is in use.
+ * those of a finger that leaves the grip sideways, or that taps a grip which is no button: such
+ * a grip takes no touches of its own, or a finger couldn't scroll what's under it. `holds` says
+ * if a point is on the grip, `follow` hears of X-ray locking and unlocking, `close` leaves the
+ * app alone and `showing` says if the copy is in use.
  */
 export function createWipe({ root, twin, sources, width, grip, isButton, isLocked, toggleLock, onShow }) {
   let share = 1, copying = false, leaving = 0;

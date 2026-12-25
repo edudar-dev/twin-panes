@@ -6,8 +6,8 @@ import { SLOP_PX } from './wipe.js';
 
 /**
  * The tags drawn in `layer`, whose button at a point `tagAt` gives. `pointer` hears which kind of
- * pointer is in use, as a mouse presses the tags itself, and `press`, `move` and `release` take
- * the page's touch events.
+ * pointer is in use, as a mouse or a pen presses the tags itself, and `press`, `move` and
+ * `release` take the page's touch events.
  */
 export function createTagTouch({ layer, tagAt }) {
   let seeThrough = false;
@@ -20,14 +20,15 @@ export function createTagTouch({ layer, tagAt }) {
 
   return {
     pointer({ pointerType }) {
-      seeThrough = pointerType !== 'mouse';
+      seeThrough = pointerType === 'touch';
       layer.classList.toggle('see-through', seeThrough);
     },
 
     press(event) {
       const [finger] = event.touches;
-      // The open card is in the layer, over the tags, and takes its own touches.
-      const tag = seeThrough && event.touches.length === 1 && !layer.contains(event.target)
+      // The open card lies over the tags and takes its own touches. The first finger after a mouse
+      // still lands on a tag itself, and its click would go to what's under, see-through by then.
+      const tag = seeThrough && event.touches.length === 1 && !event.target.closest('.xray-card')
         && tagAt(finger.clientX, finger.clientY);
       tap = tag ? { tag, x: finger.clientX, y: finger.clientY } : null;
     },

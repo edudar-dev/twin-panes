@@ -111,19 +111,19 @@ test("on a phone, the modules are listed in the page, and nothing lies over it",
 /** The tags' touch handling over one tag, at `TAG`, and what it did to the page and the tag. */
 function tagUnderFinger() {
   const TAG = [200, 100];
-  const done = [], classes = new Set(), card = {}, under = {};
-  const tag = { focus: () => done.push("focus"), click: () => done.push("click") };
-  const layer = {
-    classList: { toggle: (name, on) => (on ? classes.add(name) : classes.delete(name)) },
-    contains: target => target === card
-  };
+  const done = [], classes = new Set();
+  /** A target that is in nothing a selector names, and one that is in the open card. */
+  const under = { closest: () => null };
+  const card = { closest: selector => (selector === ".xray-card" ? card : null) };
+  const tag = { closest: () => null, focus: () => done.push("focus"), click: () => done.push("click") };
+  const layer = { classList: { toggle: (name, on) => (on ? classes.add(name) : classes.delete(name)) } };
   const touch = createTagTouch({ layer, tagAt: (x, y) => (x === TAG[0] && y === TAG[1] ? tag : null) });
   const event = (points, target) => {
     const touches = points.map(([clientX, clientY]) => ({ clientX, clientY }));
     return { target, touches, changedTouches: touches, cancelable: true, preventDefault: () => done.push("no click under") };
   };
   return {
-    TAG, card, done,
+    TAG, card, tag, done,
     pointer: pointerType => touch.pointer({ pointerType }),
     seeThrough: () => classes.has("see-through"),
     /** A finger down at the first point, over `target`, through the others and up at the last. */
@@ -143,6 +143,9 @@ test("a finger goes through X-ray's tags, to scroll what's under them, and a mou
   assert.ok(tags.seeThrough());
   tags.pointer("mouse");
   assert.ok(!tags.seeThrough());
+  // A pen on a computer sends no touches, so nothing would hear its press on a tag it went through.
+  tags.pointer("pen");
+  assert.ok(!tags.seeThrough());
   assert.match(page("concept.css"), /\n\.xray-tags\.see-through \.xray-tag \{ pointer-events: none; \}/);
 });
 
@@ -161,6 +164,15 @@ test("a tap on a tag opens it, and a swipe from it, or another finger, doesn't",
   // The open card lies over the tags, and has its own taps.
   tags.finger([tags.TAG], tags.card);
   assert.deepEqual(tags.done, []);
+});
+
+test("the first finger after a mouse lands on the tag itself, and still opens it", () => {
+  // The tags let it through only from now, so the click would go to what's under.
+  const tags = tagUnderFinger();
+  tags.pointer("mouse");
+  tags.pointer("touch");
+  tags.finger([tags.TAG], tags.tag);
+  assert.deepEqual(tags.done, ["no click under", "focus", "click"]);
 });
 
 test("a mouse's tags leave a touch to them", () => {
