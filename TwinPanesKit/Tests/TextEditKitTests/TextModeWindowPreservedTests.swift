@@ -66,7 +66,9 @@ struct TextModeWindowPreservedTests {
     private func scrolledFixture() async throws -> (WindowFixture, CGPoint) {
         let fixture = try await WindowFixture(Self.longFile)
         let clip = try #require((fixture.controller.view as? NSScrollView)?.contentView)
-        clip.scroll(to: NSPoint(x: 0, y: 1_000))
+        // Vertically only: the view rests left of zero, beside the line numbers, and AppKit
+        // moves a clip scrolled anywhere else back there when it next tiles.
+        clip.scroll(to: NSPoint(x: clip.bounds.origin.x, y: 1_000))
         fixture.window.layoutIfNeeded()
         return (fixture, clip.bounds.origin)
     }

@@ -282,13 +282,23 @@ test("X-ray's modules are the package's, each using what the package gives it", 
 
 test("the map shows each module once, with what it uses, the features on the left", () => {
   const columns = moduleMapHtml().split("</ul>").slice(0, -1)
-    .map(column => [...column.matchAll(/<li><b>(\w+)<\/b><span>[^<]+<\/span><span class="uses">([^<]+)<\/span><\/li>/g)]);
+    .map(column => [...column.matchAll(/<li><b><a [^>]*>(\w+)<\/a><\/b><span>[^<]+<\/span><span class="uses">([^<]+)<\/span><\/li>/g)]);
   assert.deepEqual(columns.map(column => column.map(([, name]) => name)),
     [["BrowserKit", "EditorKit"], ["TextEditKit", "HexViewKit", "WorkspaceKit", "TwinPanesCore"]]);
   for (const [, name, uses] of columns.flat()) {
     const used = targets.get(name);
     if (!used.length) assert.equal(uses, "uses no other module", name);
     else assert.deepEqual(uses.replace(/^uses /, "").split(", ").sort(), [...used].sort(), name);
+  }
+});
+
+test("each module in the map links to its sources on GitHub", () => {
+  const links = [...moduleMapHtml().matchAll(/<a href="([^"]+)" target="_blank" rel="noopener">(\w+)<\/a>/g)];
+  assert.equal(links.length, MODULES.length);
+  for (const [, href, name] of links) {
+    const [, folder] = href.match(/^https:\/\/github\.com\/edudar-dev\/twin-panes\/tree\/main\/(.+)$/);
+    assert.equal(folder, `TwinPanesKit/Sources/${name}`);
+    assert.ok(existsSync(repository(folder)), folder);
   }
 });
 

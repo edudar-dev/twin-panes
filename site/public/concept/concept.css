@@ -1,10 +1,9 @@
 /* =========================================================================
    1. DESIGN TOKENS
    ========================================================================= */
-:root {
+:root, .wipe {
   /* The window's colors are the app's theme's, from /themes.css. These are the roles the page
      gives them; themes.test.mjs holds their contrast in every theme. */
-  color-scheme: light dark;
   --tint: var(--md-link);
   /* The accent and the tint as text, moved toward the ink so that small text stays readable. */
   --accent-ink: color-mix(in srgb, var(--accent) 60%, var(--ink));
@@ -23,6 +22,10 @@
 
   --text-primary: var(--ink);
   --text-muted: var(--dim);
+}
+
+:root {
+  color-scheme: light dark;
 
   --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", system-ui, sans-serif;
   --font-mono: "SF Mono", ui-monospace, Menlo, Monaco, Consolas, monospace;
@@ -63,6 +66,16 @@ button { cursor: pointer; background: none; border: none; }
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--dim) 35%, transparent); border-radius: 99px; }
 ::-webkit-scrollbar-thumb:hover { background: color-mix(in srgb, var(--dim) 60%, transparent); }
+
+/* The document the page is without scripts; theme.js marks the root before the first paint. */
+:root[data-js] .documents { display: none; }
+:root:not([data-js]), :root:not([data-js]) body { height: auto; width: auto; overflow: auto; }
+:root:not([data-js]) body > :not(.documents) { display: none; }
+.documents { max-width: 770px; margin: 0 auto; padding: 24px clamp(16px, 4vw, 34px) 56px; }
+.documents section { margin-top: 32px; padding-top: 24px; border-top: 1px solid var(--border-strong); }
+.documents section > img { width: 100%; margin-bottom: 20px; }
+.documents-path { color: var(--text-muted); font-family: var(--font-mono); }
+.documents table { display: block; overflow-x: auto; }
 
 /* =========================================================================
    2. APP SHELL & TOP MACOS WINDOW CHROME
@@ -126,26 +139,29 @@ button { cursor: pointer; background: none; border: none; }
 .module-map {
   position: fixed;
   inset: calc(var(--desk-y) + var(--window-bar)) 0 var(--desk-y);
-  display: flex;
-  justify-content: space-between;
   overflow: hidden;
   font: 11px/15px var(--font-mono);
   color: var(--text-muted);
   pointer-events: none;
 }
 @media (max-width: 2079px) { .module-map { display: none; } }
-.module-map > div { width: var(--desk-x); padding: 16px 6px; display: flex; flex-direction: column; align-items: flex-end; }
-.module-map > div + div { align-items: flex-start; }
+/* The heading is the phone list's, to shut it with; beside the window the map stays open. */
+.module-map summary { display: none; }
+.module-columns { display: flex; justify-content: space-between; }
+.module-columns > div { width: var(--desk-x); padding: 16px 6px; display: flex; flex-direction: column; align-items: flex-end; }
+.module-columns > div + div { align-items: flex-start; }
 .module-map h2, .module-map ul { width: min(100%, 280px); }
 .module-map h2 { padding: 0 14px; font: inherit; font-weight: 600; color: var(--accent-ink); }
 /* A trunk by the window, with a branch to each module, as the trees had. */
 .module-map ul { list-style: none; padding: 0 10px 0 0; border-right: 1px solid var(--xray-line); }
-.module-map > div + div ul { padding: 0 0 0 10px; border-right: none; border-left: 1px solid var(--xray-line); }
+.module-columns > div + div ul { padding: 0 0 0 10px; border-right: none; border-left: 1px solid var(--xray-line); }
 .module-map li { position: relative; margin-top: 12px; padding: 6px 8px; border: 1px solid var(--xray-line); border-radius: 6px; background: var(--bg); overflow-wrap: anywhere; }
 .module-map li::after { content: ''; position: absolute; top: 13px; left: 100%; width: 10px; border-top: 1px solid var(--xray-line); }
-.module-map > div + div li::after { left: auto; right: 100%; }
+.module-columns > div + div li::after { left: auto; right: 100%; }
 .module-map li > * { display: block; }
 .module-map b { font-weight: 600; color: var(--tint-ink); }
+.module-map a { pointer-events: auto; color: inherit; text-decoration: none; }
+.module-map a:hover { text-decoration: underline; }
 .module-map .uses { margin-top: 3px; font-size: 10px; }
 /* A short window has room in the narrowest columns for names and what they use only. */
 @media (max-height: 719px) { .module-map li > span:not(.uses) { display: none; } }
@@ -342,6 +358,7 @@ a.btn-primary, a.btn-secondary { text-decoration: none; }
 
 .pane-right {
   flex: 1;
+  order: 2; /* After the divider, which follows it in the page for the keyboard's sake. */
   background: var(--bg-ground);
 }
 
@@ -509,10 +526,16 @@ a.btn-primary, a.btn-secondary { text-decoration: none; }
   -webkit-user-select: none; user-select: none;
 }
 
+/* In a narrow panel the counts give way, so that the hint beside them stays whole. */
+.pane-footer { gap: 14px; }
+.pane-footer > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pane-footer > .swap { flex-shrink: 0; }
+
 /* =========================================================================
    5. DRAGGABLE CENTER DIVIDER
    ========================================================================= */
 #divider {
+  order: 1;
   width: 14px;
   margin: 0 -7px;
   z-index: 25;
@@ -543,6 +566,7 @@ a.btn-primary, a.btn-secondary { text-decoration: none; }
 }
 
 #divider:hover::before,
+#divider:focus-visible::before,
 #divider.dragging::before {
   width: 2px;
   background: var(--accent);
@@ -563,6 +587,11 @@ a.btn-primary, a.btn-secondary { text-decoration: none; }
 #divider.dragging .divider-pill {
   transform: scale(1.06);
   border-color: var(--accent);
+}
+
+/* Nothing slides or grows for someone who asked for less motion. */
+@media (prefers-reduced-motion: reduce) {
+  .btn-primary, #divider::before, .divider-pill { transition: none; }
 }
 
 /* =========================================================================
@@ -694,13 +723,6 @@ a.btn-primary, a.btn-secondary { text-decoration: none; }
   margin: 16px 0 20px;
 }
 
-.card {
-  background: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
-  border-radius: 11px;
-  padding: 15px;
-}
-
 .card-eyebrow {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
@@ -729,13 +751,10 @@ a.btn-primary, a.btn-secondary { text-decoration: none; }
   gap: 10px;
 }
 
-/* Code Viewer */
-.code-viewer {
-  background: var(--bg-ground);
-  border: 1px solid var(--border-strong);
-  border-radius: 11px;
-  overflow: hidden;
-}
+/* Code Viewer: a file's text fills the panel, as a Markdown page does. */
+.right-scroll:has(.code-viewer) { display: flex; flex-direction: column; }
+.preview-container:has(> .code-viewer) { flex: 1 0 auto; width: 100%; max-width: none; padding: 0; display: flex; flex-direction: column; }
+.code-viewer { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 
 .code-viewer-bar {
   padding: 8px 12px;
@@ -751,6 +770,7 @@ a.btn-primary, a.btn-secondary { text-decoration: none; }
 }
 
 .code-lines {
+  flex: 1;
   display: flex;
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
@@ -807,9 +827,9 @@ a.btn-primary, a.btn-secondary { text-decoration: none; }
   line-height: 1.7;
 }
 
-.hex-row { display: flex; align-items: center; gap: 14px; white-space: nowrap; }
-.hex-off { color: var(--gutter); -webkit-user-select: none; user-select: none; width: 72px; flex-shrink: 0; }
-.hex-bytes { display: flex; gap: 5px; flex-shrink: 0; }
+.hex-row { display: flex; align-items: center; gap: 10px; white-space: nowrap; }
+.hex-off { color: var(--gutter); -webkit-user-select: none; user-select: none; width: 64px; flex-shrink: 0; }
+.hex-bytes { display: flex; gap: 4px; flex-shrink: 0; }
 .hex-byte { padding: 0 3px; border-radius: 3px; cursor: pointer; color: var(--text-primary); }
 .hex-byte:hover { background: var(--tint-dim); }
 .hex-byte.sel { background: var(--accent-fill); color: var(--bg); font-weight: 700; }
@@ -817,6 +837,16 @@ a.btn-primary, a.btn-secondary { text-decoration: none; }
 .hex-ascii { display: flex; color: var(--text-muted); border-left: 1px solid var(--border-subtle); padding-left: 12px; }
 .hex-ch { width: 8px; text-align: center; cursor: pointer; border-radius: 2px; }
 .hex-ch.sel { background: var(--accent-fill); color: var(--bg); font-weight: 700; }
+/* The narrowest phones need eight bytes set smaller to fit. */
+@media (max-width: 379px) {
+  .hex-scroll { padding: 10px 8px; font-size: 10.5px; }
+  .hex-row { gap: 6px; }
+  .hex-bytes { gap: 2px; }
+  .hex-byte { padding: 0 2px; }
+  .hex-off { width: 52px; }
+  .hex-ascii { padding-left: 6px; }
+  .hex-ch { width: 7px; }
+}
 
 /* The data inspector, as the current site's formatters write it. */
 .inspector {
@@ -1028,7 +1058,7 @@ a.btn-primary, a.btn-secondary { text-decoration: none; }
 }
 
 /* The blueprint keeps its own colors over every theme. */
-:root.skin:not([data-xray="off"]) {
+.skin[data-xray]:not([data-xray="off"]) {
   color-scheme: dark;
   --bg: #0a1024;
   --alt: #101831;
@@ -1080,8 +1110,33 @@ a.btn-primary, a.btn-secondary { text-decoration: none; }
   outline-offset: 2px;
 }
 /* The way out of X-ray stands out in it. */
-:root:not([data-xray="off"]) #xray-toggle { background: var(--accent-fill); border-color: var(--accent); }
-:root:not([data-xray="off"]) #xray-toggle, :root:not([data-xray="off"]) #xray-toggle .fkey-num { color: var(--bg); }
+[data-xray]:not([data-xray="off"]) :is(#xray-toggle, .xray-fab) { background: var(--accent-fill); border-color: var(--accent); }
+[data-xray]:not([data-xray="off"]) :is(#xray-toggle, .xray-fab), [data-xray]:not([data-xray="off"]) #xray-toggle .fkey-num { color: var(--bg); }
+
+/* On a touch screen X-Ray's button is a round one over the window's bottom right, under a thumb,
+   in place of the one at the far end of the function keys. */
+.xray-fab { display: none; }
+@media (pointer: coarse) {
+  #xray-toggle { display: none; }
+  .xray-fab {
+    display: block;
+    position: fixed;
+    right: calc(var(--desk-x) + 12px);
+    bottom: calc(var(--desk-y) + 48px);
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    border: 1px solid var(--accent);
+    background: var(--bg-elevated);
+    color: var(--text-primary);
+    font: 600 11px var(--font-mono);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+    z-index: 46; /* Over the blueprint, under dialogs. */
+    -webkit-user-select: none; user-select: none;
+    transition: opacity 200ms ease;
+  }
+  .xray-fab.faded { opacity: 0.2; }
+}
 
 /* A part and its counterpart share one grid cell, sized by the larger, and trade places. The
    hidden one can't be focused or read by a screen reader. */
@@ -1093,13 +1148,13 @@ a.btn-primary, a.btn-secondary { text-decoration: none; }
 /* The one coming into sight can take the focus at once; the one leaving hides after its fade. */
 .swap-app, .swap-xray { transition: opacity var(--xray-fade) ease, visibility 0s; }
 .swap-xray,
-:root:not([data-xray="off"]) .swap > .swap-app { transition: opacity var(--xray-fade) ease, visibility 0s var(--xray-fade); }
-:root:not([data-xray="off"]) .swap-xray { transition: opacity var(--xray-fade) ease, visibility 0s; }
+[data-xray]:not([data-xray="off"]) .swap > .swap-app { transition: opacity var(--xray-fade) ease, visibility 0s var(--xray-fade); }
+[data-xray]:not([data-xray="off"]) .swap-xray { transition: opacity var(--xray-fade) ease, visibility 0s; }
 .swap-xray { opacity: 0; visibility: hidden; }
 /* Narrower, the footer is clipped at its end, so the counterpart stays at the cell's start. */
 @media (min-width: 1100px) { .pane-footer .swap > .swap-xray { justify-self: end; } }
-:root:not([data-xray="off"]) .swap-xray { opacity: 1; visibility: visible; }
-:root:not([data-xray="off"]) .swap > .swap-app { opacity: 0; visibility: hidden; }
+[data-xray]:not([data-xray="off"]) .swap-xray { opacity: 1; visibility: visible; }
+[data-xray]:not([data-xray="off"]) .swap > .swap-app { opacity: 0; visibility: hidden; }
 
 /* Each stretch of the README shares its place with a technical version, which stays at the top
    of the view while the stretch scrolls by. */
@@ -1160,8 +1215,11 @@ a.btn-primary, a.btn-secondary { text-decoration: none; }
 
 /* The artwork dims behind its drawing, which is cropped as it is, and names its file. */
 .banner-img { transition: opacity var(--xray-fade) ease, visibility var(--xray-fade); }
-:root:not([data-xray="off"]) .banner-img:not(.banner-blueprint) { opacity: 0.22; }
+[data-xray]:not([data-xray="off"]) .banner-img:not(.banner-blueprint) { opacity: 0.22; }
 .banner-blueprint { position: absolute; inset: 0; }
+/* It has no tag to open, so the pointer only lights it, as a part's frame does. */
+[data-xray]:not([data-xray="off"]) .banner-frame:hover { border-color: transparent; }
+[data-xray]:not([data-xray="off"]) .banner-frame:hover::after { content: ''; position: absolute; inset: 0; border: 2px solid var(--accent); border-radius: inherit; background: color-mix(in srgb, var(--accent) 12%, transparent); pointer-events: none; }
 .banner-frame > .xray-facts {
   left: 8px;
   top: 8px;
@@ -1169,6 +1227,20 @@ a.btn-primary, a.btn-secondary { text-decoration: none; }
   background: var(--bg);
   border: 1px solid var(--xray-line);
   border-radius: 4px;
+}
+
+/* The wipe's copy of the window, over it and clipped to the right of the handle. */
+.wipe { position: fixed; inset: 0; z-index: 40; overflow: hidden; clip-path: inset(0 0 0 var(--wipe, 100%)); color: var(--text-primary); --xray-width: 1px; }
+.wipe:not(:empty) { background: var(--bg-ground); }
+/* A touch screen's handle: a line where the app ends, shown while it is part way, and a grip
+   that hugs the side it rests at. Neither takes touches, so that a finger scrolls what's under
+   them: wipe.js takes the finger that leaves the grip sideways. */
+.wipe-handle { display: none; }
+@media (pointer: coarse) {
+  .wipe-handle { display: block; position: fixed; top: 0; bottom: 0; left: var(--wipe, 100%); width: 0; z-index: 45; pointer-events: none; }
+  :root[data-wipe] .wipe-handle { border-left: 2px solid var(--accent); margin-left: -1px; }
+  .wipe-grip { position: absolute; top: 26%; left: 0; width: 44px; height: 72px; translate: calc(0% - var(--wipe, 100%)); display: grid; place-items: center; }
+  .wipe-grip::before { content: '‹›'; display: grid; place-items: center; width: 20px; height: 56px; border: 1px solid var(--accent); border-radius: 99px; background: var(--bg-elevated); color: var(--text-primary); font: 700 12px var(--font-mono); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45); }
 }
 
 /* The blueprint paper: a grid over the window, which it leaves usable. */
@@ -1185,7 +1257,7 @@ a.btn-primary, a.btn-secondary { text-decoration: none; }
     linear-gradient(to bottom, rgb(143 159 247 / 0.07) 1px, transparent 1px);
   background-size: 24px 24px;
 }
-:root:not([data-xray="off"]) .xray-layer { opacity: 1; }
+[data-xray]:not([data-xray="off"]) .xray-layer { opacity: 1; }
 
 /* Each tag is a label joined to its part by a thin line that ends in a dot. */
 .xray-tags { position: fixed; inset: 0; z-index: 41; pointer-events: none; overflow: hidden; }
@@ -1258,6 +1330,21 @@ a.btn-primary, a.btn-secondary { text-decoration: none; }
   }
 }
 
+/* Wherever the keyboard is, a ring says so. The panel's lies over its content, as X-ray's does. */
+.file-row:focus-visible, .hex-byte:focus-visible, .right-scroll:focus-visible, .code-lines:focus-visible,
+#hex-inspector:focus-visible, .editor-live-preview:focus-visible, #divider:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.pane:focus-visible::after, .editor-pane:focus-within::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 2px solid var(--accent);
+  pointer-events: none;
+  z-index: 17;
+}
+
 /* =========================================================================
    9. MODALS & TOASTS
    ========================================================================= */
@@ -1280,7 +1367,9 @@ a.btn-primary, a.btn-secondary { text-decoration: none; }
   background: var(--bg-surface);
   border: 1px solid var(--border-strong);
   border-radius: 13px;
-  overflow: hidden;
+  /* A window made short, as by zooming in, scrolls the dialog. */
+  max-height: 100%;
+  overflow-y: auto;
   box-shadow: 0 24px 60px rgba(0, 0, 0, 0.72);
 }
 
@@ -1303,7 +1392,7 @@ a.btn-primary, a.btn-secondary { text-decoration: none; }
 /* A taken name, asked as the app's sheet asks: the question, then a column of choices. It lies
    over the toasts too, so that nothing else can be pressed while it waits. */
 #conflict-modal { z-index: 90; }
-.conflict-sheet { max-width: 340px; max-height: 100%; overflow-y: auto; }
+.conflict-sheet { max-width: 340px; }
 .conflict-sheet h2 { font-size: 13.5px; font-weight: 600; overflow-wrap: anywhere; }
 .conflict-sheet p { font-size: 12px; color: var(--text-muted); white-space: pre-line; overflow-wrap: anywhere; }
 .conflict-all { display: flex; align-items: center; gap: 8px; font-size: 12px; cursor: pointer; }
@@ -1346,6 +1435,10 @@ a.btn-primary, a.btn-secondary { text-decoration: none; }
   flex-direction: column;
   gap: 8px;
   pointer-events: none;
+}
+/* Over a touch screen's X-Ray button. */
+@media (pointer: coarse) {
+  .toast-container { bottom: calc(var(--desk-y) + 108px); }
 }
 
 .toast {
@@ -1411,6 +1504,8 @@ a.btn-primary, a.btn-secondary { text-decoration: none; }
   .toolbar { height: auto; flex-wrap: wrap; padding: 8px 12px; }
   .toolbar-left { flex: 1; }
   .toolbar-right { display: contents; }
+  /* The narrowest phones put the link to the current site on a line of its own. */
+  .brand-title { flex-wrap: wrap; row-gap: 4px; }
   /* The second row: the panel tabs, and the Theme button beside them. */
   .mobile-pane-toggle { order: 1; flex: 1 0 calc(100% - 56px); }
   .theme-button { order: 2; }
@@ -1425,8 +1520,27 @@ a.btn-primary, a.btn-secondary { text-decoration: none; }
   body.mob-show-files .pane-right { display: none; }
   body.mob-show-right .pane-left { display: none; }
   .inspector dl { grid-template-columns: max-content minmax(0, 1fr); }
-  /* Eight bytes and their characters fit a phone's width. */
-  .hex-row { gap: 9px; }
-  .hex-bytes { gap: 3px; }
-  .hex-off { width: 64px; }
+}
+
+@media (max-width: 779px) {
+  /* A phone has no room for tags by their parts: the modules are listed over the window's foot,
+     two to a row, above the function keys. */
+  .xray-tags { display: none; }
+  .module-map { display: block; inset: auto 8px 46px; z-index: 42; }
+  .module-map details { max-height: 45dvh; overflow-y: auto; padding: 0 8px; border: 1px solid var(--xray-line); border-radius: 8px; background: var(--bg); pointer-events: auto; }
+  /* Shut, it takes only its heading's room. */
+  .module-map details:not([open]) { width: max-content; }
+  .module-map summary { display: list-item; position: sticky; top: 0; padding: 8px 0; background: var(--bg); font-weight: 600; color: var(--accent-ink); cursor: pointer; }
+  .module-columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; padding-bottom: 8px; }
+  .module-columns > div, .module-map ul { display: contents; }
+  .module-map h2, .module-map .uses, .module-map li::after { display: none; }
+  .module-map li { margin: 0; padding: 4px 6px; font-size: 10px; line-height: 13px; }
+  /* The whole card takes the tap. */
+  .module-map a::after { content: ''; position: absolute; inset: 0; }
+  /* Also on a short phone, where the columns beside a wide window leave these out. */
+  .module-map li > span:not(.uses) { display: block; }
+}
+/* Above a touch screen's X-Ray button, which stays where it is. */
+@media (max-width: 779px) and (pointer: coarse) {
+  .module-map { bottom: 108px; }
 }

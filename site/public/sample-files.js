@@ -13,5 +13,7 @@ export const GUEST_LEDGER_CSV = "room,guest,nights,rate\n101,M. Alder,2,48.00\n2
 export const HOUSEKEEPING_YAML = "# Second floor\nshift: morning\nrooms: [201, 204, 209]\nlinen:\n  sheets: 24\n  towels: 40\nquiet_hours: true\n";
 export const KEY_CABINET_XML = "<cabinet><key room=\"101\" spare=\"yes\"/><key room=\"204\" spare=\"no\"/><key room=\"315\" spare=\"yes\"/></cabinet>\n";
 
+export const FRONT_DESK_TOML = '# Night shift\n[desk]\nopen = true\nrooms = 40\ngreeting = "Good evening"\n\n[wake_up]\nfirst = "05:00"\nrings = 3\n';
+
 /** An action, its Mac keys and its F-key. */
 export const SHORTCUTS = [["View", "⌘Y", "F3"], ["Edit", "⌃⌘E", "F4"], ["Rename", "⌃⌘R", "F2"], ["Copy to the other panel", "⌃⌘C", "F5"], ["Move to the other panel", "⌃⌘M", "F6"], ["New folder", "⇧⌘N", "F7"], ["Move to Trash", "⌘⌫", "F8"], ["Delete permanently", "⌥⌘⌫", "⇧F8"]];
