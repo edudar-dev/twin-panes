@@ -1,15 +1,19 @@
 import { esc as escapeHtml, inspector, PRETTY } from '../formats.js';
 import { guideOf, HOME, locate, makeDisk, openingName, README, TWIN_PANES_APP } from './disk.js';
-import { BANNER_FACTS, windowFacts } from './facts.js';
+import { BANNER_ALT, BANNER_FACTS, BANNER_URL, windowFacts } from './facts.js';
 import { bytesOf, formatOf, renderMarkdown } from './files.js';
 import { commandFor } from './keys.js';
 import { moduleMapHtml } from './modules.js';
 import { PARTS, TAB_ORDER } from './parts.js';
+import { addressOf, hasFolder, placeAt } from './places.js';
 import { createDetails } from './details.js';
+import { fadeOnScroll } from './fade.js';
 import { createTags } from './tags.js';
 import { readmeParts } from './technical.js';
 import { itemNamed, transfer } from './transfer.js';
-import { createXRay, optionKeyName, passFocus } from './xray.js';
+import { createTwin } from './twin.js';
+import { createWipe } from './wipe.js';
+import { blueprintStop, createXRay, optionKeyName, passFocus } from './xray.js';
 
 (function () {
   'use strict';
@@ -70,8 +74,10 @@ import { createXRay, optionKeyName, passFocus } from './xray.js';
   const mobTabFiles = document.getElementById('mob-tab-files');
   const mobTabRight = document.getElementById('mob-tab-right');
   const mobTabApps = document.getElementById('mob-tab-apps');
+  const mobTabs = { files: mobTabFiles, right: mobTabRight, apps: mobTabApps };
 
   const xrayToggleBtn = document.getElementById('xray-toggle');
+  const xrayFab = document.getElementById('xray-fab');
   const xrayStatus = document.getElementById('xray-status');
 
   const installModal = document.getElementById('install-modal');
@@ -83,6 +89,7 @@ import { createXRay, optionKeyName, passFocus } from './xray.js';
   const promptSubmit = document.getElementById('prompt-submit');
   const promptForm = document.getElementById('prompt-form');
   const toastContainer = document.getElementById('toast-container');
+  const announcer = document.getElementById('announce');
   const conflictModal = document.getElementById('conflict-modal');
   const conflictAll = document.getElementById('conflict-all');
   const conflictChoices = document.getElementById('conflict-choices');
@@ -94,7 +101,18 @@ import { createXRay, optionKeyName, passFocus } from './xray.js';
   xrayToggleBtn.title = `Lock X-ray (or double-tap ${OPTION_KEY})`;
 
   const tagsLayer = document.getElementById('xray-tags');
-  const tags = createTags(tagsLayer, PARTS, { order: TAB_ORDER, onDrawn: () => details.update() });
+  const moduleMap = document.getElementById('module-map');
+  const shell = document.querySelector('.app-shell');
+  const wipeLayer = document.getElementById('xray-wipe');
+  const wipeGrip = document.getElementById('xray-wipe-grip');
+  const twin = createTwin(wipeLayer);
+  const tags = createTags(tagsLayer, PARTS, {
+    order: TAB_ORDER,
+    onDrawn() {
+      details.update();
+      if (wipe.showing()) twin.draw(tagsLayer);
+    }
+  });
   const isXRayOn = () => rootEl.dataset.xray !== 'off';
   const details = createDetails(tagsLayer, tags, isXRayOn);
   /** The tags and the open card's link that Tab can reach. */
@@ -103,20 +121,35 @@ import { createXRay, optionKeyName, passFocus } from './xray.js';
   const xray = createXRay({
     onChange(xrayState) {
       const locked = xrayState === 'locked';
+      const turned = locked !== (rootEl.dataset.xray === 'locked');
       // A peek comes and goes unannounced.
-      if (locked !== (rootEl.dataset.xray === 'locked')) xrayStatus.textContent = locked ? 'X-ray locked' : 'X-ray unlocked';
+      if (turned) xrayStatus.textContent = locked ? 'X-ray locked' : 'X-ray unlocked';
       rootEl.dataset.xray = xrayState;
+      if (turned) wipe.follow(locked);
       passFocus(document.activeElement, xrayState !== 'off');
       xrayToggleBtn.setAttribute('aria-pressed', String(locked));
+      xrayFab.setAttribute('aria-pressed', String(locked));
       if (xrayState !== 'off') return tags.redraw();
       details.close();
-      // A hidden tag would drop the focus to the page.
-      if (tagsLayer.contains(document.activeElement)) focusPane(state.activePane);
+      // A hidden tag or module would drop the focus to the page.
+      if ([tagsLayer, moduleMap].some((layer) => layer.contains(document.activeElement))) focusPane(paneInSight());
     },
     onLinkClick() {
       // Not for screen readers, which hear only of locking and unlocking.
-      showToast(`Double-tap ${OPTION_KEY} to lock X-ray.`).setAttribute('aria-hidden', 'true');
+      popToast(`Double-tap ${OPTION_KEY} to lock X-ray.`).setAttribute('aria-hidden', 'true');
     }
+  });
+
+  const wipe = createWipe({
+    root: rootEl,
+    twin,
+    // All that X-ray is seen on: the window, the paper over it, the tags and the phone's list.
+    sources: [shell, document.getElementById('xray-layer'), tagsLayer, moduleMap],
+    width: () => window.innerWidth,
+    grip: () => wipeGrip.getBoundingClientRect(),
+    isLocked: () => rootEl.dataset.xray === 'locked',
+    toggleLock: () => xray.toggle(),
+    onShow: () => tags.redraw()
   });
 
   /* =======================================================================
@@ -129,6 +162,12 @@ import { createXRay, optionKeyName, passFocus } from './xray.js';
   /* =======================================================================
      6. FILESYSTEM & FORMATTING HELPERS
      ======================================================================= */
+  /** A folder's items in the order a list shows them: folders first, then files, each by name. */
+  const listed = items => items.slice().sort((a, b) => (b.type === 'dir') - (a.type === 'dir') || a.name.localeCompare(b.name));
+
+  /** The item now on `row` of the list, or the last one if the list has become shorter. */
+  const itemOnRow = (items, row) => listed(items)[Math.min(row, items.length - 1)];
+
   function getDirItems(pathArr) {
     let items = fsRoots[pathArr[0]] || [];
     for (let i = 1; i < pathArr.length; i++) {
@@ -146,7 +185,7 @@ import { createXRay, optionKeyName, passFocus } from './xray.js';
     const selName = side === 'left' ? state.leftSelected : state.rightSelected;
     const items = getDirItems(pathArr);
     if (selName === '..') return { ...PARENT_ROW, children: getDirItems(pathArr.slice(0, -1)) };
-    return items.find((x) => x.name === selName) || items[0] || null;
+    return items.find((x) => x.name === selName) || listed(items)[0] || null;
   }
 
   /** What the preview shows: the item at the cursor, or for a folder there, its guide. */
@@ -165,20 +204,16 @@ import { createXRay, optionKeyName, passFocus } from './xray.js';
   }
 
   function getFileIconSvg(item) {
-    if (item.name === '..') return '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--dim)" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg>';
-    if (item.type === 'dir') return '<svg width="14" height="14" viewBox="0 0 24 24" fill="var(--tint-dim)" stroke="var(--tint)" stroke-width="1.8"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V7z"/></svg>';
-    if (item.type === 'app') return '<svg width="14" height="14" viewBox="0 0 24 24" fill="var(--accent-dim)" stroke="var(--accent)" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="4"/><line x1="12" y1="3" x2="12" y2="21"/></svg>';
-    if (item.name.endsWith('.swift')) return '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="1.8"><path d="M16 18l6-6-6-6M8 6l-6 6 6 6"/></svg>';
-    return '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--dim)" stroke-width="1.8"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>';
+    if (item.name === '..') return '<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--dim)" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg>';
+    if (item.type === 'dir') return '<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="var(--tint-dim)" stroke="var(--tint)" stroke-width="1.8"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V7z"/></svg>';
+    if (item.type === 'app') return '<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="var(--accent-dim)" stroke="var(--accent)" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="4"/><line x1="12" y1="3" x2="12" y2="21"/></svg>';
+    if (item.name.endsWith('.swift')) return '<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="1.8"><path d="M16 18l6-6-6-6M8 6l-6 6 6 6"/></svg>';
+    return '<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--dim)" stroke-width="1.8"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>';
   }
 
   /* =======================================================================
      7. BANNER
      ======================================================================= */
-  /** The current website's artwork, shared with it. */
-  const BANNER_URL = '/hero.webp';
-  const BANNER_ALT = 'Pixel art: an orange cat walks a mountain path at dusk while a dark cat watches the sunset from a rock';
-
   // In X-ray the artwork dims behind a drawing of it, cropped as it is.
   const BANNER_HTML =
     `<div class="banner-frame">` +
@@ -213,24 +248,22 @@ import { createXRay, optionKeyName, passFocus } from './xray.js';
       crumbsEl.appendChild(btn);
     });
 
-    // The top level keeps the disk's order, a tour from the README to what's next.
-    const sorted = items === fsRoots[HOME] ? items : items.slice().sort((a, b) => {
-      if (a.type === 'dir' && b.type !== 'dir') return -1;
-      if (a.type !== 'dir' && b.type === 'dir') return 1;
-      return a.name.localeCompare(b.name);
-    });
-
     const rows = [];
     if (pathArr.length > 1) {
       rows.push(PARENT_ROW);
     }
-    rows.push(...sorted);
+    rows.push(...listed(items));
 
+    const held = tbodyEl.contains(document.activeElement);
+    tbodyEl.closest('table').setAttribute('aria-label', `${side === 'left' ? 'Left' : 'Right'} panel: ${pathArr.join('/')}`);
     tbodyEl.innerHTML = '';
     rows.forEach((item) => {
       const tr = document.createElement('tr');
       tr.className = 'file-row' + (item.name === selName ? ' selected' : '');
       tr.dataset.name = item.name;
+      tr.setAttribute('aria-selected', String(item.name === selName));
+      // One row of the list is Tab's stop, and the arrows move it.
+      tr.tabIndex = item.name === selName ? 0 : -1;
 
       const nameClass = item.type === 'dir' ? 'col-name is-dir' : 'col-name';
       const displayName = item.type === 'dir' && item.name !== '..' ? item.name + '/' : item.name;
@@ -263,6 +296,7 @@ import { createXRay, optionKeyName, passFocus } from './xray.js';
 
       tbodyEl.appendChild(tr);
     });
+    if (held) tbodyEl.querySelector('tr.selected')?.focus();
 
     if (footerLeftEl) {
       const sel = getSelectedItem(side);
@@ -273,7 +307,7 @@ import { createXRay, optionKeyName, passFocus } from './xray.js';
 
   /** Lists a folder with its guide selected, so that the other panel explains it. */
   function openFolder(side, path) {
-    const name = openingName(getDirItems(path)) ?? (path.length > 1 ? '..' : null);
+    const name = openingName(listed(getDirItems(path))) ?? (path.length > 1 ? '..' : null);
     if (side === 'left') {
       state.leftPath = path;
       state.leftSelected = name;
@@ -311,11 +345,21 @@ import { createXRay, optionKeyName, passFocus } from './xray.js';
     }
   }
 
+  /** Gives each disk link the address of what it names, from the folder of the file that holds it. */
+  function addressLinks(view, folder) {
+    view.querySelectorAll('a[data-disk-path]').forEach((link) => {
+      const target = locate(fsRoots, folder, link.dataset.diskPath);
+      if (target) link.href = '#' + addressOf(target);
+    });
+  }
+
   /** Makes a rendered Markdown file's disk links open what they name, from the file's folder. */
   function wireDiskLinks(view, folder) {
+    addressLinks(view, folder);
     view.addEventListener('click', (e) => {
       const link = e.target.closest('a[data-disk-path]');
-      if (!link) return;
+      // A new tab or window opens the address, as for any link.
+      if (!link || e.metaKey || e.ctrlKey || e.shiftKey) return;
       e.preventDefault();
       const target = locate(fsRoots, folder, link.dataset.diskPath);
       if (target) showOnDisk(target);
@@ -326,7 +370,6 @@ import { createXRay, optionKeyName, passFocus } from './xray.js';
   /** Lists a folder in the left panel, or selects a file there, and shows it in the right one. */
   function showOnDisk({ path, name }) {
     focusPane('left');
-    tabLeavesPanes = false;
     if (name === undefined) {
       openFolder('left', path);
     } else {
@@ -365,6 +408,9 @@ import { createXRay, optionKeyName, passFocus } from './xray.js';
     return item.type === 'dir' ? bytesOf({ content: item.name }) : bytesOf(item);
   }
 
+  /** Moves the hex view's cursor by a key, while there is a hex view; says whether it took the key. */
+  let hexKeys = null;
+
   /** The mock draws every byte it shows, so it shows only the start of a long file. */
   const HEX_SHOWN_BYTES = 1024;
   const offsetHex = (offset, width) => offset.toString(16).padStart(width, '0').toUpperCase();
@@ -375,10 +421,36 @@ import { createXRay, optionKeyName, passFocus } from './xray.js';
     return `Offset 0x${offsetHex(state.hexCursor, 1)} (${state.hexCursor}) · Read-only${shown}`;
   }
 
+  /** The width that sixteen bytes to a row take, with offsets, characters and the scrollbar. */
+  const WIDE_HEX_PX = 640;
+  /** Sixteen, as in the app unless set otherwise, or eight where the panel is too narrow. */
+  const bytesPerRow = () => (rightBody.clientWidth < WIDE_HEX_PX ? 8 : 16);
+
+  // The rows follow the panel's width, as the window or the divider changes it.
+  new ResizeObserver(() => {
+    const grid = document.getElementById('hex-grid');
+    if (grid && Number(grid.dataset.perRow) !== bytesPerRow()) redrawHexRows(grid);
+  }).observe(rightBody);
+
+  /** Draws the rows again for the panel's width, keeping the place in the file and the keyboard. */
+  function redrawHexRows(grid) {
+    const held = grid.contains(document.activeElement);
+    // The rows are all one height, so the share of the height scrolled past is that of the bytes.
+    const passed = grid.scrollHeight ? grid.scrollTop / grid.scrollHeight : 0;
+    renderRightPane();
+    const drawn = document.getElementById('hex-grid');
+    drawn.scrollTop = passed * drawn.scrollHeight;
+    if (!held) return;
+    const cell = drawn.querySelector('[role="gridcell"][aria-selected="true"]');
+    cell.focus({ preventScroll: true });
+    // Half as many bytes fit in view when the rows halve, which can leave this one below it.
+    cell.scrollIntoView({ block: 'nearest' });
+  }
+
   function renderHexView(item) {
     const bytes = getBytesForItem(item);
     const count = Math.min(bytes.length, HEX_SHOWN_BYTES);
-    const perRow = isNarrow() ? 8 : 16;
+    const perRow = bytesPerRow();
     if (state.hexCursor >= count) state.hexCursor = 0;
 
     rightHeader.innerHTML =
@@ -398,33 +470,52 @@ import { createXRay, optionKeyName, passFocus } from './xray.js';
           const b = bytes[idx];
           const selCls = idx === state.hexCursor ? ' sel' : '';
           const gapCls = c === perRow / 2 - 1 ? ' gap' : '';
-          hexCells += `<span class="hex-byte${selCls}${gapCls}" data-idx="${idx}">${offsetHex(b, 2)}</span>`;
+          const cursor = idx === state.hexCursor;
+          hexCells += `<span class="hex-byte${selCls}${gapCls}" data-idx="${idx}" role="gridcell" aria-selected="${cursor}" tabindex="${cursor ? 0 : -1}">${offsetHex(b, 2)}</span>`;
           const ch = (b >= 32 && b <= 126) ? escapeHtml(String.fromCharCode(b)) : '·';
           asciiCells += `<span class="hex-ch${selCls}" data-idx="${idx}">${ch}</span>`;
         } else {
-          hexCells += '<span class="hex-byte" style="opacity:0.15;">  </span>';
+          hexCells += '<span class="hex-byte" style="opacity:0.15;" aria-hidden="true">  </span>';
         }
       }
-      rowsHtml += `<div class="hex-row"><span class="hex-off">${offsetHex(off, 8)}</span><span class="hex-bytes">${hexCells}</span><span class="hex-ascii">${asciiCells}</span></div>`;
+      // The characters repeat the bytes, so a screen reader reads the bytes alone.
+      rowsHtml += `<div class="hex-row" role="row"><span class="hex-off" role="rowheader">${offsetHex(off, 8)}</span><span class="hex-bytes">${hexCells}</span><span class="hex-ascii" aria-hidden="true">${asciiCells}</span></div>`;
     }
 
     rightBody.innerHTML =
       `<div class="hex-wrap">` +
-      `  <div class="hex-scroll" id="hex-grid">${rowsHtml}</div>` +
-      `  <div id="hex-inspector">${inspector({ bytes, pos: state.hexCursor })}</div>` +
+      `  <div class="hex-scroll" id="hex-grid" data-per-row="${perRow}" role="grid" aria-label="Bytes of ${item ? escapeHtml(item.name) : 'nothing'}">${rowsHtml}</div>` +
+      `  <div id="hex-inspector" role="region" aria-label="Data inspector" tabindex="0">${inspector({ bytes, pos: state.hexCursor })}</div>` +
       `  <div class="hex-status">${hexStatus(bytes)}</div>` +
       `</div>`;
 
     // Marks the byte in place, so that the view stays where it was scrolled to.
     const grid = document.getElementById('hex-grid');
-    grid.addEventListener('click', (e) => {
-      const target = e.target.closest('[data-idx]');
-      if (!target) return;
-      state.hexCursor = Number(target.dataset.idx);
+    const moveCursor = (to) => {
+      state.hexCursor = clamp(to, 0, count - 1);
       grid.querySelectorAll('[data-idx]').forEach((el) => el.classList.toggle('sel', Number(el.dataset.idx) === state.hexCursor));
+      grid.querySelectorAll('[role="gridcell"]').forEach((el) => {
+        const cursor = Number(el.dataset.idx) === state.hexCursor;
+        el.setAttribute('aria-selected', String(cursor));
+        el.tabIndex = cursor ? 0 : -1;
+      });
       document.getElementById('hex-inspector').innerHTML = inspector({ bytes, pos: state.hexCursor });
       rightBody.querySelector('.hex-status').textContent = hexStatus(bytes);
+    };
+    grid.addEventListener('click', (e) => {
+      const target = e.target.closest('[data-idx]');
+      if (target) moveCursor(Number(target.dataset.idx));
     });
+    hexKeys = (key) => {
+      const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -perRow, ArrowDown: perRow }[key];
+      // An empty file has no byte to move to.
+      if (!count || (step === undefined && key !== 'Home' && key !== 'End')) return false;
+      moveCursor(key === 'Home' ? 0 : key === 'End' ? count - 1 : state.hexCursor + step);
+      const cell = grid.querySelector('[role="gridcell"][aria-selected="true"]');
+      cell.scrollIntoView({ block: 'nearest' });
+      if (grid.contains(document.activeElement)) cell.focus();
+      return true;
+    };
   }
 
   /** The file laid out and colored, as Quick View shows it, or why it can't be. */
@@ -473,7 +564,7 @@ import { createXRay, optionKeyName, passFocus } from './xray.js';
       `</div>`;
 
     rightBody.innerHTML =
-      `<div class="right-scroll" id="preview-scroll"><div class="preview-container">` +
+      `<div class="right-scroll" id="preview-scroll" role="region" aria-label="${escapeHtml(file.name)}" tabindex="0"><div class="preview-container">` +
       (isReadme ? BANNER_HTML : '') +
       `  <article class="md-view">${isReadme ? readmeHtml(file.content) : renderMarkdown(file.content)}</article>` +
       (isReadme ? README_EXTRAS_HTML : '') +
@@ -494,7 +585,19 @@ import { createXRay, optionKeyName, passFocus } from './xray.js';
 
   let editorWidthObserver = new ResizeObserver(() => {});
 
+  /** Draws with `draw`, and if that took away what had the keyboard, gives it to the panel again. */
+  function keepingFocus(draw) {
+    const side = leftPane.contains(document.activeElement) ? 'left' : rightPane.contains(document.activeElement) ? 'right' : null;
+    draw();
+    if (side && (document.activeElement === bodyEl || !document.activeElement)) focusPane(side);
+  }
+
   function renderRightPane() {
+    keepingFocus(drawRightPane);
+  }
+
+  function drawRightPane() {
+    hexKeys = null;
     editorWidthObserver.disconnect();
     const item = getSelectedItem('left');
     const rightRole = state.activePane === 'right' ? 'ACTIVE' : 'TARGET';
@@ -505,7 +608,7 @@ import { createXRay, optionKeyName, passFocus } from './xray.js';
         `<span class="focus-pill"><span class="focus-dot"></span>${rightRole}</span>`;
       rightBody.innerHTML =
         `<div class="file-list-wrap">` +
-        `  <table class="file-table" aria-label="Right directory listing">` +
+        `  <table class="file-table" role="grid">` +
         `    <thead><tr><th>Name</th><th class="col-kind">Kind</th><th class="col-size" style="text-align:right;">Size</th></tr></thead>` +
         `    <tbody id="right-tbody"></tbody>` +
         `  </table>` +
@@ -554,9 +657,9 @@ import { createXRay, optionKeyName, passFocus } from './xray.js';
           `  <div class="editor-pane">` +
           `    <div class="editor-gutter" id="edit-gutter" aria-hidden="true"></div>` +
           `    <div class="editor-measure" id="edit-measure" aria-hidden="true"></div>` +
-          `    <textarea class="editor-textarea" id="edit-textarea" spellcheck="false" aria-label="TextEditKit Editor"></textarea>` +
+          `    <textarea class="editor-textarea" id="edit-textarea" spellcheck="false" aria-label="Editing ${escapeHtml(item.name)}"></textarea>` +
           `  </div>` +
-          (isMd && state.editSidePreview ? `<div class="editor-live-preview md-view" id="edit-live-md"></div>` : '') +
+          (isMd && state.editSidePreview ? `<div class="editor-live-preview md-view" id="edit-live-md" role="region" aria-label="Preview" tabindex="0"></div>` : '') +
           `</div></div>`;
 
         const ta = document.getElementById('edit-textarea');
@@ -587,7 +690,10 @@ import { createXRay, optionKeyName, passFocus } from './xray.js';
           item.size = bytesOf(item).length;
           item.modified = 'Just now';
           numberLines();
-          if (liveMd) liveMd.innerHTML = renderMarkdown(ta.value);
+          if (liveMd) {
+            liveMd.innerHTML = renderMarkdown(ta.value);
+            addressLinks(liveMd, state.leftPath);
+          }
           renderFileList('left', leftBreadcrumbs, leftTbody, leftFooterLeft);
         };
         if (liveMd) {
@@ -686,7 +792,7 @@ import { createXRay, optionKeyName, passFocus } from './xray.js';
       `<div class="right-scroll"><div class="preview-container">` +
       `  <div class="code-viewer">` +
       `    <div class="code-viewer-bar"><span>${escapeHtml(item.uti)} · ${format ? 'Pretty' : `${lines.length} lines`} · ${formatSize(item.size, 'file')}</span><span style="color:var(--tint-ink);">${item.encoding ?? 'UTF-8'} · LF</span></div>` +
-      `    <div class="code-lines">${format
+      `    <div class="code-lines" role="region" aria-label="Contents of ${escapeHtml(item.name)}" tabindex="0">${format
         ? `<div class="code-body">${prettyHtml(item.content, format)}</div>`
         : `<div class="code-gutter">${gutterNums}</div><div class="code-body">${item.name.endsWith('.swift') ? highlightCode(item.content) : escapeHtml(item.content || '')}</div>`}</div>` +
       `  </div>` +
@@ -697,7 +803,39 @@ import { createXRay, optionKeyName, passFocus } from './xray.js';
   }
 
   /* =======================================================================
-     9. NORTON COMMANDER OPERATIONS (F2, F5, F6, F7, F8)
+     9. ADDRESSES AND HISTORY
+     ======================================================================= */
+  /** A folder's feature folder, or the top itself: what the history tells apart. */
+  const featureOf = (path) => path.slice(0, 2);
+  /** The feature folder that the history's current entry stands for. */
+  let recorded = [HOME];
+  const addressUrl = (address) => (address ? `#${address}` : location.pathname + location.search);
+
+  /** Gives each feature folder the left panel goes to an entry of its own, so that Back returns. */
+  function recordPlace() {
+    const path = featureOf(state.leftPath);
+    if (path.join('/') === recorded.join('/')) return;
+    recorded = path;
+    // The entry keeps the path, as folders that a visitor names can share an address.
+    history.pushState({ path }, '', addressUrl(addressOf({ path })));
+  }
+
+  /**
+   * Shows the folder that the history's entry keeps, while the disk has it, or else what the
+   * page's address names, or else the README.
+   */
+  function showAddress() {
+    const kept = history.state?.path;
+    const place = kept && hasFolder(fsRoots, kept) ? { path: kept } : placeAt(fsRoots, location.hash);
+    // The disk may have changed since the entry was made.
+    if (!place) history.replaceState(null, '', addressUrl(''));
+    const shown = place ?? { path: [HOME] };
+    recorded = featureOf(shown.path);
+    showOnDisk(shown);
+  }
+
+  /* =======================================================================
+     10. NORTON COMMANDER OPERATIONS (F2, F5, F6, F7, F8)
      ======================================================================= */
   /** The side whose file list has the cursor: the right one only while it lists files. */
   function fileSide() {
@@ -719,20 +857,22 @@ import { createXRay, optionKeyName, passFocus } from './xray.js';
       showToast(`Select a file or folder to ${isMove ? 'move' : 'copy'}.`);
       return;
     }
-    const idx = srcList.findIndex((x) => x.name === selName);
-    if (idx === -1) return;
-    const item = srcList[idx];
+    const item = srcList.find((x) => x.name === selName);
+    if (!item) return;
+    const row = listed(srcList).indexOf(item);
     const itemName = item.name; // Keep Both renames a moved item.
     const { name, stopped } = await transfer(item, {
       from: srcList, into: dstList, folder: folderName(dstPath), move: isMove, ask: askConflict
     });
 
-    if (!srcList.includes(item)) {
-      const nextSel = srcList[Math.min(idx, srcList.length - 1)];
+    // Back may have left the folder while a taken name was asked about.
+    const stayed = (side, path) => (side === 'left' ? state.leftPath : state.rightPath) === path;
+    if (!srcList.includes(item) && stayed(srcSide, srcPath)) {
+      const nextSel = itemOnRow(srcList, row);
       if (srcSide === 'left') state.leftSelected = nextSel ? nextSel.name : (srcPath.length > 1 ? '..' : null);
       else state.rightSelected = nextSel ? nextSel.name : (srcPath.length > 1 ? '..' : null);
     }
-    if (name !== null) {
+    if (name !== null && stayed(dstSide, dstPath)) {
       if (dstSide === 'left') state.leftSelected = name;
       else state.rightSelected = name;
     }
@@ -801,6 +941,9 @@ import { createXRay, optionKeyName, passFocus } from './xray.js';
     promptInput.select();
   }
 
+  /** How to put back each thing that's still in the Trash, the latest last. */
+  const inTrash = [];
+
   function opTrash() {
     const side = fileSide();
     const pathArr = side === 'left' ? state.leftPath : state.rightPath;
@@ -810,13 +953,18 @@ import { createXRay, optionKeyName, passFocus } from './xray.js';
     const idx = list.findIndex((x) => x.name === selName);
     if (idx === -1) return;
 
+    const row = listed(list).indexOf(list[idx]);
     const removed = list.splice(idx, 1)[0];
-    const nextSel = list[Math.min(idx, list.length - 1)];
+    const nextSel = itemOnRow(list, row);
     if (side === 'left') state.leftSelected = nextSel ? nextSel.name : (pathArr.length > 1 ? '..' : null);
     else state.rightSelected = nextSel ? nextSel.name : (pathArr.length > 1 ? '..' : null);
 
     renderAll();
-    showToast(`Moved "${removed.name}" to Trash`, () => {
+    const putBack = () => {
+      // A second press of its button or of ⌘Z has nothing left to take back.
+      const at = inTrash.indexOf(putBack);
+      if (at < 0) return;
+      inTrash.splice(at, 1);
       if (itemNamed(list, removed.name)) {
         showToast(`"${removed.name}" already exists.`);
         return;
@@ -825,11 +973,14 @@ import { createXRay, optionKeyName, passFocus } from './xray.js';
       if (getDirItems(state.leftPath) === list) state.leftSelected = removed.name;
       if (getDirItems(state.rightPath) === list) state.rightSelected = removed.name;
       renderAll();
-    });
+      announce(`Restored "${removed.name}"`);
+    };
+    inTrash.push(putBack);
+    showToast(`Moved "${removed.name}" to Trash`, putBack, '. Press ⌘Z to undo.');
   }
 
   /* =======================================================================
-     10. DIVIDER, FOCUS & MODE CONTROLS
+     11. DIVIDER, FOCUS & MODE CONTROLS
      ======================================================================= */
   function setSplitPct(pct) {
     state.splitPct = clamp(pct, 20, 80);
@@ -837,10 +988,13 @@ import { createXRay, optionKeyName, passFocus } from './xray.js';
     divider.setAttribute('aria-valuenow', String(Math.round(state.splitPct)));
   }
 
-  /** Makes a pane active and gives it the keyboard. */
+  /** The list with the cursor in a panel, or null if the panel shows something else. */
+  const listOf = (side) => (side === 'left' ? leftTbody : state.rightMode === 'dual' ? document.getElementById('right-tbody') : null);
+
+  /** Makes a pane active and gives it the keyboard: its list's selected row, or else the panel. */
   function focusPane(side) {
     setActivePane(side);
-    (side === 'left' ? leftPane : rightPane).focus({ preventScroll: true });
+    (listOf(side)?.querySelector('tr.selected') ?? (side === 'left' ? leftPane : rightPane)).focus({ preventScroll: true });
   }
 
   function setActivePane(side) {
@@ -857,7 +1011,10 @@ import { createXRay, optionKeyName, passFocus } from './xray.js';
   function markRightMode(mode) {
     if (mode === 'hex' && state.rightMode !== 'hex') state.textMode = state.rightMode === 'edit' ? 'edit' : 'preview';
     state.rightMode = mode;
-    modeBtns.forEach((b) => b.classList.toggle('active', b.dataset.mode === mode));
+    modeBtns.forEach((b) => {
+      b.classList.toggle('active', b.dataset.mode === mode);
+      b.setAttribute('aria-pressed', String(b.dataset.mode === mode));
+    });
     document.getElementById('fk-f3').classList.toggle('active', mode === 'preview');
     document.getElementById('fk-f4').classList.toggle('active', mode === 'edit');
   }
@@ -877,13 +1034,24 @@ import { createXRay, optionKeyName, passFocus } from './xray.js';
     showNarrowPane(tab);
   }
 
+  /** The active pane, or on a phone, which shows one at a time, that one. */
+  const paneInSight = () => (!isNarrow() ? state.activePane : bodyEl.classList.contains('mob-show-files') ? 'left' : 'right');
+
   /** On a phone, shows one pane at a time and marks its tab. */
   function showNarrowPane(tab) {
+    const [shown, hidden] = tab === 'files' ? ['left', rightPane] : ['right', leftPane];
+    // The keyboard goes along when the panel that has it is about to be hidden.
+    const held = isNarrow() && hidden.contains(document.activeElement);
     bodyEl.classList.toggle('mob-show-files', tab === 'files');
     bodyEl.classList.toggle('mob-show-right', tab !== 'files');
-    mobTabFiles.classList.toggle('active', tab === 'files');
-    mobTabRight.classList.toggle('active', tab === 'right');
-    mobTabApps.classList.toggle('active', tab === 'apps');
+    for (const [name, button] of Object.entries(mobTabs)) {
+      button.classList.toggle('active', name === tab);
+      button.setAttribute('aria-selected', String(name === tab));
+      button.tabIndex = name === tab ? 0 : -1;
+    }
+    // The commands act on the active panel, which mustn't be one that's out of sight.
+    if (isNarrow()) setActivePane(shown);
+    if (held) focusPane(shown);
   }
 
   /** Shows the file as Quick View does, or closes it and shows the other panel's folder. */
@@ -916,11 +1084,28 @@ import { createXRay, optionKeyName, passFocus } from './xray.js';
   };
 
   function renderAll() {
-    renderFileList('left', leftBreadcrumbs, leftTbody, leftFooterLeft);
-    renderRightPane();
+    keepingFocus(() => {
+      renderFileList('left', leftBreadcrumbs, leftTbody, leftFooterLeft);
+      drawRightPane();
+    });
+    recordPlace();
   }
 
-  function showToast(msg, undoFn) {
+  /** Says `message` to a screen reader, which reads a change, so a repeat is made to differ. */
+  function announce(message) {
+    announcer.textContent = announcer.textContent === message ? `${message}\u00a0` : message;
+  }
+
+  /** How long a message stays. */
+  const TOAST_MS = 4200;
+
+  /** Shows a message and announces it, with `heard` for whatever only a screen reader needs. */
+  function showToast(msg, undoFn, heard = '') {
+    announce(msg + heard);
+    popToast(msg, undoFn);
+  }
+
+  function popToast(msg, undoFn) {
     const el = document.createElement('div');
     el.className = 'toast';
     el.innerHTML = `<span>${escapeHtml(msg)}</span>`;
@@ -929,11 +1114,21 @@ import { createXRay, optionKeyName, passFocus } from './xray.js';
       btn.className = 'btn-secondary';
       btn.style.cssText = 'padding:2px 8px;font-size:11px;';
       btn.textContent = 'Undo';
-      btn.addEventListener('click', () => { undoFn(); el.remove(); });
+      btn.addEventListener('click', () => {
+        const held = el.contains(document.activeElement);
+        undoFn();
+        el.remove();
+        // The button goes with its message, so the keyboard goes back to the panel.
+        if (held) focusPane(paneInSight());
+      });
       el.appendChild(btn);
     }
     toastContainer.appendChild(el);
-    setTimeout(() => el.remove(), 4200);
+    // Not from under the keyboard: a message with it stays until it leaves.
+    setTimeout(() => {
+      if (el.contains(document.activeElement)) el.addEventListener('focusout', () => el.remove());
+      else el.remove();
+    }, TOAST_MS);
     return el;
   }
 
@@ -941,8 +1136,15 @@ import { createXRay, optionKeyName, passFocus } from './xray.js';
 
   const openedModal = () => document.querySelector('.modal-backdrop.open');
 
+  /** A dialog keeps the window behind it out of reach, of a screen reader too. */
+  function setBehindModal(behind) {
+    shell.inert = behind;
+    moduleMap.inert = behind;
+  }
+
   function openModal(modal, firstFocus) {
     focusBeforeModal = document.activeElement;
+    setBehindModal(true);
     modal.classList.add('open');
     firstFocus.focus();
   }
@@ -951,12 +1153,16 @@ import { createXRay, optionKeyName, passFocus } from './xray.js';
     const modal = openedModal();
     if (!modal) return;
     modal.classList.remove('open');
+    setBehindModal(false);
     if (focusBeforeModal && focusBeforeModal.isConnected && focusBeforeModal !== bodyEl) focusBeforeModal.focus();
     else focusPane(state.activePane);
   }
 
   function openInstallModal(celebrate) {
     installCelebration.style.display = celebrate ? 'block' : 'none';
+    // Read out with the dialog's name, if there is a celebration to read.
+    installModal.toggleAttribute('aria-describedby', celebrate);
+    if (celebrate) installModal.setAttribute('aria-describedby', 'install-celebration');
     openModal(installModal, document.getElementById('btn-copy-commands'));
   }
 
@@ -972,12 +1178,21 @@ import { createXRay, optionKeyName, passFocus } from './xray.js';
   }
 
   /* =======================================================================
-     11. EVENT WIRING
+     12. EVENT WIRING
      ======================================================================= */
   modeBtns.forEach((btn) => btn.addEventListener('click', () => setRightMode(btn.dataset.mode)));
   mobTabFiles.addEventListener('click', () => showMobileTab('files'));
   mobTabRight.addEventListener('click', () => showMobileTab('right'));
   mobTabApps.addEventListener('click', () => showMobileTab('apps'));
+  // As in any tab list, the arrows move between the tabs and show the one they reach.
+  Object.entries(mobTabs).forEach(([name, button], index, tabs) => button.addEventListener('keydown', (e) => {
+    const step = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
+    if (!step) return;
+    e.preventDefault();
+    const [next, to] = tabs[(index + step + tabs.length) % tabs.length];
+    showMobileTab(next);
+    to.focus();
+  }));
 
   leftPane.addEventListener('mousedown', () => setActivePane('left'));
   rightPane.addEventListener('mousedown', () => setActivePane('right'));
@@ -985,6 +1200,8 @@ import { createXRay, optionKeyName, passFocus } from './xray.js';
   // Draggable Divider
   let dragging = false;
   divider.addEventListener('pointerdown', (e) => {
+    // Under the wipe's grip, the finger is the wipe's.
+    if (wipe.holds(e)) return;
     dragging = true;
     divider.classList.add('dragging');
     divider.setPointerCapture(e.pointerId);
@@ -1024,7 +1241,17 @@ import { createXRay, optionKeyName, passFocus } from './xray.js';
   window.addEventListener('blur', xray.leave);
   document.addEventListener('visibilitychange', () => { if (document.hidden) xray.leave(); });
   xrayToggleBtn.addEventListener('click', xray.toggle);
+  xrayFab.addEventListener('click', xray.toggle);
   window.addEventListener('click', xray.click, true);
+  // The wipe's grip is heard from here, under what lies over it.
+  const OVER_THE_GRIP = '.modal-backdrop, .theme-panel, .toast';
+  window.addEventListener('touchstart', (e) => {
+    if (!e.target.closest(OVER_THE_GRIP)) wipe.press(e);
+  }, { passive: true });
+  // Not passive: a finger the grip takes is kept from scrolling and from clicking.
+  window.addEventListener('touchmove', wipe.move, { passive: false });
+  window.addEventListener('touchend', wipe.release, { passive: false });
+  window.addEventListener('touchcancel', wipe.release);
   // Followed while X-ray is off too, so that its light starts where the pointer is.
   window.addEventListener('pointermove', (e) => {
     xrayLight.style.setProperty('--pointer-x', `${e.clientX}px`);
@@ -1081,23 +1308,34 @@ import { createXRay, optionKeyName, passFocus } from './xray.js';
     renderAll();
   });
 
+  /** How far an arrow scrolls what the right panel shows. */
+  const SCROLL_STEP = 40;
+
+  /** Scrolls the file the right panel shows, by a key pressed on the panel itself. */
+  function scrollShown(e) {
+    const shown = rightBody.querySelector('.right-scroll');
+    const to = shown && {
+      ArrowUp: shown.scrollTop - SCROLL_STEP, ArrowDown: shown.scrollTop + SCROLL_STEP,
+      PageUp: shown.scrollTop - shown.clientHeight, PageDown: shown.scrollTop + shown.clientHeight,
+      Home: 0, End: shown.scrollHeight
+    }[e.key];
+    if (to === undefined || to === null) return;
+    e.preventDefault();
+    shown.scrollTop = to;
+  }
+
   // Keyboard Shortcuts & Navigation
   const DIVIDER_KEY_STEP = 5; // percent of the window
-  /** Set by Escape: Tab then moves through the page's controls instead of switching panes. */
-  let tabLeavesPanes = false;
-
   // After a click on a button, the keyboard goes on working the panes.
   document.addEventListener('click', (e) => {
     const clicked = e.detail > 0 && e.target instanceof Element && e.target.closest('button:not([popovertarget])');
     const focused = document.activeElement;
     // A tag keeps the keyboard, for its details.
     if (!clicked || tagsLayer.contains(clicked) || openedModal() || (focused && focused.matches('input, textarea'))) return;
-    tabLeavesPanes = false;
     focusPane(state.activePane);
   });
   [['left', leftPane], ['right', rightPane]].forEach(([side, pane]) => {
-    pane.addEventListener('pointerdown', () => { tabLeavesPanes = false; });
-    pane.addEventListener('focus', () => setActivePane(side));
+    pane.addEventListener('focusin', () => setActivePane(side));
   });
 
   window.addEventListener('keydown', (e) => {
@@ -1115,12 +1353,21 @@ import { createXRay, optionKeyName, passFocus } from './xray.js';
       return;
     }
     if (e.key === 'Escape') {
-      // From the editor, back to the files; from there, Tab goes on to the page's buttons.
-      if (e.target instanceof Element && e.target.matches('input, textarea')) focusPane('left');
-      else tabLeavesPanes = true;
+      wipe.close();
+      // From the editor, back to the files.
+      if (e.target instanceof Element && e.target.matches('textarea')) focusPane('left');
       return;
     }
     const command = commandFor(e);
+    // A screen reader can focus a row that isn't selected, and the key is meant for that row.
+    const row = document.activeElement?.closest('tr.file-row');
+    if (row && !row.classList.contains('selected') && (command || e.key.startsWith('Arrow'))) {
+      const side = leftPane.contains(row) ? 'left' : 'right';
+      state[`${side}Selected`] = row.dataset.name;
+      state.hexCursor = 0;
+      setActivePane(side);
+      renderAll();
+    }
     const focused = document.activeElement;
     if (command === 'editorModeText' || command === 'editorModeHex') {
       if (state.rightMode === 'dual') return;
@@ -1134,9 +1381,14 @@ import { createXRay, optionKeyName, passFocus } from './xray.js';
     if (focused !== null && focused.matches('input, textarea')) return;
 
     // A focused button or link keeps its own Return and Tab.
-    const onControl = focused !== null && focused.closest('a, button, #divider') !== null;
+    const onControl = focused !== null && focused.closest('a, button, summary, #divider') !== null;
     if (onControl && (e.key === 'Enter' || e.key === 'Tab')) return;
     const held = e.metaKey || e.ctrlKey || e.altKey;
+    if (inTrash.length && e.metaKey && !e.ctrlKey && !e.altKey && !e.shiftKey && e.key === 'z') {
+      e.preventDefault();
+      inTrash.at(-1)();
+      return;
+    }
     if (!held && focused === divider && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
       e.preventDefault();
       setSplitPct(state.splitPct + (e.key === 'ArrowLeft' ? -DIVIDER_KEY_STEP : DIVIDER_KEY_STEP));
@@ -1144,12 +1396,18 @@ import { createXRay, optionKeyName, passFocus } from './xray.js';
     }
 
     if (command === 'switchPanel') {
-      // Locked in X-ray, Tab goes from a pane to the tags.
-      const tag = rootEl.dataset.xray === 'locked' && !e.shiftKey && tagStops()[0];
-      if (tag) { e.preventDefault(); tag.focus(); return; }
-      if (tabLeavesPanes) return;
+      // Locked in X-ray, Tab goes from a pane to the tags, or on a phone to the modules.
+      const stop = rootEl.dataset.xray === 'locked' && !e.shiftKey && blueprintStop(tagStops(), moduleMap.querySelector('summary'));
+      if (stop) { e.preventDefault(); stop.focus(); return; }
+      // A narrow window shows one panel at a time, so there's no other one to go to.
+      if (isNarrow()) return;
+      // Tab goes on from the left panel to the right one, and Shift-Tab back. Every other Tab is the
+      // browser's, so that it goes through the whole page and is never caught in the panels.
+      const side = e.shiftKey ? 'right' : 'left';
+      const panel = side === 'left' ? leftPane : rightPane;
+      if (focused !== panel && !listOf(side)?.contains(focused)) return;
       e.preventDefault();
-      focusPane(state.activePane === 'left' ? 'right' : 'left');
+      focusPane(e.shiftKey ? 'left' : 'right');
       return;
     }
     if (command) {
@@ -1157,15 +1415,23 @@ import { createXRay, optionKeyName, passFocus } from './xray.js';
       const inEditor = state.rightMode === 'edit' || (state.rightMode === 'hex' && state.textMode === 'edit');
       if (command === 'browserView' && state.activePane === 'right' && inEditor) return;
       e.preventDefault();
-      if (command === 'browserOpen') tabLeavesPanes = false;
       COMMANDS[command]();
       return;
     }
-    if (held || (e.key !== 'ArrowDown' && e.key !== 'ArrowUp')) return;
-    tabLeavesPanes = false;
+    if (held) return;
+    // A panel that shows a file keeps its own keys: they move the bytes' cursor or scroll.
+    if (state.activePane === 'right' && state.rightMode !== 'dual') {
+      if (hexKeys && (focused === rightPane || focused?.closest('#hex-grid'))) {
+        if (hexKeys(e.key)) e.preventDefault();
+      } else if (focused === rightPane) {
+        scrollShown(e);
+      }
+      return;
+    }
+    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
 
     const side = fileSide();
-    const tbody = side === 'left' ? leftTbody : document.getElementById('right-tbody');
+    const tbody = listOf(side);
     if (!tbody) return;
     const rows = Array.from(tbody.querySelectorAll('tr.file-row'));
     if (!rows.length) return;
@@ -1177,19 +1443,41 @@ import { createXRay, optionKeyName, passFocus } from './xray.js';
     if (side === 'left') state.leftSelected = next.dataset.name; else state.rightSelected = next.dataset.name;
     state.hexCursor = 0;
     renderAll();
+    // A focused button or link keeps the keyboard; otherwise it goes with the selected row.
+    if (!onControl) listOf(side).querySelector('tr.selected').focus();
+  });
+
+  // Back, Forward, a link and an edit of the address all arrive here.
+  window.addEventListener('popstate', () => {
+    // A question left open is answered first: Stop, so that nothing more is changed.
+    if (openedModal() === conflictModal) settleConflict('stop');
+    else closeModal();
+    showAddress();
   });
 
   window.addEventListener('resize', showWindowFacts, { passive: true });
 
-  // The tags follow their parts through whatever moves or redraws them while X-ray is on.
+  // The tags follow their parts through whatever moves or redraws them while they're in sight.
   function followParts() {
-    if (isXRayOn()) tags.redraw();
+    if (isXRayOn() || wipe.showing()) tags.redraw();
   }
   window.addEventListener('resize', followParts, { passive: true });
+  /** Hears an event of the page's, and not of the wipe's copy of it. */
+  const ofThePage = (listen) => (event) => {
+    if (!wipeLayer.contains(event.target)) listen(event);
+  };
+  const fadeFab = fadeOnScroll(xrayFab);
   // Captured: scrolls and image loads don't bubble.
-  document.addEventListener('scroll', followParts, { capture: true, passive: true });
-  document.addEventListener('load', followParts, { capture: true });
-  const changes = new MutationObserver(followParts);
+  document.addEventListener('scroll', ofThePage((e) => {
+    fadeFab(e);
+    twin.scrolled(e.target);
+    followParts();
+  }), { capture: true, passive: true });
+  document.addEventListener('load', ofThePage(followParts), { capture: true });
+  const changes = new MutationObserver(() => {
+    if (wipe.showing()) twin.draw(shell);
+    followParts();
+  });
   document.querySelectorAll('.app-shell, .modal-backdrop').forEach((el) => {
     changes.observe(el, { childList: true, subtree: true, attributes: true, characterData: true });
   });
@@ -1197,12 +1485,12 @@ import { createXRay, optionKeyName, passFocus } from './xray.js';
   [leftPane, rightPane].forEach((el) => sizes.observe(el));
 
   /* =======================================================================
-     12. IMMEDIATE INITIALIZATION
+     13. IMMEDIATE INITIALIZATION
      ======================================================================= */
-  document.getElementById('module-map').innerHTML = moduleMapHtml();
+  moduleMap.innerHTML = moduleMapHtml();
   showWindowFacts();
   setSplitPct(50);
-  renderAll();
   if (isNarrow()) showNarrowPane('right');
-  focusPane('left');
+  // The first drawing: the folder the page's address names, or the README.
+  showAddress();
 })();

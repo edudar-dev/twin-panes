@@ -201,7 +201,7 @@ function assertReadable(vars, polarity, theme) {
 }
 
 test("the concept's text is readable in every theme, Light and Dark", () => {
-  const roles = declarations(":root", conceptCss);
+  const roles = declarations(":root, .wipe", conceptCss);
   for (const [id] of appThemes()) {
     const theme = id === "system" ? declarations(".skin") : siteColors(id);
     for (const polarity of POLARITIES) assertReadable({ ...theme, ...roles }, polarity, id);
@@ -209,8 +209,8 @@ test("the concept's text is readable in every theme, Light and Dark", () => {
 });
 
 test("the X-ray's blueprint colors are readable", () => {
-  const blueprint = declarations(':root.skin:not([data-xray="off"])', conceptCss);
-  assertReadable({ ...declarations(".skin"), ...declarations(":root", conceptCss), ...blueprint }, "dark", "X-ray");
+  const blueprint = declarations('.skin[data-xray]:not([data-xray="off"])', conceptCss);
+  assertReadable({ ...declarations(".skin"), ...declarations(":root, .wipe", conceptCss), ...blueprint }, "dark", "X-ray");
 });
 
 /** Runs the concept's theme.js as a page with this storage would, up to its first paint. */
@@ -236,7 +236,7 @@ const radios = group => [...group.html.matchAll(/value="(\w+)"( checked)?> ([^<]
 
 test("the concept's Theme panel offers the app's themes in menu order, Indigo first", () => {
   const page = themeScript(memory());
-  assert.deepEqual({ ...page.root.dataset }, { appearance: "auto", theme: "indigo" });
+  assert.deepEqual({ ...page.root.dataset }, { js: "", appearance: "auto", theme: "indigo" });
   page.parse();
   assert.deepEqual(radios(page.groups["choose-theme"]), appThemes().map(([id, name]) => [onSite(id), name, id === "indigo"]));
   assert.deepEqual(radios(page.groups["choose-appearance"]).map(([id]) => id), ["auto", ...POLARITIES]);
@@ -248,9 +248,9 @@ test("the concept applies the visitor's last choice before the first paint", () 
   first.parse();
   first.groups["choose-theme"].choose("lichen");
   first.groups["choose-appearance"].choose("light");
-  assert.deepEqual({ ...first.root.dataset }, { appearance: "light", theme: "lichen" });
+  assert.deepEqual({ ...first.root.dataset }, { js: "", appearance: "light", theme: "lichen" });
   const reloaded = themeScript(storage);
-  assert.deepEqual({ ...reloaded.root.dataset }, { appearance: "light", theme: "lichen" });
+  assert.deepEqual({ ...reloaded.root.dataset }, { js: "", appearance: "light", theme: "lichen" });
   assert.equal(reloaded.meta.content, "light");
 });
 

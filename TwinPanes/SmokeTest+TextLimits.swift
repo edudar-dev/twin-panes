@@ -53,8 +53,7 @@ extension SmokeTest {
         window.displayIfNeeded()
         await settle()
         // Gated on a tab already drawn in Hex: what this adds is the work that could grow
-        // with the file. Building and first drawing a tab takes as long for a 4 KB file
-        // (#149).
+        // with the file, apart from what any new tab costs.
         await stalls.check("showing a file at the threshold in Text", check) {
             item.setMode(.text)
             await item.finishTextLoad()
@@ -70,8 +69,7 @@ extension SmokeTest {
     }
 
     /// Opens the file as a user would, which picks Text (D-f), and checks D-a's footprint
-    /// budget, then closes the tab. The main thread's gaps are only printed: they are
-    /// mostly the new tab's, whatever the file's size.
+    /// budget and the stall limit, then closes the tab.
     private func opensInTextWithinTheFootprint(
         _ check: (Bool, String) -> Void, url: URL, stalls: StallGate
     ) async -> Bool {
@@ -80,7 +78,7 @@ extension SmokeTest {
         malloc_zone_pressure_relief(nil, 0)
         let footprintBefore = Self.footprint()
         var opened: EditorItem?
-        await measureTabOpening("opening a tab on a file at the threshold", stalls: stalls) {
+        await stalls.check("opening a tab on a file at the threshold", check) {
             opened = app.openFile(url)
             showNow(opened)
             await opened?.finishTextLoad()
@@ -110,15 +108,6 @@ extension SmokeTest {
         return true
     }
 
-    /// Prints the main thread's gaps while `open` opens a tab, and the timed steps in the
-    /// busiest one.
-    private func measureTabOpening(
-        _ what: String, stalls: StallGate, _ open: () async -> Void
-    ) async {
-        let (meter, _) = await stalls.measure(what, open)
-        printSteps(stalls.recorder, from: meter.worstBusyEnd, lasting: meter.worstBusyWall)
-    }
-
     /// Lays out and draws the tab's window now, so a gap holds the tab's first draw.
     private func showNow(_ item: EditorItem?) {
         guard let window = item?.viewController.view.window else { return }
@@ -139,7 +128,7 @@ extension SmokeTest {
         for mode in [EditorMode.hex, nil] {
             var opened: EditorItem?
             let what = "opening a small file " + (mode == nil ? "in its default mode" : "in Hex")
-            await measureTabOpening(what, stalls: stalls) {
+            await stalls.check(what, check) {
                 opened = app.openFile(url, startingIn: mode)
                 showNow(opened)
                 await opened?.finishTextLoad()
