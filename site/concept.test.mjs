@@ -16,8 +16,8 @@ const topLevel = () => makeDisk()[HOME];
 const folder = name => topLevel().find(item => item.name === name).children;
 
 test("Quick View lays out the structured formats, whatever the case of the extension", () => {
-  const names = ["a.json", "b.CSV", "c.tsv", "d.yaml", "e.yml", "f.xml"];
-  assert.deepEqual(names.map(formatOf), ["json", "csv", "tsv", "yaml", "yaml", "xml"]);
+  const names = ["a.json", "b.CSV", "c.tsv", "d.yaml", "e.yml", "f.xml", "g.toml", "h.plist"];
+  assert.deepEqual(names.map(formatOf), ["json", "csv", "tsv", "yaml", "yaml", "xml", "toml", "xml"]);
   assert.equal(formatOf("TwinPanes.entitlements"), "xml", "a property list");
   for (const name of ["README.md", "Tape.wav", "json", "a.constructor"]) assert.equal(formatOf(name), undefined, name);
 });
@@ -134,6 +134,27 @@ test("Quick View's samples are the current site's, and are laid out and colored"
   for (const format of ["json", "csv", "yaml"]) assert.match(PRETTY[format](samples[format]), /<i class="/, format);
 });
 
+test("File work has a TOML and a CSV file to show laid out and colored", () => {
+  const files = Object.fromEntries(folder("File work").map(file => [formatOf(file.name), file.content]));
+  for (const format of ["toml", "csv"]) assert.match(PRETTY[format](files[format]), /<i class="/, format);
+  assert.match(PRETTY.toml(files.toml), /<i class="h">\[desk\]<\/i>/, "a table header is bold, not tinted");
+  const shown = PRETTY.toml('# <a>\n[desk]\nopen = true\nrooms = 40\nname = "<b>"');
+  assert.doesNotMatch(shown, /<[ab]>/, "what is in the file stays text");
+  assert.equal(shown.replace(/<\/?i[^>]*>/g, ""), "# &#60;a&#62;\n[desk]\nopen = true\nrooms = 40\nname = &#34;&#60;b&#62;&#34;");
+});
+
+test("the settings file holds the app's own keys, under its bundle identifier", () => {
+  const read = path => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
+  const [settings] = folder("Themes and settings").filter(file => file.name.endsWith(".plist"));
+  const identifier = read("Config/TwinPanes.xcconfig").match(/^PRODUCT_BUNDLE_IDENTIFIER = (\S+)/m)[1];
+  assert.equal(settings.name, `${identifier}.plist`);
+  const stored = Object.fromEntries([...settings.content.matchAll(/<key>([^<]+)<\/key>\s*<(?:string|real)>([^<]+)</g)].map(m => m.slice(1)));
+  const keys = [...read("TwinPanesKit/Sources/TwinPanesCore/EditorPreferences.swift").matchAll(/static let \w+Key = "([^"]+)"/g)].map(m => m[1]);
+  for (const key of Object.keys(stored)) assert.ok(keys.includes(key), key);
+  const themes = read("TwinPanesKit/Sources/TwinPanesCore/AppTheme.swift");
+  for (const value of [stored["app.theme"], stored["app.appearance"]]) assert.match(themes, new RegExp(`case ${value}\\b`));
+});
+
 test("the recording is a real WAV file", () => {
   const tape = folder("Hex").find(item => item.name.endsWith(".wav"));
   const text = (from, to) => String.fromCharCode(...bytesOf(tape).subarray(from, to));
@@ -175,9 +196,9 @@ test("the README's links open every folder, and whatever else they name", () => 
   assert.deepEqual([...new Set(listed)].sort(), [...FOLDERS].sort());
 });
 
-test("the README's screenshots are the site's own files, the current site's two among them", () => {
+test("the README's screenshots are the site's own files, the three Indigo ones among them", () => {
   const images = targets(/!\[[^\]]+\]\(([^)\s]+)\)/g);
-  for (const image of ["/quick.jpg", "/hex.jpg"]) assert.ok(images.includes(image), image);
+  for (const image of ["/panels-indigo.jpg", "/quick-indigo.jpg", "/hex-indigo.jpg"]) assert.ok(images.includes(image), image);
   for (const image of images) assert.ok(existsSync(new URL(`./public${image}`, import.meta.url)), image);
   assert.equal([...renderMarkdown(README_MD).matchAll(/<img /g)].length, images.length);
 });

@@ -50,13 +50,13 @@ extension SmokeTest {
         right.go(to: destination)
         await left.listed()
         await right.listed()
-        await runFileOperations(
-            check, left: left, source: source, destination: destination, window: window, base: base)
-        await finishAndCleanTrash(on: window)
         let toolbarHasActivity =
             window.toolbar?.items.contains { $0.itemIdentifier == .toggleOperations } ?? false
         check(toolbarHasActivity, "the toolbar has the activity popover button")
         await reopenOperationsPopover(check, in: controller.frameController)
+        await runFileOperations(
+            check, left: left, source: source, destination: destination, window: window, base: base)
+        await finishAndCleanTrash(on: window)
         // The checks after these expect the window as it was.
         left.go(to: leftFolder)
         right.go(to: rightFolder)
@@ -84,10 +84,22 @@ extension SmokeTest {
         }
         defer { frame.onOperationsPopoverClose = onClose }
 
-        frame.hideOperationsPopover()
-        guard await becomes({ !frame.isOperationsPopoverShown }) else {
-            return check(false, "the operations popover closes")
+        // Exercise dismissal before operations can schedule an automatic hide.
+        // AppKit's display link can stall even with the display awake.
+        let animateClicks = frame.animatesOperationsPopover
+        frame.animatesOperationsPopover = false
+        frame.showOperationsPopover()
+        guard await becomes({ frame.isOperationsPopoverShown }) else {
+            return check(false, "the operations popover opens before dismissal")
         }
+        let beforeDismissal = closeCount
+        frame.hideOperationsPopover()
+        let dismissed = await becomes {
+            closeCount > beforeDismissal && !frame.isOperationsPopoverShown
+        }
+        check(dismissed, "the operations popover closes")
+        guard dismissed else { return }
+        frame.animatesOperationsPopover = animateClicks
         // Real clicks: the transient popover closes on mouse-down, which calling the
         // toggle directly never goes through.
         let window = frame.view.window
