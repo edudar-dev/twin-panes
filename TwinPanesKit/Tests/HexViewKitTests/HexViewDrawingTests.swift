@@ -210,6 +210,59 @@ import WorkspaceKit
         scrollers.hideIdleOverlay(for: .vertical, animated: false)
         #expect(try scrollerTrackInk() == 0)
     }
+
+    /// Multi-byte UTF-8, UTF-16 LE, and EBCDIC CP037 draw decoded glyphs at leading cells,
+    /// leave continuation cells blank, draw invalid bytes, and never mutate source bytes.
+    @Test func multiByteAndEBCDICRenderAndPreserveBytes() throws {
+        // Row 0: UTF-8 "A€" + invalid 0xFF (0..4), then UTF-16 LE "A" (6..7), then EBCDIC "H" (8)
+        var bytes = Data([0x41, 0xE2, 0x82, 0xAC, 0xFF, 0x00, 0x41, 0x00, 0xC8, 0x89])
+        bytes.append(Data(repeating: 0x00, count: 48))
+        let original = bytes
+        source.data = bytes
+        let revision = source.contentRevision
+        view.reloadData()
+        view.select(0x20..<0x21)  // keep cursor off row 0
+
+        let top = view.inset.top + 2
+        let height = view.rowHeight - 4
+        func textCellRect(_ index: Int) -> NSRect {
+            NSRect(
+                x: view.inset.left + Double(view.layout.textCell(index)) * view.charWidth,
+                y: top, width: view.charWidth, height: height)
+        }
+
+        view.options.textEncoding = .utf8
+        #expect(try inkedPixels(in: textCellRect(0), appearance: .aqua) > 5, "UTF-8 'A'")
+        #expect(try inkedPixels(in: textCellRect(1), appearance: .aqua) > 5, "UTF-8 '€'")
+        #expect(try inkedPixels(in: textCellRect(2), appearance: .aqua) == 0, "UTF-8 cont 1")
+        #expect(try inkedPixels(in: textCellRect(3), appearance: .aqua) == 0, "UTF-8 cont 2")
+        #expect(try inkedPixels(in: textCellRect(4), appearance: .aqua) > 5, "UTF-8 invalid")
+
+        // Switch to UTF-16 LE and EBCDIC CP037 without modifying bytes.
+        view.options.textEncoding = .utf16LittleEndian
+        #expect(try inkedPixels(in: textCellRect(6), appearance: .darkAqua) > 5, "UTF-16 'A'")
+        #expect(try inkedPixels(in: textCellRect(7), appearance: .darkAqua) == 0, "UTF-16 cont")
+
+        view.options.textEncoding = .ebcdicCP037
+        #expect(try inkedPixels(in: textCellRect(8), appearance: .aqua) > 5, "EBCDIC 'H'")
+        #expect(try inkedPixels(in: textCellRect(9), appearance: .aqua) > 5, "EBCDIC 'i'")
+        #expect(source.data == original)
+        #expect(source.contentRevision == revision)
+
+        // Fallback CTLine rendering for astral emoji and U+FFFD replacement on default font.
+        var emoji = Data([0xF0, 0x9F, 0x98, 0x80, 0xFF])  // UTF-8 "😀" + invalid 0xFF
+        emoji.append(Data(repeating: 0x00, count: 48))
+        source.data = emoji
+        view.options.textEncoding = .utf8
+        view.reloadData()
+        view.select(0x20..<0x21)
+        #expect(try inkedPixels(in: textCellRect(0), appearance: .aqua) > 5, "UTF-8 emoji")
+        #expect(try inkedPixels(in: textCellRect(4), appearance: .aqua) > 5, "U+FFFD fallback")
+        let questionGlyph = HexGlyphTable(font: view.font).textGlyph(for: 0x3F, encoding: .ascii)
+        if case .glyph(let repGlyph) = HexGlyphTable(font: view.font).replacement {
+            #expect(repGlyph != questionGlyph)
+        }
+    }
 }
 
 /// CIE76: the distance between two sRGB colors in CIELAB (D65).
