@@ -1503,6 +1503,8 @@ a.btn-primary, a.btn-secondary { text-decoration: none; }
   .toolbar { height: auto; flex-wrap: wrap; padding: 8px 12px; }
   .toolbar-left { flex: 1; }
   .toolbar-right { display: contents; }
+  /* The narrowest phones put the link to the current site on a line of its own. */
+  .brand-title { flex-wrap: wrap; row-gap: 4px; }
   /* The second row: the panel tabs, and the Theme button beside them. */
   .mobile-pane-toggle { order: 1; flex: 1 0 calc(100% - 56px); }
   .theme-button { order: 2; }
