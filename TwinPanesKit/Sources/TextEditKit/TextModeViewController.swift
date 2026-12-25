@@ -282,6 +282,9 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
         NotificationCenter.default.addObserver(
             self, selector: #selector(viewportMoved), name: NSView.boundsDidChangeNotification,
             object: scrollView.contentView)
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(textChanged),
+            name: NSTextStorage.didProcessEditingNotification, object: textView.textStorage)
     }
 
     /// A legacy scroller draws its track over the scroll view's background, not the text's.
@@ -322,6 +325,7 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
         let needsHighlightRepaint = highlightChanged && !highlightedUnits.isEmpty
         editorFont = font
         editorColors = colors
+        waitingDots.color = colors.gutterText
         textView.backgroundColor = colors.background
         if let scrollView { fillScroller(of: scrollView) }
         textView.drawsBackground = true
@@ -637,8 +641,16 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
         guard isViewLoaded else { return }
         let wasAtEnd = staysAtEnd
         applyWrapping()
-        guard !wasAtEnd else { return scrollToEnd() }
-        textView.scrollRangeToVisible(textView.selectedRange())
+        if wasAtEnd {
+            // Placing the dots lays text out, which moves the end; so scroll afterwards too.
+            scrollToEnd()
+            placeWaitingDots()
+            scrollToEnd()
+        } else {
+            textView.scrollRangeToVisible(textView.selectedRange())
+        }
+        // Text that still fits moves without a scroll or an edit to place the dots by.
+        placeWaitingDots()
     }
 
     private var scrollView: NSScrollView? { viewIfLoaded as? NSScrollView }
@@ -680,6 +692,7 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
 
     @objc private func viewportMoved(_ notification: Notification) {
         trackEnd()
+        placeWaitingDots()
         guard !isRestoringScroll else { return }
         fitWidthToLaidOutLines()
         syntaxHighlighter?.viewportChanged()
@@ -743,6 +756,8 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
         scrollView.reflectScrolledClipView(clipView)
     }
 
+    let waitingDots = WaitingDotsView()
+
     private(set) lazy var scrollToEndButton = ScrollToEndButton.install(in: view) {
         [weak self] in
         // Already in view, the end posts no scroll to resume following from.
@@ -755,19 +770,57 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
         didSet {
             guard followsEnd != oldValue else { return }
             staysAtEnd = followsEnd
+            keepRoomForDots()
             trackedViewSize = scrollView?.contentView.bounds.size ?? .zero
             showScrollToEnd()
         }
     }
     /// Whether text that arrives is to be scrolled to.
     package private(set) var staysAtEnd = false {
-        didSet { showScrollToEnd() }
+        didSet {
+            showScrollToEnd()
+            placeWaitingDots()
+        }
     }
     private var trackedViewSize = NSSize.zero
 
     private func showScrollToEnd() {
         guard isViewLoaded else { return }
         scrollToEndButton.isHidden = !followsEnd || staysAtEnd
+    }
+
+    /// A strip under the text, scrolled into view with the end, for the dots.
+    private func keepRoomForDots() {
+        guard let scrollView else { return }
+        scrollView.automaticallyAdjustsContentInsets = !followsEnd
+        scrollView.contentInsets = NSEdgeInsets(
+            top: 0, left: 0, bottom: followsEnd ? WaitingDotsView.stripHeight : 0, right: 0)
+    }
+
+    /// Under the last line, moving with it, at the left edge of the text.
+    private func placeWaitingDots() {
+        guard followsEnd, staysAtEnd, let scrollView,
+            let layout = textView.textLayoutManager
+        else { return waitingDots.hide() }
+        layout.textViewportLayoutController.layoutViewport()
+        let textBottom = NSPoint(
+            x: 0,
+            y: textView.textContainerOrigin.y + layout.usageBoundsForTextContainer.maxY)
+        // Not converted from the text view, which scrolls sideways when lines don't wrap.
+        let gutterEdge = lineNumberRuler?.frame.maxX ?? scrollView.contentView.frame.minX
+        waitingDots.color = editorColors.gutterText
+        waitingDots.show(
+            under: textView.convert(textBottom, to: scrollView).y,
+            from: gutterEdge + textView.textContainerOrigin.x
+                + (textView.textContainer?.lineFragmentPadding ?? 0),
+            in: scrollView)
+    }
+
+    /// The text changed under a view that did not move.
+    @objc private func textChanged(_ notification: Notification) {
+        DispatchQueue.main.async { [weak self] in
+            MainActor.assumeIsolated { self?.placeWaitingDots() }
+        }
     }
 
     private func trackEnd() {
@@ -787,6 +840,7 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
         if !staysAtEnd && isScrolledToEnd { staysAtEnd = true }
         guard staysAtEnd else { return }
         scrollToEnd()
+        placeWaitingDots()
         // Once more after the text has wrapped to its new width.
         DispatchQueue.main.async { [weak self] in
             MainActor.assumeIsolated {

@@ -61,6 +61,7 @@ public final class LargeTextViewController: NSViewController {
     public var followsEnd = false {
         didSet {
             if followsEnd != oldValue { staysAtEnd = followsEnd }
+            textView.showsFollowTail = followsEnd
             showScrollToEnd()
         }
     }

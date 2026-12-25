@@ -77,6 +77,119 @@ import Testing
         #expect(text.scrollToEndButton.isHidden && text.staysAtEnd)
     }
 
+    @Test(arguments: [5, 400])
+    func theDotsSitUnderTheLastLineWhileFollowingAtTheEnd(_ lines: Int) async throws {
+        let url = FileManager.default.temporaryDirectory
+            .appendingPathComponent("TextModeFollowTests-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: url) }
+        let text = TextModeViewController()
+        let window = NSWindow(
+            contentRect: NSRect(origin: .zero, size: Self.windowSize), styleMask: [.titled],
+            backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        defer { window.close() }
+        window.contentViewController = text
+        window.setContentSize(Self.windowSize)
+        try Data((0..<lines).map { "line \($0)\n" }.joined().utf8).write(to: url)
+        await text.load(try ByteSource(url: url))
+        window.layoutIfNeeded()
+        let dots = text.waitingDots
+        #expect(dots.isHidden)
+
+        text.followsEnd = true
+        text.scrollToEnd()
+        window.layoutIfNeeded()
+        #expect(!dots.isHidden && dots.superview === text.view)
+        #expect(text.view.bounds.contains(dots.frame))
+        let layout = try #require(text.textView.textLayoutManager)
+        layout.ensureLayout(for: layout.documentRange)
+        let textBottom =
+            text.textView.textContainerOrigin.y
+            + layout.usageBoundsForTextContainer.maxY
+        let bottomInView = text.textView.convert(NSPoint(x: 0, y: textBottom), to: text.view).y
+        #expect(dots.frame.minY >= bottomInView - 1)
+        let firstDot = try #require(dots.layer?.sublayers?.first)
+        let gutter = try #require(text.lineNumberRuler).frame.maxX
+        #expect(dots.frame.minX + firstDot.frame.minX >= gutter)
+
+        if lines == Self.lineCount {
+            let clip = try #require((text.view as? NSScrollView)?.contentView)
+            clip.scroll(to: .zero)
+            #expect(dots.isHidden)
+            text.scrollToEnd()
+            #expect(!dots.isHidden)
+        }
+        text.followsEnd = false
+        #expect(dots.isHidden)
+    }
+
+    /// A followed text with no final newline, shown at its end.
+    private func followed(
+        _ content: String, _ check: (TextModeViewController, NSScrollView, NSWindow) throws -> Void
+    ) async throws {
+        let url = FileManager.default.temporaryDirectory
+            .appendingPathComponent("TextModeFollowTests-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: url) }
+        let text = TextModeViewController()
+        let window = NSWindow(
+            contentRect: NSRect(origin: .zero, size: Self.windowSize), styleMask: [.titled],
+            backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        defer { window.close() }
+        window.contentViewController = text
+        window.setContentSize(Self.windowSize)
+        try Data(content.utf8).write(to: url)
+        await text.load(try ByteSource(url: url))
+        window.layoutIfNeeded()
+        text.followsEnd = true
+        text.scrollToEnd()
+        window.layoutIfNeeded()
+        try check(text, try #require(text.view as? NSScrollView), window)
+    }
+
+    private func textBottom(of text: TextModeViewController) throws -> CGFloat {
+        let layout = try #require(text.textView.textLayoutManager)
+        layout.textViewportLayoutController.layoutViewport()
+        let y = text.textView.textContainerOrigin.y + layout.usageBoundsForTextContainer.maxY
+        return text.textView.convert(NSPoint(x: 0, y: y), to: text.view).y
+    }
+
+    @Test func aSmallScrollUpTakesTheDotsWithTheText() async throws {
+        let lines = (0..<200).map { "line \($0)" }.joined(separator: "\n")
+        try await followed(lines) { text, scrollView, _ in
+            let clip = scrollView.contentView
+            let smallScroll: CGFloat = 20
+            clip.scroll(to: NSPoint(x: clip.bounds.minX, y: clip.bounds.minY - smallScroll))
+            #expect(!text.waitingDots.isHidden)
+            let bottom = try textBottom(of: text)
+            #expect(text.waitingDots.frame.minY >= bottom - 1)
+        }
+    }
+
+    @Test func togglingWrappingMovesTheDotsWithTheText() async throws {
+        let long = String(repeating: "word ", count: 40)
+        try await followed(long + "\n" + long) { text, _, window in
+            for wraps in [false, true, false] {
+                text.setWrapsLines(wraps)
+                window.layoutIfNeeded()
+                let bottom = try textBottom(of: text)
+                #expect(abs(text.waitingDots.frame.minY - bottom) <= 1, "wraps: \(wraps)")
+            }
+        }
+    }
+
+    @Test func scrollingSidewaysLeavesTheDotsInPlace() async throws {
+        try await followed(String(repeating: "word ", count: 400)) { text, scrollView, window in
+            text.setWrapsLines(false)
+            window.layoutIfNeeded()
+            let resting = text.waitingDots.frame.minX
+            let clip = scrollView.contentView
+            let sideways: CGFloat = 300
+            clip.scroll(to: NSPoint(x: clip.bounds.minX + sideways, y: clip.bounds.minY))
+            #expect(!text.waitingDots.isHidden && text.waitingDots.frame.minX == resting)
+        }
+    }
+
     @Test func theButtonShowsOnlyWhileFollowingAwayFromTheEnd() async throws {
         let url = FileManager.default.temporaryDirectory
             .appendingPathComponent("TextModeFollowTests-\(UUID().uuidString)")
