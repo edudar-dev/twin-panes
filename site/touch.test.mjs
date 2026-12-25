@@ -225,3 +225,10 @@ test("on a phone, one button does both, at the end of the function keys, over no
   assert.ok(px(bar, "padding-right") >= px(button, "width") + px(button, "right"), "the keys stop short of it");
   assert.ok(px(bar, "height") >= px(button, "height") + px(button, "bottom"), "it stays within the bar");
 });
+
+test("iOS Safari leaves the sizes of the text as set, and zooming to the visitor", () => {
+  // Unset, it enlarges the text of a block with lines wider than the screen, as a preview of a file has.
+  assert.match(page("concept.css"), /\nhtml \{ -webkit-text-size-adjust: 100%; text-size-adjust: 100%; \}/);
+  // 100% and not none, and nothing in the page's viewport that would hold a pinch back.
+  assert.doesNotMatch(page("index.html"), /maximum-scale|user-scalable/);
+});

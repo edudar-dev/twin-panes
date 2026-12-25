@@ -41,6 +41,10 @@
 /* Read out by screen readers, and seen by no one. */
 .sr-only { position: absolute; top: 0; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
+/* iOS Safari enlarges the text of blocks whose lines are wider than the screen, as a preview of a
+   file has; zooming is still the visitor's. */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+
 html, body {
   height: 100dvh;
   width: 100vw;
