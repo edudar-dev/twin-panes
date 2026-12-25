@@ -1133,19 +1133,24 @@ import { createXRay, optionKeyName, passFocus } from './xray.js';
     browserParent: () => openParent(fileSide())
   };
 
-  /** A panel's folder can be moved away from the other one: it then lists the nearest one still there. */
-  function leaveGoneFolders() {
+  /**
+   * What one panel moves, renames or trashes can be the other's folder or row: a panel then lists
+   * the nearest folder still there, with its cursor on a row that is.
+   */
+  function catchUpWithDisk() {
     for (const side of ['left', 'right']) {
       let path = state[`${side}Path`];
-      if (hasFolder(fsRoots, path)) continue;
       while (!hasFolder(fsRoots, path)) path = path.slice(0, -1);
       state[`${side}Path`] = path;
-      state[`${side}Selected`] = openingName(listed(getDirItems(path)));
+      const items = getDirItems(path);
+      const name = state[`${side}Selected`];
+      if (name === '..' ? path.length > 1 : items.some((item) => item.name === name)) continue;
+      state[`${side}Selected`] = openingName(listed(items)) ?? (path.length > 1 ? '..' : null);
     }
   }
 
   function renderAll() {
-    leaveGoneFolders();
+    catchUpWithDisk();
     keepingFocus(() => {
       renderFileList('left', leftBreadcrumbs, leftTbody, leftFooterLeft);
       drawRightPane();

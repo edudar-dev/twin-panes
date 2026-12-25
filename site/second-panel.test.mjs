@@ -94,3 +94,37 @@ test("a panel whose folder the other one moves away lists the folder above it", 
   assert.ok(page.names("right").includes("README.md"));
   assert.ok(header(page).includes(HOME) && !header(page).includes(SECOND_FOLDER));
 });
+
+/** A wide mock with both panels in Editing, and the same file picked in each, the left one last. */
+async function bothOn(name) {
+  const page = await dual();
+  page.fire(page.row("right", ".."), "dblclick");
+  page.fire(page.row("right", "Editing"), "dblclick");
+  page.fire(page.row("left", "Editing"), "dblclick");
+  page.click(page.row("right", name));
+  page.click(page.row("left", name));
+  return page;
+}
+
+test("a row one panel takes away leaves the other with its cursor on a row that is there", async () => {
+  const takes = {
+    trash: async page => press(page, "F8"),
+    rename: async page => {
+      page.key("F2");
+      page.$("#prompt-input").value = "Field Notes.md";
+      page.fire(page.$("#prompt-form"), "submit");
+      await settled();
+    },
+    "move onto itself": async page => {
+      await press(page, "F6");
+      page.click("#conflict-choices [data-choice=\"keepBoth\"]");
+      await settled();
+    }
+  };
+  for (const [how, take] of Object.entries(takes)) {
+    const page = await bothOn("Trail Notes.md");
+    await take(page);
+    assert.equal(page.row("right", "Trail Notes.md"), undefined, how);
+    for (const side of ["left", "right"]) assert.ok(page.selected(side), `${how}, ${side}`);
+  }
+});
