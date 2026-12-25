@@ -153,15 +153,19 @@ public struct Command {
     public let defaultScope: BindingScope
     /// Whether this command is shown in user-facing key-binding settings.
     public let isUserConfigurable: Bool
+    /// Whether a function-key bar drawn as keycaps marks this command's key in the accent
+    /// color.
+    public let isAccented: Bool
 
     public init(
         _ id: CommandID, title: String, action: Selector, defaultScope: BindingScope = .app,
-        isUserConfigurable: Bool = true
+        isUserConfigurable: Bool = true, isAccented: Bool = false
     ) {
         self.id = id
         self.title = title
         self.action = action
         self.defaultScope = defaultScope
         self.isUserConfigurable = isUserConfigurable
+        self.isAccented = isAccented
     }
 }

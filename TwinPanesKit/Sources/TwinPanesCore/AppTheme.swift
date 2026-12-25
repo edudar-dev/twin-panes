@@ -117,9 +117,12 @@ public struct ThemeSurfaceColors: Equatable, Hashable, Sendable {
     /// The second accent of a theme that restyles the panes, marking folder names and the
     /// inactive pane; `nil` in the others.
     public let secondaryAccent: EditorRGBColor?
-    /// The thin line parting the restyled surfaces, and the track of a progress bar, in a
+    /// The thin line parting the restyled surfaces and the track of a progress bar, in a
     /// theme that restyles the panes; `nil` in the others.
     public let hairline: EditorRGBColor?
+    /// The surface of a raised control in a theme that restyles the panes; `nil` in the
+    /// others.
+    public let elevated: EditorRGBColor?
     public let selection: EditorRGBColor
     public let selectionText: EditorRGBColor
     public let unfocusedSelection: EditorRGBColor
@@ -137,6 +140,7 @@ public struct ThemeSurfaceColors: Equatable, Hashable, Sendable {
         accent: EditorRGBColor,
         secondaryAccent: EditorRGBColor? = nil,
         hairline: EditorRGBColor? = nil,
+        elevated: EditorRGBColor? = nil,
         selection: EditorRGBColor,
         selectionText: EditorRGBColor,
         unfocusedSelection: EditorRGBColor,
@@ -153,6 +157,7 @@ public struct ThemeSurfaceColors: Equatable, Hashable, Sendable {
         self.accent = accent
         self.secondaryAccent = secondaryAccent
         self.hairline = hairline
+        self.elevated = elevated
         self.selection = selection
         self.selectionText = selectionText
         self.unfocusedSelection = unfocusedSelection

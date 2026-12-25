@@ -35,6 +35,8 @@ private struct ResolvedThemeColors: Sendable {
 
     /// Under a theme with a hairline, which restyles the bars.
     let barStyle: BarStyle?
+    /// Under a theme with the colors of raised controls, which restyles the function-key bar.
+    let keycapStyle: KeycapStyle?
 
     /// How much of its color the target pane's stripe keeps.
     private static let targetStripeAlpha = 0.45
@@ -90,6 +92,20 @@ private struct ResolvedThemeColors: Sendable {
                 accent: self.accent)
         } else {
             self.barStyle = nil
+        }
+        func optionalPair(_ path: KeyPath<ThemeSurfaceColors, EditorRGBColor?>) -> NSColor? {
+            guard let light = palette.light[keyPath: path], let dark = palette.dark[keyPath: path]
+            else { return nil }
+            return StructuredSyntaxPalette.dynamicColor(light: light, dark: dark)
+        }
+        if let face = optionalPair(\.elevated), let hairline = optionalPair(\.hairline),
+            let number = self.secondaryAccent
+        {
+            self.keycapStyle = KeycapStyle(
+                face: face, hairline: hairline, number: number, title: self.text,
+                accent: self.accent)
+        } else {
+            self.keycapStyle = nil
         }
     }
 
@@ -204,6 +220,38 @@ public struct BarStyle: Equatable, Sendable {
     /// `nil` under a theme that leaves the bars as they are.
     public init?(theme: AppTheme) {
         guard theme.restylesPanes, let style = ResolvedThemeColors.forTheme(theme)?.barStyle
+        else { return nil }
+        self = style
+    }
+}
+
+/// How a theme that restyles the panes draws the function-key bar as keycaps (#233,
+/// docs/spec/workspace.md#window-chrome-and-themes).
+public struct KeycapStyle: Equatable, Sendable {
+    /// The surface of a cap.
+    public let face: NSColor
+    /// A cap's border, and the line parting the bar from what is above it.
+    public let hairline: NSColor
+    /// The F-key's name.
+    public let number: NSColor
+    /// The command's title.
+    public let title: NSColor
+    /// The border, key name and title of an accented command's cap.
+    public let accent: NSColor
+
+    fileprivate init(
+        face: NSColor, hairline: NSColor, number: NSColor, title: NSColor, accent: NSColor
+    ) {
+        self.face = face
+        self.hairline = hairline
+        self.number = number
+        self.title = title
+        self.accent = accent
+    }
+
+    /// `nil` under a theme that leaves the bar as it is.
+    public init?(theme: AppTheme) {
+        guard theme.restylesPanes, let style = ResolvedThemeColors.forTheme(theme)?.keycapStyle
         else { return nil }
         self = style
     }

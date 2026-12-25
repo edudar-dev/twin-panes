@@ -139,12 +139,12 @@ enum DefaultCommands {
 
         func add(
             _ id: CommandID, _ title: String, _ action: Selector,
-            scope: BindingScope = .app, configurable: Bool = true
+            scope: BindingScope = .app, configurable: Bool = true, accented: Bool = false
         ) {
             registry.register(
                 Command(
                     id, title: title, action: action, defaultScope: scope,
-                    isUserConfigurable: configurable))
+                    isUserConfigurable: configurable, isAccented: accented))
         }
         add(.about, "About Twin Panes", #selector(AppActions.showAbout(_:)))
         add(.settings, "Settings…", #selector(AppActions.showSettings(_:)))
@@ -270,7 +270,8 @@ enum DefaultCommands {
             scope: browser)
         add(
             .browserCopyToOtherPanel, "Copy…",
-            #selector(FileCommandActions.browserCopyToOtherPanel(_:)), scope: browser)
+            #selector(FileCommandActions.browserCopyToOtherPanel(_:)), scope: browser,
+            accented: true)
         add(
             .browserMoveToOtherPanel, "Move…",
             #selector(FileCommandActions.browserMoveToOtherPanel(_:)), scope: browser)
