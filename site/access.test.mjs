@@ -177,3 +177,10 @@ test("Undo pressed from the keyboard gives the keyboard back to the list", async
   page.click("#toast-container button", { detail: 0 });
   assert.equal(rowName(page), "README.md");
 });
+
+test("a key acts on the row that has the focus, selected or not, as a screen reader puts it", async () => {
+  const page = await opened();
+  page.row("left", "Editing").focus();
+  page.key("Enter");
+  assert.match(page.$("#left-breadcrumbs").textContent, /Editing$/);
+});

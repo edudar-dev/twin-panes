@@ -1331,6 +1331,15 @@ import { blueprintStop, createXRay, optionKeyName, passFocus } from './xray.js';
       return;
     }
     const command = commandFor(e);
+    // A screen reader can focus a row that isn't selected, and the key is meant for that row.
+    const row = document.activeElement?.closest('tr.file-row');
+    if (row && !row.classList.contains('selected') && (command || e.key.startsWith('Arrow'))) {
+      const side = leftPane.contains(row) ? 'left' : 'right';
+      state[`${side}Selected`] = row.dataset.name;
+      state.hexCursor = 0;
+      setActivePane(side);
+      renderAll();
+    }
     const focused = document.activeElement;
     if (command === 'editorModeText' || command === 'editorModeHex') {
       if (state.rightMode === 'dual') return;
