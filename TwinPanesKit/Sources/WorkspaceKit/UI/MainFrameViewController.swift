@@ -242,8 +242,9 @@ public final class MainFrameViewController: NSViewController, WorkspaceHost,
                 paneStyle: paneStyle(layout.activePanel == slot ? .active : .target))
         }
         // Single Pane Mode shows the active pane only, and no target.
-        zoomStripe.style = zoomed == nil ? nil : paneStyle(.active)
-        zoomHost.display(zoomed)
+        let zoomStyle = zoomed == nil ? nil : paneStyle(.active)
+        zoomStripe.style = zoomStyle
+        zoomHost.display(zoomed, paneStyle: zoomStyle)
         zoomHost.view.isHidden = zoomed == nil
         split.isHidden = zoomed != nil
         let items = layout.allItems
@@ -1027,7 +1028,7 @@ final class SlotViewController: NSViewController, CommandScopeProviding {
                 items: items, selected: frame?.layout.selection[slot], isActivePanel: isActive,
                 canClose: { [weak self] id in self?.frame?.layout.canRemove(id) ?? false })
         }
-        host.display(showing)
+        host.display(showing, paneStyle: paneStyle)
     }
 }
 

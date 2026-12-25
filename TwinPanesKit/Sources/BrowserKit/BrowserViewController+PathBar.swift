@@ -1,5 +1,6 @@
 import AppKit
 import TwinPanesCore
+import WorkspaceKit
 
 /// The path bar (D43, docs/spec/browser.md#path-bar-completion-and-navigation): a path control whose folders can be clicked,
 /// and the editable path field in its place while the user types a path. ⇧⌘G or a click
@@ -8,7 +9,8 @@ extension BrowserViewController: NSTextFieldDelegate {
     func configurePathBar() {
         pathControl.pathStyle = .standard
         pathControl.controlSize = .small
-        pathControl.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
+        pathControl.font = pathFont
+        pathField.font = pathFont
         pathControl.target = self
         pathControl.action = #selector(pathBarClicked(_:))
         pathControl.setAccessibilityIdentifier("browserPathBar")
@@ -20,6 +22,29 @@ extension BrowserViewController: NSTextFieldDelegate {
     }
 
     var isEditingPath: Bool { !pathField.isHidden }
+
+    /// Marks the path bar as its pane's header, or unmarks it.
+    func showPaneRole(_ style: PaneRoleStyle?) {
+        let restyles = (style == nil) != (roleBadge.style == nil)
+        roleBadge.style = style
+        if restyles { applyPathFont() }
+    }
+
+    /// The path is monospaced under a theme that restyles the panes.
+    private var pathFont: NSFont {
+        let size = NSFont.smallSystemFontSize
+        return roleBadge.style == nil
+            ? .systemFont(ofSize: size) : .monospacedSystemFont(ofSize: size, weight: .regular)
+    }
+
+    private func applyPathFont() {
+        pathControl.font = pathFont
+        pathField.font = pathFont
+        // Squeezed past its icons, the bar would draw into the role label.
+        pathControl.clipsToBounds = roleBadge.style != nil
+        // New items, so none keeps the font it had.
+        showPathItems()
+    }
 
     /// The folders of `folder`'s path as the bar's items, each with the cached folder
     /// icon: setting the control's `url` looks up every folder's own icon, 50-90 ms per
@@ -33,11 +58,19 @@ extension BrowserViewController: NSTextFieldDelegate {
                 fileURLWithPath: NSString.path(withComponents: Array(parts[...i])),
                 isDirectory: true)
         }
+        showPathItems()
+    }
+
+    private func showPathItems() {
         pathControl.pathItems = pathURLs.map { url in
             let item = NSPathControlItem()
             item.title = url.path == "/" ? "/" : url.lastPathComponent
             item.image = IconCache.shared.folder
             return item
+        }
+        // New items take AppKit's own font, not the control's.
+        if roleBadge.style != nil {
+            (pathControl.cell as? NSPathCell)?.pathComponentCells.forEach { $0.font = pathFont }
         }
     }
 
@@ -104,7 +137,11 @@ extension BrowserViewController: NSTextFieldDelegate {
     }
 }
 
-extension BrowserItem {
+extension BrowserItem: PaneRoleShowing {
+    public func showPaneRole(_ style: PaneRoleStyle?) {
+        controller.showPaneRole(style)
+    }
+
     /// Navigates as if the path-bar component at `index` was clicked; returns `false` if
     /// `index` is out of range. For the smoke test (synthetic mouse clicks don't drive
     /// `NSPathCell`'s tracking loop reliably across macOS CI).

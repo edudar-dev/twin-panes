@@ -3,27 +3,38 @@ import BrowserKit
 import TwinPanesCore
 import WorkspaceKit
 
+/// The roles one part of the window shows: what its stripes draw and its labels name.
+private struct PaneMarks: Equatable {
+    var stripes: [PaneRole]
+    var labels: [PaneRole]
+}
+
 extension SmokeTest {
+    /// Just past the narrowest the frame allows, where each panel is near its minimum.
+    private static let narrowPaneWindowWidth: CGFloat = 500
+
     private static func shownViews(in root: NSView) -> [NSView] {
         guard !root.isHidden else { return [] }
         return [root] + root.subviews.flatMap { shownViews(in: $0) }
     }
 
-    /// The role each stripe shown under `root` draws; the orange one is the active pane's.
-    private func stripeRoles(in root: NSView?) -> [PaneRole] {
+    /// The orange stripe is the active pane's; this reads them in Dark.
+    private func paneMarks(in root: NSView?) -> PaneMarks {
+        let views = root.map { Self.shownViews(in: $0) } ?? []
         let accent = ThemePalette.indigo.dark.accent
-        return (root.map { Self.shownViews(in: $0) } ?? [])
-            .filter { $0.accessibilityIdentifier() == "paneStripe" }
-            .map { drawnColor(of: $0, at: CGPoint(x: 1, y: 1)) == accent ? .active : .target }
+        return PaneMarks(
+            stripes: views.filter { $0.accessibilityIdentifier() == "paneStripe" }
+                .map { drawnColor(of: $0, at: CGPoint(x: 1, y: 1)) == accent ? .active : .target },
+            labels: views.compactMap { ($0 as? PaneRoleBadge)?.style?.role })
     }
 
-    private func panes(of window: NSWindow) -> (left: [PaneRole], right: [PaneRole]) {
+    private func panes(of window: NSWindow) -> (left: PaneMarks, right: PaneMarks) {
         window.layoutIfNeeded()
-        func roles(_ slot: SlotID) -> [PaneRole] {
-            stripeRoles(
+        func marks(_ slot: SlotID) -> PaneMarks {
+            paneMarks(
                 in: window.contentView.flatMap { Self.view(in: $0, id: slot.rawValue) })
         }
-        return (roles(.leftPanel), roles(.rightPanel))
+        return (marks(.leftPanel), marks(.rightPanel))
     }
 
     /// Only a theme that restyles the panes marks them.
@@ -31,13 +42,15 @@ extension SmokeTest {
         _ check: (Bool, String) -> Void, theme: AppTheme, window: NSWindow
     ) {
         let shown = panes(of: window)
+        let marks = [shown.left, shown.right]
         check(
-            [shown.left.count, shown.right.count] == (theme.restylesPanes ? [1, 1] : [0, 0]),
+            marks.map(\.stripes.count) == (theme.restylesPanes ? [1, 1] : [0, 0])
+                && (theme.restylesPanes || marks.allSatisfy(\.labels.isEmpty)),
             "\(theme.displayName) marks the panes' roles only if it restyles them")
     }
 
-    /// Under a restyled theme in Dark: the stripes of a browser beside an editor, following
-    /// focus and in Single Pane Mode.
+    /// Under a restyled theme in Dark: the marks of a browser beside an editor, following
+    /// focus, in Single Pane Mode and while a path is typed.
     func paneRolesFlow(
         _ check: (Bool, String) -> Void, in controller: MainWindowController,
         browser: BrowserItem, editorText: NSView
@@ -48,15 +61,21 @@ extension SmokeTest {
         controller.layout.select(browser.id)
         window.makeFirstResponder(table)
         var shown = panes(of: window)
+        let active = PaneMarks(stripes: [.active], labels: [.active])
         check(
-            shown.left == [.active] && shown.right == [.target],
+            shown.left == active && shown.right.stripes == [.target],
             "the focused browser's pane is Active and the editor's the Target (\(shown))")
+        let field = Self.view(in: browser.viewController.view, id: "browserPath") as? NSTextField
+        check(
+            field?.font?.isFixedPitch == true,
+            "the browser's pane header shows the path in monospaced type")
 
         window.makeFirstResponder(editorText)
         shown = panes(of: window)
         check(
-            shown.left == [.target] && shown.right == [.active],
-            "the stripes follow focus to the editor (\(shown))")
+            shown.left == PaneMarks(stripes: [.target], labels: [.target])
+                && shown.right.stripes == [.active],
+            "the stripes and labels follow focus to the editor (\(shown))")
 
         controller.layout.select(browser.id)
         window.makeFirstResponder(table)
@@ -64,12 +83,45 @@ extension SmokeTest {
         let zoomed = dispatch(singlePane, in: window)
         window.layoutIfNeeded()
         check(
-            zoomed && stripeRoles(in: content) == [.active],
-            "Single Pane Mode shows the Active pane and no Target (\(stripeRoles(in: content)))")
+            zoomed && paneMarks(in: content) == active,
+            "Single Pane Mode shows the Active pane and no Target (\(paneMarks(in: content)))")
         _ = dispatch(singlePane, in: window)
         shown = panes(of: window)
         check(
-            shown.left == [.active] && shown.right == [.target],
+            shown.left == active && shown.right.stripes == [.target],
             "leaving Single Pane Mode brings both roles back (\(shown))")
+
+        narrowPaneHeader(check, window: window, browser: browser)
+    }
+
+    /// In a narrow window, a long path gives way to the role, also while typed.
+    private func narrowPaneHeader(
+        _ check: (Bool, String) -> Void, window: NSWindow, browser: BrowserItem
+    ) {
+        let size = window.contentLayoutRect.size
+        let frame = window.frame
+        window.setContentSize(NSSize(width: Self.narrowPaneWindowWidth, height: size.height))
+        defer { window.setFrame(frame, display: true) }
+        let typing = dispatch(KeyChord("g", [.command, .shift]), in: window)
+        window.layoutIfNeeded()
+        let view = browser.viewController.view
+        let badge = Self.shownViews(in: view).compactMap { $0 as? PaneRoleBadge }.first
+        guard typing, let badge,
+            let field = Self.view(in: view, id: "browserPath") as? NSTextField
+        else { return check(false, "⇧⌘G opens the path field in a marked pane") }
+        // A text field's frame is wider than what it aligns by.
+        check(
+            !field.isHidden && badge.frame.width > 0
+                && field.alignmentRect(forFrame: field.frame).maxX <= badge.frame.minX
+                && badge.frame.maxX <= view.bounds.maxX,
+            "the path being typed stops before the role in a narrow pane")
+        window.makeFirstResponder(browser.preferredFirstResponder)
+        window.layoutIfNeeded()
+        let bar = Self.view(in: view, id: "browserPathBar")
+        check(
+            bar.map {
+                !$0.isHidden && $0.alignmentRect(forFrame: $0.frame).maxX <= badge.frame.minX
+            } == true,
+            "the path bar stops before the role in a narrow pane")
     }
 }
