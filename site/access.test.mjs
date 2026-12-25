@@ -169,3 +169,11 @@ test("the arrows do nothing in the hex view of an empty file", async () => {
   page.$("#right-pane").focus();
   assert.equal(page.key("ArrowDown").defaultPrevented, false);
 });
+
+test("Undo pressed from the keyboard gives the keyboard back to the list", async () => {
+  const page = await opened();
+  page.key("F8");
+  page.$("#toast-container button").focus();
+  page.click("#toast-container button", { detail: 0 });
+  assert.equal(rowName(page), "README.md");
+});

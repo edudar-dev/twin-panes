@@ -1086,7 +1086,13 @@ import { blueprintStop, createXRay, optionKeyName, passFocus } from './xray.js';
       btn.className = 'btn-secondary';
       btn.style.cssText = 'padding:2px 8px;font-size:11px;';
       btn.textContent = 'Undo';
-      btn.addEventListener('click', () => { undoFn(); el.remove(); });
+      btn.addEventListener('click', () => {
+        const held = el.contains(document.activeElement);
+        undoFn();
+        el.remove();
+        // The button goes with its message, so the keyboard goes back to the panel.
+        if (held) focusPane(paneInSight());
+      });
       el.appendChild(btn);
     }
     toastContainer.appendChild(el);
