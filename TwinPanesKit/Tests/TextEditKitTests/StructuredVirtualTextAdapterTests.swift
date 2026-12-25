@@ -79,6 +79,122 @@ private let settleRoundLimit = 50
         #expect(visibleTexts(adapter).contains("line 119\n"))
     }
 
+    @Test func enlargingAPausedViewUntilTheEndShowsResumesFollowing() async {
+        let adapter = makeAdapter()
+        let view = adapter.textView
+        adapter.follow(numbered(0..<30), jumping: true)
+        await settle { visibleTexts(adapter).contains("line 29\n") }
+        view.viewport?.move { $0.scroll(by: -$0.viewHeight * 2) }
+        view.onUserNavigation?()
+        await settle()
+        #expect(!adapter.scrollToEndButton.isHidden)
+
+        view.setFrameSize(NSSize(width: viewSize.width, height: 900))
+        await settle()
+
+        #expect(adapter.scrollToEndButton.isHidden)
+    }
+
+    @Test func theDotsTakeANewThemeColorAtOnce() {
+        let view = makeAdapter().textView
+        let indigo = EditorColors(theme: .indigo, overrides: EditorColorOverrides())
+        view.colors = indigo
+        #expect(view.waitingDots.color == indigo.gutterText)
+    }
+
+    @Test func theButtonShowsTheHeldTextAtItsEnd() async {
+        let adapter = makeAdapter()
+        let view = adapter.textView
+        adapter.follow(numbered(0..<100), jumping: true)
+        await settle { visibleTexts(adapter).contains("line 99\n") }
+        #expect(adapter.scrollToEndButton.isHidden)
+
+        view.viewport?.move { $0.scroll(by: -$0.viewHeight * 2) }
+        view.onUserNavigation?()
+        await settle()
+        #expect(!adapter.scrollToEndButton.isHidden)
+        expectAtBottom(adapter.scrollToEndButton, of: adapter.view)
+        adapter.follow(numbered(0..<120), jumping: false)
+
+        adapter.scrollToEndButton.performClick(nil)
+        await settle { visibleTexts(adapter).contains("line 119\n") }
+        #expect(visibleTexts(adapter).contains("line 119\n"))
+        #expect(adapter.scrollToEndButton.isHidden)
+
+        view.viewport?.move { $0.scroll(by: -$0.viewHeight * 2) }
+        view.onUserNavigation?()
+        await settle()
+        adapter.show(numbered(0..<100))
+        #expect(adapter.scrollToEndButton.isHidden)
+    }
+
+    @Test(arguments: [3, 100])
+    func theDotsSitUnderTheLastRowWhileFollowingAtTheEnd(_ count: Int) async {
+        let adapter = makeAdapter()
+        let view = adapter.textView
+        adapter.follow(numbered(0..<count), jumping: true)
+        await settle { visibleTexts(adapter).contains("line \(count - 1)\n") }
+        let dots = view.waitingDots
+        #expect(!dots.isHidden && view.bounds.contains(dots.frame))
+        let rows = view.viewport?.visibleRows.count ?? 0
+        #expect(dots.frame.minY >= min(view.rowTop(rows), view.bounds.height - dots.frame.height))
+
+        if count == 100 {
+            view.viewport?.move { $0.scroll(by: -$0.viewHeight * 2) }
+            view.onUserNavigation?()
+            await settle()
+            #expect(dots.isHidden)
+        }
+        adapter.show(numbered(0..<count))
+        #expect(dots.isHidden)
+    }
+
+    @Test func appendedRowsAreMarkedUntilTheViewIsShownAfresh() async {
+        let adapter = makeAdapter()
+        let view = adapter.textView
+        view.newRows.isAttended = { _ in false }
+        adapter.follow(numbered(0..<3), jumping: true)
+        await settle { visibleTexts(adapter).contains("line 2\n") }
+        #expect(view.newRows.overlay.tintLayers.isEmpty)
+
+        adapter.follow(numbered(0..<5), jumping: false)
+        await settle { visibleTexts(adapter).contains("line 4\n") }
+        let tint = view.newRows.overlay.tintLayers.first?.frame
+        #expect(tint?.minY == CGFloat(view.rowTop(3)))
+        #expect(tint?.height == CGFloat(2 * view.rowHeight))
+        #expect(view.newRows.overlay.separatorLayers.count == 1)
+
+        adapter.show(numbered(0..<5))
+        #expect(view.newRows.overlay.tintLayers.isEmpty)
+    }
+
+    @Test func followingAfterShowingMarksNothing() async {
+        let adapter = makeAdapter()
+        let view = adapter.textView
+        view.newRows.isAttended = { _ in false }
+        adapter.show(numbered(0..<5), wrapping: false)
+        await settle { visibleTexts(adapter).contains("line 4\n") }
+
+        adapter.follow(numbered(0..<8), jumping: true)
+        await settle { visibleTexts(adapter).contains("line 7\n") }
+
+        #expect(view.newRows.overlay.tintLayers.isEmpty)
+    }
+
+    @Test func aLeadingLineBreakDoesNotMarkTheRowBeforeIt() async {
+        let adapter = makeAdapter()
+        let view = adapter.textView
+        view.newRows.isAttended = { _ in false }
+        adapter.follow(StructuredDocument(text: "one\ntwo"), jumping: true)
+        await settle { visibleTexts(adapter).contains("two") }
+
+        adapter.follow(StructuredDocument(text: "one\ntwo\nthree"), jumping: false)
+        await settle { visibleTexts(adapter).contains("three") }
+
+        #expect(view.newRows.overlay.tintLayers.map(\.frame.minY) == [CGFloat(view.rowTop(2))])
+        #expect(view.newRows.overlay.separatorLayers.map(\.frame.minY) == [CGFloat(view.rowTop(2))])
+    }
+
     private func numbered(_ numbers: Range<Int>) -> StructuredDocument {
         StructuredDocument(text: numbers.map { "line \($0)\n" }.joined())
     }

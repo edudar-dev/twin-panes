@@ -32,12 +32,27 @@ final class StructuredVirtualTextAdapter: NSViewController, VirtualTextPreviewin
     private var document: StructuredDocument?
     private var wrapping = false
     private var measuredWidth: CGFloat?
+    /// The document on screen, which the next one is compared with.
+    private var displayed: StructuredDocument?
     /// A followed file's newer text, not shown while the view is scrolled away from the end.
     private var held: StructuredDocument?
-    private var isFollowed = false
+    private var isFollowed = false {
+        didSet {
+            textView.showsFollowTail = isFollowed
+            if !isFollowed { textView.newRows.reset() }
+            showScrollToEnd()
+        }
+    }
     /// Set by `follow` and by scrolling, never by a resize or by the text moving.
     private var followsEnd = false {
-        didSet { textView.keepsTextEnd = followsEnd }
+        didSet {
+            textView.keepsTextEnd = followsEnd
+            showScrollToEnd()
+        }
+    }
+
+    private(set) lazy var scrollToEndButton = ScrollToEndButton.install(in: view) {
+        [weak self] in self?.resumeFollowing()
     }
 
     /// Where newly prepared content is shown.
@@ -66,6 +81,10 @@ final class StructuredVirtualTextAdapter: NSViewController, VirtualTextPreviewin
         textView.setAccessibilityIdentifier("structuredPreviewTextView")
         textView.showsGutter = false
         textView.onTextWidthChange = { [weak self] width in self?.reflow(width) }
+        // A paused view that a resize leaves showing the end is at the end.
+        textView.onResize = { [weak self] in
+            if self?.textView.isAtTextEnd == true { self?.trackEnd() }
+        }
         // Looked at on the next turn, once the view has moved.
         textView.onUserNavigation = { [weak self] in
             DispatchQueue.main.async { MainActor.assumeIsolated { self?.trackEnd() } }
@@ -100,6 +119,7 @@ final class StructuredVirtualTextAdapter: NSViewController, VirtualTextPreviewin
     func show(_ document: StructuredDocument?, wrapping: Bool) {
         self.document = document
         held = nil
+        displayed = nil
         isFollowed = false
         followsEnd = false
         self.wrapping = wrapping
@@ -111,6 +131,8 @@ final class StructuredVirtualTextAdapter: NSViewController, VirtualTextPreviewin
     }
 
     func follow(_ document: StructuredDocument, jumping: Bool) {
+        // What was shown before following is not what this text gained.
+        if !isFollowed { displayed = nil }
         isFollowed = true
         if jumping { followsEnd = true }
         guard followsEnd else { return held = document }
@@ -121,6 +143,16 @@ final class StructuredVirtualTextAdapter: NSViewController, VirtualTextPreviewin
         }
         self.document = document
         prepare(document, width: availableWidth, placement: .end)
+    }
+
+    private func showScrollToEnd() {
+        scrollToEndButton.isHidden = !isFollowed || followsEnd
+    }
+
+    private func resumeFollowing() {
+        followsEnd = true
+        textView.scrollToTextEnd()
+        if let held { follow(held, jumping: true) }
     }
 
     private func trackEnd() {
@@ -148,6 +180,20 @@ final class StructuredVirtualTextAdapter: NSViewController, VirtualTextPreviewin
         prepare(document, width: width, placement: keptPlacement)
     }
 
+    private func markNewRows(of document: StructuredDocument, after previous: StructuredDocument?) {
+        // The same text again is only laid out afresh.
+        guard isFollowed, let previous, previous.text != document.text else { return }
+        let newRows = textView.newRows
+        guard
+            let continued = TailContinuation(
+                of: previous.text, in: document.text, maySlide: document.isTruncated)
+        else { return newRows.reset() }
+        // Two bytes to a unit: see `StructuredVirtualTextContent`.
+        newRows.dropFirst(UInt64(continued.dropped) * 2)
+        newRows.append(
+            UInt64(continued.appended.lowerBound) * 2..<UInt64(continued.appended.upperBound) * 2)
+    }
+
     private func prepare(_ document: StructuredDocument, width: CGFloat, placement: Placement) {
         measuredWidth = width
         let request = requests.next()
@@ -162,6 +208,8 @@ final class StructuredVirtualTextAdapter: NSViewController, VirtualTextPreviewin
             // Moving away while this was prepared keeps the place; a view not moved jumps.
             let jumps =
                 placement == .end && (followsEnd || textView.viewport?.topByte == requestedTop)
+            let previous = displayed
+            displayed = document
             textView.copyLimit = UInt64(prepared.extent.textBytes.count)
             if placement != .start, textView.content != nil {
                 textView.replaceContentPreservingPosition(prepared, wrapping: wrapping)
@@ -169,6 +217,7 @@ final class StructuredVirtualTextAdapter: NSViewController, VirtualTextPreviewin
                 textView.wraps = wrapping
                 textView.content = prepared
             }
+            markNewRows(of: document, after: previous)
             if jumps {
                 followsEnd = true
                 textView.scrollToTextEnd()

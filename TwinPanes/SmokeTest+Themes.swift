@@ -102,6 +102,7 @@ extension SmokeTest {
                 "\(theme.displayName) keeps the file list's selection and scroll position")
             checkFileListStyle(check, theme: theme, table: table)
             checkFooterStyle(check, theme: theme, in: window)
+            checkPaneMarks(check, theme: theme, window: window)
             for (appearance, surface) in [
                 (AppAppearance.light, palette.light), (.dark, palette.dark),
             ] {
@@ -159,7 +160,10 @@ extension SmokeTest {
             controller.layout.select(editor.id)
             window.makeFirstResponder(textView)
         }
-        // The last theme is Indigo, which also sets names apart by folder.
+        // The last theme is Indigo, which also marks the panes' roles...
+        paneRolesFlow(
+            check, in: controller, browser: browser, editorFile: note, editorText: textView)
+        // ...and sets names apart by folder.
         table.scrollRowToVisible(0)
         window.layoutIfNeeded()
         check(
@@ -269,7 +273,7 @@ extension SmokeTest {
     }
 
     /// The color `view` draws at `point`, in points from its top leading corner.
-    private func drawnColor(of view: NSView, at point: CGPoint) -> EditorRGBColor? {
+    func drawnColor(of view: NSView, at point: CGPoint) -> EditorRGBColor? {
         // Drawn into sRGB, so that reading it back converts nothing.
         guard
             let bitmap = view.bitmapImageRepForCachingDisplay(in: view.bounds)?

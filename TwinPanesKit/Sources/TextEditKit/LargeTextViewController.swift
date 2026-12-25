@@ -59,11 +59,28 @@ public final class LargeTextViewController: NSViewController {
     /// While set, a view at the end of the text stays there as it grows, and a text that is
     /// replaced is shown from its end. Scrolling away from the end pauses the first.
     public var followsEnd = false {
-        didSet { if followsEnd != oldValue { staysAtEnd = followsEnd } }
+        didSet {
+            if followsEnd != oldValue { staysAtEnd = followsEnd }
+            textView.showsFollowTail = followsEnd
+            if !followsEnd { textView.newRows.reset() }
+            showScrollToEnd()
+        }
     }
     /// Set by scrolling, not by a resize, which keeps the end in view while this is set.
     private var staysAtEnd = false {
-        didSet { textView.keepsTextEnd = staysAtEnd }
+        didSet {
+            textView.keepsTextEnd = staysAtEnd
+            showScrollToEnd()
+        }
+    }
+
+    private func showScrollToEnd() {
+        guard isViewLoaded else { return }
+        scrollToEndButton.isHidden = !followsEnd || staysAtEnd
+    }
+
+    private(set) lazy var scrollToEndButton = ScrollToEndButton.install(in: textView) {
+        [weak self] in self?.scrollToEnd()
     }
 
     public var isAtTextEnd: Bool { textView.content != nil && textView.isAtTextEnd }
@@ -145,6 +162,8 @@ public final class LargeTextViewController: NSViewController {
     private var content: LargeTextContent? { textView.content as? LargeTextContent }
     /// Where the next content opens; while one is shown, the view holds the place.
     private var kept = Place(selection: .caret(at: 0), topByte: 0)
+    /// The length of the last version asked for, which an append starts at.
+    private var followedLength: UInt64?
 
     public convenience init() {
         self.init(reader: LargeTextReader())
@@ -171,6 +190,10 @@ public final class LargeTextViewController: NSViewController {
             self?.viewIfLoaded?.window?.invalidateRestorableState()
             // Looked at on the next turn, once the view has moved.
             DispatchQueue.main.async { MainActor.assumeIsolated { self?.trackEnd() } }
+        }
+        // A paused view that a resize leaves showing the end is at the end.
+        textView.onResize = { [weak self] in
+            if self?.isAtTextEnd == true { self?.trackEnd() }
         }
         textView.onSelectionChange = { [weak self] _ in self?.selectionDidChange() }
         textView.onCopyRefusal = { [weak self] in self?.status.copyRefusal = $0 }
@@ -215,7 +238,15 @@ public final class LargeTextViewController: NSViewController {
         } else {
             content?.highlight([])
         }
+        let before = followedLength
+        followedLength = version.snapshot.length
+        let isAppend = reader.isAppend(version)
         reader.read(version, as: encoding)
+        if reader.readsReplacement {
+            textView.newRows.reset()
+        } else if followsEnd, isAppend, let before, version.snapshot.length > before {
+            textView.newRows.append(before..<version.snapshot.length)
+        }
     }
 
     /// Ends the reading and indexing, for when the viewer is left. `read` takes it up again.

@@ -161,6 +161,7 @@ public final class EditorItem: WorkspaceItem {
     public var snapshot: EditSnapshot { buffer.snapshot() }
 
     public var title: String { url.lastPathComponent }
+    public var paneFile: URL? { url }
     public var icon: NSImage? {
         StepTiming.measure("editor icon") { NSWorkspace.shared.icon(forFile: url.path) }
     }

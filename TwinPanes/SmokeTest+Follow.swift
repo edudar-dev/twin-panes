@@ -49,6 +49,10 @@ extension SmokeTest {
             clip.bounds.maxY >= text.frame.maxY - clip.bounds.height / 2
         }
         check(item.isFollowing && isAtEnd(), "Follow jumps to the end of the file")
+        let dots = { Self.view(in: item.viewController.view, id: "waitingDots") }
+        check(
+            await waitUntil { dots()?.isHidden == false },
+            "a followed file at its end shows the waiting dots")
 
         append("first appended line\n", to: url)
         check(
@@ -57,6 +61,7 @@ extension SmokeTest {
         check(isAtEnd(), "the view stays at the end")
 
         clip.scroll(to: .zero)
+        check(dots()?.isHidden == true, "scrolling up hides the waiting dots")
         let held = clip.bounds.origin.y
         append("second appended line\n", to: url)
         check(
@@ -65,6 +70,24 @@ extension SmokeTest {
         check(
             clip.bounds.origin.y == held && !isAtEnd(),
             "a view scrolled up keeps its place (\(held) then \(clip.bounds.origin.y))")
+        // A smoke run never becomes the active app, so the marks wait to be seen.
+        let marks = { Self.view(in: item.viewController.view, id: "newRowMarks") }
+        check(await waitUntil { marks() != nil }, "an appended line is marked as new")
+        let toEnd = Self.view(in: item.viewController.view, id: "scrollToEnd") as? NSButton
+        check(
+            toEnd?.isHidden == false && (toEnd?.frame.width ?? 0) > 0,
+            "a paused view offers Scroll to End")
+        toEnd?.performClick(nil)
+        check(toEnd?.isHidden == true && isAtEnd(), "Scroll to End returns to the end")
+        append("third appended line\n", to: url)
+        check(
+            await waitUntil { text.string.hasSuffix("third appended line\n") && isAtEnd() },
+            "following resumes after Scroll to End")
+        check(dots()?.isHidden == false, "the waiting dots return at the end")
+        button.performClick(nil)
+        check(dots()?.isHidden == true, "Follow off hides the waiting dots")
+        check(marks() == nil, "Follow off clears the new-row marks")
+        button.performClick(nil)
 
         check(writeLines(1, to: url), "truncate the followed log")
         check(

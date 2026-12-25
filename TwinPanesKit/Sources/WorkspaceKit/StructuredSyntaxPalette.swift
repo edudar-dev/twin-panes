@@ -33,10 +33,14 @@ public enum StructuredSyntaxPalette {
             light: EditorRGBColor(hex: shades.light), dark: EditorRGBColor(hex: shades.dark))
     }
 
-    static func dynamicColor(light: EditorRGBColor, dark: EditorRGBColor) -> NSColor {
+    static func dynamicColor(
+        light: EditorRGBColor, dark: EditorRGBColor, alpha: CGFloat = 1
+    ) -> NSColor {
         NSColor(name: nil) { appearance in
             let rgb = appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua ? dark : light
-            return EditorAppearance.color(from: rgb)
+            let color = EditorAppearance.color(from: rgb)
+            // `withAlphaComponent` on the dynamic color itself would fix one appearance.
+            return alpha < 1 ? color.withAlphaComponent(alpha) : color
         }
     }
 }

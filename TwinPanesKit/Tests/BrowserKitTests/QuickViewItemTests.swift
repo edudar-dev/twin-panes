@@ -186,6 +186,28 @@ import WorkspaceKit
         #expect(!standalone.isFollowing && standalone.isPinned && standalonePin.isHidden)
     }
 
+    @Test func theShownFileNamesThePaneAndEveryNewOneIsReported() throws {
+        defer { cleanUp() }
+        let (item, _, _) = makeItem()
+        defer { item.willClose() }
+        var changes = 0
+        item.onChange = { changes += 1 }
+        #expect(item.paneFile == nil)
+        let first = try makeFileEntry(name: "notes.txt", content: Data("a".utf8))
+        let folder = root.appendingPathComponent("other", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try Data("b".utf8).write(to: folder.appendingPathComponent("notes.txt"))
+        let url = folder.appendingPathComponent("notes.txt")
+        let namesake = DirectoryEntry(
+            url: url, name: "notes.txt", isDirectory: false, isPackage: false,
+            isSymbolicLink: false, isHidden: false, size: 1, modified: nil, type: .text)
+
+        item.retarget(to: first, scope: nil)
+        #expect(item.paneFile == first.url.standardizedFileURL && changes == 1)
+        item.retarget(to: namesake, scope: nil)
+        #expect(item.paneFile == url.standardizedFileURL && changes == 2)
+    }
+
     @Test func lazyViewCreationAndZeroSessionCreation() throws {
         defer { cleanUp() }
         let sessions = SessionRegistry()
@@ -280,6 +302,22 @@ import WorkspaceKit
         #expect(keep.toolTip?.localizedCaseInsensitiveContains("follow") == false)
         item.pin()
         #expect(keep.toolTip?.localizedCaseInsensitiveContains("follow") == false)
+    }
+
+    @Test func followSitsJustLeftOfKeep() throws {
+        defer { cleanUp() }
+        let (item, _, _) = makeItem()
+        defer { item.willClose() }
+        let root = item.viewController.view
+        let follow: NSButton = try #require(view(withID: "quickViewFollow", in: root))
+        let header = try #require(follow.superview as? NSStackView)
+        let identifiers = header.arrangedSubviews.map { $0.accessibilityIdentifier() }
+        #expect(
+            identifiers.suffix(4)
+                == [
+                    "quickViewModeControl", "quickViewEditButton", "quickViewFollow",
+                    "quickViewPinButton",
+                ])
     }
 
     @Test func headerControlsUseConsistentSizeAndShape() throws {
