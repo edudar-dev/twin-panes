@@ -242,8 +242,7 @@ import { blueprintStop, createXRay, optionKeyName, passFocus } from './xray.js';
       crumbsEl.appendChild(btn);
     });
 
-    // The top level keeps the disk's order, a tour from the README to what's next.
-    const sorted = items === fsRoots[HOME] ? items : items.slice().sort((a, b) => {
+    const sorted = items.slice().sort((a, b) => {
       if (a.type === 'dir' && b.type !== 'dir') return -1;
       if (a.type !== 'dir' && b.type === 'dir') return 1;
       return a.name.localeCompare(b.name);

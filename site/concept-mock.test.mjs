@@ -26,6 +26,14 @@ test("the mock opens on the README, and Return opens a folder on its guide", asy
   assert.match(page.$("#right-body").textContent, /F4 opens a file in an editor/);
 });
 
+test("every folder lists folders first, then files, each alphabetically", async () => {
+  const page = await mountConcept();
+  assert.deepEqual(page.names("left"), [
+    "Editing", "File work", "Hex", "Install", "Quick View", "Themes and settings", "Under the hood", "What's next",
+    "README.md"
+  ]);
+});
+
 test("F5 copies the selected file to the other panel", async () => {
   const page = await selecting("Shelf List.txt", "#file-work");
   page.key("F5");

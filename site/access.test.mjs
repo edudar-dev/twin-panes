@@ -20,7 +20,7 @@ test("a file list is a grid whose selected row holds the keyboard", async () => 
   const stops = () => page.$$("#left-tbody tr").filter(row => row.tabIndex === 0);
   assert.deepEqual(stops().map(row => [row.dataset.name, row.getAttribute("aria-selected")]), [["README.md", "true"]]);
 
-  page.key("ArrowDown");
+  page.key("ArrowUp"); // The README is the last row, below the folders.
   assert.equal(rowName(page), page.selected("left"));
   assert.notEqual(rowName(page), "README.md");
   page.click(page.row("left", "Editing"));
