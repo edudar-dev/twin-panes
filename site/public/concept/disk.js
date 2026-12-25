@@ -130,7 +130,7 @@ function file(name, content, details) {
 const folder = (name, children) => ({ name, type: 'dir', kind: 'Folder', uti: 'public.folder', perms: 'drwxr-xr-x', size: 128, modified: MODIFIED, children });
 const guide = text => file(GUIDE, text);
 
-/** A fresh copy of the disk, which the mock then changes. */
+/** A fresh copy of the disk, which the mock then changes. The document without scripts keeps this order. */
 export const makeDisk = () => ({
   [HOME]: [
     file(README, README_MD),

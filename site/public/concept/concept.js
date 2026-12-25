@@ -162,6 +162,12 @@ import { blueprintStop, createXRay, optionKeyName, passFocus } from './xray.js';
   /* =======================================================================
      6. FILESYSTEM & FORMATTING HELPERS
      ======================================================================= */
+  /** A folder's items in the order a list shows them: folders first, then files, each by name. */
+  const listed = items => items.slice().sort((a, b) => (b.type === 'dir') - (a.type === 'dir') || a.name.localeCompare(b.name));
+
+  /** The item now on `row` of the list, or the last one if the list has become shorter. */
+  const itemOnRow = (items, row) => listed(items)[Math.min(row, items.length - 1)];
+
   function getDirItems(pathArr) {
     let items = fsRoots[pathArr[0]] || [];
     for (let i = 1; i < pathArr.length; i++) {
@@ -242,17 +248,11 @@ import { blueprintStop, createXRay, optionKeyName, passFocus } from './xray.js';
       crumbsEl.appendChild(btn);
     });
 
-    const sorted = items.slice().sort((a, b) => {
-      if (a.type === 'dir' && b.type !== 'dir') return -1;
-      if (a.type !== 'dir' && b.type === 'dir') return 1;
-      return a.name.localeCompare(b.name);
-    });
-
     const rows = [];
     if (pathArr.length > 1) {
       rows.push(PARENT_ROW);
     }
-    rows.push(...sorted);
+    rows.push(...listed(items));
 
     const held = tbodyEl.contains(document.activeElement);
     tbodyEl.closest('table').setAttribute('aria-label', `${side === 'left' ? 'Left' : 'Right'} panel: ${pathArr.join('/')}`);
@@ -857,9 +857,9 @@ import { blueprintStop, createXRay, optionKeyName, passFocus } from './xray.js';
       showToast(`Select a file or folder to ${isMove ? 'move' : 'copy'}.`);
       return;
     }
-    const idx = srcList.findIndex((x) => x.name === selName);
-    if (idx === -1) return;
-    const item = srcList[idx];
+    const item = srcList.find((x) => x.name === selName);
+    if (!item) return;
+    const row = listed(srcList).indexOf(item);
     const itemName = item.name; // Keep Both renames a moved item.
     const { name, stopped } = await transfer(item, {
       from: srcList, into: dstList, folder: folderName(dstPath), move: isMove, ask: askConflict
@@ -868,7 +868,7 @@ import { blueprintStop, createXRay, optionKeyName, passFocus } from './xray.js';
     // Back may have left the folder while a taken name was asked about.
     const stayed = (side, path) => (side === 'left' ? state.leftPath : state.rightPath) === path;
     if (!srcList.includes(item) && stayed(srcSide, srcPath)) {
-      const nextSel = srcList[Math.min(idx, srcList.length - 1)];
+      const nextSel = itemOnRow(srcList, row);
       if (srcSide === 'left') state.leftSelected = nextSel ? nextSel.name : (srcPath.length > 1 ? '..' : null);
       else state.rightSelected = nextSel ? nextSel.name : (srcPath.length > 1 ? '..' : null);
     }
@@ -953,8 +953,9 @@ import { blueprintStop, createXRay, optionKeyName, passFocus } from './xray.js';
     const idx = list.findIndex((x) => x.name === selName);
     if (idx === -1) return;
 
+    const row = listed(list).indexOf(list[idx]);
     const removed = list.splice(idx, 1)[0];
-    const nextSel = list[Math.min(idx, list.length - 1)];
+    const nextSel = itemOnRow(list, row);
     if (side === 'left') state.leftSelected = nextSel ? nextSel.name : (pathArr.length > 1 ? '..' : null);
     else state.rightSelected = nextSel ? nextSel.name : (pathArr.length > 1 ? '..' : null);
 
