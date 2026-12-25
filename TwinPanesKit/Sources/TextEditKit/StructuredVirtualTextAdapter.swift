@@ -51,6 +51,10 @@ final class StructuredVirtualTextAdapter: NSViewController, VirtualTextPreviewin
         }
     }
 
+    /// The user has moved the view and `followsEnd` has not caught up, which waits a turn
+    /// for the view to move. What arrives meanwhile looks first, so it can't pull it back.
+    private var isNavigationUnseen = false
+
     private(set) lazy var scrollToEndButton = ScrollToEndButton.install(in: view) {
         [weak self] in self?.resumeFollowing()
     }
@@ -87,7 +91,8 @@ final class StructuredVirtualTextAdapter: NSViewController, VirtualTextPreviewin
         }
         // Looked at on the next turn, once the view has moved.
         textView.onUserNavigation = { [weak self] in
-            DispatchQueue.main.async { MainActor.assumeIsolated { self?.trackEnd() } }
+            self?.isNavigationUnseen = true
+            DispatchQueue.main.async { MainActor.assumeIsolated { self?.lookAtNavigation() } }
         }
         applyEditorSettings(editorPreferences?.settings ?? .default)
         editorPreferences?.observe(self) { [weak self] settings in
@@ -131,6 +136,7 @@ final class StructuredVirtualTextAdapter: NSViewController, VirtualTextPreviewin
     }
 
     func follow(_ document: StructuredDocument, jumping: Bool) {
+        lookAtNavigation()
         // What was shown before following is not what this text gained.
         if !isFollowed { displayed = nil }
         isFollowed = true
@@ -153,6 +159,12 @@ final class StructuredVirtualTextAdapter: NSViewController, VirtualTextPreviewin
         followsEnd = true
         textView.scrollToTextEnd()
         if let held { follow(held, jumping: true) }
+    }
+
+    private func lookAtNavigation() {
+        guard isNavigationUnseen else { return }
+        isNavigationUnseen = false
+        trackEnd()
     }
 
     private func trackEnd() {
@@ -202,7 +214,10 @@ final class StructuredVirtualTextAdapter: NSViewController, VirtualTextPreviewin
         let requestedTop = textView.viewport?.topByte
         let display: @MainActor @Sendable (WrappedStructuredTextContent) -> Void = {
             [weak self] prepared in
-            guard let self, requests.isLatest(request) else { return }
+            guard let self else { return }
+            // May ask for newer text, which supersedes this.
+            lookAtNavigation()
+            guard requests.isLatest(request) else { return }
             let step = StepTiming.start("show structured text")
             defer { step?.end() }
             // Moving away while this was prepared keeps the place; a view not moved jumps.
