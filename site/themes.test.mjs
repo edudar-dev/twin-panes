@@ -236,7 +236,7 @@ const radios = group => [...group.html.matchAll(/value="(\w+)"( checked)?> ([^<]
 
 test("the concept's Theme panel offers the app's themes in menu order, Indigo first", () => {
   const page = themeScript(memory());
-  assert.deepEqual({ ...page.root.dataset }, { appearance: "auto", theme: "indigo" });
+  assert.deepEqual({ ...page.root.dataset }, { js: "", appearance: "auto", theme: "indigo" });
   page.parse();
   assert.deepEqual(radios(page.groups["choose-theme"]), appThemes().map(([id, name]) => [onSite(id), name, id === "indigo"]));
   assert.deepEqual(radios(page.groups["choose-appearance"]).map(([id]) => id), ["auto", ...POLARITIES]);
@@ -248,9 +248,9 @@ test("the concept applies the visitor's last choice before the first paint", () 
   first.parse();
   first.groups["choose-theme"].choose("lichen");
   first.groups["choose-appearance"].choose("light");
-  assert.deepEqual({ ...first.root.dataset }, { appearance: "light", theme: "lichen" });
+  assert.deepEqual({ ...first.root.dataset }, { js: "", appearance: "light", theme: "lichen" });
   const reloaded = themeScript(storage);
-  assert.deepEqual({ ...reloaded.root.dataset }, { appearance: "light", theme: "lichen" });
+  assert.deepEqual({ ...reloaded.root.dataset }, { js: "", appearance: "light", theme: "lichen" });
   assert.equal(reloaded.meta.content, "light");
 });
 
