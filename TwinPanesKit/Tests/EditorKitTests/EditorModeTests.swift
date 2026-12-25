@@ -172,7 +172,10 @@ import TextEditKit
             #selector(HexEditorViewController.setGrouping(_:)),
             #selector(HexEditorViewController.setOffsetBase(_:)),
             #selector(HexEditorViewController.setTextEncoding(_:)),
+            #selector(HexEditorViewController.setByteOrder(_:)),
         ]
+        // Byte order is offered only for groups.
+        item.hexView.options.grouping = 2
         func enabled(_ action: Selector) -> Bool {
             controller.validateMenuItem(NSMenuItem(title: "", action: action, keyEquivalent: ""))
         }
