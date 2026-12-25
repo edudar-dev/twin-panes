@@ -771,15 +771,21 @@ struct SmokeTest {
     /// starts at 0x41 + 256·k, 781 times in 200,000 bytes.
     private func find(_ check: (Bool, String) -> Void, hex: EditorItem, window: NSWindow) async {
         let root = hex.viewController.view
+        root.layoutSubtreeIfNeeded()
+        let contentHeight = hex.hexView.frame.height
+        let widthBeforeFind = root.frame.width
+        check(Self.view(in: root, id: "findField") == nil, "a new tab builds no find bar")
+        check(Self.view(in: root, id: "inspectorTable") == nil, "a new tab builds no inspector")
+        window.makeFirstResponder(hex.hexView)
+        check(dispatch(KeyChord("f", .command), in: window), "⌘F opens the find bar")
         guard let field = Self.view(in: root, id: "findField") as? NSSearchField,
             let status = Self.view(in: root, id: "findStatus") as? NSTextField
         else { return check(false, "editor has a find bar") }
-        let contentHeight = hex.hexView.frame.height
-        check(Self.view(in: root, id: "inspectorTable") != nil, "editor has an inspector")
-        window.makeFirstResponder(hex.hexView)
-        check(dispatch(KeyChord("f", .command), in: window), "⌘F opens the find bar")
         check(window.firstResponder === field.currentEditor(), "find field has focus")
-        root.layoutSubtreeIfNeeded()
+        window.layoutIfNeeded()
+        check(
+            root.frame.width == widthBeforeFind,
+            "opening the find bar leaves the divider: \(widthBeforeFind) → \(root.frame.width)")
         check(
             hex.hexView.frame.height == contentHeight
                 - (field.superview?.superview?.frame.height ?? 0),
@@ -809,9 +815,10 @@ struct SmokeTest {
         check(hex.hexView.highlights.isEmpty, "closing the bar clears the highlights")
         check(
             dispatch(KeyChord("i", [.command, .option]), in: window), "⌥⌘I shows the inspector")
-        root.layoutSubtreeIfNeeded()
+        window.layoutIfNeeded()
         check(
-            hex.hexView.frame.width == root.bounds.width - 281
+            root.frame.width == widthBeforeFind
+                && hex.hexView.frame.width == root.bounds.width - 281
                 && hex.hexView.frame.height == contentHeight,
             "hex view sits beside the inspector: \(hex.hexView.frame)")
         if let table = Self.view(in: root, id: "inspectorTable") as? NSTableView {

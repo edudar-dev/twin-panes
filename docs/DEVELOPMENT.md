@@ -291,6 +291,20 @@ colors of its own and that its text reaches 4.5:1 in every theme. `site/concept.
 holds the concept's keys, its README's table of keys and every key it names to the default
 bindings in `TwinPanes/Commands.swift`.
 
+The concept is also a document: the Worker puts the README and the guides, rendered by
+`public/concept/document.js` from the same text, into `public/concept/index.html`, so that it
+reads without scripts. `wrangler.json` sends `/concept/` to the Worker first for that, and
+`public/concept/theme.js` marks the page before its first paint so that scripts show the mock
+instead. While it is a concept, the page asks not to be indexed; `site/document.test.mjs`
+holds these and the tags a shared link shows.
+
+Each feature folder has an address, such as `/concept/#file-work`, and so does each file that
+a text links to; `public/concept/places.js` maps the two. The mock keeps a history entry for
+each feature folder it shows, so that Back returns. `site/concept-stub.mjs` is a small DOM
+that loads the whole page and script in Node, so that the tests can drive the mock with
+clicks and keys; `site/addresses.test.mjs` holds the addresses and `site/access.test.mjs` what
+the keyboard and a screen reader get. `site/concept-mock.test.mjs` drives what the mock does.
+
 ```sh
 node --test site/*.test.mjs        # tests, also run by CI
 cd site && npx wrangler dev        # local preview

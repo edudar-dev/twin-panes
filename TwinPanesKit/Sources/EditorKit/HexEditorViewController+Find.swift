@@ -6,7 +6,7 @@ import TwinPanesCore
 /// Find in the hex editor (docs/spec/editors.md#in-file-find-and-replace): next/previous with wrap-around and
 /// Find All, run by `Searcher` off the main thread with progress and cancel.
 extension HexEditorViewController {
-    func configureFindBar() {
+    func configure(_ findBar: FindBarView) {
         findBar.onFind = { [weak self] direction in self?.find(direction) }
         findBar.onFindAll = { [weak self] in self?.findAll() }
         findBar.onPatternChange = { [weak self] in self?.patternChanged() }
@@ -133,8 +133,8 @@ extension HexEditorViewController {
     }
 
     func closeFindBar() {
-        findBar.isHidden = true
-        findBar.showsReplace = false
+        builtFindBar?.isHidden = true
+        builtFindBar?.showsReplace = false
         applyVisibility()
     }
 
@@ -243,8 +243,8 @@ extension HexEditorViewController {
     func reportFind(_ finding: String) {
         let message = findNote.map { "\($0) · \(finding)" } ?? finding
         findNote = nil
-        findBar.show(message)
-        if findBar.isHidden { item?.host?.showStatus(message) }
+        builtFindBar?.show(message)
+        if !isFindBarShown { item?.host?.showStatus(message) }
     }
 
     /// Moves to the next or previous range in `ranges` (sorted) relative to `selected`.
@@ -328,7 +328,7 @@ extension HexEditorViewController {
     func patternChanged() {
         cancelSearch()
         clearFindResults()
-        findBar.show("")
+        builtFindBar?.show("")
     }
 
     func cancelSearch() {
@@ -336,8 +336,8 @@ extension HexEditorViewController {
         task.cancel()
         searchTask = nil
         searchGeneration += 1
-        findBar.setProgress(nil)
-        findBar.show("Cancelled")
+        builtFindBar?.setProgress(nil)
+        builtFindBar?.show("Cancelled")
         onSearchFinished?()
     }
 
