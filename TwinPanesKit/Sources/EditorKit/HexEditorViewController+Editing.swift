@@ -23,7 +23,7 @@ extension HexEditorViewController {
     }
 
     func hexView(_ view: HexView, cannotEncode character: Character) {
-        let encoding = view.options.textEncoding == .ascii ? "ASCII" : "Latin-1"
+        let encoding = view.options.textEncoding.displayName
         item?.host?.showStatus("“\(character)” can't be typed in the \(encoding) text column")
     }
 
