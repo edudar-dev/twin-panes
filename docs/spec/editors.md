@@ -8,8 +8,6 @@
 - **Shared state across modes:** Switching modes preserves unsaved edits, undo history, dirty state, and selection (mapping between byte offsets and UTF-16 character offsets or `LargeTextPlace`).
 - **Restoration:** `EditorState` (version `4`) persists mode, byte selection, scroll position (`topOffset` or `LargeTextPlace`), hex options, insert/overwrite mode, line wrapping, encoding override, `markdownLayout`, `markdownSplitFraction` (clamped to `0.15...0.85`, default `0.5`), and per-tab zoom (`zoomPercent` and `markdownPreviewZoomPercent`, omitted when `100%`); versions `1`–`3` decode cleanly (including v3 `"markdown"` modes restored as `.text`, defaulting layout to `source` / `0.5` and zoom to `100%`, `D63`).
 
-> **Intentional limitation:** Constructing an `EditorItem` tab currently takes ~95 ms main-thread CPU on Debug builds due to eager find-bar/inspector layout ([#149](https://github.com/edudar-dev/twin-panes/issues/149)).
-
 ## Following a File
 
 **Follow** (the header toggle and `View › Follow`) keeps a Text-mode tab showing a file another process writes, such as a log. It is off by default, per tab, not saved with the window, and unavailable in Hex mode. The session follows the file as [storage](storage.md#following-a-file) describes.
