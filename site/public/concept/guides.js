@@ -32,6 +32,9 @@ const KEY_TABLE = md(
   ...[...SHORTCUTS, ...MORE_KEYS].map(([action, mac, fkey]) => `| ${action} | ${key(mac)} | ${key(fkey)} |`)
 );
 
+/** What the README says about the mock, which the document without scripts leaves out. */
+export const MOCK_NOTE = '> This page is a **concept** for the next website. The window you’re in is a small mock of the app with a made-up disk: press **↑ ↓** to pick a file and **F5** to copy it, or follow a link here to open a folder. On a phone, use the tabs at the top.';
+
 export const README_MD = md(
   '# Two panels. Native macOS speed.',
   '',
@@ -39,7 +42,7 @@ export const README_MD = md(
   '',
   'It’s for people who know Norton Commander, Total Commander or ForkLift and want that on a modern Mac. You don’t need to have used any of them.',
   '',
-  '> This page is a **concept** for the next website. The window you’re in is a small mock of the app with a made-up disk: press **↑ ↓** to pick a file and **F5** to copy it, or follow a link here to open a folder. On a phone, use the tabs at the top.',
+  MOCK_NOTE,
   '',
   '## Why two panels',
   '',

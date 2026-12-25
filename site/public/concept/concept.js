@@ -1,6 +1,6 @@
 import { esc as escapeHtml, inspector, PRETTY } from '../formats.js';
 import { guideOf, HOME, locate, makeDisk, openingName, README, TWIN_PANES_APP } from './disk.js';
-import { BANNER_FACTS, windowFacts } from './facts.js';
+import { BANNER_ALT, BANNER_FACTS, BANNER_URL, windowFacts } from './facts.js';
 import { bytesOf, formatOf, renderMarkdown } from './files.js';
 import { commandFor } from './keys.js';
 import { moduleMapHtml } from './modules.js';
@@ -205,10 +205,6 @@ import { blueprintStop, createXRay, optionKeyName, passFocus } from './xray.js';
   /* =======================================================================
      7. BANNER
      ======================================================================= */
-  /** The current website's artwork, shared with it. */
-  const BANNER_URL = '/hero.webp';
-  const BANNER_ALT = 'Pixel art: an orange cat walks a mountain path at dusk while a dark cat watches the sunset from a rock';
-
   // In X-ray the artwork dims behind a drawing of it, cropped as it is.
   const BANNER_HTML =
     `<div class="banner-frame">` +

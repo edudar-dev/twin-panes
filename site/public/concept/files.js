@@ -39,5 +39,5 @@ const TAGS = {
   image: (alt, url) => (SITE_IMAGE.test(url) ? `<img src="${url}" alt="${alt}">` : `<u>${alt}</u>`)
 };
 
-/** A Markdown file as HTML. */
-export const renderMarkdown = text => markdownPreview(String(text ?? '').replace(/\r\n/g, '\n'), TAGS);
+/** A Markdown file as HTML, with any of `TAGS` marked up as `tags` has it. */
+export const renderMarkdown = (text, tags) => markdownPreview(String(text ?? '').replace(/\r\n/g, '\n'), { ...TAGS, ...tags });

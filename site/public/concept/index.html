@@ -5,6 +5,18 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Twin Panes: a concept for the next website</title>
   <meta name="description" content="A concept for the next Twin Panes website: the two-panel file manager for macOS, explained inside a working mock of itself." />
+  <!-- While it is a concept, so that it doesn't compete with the current site in search. -->
+  <meta name="robots" content="noindex" />
+  <!-- What a shared link shows. -->
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://twin-panes.edudar.dev/concept/" />
+  <meta property="og:title" content="Twin Panes: a concept for the next website" />
+  <meta property="og:description" content="A concept for the next Twin Panes website: the two-panel file manager for macOS, explained inside a working mock of itself." />
+  <meta property="og:image" content="https://twin-panes.edudar.dev/hero.webp" />
+  <meta property="og:image:width" content="3640" />
+  <meta property="og:image:height" content="1024" />
+  <meta property="og:image:alt" content="Pixel art: an orange cat walks a mountain path at dusk while a dark cat watches the sunset from a rock" />
+  <meta name="twitter:card" content="summary_large_image" />
   <meta name="color-scheme" content="light dark" />
   <script src="/concept/theme.js"></script>
   <link rel="icon" href="data:image/svg+xml,%3Csvg%20class%3D%22icon%22%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%20aria-hidden%3D%22true%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2210%22%20fill%3D%22%231B2358%22%2F%3E%3Crect%20x%3D%2229%22%20width%3D%226%22%20height%3D%2264%22%20fill%3D%22%233A4690%22%2F%3E%3Crect%20x%3D%2229%22%20y%3D%2223%22%20width%3D%226%22%20height%3D%2218%22%20fill%3D%22%238FA2FF%22%2F%3E%3Crect%20x%3D%228%22%20y%3D%2212%22%20width%3D%2213%22%20height%3D%227%22%20fill%3D%22%23E4E8FF%22%2F%3E%3Crect%20x%3D%228%22%20y%3D%2223%22%20width%3D%2217%22%20height%3D%227%22%20fill%3D%22%23FF7A45%22%2F%3E%3Crect%20x%3D%228%22%20y%3D%2234%22%20width%3D%2210%22%20height%3D%227%22%20fill%3D%22%23E4E8FF%22%2F%3E%3Crect%20x%3D%228%22%20y%3D%2245%22%20width%3D%2215%22%20height%3D%227%22%20fill%3D%22%23E4E8FF%22%2F%3E%3Crect%20x%3D%2239%22%20y%3D%2212%22%20width%3D%2217%22%20height%3D%227%22%20fill%3D%22%236F80DA%22%2F%3E%3Crect%20x%3D%2239%22%20y%3D%2223%22%20width%3D%2211%22%20height%3D%227%22%20fill%3D%22%236F80DA%22%2F%3E%3Crect%20x%3D%2239%22%20y%3D%2234%22%20width%3D%2215%22%20height%3D%227%22%20fill%3D%22%236F80DA%22%2F%3E%3Crect%20x%3D%2239%22%20y%3D%2245%22%20width%3D%229%22%20height%3D%227%22%20fill%3D%22%236F80DA%22%2F%3E%3C%2Fsvg%3E" />
@@ -12,6 +24,9 @@
   <link rel="stylesheet" href="/concept/concept.css" />
 </head>
 <body class="mob-show-files">
+  <!-- Without scripts, the page is this document, which the Worker fills from the mock's files. -->
+  <div class="documents md-view" role="main"><!-- documents --></div>
+
   <!-- On ultra-wide screens the window stops growing, and folder trees grow from its sides. -->
   <div class="desk frame" aria-hidden="true">
     <svg class="gutter tree-left"></svg>
@@ -110,15 +125,7 @@
       <!-- RIGHT PANE: PREVIEW / HEX / EDIT / DUAL DIR -->
       <section class="pane pane-right" id="right-pane" tabindex="0" aria-label="Right Twin Pane">
         <div class="pane-header" id="right-header"></div>
-        <div class="right-body" id="right-body">
-          <noscript>
-            <div class="preview-container md-view">
-              <h1>Twin Panes</h1>
-              <p>A keyboard-first, two-panel file manager for macOS that also views and edits what’s inside your files. This page is a working mock, so it needs JavaScript.</p>
-              <p><a href="/">The current website</a> explains the app without it.</p>
-            </div>
-          </noscript>
-        </div>
+        <div class="right-body" id="right-body"></div>
       </section>
     </main>
 

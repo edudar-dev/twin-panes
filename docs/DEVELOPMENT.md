@@ -291,6 +291,13 @@ colors of its own and that its text reaches 4.5:1 in every theme. `site/concept.
 holds the concept's keys, its README's table of keys and every key it names to the default
 bindings in `TwinPanes/Commands.swift`.
 
+The concept is also a document: the Worker puts the README and the guides, rendered by
+`public/concept/document.js` from the same text, into `public/concept/index.html`, so that it
+reads without scripts. `wrangler.json` sends `/concept/` to the Worker first for that, and
+`public/concept/theme.js` marks the page before its first paint so that scripts show the mock
+instead. While it is a concept, the page asks not to be indexed; `site/document.test.mjs`
+holds these and the tags a shared link shows.
+
 ```sh
 node --test site/*.test.mjs        # tests, also run by CI
 cd site && npx wrangler dev        # local preview
