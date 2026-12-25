@@ -36,7 +36,7 @@ const KEY_TABLE = md(
 export const MOCK_NOTE = '> This page is a **concept** for the next website. The window you’re in is a small mock of the app with a made-up disk: press **↑ ↓** to pick a file and **F5** to copy it, or follow a link here to open a folder. On a phone, use the tabs at the top.';
 
 export const README_MD = md(
-  '# Two panels. Native macOS speed.',
+  '# Eight paws. All the speed.',
   '',
   '**Twin Panes** is a fast, keyboard-first file manager for macOS with two folders side by side, tabs in each and a hex editor built in. It also opens what’s inside your files, from Markdown to raw bytes, in the same window.',
   '',
