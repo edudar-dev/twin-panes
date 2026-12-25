@@ -59,11 +59,26 @@ public final class LargeTextViewController: NSViewController {
     /// While set, a view at the end of the text stays there as it grows, and a text that is
     /// replaced is shown from its end. Scrolling away from the end pauses the first.
     public var followsEnd = false {
-        didSet { if followsEnd != oldValue { staysAtEnd = followsEnd } }
+        didSet {
+            if followsEnd != oldValue { staysAtEnd = followsEnd }
+            showScrollToEnd()
+        }
     }
     /// Set by scrolling, not by a resize, which keeps the end in view while this is set.
     private var staysAtEnd = false {
-        didSet { textView.keepsTextEnd = staysAtEnd }
+        didSet {
+            textView.keepsTextEnd = staysAtEnd
+            showScrollToEnd()
+        }
+    }
+
+    private func showScrollToEnd() {
+        guard isViewLoaded else { return }
+        scrollToEndButton.isHidden = !followsEnd || staysAtEnd
+    }
+
+    private(set) lazy var scrollToEndButton = ScrollToEndButton.install(in: textView) {
+        [weak self] in self?.scrollToEnd()
     }
 
     public var isAtTextEnd: Bool { textView.content != nil && textView.isAtTextEnd }
@@ -171,6 +186,10 @@ public final class LargeTextViewController: NSViewController {
             self?.viewIfLoaded?.window?.invalidateRestorableState()
             // Looked at on the next turn, once the view has moved.
             DispatchQueue.main.async { MainActor.assumeIsolated { self?.trackEnd() } }
+        }
+        // A paused view that a resize leaves showing the end is at the end.
+        textView.onResize = { [weak self] in
+            if self?.isAtTextEnd == true { self?.trackEnd() }
         }
         textView.onSelectionChange = { [weak self] _ in self?.selectionDidChange() }
         textView.onCopyRefusal = { [weak self] in self?.status.copyRefusal = $0 }

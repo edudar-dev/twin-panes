@@ -34,10 +34,19 @@ final class StructuredVirtualTextAdapter: NSViewController, VirtualTextPreviewin
     private var measuredWidth: CGFloat?
     /// A followed file's newer text, not shown while the view is scrolled away from the end.
     private var held: StructuredDocument?
-    private var isFollowed = false
+    private var isFollowed = false {
+        didSet { showScrollToEnd() }
+    }
     /// Set by `follow` and by scrolling, never by a resize or by the text moving.
     private var followsEnd = false {
-        didSet { textView.keepsTextEnd = followsEnd }
+        didSet {
+            textView.keepsTextEnd = followsEnd
+            showScrollToEnd()
+        }
+    }
+
+    private(set) lazy var scrollToEndButton = ScrollToEndButton.install(in: view) {
+        [weak self] in self?.resumeFollowing()
     }
 
     /// Where newly prepared content is shown.
@@ -66,6 +75,10 @@ final class StructuredVirtualTextAdapter: NSViewController, VirtualTextPreviewin
         textView.setAccessibilityIdentifier("structuredPreviewTextView")
         textView.showsGutter = false
         textView.onTextWidthChange = { [weak self] width in self?.reflow(width) }
+        // A paused view that a resize leaves showing the end is at the end.
+        textView.onResize = { [weak self] in
+            if self?.textView.isAtTextEnd == true { self?.trackEnd() }
+        }
         // Looked at on the next turn, once the view has moved.
         textView.onUserNavigation = { [weak self] in
             DispatchQueue.main.async { MainActor.assumeIsolated { self?.trackEnd() } }
@@ -121,6 +134,16 @@ final class StructuredVirtualTextAdapter: NSViewController, VirtualTextPreviewin
         }
         self.document = document
         prepare(document, width: availableWidth, placement: .end)
+    }
+
+    private func showScrollToEnd() {
+        scrollToEndButton.isHidden = !isFollowed || followsEnd
+    }
+
+    private func resumeFollowing() {
+        followsEnd = true
+        textView.scrollToTextEnd()
+        if let held { follow(held, jumping: true) }
     }
 
     private func trackEnd() {

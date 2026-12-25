@@ -22,6 +22,7 @@ final class VirtualTextView: NSView {
     private var installedContent: (any VirtualTextContent)?
     var onReadFailure: (@MainActor (any Error) -> Void)?
     var onTextWidthChange: (@MainActor (CGFloat) -> Void)?
+    var onResize: (@MainActor () -> Void)?
     /// While set, a resize keeps the end of the text in view.
     var keepsTextEnd = false
     var showsGutter = true { didSet { fitToBounds() } }
@@ -264,6 +265,7 @@ final class VirtualTextView: NSView {
         fitToBounds()
         if keepsTextEnd { scrollToTextEnd() }
         onTextWidthChange?(max(1, viewportWidth - inset.left - inset.right))
+        onResize?()
     }
 
     /// Sizes the gutter, places the scrollers and tells the viewport how much height is

@@ -75,7 +75,7 @@ final class QuickViewViewController: NSViewController, CommandScopeProviding, NS
         configurePlaceholder()
 
         let header = NSStackView(views: [
-            titleLabel, unsavedBadge, formatButton, followButton, modeControl, editButton,
+            titleLabel, unsavedBadge, formatButton, modeControl, editButton, followButton,
             pinButton,
         ])
         header.orientation = .horizontal

@@ -743,17 +743,32 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
         scrollView.reflectScrolledClipView(clipView)
     }
 
+    private(set) lazy var scrollToEndButton = ScrollToEndButton.install(in: view) {
+        [weak self] in
+        // Already in view, the end posts no scroll to resume following from.
+        self?.staysAtEnd = true
+        self?.scrollToEnd()
+    }
+
     /// While set, scrolling decides whether the view stays at the end; a resize does not.
     package var followsEnd = false {
         didSet {
             guard followsEnd != oldValue else { return }
             staysAtEnd = followsEnd
             trackedViewSize = scrollView?.contentView.bounds.size ?? .zero
+            showScrollToEnd()
         }
     }
     /// Whether text that arrives is to be scrolled to.
-    package private(set) var staysAtEnd = false
+    package private(set) var staysAtEnd = false {
+        didSet { showScrollToEnd() }
+    }
     private var trackedViewSize = NSSize.zero
+
+    private func showScrollToEnd() {
+        guard isViewLoaded else { return }
+        scrollToEndButton.isHidden = !followsEnd || staysAtEnd
+    }
 
     private func trackEnd() {
         guard followsEnd, let size = scrollView?.contentView.bounds.size,
@@ -768,6 +783,8 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
             size != trackedViewSize
         else { return }
         trackedViewSize = size
+        // A paused view that now shows the end is at the end.
+        if !staysAtEnd && isScrolledToEnd { staysAtEnd = true }
         guard staysAtEnd else { return }
         scrollToEnd()
         // Once more after the text has wrapped to its new width.
