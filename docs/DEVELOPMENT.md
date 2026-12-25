@@ -298,6 +298,12 @@ reads without scripts. `wrangler.json` sends `/concept/` to the Worker first for
 instead. While it is a concept, the page asks not to be indexed; `site/document.test.mjs`
 holds these and the tags a shared link shows.
 
+Each feature folder has an address, such as `/concept/#file-work`, and so does each file that
+a text links to; `public/concept/places.js` maps the two. The mock keeps a history entry for
+each feature folder it shows, so that Back returns. `site/concept-stub.mjs` is a small DOM
+that loads the whole page and script in Node, so that the tests can drive the mock with
+clicks and keys; `site/addresses.test.mjs` holds the addresses.
+
 ```sh
 node --test site/*.test.mjs        # tests, also run by CI
 cd site && npx wrangler dev        # local preview

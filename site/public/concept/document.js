@@ -5,10 +5,7 @@ import { guideOf, HOME, locate, README } from './disk.js';
 import { BANNER_ALT, BANNER_URL } from './facts.js';
 import { renderMarkdown } from './files.js';
 import { MOCK_NOTE } from './guides.js';
-import { addressOf } from './places.js';
-
-/** The address of the README, which is the top of the disk. */
-const TOP = 'readme';
+import { addressOf, TOP } from './places.js';
 
 const unescape = (text) => text.replace(/&#(\d+);/g, (_, code) => String.fromCharCode(Number(code)));
 
