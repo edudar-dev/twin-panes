@@ -47,6 +47,7 @@ extension HexEditorViewController: NSMenuItemValidation {
         guard let value = (sender as? NSMenuItem)?.representedObject as? Int else { return }
         hexView.options.grouping = value
         preferences?.options = hexView.options
+        item?.updateStatus()
         view.window?.invalidateRestorableState()
     }
 
@@ -68,13 +69,23 @@ extension HexEditorViewController: NSMenuItemValidation {
         view.window?.invalidateRestorableState()
     }
 
+    @objc func setByteOrder(_ sender: Any?) {
+        guard let raw = (sender as? NSMenuItem)?.representedObject as? String,
+            let order = HexViewOptions.ByteOrder(rawValue: raw)
+        else { return }
+        hexView.options.byteOrder = order
+        preferences?.options = hexView.options
+        item?.updateStatus()
+        view.window?.invalidateRestorableState()
+    }
+
     /// Commands on the hex view's bytes and options, which the text view has no use for.
     private static let hexOnlyActions: Set<Selector> = [
         #selector(copyAsHex(_:)), #selector(copyAsText(_:)), #selector(saveSelection(_:)),
         #selector(insertFromFile(_:)),
         #selector(toggleInspector(_:)), #selector(toggleInsertMode(_:)),
         #selector(setBytesPerRow(_:)), #selector(setGrouping(_:)), #selector(setOffsetBase(_:)),
-        #selector(setTextEncoding(_:)),
+        #selector(setTextEncoding(_:)), #selector(setByteOrder(_:)),
     ]
 
     /// Commands on the text view, which the hex view has no use for.
@@ -181,6 +192,9 @@ extension HexEditorViewController: NSMenuItemValidation {
             menuItem.state = (value as? String) == options.offsetBase.rawValue ? .on : .off
         case #selector(setTextEncoding(_:)):
             menuItem.state = (value as? String) == options.textEncoding.rawValue ? .on : .off
+        case #selector(setByteOrder(_:)):
+            menuItem.state = (value as? String) == options.byteOrder.rawValue ? .on : .off
+            return options.grouping > 1
         case #selector(insertFromFile(_:)):
             return item?.canSave == true && !isStreamingInput
         case #selector(copyAsHex(_:)), #selector(copyAsText(_:)), #selector(saveSelection(_:)),

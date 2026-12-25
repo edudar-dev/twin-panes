@@ -8,6 +8,7 @@ public final class HexViewPreferences {
     private static let groupingKey = "hexView.grouping"
     private static let offsetBaseKey = "hexView.offsetBase"
     private static let textEncodingKey = "hexView.textEncoding"
+    private static let byteOrderKey = "hexView.byteOrder"
 
     private struct Observer {
         weak var owner: AnyObject?
@@ -68,6 +69,11 @@ public final class HexViewPreferences {
         {
             loaded.textEncoding = encoding
         }
+        if let raw = defaults.string(forKey: byteOrderKey),
+            let order = HexViewOptions.ByteOrder(rawValue: raw)
+        {
+            loaded.byteOrder = order
+        }
         return loaded
     }
 
@@ -79,5 +85,6 @@ public final class HexViewPreferences {
         defaults.set(options.grouping, forKey: Self.groupingKey)
         defaults.set(options.offsetBase.rawValue, forKey: Self.offsetBaseKey)
         defaults.set(options.textEncoding.rawValue, forKey: Self.textEncodingKey)
+        defaults.set(options.byteOrder.rawValue, forKey: Self.byteOrderKey)
     }
 }

@@ -31,6 +31,14 @@ extension ReadOnlyHexViewController: NSMenuItemValidation {
         preferences?.options = hexView.options
     }
 
+    @objc public func setByteOrder(_ sender: Any?) {
+        guard let raw = (sender as? NSMenuItem)?.representedObject as? String,
+            let order = HexViewOptions.ByteOrder(rawValue: raw)
+        else { return }
+        hexView.options.byteOrder = order
+        preferences?.options = hexView.options
+    }
+
     public func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
         let options = hexView.options
         let value = menuItem.representedObject
@@ -48,6 +56,9 @@ extension ReadOnlyHexViewController: NSMenuItemValidation {
         case #selector(setTextEncoding(_:)):
             menuItem.state = (value as? String) == options.textEncoding.rawValue ? .on : .off
             return !hexView.isHidden
+        case #selector(setByteOrder(_:)):
+            menuItem.state = (value as? String) == options.byteOrder.rawValue ? .on : .off
+            return !hexView.isHidden && options.grouping > 1
         default:
             return true
         }

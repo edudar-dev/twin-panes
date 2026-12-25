@@ -62,7 +62,8 @@ Twin Panes is early and changing quickly. Right now it offers:
   undo/redo, patches only changed ranges on save, protects against concurrent
   external edits, and recovers unsaved changes after a crash. Backspace and forward
   Delete remove bytes in the default insert mode; overwrite mode zeroes them. Cut and
-  Paste support hex and text selections. Edit › Insert Mode, the Insert key or the
+  Paste support hex and text selections. Bytes can be grouped in 2, 4 or 8 and shown in
+  little-endian order (**View › Byte Order**) without changing the file. Edit › Insert Mode, the Insert key or the
   editor header switcher changes the mode; saves show percentage progress.
 - **Text editing:** Text mode has line numbers and optional wrapping. Files over the
   configurable editable-text limit (default 16 MiB, adjustable from 1 to 64 MiB in

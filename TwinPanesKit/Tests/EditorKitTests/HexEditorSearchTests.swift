@@ -293,6 +293,14 @@ final class GatedBytes: ByteReading, Sendable {
         viewer.setGrouping(grp4)
         #expect(editor.hexView.options.grouping == 4)
 
+        let little = NSMenuItem(
+            title: "", action: #selector(ReadOnlyHexViewController.setByteOrder(_:)),
+            keyEquivalent: "")
+        little.representedObject = HexViewOptions.ByteOrder.littleEndian.rawValue
+        #expect(viewer.validateMenuItem(little))
+        viewer.setByteOrder(little)
+        #expect(editor.hexView.options.byteOrder == .littleEndian)
+
         let secondEditor = try EditorItem(url: url, preferences: preferences)
         _ = secondEditor.controller.view
         #expect(secondEditor.hexView.options.bytesPerRow == .fixed(8))

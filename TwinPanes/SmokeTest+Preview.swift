@@ -287,13 +287,15 @@ extension SmokeTest {
             "Hex Quick View focuses readOnlyHexView and starts with Edit's default options (16 bytes/row)"
         )
         let targetOptions = HexViewOptions(
-            bytesPerRow: .fixed(8), grouping: 4, offsetBase: .decimal, textEncoding: .latin1)
+            bytesPerRow: .fixed(8), grouping: 4, offsetBase: .decimal, textEncoding: .latin1,
+            byteOrder: .littleEndian)
         defer { app.hexViewPreferences.options = HexViewOptions() }
         for (action, value) in [
             (#selector(HexEditorActions.setBytesPerRow(_:)), 8 as Any),
             (#selector(HexEditorActions.setGrouping(_:)), 4 as Any),
             (#selector(HexEditorActions.setOffsetBase(_:)), "decimal" as Any),
             (#selector(HexEditorActions.setTextEncoding(_:)), "latin1" as Any),
+            (#selector(HexEditorActions.setByteOrder(_:)), "littleEndian" as Any),
         ] {
             let item = NSMenuItem(title: "", action: action, keyEquivalent: "")
             item.representedObject = value
