@@ -1,6 +1,6 @@
 {
-  "commit" : "97649c5",
-  "date" : "2026-12-09T22:19:58Z",
+  "commit" : "45ffcb2",
+  "date" : "2026-12-25T22:26:27Z",
   "formatVersion" : 1,
   "hasTestsPage" : true,
   "lines" : {
@@ -10,7 +10,7 @@
   "modules" : [
 
   ],
-  "subject" : "TextEditKit: select with the pointer in the virtual text view (#87)",
+  "subject" : "Indigo panes (Part 3/3): header row for editors and Quick View (#338)",
   "testGroups" : [
 
   ],
