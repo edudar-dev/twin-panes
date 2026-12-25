@@ -335,14 +335,20 @@ import { blueprintStop, createXRay, optionKeyName, passFocus } from './xray.js';
     }
     const item = getSelectedItem(side);
     if (!item) return;
+    // A phone shows one panel at a time, so opening from its list goes on to the other one.
+    const fromList = side === 'left' && isNarrow() && paneInSight() === 'left';
+    if (fromList) noteInEntry({ path: pathArr, name: selName, list: true });
     if (item.type === 'dir') {
       openFolder(side, [...pathArr, item.name]);
-      // A phone shows one panel at a time, so go to the guide.
+      // Go to the guide.
       if (isNarrow() && side === 'left') showMobileTab('right');
     } else {
       if (state.rightMode === 'dual') setRightMode('preview');
       if (isNarrow()) showMobileTab('right');
     }
+    // Back undoes that step too. A folder of the top one has its entry by now; a file, or a
+    // folder further in, gets one here.
+    if (fromList && history.state.list) history.pushState({ path: state.leftPath, name: state.leftSelected }, '');
   }
 
   /** Gives each disk link the address of what it names, from the folder of the file that holds it. */
@@ -811,10 +817,17 @@ import { blueprintStop, createXRay, optionKeyName, passFocus } from './xray.js';
   let recorded = [HOME];
   const addressUrl = (address) => (address ? `#${address}` : location.pathname + location.search);
 
+  /** Adds to what the history's current entry keeps, for when Back returns to it. */
+  function noteInEntry(note) {
+    history.replaceState({ ...history.state, ...note }, '');
+  }
+
   /** Gives each feature folder the left panel goes to an entry of its own, so that Back returns. */
   function recordPlace() {
     const path = featureOf(state.leftPath);
     if (path.join('/') === recorded.join('/')) return;
+    // Whether a phone showed the list of the folder that is left, to show it again.
+    if (isNarrow()) noteInEntry({ list: paneInSight() === 'left' });
     recorded = path;
     // The entry keeps the path, as folders that a visitor names can share an address.
     history.pushState({ path }, '', addressUrl(addressOf({ path })));
@@ -822,16 +835,22 @@ import { blueprintStop, createXRay, optionKeyName, passFocus } from './xray.js';
 
   /**
    * Shows the folder that the history's entry keeps, while the disk has it, or else what the
-   * page's address names, or else the README.
+   * page's address names, or else the README. A phone shows the list, if the entry says so.
    */
   function showAddress() {
-    const kept = history.state?.path;
-    const place = kept && hasFolder(fsRoots, kept) ? { path: kept } : placeAt(fsRoots, location.hash);
+    const { path: kept, name, list } = history.state ?? {};
+    const place = kept && hasFolder(fsRoots, kept)
+      ? { path: kept, name: getDirItems(kept).find((item) => item.name === name)?.name }
+      : placeAt(fsRoots, location.hash);
     // The disk may have changed since the entry was made.
     if (!place) history.replaceState(null, '', addressUrl(''));
     const shown = place ?? { path: [HOME] };
     recorded = featureOf(shown.path);
     showOnDisk(shown);
+    if (list && isNarrow()) {
+      showNarrowPane('files');
+      focusPane('left');
+    }
   }
 
   /* =======================================================================
