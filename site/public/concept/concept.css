@@ -41,6 +41,10 @@
 /* Read out by screen readers, and seen by no one. */
 .sr-only { position: absolute; top: 0; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
+/* iOS Safari enlarges the text of blocks whose lines are wider than the screen, as a preview of a
+   file has; zooming is still the visitor's. */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+
 html, body {
   height: 100dvh;
   width: 100vw;
@@ -1133,6 +1137,8 @@ a.btn-primary, a.btn-secondary { text-decoration: none; }
     box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
     z-index: 46; /* Over the blueprint, under dialogs. */
     -webkit-user-select: none; user-select: none;
+    /* On and off in two quick taps is two presses, not iOS Safari's double tap to zoom. */
+    touch-action: manipulation;
     transition: opacity 200ms ease;
   }
   .xray-fab.faded { opacity: 0.2; }
@@ -1251,6 +1257,19 @@ a.btn-primary, a.btn-secondary { text-decoration: none; }
   .wipe-grip { position: absolute; top: 26%; left: 0; width: 44px; height: 72px; translate: calc(0% - var(--wipe, 100%)); display: grid; place-items: center; }
   .wipe-grip::before { content: '‹›'; display: grid; place-items: center; width: 20px; height: 56px; border: 1px solid var(--accent); border-radius: 99px; background: var(--bg-elevated); color: var(--text-primary); font: 700 12px var(--font-mono); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45); }
 }
+/* A phone has the one control: X-Ray's button is the wipe's handle too, at the end of the function
+   keys, in room they leave it, so that it lies over no file. Its chevrons say that it slides. */
+@media (max-width: 779px) and (pointer: coarse) {
+  .fkey-bar { height: 56px; padding-right: 84px; }
+  .fkey-group:first-child { flex-shrink: 1; min-width: 0; overflow-x: auto; margin-inline: -4px; padding: 6px 4px; }
+  .xray-fab { right: calc(var(--desk-x) + 8px); bottom: calc(var(--desk-y) + 4px); width: 68px; height: 48px; border-radius: 99px; }
+  .xray-fab::before, .xray-fab::after { content: ''; position: absolute; top: 20px; width: 6px; height: 6px; border-top: 1.5px solid; border-left: 1.5px solid; }
+  .xray-fab::before { left: 9px; rotate: -45deg; }
+  .xray-fab::after { right: 9px; rotate: 135deg; }
+  /* Part way, it rides the line between the app and its blueprint. */
+  :root[data-wipe] .xray-fab { right: auto; left: clamp(8px, var(--wipe) - 34px, 100% - 76px); }
+  .wipe-grip { display: none; }
+}
 
 /* The blueprint paper: a grid over the window, which it leaves usable. */
 .xray-layer {
@@ -1272,6 +1291,8 @@ a.btn-primary, a.btn-secondary { text-decoration: none; }
 .xray-tags { position: fixed; inset: 0; z-index: 41; pointer-events: none; overflow: hidden; }
 .xray-tags.over-modal { z-index: 95; }
 .xray-tags [hidden] { display: none; }
+/* For a finger, which scrolls what's under a tag: tag-touch.js hears its taps. */
+.xray-tags.see-through .xray-tag { pointer-events: none; }
 .xray-tags svg { position: absolute; width: 100%; height: 100%; fill: var(--accent); stroke: none; }
 .xray-tags line { stroke: var(--accent); stroke-width: 1; stroke-dasharray: 1; }
 :root:not([data-xray="off"]) .xray-tags line { animation: xray-draw 180ms ease-out backwards; }

@@ -162,6 +162,14 @@ export function createTags(layer, parts, { order, onDrawn }) {
       }
       return inner;
     },
-    sight: part => sights.get(part) ?? null
+    sight: part => sights.get(part) ?? null,
+    /** The shown tag whose button holds the point, or null. */
+    at(x, y) {
+      return Array.from(layer.querySelectorAll('.xray-tag')).find((tag) => {
+        if (tag.hasAttribute('hidden')) return false;
+        const { left, top, right, bottom } = tag.getBoundingClientRect();
+        return x >= left && x < right && y >= top && y < bottom;
+      }) ?? null;
+    }
   };
 }
