@@ -240,7 +240,7 @@ export const INSTALL_MD = md(
   '',
   '## Try it',
   '',
-  '`Twin Panes.app` here is a stand-in. Pick it and press `F5` to copy it to Applications, as the script does with the real one.'
+  '`Twin Panes.app` here is a stand-in for the app the script builds. It copies like any file: pick it and press `F5`.'
 );
 
 export const WHATS_NEXT_MD = md(

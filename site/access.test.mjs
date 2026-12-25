@@ -140,7 +140,7 @@ test("the mode buttons and a phone's tabs say which is on", async () => {
   phone.key("ArrowLeft");
   assert.deepEqual([chosen(), phone.active().id], [["mob-tab-files"], "mob-tab-files"]);
   phone.key("ArrowLeft");
-  assert.deepEqual(chosen(), ["mob-tab-apps"], "the arrows go round");
+  assert.deepEqual(chosen(), ["mob-tab-right"], "the arrows go round");
 });
 
 test("each message's Undo puts back its own file, and ⌘Z the latest still gone", async () => {
@@ -202,8 +202,9 @@ test("on a narrow window the commands act on the panel in sight", async () => {
   page.click("#mob-tab-files");
   page.key("F5");
   await settled();
-  assert.match(page.$("#conflict-title").textContent, /Applications/, "it's copied there again");
+  assert.match(page.$("#conflict-title").textContent, /What's next/, "it's copied there again");
   page.key("Escape");
+  page.click("#mob-tab-files");
   page.key("F8");
   assert.equal(page.row("left", "Shelf List.txt"), undefined);
   assert.ok(page.row("right", "Shelf List.txt"), "the other panel keeps its copy");

@@ -260,9 +260,10 @@ shows, update `site/` with it; unshipped features are labelled "coming soon".
 `public/concept/` is a concept for the next website, served at `/concept/` and linked from
 the page's banner. It has a mock and copy of its own, so check it too: the mock's disk is
 `public/concept/disk.js`, its folders' guides are `public/concept/guides.js`, and what copying
-and moving do to the disk is `public/concept/transfer.js`. The keys it answers are in
-`public/concept/keys.js`, and how Option, the button and the window work X-ray is in
-`public/concept/xray.js`. On a touch screen a round button takes the place of the bar's, and
+and moving do to the disk is `public/concept/transfer.js`. Both panels list that one disk; the
+second starts on its `What's next` folder, and `site/second-panel.test.mjs` holds what it does.
+The keys it answers are in `public/concept/keys.js`, and how Option, the button and the window
+work X-ray is in `public/concept/xray.js`. On a touch screen a round button takes the place of the bar's, and
 `public/concept/fade.js` fades it while something is scrolled down. There
 `public/concept/wipe.js` also works a handle that wipes X-ray across the window, over a copy of
 it that `public/concept/twin.js` keeps in step; a rule of X-ray's that selects by `data-xray`
