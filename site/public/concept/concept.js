@@ -430,8 +430,19 @@ import { blueprintStop, createXRay, optionKeyName, passFocus } from './xray.js';
   // The rows follow the panel's width, as the window or the divider changes it.
   new ResizeObserver(() => {
     const grid = document.getElementById('hex-grid');
-    if (grid && Number(grid.dataset.perRow) !== bytesPerRow()) renderRightPane();
+    if (grid && Number(grid.dataset.perRow) !== bytesPerRow()) redrawHexRows(grid);
   }).observe(rightBody);
+
+  /** Draws the rows again for the panel's width, keeping the place in the file and the keyboard. */
+  function redrawHexRows(grid) {
+    const held = grid.contains(document.activeElement);
+    // The rows are all one height, so the share of the height scrolled past is that of the bytes.
+    const passed = grid.scrollHeight ? grid.scrollTop / grid.scrollHeight : 0;
+    renderRightPane();
+    const drawn = document.getElementById('hex-grid');
+    drawn.scrollTop = passed * drawn.scrollHeight;
+    if (held) drawn.querySelector('[role="gridcell"][aria-selected="true"]').focus({ preventScroll: true });
+  }
 
   function renderHexView(item) {
     const bytes = getBytesForItem(item);

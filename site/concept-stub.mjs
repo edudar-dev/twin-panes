@@ -117,6 +117,8 @@ class Element extends Target {
 
   get children() { return this.childNodes.filter(node => node instanceof Element); }
   get firstChild() { return this.childNodes[0]; }
+  // Each child a line high, which is all the layout the hex view's rows need.
+  get scrollHeight() { return this.children.length * 20; }
   get isConnected() { return globalThis.document.documentElement.contains(this); }
   getAttribute(name) { return this.attributes.get(name) ?? null; }
   setAttribute(name, value) { this.attributes.set(name, String(value)); }

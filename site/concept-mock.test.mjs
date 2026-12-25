@@ -101,6 +101,22 @@ test("the hex view's rows hold sixteen bytes, or eight in a narrow panel", async
   assert.equal(perRow(), 16);
 });
 
+test("as its rows change, the hex view keeps its place and its byte", async () => {
+  const page = await selecting("README.md");
+  page.click("[data-mode=\"hex\"]");
+  page.$("#hex-grid [role=\"gridcell\"]").focus();
+  page.key("ArrowDown");
+  page.key("ArrowRight");
+  const byte = page.active().dataset.idx;
+  const grid = () => page.$("#hex-grid");
+  grid().scrollTop = grid().scrollHeight / 2;
+  for (const width of [400, 900]) {
+    page.resize(page.$("#right-body"), width);
+    assert.equal(grid().scrollTop, grid().scrollHeight / 2, `${width}`);
+    assert.equal(page.active().dataset.idx, byte, `${width}`);
+  }
+});
+
 test("the X-Ray button goes into X-ray and back, and Escape leaves it too", async () => {
   const page = await mountConcept();
   const state = () => [page.root().dataset.xray, page.$("#xray-toggle").getAttribute("aria-pressed"), page.$("#xray-status").textContent];
