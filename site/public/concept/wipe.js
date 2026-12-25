@@ -1,5 +1,6 @@
 // The handle a touch screen wipes X-ray across the window with: the app to its left, the
-// blueprint to its right. Dragged to the left side it locks X-ray, and to the right it goes.
+// blueprint to its right. Dragged to the left side it locks X-ray, and to the right it goes. On a
+// phone the handle is X-Ray's button.
 
 /** A finger that goes this far sideways or less has tapped the handle, which does nothing. */
 export const SLOP_PX = 6;
@@ -11,16 +12,16 @@ export const LINGER_MS = 160;
 /**
  * The wipe over a window `width()` pixels wide. It marks `root` with `data-wipe` and `--wipe`,
  * the app's share of the window, and draws `sources` in `twin` while the blueprint shows beside
- * the app. `grip()` is where the handle's grip is, `isLocked` and `toggleLock` are X-ray's, and
- * `onShow` hears of the copy's start.
+ * the app. `grip()` is where the handle's grip is, `isButton` says if that grip is a button, which
+ * keeps its taps, `isLocked` and `toggleLock` are X-ray's, and `onShow` hears of the copy's start.
  *
- * The grip takes no touches of its own, or a finger couldn't scroll what's under it: `press`,
- * `move` and `release` take the page's touch events, and keep from the browser only those of a
- * finger that leaves the grip sideways, or taps it. `holds` says if a point is on the grip,
+ * `press`, `move` and `release` take the page's touch events, and keep from the browser only
+ * those of a finger that leaves the grip sideways, or that taps a grip which is no button: such a
+ * grip takes no touches of its own, or a finger couldn't scroll what's under it. `holds` says if a point is on the grip,
  * `follow` hears of X-ray locking and unlocking, `close` leaves the app alone and `showing` says
  * if the copy is in use.
  */
-export function createWipe({ root, twin, sources, width, grip, isLocked, toggleLock, onShow }) {
+export function createWipe({ root, twin, sources, width, grip, isButton, isLocked, toggleLock, onShow }) {
   let share = 1, copying = false, leaving = 0;
   /** The finger on the grip: where it came down, whether it has gone sideways and how far off. */
   let drag = null;
@@ -80,10 +81,11 @@ export function createWipe({ root, twin, sources, width, grip, isLocked, toggleL
 
     release(event) {
       if (!drag) return;
-      // The finger was the grip's: no click is to be made of it for what's under.
-      if (event.cancelable) event.preventDefault();
       const { moved } = drag;
       drag = null;
+      if (!moved && isButton()) return;
+      // The finger was the grip's: no click is to be made of it, for the button or for what's under.
+      if (event.cancelable) event.preventDefault();
       if (!moved) return;
       const x = share * width();
       if (x >= width() - SNAP_PX) set(1);

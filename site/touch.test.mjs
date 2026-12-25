@@ -182,3 +182,46 @@ test("in the page, a finger's tap over a tag reaches the tag", async () => {
   assert.ok(end.defaultPrevented);
   assert.ok(mock.active().classList.contains("xray-tag"));
 });
+
+/** A phone, or a wider touch screen, with the X-Ray button where only it can be hit. */
+async function touchScreen(width) {
+  const mock = await mountConcept({ width });
+  const box = { left: 300, top: 700, right: 368, bottom: 748 };
+  const away = { left: 0, top: 0, right: 0, bottom: 0 };
+  mock.$("#xray-fab").getBoundingClientRect = () => box;
+  mock.$("#xray-wipe-grip").getBoundingClientRect = () => away;
+  /** A finger from the button to `x`, and whether the page kept the lift from making a click. */
+  const slide = x => {
+    const at = clientX => ({ clientX, clientY: 720 });
+    const on = mock.$("#xray-fab");
+    mock.fire(on, "touchstart", { touches: [at(334)], changedTouches: [at(334)], cancelable: true });
+    mock.fire(on, "touchmove", { touches: [at(x)], changedTouches: [at(x)], cancelable: true });
+    return mock.fire(on, "touchend", { touches: [], changedTouches: [at(x)], cancelable: true }).defaultPrevented;
+  };
+  return { mock, slide };
+}
+
+test("on a phone, the X-Ray button slides to wipe X-ray across, and still taps", async () => {
+  const { mock, slide } = await touchScreen(375);
+  assert.equal(slide(334), false, "a tap is the button's");
+  assert.equal(slide(150), true);
+  assert.equal(mock.root().style["--wipe"], "40%");
+});
+
+test("on a wider touch screen, the handle is still its own", async () => {
+  const { mock, slide } = await touchScreen(844);
+  slide(150);
+  assert.ok(!mock.root().hasAttribute("data-wipe"));
+});
+
+test("on a phone, one button does both, at the end of the function keys, over nothing else", () => {
+  const css = page("concept.css");
+  const [, phone] = css.match(/@media \(max-width: 779px\) and \(pointer: coarse\) \{\n([\s\S]*?)\n\}/);
+  assert.match(phone, /\.wipe-grip \{ display: none; \}/);
+  const rule = selector => phone.match(new RegExp(`(?:^|\\n)  ${selector} \\{([^}]*)\\}`))[1];
+  const px = (body, name) => Number(body.match(new RegExp(`(?:^|[ ;])${name}: (?:calc\\(var\\(--desk-[xy]\\) \\+ )?(\\d+)px`))[1]);
+  const button = rule("\\.xray-fab"), bar = rule("\\.fkey-bar");
+  assert.ok(px(button, "width") >= 44 && px(button, "height") >= 44, "large enough for a thumb");
+  assert.ok(px(bar, "padding-right") >= px(button, "width") + px(button, "right"), "the keys stop short of it");
+  assert.ok(px(bar, "height") >= px(button, "height") + px(button, "bottom"), "it stays within the bar");
+});

@@ -266,10 +266,13 @@ what it does. The keys it answers are in `public/concept/keys.js`, and how Optio
 button and the window work X-ray is in `public/concept/xray.js`. On a touch screen a round
 button takes the place of the bar's, and `public/concept/fade.js` fades it while something
 is scrolled down. There
-`public/concept/wipe.js` also works a handle that wipes X-ray across the window, over a copy of
-it that `public/concept/twin.js` keeps in step; a rule of X-ray's that selects by `data-xray`
-reaches the copy only as `[data-xray]`, not as `:root`. `site/touch.test.mjs` and
-`site/wipe.test.mjs` hold what a touch screen gets. X-ray itself is the window in blueprint colors, set in section 8 of
+`public/concept/wipe.js` also wipes X-ray across the window with a handle, over a copy of it
+that `public/concept/twin.js` keeps in step. On a phone the button is that handle, dragged
+sideways at the end of the function keys, in room they leave it; a wider touch screen, a phone
+on its side included, has a handle of its own at the window's edge. A rule of X-ray's that
+selects by `data-xray` reaches the copy only as `[data-xray]`, not as `:root`.
+`site/touch.test.mjs` and `site/wipe.test.mjs` hold what a touch screen gets.
+X-ray itself is the window in blueprint colors, set in section 8 of
 `public/concept/concept.css`: each part's outline and counterpart are on the part, and
 `public/concept/facts.js` holds what it says about the window and the banner. Its tags name
 the parts listed in `public/concept/parts.js`, are placed by `public/concept/placement.js` and

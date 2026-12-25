@@ -147,7 +147,9 @@ import { createXRay, optionKeyName, passFocus } from './xray.js';
     // All that X-ray is seen on: the window, the paper over it, the tags and the module map.
     sources: [shell, document.getElementById('xray-layer'), tagsLayer, moduleMap],
     width: () => window.innerWidth,
-    grip: () => wipeGrip.getBoundingClientRect(),
+    // A phone has one control for X-ray: its button is the handle too.
+    grip: () => (isNarrow() ? xrayFab : wipeGrip).getBoundingClientRect(),
+    isButton: () => isNarrow(),
     isLocked: () => rootEl.dataset.xray === 'locked',
     toggleLock: () => xray.toggle(),
     onShow: () => tags.redraw()

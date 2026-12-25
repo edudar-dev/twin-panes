@@ -22,7 +22,7 @@ function touch(...fingers) {
 }
 
 /** A wipe over a window, its X-ray's lock, and what it has asked to have copied. */
-function visit(context) {
+function visit(context, { isButton = false } = {}) {
   context.mock.timers.enable({ apis: ["setTimeout"] });
   const style = {}, marks = new Set();
   const root = {
@@ -41,7 +41,7 @@ function visit(context) {
   };
   wipe = createWipe({
     root, twin, sources: ["window", "tags"], width: () => WIDTH, grip,
-    isLocked: () => locked, toggleLock, onShow: () => shows++
+    isButton: () => isButton, isLocked: () => locked, toggleLock, onShow: () => shows++
   });
   /** Sends a finger down, along and up, and returns what became of each. */
   const drag = (from, ...to) => {
@@ -85,6 +85,15 @@ test("a tap on the handle does nothing, to the app under it too", context => {
   page.drag(page.on(), page.on() - SLOP_PX);
   assert.equal(page.share(), undefined);
   assert.ok(!page.wipe.showing());
+});
+
+test("a tap on a grip that's a button is the button's own, and a drag from it the wipe's", context => {
+  const page = visit(context, { isButton: true });
+  assert.deepEqual(page.drag(page.on()), [false], "the button is clicked");
+  assert.equal(page.drag(page.on(), page.on() - SLOP_PX).at(-1), false, "a finger that barely moves taps");
+  assert.equal(page.share(), undefined);
+  assert.deepEqual(page.drag(page.on(), HALF), [true, true]);
+  assert.equal(page.share(), "50%");
 });
 
 test("a finger that goes up or down from the grip is the page's, to scroll with", context => {
