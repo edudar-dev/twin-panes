@@ -11,6 +11,9 @@ import Testing
 @Suite struct BrowserPaneHeaderTests {
     /// The narrowest a panel gets.
     private static let narrowWidth: CGFloat = 240
+    /// Some macOS builds make the path field a point shorter, which moves its row's
+    /// center by half of that.
+    private static let rowTolerance: CGFloat = 0.5
 
     let root = FileManager.default.temporaryDirectory
         .appendingPathComponent("BrowserPaneHeaderTests-\(UUID().uuidString)", isDirectory: true)
@@ -72,6 +75,13 @@ import Testing
         #expect(controller.pathControl.frame.maxX <= controller.roleBadge.frame.minX)
         try show(nil)
         #expect(pathFonts() == before, "the other themes keep the fonts they had")
+    }
+
+    @Test func theRowLinesUpWithTheHeaderOfOtherPanes() throws {
+        defer { cleanUp() }
+        try show(.active)
+        let fromTop = controller.view.bounds.height - controller.roleBadge.frame.midY
+        #expect(abs(fromTop - PaneHeaderView.height / 2) <= Self.rowTolerance)
     }
 
     @Test func theNextFolderKeepsTheMonospacedPath() async throws {
