@@ -422,10 +422,21 @@ import { blueprintStop, createXRay, optionKeyName, passFocus } from './xray.js';
     return `Offset 0x${offsetHex(state.hexCursor, 1)} (${state.hexCursor}) · Read-only${shown}`;
   }
 
+  /** The width that sixteen bytes to a row take, with their offsets and characters. */
+  const WIDE_HEX_PX = 632;
+  /** Sixteen, as in the app unless set otherwise, or eight where the panel is too narrow. */
+  const bytesPerRow = () => (rightBody.clientWidth < WIDE_HEX_PX ? 8 : 16);
+
+  // The rows follow the panel's width, as the window or the divider changes it.
+  new ResizeObserver(() => {
+    const grid = document.getElementById('hex-grid');
+    if (grid && Number(grid.dataset.perRow) !== bytesPerRow()) renderRightPane();
+  }).observe(rightBody);
+
   function renderHexView(item) {
     const bytes = getBytesForItem(item);
     const count = Math.min(bytes.length, HEX_SHOWN_BYTES);
-    const perRow = isNarrow() ? 8 : 16;
+    const perRow = bytesPerRow();
     if (state.hexCursor >= count) state.hexCursor = 0;
 
     rightHeader.innerHTML =
@@ -459,7 +470,7 @@ import { blueprintStop, createXRay, optionKeyName, passFocus } from './xray.js';
 
     rightBody.innerHTML =
       `<div class="hex-wrap">` +
-      `  <div class="hex-scroll" id="hex-grid" role="grid" aria-label="Bytes of ${item ? escapeHtml(item.name) : 'nothing'}">${rowsHtml}</div>` +
+      `  <div class="hex-scroll" id="hex-grid" data-per-row="${perRow}" role="grid" aria-label="Bytes of ${item ? escapeHtml(item.name) : 'nothing'}">${rowsHtml}</div>` +
       `  <div id="hex-inspector" role="region" aria-label="Data inspector" tabindex="0">${inspector({ bytes, pos: state.hexCursor })}</div>` +
       `  <div class="hex-status">${hexStatus(bytes)}</div>` +
       `</div>`;

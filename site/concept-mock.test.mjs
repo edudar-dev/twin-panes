@@ -89,6 +89,17 @@ test("the right panel switches between preview, hex, editor and a second folder"
   assert.equal(page.$("#right-tbody"), null);
 });
 
+test("the hex view's rows hold sixteen bytes, or eight in a narrow panel", async () => {
+  const page = await selecting("README.md");
+  page.click("[data-mode=\"hex\"]");
+  const perRow = () => page.$("#hex-grid [role=\"row\"]").querySelectorAll("[data-idx][role=\"gridcell\"]").length;
+  assert.equal(perRow(), 16);
+  page.resize(page.$("#right-body"), 400);
+  assert.equal(perRow(), 8);
+  page.resize(page.$("#right-body"), 900);
+  assert.equal(perRow(), 16);
+});
+
 test("the X-Ray button goes into X-ray and back, and Escape leaves it too", async () => {
   const page = await mountConcept();
   const state = () => [page.root().dataset.xray, page.$("#xray-toggle").getAttribute("aria-pressed"), page.$("#xray-status").textContent];

@@ -826,9 +826,9 @@ a.btn-primary, a.btn-secondary { text-decoration: none; }
   line-height: 1.7;
 }
 
-.hex-row { display: flex; align-items: center; gap: 14px; white-space: nowrap; }
-.hex-off { color: var(--gutter); -webkit-user-select: none; user-select: none; width: 72px; flex-shrink: 0; }
-.hex-bytes { display: flex; gap: 5px; flex-shrink: 0; }
+.hex-row { display: flex; align-items: center; gap: 10px; white-space: nowrap; }
+.hex-off { color: var(--gutter); -webkit-user-select: none; user-select: none; width: 64px; flex-shrink: 0; }
+.hex-bytes { display: flex; gap: 4px; flex-shrink: 0; }
 .hex-byte { padding: 0 3px; border-radius: 3px; cursor: pointer; color: var(--text-primary); }
 .hex-byte:hover { background: var(--tint-dim); }
 .hex-byte.sel { background: var(--accent-fill); color: var(--bg); font-weight: 700; }
@@ -836,6 +836,16 @@ a.btn-primary, a.btn-secondary { text-decoration: none; }
 .hex-ascii { display: flex; color: var(--text-muted); border-left: 1px solid var(--border-subtle); padding-left: 12px; }
 .hex-ch { width: 8px; text-align: center; cursor: pointer; border-radius: 2px; }
 .hex-ch.sel { background: var(--accent-fill); color: var(--bg); font-weight: 700; }
+/* The narrowest phones need eight bytes set smaller to fit. */
+@media (max-width: 374px) {
+  .hex-scroll { padding: 10px 8px; font-size: 10.5px; }
+  .hex-row { gap: 6px; }
+  .hex-bytes { gap: 2px; }
+  .hex-byte { padding: 0 2px; }
+  .hex-off { width: 52px; }
+  .hex-ascii { padding-left: 6px; }
+  .hex-ch { width: 7px; }
+}
 
 /* The data inspector, as the current site's formatters write it. */
 .inspector {
@@ -1502,10 +1512,6 @@ a.btn-primary, a.btn-secondary { text-decoration: none; }
   body.mob-show-files .pane-right { display: none; }
   body.mob-show-right .pane-left { display: none; }
   .inspector dl { grid-template-columns: max-content minmax(0, 1fr); }
-  /* Eight bytes and their characters fit a phone's width. */
-  .hex-row { gap: 9px; }
-  .hex-bytes { gap: 3px; }
-  .hex-off { width: 64px; }
 }
 
 @media (max-width: 779px) {

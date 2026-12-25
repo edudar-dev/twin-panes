@@ -286,7 +286,14 @@ export async function mountConcept({ width = 1280, hash = "", platform = "MacInt
     }
   };
   const copied = [];
-  const observer = class { observe() {} disconnect() {} };
+  const watched = [];
+  const observer = class {
+    constructor(heard) { this.heard = heard; }
+    observe(element) { watched.push({ element, observer: this }); }
+    disconnect() {
+      for (let at = watched.length - 1; at >= 0; at--) if (watched[at].observer === this) watched.splice(at, 1);
+    }
+  };
   Object.assign(globalThis, {
     window, document, location, history, Element,
     ResizeObserver: observer, MutationObserver: observer,
@@ -317,6 +324,11 @@ export async function mountConcept({ width = 1280, hash = "", platform = "MacInt
       arrive();
     },
     copied,
+    /** The element gets a new width, and whoever watches its size hears of it. */
+    resize(element, width) {
+      element.clientWidth = width;
+      for (const each of watched.filter(each => each.element === element)) each.observer.heard([]);
+    },
     names: side => rows(side).map(row => row.dataset.name),
     selected: side => rows(side).find(row => row.classList.contains("selected"))?.dataset.name,
     row: (side, name) => rows(side).find(row => row.dataset.name === name),
