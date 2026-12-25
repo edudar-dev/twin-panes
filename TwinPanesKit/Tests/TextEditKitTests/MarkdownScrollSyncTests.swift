@@ -70,6 +70,7 @@ struct MarkdownScrollSyncTests {
         let (window, modeController, preview) = try await splitAtMiddle()
         defer { window.close() }
         let textController = modeController.textController
+        let sourceWidth = textController.view.frame.width
         let sourceBefore = textController.topVisibleLine
         // Establish the baseline from the laid-out source, after TextKit settles the
         // viewport. The first bounds notification can precede its final pixel rounding.
@@ -96,6 +97,7 @@ struct MarkdownScrollSyncTests {
         let previewAfter = try await Self.number(preview, "return window.scrollY")
         #expect(abs(sourceAfter - sourceBefore) < 1)
         if splitFraction == nil {
+            #expect(abs(textController.view.frame.width - sourceWidth) < Self.offsetTolerance)
             #expect(
                 abs(previewAfter - previewBefore) < Self.offsetTolerance,
                 "source \(sourceBefore) -> \(sourceAfter), preview \(previewBefore) -> \(previewAfter)"

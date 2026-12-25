@@ -258,9 +258,10 @@ public final class MarkdownModeViewController: NSViewController, NSSplitViewDele
             previewView?.isHidden = true
             splitView.adjustSubviews()
         case .split:
+            // Unhiding a pane can synchronously report a transient divider position.
+            needsSplitPosition = true
             textController.view.isHidden = false
             previewView?.isHidden = false
-            needsSplitPosition = true
             splitView.adjustSubviews()
             applySplitPositionIfNeeded()
         case .preview:
@@ -305,7 +306,7 @@ public final class MarkdownModeViewController: NSViewController, NSSplitViewDele
     }
 
     public func splitViewDidResizeSubviews(_ notification: Notification) {
-        guard !isAdjustingSplit, !needsSplitPosition, layout == .split,
+        guard !isChangingLayout, !isAdjustingSplit, !needsSplitPosition, layout == .split,
             splitView.bounds.width > 10
         else { return }
         let available = splitView.bounds.width - splitView.dividerThickness
