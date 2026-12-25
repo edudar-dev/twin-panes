@@ -181,6 +181,31 @@ test("on a phone, Back after going up in the list returns to the folder's list",
   assert.deepEqual([panel(page), page.address()], ["files", "#editing"]);
 });
 
+test("on a phone, Back after moving on in a list returned to shows what was left, not the folder tapped before", async () => {
+  const page = await tapped("Editing");
+  page.back();
+  page.click(page.row("left", "README.md"));
+  page.click("#mob-tab-right");
+  page.click(page.$$("#right-body a[data-disk-path]").find(each => each.textContent === "Open Editing"));
+  page.back();
+  assert.deepEqual([panel(page), page.selected("left"), page.address()], ["right", "README.md", ""]);
+});
+
+test("on a phone, Back after going up twice returns to the last folder's list", async () => {
+  const page = await tapped("Editing");
+  page.click("#mob-tab-files");
+  page.key("F7");
+  page.$("#prompt-input").value = "Drafts";
+  page.fire(page.$("#prompt-form"), "submit");
+  page.click(page.row("left", "Drafts"));
+  page.click("#mob-tab-files");
+  page.click(page.row("left", ".."));
+  page.click(page.row("left", ".."));
+  page.back();
+  assert.deepEqual([panel(page), page.selected("left"), page.address()], ["files", "Guide.md", "#editing"]);
+  assert.ok(page.row("left", "Trail Notes.md"), "it's Editing that's listed");
+});
+
 test("on a phone, Back from a link in a text returns to that text", async () => {
   const page = await mountConcept({ width: 375 });
   page.click(page.$$("#right-body a[data-disk-path]").find(each => each.textContent === "Open Editing"));
