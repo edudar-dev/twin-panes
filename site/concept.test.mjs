@@ -198,7 +198,7 @@ test("the README's links open every folder, and whatever else they name", () => 
 
 test("the README's screenshots are the site's own files, the current site's two among them", () => {
   const images = targets(/!\[[^\]]+\]\(([^)\s]+)\)/g);
-  for (const image of ["/quick.jpg", "/hex.jpg"]) assert.ok(images.includes(image), image);
+  for (const image of ["/panels-indigo.jpg", "/quick-indigo.jpg", "/hex-indigo.jpg"]) assert.ok(images.includes(image), image);
   for (const image of images) assert.ok(existsSync(new URL(`./public${image}`, import.meta.url)), image);
   assert.equal([...renderMarkdown(README_MD).matchAll(/<img /g)].length, images.length);
 });
