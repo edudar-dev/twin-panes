@@ -253,6 +253,7 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
         super.init(nibName: nil, bundle: nil)
         configureTextView()
         textView.delegate = self
+        newRows.surface = self
         composingView.onCompositionMayHaveEnded = { [weak self] in
             self?.finishCompositionIfEnded()
         }
@@ -693,6 +694,7 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
     @objc private func viewportMoved(_ notification: Notification) {
         trackEnd()
         placeWaitingDots()
+        newRows.refresh()
         guard !isRestoringScroll else { return }
         fitWidthToLaidOutLines()
         syntaxHighlighter?.viewportChanged()
@@ -757,6 +759,30 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
     }
 
     let waitingDots = WaitingDotsView()
+    let newRows = NewRowPresenter()
+
+    package var textLength: Int { textView.textStorage?.length ?? 0 }
+
+    /// Marks the text from `length` on, which a followed file just gained.
+    package func markAppended(from length: Int) {
+        guard followsEnd, length >= 0, textLength > length, let text = textView.textStorage?.string
+        else { return }
+        var start = length
+        // A line break added to an unfinished row leaves that row as it was.
+        let units = text.utf16
+        let lineFeed: UInt16 = 0x0A
+        let carriageReturn: UInt16 = 0x0D
+        var index = units.index(units.startIndex, offsetBy: start)
+        if start > 0, units[units.index(before: index)] != lineFeed {
+            if units[index] == carriageReturn { units.formIndex(after: &index); start += 1 }
+            if index < units.endIndex, units[index] == lineFeed { start += 1 }
+        }
+        guard textLength > start else { return }
+        newRows.append(UInt64(start)..<UInt64(textLength))
+    }
+
+    /// Forgets the marks of a text that was replaced.
+    package func resetNewRows() { newRows.reset() }
 
     private(set) lazy var scrollToEndButton = ScrollToEndButton.install(in: view) {
         [weak self] in
@@ -771,6 +797,7 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
             guard followsEnd != oldValue else { return }
             staysAtEnd = followsEnd
             keepRoomForDots()
+            if !followsEnd { newRows.reset() }
             trackedViewSize = scrollView?.contentView.bounds.size ?? .zero
             showScrollToEnd()
         }
@@ -819,7 +846,10 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
     /// The text changed under a view that did not move.
     @objc private func textChanged(_ notification: Notification) {
         DispatchQueue.main.async { [weak self] in
-            MainActor.assumeIsolated { self?.placeWaitingDots() }
+            MainActor.assumeIsolated {
+                self?.placeWaitingDots()
+                self?.newRows.refresh()
+            }
         }
     }
 

@@ -149,6 +149,52 @@ private let settleRoundLimit = 50
         #expect(dots.isHidden)
     }
 
+    @Test func appendedRowsAreMarkedUntilTheViewIsShownAfresh() async {
+        let adapter = makeAdapter()
+        let view = adapter.textView
+        view.newRows.isAttended = { _ in false }
+        adapter.follow(numbered(0..<3), jumping: true)
+        await settle { visibleTexts(adapter).contains("line 2\n") }
+        #expect(view.newRows.overlay.tintLayers.isEmpty)
+
+        adapter.follow(numbered(0..<5), jumping: false)
+        await settle { visibleTexts(adapter).contains("line 4\n") }
+        let tint = view.newRows.overlay.tintLayers.first?.frame
+        #expect(tint?.minY == CGFloat(view.rowTop(3)))
+        #expect(tint?.height == CGFloat(2 * view.rowHeight))
+        #expect(view.newRows.overlay.separatorLayers.count == 1)
+
+        adapter.show(numbered(0..<5))
+        #expect(view.newRows.overlay.tintLayers.isEmpty)
+    }
+
+    @Test func followingAfterShowingMarksNothing() async {
+        let adapter = makeAdapter()
+        let view = adapter.textView
+        view.newRows.isAttended = { _ in false }
+        adapter.show(numbered(0..<5), wrapping: false)
+        await settle { visibleTexts(adapter).contains("line 4\n") }
+
+        adapter.follow(numbered(0..<8), jumping: true)
+        await settle { visibleTexts(adapter).contains("line 7\n") }
+
+        #expect(view.newRows.overlay.tintLayers.isEmpty)
+    }
+
+    @Test func aLeadingLineBreakDoesNotMarkTheRowBeforeIt() async {
+        let adapter = makeAdapter()
+        let view = adapter.textView
+        view.newRows.isAttended = { _ in false }
+        adapter.follow(StructuredDocument(text: "one\ntwo"), jumping: true)
+        await settle { visibleTexts(adapter).contains("two") }
+
+        adapter.follow(StructuredDocument(text: "one\ntwo\nthree"), jumping: false)
+        await settle { visibleTexts(adapter).contains("three") }
+
+        #expect(view.newRows.overlay.tintLayers.map(\.frame.minY) == [CGFloat(view.rowTop(2))])
+        #expect(view.newRows.overlay.separatorLayers.map(\.frame.minY) == [CGFloat(view.rowTop(2))])
+    }
+
     private func numbered(_ numbers: Range<Int>) -> StructuredDocument {
         StructuredDocument(text: numbers.map { "line \($0)\n" }.joined())
     }

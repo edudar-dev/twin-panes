@@ -74,6 +74,52 @@ import TextEditKit
         await item.finishTextLoad()
     }
 
+    @Test func onlyWhatAFollowedFileGainsIsMarked() async throws {
+        let (item, window) = try await makeItem()
+        defer { close(item, window) }
+        let text = try #require(item.textView)
+        let marks = {
+            text.enclosingScrollView?.subviews.first {
+                $0.accessibilityIdentifier() == "newRowMarks"
+            }
+        }
+        item.setFollowing(true)
+        // An append is only recognized once the first look has seen the file as it was.
+        await item.session.followLook?.value
+        await item.finishTextLoad()
+        #expect(marks() == nil)
+
+        let added = Self.lines(Self.lineCount..<Self.lineCount + 2)
+        try append(added)
+        await shown(Self.lines(0..<Self.lineCount + 2).utf8.count, in: item)
+        #expect(marks() != nil)
+
+        item.setFollowing(false)
+        #expect(marks() == nil)
+    }
+
+    @Test func undoingADeletionMarksNothing() async throws {
+        let (item, window) = try await makeItem()
+        defer { close(item, window) }
+        item.setFollowing(true)
+        await item.session.followLook?.value
+        await item.finishTextLoad()
+        let text = try #require(item.textEditor)
+        let view = try #require(item.textView)
+        let length = view.string.utf16.count
+
+        view.insertText("", replacementRange: NSRange(location: 0, length: 21))
+        await item.finishTextLoad()
+        _ = item.undo()
+        await item.finishTextLoad()
+
+        #expect(view.string.utf16.count == length && !text.shownText.isEmpty)
+        #expect(
+            view.enclosingScrollView?.subviews.contains {
+                $0.accessibilityIdentifier() == "newRowMarks"
+            } == false)
+    }
+
     @Test func appendedLinesAppearAtTheEnd() async throws {
         let (item, window) = try await makeItem()
         defer { close(item, window) }

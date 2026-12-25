@@ -70,6 +70,9 @@ extension SmokeTest {
         check(
             clip.bounds.origin.y == held && !isAtEnd(),
             "a view scrolled up keeps its place (\(held) then \(clip.bounds.origin.y))")
+        // A smoke run never becomes the active app, so the marks wait to be seen.
+        let marks = { Self.view(in: item.viewController.view, id: "newRowMarks") }
+        check(await waitUntil { marks() != nil }, "an appended line is marked as new")
         let toEnd = Self.view(in: item.viewController.view, id: "scrollToEnd") as? NSButton
         check(
             toEnd?.isHidden == false && (toEnd?.frame.width ?? 0) > 0,
@@ -83,6 +86,7 @@ extension SmokeTest {
         check(dots()?.isHidden == false, "the waiting dots return at the end")
         button.performClick(nil)
         check(dots()?.isHidden == true, "Follow off hides the waiting dots")
+        check(marks() == nil, "Follow off clears the new-row marks")
         button.performClick(nil)
 
         check(writeLines(1, to: url), "truncate the followed log")

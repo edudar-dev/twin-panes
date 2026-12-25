@@ -11,14 +11,21 @@ private let fade = NewRowMarks.fadeDuration
 @MainActor
 private final class FakeSurface: NewRowSurface {
     let markHost: NSView = FlippedHost(frame: NSRect(x: 0, y: 0, width: 200, height: 100))
-    var visibleOffsets: Range<UInt64>? = 0..<10
+    var visibleOffsets: Range<UInt64>? {
+        get {
+            reads += 1
+            return shownOffsets
+        }
+        set { shownOffsets = newValue }
+    }
+    private var shownOffsets: Range<UInt64>? = 0..<10
+    var reads = 0
 
-    func markFrame(of rows: Range<UInt64>) -> NSRect? {
-        guard let visibleOffsets else { return nil }
-        let shown = rows.clamped(to: visibleOffsets)
+    func markFrame(of rows: Range<UInt64>, in visible: Range<UInt64>) -> NSRect? {
+        let shown = rows.clamped(to: visible)
         guard !shown.isEmpty else { return nil }
         return NSRect(
-            x: 0, y: CGFloat(shown.lowerBound - visibleOffsets.lowerBound) * rowHeight,
+            x: 0, y: CGFloat(shown.lowerBound - visible.lowerBound) * rowHeight,
             width: markHost.bounds.width, height: CGFloat(shown.count) * rowHeight)
     }
 }
@@ -114,6 +121,19 @@ private final class Clock {
         shortLived = nil
         presenter.refresh()
         #expect(!presenter.isTiming)
+    }
+
+    @Test func whatIsInViewIsReadOnceForAllTheMarks() {
+        let presenter = makePresenter()
+        clock.isAttended = false
+        presenter.append(1..<2)
+        clock.seconds += fade
+        presenter.append(3..<4)
+        surface.reads = 0
+
+        presenter.refresh()
+
+        #expect(presenter.overlay.tintLayers.count == 2 && surface.reads == 1)
     }
 
     @Test func resetRemovesTheMarks() {

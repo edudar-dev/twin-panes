@@ -150,6 +150,26 @@ private let shapingQueue = DispatchQueue(label: "LargeTextFollowTests.shaping")
         #expect(controller.textView.isAtTextEnd)
     }
 
+    @Test func appendedRowsAreMarkedAndAReplacementIsNot() async throws {
+        let controller = makeController()
+        let overlay = controller.textView.newRows.overlay
+        controller.textView.newRows.isAttended = { _ in false }
+        controller.followsEnd = true
+        try await read(lines: lineCount, into: controller)
+        #expect(overlay.tintLayers.isEmpty)
+
+        try await read(lines: lineCount + 2, into: controller)
+        #expect(
+            overlay.tintLayers.first?.frame.height == CGFloat(2 * controller.textView.rowHeight))
+
+        let buffer = EditBuffer(original: try ByteSource(url: url))
+        controller.read(
+            LargeTextVersion(snapshot: buffer.snapshot(), buffer: buffer, outsideRewrites: 0),
+            as: .utf8)
+        try await settle(controller)
+        #expect(overlay.tintLayers.isEmpty)
+    }
+
     @Test func aReplacedTextIsShownFromItsEnd() async throws {
         let controller = makeController()
         controller.followsEnd = true
