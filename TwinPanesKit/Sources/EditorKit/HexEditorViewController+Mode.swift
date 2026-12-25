@@ -105,8 +105,8 @@ extension HexEditorViewController {
     /// Shows the text in place of the hex view. The inspector is a hex control, so it hides
     /// until Hex returns.
     func showText() {
-        inspectorWasShown = !inspector.isHidden
-        inspector.isHidden = true
+        inspectorWasShown = isInspectorShown
+        builtInspector?.isHidden = true
         hexView.isHidden = true
         applyVisibility()
         finishModeSwitch(focus: unhideTextSurface())
@@ -114,8 +114,8 @@ extension HexEditorViewController {
 
     /// Keeps both surfaces hidden while the file is checked off the main actor.
     func showTextLoading() {
-        inspectorWasShown = !inspector.isHidden
-        inspector.isHidden = true
+        inspectorWasShown = isInspectorShown
+        builtInspector?.isHidden = true
         hexView.isHidden = true
         (markdownController?.view ?? textController?.view)?.isHidden = true
         largeTextController?.view.isHidden = true
@@ -160,7 +160,11 @@ extension HexEditorViewController {
         (markdownController?.view ?? textController?.view)?.isHidden = true
         largeTextController?.view.isHidden = true
         hexView.isHidden = false
-        inspector.isHidden = !inspectorWasShown
+        if inspectorWasShown {
+            inspector.isHidden = false
+        } else {
+            builtInspector?.isHidden = true
+        }
         applyVisibility()
         updateInspector()
         finishModeSwitch(focus: hexView)

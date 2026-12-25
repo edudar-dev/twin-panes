@@ -2,9 +2,10 @@ import AppKit
 import Testing
 
 @testable import EditorKit
+@testable import HexViewKit
 
-/// The find bar is built when first shown, without changing how wide the editor must be
-/// (docs/spec/editors.md#in-file-find-and-replace).
+/// The find bar and the inspector are built when first shown, without changing how wide
+/// the editor must be (docs/spec/editors.md#in-file-find-and-replace).
 @MainActor
 @Suite struct EditorPanelsOnDemandTests {
     private let url = FileManager.default.temporaryDirectory
@@ -49,6 +50,44 @@ import Testing
         #expect(!bar.isHidden)
         #expect(minimumWidth(of: controller.view) == before)
         #expect(before >= bar.fittingSize.width)
+    }
+
+    @Test(arguments: [EditorMode.hex, .text])
+    func openingAndSwitchingModesBuildsNoInspector(mode: EditorMode) async throws {
+        defer { try? FileManager.default.removeItem(at: url) }
+        let item = try makeItem()
+        _ = item.controller.view
+        await show(mode, in: item)
+        await show(.hex, in: item)
+        #expect(item.controller.builtInspector == nil)
+    }
+
+    @Test func showingTheInspectorKeepsTheMinimumWidth() async throws {
+        defer { try? FileManager.default.removeItem(at: url) }
+        let item = try makeItem()
+        let controller = item.controller
+        _ = controller.view
+        await show(.hex, in: item)
+        let before = minimumWidth(of: controller.view)
+
+        controller.toggleInspector(nil)
+
+        let inspector = try #require(controller.builtInspector)
+        #expect(!inspector.isHidden)
+        #expect(!inspector.rows.isEmpty)
+        #expect(minimumWidth(of: controller.view) == before)
+    }
+
+    @Test func theInspectorComesBackWithHex() async throws {
+        defer { try? FileManager.default.removeItem(at: url) }
+        let item = try makeItem()
+        let controller = item.controller
+        _ = controller.view
+        controller.toggleInspector(nil)
+        await show(.text, in: item)
+        #expect(controller.builtInspector?.isHidden == true)
+        await show(.hex, in: item)
+        #expect(controller.builtInspector?.isHidden == false)
     }
 
     @Test func theMinimumWidthFollowsTheMode() async throws {

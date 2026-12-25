@@ -65,7 +65,9 @@ final class HexEditorViewController: NSViewController, CommandScopeProviding, He
             updateMinimumWidth()
         }
     }
-    let inspector = InspectorView(frame: NSRect(x: 0, y: 0, width: 280, height: 400))
+    /// Nil until first used; see `inspector`.
+    private(set) var builtInspector: InspectorView?
+    var isInspectorShown: Bool { builtInspector?.isHidden == false }
     let insertModeControl = NSSegmentedControl()
     let followButton = HeaderToggleButton.make(
         symbol: "arrow.down.to.line", label: "Follow")
@@ -191,7 +193,7 @@ final class HexEditorViewController: NSViewController, CommandScopeProviding, He
         let colors = EditorAppearance.colors(for: settings)
         hexView.font = font
         hexView.colors = colors
-        inspector.colors = colors
+        builtInspector?.colors = colors
         streamProgressBar.style = BarStyle(theme: settings.theme)
         textController?.applyAppearance(font: font, colors: colors)
         markdownController?.theme = settings.theme
@@ -216,7 +218,6 @@ final class HexEditorViewController: NSViewController, CommandScopeProviding, He
         // Both panels appear on demand: ⌘F for the find bar, ⌥⌘I for the inspector.
         streamProgressBar.isHidden = true
         streamProgressBar.onCancel = { [weak self] in self?.cancelStreamInput() }
-        inspector.isHidden = true
         divider.boxType = .separator
 
         let root = NSView()
@@ -266,14 +267,13 @@ final class HexEditorViewController: NSViewController, CommandScopeProviding, He
         root.addSubview(header)
         root.addSubview(headerDivider)
         self.headerDivider = headerDivider
-        for child in [streamProgressBar, hexView, divider, inspector] as [NSView] {
+        for child in [streamProgressBar, hexView] as [NSView] {
             child.translatesAutoresizingMaskIntoConstraints = false
             root.addSubview(child)
         }
         hexBelowTop = hexView.topAnchor.constraint(equalTo: headerDivider.bottomAnchor)
         hexBelowStreamBar = hexView.topAnchor.constraint(equalTo: streamProgressBar.bottomAnchor)
         hexToEdge = hexView.trailingAnchor.constraint(equalTo: root.trailingAnchor)
-        hexToInspector = hexView.trailingAnchor.constraint(equalTo: divider.leadingAnchor)
         NSLayoutConstraint.activate([
             header.topAnchor.constraint(equalTo: root.topAnchor),
             header.leadingAnchor.constraint(equalTo: root.leadingAnchor),
@@ -287,14 +287,6 @@ final class HexEditorViewController: NSViewController, CommandScopeProviding, He
             streamProgressBar.trailingAnchor.constraint(equalTo: root.trailingAnchor),
             hexView.leadingAnchor.constraint(equalTo: root.leadingAnchor),
             hexView.bottomAnchor.constraint(equalTo: root.bottomAnchor),
-            divider.topAnchor.constraint(equalTo: hexView.topAnchor),
-            divider.bottomAnchor.constraint(equalTo: root.bottomAnchor),
-            divider.widthAnchor.constraint(equalToConstant: 1),
-            divider.trailingAnchor.constraint(equalTo: inspector.leadingAnchor),
-            inspector.topAnchor.constraint(equalTo: hexView.topAnchor),
-            inspector.bottomAnchor.constraint(equalTo: root.bottomAnchor),
-            inspector.trailingAnchor.constraint(equalTo: root.trailingAnchor),
-            inspector.widthAnchor.constraint(equalToConstant: 280),
         ])
         // Below the window's resize priority, like the compression resistance of the
         // bar's own controls.
@@ -334,6 +326,37 @@ final class HexEditorViewController: NSViewController, CommandScopeProviding, He
         applyVisibility()
     }
 
+    /// The data inspector, built and installed hidden on first use, like the find bar.
+    var inspector: InspectorView {
+        if let builtInspector { return builtInspector }
+        loadViewIfNeeded()
+        let panel = InspectorView(frame: NSRect(x: 0, y: 0, width: 280, height: 400))
+        panel.isHidden = true
+        panel.colors = EditorAppearance.colors(for: editorPreferences?.settings ?? .default)
+        builtInspector = panel
+        install(panel)
+        return panel
+    }
+
+    private func install(_ inspector: InspectorView) {
+        for child in [divider, inspector] as [NSView] {
+            child.translatesAutoresizingMaskIntoConstraints = false
+            view.addSubview(child)
+        }
+        hexToInspector = hexView.trailingAnchor.constraint(equalTo: divider.leadingAnchor)
+        NSLayoutConstraint.activate([
+            divider.topAnchor.constraint(equalTo: hexView.topAnchor),
+            divider.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+            divider.widthAnchor.constraint(equalToConstant: 1),
+            divider.trailingAnchor.constraint(equalTo: inspector.leadingAnchor),
+            inspector.topAnchor.constraint(equalTo: hexView.topAnchor),
+            inspector.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+            inspector.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            inspector.widthAnchor.constraint(equalToConstant: 280),
+        ])
+        applyVisibility()
+    }
+
     private func updateMinimumWidth() {
         minimumWidth?.constant = FindBarView.minimumWidth(for: findSurface)
     }
@@ -345,10 +368,10 @@ final class HexEditorViewController: NSViewController, CommandScopeProviding, He
 
     /// Puts the hex view below the stream progress bar / find bar and left of the inspector when they show.
     func applyVisibility() {
-        divider.isHidden = inspector.isHidden
+        divider.isHidden = !isInspectorShown
         let showStream = !streamProgressBar.isHidden
         let showFind = isFindBarShown
-        let showInspector = !inspector.isHidden
+        let showInspector = isInspectorShown
 
         // Deactivate outgoing constraints before activating incoming ones to avoid transient conflicts.
         for constraint in [
@@ -427,7 +450,7 @@ final class HexEditorViewController: NSViewController, CommandScopeProviding, He
     /// Shows the bytes at the cursor; waits for the page if it isn't cached yet without
     /// cancelling the hex view's own viewport prefetch.
     func updateInspector() {
-        guard !inspector.isHidden, let item else { return }
+        guard let inspector = builtInspector, !inspector.isHidden, let item else { return }
         let cursor = hexView.selection.cursor
         let range = cursor..<min(item.length, cursor + UInt64(Inspector.byteCount))
         if let bytes = item.cachedBytes(range) { return inspector.show(bytes) }
@@ -435,7 +458,7 @@ final class HexEditorViewController: NSViewController, CommandScopeProviding, He
             guard let self, let item = self.item, self.hexView.selection.cursor == cursor else {
                 return
             }
-            self.inspector.show(item.cachedBytes(range) ?? Data())
+            inspector.show(item.cachedBytes(range) ?? Data())
         }
     }
 
