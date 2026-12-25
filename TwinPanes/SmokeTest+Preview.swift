@@ -3,6 +3,7 @@ import BrowserKit
 import Darwin
 import EditorKit
 import HexViewKit
+import QuickLookUI
 import TwinPanesCore
 import WorkspaceKit
 
@@ -915,7 +916,7 @@ extension SmokeTest {
             "F3 opens following Quick View before cursor sweep")
 
         let lastRow = min(1_000, table.numberOfRows - 1)
-        let finalName = lastRow >= 1 ? browser.entries[lastRow - 1].name : ""
+        let finalURL = sweepDir.appendingPathComponent(Self.sweepFinalName)
         if lastRow >= 1 {
             let stalls = StallGate(smoke: self)
             defer { stalls.close() }
@@ -926,15 +927,24 @@ extension SmokeTest {
                 }
             }
         }
-        await waitFor {
-            qv?.currentURL?.lastPathComponent == finalName
-                && Self.allText(in: preview.view, underID: "previewMetadata").contains(finalName)
+        func settled() -> Bool {
+            guard lastRow == 1_000, let qv, qv.currentURL == finalURL,
+                let hex = Self.view(in: qv.viewController.view, id: "readOnlyHexView") as? HexView,
+                hex.window === window, !hex.isHiddenOrHasHiddenAncestor, !hex.visibleRect.isEmpty,
+                let look = Self.quickLook(in: preview.view), look.window === window,
+                !look.isHiddenOrHasHiddenAncestor, !look.visibleRect.isEmpty,
+                look.previewItem?.previewItemURL == finalURL,
+                Self.allText(in: preview.view, underID: "previewMetadata").contains(
+                    Self.sweepFinalName)
+            else { return false }
+            hex.displayIfNeeded()
+            return hex.dataSource?.cachedBytes(0..<UInt64(Self.sweepFinalBytes.count))
+                == Self.sweepFinalBytes
         }
+        await waitFor { settled() }
         check(
-            !finalName.isEmpty
-                && qv?.currentURL?.lastPathComponent == finalName
-                && Self.allText(in: preview.view, underID: "previewMetadata").contains(finalName),
-            "Quick View and preview pane settle on final swept file (\(finalName))")
+            settled(),
+            "Quick View and preview pane settle on final swept file (\(Self.sweepFinalName))")
         check(
             app.sessions.sessions.isEmpty,
             "1,000-file cursor sweep creates zero EditorSessions (\(app.sessions.sessions.count))")
@@ -993,6 +1003,17 @@ extension SmokeTest {
         }
     }
 
+    private static func quickLook(in view: NSView) -> QLPreviewView? {
+        if let look = view as? QLPreviewView { return look }
+        for child in view.subviews {
+            if let look = quickLook(in: child) { return look }
+        }
+        return nil
+    }
+
+    nonisolated private static let sweepFinalName = "f0999.bin"
+    nonisolated private static let sweepFinalBytes = Data([0xFF, 0x00, 0x42, 0x41])
+
     nonisolated private static func makeSweepFolder(_ folder: URL, count: Int) -> Bool {
         let fm = FileManager.default
         do {
@@ -1000,8 +1021,14 @@ extension SmokeTest {
             let exts = ["txt", "bin", "json", "dat"]
             let payload = Data([0x00, 0xFF, 0x41, 0x42])
             for index in 0..<count {
-                let name = String(format: "f%04d.%@", index, exts[index % exts.count])
-                fm.createFile(atPath: folder.appendingPathComponent(name).path, contents: payload)
+                let isFinal = index == count - 1
+                let name =
+                    isFinal
+                    ? sweepFinalName : String(format: "f%04d.%@", index, exts[index % exts.count])
+                let bytes = isFinal ? sweepFinalBytes : payload
+                guard
+                    fm.createFile(atPath: folder.appendingPathComponent(name).path, contents: bytes)
+                else { return false }
             }
             return true
         } catch {

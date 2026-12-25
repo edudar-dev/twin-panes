@@ -5,17 +5,19 @@ import { existsSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 import { GUIDE, HOME, locate, makeDisk, openingName } from "./public/concept/disk.js";
 import { bytesOf, formatOf, renderMarkdown } from "./public/concept/files.js";
-import { README_MD } from "./public/concept/guides.js";
+import * as GUIDES from "./public/concept/guides.js";
+import { commandFor, KEYS } from "./public/concept/keys.js";
 import { markdownPreview, PRETTY, recording } from "./public/formats.js";
 import { GUEST_LEDGER_CSV, HOUSEKEEPING_YAML, KEY_CABINET_XML, ROOM_SERVICE_JSON } from "./public/sample-files.js";
 
+const { README_MD } = GUIDES;
 const FOLDERS = ["File work", "Quick View", "Editing", "Hex", "Themes and settings", "Under the hood", "Install", "What's next"];
 const topLevel = () => makeDisk()[HOME];
 const folder = name => topLevel().find(item => item.name === name).children;
 
 test("Quick View lays out the structured formats, whatever the case of the extension", () => {
-  const names = ["a.json", "b.CSV", "c.tsv", "d.yaml", "e.yml", "f.xml"];
-  assert.deepEqual(names.map(formatOf), ["json", "csv", "tsv", "yaml", "yaml", "xml"]);
+  const names = ["a.json", "b.CSV", "c.tsv", "d.yaml", "e.yml", "f.xml", "g.toml", "h.plist"];
+  assert.deepEqual(names.map(formatOf), ["json", "csv", "tsv", "yaml", "yaml", "xml", "toml", "xml"]);
   assert.equal(formatOf("TwinPanes.entitlements"), "xml", "a property list");
   for (const name of ["README.md", "Tape.wav", "json", "a.constructor"]) assert.equal(formatOf(name), undefined, name);
 });
@@ -132,6 +134,27 @@ test("Quick View's samples are the current site's, and are laid out and colored"
   for (const format of ["json", "csv", "yaml"]) assert.match(PRETTY[format](samples[format]), /<i class="/, format);
 });
 
+test("File work has a TOML and a CSV file to show laid out and colored", () => {
+  const files = Object.fromEntries(folder("File work").map(file => [formatOf(file.name), file.content]));
+  for (const format of ["toml", "csv"]) assert.match(PRETTY[format](files[format]), /<i class="/, format);
+  assert.match(PRETTY.toml(files.toml), /<i class="h">\[desk\]<\/i>/, "a table header is bold, not tinted");
+  const shown = PRETTY.toml('# <a>\n[desk]\nopen = true\nrooms = 40\nname = "<b>"');
+  assert.doesNotMatch(shown, /<[ab]>/, "what is in the file stays text");
+  assert.equal(shown.replace(/<\/?i[^>]*>/g, ""), "# &#60;a&#62;\n[desk]\nopen = true\nrooms = 40\nname = &#34;&#60;b&#62;&#34;");
+});
+
+test("the settings file holds the app's own keys, under its bundle identifier", () => {
+  const read = path => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
+  const [settings] = folder("Themes and settings").filter(file => file.name.endsWith(".plist"));
+  const identifier = read("Config/TwinPanes.xcconfig").match(/^PRODUCT_BUNDLE_IDENTIFIER = (\S+)/m)[1];
+  assert.equal(settings.name, `${identifier}.plist`);
+  const stored = Object.fromEntries([...settings.content.matchAll(/<key>([^<]+)<\/key>\s*<(?:string|real)>([^<]+)</g)].map(m => m.slice(1)));
+  const keys = [...read("TwinPanesKit/Sources/TwinPanesCore/EditorPreferences.swift").matchAll(/static let \w+Key = "([^"]+)"/g)].map(m => m[1]);
+  for (const key of Object.keys(stored)) assert.ok(keys.includes(key), key);
+  const themes = read("TwinPanesKit/Sources/TwinPanesCore/AppTheme.swift");
+  for (const value of [stored["app.theme"], stored["app.appearance"]]) assert.match(themes, new RegExp(`case ${value}\\b`));
+});
+
 test("the recording is a real WAV file", () => {
   const tape = folder("Hex").find(item => item.name.endsWith(".wav"));
   const text = (from, to) => String.fromCharCode(...bytesOf(tape).subarray(from, to));
@@ -173,9 +196,9 @@ test("the README's links open every folder, and whatever else they name", () => 
   assert.deepEqual([...new Set(listed)].sort(), [...FOLDERS].sort());
 });
 
-test("the README's screenshots are the site's own files, the current site's two among them", () => {
+test("the README's screenshots are the site's own files, the three Indigo ones among them", () => {
   const images = targets(/!\[[^\]]+\]\(([^)\s]+)\)/g);
-  for (const image of ["/quick.jpg", "/hex.jpg"]) assert.ok(images.includes(image), image);
+  for (const image of ["/panels-indigo.jpg", "/quick-indigo.jpg", "/hex-indigo.jpg"]) assert.ok(images.includes(image), image);
   for (const image of images) assert.ok(existsSync(new URL(`./public${image}`, import.meta.url)), image);
   assert.equal([...renderMarkdown(README_MD).matchAll(/<img /g)].length, images.length);
 });
@@ -183,8 +206,9 @@ test("the README's screenshots are the site's own files, the current site's two 
 /** The app's key bindings as they're written for a reader, by command. */
 function defaultKeys() {
   const symbols = { control: "⌃", option: "⌥", shift: "⇧", command: "⌘" };
-  const named = [[/function\((\d+)\)/, m => `F${m[1]}`], [/^\.tab$/, () => "Tab"], [/^\.returnKey$/, () => "Return"],
-    [/\\u\{7f\}/, () => "⌫"], [/^KeyChord\("([^"\\])"/, m => m[1].toUpperCase()]];
+  const arrows = { Up: "↑", Down: "↓", Left: "←", Right: "→" };
+  const named = [[/function\((\d+)\)/, m => `F${m[1]}`], [/^\.tab$|^KeyChord\("\\t"/, () => "Tab"], [/^\.returnKey$/, () => "Return"],
+    [/\\u\{7f\}/, () => "⌫"], [/NS(Up|Down|Left|Right)ArrowFunctionKey/, m => arrows[m[1]]], [/^KeyChord\("([^"\\])"/, m => m[1].toUpperCase()]];
   const keys = new Map();
   for (const [, chord, id] of appSource("TwinPanes/Commands.swift").matchAll(/registry\.bind\(\s*([\s\S]*?),\s*to: \.(\w+)/g)) {
     const found = named.find(([pattern]) => pattern.test(chord));
@@ -201,7 +225,8 @@ test("the README's table of keys is the app's default bindings", () => {
     "View": "browserView", "Edit": "browserEdit", "Rename": "browserRename", "Copy to the other panel": "browserCopyToOtherPanel",
     "Move to the other panel": "browserMoveToOtherPanel", "New folder": "browserNewFolder", "Move to Trash": "browserTrash",
     "Delete permanently": "browserDeletePermanently", "Open": "browserOpen", "Go up a folder": "browserParent",
-    "Switch panels": "switchPanel", "New tab": "newBrowserTab", "Preview pane": "togglePreviewPane", "Settings": "settings",
+    "Switch panels": "switchPanel", "Show as bytes": "editorModeHex", "Show as text": "editorModeText",
+    "New tab": "newBrowserTab", "Preview pane": "togglePreviewPane", "Settings": "settings",
   };
   const section = README_MD.split("\n## Main keys\n")[1]?.split("\n## ")[0] ?? "";
   const [, , ...rows] = section.split("\n").filter(line => line.startsWith("|"))
@@ -214,6 +239,67 @@ test("the README's table of keys is the app's default bindings", () => {
       assert.ok(keys.get(commands[action])?.includes(key), `${action}: ${key} is not among ${keys.get(commands[action])}`);
     }
   }
+});
+
+const sorted = keys => [...new Set(keys)].sort();
+
+test("the mock answers each of its commands with exactly the app's default bindings", () => {
+  const app = defaultKeys();
+  const commands = [
+    "browserView", "browserEdit", "browserRename", "browserCopyToOtherPanel", "browserMoveToOtherPanel",
+    "browserNewFolder", "browserTrash", "browserOpen", "browserParent", "switchPanel", "editorModeText", "editorModeHex",
+  ];
+  assert.deepEqual(Object.keys(KEYS).sort(), commands.sort());
+  for (const [command, keys] of Object.entries(KEYS)) assert.deepEqual(sorted(keys), sorted(app.get(command)), command);
+});
+
+/** A key press as a browser reports it, with the held keys named in `held`. */
+const press = (key, held = "") => Object.fromEntries([["key", key],
+  ...["ctrl", "alt", "shift", "meta"].map(name => [`${name}Key`, held.split(" ").includes(name)])]);
+
+test("a key press is read as the app reads the chord, modifiers and all", () => {
+  assert.equal(commandFor(press("h", "ctrl meta")), "editorModeHex");
+  assert.equal(commandFor(press("t", "ctrl meta")), "editorModeText");
+  assert.equal(commandFor(press("N", "shift meta")), "browserNewFolder");
+  assert.equal(commandFor(press("Backspace", "meta")), "browserTrash");
+  assert.equal(commandFor(press("Backspace")), "browserParent");
+  assert.equal(commandFor(press("Tab", "shift")), "switchPanel");
+  assert.equal(commandFor(press("Enter")), "browserOpen");
+  assert.equal(commandFor(press("ArrowUp", "meta")), "browserParent");
+  assert.equal(commandFor(press("F5")), "browserCopyToOtherPanel");
+});
+
+test("keys that the app doesn't bind do nothing", () => {
+  for (const [key, held] of [["h"], ["H", "shift"], ["j"], ["k"], ["2", "meta"], ["2", "ctrl"], ["h", "meta"], ["F8", "shift"],
+    ["F5", "alt"], ["Enter", "shift"], ["Backspace", "alt meta"], ["ArrowDown"]]) {
+    assert.equal(commandFor(press(key, held)), undefined, `${held ?? ""} ${key}`);
+  }
+});
+
+/** Everything the concept writes that could name a key. */
+const conceptText = () => [...["index.html", "concept.js"].map(name => appSource(`site/public/concept/${name}`)), ...Object.values(GUIDES)].join("\n");
+
+test("every key the mock or its files name is one of the app's default bindings", () => {
+  // Undo is the system's own, so the app's catalog doesn't bind it.
+  const bound = new Set([...[...defaultKeys().values()].flat(), "⌘Z"]);
+  const chords = conceptText().match(/[⌃⌥⇧⌘]+(?:F\d+|[A-Z0-9⌫↑↓←→,])|\bF\d+\b/g);
+  assert.ok(chords.length > 20);
+  for (const chord of chords) assert.ok(bound.has(chord), chord);
+  // A key named on its own, as `H` was, has no chord to match.
+  for (const [, key] of Object.values(GUIDES).join("\n").matchAll(/`([A-Z0-9]|Return|Tab|⌫)`/g)) assert.ok(bound.has(key), key);
+});
+
+test("each button names a key of the command it runs", () => {
+  const page = appSource("site/public/concept/index.html");
+  const functionKeys = { 2: "browserRename", 3: "browserView", 4: "browserEdit", 5: "browserCopyToOtherPanel",
+    6: "browserMoveToOtherPanel", 7: "browserNewFolder", 8: "browserTrash" };
+  const bar = [...page.matchAll(/id="fk-f(\d)"><span class="fkey-num">([^<]+)</g)];
+  assert.deepEqual(bar.map(([, number]) => number), Object.keys(functionKeys));
+  for (const [, number, key] of bar) assert.ok(KEYS[functionKeys[number]].includes(key), key);
+  const modes = { preview: "browserView", hex: "editorModeHex", edit: "browserEdit" };
+  const toolbar = [...page.matchAll(/data-mode="(\w+)">[^<]*<span class="kbd">([^<]+)</g)];
+  assert.deepEqual(toolbar.map(([, mode]) => mode), Object.keys(modes));
+  for (const [, mode, key] of toolbar) assert.ok(KEYS[modes[mode]].includes(key), `${mode}: ${key}`);
 });
 
 // A parser's tree, as far as the XML layout reads it.
@@ -238,7 +324,7 @@ test("laid out XML keeps its comments and whatever stands before the root", () =
 });
 
 test("the concept has no dial and plays no sound, as the app has neither", () => {
-  for (const name of ["index.html", "concept.js", "concept.css", "disk.js", "files.js", "guides.js", "transfer.js"]) {
+  for (const name of ["index.html", "concept.js", "concept.css", "disk.js", "files.js", "guides.js", "keys.js", "transfer.js", "xray.js"]) {
     assert.doesNotMatch(appSource(`site/public/concept/${name}`), /\bdial(?!og)|AudioContext|createOscillator|binaural|\bcraft\b|detent|\bpan(FromX)?\b/i, name);
   }
 });

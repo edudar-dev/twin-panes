@@ -1,558 +1,25 @@
 import { esc as escapeHtml, inspector, PRETTY } from '../formats.js';
 import { guideOf, HOME, locate, makeDisk, openingName, README, TWIN_PANES_APP } from './disk.js';
+import { BANNER_ALT, BANNER_FACTS, BANNER_URL, windowFacts } from './facts.js';
 import { bytesOf, formatOf, renderMarkdown } from './files.js';
+import { commandFor } from './keys.js';
+import { moduleMapHtml } from './modules.js';
+import { PARTS, TAB_ORDER } from './parts.js';
+import { addressOf, hasFolder, placeAt } from './places.js';
+import { createDetails } from './details.js';
+import { fadeOnScroll } from './fade.js';
+import { createTags } from './tags.js';
+import { readmeParts } from './technical.js';
 import { itemNamed, transfer } from './transfer.js';
+import { createTwin } from './twin.js';
+import { createWipe } from './wipe.js';
+import { blueprintStop, createXRay, optionKeyName, passFocus } from './xray.js';
 
 (function () {
   'use strict';
 
-  const DEFAULT_INTERACTIVE_SELECTOR =
-    'a, button, input, textarea, select, [contenteditable="true"], [contenteditable=""], [data-no-peel], .file-row';
-
-  const FORCE_MOUSE_DOWN =
-    typeof MouseEvent !== 'undefined' && 'WEBKIT_FORCE_AT_MOUSE_DOWN' in MouseEvent
-      ? Number(MouseEvent.WEBKIT_FORCE_AT_MOUSE_DOWN)
-      : 1.0;
-
-  const FORCE_DEEP_DOWN =
-    typeof MouseEvent !== 'undefined' && 'WEBKIT_FORCE_AT_FORCE_MOUSE_DOWN' in MouseEvent
-      ? Number(MouseEvent.WEBKIT_FORCE_AT_FORCE_MOUSE_DOWN)
-      : 2.0;
-
   function clamp(value, min, max) {
     return value < min ? min : value > max ? max : value;
-  }
-
-  /* =======================================================================
-     2. FAITHFUL PORT OF XRayController (xray-controller.ts)
-        + Double-Tap ⌥ Lock + Capture-Phase Option-Click Guard
-     ======================================================================= */
-  class XRayController {
-    constructor(options = {}) {
-      this.root = options.root ?? document.documentElement;
-      this.interactiveSelector = options.interactiveSelector ?? DEFAULT_INTERACTIVE_SELECTOR;
-      this.enableShiftHover = options.enableShiftHover ?? true;
-      this.localizedRadius = options.localizedRadius ?? 220;
-      this.maxForceRadius = options.maxForceRadius ?? 280;
-      this.touchRadius = options.touchRadius ?? 140;
-      this.touchOffsetY = options.touchOffsetY ?? -48;
-      this.holdDelayMs = options.holdDelayMs ?? 180;
-      this.touchHoldDelayMs = options.touchHoldDelayMs ?? 220;
-      this.moveTolerancePx = options.moveTolerancePx ?? 6;
-      this.onStateChange = options.onStateChange;
-      this.onFrame = options.onFrame;
-
-      this.vw = 1280;
-      this.vh = 800;
-      this.globalRadius = 1600;
-
-      this.curX = 640;
-      this.curY = 400;
-      this.curR = 0;
-      this.curIntensity = 0;
-
-      this.targetX = 640;
-      this.targetY = 400;
-      this.targetR = 0;
-      this.targetIntensity = 0;
-
-      this.velR = 0;
-      this.rafId = null;
-      this.lastFrameMs = 0;
-
-      this.altHeld = false;
-      this.locked = false;
-      this.forcePeeling = false;
-      this.holdPeeling = false;
-      this.shiftPeeling = false;
-      this.touchPeeling = false;
-      this.activeTouchId = null;
-
-      // Double-tap Alt tracking
-      this.lastAltTapAt = 0;
-      this.altCleanPress = false;
-
-      this.holdTimer = null;
-      this.touchTimer = null;
-      this.downX = 0;
-      this.downY = 0;
-      this.pointerKnown = false;
-
-      this.mode = 'idle';
-      this.destroyed = false;
-
-      this.updateViewport();
-      this.curX = this.targetX = this.vw * 0.5;
-      this.curY = this.targetY = this.vh * 0.5;
-
-      this.reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
-      this.reducedMotion = this.reducedMotionQuery.matches;
-      this.root.dataset.xrayReducedMotion = String(this.reducedMotion);
-      this.root.dataset.xrayLocked = 'false';
-
-      this.onResize = this.onResize.bind(this);
-      this.onReducedMotionChange = this.onReducedMotionChange.bind(this);
-      this.onKeyDown = this.onKeyDown.bind(this);
-      this.onKeyUp = this.onKeyUp.bind(this);
-      this.onWindowBlur = this.onWindowBlur.bind(this);
-      this.onVisibilityChange = this.onVisibilityChange.bind(this);
-      this.onForceWillBegin = this.onForceWillBegin.bind(this);
-      this.onForceChanged = this.onForceChanged.bind(this);
-      this.onForceUp = this.onForceUp.bind(this);
-      this.onPointerDown = this.onPointerDown.bind(this);
-      this.onPointerMove = this.onPointerMove.bind(this);
-      this.onPointerUp = this.onPointerUp.bind(this);
-      this.onTouchStart = this.onTouchStart.bind(this);
-      this.onTouchMoveGuard = this.onTouchMoveGuard.bind(this);
-      this.onTouchMoveActive = this.onTouchMoveActive.bind(this);
-      this.onTouchEnd = this.onTouchEnd.bind(this);
-      this.onCaptureClick = this.onCaptureClick.bind(this);
-      this.tick = this.tick.bind(this);
-
-      this.writeCssVars();
-      this.syncModeAttr('idle');
-      this.bindEvents();
-    }
-
-    getState() {
-      return {
-        mode: this.mode,
-        locked: this.locked,
-        reducedMotion: this.reducedMotion
-      };
-    }
-
-    setLocked(locked) {
-      if (this.destroyed || this.locked === locked) return;
-      this.locked = locked;
-      this.root.dataset.xrayLocked = String(locked);
-      this.recomputeTarget();
-      this.emitState();
-    }
-
-    toggleLock() {
-      this.setLocked(!this.locked);
-      return this.locked;
-    }
-
-    bindEvents() {
-      window.addEventListener('resize', this.onResize, { passive: true });
-      window.addEventListener('keydown', this.onKeyDown);
-      window.addEventListener('keyup', this.onKeyUp);
-      window.addEventListener('blur', this.onWindowBlur);
-      document.addEventListener('visibilitychange', this.onVisibilityChange);
-      // Capture-phase Option-click guard
-      document.addEventListener('click', this.onCaptureClick, { capture: true });
-
-      window.addEventListener('webkitmouseforcewillbegin', this.onForceWillBegin, { passive: false });
-      window.addEventListener('webkitmouseforcechanged', this.onForceChanged, { passive: true });
-      window.addEventListener('webkitmouseforceup', this.onForceUp, { passive: true });
-
-      window.addEventListener('pointerdown', this.onPointerDown, { passive: true });
-      window.addEventListener('pointermove', this.onPointerMove, { passive: true });
-      window.addEventListener('pointerup', this.onPointerUp, { passive: true });
-      window.addEventListener('pointercancel', this.onPointerUp, { passive: true });
-
-      window.addEventListener('touchstart', this.onTouchStart, { passive: true });
-      window.addEventListener('touchend', this.onTouchEnd, { passive: true });
-      window.addEventListener('touchcancel', this.onTouchEnd, { passive: true });
-
-      if (this.reducedMotionQuery && this.reducedMotionQuery.addEventListener) {
-        this.reducedMotionQuery.addEventListener('change', this.onReducedMotionChange);
-      }
-    }
-
-    onCaptureClick(e) {
-      if (!e.altKey) return;
-      const el = e.target instanceof Element ? e.target.closest('a, [data-download-guard]') : null;
-      if (el) {
-        e.preventDefault();
-        e.stopPropagation();
-      }
-    }
-
-    updateViewport() {
-      this.vw = window.innerWidth || 1280;
-      this.vh = window.innerHeight || 800;
-      this.globalRadius = Math.ceil(Math.hypot(this.vw, this.vh));
-    }
-
-    onResize() {
-      this.updateViewport();
-      if (this.mode === 'global') {
-        this.targetR = this.globalRadius;
-        this.ensureLoop();
-      }
-    }
-
-    onReducedMotionChange(e) {
-      this.reducedMotion = e.matches;
-      this.root.dataset.xrayReducedMotion = String(this.reducedMotion);
-      this.recomputeTarget();
-      this.emitState();
-    }
-
-    onKeyDown(e) {
-      if (e.key !== 'Alt') {
-        this.altCleanPress = false;
-      }
-
-      if (e.key === 'Alt' && !this.altHeld && !this.isTypingTarget(e.target)) {
-        this.altHeld = true;
-        this.altCleanPress = true;
-        if (!this.pointerKnown) {
-          this.targetX = this.vw * 0.5;
-          this.targetY = this.vh * 0.5;
-        }
-        this.recomputeTarget();
-      } else if (
-        e.key === 'Shift' &&
-        this.enableShiftHover &&
-        this.pointerKnown &&
-        !this.isTypingTarget(e.target) &&
-        !this.hasActiveSelection()
-      ) {
-        this.shiftPeeling = true;
-        this.recomputeTarget();
-      } else if (e.key === 'Escape' && this.locked) {
-        this.setLocked(false);
-      }
-    }
-
-    onKeyUp(e) {
-      if (e.key === 'Alt' && this.altHeld) {
-        this.altHeld = false;
-        const now = performance.now();
-        if (this.altCleanPress) {
-          if (now - this.lastAltTapAt <= 320) {
-            this.lastAltTapAt = 0;
-            this.toggleLock();
-            return;
-          }
-          this.lastAltTapAt = now;
-        }
-        this.recomputeTarget();
-      } else if (e.key === 'Shift' && this.shiftPeeling) {
-        this.shiftPeeling = false;
-        this.recomputeTarget();
-      }
-    }
-
-    onWindowBlur() { this.releaseTransientInputs(); }
-    onVisibilityChange() { if (document.hidden) this.releaseTransientInputs(); }
-
-    releaseTransientInputs() {
-      const wasActive = this.altHeld || this.forcePeeling || this.holdPeeling || this.shiftPeeling || this.touchPeeling;
-      this.clearTimers();
-      this.detachActiveTouchMove();
-      this.altHeld = false;
-      this.forcePeeling = false;
-      this.holdPeeling = false;
-      this.shiftPeeling = false;
-      this.touchPeeling = false;
-      this.activeTouchId = null;
-      if (wasActive && !this.locked) this.recomputeTarget();
-    }
-
-    onForceWillBegin(e) {
-      if (this.isInteractiveTarget(e.target)) return;
-      e.preventDefault();
-    }
-
-    onForceChanged(e) {
-      if (typeof e.webkitForce !== 'number') return;
-      const force = e.webkitForce;
-      this.pointerKnown = true;
-      this.targetX = e.clientX;
-      this.targetY = e.clientY;
-
-      const threshold = FORCE_MOUSE_DOWN + 0.15;
-      if (force > threshold) {
-        if (this.isInteractiveTarget(e.target) && !this.forcePeeling) return;
-        this.clearHoldTimer();
-        this.forcePeeling = true;
-
-        const denom = Math.max(0.2, FORCE_DEEP_DOWN - threshold);
-        const rawNormalized = (force - threshold) / denom;
-        const intensity = clamp(rawNormalized, 0, 1);
-        const overshoot = clamp(rawNormalized - 1, 0, 0.5) * 2;
-        const baseRadius = 240;
-
-        if (!this.locked && !this.altHeld) {
-          this.targetIntensity = intensity;
-          this.targetR = intensity * baseRadius + overshoot * (this.maxForceRadius - baseRadius);
-          this.syncModeAttr('localized');
-          this.ensureLoop();
-        }
-      } else if (this.forcePeeling) {
-        this.forcePeeling = false;
-        this.recomputeTarget();
-      }
-    }
-
-    onForceUp(e) {
-      if (!this.forcePeeling) return;
-      this.forcePeeling = false;
-      this.recomputeTarget();
-    }
-
-    onPointerDown(e) {
-      if (e.pointerType === 'touch' || e.button !== 0) return;
-      this.pointerKnown = true;
-      this.downX = e.clientX;
-      this.downY = e.clientY;
-      this.targetX = e.clientX;
-      this.targetY = e.clientY;
-
-      if (this.isInteractiveTarget(e.target) || this.forcePeeling) return;
-
-      this.clearHoldTimer();
-      this.holdTimer = window.setTimeout(() => {
-        this.holdTimer = null;
-        if (this.forcePeeling || this.hasActiveSelection()) return;
-        this.holdPeeling = true;
-        this.recomputeTarget();
-      }, this.holdDelayMs);
-    }
-
-    onPointerMove(e) {
-      if (e.pointerType === 'touch') return;
-      this.pointerKnown = true;
-      this.targetX = e.clientX;
-      this.targetY = e.clientY;
-
-      if (this.holdTimer !== null) {
-        const dist = Math.hypot(e.clientX - this.downX, e.clientY - this.downY);
-        if (dist > this.moveTolerancePx) this.clearHoldTimer();
-      }
-
-      if (this.enableShiftHover) {
-        const wantsShiftPeel =
-          e.shiftKey &&
-          e.buttons === 0 &&
-          !this.hasActiveSelection() &&
-          !this.isTypingTarget(document.activeElement);
-        if (wantsShiftPeel !== this.shiftPeeling) {
-          this.shiftPeeling = wantsShiftPeel;
-          this.recomputeTarget();
-        }
-      }
-
-      if (this.mode !== 'idle') this.ensureLoop();
-    }
-
-    onPointerUp(e) {
-      if (e.pointerType === 'touch') return;
-      this.clearHoldTimer();
-      const wasPeeling = this.holdPeeling || this.forcePeeling;
-      this.holdPeeling = false;
-      this.forcePeeling = false;
-      if (wasPeeling) this.recomputeTarget();
-    }
-
-    onTouchStart(e) {
-      if (e.touches.length !== 1) { this.cancelTouchPeel(); return; }
-      const touch = e.touches[0];
-      if (this.isInteractiveTarget(e.target)) return;
-
-      this.activeTouchId = touch.identifier;
-      this.downX = touch.clientX;
-      this.downY = touch.clientY;
-      this.targetX = touch.clientX;
-      this.targetY = clamp(touch.clientY + this.touchOffsetY, 24, this.vh - 24);
-      this.pointerKnown = true;
-
-      window.addEventListener('touchmove', this.onTouchMoveGuard, { passive: true });
-      this.clearTouchTimer();
-      this.touchTimer = window.setTimeout(() => {
-        this.touchTimer = null;
-        window.removeEventListener('touchmove', this.onTouchMoveGuard);
-        this.touchPeeling = true;
-        window.addEventListener('touchmove', this.onTouchMoveActive, { passive: false });
-        this.recomputeTarget();
-      }, this.touchHoldDelayMs);
-    }
-
-    onTouchMoveGuard(e) {
-      const touch = this.findActiveTouch(e.touches);
-      if (!touch) return;
-      if (Math.hypot(touch.clientX - this.downX, touch.clientY - this.downY) > this.moveTolerancePx) {
-        this.clearTouchTimer();
-        window.removeEventListener('touchmove', this.onTouchMoveGuard);
-      }
-    }
-
-    onTouchMoveActive(e) {
-      const touch = this.findActiveTouch(e.touches);
-      if (!touch) return;
-      e.preventDefault();
-      this.targetX = touch.clientX;
-      this.targetY = clamp(touch.clientY + this.touchOffsetY, 24, this.vh - 24);
-      this.ensureLoop();
-    }
-
-    onTouchEnd() { this.cancelTouchPeel(); }
-
-    cancelTouchPeel() {
-      this.clearTouchTimer();
-      this.detachActiveTouchMove();
-      const wasTouching = this.touchPeeling;
-      this.touchPeeling = false;
-      this.activeTouchId = null;
-      if (wasTouching && !this.locked) {
-        this.recomputeTarget();
-      }
-    }
-
-    detachActiveTouchMove() {
-      window.removeEventListener('touchmove', this.onTouchMoveGuard);
-      window.removeEventListener('touchmove', this.onTouchMoveActive);
-    }
-
-    findActiveTouch(list) {
-      for (let i = 0; i < list.length; i++) {
-        if (list[i].identifier === this.activeTouchId) return list[i];
-      }
-      return null;
-    }
-
-    recomputeTarget() {
-      let nextMode = 'idle';
-      if (this.locked || this.altHeld) {
-        nextMode = 'global';
-        this.targetR = this.globalRadius;
-        this.targetIntensity = 1;
-      } else if (this.forcePeeling) {
-        nextMode = 'localized';
-      } else if (this.touchPeeling) {
-        nextMode = 'localized';
-        this.targetR = this.touchRadius;
-        this.targetIntensity = 1;
-      } else if (this.holdPeeling || this.shiftPeeling) {
-        nextMode = 'localized';
-        this.targetR = this.localizedRadius;
-        this.targetIntensity = 1;
-      } else {
-        nextMode = 'idle';
-        this.targetR = 0;
-        this.targetIntensity = 0;
-      }
-
-      this.syncModeAttr(nextMode);
-
-      if (this.reducedMotion) {
-        this.curX = this.targetX;
-        this.curY = this.targetY;
-        this.curR = nextMode === 'idle' ? 0 : this.globalRadius;
-        this.curIntensity = nextMode === 'idle' ? 0 : 1;
-        this.velR = 0;
-        this.writeCssVars();
-        return;
-      }
-      this.ensureLoop();
-    }
-
-    ensureLoop() {
-      if (this.rafId !== null || this.destroyed) return;
-      this.lastFrameMs = performance.now();
-      this.rafId = requestAnimationFrame(this.tick);
-    }
-
-    tick(nowMs) {
-      this.rafId = null;
-      if (this.destroyed) return;
-
-      const dt = Math.min(0.05, Math.max(0.001, (nowMs - this.lastFrameMs) / 1000));
-      this.lastFrameMs = nowMs;
-
-      const posAlpha = 1 - Math.exp(-26 * dt);
-      this.curX += (this.targetX - this.curX) * posAlpha;
-      this.curY += (this.targetY - this.curY) * posAlpha;
-
-      const stiffness = this.targetR > this.curR ? 240 : 320;
-      const damping = this.targetR > this.curR ? 26 : 32;
-      const accel = (this.targetR - this.curR) * stiffness - this.velR * damping;
-      this.velR += accel * dt;
-      this.curR = Math.max(0, this.curR + this.velR * dt);
-
-      const intAlpha = 1 - Math.exp(-18 * dt);
-      this.curIntensity += (this.targetIntensity - this.curIntensity) * intAlpha;
-
-      this.writeCssVars();
-
-      const settled =
-        Math.abs(this.targetR - this.curR) < 0.35 &&
-        Math.abs(this.velR) < 0.5 &&
-        Math.abs(this.targetX - this.curX) < 0.25 &&
-        Math.abs(this.targetY - this.curY) < 0.25 &&
-        Math.abs(this.targetIntensity - this.curIntensity) < 0.005;
-
-      if (settled) {
-        this.curX = this.targetX;
-        this.curY = this.targetY;
-        this.curR = this.targetR;
-        this.curIntensity = this.targetIntensity;
-        this.velR = 0;
-        this.writeCssVars();
-        return;
-      }
-
-      this.rafId = requestAnimationFrame(this.tick);
-    }
-
-    writeCssVars() {
-      const s = this.root.style;
-      s.setProperty('--xray-x', `${this.curX.toFixed(1)}px`);
-      s.setProperty('--xray-y', `${this.curY.toFixed(1)}px`);
-      s.setProperty('--xray-r', `${this.curR.toFixed(1)}px`);
-      s.setProperty('--xray-intensity', this.curIntensity.toFixed(3));
-
-      const rimVisible = !this.reducedMotion && this.curR > 4 && this.curR < this.globalRadius * 0.55;
-      const rimFade = rimVisible
-        ? clamp(1 - (this.curR - this.maxForceRadius) / 140, 0, 1) * clamp(this.curR / 40, 0, 1)
-        : 0;
-      s.setProperty('--xray-rim-opacity', rimFade.toFixed(3));
-
-      if (this.onFrame) {
-        this.onFrame(this.curX, this.curY, this.curR);
-      }
-    }
-
-    syncModeAttr(nextMode) {
-      if (this.mode === nextMode && this.root.dataset.xrayMode === nextMode) return;
-      this.mode = nextMode;
-      this.root.dataset.xrayMode = nextMode;
-      this.emitState();
-    }
-
-    emitState() {
-      if (this.onStateChange) this.onStateChange(this.getState());
-    }
-
-    isInteractiveTarget(target) {
-      if (!(target instanceof Element)) return false;
-      return target.closest(this.interactiveSelector) !== null || this.holdsSelectableText(target);
-    }
-
-    /** Pressing on text selects it or looks it up, so only empty surfaces peel. */
-    holdsSelectableText(target) {
-      const style = getComputedStyle(target);
-      if ((style.userSelect || style.webkitUserSelect) === 'none') return false;
-      return Array.from(target.childNodes).some((node) => node.nodeType === Node.TEXT_NODE && node.data.trim() !== '');
-    }
-
-    isTypingTarget(target) {
-      return target instanceof Element && target.matches('input, textarea, select, [contenteditable="true"], [contenteditable=""]');
-    }
-
-    hasActiveSelection() {
-      const sel = window.getSelection();
-      return Boolean(sel && sel.type === 'Range' && sel.toString().length > 0);
-    }
-
-    clearHoldTimer() { if (this.holdTimer !== null) { clearTimeout(this.holdTimer); this.holdTimer = null; } }
-    clearTouchTimer() { if (this.touchTimer !== null) { clearTimeout(this.touchTimer); this.touchTimer = null; } }
-    clearTimers() { this.clearHoldTimer(); this.clearTouchTimer(); }
   }
 
   /* =======================================================================
@@ -577,6 +44,7 @@ import { itemNamed, transfer } from './transfer.js';
     rightMode: 'preview', // 'preview' | 'hex' | 'edit' | 'dual'
     activePane: 'left',   // 'left' | 'right'
     editSidePreview: true,
+    textMode: 'preview', // the view of a file that Text goes back to from Hex
     hexCursor: 0,
     splitPct: 50,
     promptMode: null
@@ -587,8 +55,6 @@ import { itemNamed, transfer } from './transfer.js';
      ======================================================================= */
   const rootEl = document.documentElement;
   const bodyEl = document.body;
-  const uiTopbar = document.getElementById('ui-topbar');
-  const uiBottombar = document.getElementById('ui-bottombar');
   const workspace = document.getElementById('workspace');
   const leftPane = document.getElementById('left-pane');
   const rightPane = document.getElementById('right-pane');
@@ -601,31 +67,18 @@ import { itemNamed, transfer } from './transfer.js';
 
   const rightHeader = document.getElementById('right-header');
   const rightBody = document.getElementById('right-body');
+  const windowFactsLine = document.getElementById('xray-window-facts');
+  const xrayLight = document.querySelector('.xray-light');
 
   const modeBtns = document.querySelectorAll('[data-mode]');
   const mobTabFiles = document.getElementById('mob-tab-files');
   const mobTabRight = document.getElementById('mob-tab-right');
   const mobTabApps = document.getElementById('mob-tab-apps');
+  const mobTabs = { files: mobTabFiles, right: mobTabRight, apps: mobTabApps };
 
   const xrayToggleBtn = document.getElementById('xray-toggle');
-
-  // Blueprint overlay boxes
-  const bpTopbar = document.getElementById('bp-topbar');
-  const bpTopbarDim = document.getElementById('bp-topbar-dim');
-  const bpLeft = document.getElementById('bp-left');
-  const bpLeftDim = document.getElementById('bp-left-dim');
-  const bpDivider = document.getElementById('bp-divider');
-  const bpDividerLbl = document.getElementById('bp-divider-lbl');
-  const bpRight = document.getElementById('bp-right');
-  const bpRightLbl = document.getElementById('bp-right-lbl');
-  const bpRightDim = document.getElementById('bp-right-dim');
-  const bpBottom = document.getElementById('bp-bottom');
-  const bpBottomDim = document.getElementById('bp-bottom-dim');
-  const bpBannerSlot = document.getElementById('bp-banner-slot');
-
-  const hudMode = document.getElementById('hud-mode');
-  const hudPos = document.getElementById('hud-pos');
-  const hudRad = document.getElementById('hud-rad');
+  const xrayFab = document.getElementById('xray-fab');
+  const xrayStatus = document.getElementById('xray-status');
 
   const installModal = document.getElementById('install-modal');
   const installCelebration = document.getElementById('install-celebration');
@@ -636,85 +89,85 @@ import { itemNamed, transfer } from './transfer.js';
   const promptSubmit = document.getElementById('prompt-submit');
   const promptForm = document.getElementById('prompt-form');
   const toastContainer = document.getElementById('toast-container');
+  const announcer = document.getElementById('announce');
   const conflictModal = document.getElementById('conflict-modal');
   const conflictAll = document.getElementById('conflict-all');
   const conflictChoices = document.getElementById('conflict-choices');
   const themePanel = document.getElementById('theme-panel');
 
-  const xray = new XRayController({
-    onStateChange(snap) {
-      xrayToggleBtn.setAttribute('aria-pressed', String(snap.locked));
-      hudMode.textContent = snap.locked ? 'LOCKED (GLOBAL)' : snap.mode.toUpperCase();
+  // The page is written with the Mac's symbol; elsewhere the key is Alt.
+  const OPTION_KEY = optionKeyName(navigator.platform);
+  document.querySelectorAll('.option-key').forEach((el) => { el.textContent = OPTION_KEY; });
+  xrayToggleBtn.title = `Lock X-ray (or double-tap ${OPTION_KEY})`;
+
+  const tagsLayer = document.getElementById('xray-tags');
+  const moduleMap = document.getElementById('module-map');
+  const shell = document.querySelector('.app-shell');
+  const wipeLayer = document.getElementById('xray-wipe');
+  const wipeGrip = document.getElementById('xray-wipe-grip');
+  const twin = createTwin(wipeLayer);
+  const tags = createTags(tagsLayer, PARTS, {
+    order: TAB_ORDER,
+    onDrawn() {
+      details.update();
+      if (wipe.showing()) twin.draw(tagsLayer);
+    }
+  });
+  const isXRayOn = () => rootEl.dataset.xray !== 'off';
+  const details = createDetails(tagsLayer, tags, isXRayOn);
+  /** The tags and the open card's link that Tab can reach. */
+  const tagStops = () => (isXRayOn() ? Array.from(tagsLayer.querySelectorAll('button, a')).filter((el) => el.getClientRects().length) : []);
+
+  const xray = createXRay({
+    onChange(xrayState) {
+      const locked = xrayState === 'locked';
+      const turned = locked !== (rootEl.dataset.xray === 'locked');
+      // A peek comes and goes unannounced.
+      if (turned) xrayStatus.textContent = locked ? 'X-ray locked' : 'X-ray unlocked';
+      rootEl.dataset.xray = xrayState;
+      if (turned) wipe.follow(locked);
+      passFocus(document.activeElement, xrayState !== 'off');
+      xrayToggleBtn.setAttribute('aria-pressed', String(locked));
+      xrayFab.setAttribute('aria-pressed', String(locked));
+      if (xrayState !== 'off') return tags.redraw();
+      details.close();
+      // A hidden tag or module would drop the focus to the page.
+      if ([tagsLayer, moduleMap].some((layer) => layer.contains(document.activeElement))) focusPane(paneInSight());
     },
-    onFrame(x, y, r) {
-      hudPos.textContent = `${Math.round(x)}, ${Math.round(y)}`;
-      hudRad.textContent = `R: ${r.toFixed(1)}px`;
+    onLinkClick() {
+      // Not for screen readers, which hear only of locking and unlocking.
+      popToast(`Double-tap ${OPTION_KEY} to lock X-ray.`).setAttribute('aria-hidden', 'true');
     }
   });
 
+  const wipe = createWipe({
+    root: rootEl,
+    twin,
+    // All that X-ray is seen on: the window, the paper over it, the tags and the phone's list.
+    sources: [shell, document.getElementById('xray-layer'), tagsLayer, moduleMap],
+    width: () => window.innerWidth,
+    grip: () => wipeGrip.getBoundingClientRect(),
+    isLocked: () => rootEl.dataset.xray === 'locked',
+    toggleLock: () => xray.toggle(),
+    onShow: () => tags.redraw()
+  });
+
   /* =======================================================================
-     5. ZERO-REFLOW 1:1 BLUEPRINT LAYOUT SYNC (ONLY ON LAYOUT EVENTS)
+     5. WHAT X-RAY SAYS ABOUT THE WINDOW
      ======================================================================= */
-  /** Outlines a part of the window, unless it's hidden, as one pane is on a phone. */
-  function placeBpBox(el, rect) {
-    el.hidden = rect.width === 0;
-    el.style.left = rect.left + 'px';
-    el.style.top = rect.top + 'px';
-    el.style.width = rect.width + 'px';
-    el.style.height = rect.height + 'px';
-  }
-
-  /** The app's own view for what the right pane shows. */
-  function rightViewName() {
-    if (state.rightMode === 'dual') return 'BrowserKit.FileListTableView';
-    if (state.rightMode === 'hex' || getSelectedItem('left')?.bytes) return 'HexViewKit.HexView';
-    const item = state.rightMode === 'edit' ? getSelectedItem('left') : previewedItem();
-    const isMarkdown = Boolean(item && item.name.endsWith('.md'));
-    if (state.rightMode === 'edit') return isMarkdown ? 'TextEditKit.MarkdownModeViewController' : 'TextEditKit.TextModeViewController';
-    if (isMarkdown) return 'TextEditKit.MarkdownPreviewView';
-    return item && item.type === 'file' ? 'TextEditKit.VirtualTextView' : 'BrowserKit.QuickViewViewController';
-  }
-
-  function syncBlueprintGeometry() {
-    const topR = uiTopbar.getBoundingClientRect();
-    const leftR = leftPane.getBoundingClientRect();
-    const divR = divider.getBoundingClientRect();
-    const rightR = rightPane.getBoundingClientRect();
-    const botR = uiBottombar.getBoundingClientRect();
-
-    placeBpBox(bpTopbar, topR);
-    bpTopbarDim.textContent = `${Math.round(topR.width)}×${Math.round(topR.height)}px`;
-
-    placeBpBox(bpLeft, leftR);
-    bpLeftDim.textContent = `${Math.round(leftR.width)}×${Math.round(leftR.height)}px`;
-
-    placeBpBox(bpDivider, divR);
-    bpDividerLbl.textContent = `NSSplitView · ${Math.round(state.splitPct)}%`;
-
-    placeBpBox(bpRight, rightR);
-    bpRightLbl.textContent = rightViewName();
-    bpRightDim.textContent = `${Math.round(rightR.width)}×${Math.round(rightR.height)}px`;
-
-    placeBpBox(bpBottom, botR);
-    bpBottomDim.textContent = `${Math.round(botR.width)}×${Math.round(botR.height)}px`;
-
-    const bannerEl = rightBody.querySelector('.banner-frame');
-    if (bannerEl) {
-      const bR = bannerEl.getBoundingClientRect();
-      if (bR.width > 10 && bR.height > 10 && bR.bottom > rightR.top && bR.top < rightR.bottom) {
-        placeBpBox(bpBannerSlot, bR);
-        bpBannerSlot.classList.add('visible');
-      } else {
-        bpBannerSlot.classList.remove('visible');
-      }
-    } else {
-      bpBannerSlot.classList.remove('visible');
-    }
+  function showWindowFacts() {
+    windowFactsLine.textContent = windowFacts(window.innerWidth, window.innerHeight, window.devicePixelRatio);
   }
 
   /* =======================================================================
      6. FILESYSTEM & FORMATTING HELPERS
      ======================================================================= */
+  /** A folder's items in the order a list shows them: folders first, then files, each by name. */
+  const listed = items => items.slice().sort((a, b) => (b.type === 'dir') - (a.type === 'dir') || a.name.localeCompare(b.name));
+
+  /** The item now on `row` of the list, or the last one if the list has become shorter. */
+  const itemOnRow = (items, row) => listed(items)[Math.min(row, items.length - 1)];
+
   function getDirItems(pathArr) {
     let items = fsRoots[pathArr[0]] || [];
     for (let i = 1; i < pathArr.length; i++) {
@@ -732,7 +185,7 @@ import { itemNamed, transfer } from './transfer.js';
     const selName = side === 'left' ? state.leftSelected : state.rightSelected;
     const items = getDirItems(pathArr);
     if (selName === '..') return { ...PARENT_ROW, children: getDirItems(pathArr.slice(0, -1)) };
-    return items.find((x) => x.name === selName) || items[0] || null;
+    return items.find((x) => x.name === selName) || listed(items)[0] || null;
   }
 
   /** What the preview shows: the item at the cursor, or for a folder there, its guide. */
@@ -751,21 +204,23 @@ import { itemNamed, transfer } from './transfer.js';
   }
 
   function getFileIconSvg(item) {
-    if (item.name === '..') return '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--dim)" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg>';
-    if (item.type === 'dir') return '<svg width="14" height="14" viewBox="0 0 24 24" fill="var(--tint-dim)" stroke="var(--tint)" stroke-width="1.8"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V7z"/></svg>';
-    if (item.type === 'app') return '<svg width="14" height="14" viewBox="0 0 24 24" fill="var(--accent-dim)" stroke="var(--accent)" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="4"/><line x1="12" y1="3" x2="12" y2="21"/></svg>';
-    if (item.name.endsWith('.swift')) return '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="1.8"><path d="M16 18l6-6-6-6M8 6l-6 6 6 6"/></svg>';
-    return '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--dim)" stroke-width="1.8"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>';
+    if (item.name === '..') return '<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--dim)" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg>';
+    if (item.type === 'dir') return '<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="var(--tint-dim)" stroke="var(--tint)" stroke-width="1.8"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V7z"/></svg>';
+    if (item.type === 'app') return '<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="var(--accent-dim)" stroke="var(--accent)" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="4"/><line x1="12" y1="3" x2="12" y2="21"/></svg>';
+    if (item.name.endsWith('.swift')) return '<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="1.8"><path d="M16 18l6-6-6-6M8 6l-6 6 6 6"/></svg>';
+    return '<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--dim)" stroke-width="1.8"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>';
   }
 
   /* =======================================================================
      7. BANNER
      ======================================================================= */
-  /** The current website's artwork, shared with it. */
-  const BANNER_URL = '/hero.webp';
-  const BANNER_ALT = 'Pixel art: an orange cat walks a mountain path at dusk while a dark cat watches the sunset from a rock';
-
-  const BANNER_HTML = `<div class="banner-frame"><img class="banner-img" src="${BANNER_URL}" alt="${BANNER_ALT}" /></div>`;
+  // In X-ray the artwork dims behind a drawing of it, cropped as it is.
+  const BANNER_HTML =
+    `<div class="banner-frame">` +
+    `<img class="banner-img" src="${BANNER_URL}" alt="${BANNER_ALT}" />` +
+    `<img class="banner-img banner-blueprint swap-xray" src="/concept/banner-blueprint.svg" alt="" />` +
+    `<span class="xray-facts swap-xray">${BANNER_FACTS}</span>` +
+    `</div>`;
 
   /* =======================================================================
      8. DIRECTORY TABLE & RIGHT PANE RENDERERS
@@ -793,24 +248,22 @@ import { itemNamed, transfer } from './transfer.js';
       crumbsEl.appendChild(btn);
     });
 
-    // The top level keeps the disk's order, a tour from the README to what's next.
-    const sorted = items === fsRoots[HOME] ? items : items.slice().sort((a, b) => {
-      if (a.type === 'dir' && b.type !== 'dir') return -1;
-      if (a.type !== 'dir' && b.type === 'dir') return 1;
-      return a.name.localeCompare(b.name);
-    });
-
     const rows = [];
     if (pathArr.length > 1) {
       rows.push(PARENT_ROW);
     }
-    rows.push(...sorted);
+    rows.push(...listed(items));
 
+    const held = tbodyEl.contains(document.activeElement);
+    tbodyEl.closest('table').setAttribute('aria-label', `${side === 'left' ? 'Left' : 'Right'} panel: ${pathArr.join('/')}`);
     tbodyEl.innerHTML = '';
     rows.forEach((item) => {
       const tr = document.createElement('tr');
       tr.className = 'file-row' + (item.name === selName ? ' selected' : '');
       tr.dataset.name = item.name;
+      tr.setAttribute('aria-selected', String(item.name === selName));
+      // One row of the list is Tab's stop, and the arrows move it.
+      tr.tabIndex = item.name === selName ? 0 : -1;
 
       const nameClass = item.type === 'dir' ? 'col-name is-dir' : 'col-name';
       const displayName = item.type === 'dir' && item.name !== '..' ? item.name + '/' : item.name;
@@ -843,6 +296,7 @@ import { itemNamed, transfer } from './transfer.js';
 
       tbodyEl.appendChild(tr);
     });
+    if (held) tbodyEl.querySelector('tr.selected')?.focus();
 
     if (footerLeftEl) {
       const sel = getSelectedItem(side);
@@ -853,7 +307,7 @@ import { itemNamed, transfer } from './transfer.js';
 
   /** Lists a folder with its guide selected, so that the other panel explains it. */
   function openFolder(side, path) {
-    const name = openingName(getDirItems(path)) ?? (path.length > 1 ? '..' : null);
+    const name = openingName(listed(getDirItems(path))) ?? (path.length > 1 ? '..' : null);
     if (side === 'left') {
       state.leftPath = path;
       state.leftSelected = name;
@@ -891,11 +345,21 @@ import { itemNamed, transfer } from './transfer.js';
     }
   }
 
+  /** Gives each disk link the address of what it names, from the folder of the file that holds it. */
+  function addressLinks(view, folder) {
+    view.querySelectorAll('a[data-disk-path]').forEach((link) => {
+      const target = locate(fsRoots, folder, link.dataset.diskPath);
+      if (target) link.href = '#' + addressOf(target);
+    });
+  }
+
   /** Makes a rendered Markdown file's disk links open what they name, from the file's folder. */
   function wireDiskLinks(view, folder) {
+    addressLinks(view, folder);
     view.addEventListener('click', (e) => {
       const link = e.target.closest('a[data-disk-path]');
-      if (!link) return;
+      // A new tab or window opens the address, as for any link.
+      if (!link || e.metaKey || e.ctrlKey || e.shiftKey) return;
       e.preventDefault();
       const target = locate(fsRoots, folder, link.dataset.diskPath);
       if (target) showOnDisk(target);
@@ -906,7 +370,6 @@ import { itemNamed, transfer } from './transfer.js';
   /** Lists a folder in the left panel, or selects a file there, and shows it in the right one. */
   function showOnDisk({ path, name }) {
     focusPane('left');
-    tabLeavesPanes = false;
     if (name === undefined) {
       openFolder('left', path);
     } else {
@@ -945,6 +408,9 @@ import { itemNamed, transfer } from './transfer.js';
     return item.type === 'dir' ? bytesOf({ content: item.name }) : bytesOf(item);
   }
 
+  /** Moves the hex view's cursor by a key, while there is a hex view; says whether it took the key. */
+  let hexKeys = null;
+
   /** The mock draws every byte it shows, so it shows only the start of a long file. */
   const HEX_SHOWN_BYTES = 1024;
   const offsetHex = (offset, width) => offset.toString(16).padStart(width, '0').toUpperCase();
@@ -955,15 +421,45 @@ import { itemNamed, transfer } from './transfer.js';
     return `Offset 0x${offsetHex(state.hexCursor, 1)} (${state.hexCursor}) · Read-only${shown}`;
   }
 
+  /** The width that sixteen bytes to a row take, with offsets, characters and the scrollbar. */
+  const WIDE_HEX_PX = 640;
+  /** Sixteen, as in the app unless set otherwise, or eight where the panel is too narrow. */
+  const bytesPerRow = () => (rightBody.clientWidth < WIDE_HEX_PX ? 8 : 16);
+
+  // The rows follow the panel's width, as the window or the divider changes it.
+  new ResizeObserver(() => {
+    const grid = document.getElementById('hex-grid');
+    if (grid && Number(grid.dataset.perRow) !== bytesPerRow()) redrawHexRows(grid);
+  }).observe(rightBody);
+
+  /** Draws the rows again for the panel's width, keeping the place in the file and the keyboard. */
+  function redrawHexRows(grid) {
+    const held = grid.contains(document.activeElement);
+    // The rows are all one height, so the share of the height scrolled past is that of the bytes.
+    const passed = grid.scrollHeight ? grid.scrollTop / grid.scrollHeight : 0;
+    renderRightPane();
+    const drawn = document.getElementById('hex-grid');
+    drawn.scrollTop = passed * drawn.scrollHeight;
+    if (!held) return;
+    const cell = drawn.querySelector('[role="gridcell"][aria-selected="true"]');
+    cell.focus({ preventScroll: true });
+    // Half as many bytes fit in view when the rows halve, which can leave this one below it.
+    cell.scrollIntoView({ block: 'nearest' });
+  }
+
   function renderHexView(item) {
     const bytes = getBytesForItem(item);
     const count = Math.min(bytes.length, HEX_SHOWN_BYTES);
-    const perRow = isNarrow() ? 8 : 16;
+    const perRow = bytesPerRow();
     if (state.hexCursor >= count) state.hexCursor = 0;
 
     rightHeader.innerHTML =
-      `<div class="breadcrumbs"><span class="crumb current">HexView</span><span class="crumb-sep">·</span><span>${item ? escapeHtml(item.name) : 'None'}</span></div>` +
-      `<span class="focus-pill"><span class="focus-dot"></span>${state.activePane === 'right' ? 'ACTIVE' : 'TARGET'}</span>`;
+      `<div class="breadcrumbs"><span class="crumb current roomy-only">HexView</span><span class="crumb-sep roomy-only">·</span><span>${item ? escapeHtml(item.name) : 'None'}</span></div>` +
+      `<div style="display:flex;align-items:center;gap:6px;">` +
+      (state.rightMode === 'hex' && !item?.bytes ? `<button class="btn-secondary" id="btn-hex-text" style="padding:2px 8px;font-size:11px;">Text<span class="roomy-only">(⌃⌘T)</span></button>` : '') +
+      `<span class="focus-pill"><span class="focus-dot"></span>${state.activePane === 'right' ? 'ACTIVE' : 'TARGET'}</span>` +
+      `</div>`;
+    document.getElementById('btn-hex-text')?.addEventListener('click', () => setRightMode(state.textMode));
 
     let rowsHtml = '';
     for (let off = 0; off < count; off += perRow) {
@@ -974,33 +470,52 @@ import { itemNamed, transfer } from './transfer.js';
           const b = bytes[idx];
           const selCls = idx === state.hexCursor ? ' sel' : '';
           const gapCls = c === perRow / 2 - 1 ? ' gap' : '';
-          hexCells += `<span class="hex-byte${selCls}${gapCls}" data-idx="${idx}">${offsetHex(b, 2)}</span>`;
+          const cursor = idx === state.hexCursor;
+          hexCells += `<span class="hex-byte${selCls}${gapCls}" data-idx="${idx}" role="gridcell" aria-selected="${cursor}" tabindex="${cursor ? 0 : -1}">${offsetHex(b, 2)}</span>`;
           const ch = (b >= 32 && b <= 126) ? escapeHtml(String.fromCharCode(b)) : '·';
           asciiCells += `<span class="hex-ch${selCls}" data-idx="${idx}">${ch}</span>`;
         } else {
-          hexCells += '<span class="hex-byte" style="opacity:0.15;">  </span>';
+          hexCells += '<span class="hex-byte" style="opacity:0.15;" aria-hidden="true">  </span>';
         }
       }
-      rowsHtml += `<div class="hex-row"><span class="hex-off">${offsetHex(off, 8)}</span><span class="hex-bytes">${hexCells}</span><span class="hex-ascii">${asciiCells}</span></div>`;
+      // The characters repeat the bytes, so a screen reader reads the bytes alone.
+      rowsHtml += `<div class="hex-row" role="row"><span class="hex-off" role="rowheader">${offsetHex(off, 8)}</span><span class="hex-bytes">${hexCells}</span><span class="hex-ascii" aria-hidden="true">${asciiCells}</span></div>`;
     }
 
     rightBody.innerHTML =
       `<div class="hex-wrap">` +
-      `  <div class="hex-scroll" id="hex-grid">${rowsHtml}</div>` +
-      `  <div id="hex-inspector">${inspector({ bytes, pos: state.hexCursor })}</div>` +
+      `  <div class="hex-scroll" id="hex-grid" data-per-row="${perRow}" role="grid" aria-label="Bytes of ${item ? escapeHtml(item.name) : 'nothing'}">${rowsHtml}</div>` +
+      `  <div id="hex-inspector" role="region" aria-label="Data inspector" tabindex="0">${inspector({ bytes, pos: state.hexCursor })}</div>` +
       `  <div class="hex-status">${hexStatus(bytes)}</div>` +
       `</div>`;
 
     // Marks the byte in place, so that the view stays where it was scrolled to.
     const grid = document.getElementById('hex-grid');
-    grid.addEventListener('click', (e) => {
-      const target = e.target.closest('[data-idx]');
-      if (!target) return;
-      state.hexCursor = Number(target.dataset.idx);
+    const moveCursor = (to) => {
+      state.hexCursor = clamp(to, 0, count - 1);
       grid.querySelectorAll('[data-idx]').forEach((el) => el.classList.toggle('sel', Number(el.dataset.idx) === state.hexCursor));
+      grid.querySelectorAll('[role="gridcell"]').forEach((el) => {
+        const cursor = Number(el.dataset.idx) === state.hexCursor;
+        el.setAttribute('aria-selected', String(cursor));
+        el.tabIndex = cursor ? 0 : -1;
+      });
       document.getElementById('hex-inspector').innerHTML = inspector({ bytes, pos: state.hexCursor });
       rightBody.querySelector('.hex-status').textContent = hexStatus(bytes);
+    };
+    grid.addEventListener('click', (e) => {
+      const target = e.target.closest('[data-idx]');
+      if (target) moveCursor(Number(target.dataset.idx));
     });
+    hexKeys = (key) => {
+      const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -perRow, ArrowDown: perRow }[key];
+      // An empty file has no byte to move to.
+      if (!count || (step === undefined && key !== 'Home' && key !== 'End')) return false;
+      moveCursor(key === 'Home' ? 0 : key === 'End' ? count - 1 : state.hexCursor + step);
+      const cell = grid.querySelector('[role="gridcell"][aria-selected="true"]');
+      cell.scrollIntoView({ block: 'nearest' });
+      if (grid.contains(document.activeElement)) cell.focus();
+      return true;
+    };
   }
 
   /** The file laid out and colored, as Quick View shows it, or why it can't be. */
@@ -1015,40 +530,50 @@ import { itemNamed, transfer } from './transfer.js';
   /** The ways in that follow the README. */
   const README_EXTRAS_HTML =
     `  <div class="hero-cta-strip">` +
-    `    <button class="btn-primary" id="btn-hero-dl" data-download-guard="true">Build it from source</button>` +
+    `    <button class="btn-primary" id="btn-hero-dl">Build it from source</button>` +
     `    <button class="btn-secondary" id="btn-hero-hex">Inspect Bytes (Hex)</button>` +
-    `    <button class="btn-secondary" id="btn-hero-dual">Open Dual Dir (⌘2)</button>` +
+    `    <button class="btn-secondary" id="btn-hero-dual">Open Dual Dir</button>` +
     `  </div>` +
     `  <div class="hint-bar">` +
-    `    <span><strong>X-Ray Easter Egg:</strong> Hold <code>⌥ Option</code> (double-tap to lock), <code>Shift+Hover</code>, or press-and-hold any calm surface to peel into the 1:1 architectural blueprint.</span>` +
+    `    <span><strong>X-Ray Easter Egg:</strong> Press <strong>X-Ray</strong> at the bottom, or hold ${OPTION_KEY} to see the 1:1 architectural blueprint.</span>` +
     `  </div>`;
+
+  /** The README, each stretch of it sharing its place with the version X-ray shows there. */
+  const readmeHtml = (text) => readmeParts(text).map(({ readme, technical }) =>
+    `<div class="swap readme-part">` +
+    `<div class="swap-app">${renderMarkdown(readme)}</div>` +
+    `<div class="technical swap-xray">${renderMarkdown(technical)}</div>` +
+    `</div>`).join('');
 
   /** A Markdown file as Quick View shows it: the README or a folder's guide. */
   function renderMarkdownPane(file, rightRole) {
     const item = getSelectedItem('left');
     const isReadme = file.name === README;
     // The guide of a folder at the cursor offers to open the folder instead.
-    let action = `<button class="btn-secondary" id="btn-quick-edit" style="padding:2px 8px;font-size:11px;">Edit (F4)</button>`;
+    let action =
+      `<button class="btn-secondary" id="btn-quick-hex" style="padding:2px 8px;font-size:11px;">Hex<span class="roomy-only">(⌃⌘H)</span></button>` +
+      `<button class="btn-secondary" id="btn-quick-edit" style="padding:2px 8px;font-size:11px;">Edit<span class="roomy-only">(F4)</span></button>`;
     if (item.type === 'dir') {
       action = item.name === '..' ? '' : `<button class="btn-secondary" id="btn-enter-dir" style="padding:2px 8px;font-size:11px;">Open ${escapeHtml(item.name)}/</button>`;
     }
     rightHeader.innerHTML =
-      `<div class="breadcrumbs"><span class="crumb current">MarkdownPreviewView</span><span class="crumb-sep">·</span><span>${escapeHtml(file.name)}</span></div>` +
+      `<div class="breadcrumbs"><span class="crumb current roomy-only">MarkdownPreviewView</span><span class="crumb-sep roomy-only">·</span><span>${escapeHtml(file.name)}</span></div>` +
       `<div style="display:flex;align-items:center;gap:6px;">` +
       `  ${action}` +
       `  <span class="focus-pill"><span class="focus-dot"></span>${rightRole}</span>` +
       `</div>`;
 
     rightBody.innerHTML =
-      `<div class="right-scroll" id="preview-scroll"><div class="preview-container">` +
+      `<div class="right-scroll" id="preview-scroll" role="region" aria-label="${escapeHtml(file.name)}" tabindex="0"><div class="preview-container">` +
       (isReadme ? BANNER_HTML : '') +
-      `  <article class="md-view">${renderMarkdown(file.content)}</article>` +
+      `  <article class="md-view">${isReadme ? readmeHtml(file.content) : renderMarkdown(file.content)}</article>` +
       (isReadme ? README_EXTRAS_HTML : '') +
       `</div></div>`;
 
     // A folder at the cursor is shown by its guide, whose links start inside it.
     const folder = item.type === 'dir' && item.name !== '..' ? [...state.leftPath, item.name] : state.leftPath;
     wireDiskLinks(rightBody.querySelector('article'), folder);
+    document.getElementById('btn-quick-hex')?.addEventListener('click', () => setRightMode('hex'));
     document.getElementById('btn-quick-edit')?.addEventListener('click', () => setRightMode('edit'));
     document.getElementById('btn-enter-dir')?.addEventListener('click', () => activateSelectedRow('left'));
     if (isReadme) {
@@ -1056,13 +581,23 @@ import { itemNamed, transfer } from './transfer.js';
       document.getElementById('btn-hero-hex').addEventListener('click', () => setRightMode('hex'));
       document.getElementById('btn-hero-dual').addEventListener('click', () => setRightMode('dual'));
     }
-    document.getElementById('preview-scroll').addEventListener('scroll', syncBlueprintGeometry, { passive: true });
-    syncBlueprintGeometry();
   }
 
   let editorWidthObserver = new ResizeObserver(() => {});
 
+  /** Draws with `draw`, and if that took away what had the keyboard, gives it to the panel again. */
+  function keepingFocus(draw) {
+    const side = leftPane.contains(document.activeElement) ? 'left' : rightPane.contains(document.activeElement) ? 'right' : null;
+    draw();
+    if (side && (document.activeElement === bodyEl || !document.activeElement)) focusPane(side);
+  }
+
   function renderRightPane() {
+    keepingFocus(drawRightPane);
+  }
+
+  function drawRightPane() {
+    hexKeys = null;
     editorWidthObserver.disconnect();
     const item = getSelectedItem('left');
     const rightRole = state.activePane === 'right' ? 'ACTIVE' : 'TARGET';
@@ -1073,20 +608,18 @@ import { itemNamed, transfer } from './transfer.js';
         `<span class="focus-pill"><span class="focus-dot"></span>${rightRole}</span>`;
       rightBody.innerHTML =
         `<div class="file-list-wrap">` +
-        `  <table class="file-table" aria-label="Right directory listing">` +
+        `  <table class="file-table" role="grid">` +
         `    <thead><tr><th>Name</th><th class="col-kind">Kind</th><th class="col-size" style="text-align:right;">Size</th></tr></thead>` +
         `    <tbody id="right-tbody"></tbody>` +
         `  </table>` +
         `</div>` +
         `<div class="pane-footer"><span id="right-footer-left">0 items</span><span>/Applications · F5 Copy</span></div>`;
       renderFileList('right', document.getElementById('right-breadcrumbs'), document.getElementById('right-tbody'), document.getElementById('right-footer-left'));
-      syncBlueprintGeometry();
       return;
     }
 
     if (state.rightMode === 'hex') {
       renderHexView(item);
-      syncBlueprintGeometry();
       return;
     }
 
@@ -1094,17 +627,16 @@ import { itemNamed, transfer } from './transfer.js';
       // Binary files open in Hex, as in the app.
       if (item && item.bytes) {
         renderHexView(item);
-        syncBlueprintGeometry();
         return;
       }
       const isEditable = item && item.type === 'file';
       const isMd = isEditable && item.name.endsWith('.md');
 
       rightHeader.innerHTML =
-        `<div class="breadcrumbs"><span class="crumb current">TextEditKit</span><span class="crumb-sep">·</span><span>${item ? escapeHtml(item.name) : 'No file'}</span></div>` +
+        `<div class="breadcrumbs"><span class="crumb current roomy-only">TextEditKit</span><span class="crumb-sep roomy-only">·</span><span>${item ? escapeHtml(item.name) : 'No file'}</span></div>` +
         `<div style="display:flex;align-items:center;gap:6px;">` +
         (isMd ? `<button class="btn-secondary" id="btn-toggle-live-md" style="padding:2px 8px;font-size:11px;">${state.editSidePreview ? 'Hide' : 'Show'} Split Preview</button>` : '') +
-        `<button class="btn-secondary" id="btn-back-preview" style="padding:2px 8px;font-size:11px;">Done (F3)</button>` +
+        `<button class="btn-secondary" id="btn-back-preview" style="padding:2px 8px;font-size:11px;">Done</button>` +
         `</div>`;
 
       if (!isEditable) {
@@ -1125,9 +657,9 @@ import { itemNamed, transfer } from './transfer.js';
           `  <div class="editor-pane">` +
           `    <div class="editor-gutter" id="edit-gutter" aria-hidden="true"></div>` +
           `    <div class="editor-measure" id="edit-measure" aria-hidden="true"></div>` +
-          `    <textarea class="editor-textarea" id="edit-textarea" spellcheck="false" aria-label="TextEditKit Editor"></textarea>` +
+          `    <textarea class="editor-textarea" id="edit-textarea" spellcheck="false" aria-label="Editing ${escapeHtml(item.name)}"></textarea>` +
           `  </div>` +
-          (isMd && state.editSidePreview ? `<div class="editor-live-preview md-view" id="edit-live-md"></div>` : '') +
+          (isMd && state.editSidePreview ? `<div class="editor-live-preview md-view" id="edit-live-md" role="region" aria-label="Preview" tabindex="0"></div>` : '') +
           `</div></div>`;
 
         const ta = document.getElementById('edit-textarea');
@@ -1158,7 +690,10 @@ import { itemNamed, transfer } from './transfer.js';
           item.size = bytesOf(item).length;
           item.modified = 'Just now';
           numberLines();
-          if (liveMd) liveMd.innerHTML = renderMarkdown(ta.value);
+          if (liveMd) {
+            liveMd.innerHTML = renderMarkdown(ta.value);
+            addressLinks(liveMd, state.leftPath);
+          }
           renderFileList('left', leftBreadcrumbs, leftTbody, leftFooterLeft);
         };
         if (liveMd) {
@@ -1178,7 +713,6 @@ import { itemNamed, transfer } from './transfer.js';
       if (bp) bp.addEventListener('click', () => setRightMode('preview'));
       const tm = document.getElementById('btn-toggle-live-md');
       if (tm) tm.addEventListener('click', () => { state.editSidePreview = !state.editSidePreview; renderRightPane(); });
-      syncBlueprintGeometry();
       return;
     }
 
@@ -1205,7 +739,6 @@ import { itemNamed, transfer } from './transfer.js';
         `</div></div>`;
       const ed = document.getElementById('btn-enter-dir');
       if (ed) ed.addEventListener('click', () => activateSelectedRow('left'));
-      syncBlueprintGeometry();
       return;
     }
 
@@ -1224,7 +757,7 @@ import { itemNamed, transfer } from './transfer.js';
         `    <div style="display:flex;flex-wrap:wrap;gap:8px;">` +
         `      <button class="btn-primary" id="btn-rel-dual">Open /Applications beside it</button>` +
         `      <button class="btn-secondary" id="btn-rel-hex">Inspect Bytes (Hex)</button>` +
-        (isTwinPanes ? `      <button class="btn-secondary" id="btn-rel-dl" data-download-guard="true">Build it from source</button>` : '') +
+        (isTwinPanes ? `      <button class="btn-secondary" id="btn-rel-dl">Build it from source</button>` : '') +
         `    </div>` +
         `  </div>` +
         `</div></div>`;
@@ -1236,13 +769,11 @@ import { itemNamed, transfer } from './transfer.js';
       });
       document.getElementById('btn-rel-hex').addEventListener('click', () => setRightMode('hex'));
       if (isTwinPanes) document.getElementById('btn-rel-dl').addEventListener('click', () => openInstallModal(false));
-      syncBlueprintGeometry();
       return;
     }
 
     if (item.bytes) {
       renderHexView(item);
-      syncBlueprintGeometry();
       return;
     }
 
@@ -1251,17 +782,17 @@ import { itemNamed, transfer } from './transfer.js';
     const lines = (item.content || '').split('\n');
     const gutterNums = lines.map((_, idx) => idx + 1).join('\n');
     rightHeader.innerHTML =
-      `<div class="breadcrumbs"><span class="crumb current">${format ? 'Quick View' : 'VirtualTextView'}</span><span class="crumb-sep">·</span><span>${escapeHtml(item.name)}</span></div>` +
+      `<div class="breadcrumbs"><span class="crumb current roomy-only">${format ? 'Quick View' : 'VirtualTextView'}</span><span class="crumb-sep roomy-only">·</span><span>${escapeHtml(item.name)}</span></div>` +
       `<div style="display:flex;align-items:center;gap:6px;">` +
-      `  <button class="btn-secondary" id="btn-code-hex" style="padding:2px 8px;font-size:11px;">Hex (H)</button>` +
-      `  <button class="btn-secondary" id="btn-code-edit" style="padding:2px 8px;font-size:11px;">Edit (F4)</button>` +
+      `  <button class="btn-secondary" id="btn-code-hex" style="padding:2px 8px;font-size:11px;">Hex<span class="roomy-only">(⌃⌘H)</span></button>` +
+      `  <button class="btn-secondary" id="btn-code-edit" style="padding:2px 8px;font-size:11px;">Edit<span class="roomy-only">(F4)</span></button>` +
       `</div>`;
 
     rightBody.innerHTML =
       `<div class="right-scroll"><div class="preview-container">` +
       `  <div class="code-viewer">` +
       `    <div class="code-viewer-bar"><span>${escapeHtml(item.uti)} · ${format ? 'Pretty' : `${lines.length} lines`} · ${formatSize(item.size, 'file')}</span><span style="color:var(--tint-ink);">${item.encoding ?? 'UTF-8'} · LF</span></div>` +
-      `    <div class="code-lines">${format
+      `    <div class="code-lines" role="region" aria-label="Contents of ${escapeHtml(item.name)}" tabindex="0">${format
         ? `<div class="code-body">${prettyHtml(item.content, format)}</div>`
         : `<div class="code-gutter">${gutterNums}</div><div class="code-body">${item.name.endsWith('.swift') ? highlightCode(item.content) : escapeHtml(item.content || '')}</div>`}</div>` +
       `  </div>` +
@@ -1269,11 +800,42 @@ import { itemNamed, transfer } from './transfer.js';
 
     document.getElementById('btn-code-hex').addEventListener('click', () => setRightMode('hex'));
     document.getElementById('btn-code-edit').addEventListener('click', () => setRightMode('edit'));
-    syncBlueprintGeometry();
   }
 
   /* =======================================================================
-     9. NORTON COMMANDER OPERATIONS (F2, F5, F6, F7, F8)
+     9. ADDRESSES AND HISTORY
+     ======================================================================= */
+  /** A folder's feature folder, or the top itself: what the history tells apart. */
+  const featureOf = (path) => path.slice(0, 2);
+  /** The feature folder that the history's current entry stands for. */
+  let recorded = [HOME];
+  const addressUrl = (address) => (address ? `#${address}` : location.pathname + location.search);
+
+  /** Gives each feature folder the left panel goes to an entry of its own, so that Back returns. */
+  function recordPlace() {
+    const path = featureOf(state.leftPath);
+    if (path.join('/') === recorded.join('/')) return;
+    recorded = path;
+    // The entry keeps the path, as folders that a visitor names can share an address.
+    history.pushState({ path }, '', addressUrl(addressOf({ path })));
+  }
+
+  /**
+   * Shows the folder that the history's entry keeps, while the disk has it, or else what the
+   * page's address names, or else the README.
+   */
+  function showAddress() {
+    const kept = history.state?.path;
+    const place = kept && hasFolder(fsRoots, kept) ? { path: kept } : placeAt(fsRoots, location.hash);
+    // The disk may have changed since the entry was made.
+    if (!place) history.replaceState(null, '', addressUrl(''));
+    const shown = place ?? { path: [HOME] };
+    recorded = featureOf(shown.path);
+    showOnDisk(shown);
+  }
+
+  /* =======================================================================
+     10. NORTON COMMANDER OPERATIONS (F2, F5, F6, F7, F8)
      ======================================================================= */
   /** The side whose file list has the cursor: the right one only while it lists files. */
   function fileSide() {
@@ -1295,20 +857,22 @@ import { itemNamed, transfer } from './transfer.js';
       showToast(`Select a file or folder to ${isMove ? 'move' : 'copy'}.`);
       return;
     }
-    const idx = srcList.findIndex((x) => x.name === selName);
-    if (idx === -1) return;
-    const item = srcList[idx];
+    const item = srcList.find((x) => x.name === selName);
+    if (!item) return;
+    const row = listed(srcList).indexOf(item);
     const itemName = item.name; // Keep Both renames a moved item.
     const { name, stopped } = await transfer(item, {
       from: srcList, into: dstList, folder: folderName(dstPath), move: isMove, ask: askConflict
     });
 
-    if (!srcList.includes(item)) {
-      const nextSel = srcList[Math.min(idx, srcList.length - 1)];
+    // Back may have left the folder while a taken name was asked about.
+    const stayed = (side, path) => (side === 'left' ? state.leftPath : state.rightPath) === path;
+    if (!srcList.includes(item) && stayed(srcSide, srcPath)) {
+      const nextSel = itemOnRow(srcList, row);
       if (srcSide === 'left') state.leftSelected = nextSel ? nextSel.name : (srcPath.length > 1 ? '..' : null);
       else state.rightSelected = nextSel ? nextSel.name : (srcPath.length > 1 ? '..' : null);
     }
-    if (name !== null) {
+    if (name !== null && stayed(dstSide, dstPath)) {
       if (dstSide === 'left') state.leftSelected = name;
       else state.rightSelected = name;
     }
@@ -1377,6 +941,9 @@ import { itemNamed, transfer } from './transfer.js';
     promptInput.select();
   }
 
+  /** How to put back each thing that's still in the Trash, the latest last. */
+  const inTrash = [];
+
   function opTrash() {
     const side = fileSide();
     const pathArr = side === 'left' ? state.leftPath : state.rightPath;
@@ -1386,13 +953,18 @@ import { itemNamed, transfer } from './transfer.js';
     const idx = list.findIndex((x) => x.name === selName);
     if (idx === -1) return;
 
+    const row = listed(list).indexOf(list[idx]);
     const removed = list.splice(idx, 1)[0];
-    const nextSel = list[Math.min(idx, list.length - 1)];
+    const nextSel = itemOnRow(list, row);
     if (side === 'left') state.leftSelected = nextSel ? nextSel.name : (pathArr.length > 1 ? '..' : null);
     else state.rightSelected = nextSel ? nextSel.name : (pathArr.length > 1 ? '..' : null);
 
     renderAll();
-    showToast(`Moved "${removed.name}" to Trash`, () => {
+    const putBack = () => {
+      // A second press of its button or of ⌘Z has nothing left to take back.
+      const at = inTrash.indexOf(putBack);
+      if (at < 0) return;
+      inTrash.splice(at, 1);
       if (itemNamed(list, removed.name)) {
         showToast(`"${removed.name}" already exists.`);
         return;
@@ -1401,23 +973,28 @@ import { itemNamed, transfer } from './transfer.js';
       if (getDirItems(state.leftPath) === list) state.leftSelected = removed.name;
       if (getDirItems(state.rightPath) === list) state.rightSelected = removed.name;
       renderAll();
-    });
+      announce(`Restored "${removed.name}"`);
+    };
+    inTrash.push(putBack);
+    showToast(`Moved "${removed.name}" to Trash`, putBack, '. Press ⌘Z to undo.');
   }
 
   /* =======================================================================
-     10. DIVIDER, FOCUS & MODE CONTROLS
+     11. DIVIDER, FOCUS & MODE CONTROLS
      ======================================================================= */
   function setSplitPct(pct) {
     state.splitPct = clamp(pct, 20, 80);
     rootEl.style.setProperty('--left-pct', state.splitPct + '%');
     divider.setAttribute('aria-valuenow', String(Math.round(state.splitPct)));
-    syncBlueprintGeometry();
   }
 
-  /** Makes a pane active and gives it the keyboard. */
+  /** The list with the cursor in a panel, or null if the panel shows something else. */
+  const listOf = (side) => (side === 'left' ? leftTbody : state.rightMode === 'dual' ? document.getElementById('right-tbody') : null);
+
+  /** Makes a pane active and gives it the keyboard: its list's selected row, or else the panel. */
   function focusPane(side) {
     setActivePane(side);
-    (side === 'left' ? leftPane : rightPane).focus({ preventScroll: true });
+    (listOf(side)?.querySelector('tr.selected') ?? (side === 'left' ? leftPane : rightPane)).focus({ preventScroll: true });
   }
 
   function setActivePane(side) {
@@ -1432,8 +1009,12 @@ import { itemNamed, transfer } from './transfer.js';
 
   /** Records what the right pane is to show and marks its buttons. */
   function markRightMode(mode) {
+    if (mode === 'hex' && state.rightMode !== 'hex') state.textMode = state.rightMode === 'edit' ? 'edit' : 'preview';
     state.rightMode = mode;
-    modeBtns.forEach((b) => b.classList.toggle('active', b.dataset.mode === mode));
+    modeBtns.forEach((b) => {
+      b.classList.toggle('active', b.dataset.mode === mode);
+      b.setAttribute('aria-pressed', String(b.dataset.mode === mode));
+    });
     document.getElementById('fk-f3').classList.toggle('active', mode === 'preview');
     document.getElementById('fk-f4').classList.toggle('active', mode === 'edit');
   }
@@ -1453,22 +1034,78 @@ import { itemNamed, transfer } from './transfer.js';
     showNarrowPane(tab);
   }
 
+  /** The active pane, or on a phone, which shows one at a time, that one. */
+  const paneInSight = () => (!isNarrow() ? state.activePane : bodyEl.classList.contains('mob-show-files') ? 'left' : 'right');
+
   /** On a phone, shows one pane at a time and marks its tab. */
   function showNarrowPane(tab) {
+    const [shown, hidden] = tab === 'files' ? ['left', rightPane] : ['right', leftPane];
+    // The keyboard goes along when the panel that has it is about to be hidden.
+    const held = isNarrow() && hidden.contains(document.activeElement);
     bodyEl.classList.toggle('mob-show-files', tab === 'files');
     bodyEl.classList.toggle('mob-show-right', tab !== 'files');
-    mobTabFiles.classList.toggle('active', tab === 'files');
-    mobTabRight.classList.toggle('active', tab === 'right');
-    mobTabApps.classList.toggle('active', tab === 'apps');
-    syncBlueprintGeometry();
+    for (const [name, button] of Object.entries(mobTabs)) {
+      button.classList.toggle('active', name === tab);
+      button.setAttribute('aria-selected', String(name === tab));
+      button.tabIndex = name === tab ? 0 : -1;
+    }
+    // The commands act on the active panel, which mustn't be one that's out of sight.
+    if (isNarrow()) setActivePane(shown);
+    if (held) focusPane(shown);
   }
+
+  /** Shows the file as Quick View does, or closes it and shows the other panel's folder. */
+  function toggleQuickView() {
+    // Its Hex view is still Quick View; the editor's Hex isn't.
+    const inQuickView = state.rightMode === 'preview' || (state.rightMode === 'hex' && state.textMode === 'preview');
+    const shown = inQuickView && !(isNarrow() && bodyEl.classList.contains('mob-show-files'));
+    setRightMode(shown ? 'dual' : 'preview');
+  }
+
+  /** Text and Hex from the keyboard: the panel that shows the file keeps it. */
+  function showFileAs(mode) {
+    setRightMode(mode);
+    const editor = document.getElementById('edit-textarea');
+    if (editor) editor.focus();
+    else focusPane('right');
+  }
+
+  /** What each command does, by the app's name for it. Panels, Text and Hex depend on the focus. */
+  const COMMANDS = {
+    browserView: toggleQuickView,
+    browserEdit: () => setRightMode('edit'),
+    browserRename: () => opOpenPrompt('rename'),
+    browserCopyToOtherPanel: () => opCopyOrMove(false),
+    browserMoveToOtherPanel: () => opCopyOrMove(true),
+    browserNewFolder: () => opOpenPrompt('mkdir'),
+    browserTrash: opTrash,
+    browserOpen: () => activateSelectedRow(fileSide()),
+    browserParent: () => openParent(fileSide())
+  };
 
   function renderAll() {
-    renderFileList('left', leftBreadcrumbs, leftTbody, leftFooterLeft);
-    renderRightPane();
+    keepingFocus(() => {
+      renderFileList('left', leftBreadcrumbs, leftTbody, leftFooterLeft);
+      drawRightPane();
+    });
+    recordPlace();
   }
 
-  function showToast(msg, undoFn) {
+  /** Says `message` to a screen reader, which reads a change, so a repeat is made to differ. */
+  function announce(message) {
+    announcer.textContent = announcer.textContent === message ? `${message}\u00a0` : message;
+  }
+
+  /** How long a message stays. */
+  const TOAST_MS = 4200;
+
+  /** Shows a message and announces it, with `heard` for whatever only a screen reader needs. */
+  function showToast(msg, undoFn, heard = '') {
+    announce(msg + heard);
+    popToast(msg, undoFn);
+  }
+
+  function popToast(msg, undoFn) {
     const el = document.createElement('div');
     el.className = 'toast';
     el.innerHTML = `<span>${escapeHtml(msg)}</span>`;
@@ -1477,19 +1114,37 @@ import { itemNamed, transfer } from './transfer.js';
       btn.className = 'btn-secondary';
       btn.style.cssText = 'padding:2px 8px;font-size:11px;';
       btn.textContent = 'Undo';
-      btn.addEventListener('click', () => { undoFn(); el.remove(); });
+      btn.addEventListener('click', () => {
+        const held = el.contains(document.activeElement);
+        undoFn();
+        el.remove();
+        // The button goes with its message, so the keyboard goes back to the panel.
+        if (held) focusPane(paneInSight());
+      });
       el.appendChild(btn);
     }
     toastContainer.appendChild(el);
-    setTimeout(() => el.remove(), 4200);
+    // Not from under the keyboard: a message with it stays until it leaves.
+    setTimeout(() => {
+      if (el.contains(document.activeElement)) el.addEventListener('focusout', () => el.remove());
+      else el.remove();
+    }, TOAST_MS);
+    return el;
   }
 
   let focusBeforeModal = null;
 
   const openedModal = () => document.querySelector('.modal-backdrop.open');
 
+  /** A dialog keeps the window behind it out of reach, of a screen reader too. */
+  function setBehindModal(behind) {
+    shell.inert = behind;
+    moduleMap.inert = behind;
+  }
+
   function openModal(modal, firstFocus) {
     focusBeforeModal = document.activeElement;
+    setBehindModal(true);
     modal.classList.add('open');
     firstFocus.focus();
   }
@@ -1498,32 +1153,46 @@ import { itemNamed, transfer } from './transfer.js';
     const modal = openedModal();
     if (!modal) return;
     modal.classList.remove('open');
+    setBehindModal(false);
     if (focusBeforeModal && focusBeforeModal.isConnected && focusBeforeModal !== bodyEl) focusBeforeModal.focus();
     else focusPane(state.activePane);
   }
 
   function openInstallModal(celebrate) {
     installCelebration.style.display = celebrate ? 'block' : 'none';
+    // Read out with the dialog's name, if there is a celebration to read.
+    installModal.toggleAttribute('aria-describedby', celebrate);
+    if (celebrate) installModal.setAttribute('aria-describedby', 'install-celebration');
     openModal(installModal, document.getElementById('btn-copy-commands'));
   }
 
-  /** Keeps Tab inside the open dialog. */
+  /** Keeps Tab inside the open dialog and, in X-ray, its tag and details. */
   function wrapModalFocus(e, modal) {
-    const stops = Array.from(modal.querySelectorAll('a[href], button, input'));
-    const first = stops[0], last = stops[stops.length - 1];
+    const own = Array.from(modal.querySelectorAll('a[href], button, input')).filter((el) => el.getClientRects().length);
+    const stops = [...own, ...tagStops()];
+    const at = stops.indexOf(document.activeElement);
     // A click on the dialog's text takes the focus off its controls.
-    const outside = !modal.contains(document.activeElement);
-    if (e.shiftKey && (outside || document.activeElement === first)) { e.preventDefault(); last.focus(); }
-    else if (!e.shiftKey && (outside || document.activeElement === last)) { e.preventDefault(); first.focus(); }
+    const from = at < 0 ? (e.shiftKey ? 0 : -1) : at;
+    e.preventDefault();
+    stops[(from + (e.shiftKey ? -1 : 1) + stops.length) % stops.length].focus();
   }
 
   /* =======================================================================
-     11. EVENT WIRING
+     12. EVENT WIRING
      ======================================================================= */
   modeBtns.forEach((btn) => btn.addEventListener('click', () => setRightMode(btn.dataset.mode)));
   mobTabFiles.addEventListener('click', () => showMobileTab('files'));
   mobTabRight.addEventListener('click', () => showMobileTab('right'));
   mobTabApps.addEventListener('click', () => showMobileTab('apps'));
+  // As in any tab list, the arrows move between the tabs and show the one they reach.
+  Object.entries(mobTabs).forEach(([name, button], index, tabs) => button.addEventListener('keydown', (e) => {
+    const step = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
+    if (!step) return;
+    e.preventDefault();
+    const [next, to] = tabs[(index + step + tabs.length) % tabs.length];
+    showMobileTab(next);
+    to.focus();
+  }));
 
   leftPane.addEventListener('mousedown', () => setActivePane('left'));
   rightPane.addEventListener('mousedown', () => setActivePane('right'));
@@ -1531,6 +1200,8 @@ import { itemNamed, transfer } from './transfer.js';
   // Draggable Divider
   let dragging = false;
   divider.addEventListener('pointerdown', (e) => {
+    // Under the wipe's grip, the finger is the wipe's.
+    if (wipe.holds(e)) return;
     dragging = true;
     divider.classList.add('dragging');
     divider.setPointerCapture(e.pointerId);
@@ -1553,27 +1224,53 @@ import { itemNamed, transfer } from './transfer.js';
   divider.addEventListener('dblclick', () => setSplitPct(50));
 
   // Bottom Bar Controls
-  document.getElementById('fk-f2').addEventListener('click', () => opOpenPrompt('rename'));
-  document.getElementById('fk-f3').addEventListener('click', () => setRightMode('preview'));
-  document.getElementById('fk-f4').addEventListener('click', () => setRightMode('edit'));
-  document.getElementById('fk-f5').addEventListener('click', () => opCopyOrMove(false));
-  document.getElementById('fk-f6').addEventListener('click', () => opCopyOrMove(true));
-  document.getElementById('fk-f7').addEventListener('click', () => opOpenPrompt('mkdir'));
-  document.getElementById('fk-f8').addEventListener('click', opTrash);
+  document.getElementById('fk-f2').addEventListener('click', COMMANDS.browserRename);
+  document.getElementById('fk-f3').addEventListener('click', COMMANDS.browserView);
+  document.getElementById('fk-f4').addEventListener('click', COMMANDS.browserEdit);
+  document.getElementById('fk-f5').addEventListener('click', COMMANDS.browserCopyToOtherPanel);
+  document.getElementById('fk-f6').addEventListener('click', COMMANDS.browserMoveToOtherPanel);
+  document.getElementById('fk-f7').addEventListener('click', COMMANDS.browserNewFolder);
+  document.getElementById('fk-f8').addEventListener('click', COMMANDS.browserTrash);
 
-  xrayToggleBtn.addEventListener('click', () => xray.toggleLock());
+  // X-ray hears keys and clicks first, so that nothing on the page can stop them on their way.
+  window.addEventListener('keydown', xray.keydown, true);
+  window.addEventListener('keyup', xray.keyup, true);
+  window.addEventListener('pointerdown', xray.pointerdown, true);
+  window.addEventListener('contextmenu', xray.leave, true);
+  // Not captured: every control's blur would pass through.
+  window.addEventListener('blur', xray.leave);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) xray.leave(); });
+  xrayToggleBtn.addEventListener('click', xray.toggle);
+  xrayFab.addEventListener('click', xray.toggle);
+  window.addEventListener('click', xray.click, true);
+  // The wipe's grip is heard from here, under what lies over it.
+  const OVER_THE_GRIP = '.modal-backdrop, .theme-panel, .toast';
+  window.addEventListener('touchstart', (e) => {
+    if (!e.target.closest(OVER_THE_GRIP)) wipe.press(e);
+  }, { passive: true });
+  // Not passive: a finger the grip takes is kept from scrolling and from clicking.
+  window.addEventListener('touchmove', wipe.move, { passive: false });
+  window.addEventListener('touchend', wipe.release, { passive: false });
+  window.addEventListener('touchcancel', wipe.release);
+  // Followed while X-ray is off too, so that its light starts where the pointer is.
+  window.addEventListener('pointermove', (e) => {
+    xrayLight.style.setProperty('--pointer-x', `${e.clientX}px`);
+    xrayLight.style.setProperty('--pointer-y', `${e.clientY}px`);
+  }, { passive: true });
 
   // Download Modal
   document.getElementById('btn-open-download').addEventListener('click', () => openInstallModal(false));
   document.getElementById('btn-close-install').addEventListener('click', closeModal);
-  document.getElementById('btn-copy-commands').addEventListener('click', async () => {
+  async function copyBuildCommands() {
     try {
       await navigator.clipboard.writeText(document.getElementById('install-commands').textContent);
       showToast('Copied the commands');
     } catch (_) {
       showToast('Your browser blocked copying. Select the commands instead.');
     }
-  });
+  }
+  document.getElementById('btn-copy-commands').addEventListener('click', copyBuildCommands);
+  document.getElementById('btn-copy-build').addEventListener('click', copyBuildCommands);
 
   conflictChoices.addEventListener('click', (e) => {
     const button = e.target.closest('[data-choice]');
@@ -1611,22 +1308,34 @@ import { itemNamed, transfer } from './transfer.js';
     renderAll();
   });
 
+  /** How far an arrow scrolls what the right panel shows. */
+  const SCROLL_STEP = 40;
+
+  /** Scrolls the file the right panel shows, by a key pressed on the panel itself. */
+  function scrollShown(e) {
+    const shown = rightBody.querySelector('.right-scroll');
+    const to = shown && {
+      ArrowUp: shown.scrollTop - SCROLL_STEP, ArrowDown: shown.scrollTop + SCROLL_STEP,
+      PageUp: shown.scrollTop - shown.clientHeight, PageDown: shown.scrollTop + shown.clientHeight,
+      Home: 0, End: shown.scrollHeight
+    }[e.key];
+    if (to === undefined || to === null) return;
+    e.preventDefault();
+    shown.scrollTop = to;
+  }
+
   // Keyboard Shortcuts & Navigation
   const DIVIDER_KEY_STEP = 5; // percent of the window
-  /** Set by Escape: Tab then moves through the page's controls instead of switching panes. */
-  let tabLeavesPanes = false;
-
   // After a click on a button, the keyboard goes on working the panes.
   document.addEventListener('click', (e) => {
     const clicked = e.detail > 0 && e.target instanceof Element && e.target.closest('button:not([popovertarget])');
     const focused = document.activeElement;
-    if (!clicked || openedModal() || (focused && focused.matches('input, textarea'))) return;
-    tabLeavesPanes = false;
+    // A tag keeps the keyboard, for its details.
+    if (!clicked || tagsLayer.contains(clicked) || openedModal() || (focused && focused.matches('input, textarea'))) return;
     focusPane(state.activePane);
   });
   [['left', leftPane], ['right', rightPane]].forEach(([side, pane]) => {
-    pane.addEventListener('pointerdown', () => { tabLeavesPanes = false; });
-    pane.addEventListener('focus', () => setActivePane(side));
+    pane.addEventListener('focusin', () => setActivePane(side));
   });
 
   window.addEventListener('keydown', (e) => {
@@ -1644,82 +1353,144 @@ import { itemNamed, transfer } from './transfer.js';
       return;
     }
     if (e.key === 'Escape') {
-      // From the editor, back to the files; from there, Tab goes on to the page's buttons.
-      if (e.target instanceof Element && e.target.matches('input, textarea')) focusPane('left');
-      else tabLeavesPanes = true;
+      wipe.close();
+      // From the editor, back to the files.
+      if (e.target instanceof Element && e.target.matches('textarea')) focusPane('left');
       return;
     }
-    if ((e.metaKey || e.ctrlKey) && e.key === '2') {
-      e.preventDefault();
-      setRightMode(state.rightMode === 'dual' ? 'preview' : 'dual');
-      return;
+    const command = commandFor(e);
+    // A screen reader can focus a row that isn't selected, and the key is meant for that row.
+    const row = document.activeElement?.closest('tr.file-row');
+    if (row && !row.classList.contains('selected') && (command || e.key.startsWith('Arrow'))) {
+      const side = leftPane.contains(row) ? 'left' : 'right';
+      state[`${side}Selected`] = row.dataset.name;
+      state.hexCursor = 0;
+      setActivePane(side);
+      renderAll();
     }
-
     const focused = document.activeElement;
-    const typing = focused !== null && focused.matches('input, textarea');
-    if (e.key === 'F3') { e.preventDefault(); if (typing) focusPane('left'); setRightMode('preview'); return; }
-    if (typing || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (command === 'editorModeText' || command === 'editorModeHex') {
+      if (state.rightMode === 'dual') return;
+      e.preventDefault();
+      // The app binds these two in the editor and Quick View, not in a file list.
+      if (state.activePane !== 'right' && !rightPane.contains(focused)) showToast('Press Tab first: Text and Hex work in the panel that shows the file, as in the app.');
+      else if (command === 'editorModeHex') showFileAs('hex');
+      else if (state.rightMode === 'hex') showFileAs(state.textMode);
+      return;
+    }
+    if (focused !== null && focused.matches('input, textarea')) return;
+
     // A focused button or link keeps its own Return and Tab.
-    const onControl = focused !== null && focused.closest('a, button, #divider') !== null;
+    const onControl = focused !== null && focused.closest('a, button, summary, #divider') !== null;
     if (onControl && (e.key === 'Enter' || e.key === 'Tab')) return;
-    if (focused === divider && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+    const held = e.metaKey || e.ctrlKey || e.altKey;
+    if (inTrash.length && e.metaKey && !e.ctrlKey && !e.altKey && !e.shiftKey && e.key === 'z') {
+      e.preventDefault();
+      inTrash.at(-1)();
+      return;
+    }
+    if (!held && focused === divider && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
       e.preventDefault();
       setSplitPct(state.splitPct + (e.key === 'ArrowLeft' ? -DIVIDER_KEY_STEP : DIVIDER_KEY_STEP));
       return;
     }
 
-    if (e.key === 'F2') { e.preventDefault(); opOpenPrompt('rename'); return; }
-    if (e.key === 'F4') { e.preventDefault(); setRightMode('edit'); return; }
-    if (e.key === 'F5') { e.preventDefault(); opCopyOrMove(false); return; }
-    if (e.key === 'F6') { e.preventDefault(); opCopyOrMove(true); return; }
-    if (e.key === 'F7') { e.preventDefault(); opOpenPrompt('mkdir'); return; }
-    if (e.key === 'F8') { e.preventDefault(); opTrash(); return; }
-    if (e.key === 'h' || e.key === 'H') { e.preventDefault(); setRightMode(state.rightMode === 'hex' ? 'preview' : 'hex'); return; }
-    if (e.key === 'Tab') {
-      if (tabLeavesPanes) return;
+    if (command === 'switchPanel') {
+      // Locked in X-ray, Tab goes from a pane to the tags, or on a phone to the modules.
+      const stop = rootEl.dataset.xray === 'locked' && !e.shiftKey && blueprintStop(tagStops(), moduleMap.querySelector('summary'));
+      if (stop) { e.preventDefault(); stop.focus(); return; }
+      // A narrow window shows one panel at a time, so there's no other one to go to.
+      if (isNarrow()) return;
+      // Tab goes on from the left panel to the right one, and Shift-Tab back. Every other Tab is the
+      // browser's, so that it goes through the whole page and is never caught in the panels.
+      const side = e.shiftKey ? 'right' : 'left';
+      const panel = side === 'left' ? leftPane : rightPane;
+      if (focused !== panel && !listOf(side)?.contains(focused)) return;
       e.preventDefault();
-      focusPane(state.activePane === 'left' ? 'right' : 'left');
+      focusPane(e.shiftKey ? 'left' : 'right');
       return;
     }
-    if (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'Enter') tabLeavesPanes = false;
+    if (command) {
+      // In the app's editor, in Text or Hex, these keys find the next match, which the mock can't.
+      const inEditor = state.rightMode === 'edit' || (state.rightMode === 'hex' && state.textMode === 'edit');
+      if (command === 'browserView' && state.activePane === 'right' && inEditor) return;
+      e.preventDefault();
+      COMMANDS[command]();
+      return;
+    }
+    if (held) return;
+    // A panel that shows a file keeps its own keys: they move the bytes' cursor or scroll.
+    if (state.activePane === 'right' && state.rightMode !== 'dual') {
+      if (hexKeys && (focused === rightPane || focused?.closest('#hex-grid'))) {
+        if (hexKeys(e.key)) e.preventDefault();
+      } else if (focused === rightPane) {
+        scrollShown(e);
+      }
+      return;
+    }
+    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
 
     const side = fileSide();
-    const tbody = side === 'left' ? leftTbody : document.getElementById('right-tbody');
+    const tbody = listOf(side);
     if (!tbody) return;
     const rows = Array.from(tbody.querySelectorAll('tr.file-row'));
     if (!rows.length) return;
     const curName = side === 'left' ? state.leftSelected : state.rightSelected;
-    let idx = rows.findIndex((r) => r.dataset.name === curName);
-    if (idx === -1) idx = 0;
-
-    if (e.key === 'ArrowDown' || e.key === 'j') {
-      e.preventDefault();
-      const next = rows[Math.min(rows.length - 1, idx + 1)];
-      if (side === 'left') state.leftSelected = next.dataset.name; else state.rightSelected = next.dataset.name;
-      state.hexCursor = 0;
-      renderAll();
-    } else if (e.key === 'ArrowUp' || e.key === 'k') {
-      e.preventDefault();
-      const prev = rows[Math.max(0, idx - 1)];
-      if (side === 'left') state.leftSelected = prev.dataset.name; else state.rightSelected = prev.dataset.name;
-      state.hexCursor = 0;
-      renderAll();
-    } else if (e.key === 'Enter') {
-      e.preventDefault();
-      activateSelectedRow(side);
-    } else if (e.key === 'Backspace') {
-      e.preventDefault();
-      openParent(side);
-    }
+    const idx = Math.max(0, rows.findIndex((r) => r.dataset.name === curName));
+    const step = e.key === 'ArrowDown' ? 1 : -1;
+    const next = rows[clamp(idx + step, 0, rows.length - 1)];
+    e.preventDefault();
+    if (side === 'left') state.leftSelected = next.dataset.name; else state.rightSelected = next.dataset.name;
+    state.hexCursor = 0;
+    renderAll();
+    // A focused button or link keeps the keyboard; otherwise it goes with the selected row.
+    if (!onControl) listOf(side).querySelector('tr.selected').focus();
   });
 
-  window.addEventListener('resize', syncBlueprintGeometry, { passive: true });
+  // Back, Forward, a link and an edit of the address all arrive here.
+  window.addEventListener('popstate', () => {
+    // A question left open is answered first: Stop, so that nothing more is changed.
+    if (openedModal() === conflictModal) settleConflict('stop');
+    else closeModal();
+    showAddress();
+  });
+
+  window.addEventListener('resize', showWindowFacts, { passive: true });
+
+  // The tags follow their parts through whatever moves or redraws them while they're in sight.
+  function followParts() {
+    if (isXRayOn() || wipe.showing()) tags.redraw();
+  }
+  window.addEventListener('resize', followParts, { passive: true });
+  /** Hears an event of the page's, and not of the wipe's copy of it. */
+  const ofThePage = (listen) => (event) => {
+    if (!wipeLayer.contains(event.target)) listen(event);
+  };
+  const fadeFab = fadeOnScroll(xrayFab);
+  // Captured: scrolls and image loads don't bubble.
+  document.addEventListener('scroll', ofThePage((e) => {
+    fadeFab(e);
+    twin.scrolled(e.target);
+    followParts();
+  }), { capture: true, passive: true });
+  document.addEventListener('load', ofThePage(followParts), { capture: true });
+  const changes = new MutationObserver(() => {
+    if (wipe.showing()) twin.draw(shell);
+    followParts();
+  });
+  document.querySelectorAll('.app-shell, .modal-backdrop').forEach((el) => {
+    changes.observe(el, { childList: true, subtree: true, attributes: true, characterData: true });
+  });
+  const sizes = new ResizeObserver(followParts);
+  [leftPane, rightPane].forEach((el) => sizes.observe(el));
 
   /* =======================================================================
-     12. IMMEDIATE INITIALIZATION
+     13. IMMEDIATE INITIALIZATION
      ======================================================================= */
+  moduleMap.innerHTML = moduleMapHtml();
+  showWindowFacts();
   setSplitPct(50);
-  renderAll();
   if (isNarrow()) showNarrowPane('right');
-  focusPane('left');
+  // The first drawing: the folder the page's address names, or the README.
+  showAddress();
 })();

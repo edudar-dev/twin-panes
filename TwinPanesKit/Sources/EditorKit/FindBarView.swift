@@ -21,6 +21,13 @@ final class FindBarView: NSView, CommandScopeProviding, NSSearchFieldDelegate {
         }
     }
 
+    /// Which of the editor's surfaces the bar searches; it decides the options it offers.
+    struct Surface: Hashable {
+        var isText = false
+        var isLargeText = false
+        var isMarkdownPreview = false
+    }
+
     /// What a text-mode search looks for: the field's text and the options.
     struct TextQuery: Equatable {
         let pattern: String
@@ -169,6 +176,26 @@ final class FindBarView: NSView, CommandScopeProviding, NSSearchFieldDelegate {
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
+
+    /// The narrowest the bar gets on `surface`. The editor keeps at least this width
+    /// before the bar is built, so building it never moves the panel divider.
+    static func minimumWidth(for surface: Surface) -> CGFloat {
+        if let width = measuredWidths[surface] { return width }
+        let bar = FindBarView(frame: .zero)
+        bar.apply(surface)
+        let width = bar.fittingSize.width
+        measuredWidths[surface] = width
+        return width
+    }
+
+    /// Measured once per process: the widths come from the system's control metrics.
+    private static var measuredWidths: [Surface: CGFloat] = [:]
+
+    func apply(_ surface: Surface) {
+        isTextMode = surface.isText
+        isLargeTextMode = surface.isLargeText
+        isMarkdownPreviewMode = surface.isMarkdownPreview
+    }
 
     override func draw(_ dirtyRect: NSRect) {
         NSColor.separatorColor.setFill()

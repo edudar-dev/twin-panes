@@ -1,8 +1,8 @@
 // The mock's made-up disk: its folders and files.
 import { recording, TRAIL } from '../formats.js';
 import {
-  GUEST_LEDGER_CSV, HOUSEKEEPING_YAML, KEY_CABINET_XML, ROOM_315_TXT, ROOM_SERVICE_JSON, SHELF_LIST_TXT, SHORTCUTS,
-  STAFF_ROSTER_CSV, WAKE_UP_CALLS_LOG
+  FRONT_DESK_TOML, GUEST_LEDGER_CSV, HOUSEKEEPING_YAML, KEY_CABINET_XML, ROOM_315_TXT, ROOM_SERVICE_JSON, SHELF_LIST_TXT,
+  STAFF_ROSTER_CSV
 } from '../sample-files.js';
 import { UTF16 } from './files.js';
 import {
@@ -42,7 +42,21 @@ export function locate(disk, folder, link) {
   return { path: [...folder, ...names.slice(0, -1)], name: names.at(-1) };
 }
 
-const SHORTCUTS_CSV = [['Action', 'Mac', 'F-key'], ...SHORTCUTS].map(row => row.join(',')).join('\n') + '\n';
+// Where the app keeps the choices made in Settings, under the keys it uses.
+const SETTINGS_PLIST_NAME = 'io.github.edudar.twinpanes.plist';
+const SETTINGS_PLIST = `<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>app.appearance</key>
+	<string>system</string>
+	<key>app.theme</key>
+	<string>indigo</string>
+	<key>editor.fontSize</key>
+	<real>13</real>
+</dict>
+</plist>
+`;
 
 // The file the app is signed with, comments and all.
 const ENTITLEMENTS = `<?xml version="1.0" encoding="UTF-8"?>
@@ -113,9 +127,10 @@ const KINDS = {
   csv: ['CSV', 'public.comma-separated-values-text'],
   entitlements: ['Entitlements', 'com.apple.xcode.entitlements-property-list'],
   json: ['JSON', 'public.json'],
-  log: ['Log', 'com.apple.log'],
   md: ['Markdown', 'net.daringfireball.markdown'],
+  plist: ['Property List', 'com.apple.property-list'],
   swift: ['Swift Source', 'public.swift-source'],
+  toml: ['TOML', 'public.toml'],
   txt: ['Plain Text', 'public.plain-text'],
   wav: ['WAV Audio', 'com.microsoft.waveform-audio'],
   xml: ['XML', 'public.xml'],
@@ -130,12 +145,13 @@ function file(name, content, details) {
 const folder = (name, children) => ({ name, type: 'dir', kind: 'Folder', uti: 'public.folder', perms: 'drwxr-xr-x', size: 128, modified: MODIFIED, children });
 const guide = text => file(GUIDE, text);
 
-/** A fresh copy of the disk, which the mock then changes. The top level lists in this order. */
+/** A fresh copy of the disk, which the mock then changes. The document without scripts keeps this order. */
 export const makeDisk = () => ({
   [HOME]: [
     file(README, README_MD),
     folder('File work', [
       guide(FILE_WORK_MD),
+      file('Front Desk.toml', FRONT_DESK_TOML),
       file('Room 315.txt', ROOM_315_TXT),
       file('Shelf List.txt', SHELF_LIST_TXT),
       file('Staff Roster.csv', STAFF_ROSTER_CSV)
@@ -150,8 +166,7 @@ export const makeDisk = () => ({
     folder('Editing', [
       guide(EDITING_MD),
       file('Desk Memo UTF-16.txt', DESK_MEMO_TXT, { encoding: UTF16 }),
-      file('Trail Notes.md', TRAIL),
-      file('Wake-up Calls.log', WAKE_UP_CALLS_LOG)
+      file('Trail Notes.md', TRAIL)
     ]),
     folder('Hex', [
       guide(HEX_MD),
@@ -159,7 +174,7 @@ export const makeDisk = () => ({
     ]),
     folder('Themes and settings', [
       guide(THEMES_MD),
-      file('Shortcuts.csv', SHORTCUTS_CSV)
+      file(SETTINGS_PLIST_NAME, SETTINGS_PLIST)
     ]),
     folder('Under the hood', [
       guide(UNDER_THE_HOOD_MD),

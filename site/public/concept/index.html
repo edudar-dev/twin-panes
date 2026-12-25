@@ -1,10 +1,22 @@
 <!DOCTYPE html>
-<html lang="en" class="skin" data-theme="indigo" data-xray-mode="idle" data-xray-locked="false" data-xray-reduced-motion="false">
+<html lang="en" class="skin" data-theme="indigo" data-xray="off">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Twin Panes: a concept for the next website</title>
   <meta name="description" content="A concept for the next Twin Panes website: the two-panel file manager for macOS, explained inside a working mock of itself." />
+  <!-- While it is a concept, so that it doesn't compete with the current site in search. -->
+  <meta name="robots" content="noindex" />
+  <!-- What a shared link shows. -->
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://twin-panes.edudar.dev/concept/" />
+  <meta property="og:title" content="Twin Panes: a concept for the next website" />
+  <meta property="og:description" content="A concept for the next Twin Panes website: the two-panel file manager for macOS, explained inside a working mock of itself." />
+  <meta property="og:image" content="https://twin-panes.edudar.dev/hero.webp" />
+  <meta property="og:image:width" content="3640" />
+  <meta property="og:image:height" content="1024" />
+  <meta property="og:image:alt" content="Pixel art: an orange cat walks a mountain path at dusk while a dark cat watches the sunset from a rock" />
+  <meta name="twitter:card" content="summary_large_image" />
   <meta name="color-scheme" content="light dark" />
   <script src="/concept/theme.js"></script>
   <link rel="icon" href="data:image/svg+xml,%3Csvg%20class%3D%22icon%22%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%20aria-hidden%3D%22true%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2210%22%20fill%3D%22%231B2358%22%2F%3E%3Crect%20x%3D%2229%22%20width%3D%226%22%20height%3D%2264%22%20fill%3D%22%233A4690%22%2F%3E%3Crect%20x%3D%2229%22%20y%3D%2223%22%20width%3D%226%22%20height%3D%2218%22%20fill%3D%22%238FA2FF%22%2F%3E%3Crect%20x%3D%228%22%20y%3D%2212%22%20width%3D%2213%22%20height%3D%227%22%20fill%3D%22%23E4E8FF%22%2F%3E%3Crect%20x%3D%228%22%20y%3D%2223%22%20width%3D%2217%22%20height%3D%227%22%20fill%3D%22%23FF7A45%22%2F%3E%3Crect%20x%3D%228%22%20y%3D%2234%22%20width%3D%2210%22%20height%3D%227%22%20fill%3D%22%23E4E8FF%22%2F%3E%3Crect%20x%3D%228%22%20y%3D%2245%22%20width%3D%2215%22%20height%3D%227%22%20fill%3D%22%23E4E8FF%22%2F%3E%3Crect%20x%3D%2239%22%20y%3D%2212%22%20width%3D%2217%22%20height%3D%227%22%20fill%3D%22%236F80DA%22%2F%3E%3Crect%20x%3D%2239%22%20y%3D%2223%22%20width%3D%2211%22%20height%3D%227%22%20fill%3D%22%236F80DA%22%2F%3E%3Crect%20x%3D%2239%22%20y%3D%2234%22%20width%3D%2215%22%20height%3D%227%22%20fill%3D%22%236F80DA%22%2F%3E%3Crect%20x%3D%2239%22%20y%3D%2245%22%20width%3D%229%22%20height%3D%227%22%20fill%3D%22%236F80DA%22%2F%3E%3C%2Fsvg%3E" />
@@ -12,6 +24,9 @@
   <link rel="stylesheet" href="/concept/concept.css" />
 </head>
 <body class="mob-show-files">
+  <!-- Without scripts, the page is this document, which the Worker fills from the mock's files. -->
+  <div class="documents md-view" role="main"><!-- documents --></div>
+
   <!-- On ultra-wide screens the window stops growing, and folder trees grow from its sides. -->
   <div class="desk frame" aria-hidden="true">
     <svg class="gutter tree-left"></svg>
@@ -21,6 +36,8 @@
     <span class="row"></span>
   </div>
   <script type="module" src="/gutters.js"></script>
+  <!-- In X-ray a map of the app's modules takes the trees' place; concept.js fills it in. -->
+  <section class="module-map swap-xray" id="module-map" aria-label="The app’s modules"></section>
 
   <div class="app-shell">
 
@@ -53,31 +70,35 @@
 
       <div class="toolbar-right">
         <div class="segmented desktop-only" role="group" aria-label="Right Pane Mode">
-          <button class="seg-btn active" data-mode="preview">Preview<span class="kbd">F3</span></button>
-          <button class="seg-btn" data-mode="hex">Hex<span class="kbd">H</span></button>
-          <button class="seg-btn" data-mode="edit">Edit<span class="kbd">F4</span></button>
-          <button class="seg-btn" data-mode="dual">Dual Dir<span class="kbd">⌘2</span></button>
+          <button class="seg-btn active" aria-pressed="true" data-mode="preview">Preview<span class="kbd">F3</span></button>
+          <button class="seg-btn" aria-pressed="false" data-mode="hex">Hex<span class="kbd">⌃⌘H</span></button>
+          <button class="seg-btn" aria-pressed="false" data-mode="edit">Edit<span class="kbd">F4</span></button>
+          <button class="seg-btn" aria-pressed="false" data-mode="dual">Dual Dir</button>
         </div>
-        <div class="segmented mobile-pane-toggle">
-          <button class="seg-btn active" id="mob-tab-files">Files</button>
-          <button class="seg-btn" id="mob-tab-right">Preview &amp; Edit</button>
-          <button class="seg-btn" id="mob-tab-apps">/Applications</button>
+        <div class="segmented mobile-pane-toggle" role="tablist" aria-label="Panels">
+          <button class="seg-btn active" id="mob-tab-files" role="tab" aria-selected="true" aria-controls="left-pane">Files</button>
+          <button class="seg-btn" id="mob-tab-right" role="tab" aria-selected="false" aria-controls="right-pane" tabindex="-1">Preview &amp; Edit</button>
+          <button class="seg-btn" id="mob-tab-apps" role="tab" aria-selected="false" aria-controls="right-pane" tabindex="-1">/Applications</button>
         </div>
         <button class="btn-secondary theme-button" id="theme-button" popovertarget="theme-panel" title="Theme and appearance" aria-label="Theme" hidden>◐ <span>Theme</span></button>
-        <button class="btn-primary" id="btn-open-download" data-download-guard="true">Build it</button>
+        <span class="swap">
+          <button class="btn-primary swap-app" id="btn-open-download">Build it</button>
+          <button class="btn-primary swap-xray" id="btn-copy-build" title="Copy the build commands" aria-label="Copy the build commands">Copy</button>
+        </span>
       </div>
+      <p class="xray-facts swap-xray"><span id="xray-window-facts"></span></p>
     </header>
 
     <!-- MAIN DUAL-PANE WORKSPACE -->
     <main class="workspace" id="workspace">
       <!-- LEFT PANE: NATIVE MACOS FILE MANAGER -->
-      <section class="pane pane-left pane-focused" id="left-pane" tabindex="0" aria-label="Left File Manager Pane">
+      <section class="pane pane-left pane-focused" id="left-pane" tabindex="-1" aria-label="Left panel">
         <div class="pane-header">
           <div class="breadcrumbs" id="left-breadcrumbs"></div>
           <span class="focus-pill" id="left-focus-pill"><span class="focus-dot"></span>ACTIVE</span>
         </div>
         <div class="file-list-wrap">
-          <table class="file-table" aria-label="Left directory listing">
+          <table class="file-table" role="grid">
             <thead>
               <tr>
                 <th>Name</th>
@@ -90,27 +111,22 @@
         </div>
         <div class="pane-footer">
           <span id="left-footer-left">0 items</span>
-          <span class="desktop-only">Tab switches panels · Esc, then Tab, for buttons</span>
+          <span class="swap desktop-only">
+            <span class="swap-app">Tab: right panel · Shift-Tab: left</span>
+            <span class="swap-xray">Big folders list in batches</span>
+          </span>
         </div>
       </section>
-
-      <div id="divider" data-no-peel role="separator" aria-orientation="vertical" aria-valuemin="20" aria-valuemax="80" aria-valuenow="50" aria-label="Divider between the panels" tabindex="0" title="Drag to resize the panels · Double-click to reset">
-        <div class="divider-pill"></div>
-      </div>
 
       <!-- RIGHT PANE: PREVIEW / HEX / EDIT / DUAL DIR -->
-      <section class="pane pane-right" id="right-pane" tabindex="0" aria-label="Right Twin Pane">
+      <section class="pane pane-right" id="right-pane" tabindex="-1" aria-label="Right panel">
         <div class="pane-header" id="right-header"></div>
-        <div class="right-body" id="right-body">
-          <noscript>
-            <div class="preview-container md-view">
-              <h1>Twin Panes</h1>
-              <p>A keyboard-first, two-panel file manager for macOS that also views and edits what’s inside your files. This page is a working mock, so it needs JavaScript.</p>
-              <p><a href="/">The current website</a> explains the app without it.</p>
-            </div>
-          </noscript>
-        </div>
+        <div class="right-body" id="right-body"></div>
       </section>
+
+      <div id="divider" role="separator" aria-orientation="vertical" aria-valuemin="20" aria-valuemax="80" aria-valuenow="50" aria-label="Divider between the panels" tabindex="0" title="Drag to resize the panels · Double-click to reset">
+        <div class="divider-pill"></div>
+      </div>
     </main>
 
     <!-- BOTTOM NORTON COMMANDER FUNCTION-KEY & UTILITY BAR -->
@@ -125,59 +141,32 @@
         <button class="fkey-btn" id="fk-f8"><span class="fkey-num">F8</span> Trash</button>
       </div>
       <div class="fkey-group" style="flex-shrink:0;">
-        <span class="xray-hint-quiet desktop-only">Hold ⌥ · Double-tap ⌥ lock · Shift+Hover · Force/Hold peel</span>
-        <button class="fkey-btn" id="xray-toggle" aria-pressed="false" title="Toggle Locked Global X-Ray (or Double-tap ⌥)">
-          <span class="fkey-num">⌥</span> X-Ray
+        <span class="xray-hint-quiet desktop-only">Hold <span class="option-key">⌥</span> · Double-tap <span class="option-key">⌥</span> to lock</span>
+        <button class="fkey-btn" id="xray-toggle" aria-pressed="false" title="Lock X-ray (or double-tap ⌥)">
+          <span class="fkey-num option-key">⌥</span> X-Ray
         </button>
       </div>
     </footer>
   </div>
 
-  <!-- =========================================================================
-       ZERO-REFLOW 1:1 ARCHITECTURAL BLUEPRINT X-RAY LAYER & HALO RIM
-       ========================================================================= -->
+  <!-- On a touch screen, this takes the place of the bar's X-Ray button. -->
+  <button class="xray-fab" id="xray-fab" aria-pressed="false" title="Lock X-ray">X-Ray</button>
+
+  <!-- A touch screen wipes X-ray across the window with the handle: right of it shows this, a
+       copy of the window in X-ray's colors, which wipe.js fills. -->
+  <div class="wipe skin" id="xray-wipe" data-xray="locked" aria-hidden="true" inert></div>
+  <div class="wipe-handle" aria-hidden="true"><div class="wipe-grip" id="xray-wipe-grip"></div></div>
+
+  <!-- X-ray's blueprint paper, over the window: a grid, and a light that follows the pointer. -->
   <div class="xray-layer" id="xray-layer" aria-hidden="true">
-    <div class="bp-box" id="bp-topbar"><span class="bp-label">WorkspaceKit.MainToolbar · NSToolbar</span><span class="bp-dim" id="bp-topbar-dim"></span></div>
-    <div class="bp-box bp-solid" id="bp-left"><span class="bp-label">BrowserKit.FileListTableView · NSTableView</span><span class="bp-dim" id="bp-left-dim"></span></div>
-    <div class="bp-box" id="bp-divider"><span class="bp-label" id="bp-divider-lbl">NSSplitView</span></div>
-    <div class="bp-box" id="bp-right"><span class="bp-label" id="bp-right-lbl">TextEditKit.MarkdownPreviewView</span><span class="bp-dim" id="bp-right-dim"></span></div>
-    <div class="bp-box" id="bp-bottom"><span class="bp-label">WorkspaceKit.FunctionKeyBar · NSView</span><span class="bp-dim" id="bp-bottom-dim"></span></div>
-
-    <!-- 1:1 Aligned Banner Schematic Overlay -->
-    <div class="bp-banner-slot" id="bp-banner-slot">
-      <svg viewBox="0 0 1820 512" xmlns="http://www.w3.org/2000/svg">
-        <g stroke="#8f9ff7" stroke-opacity="0.3" stroke-width="1.5" stroke-dasharray="6 6">
-          <path d="M0 128H1820M0 256H1820M0 384H1820M455 0V512M910 0V512M1365 0V512"/>
-        </g>
-        <!-- Far range, forest slope, rocky crest and trail -->
-        <g fill="none" stroke-width="3">
-          <polyline points="0,250 80,228 160,248 295,210 380,244 465,240 540,262 645,240 760,264 825,243 900,256 1020,255 1120,276 1250,270 1330,256 1480,256 1600,266 1820,238" stroke="#8f9ff7" stroke-opacity="0.8"/>
-          <polyline points="0,276 120,290 240,310 400,372 540,412" stroke="#b8c3ff" stroke-opacity="0.6"/>
-          <polyline points="930,404 1070,304 1145,280 1260,312 1300,356" stroke="#b8c3ff" stroke-opacity="0.6"/>
-          <polyline points="810,506 960,480 1140,440 1230,396 1290,350 1190,312" stroke="#ff743b" stroke-dasharray="10 6"/>
-        </g>
-        <g font-family="SF Mono, ui-monospace, monospace" font-size="25" text-anchor="end">
-          <rect x="948" y="336" width="174" height="142" fill="rgba(255,116,59,0.14)" stroke="#ff743b" stroke-width="3" stroke-dasharray="8 5"/>
-          <text x="1122" y="324" fill="#ff9c6e">ginger tabby</text>
-          <rect x="1318" y="226" width="118" height="190" fill="rgba(143,159,247,0.14)" stroke="#8f9ff7" stroke-width="3" stroke-dasharray="8 5"/>
-          <text x="1436" y="214" fill="#b8c3ff">midnight cat</text>
-        </g>
-        <text x="24" y="40" fill="#8f9ff7" font-family="SF Mono, ui-monospace, monospace" font-size="25">hero.webp · 3640×1024</text>
-      </svg>
-    </div>
-
-    <!-- Floating Blueprint HUD / Inspector Reticle -->
-    <div class="bp-hud">
-      <div class="bp-hud-row"><span class="bp-hud-k">X-RAY MODE</span><span class="bp-hud-v accent" id="hud-mode">IDLE</span></div>
-      <div class="bp-hud-row"><span class="bp-hud-k">POINTER</span><span class="bp-hud-v" id="hud-pos">0, 0</span></div>
-      <div class="bp-hud-row"><span class="bp-hud-k">SPRING RADIUS</span><span class="bp-hud-v" id="hud-rad">R: 0.0px</span></div>
-      <div class="bp-hud-row"><span class="bp-hud-k">RUNTIME</span><span class="bp-hud-v">Swift 6 · AppKit · sandboxed</span></div>
-    </div>
+    <div class="xray-light"></div>
   </div>
-  <div class="xray-rim" id="xray-rim" aria-hidden="true"></div>
+
+  <!-- X-ray's tags, filled in by tags.js. -->
+  <div class="xray-tags swap-xray" id="xray-tags"><svg aria-hidden="true"></svg></div>
 
   <!-- THEME PANEL (filled in by theme.js) -->
-  <div class="theme-panel" id="theme-panel" popover data-no-peel aria-label="Theme">
+  <div class="theme-panel" id="theme-panel" popover role="dialog" aria-label="Theme">
     <fieldset id="choose-appearance"><legend>Appearance</legend></fieldset>
     <fieldset id="choose-theme"><legend>Theme</legend></fieldset>
   </div>
@@ -217,12 +206,12 @@ scripts/install-local.sh</pre>
     <div class="modal-sheet" style="max-width:360px;">
       <div class="modal-head">
         <h2 id="prompt-title" style="font-size:13.5px;font-weight:600;">New Folder (F7)</h2>
-        <button class="btn-secondary" id="btn-close-prompt" style="padding:2px 7px;">✕</button>
+        <button class="btn-secondary" id="btn-close-prompt" aria-label="Close" style="padding:2px 7px;">✕</button>
       </div>
       <form class="modal-body" id="prompt-form">
         <div class="mono" style="font-size:11.5px;color:var(--text-muted);" id="prompt-hint"></div>
-        <input type="text" id="prompt-input" required autocomplete="off"
-          style="width:100%;padding:8px 10px;border-radius:8px;background:var(--bg-ground);border:1px solid var(--border-strong);font-family:var(--font-mono);font-size:12.5px;outline:none;" />
+        <input type="text" id="prompt-input" required autocomplete="off" aria-labelledby="prompt-title" aria-describedby="prompt-hint"
+          style="width:100%;padding:8px 10px;border-radius:8px;background:var(--bg-ground);border:1px solid var(--border-strong);font-family:var(--font-mono);font-size:12.5px;" />
         <div style="display:flex;justify-content:flex-end;gap:8px;">
           <button type="button" class="btn-secondary" id="btn-cancel-prompt">Cancel</button>
           <button type="submit" class="btn-primary" id="prompt-submit">Confirm</button>
@@ -249,8 +238,11 @@ scripts/install-local.sh</pre>
     </div>
   </div>
 
-  <!-- TOAST STACK -->
-  <div class="toast-container" id="toast-container" aria-live="polite"></div>
+  <p class="sr-only" id="xray-status" role="status"></p>
+
+  <!-- TOAST STACK, whose messages are announced above. -->
+  <p class="sr-only" id="announce" role="status"></p>
+  <div class="toast-container" id="toast-container"></div>
 
   <script type="module" src="/concept/concept.js"></script>
 </body>
