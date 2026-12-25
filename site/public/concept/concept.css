@@ -526,6 +526,11 @@ a.btn-primary, a.btn-secondary { text-decoration: none; }
   -webkit-user-select: none; user-select: none;
 }
 
+/* In a narrow panel the counts give way, so that the hint beside them stays whole. */
+.pane-footer { gap: 14px; }
+.pane-footer > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pane-footer > .swap { flex-shrink: 0; }
+
 /* =========================================================================
    5. DRAGGABLE CENTER DIVIDER
    ========================================================================= */
@@ -582,6 +587,11 @@ a.btn-primary, a.btn-secondary { text-decoration: none; }
 #divider.dragging .divider-pill {
   transform: scale(1.06);
   border-color: var(--accent);
+}
+
+/* Nothing slides or grows for someone who asked for less motion. */
+@media (prefers-reduced-motion: reduce) {
+  .btn-primary, #divider::before, .divider-pill { transition: none; }
 }
 
 /* =========================================================================
@@ -826,9 +836,9 @@ a.btn-primary, a.btn-secondary { text-decoration: none; }
   line-height: 1.7;
 }
 
-.hex-row { display: flex; align-items: center; gap: 14px; white-space: nowrap; }
-.hex-off { color: var(--gutter); -webkit-user-select: none; user-select: none; width: 72px; flex-shrink: 0; }
-.hex-bytes { display: flex; gap: 5px; flex-shrink: 0; }
+.hex-row { display: flex; align-items: center; gap: 10px; white-space: nowrap; }
+.hex-off { color: var(--gutter); -webkit-user-select: none; user-select: none; width: 64px; flex-shrink: 0; }
+.hex-bytes { display: flex; gap: 4px; flex-shrink: 0; }
 .hex-byte { padding: 0 3px; border-radius: 3px; cursor: pointer; color: var(--text-primary); }
 .hex-byte:hover { background: var(--tint-dim); }
 .hex-byte.sel { background: var(--accent-fill); color: var(--bg); font-weight: 700; }
@@ -836,6 +846,16 @@ a.btn-primary, a.btn-secondary { text-decoration: none; }
 .hex-ascii { display: flex; color: var(--text-muted); border-left: 1px solid var(--border-subtle); padding-left: 12px; }
 .hex-ch { width: 8px; text-align: center; cursor: pointer; border-radius: 2px; }
 .hex-ch.sel { background: var(--accent-fill); color: var(--bg); font-weight: 700; }
+/* The narrowest phones need eight bytes set smaller to fit. */
+@media (max-width: 379px) {
+  .hex-scroll { padding: 10px 8px; font-size: 10.5px; }
+  .hex-row { gap: 6px; }
+  .hex-bytes { gap: 2px; }
+  .hex-byte { padding: 0 2px; }
+  .hex-off { width: 52px; }
+  .hex-ascii { padding-left: 6px; }
+  .hex-ch { width: 7px; }
+}
 
 /* The data inspector, as the current site's formatters write it. */
 .inspector {
@@ -1353,7 +1373,9 @@ a.btn-primary, a.btn-secondary { text-decoration: none; }
   background: var(--bg-surface);
   border: 1px solid var(--border-strong);
   border-radius: 13px;
-  overflow: hidden;
+  /* A window made short, as by zooming in, scrolls the dialog. */
+  max-height: 100%;
+  overflow-y: auto;
   box-shadow: 0 24px 60px rgba(0, 0, 0, 0.72);
 }
 
@@ -1376,7 +1398,7 @@ a.btn-primary, a.btn-secondary { text-decoration: none; }
 /* A taken name, asked as the app's sheet asks: the question, then a column of choices. It lies
    over the toasts too, so that nothing else can be pressed while it waits. */
 #conflict-modal { z-index: 90; }
-.conflict-sheet { max-width: 340px; max-height: 100%; overflow-y: auto; }
+.conflict-sheet { max-width: 340px; }
 .conflict-sheet h2 { font-size: 13.5px; font-weight: 600; overflow-wrap: anywhere; }
 .conflict-sheet p { font-size: 12px; color: var(--text-muted); white-space: pre-line; overflow-wrap: anywhere; }
 .conflict-all { display: flex; align-items: center; gap: 8px; font-size: 12px; cursor: pointer; }
@@ -1488,6 +1510,8 @@ a.btn-primary, a.btn-secondary { text-decoration: none; }
   .toolbar { height: auto; flex-wrap: wrap; padding: 8px 12px; }
   .toolbar-left { flex: 1; }
   .toolbar-right { display: contents; }
+  /* The narrowest phones put the link to the current site on a line of its own. */
+  .brand-title { flex-wrap: wrap; row-gap: 4px; }
   /* The second row: the panel tabs, and the Theme button beside them. */
   .mobile-pane-toggle { order: 1; flex: 1 0 calc(100% - 56px); }
   .theme-button { order: 2; }
@@ -1502,10 +1526,6 @@ a.btn-primary, a.btn-secondary { text-decoration: none; }
   body.mob-show-files .pane-right { display: none; }
   body.mob-show-right .pane-left { display: none; }
   .inspector dl { grid-template-columns: max-content minmax(0, 1fr); }
-  /* Eight bytes and their characters fit a phone's width. */
-  .hex-row { gap: 9px; }
-  .hex-bytes { gap: 3px; }
-  .hex-off { width: 64px; }
 }
 
 @media (max-width: 779px) {
