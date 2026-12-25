@@ -38,6 +38,7 @@ function parse(html) {
 
 /** Whether the element is what one compound selector, such as `a.crumb[data-x="1"]:not([hidden])`, asks. */
 function fits(element, compound) {
+  if (compound === "*") return true;
   const parts = compound.match(/:not\([^)]*\)|:[\w-]+|\[[^\]]*\]|[#.]?[\w-]+/g);
   return parts.every(part => {
     if (part.startsWith(":not(")) return !fits(element, part.slice(5, -1));
@@ -161,6 +162,13 @@ class Element extends Target {
     return child;
   }
   append(...nodes) { this.childNodes.push(...nodes.map(node => this.adopt(node))); }
+  /** A deep copy, as the wipe takes of the window. */
+  cloneNode() {
+    const copy = new Element(this.tagName);
+    copy.attributes = new Map(this.attributes);
+    copy.append(...this.childNodes.map(node => (node instanceof Element ? node.cloneNode() : node.text)));
+    return copy;
+  }
   appendChild(node) { this.append(node); return node; }
   replaceChildren(...nodes) {
     for (const child of this.childNodes) child.parentElement = null;

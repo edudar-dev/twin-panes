@@ -32,6 +32,7 @@ extension SmokeTest {
             "⌘A selects every entry but \"..\": rows \(Array(table.selectedRowIndexes))")
 
         let hiddenHeight = browserHeight(browser, in: window)
+        let hiddenMinWidth = window.contentView?.fittingSize.width
         check(bar.isHidden, "the function-key bar starts hidden")
         showFunctionKeys(check, browser: browser, bar: bar, window: window)
         window.update()
@@ -71,7 +72,8 @@ extension SmokeTest {
 
         NSApp.sendAction(Selector(("toggleFunctionKeys:")), to: nil, from: nil)
         check(
-            bar.isHidden && browserHeight(browser, in: window) == hiddenHeight,
+            bar.isHidden && browserHeight(browser, in: window) == hiddenHeight
+                && window.contentView?.fittingSize.width == hiddenMinWidth,
             "View › Hide Function Keys gives the panels their room back")
     }
 

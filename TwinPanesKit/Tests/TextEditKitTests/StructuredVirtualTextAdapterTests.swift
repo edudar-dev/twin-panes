@@ -221,9 +221,28 @@ private let settleRoundLimit = 50
         await settle { visibleTexts(adapter).contains("line 99\n") }
 
         adapter.follow(numbered(0..<120), jumping: false)
+        // Prepared and waiting for the main actor, so it runs before anything the scroll
+        // queues: the ordering that loses the place if the scroll isn't seen at once.
+        queue.sync {}
         view.viewport?.move { $0.scroll(by: -$0.viewHeight * 2) }
         view.onUserNavigation?()
         let top = view.viewport?.topByte
+        await settle()
+
+        #expect(view.viewport?.topByte == top)
+        #expect(!view.isAtTextEnd)
+    }
+
+    @Test func aTailArrivingBeforeTheScrollIsSeenKeepsThePlace() async {
+        let adapter = makeAdapter()
+        let view = adapter.textView
+        adapter.follow(numbered(0..<100), jumping: true)
+        await settle { visibleTexts(adapter).contains("line 99\n") }
+
+        view.viewport?.move { $0.scroll(by: -$0.viewHeight * 2) }
+        view.onUserNavigation?()
+        let top = view.viewport?.topByte
+        adapter.follow(numbered(0..<120), jumping: false)
         await settle()
 
         #expect(view.viewport?.topByte == top)
