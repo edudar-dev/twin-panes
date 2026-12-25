@@ -152,6 +152,8 @@ public final class MarkdownModeViewController: NSViewController, NSSplitViewDele
                 // Hiding and showing a pane can temporarily resize the split view before
                 // its host lays it out again. Restore only at the new source width.
                 splitView.needsLayout = true
+                // Both panes target the saved line. Feeding AppKit's rounded scroll origin
+                // back to WebKit can move the preview a pixel.
                 preview.scrollToSourceLine(position)
             } else {
                 splitView.layoutSubtreeIfNeeded()
@@ -295,7 +297,6 @@ public final class MarkdownModeViewController: NSViewController, NSSplitViewDele
         isSyncingFromPreview = true
         textController.restoreVisibleLine(position)
         isSyncingFromPreview = false
-        previewView?.scrollToSourceLine(textController.topVisibleLine)
     }
 
     public func splitViewDidResizeSubviews(_ notification: Notification) {

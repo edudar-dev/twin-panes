@@ -121,9 +121,9 @@ struct MarkdownScrollSyncTests {
                 "source \(sourceBefore) -> \(sourceAfter), preview \(previewBefore) -> \(previewAfter)"
             )
         } else {
-            // The wider preview wraps differently. Use the actual source position after
-            // AppKit rounds the restored scroll origin to a display pixel.
-            let wanted = try await Self.offset(of: preview, at: sourceAfter)
+            // The wider preview wraps differently. Measure the saved source position
+            // at the new width, independently of AppKit's scroll rounding.
+            let wanted = try await Self.offset(of: preview, at: sourceBefore)
             #expect(
                 abs(previewAfter - wanted) < Self.offsetTolerance,
                 "source \(sourceBefore) -> \(sourceAfter), preview \(previewAfter), expected \(wanted)"
