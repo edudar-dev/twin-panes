@@ -338,12 +338,17 @@ import { blueprintStop, createXRay, optionKeyName, passFocus } from './xray.js';
     }
   }
 
-  /** Makes a rendered Markdown file's disk links open what they name, from the file's folder. */
-  function wireDiskLinks(view, folder) {
+  /** Gives each disk link the address of what it names, from the folder of the file that holds it. */
+  function addressLinks(view, folder) {
     view.querySelectorAll('a[data-disk-path]').forEach((link) => {
       const target = locate(fsRoots, folder, link.dataset.diskPath);
       if (target) link.href = '#' + addressOf(target);
     });
+  }
+
+  /** Makes a rendered Markdown file's disk links open what they name, from the file's folder. */
+  function wireDiskLinks(view, folder) {
+    addressLinks(view, folder);
     view.addEventListener('click', (e) => {
       const link = e.target.closest('a[data-disk-path]');
       // A new tab or window opens the address, as for any link.
@@ -619,7 +624,10 @@ import { blueprintStop, createXRay, optionKeyName, passFocus } from './xray.js';
           item.size = bytesOf(item).length;
           item.modified = 'Just now';
           numberLines();
-          if (liveMd) liveMd.innerHTML = renderMarkdown(ta.value);
+          if (liveMd) {
+            liveMd.innerHTML = renderMarkdown(ta.value);
+            addressLinks(liveMd, state.leftPath);
+          }
           renderFileList('left', leftBreadcrumbs, leftTbody, leftFooterLeft);
         };
         if (liveMd) {

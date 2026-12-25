@@ -72,6 +72,14 @@ test("the README's links go to addresses that Back returns from", async () => {
   assert.equal(page.selected("left"), "README.md");
 });
 
+test("the links of the editor's preview keep their addresses as it is typed in", async () => {
+  const page = await mountConcept();
+  page.key("F4");
+  page.fire(page.$("#edit-textarea"), "input");
+  const link = page.$$("#edit-live-md a[data-disk-path]").find(each => each.textContent === "Read the app’s entitlements");
+  assert.equal(link.href, "#under-the-hood/twinpanes-entitlements");
+});
+
 test("an address that names nothing shows the README and is taken away", async () => {
   const page = await mountConcept({ hash: "#gone" });
   assert.deepEqual([page.selected("left"), page.address()], ["README.md", ""]);
