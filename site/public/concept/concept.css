@@ -1226,6 +1226,9 @@ a.btn-primary, a.btn-secondary { text-decoration: none; }
 .banner-img { transition: opacity var(--xray-fade) ease, visibility var(--xray-fade); }
 [data-xray]:not([data-xray="off"]) .banner-img:not(.banner-blueprint) { opacity: 0.22; }
 .banner-blueprint { position: absolute; inset: 0; }
+/* It has no tag to open, so the pointer only lights it, as a part's frame does. */
+[data-xray]:not([data-xray="off"]) .banner-frame:hover { border-color: transparent; }
+[data-xray]:not([data-xray="off"]) .banner-frame:hover::after { content: ''; position: absolute; inset: 0; border: 2px solid var(--accent); border-radius: inherit; background: color-mix(in srgb, var(--accent) 12%, transparent); pointer-events: none; }
 .banner-frame > .xray-facts {
   left: 8px;
   top: 8px;
