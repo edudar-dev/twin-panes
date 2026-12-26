@@ -1,0 +1,1576 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>EditorKit/EditorItem+TextSync.swift · Coverage · 7497233 · TextEditKit: keep a long scroll when a large text… · Twin Panes</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDI0IDEwMjQiPgogIDwhLS0gRmxhdHRlbmVkIGZyb20gdGhlIGxheWVycyBvZiBUd2luUGFuZXMvQXBwSWNvbi5pY29uLCBib3R0b20gbGF5ZXIgZmlyc3QuIC0tPgogIDxyZWN0IHdpZHRoPSIxMDI0IiBoZWlnaHQ9IjEwMjQiIHJ4PSIyMzAiIGZpbGw9IiMxQjIzNTgiLz4KICA8cmVjdCB4PSI0NjQiIHk9IjAiIHdpZHRoPSI5NiIgaGVpZ2h0PSIxMDI0IiBmaWxsPSIjM0E0NjkwIi8+CiAgPHJlY3QgeD0iNjI0IiB5PSIxOTIiIHdpZHRoPSIyNzIiIGhlaWdodD0iMTEyIiBmaWxsPSIjNkY4MERBIi8+CiAgPHJlY3QgeD0iNjI0IiB5PSIzNjgiIHdpZHRoPSIxNzYiIGhlaWdodD0iMTEyIiBmaWxsPSIjNkY4MERBIi8+CiAgPHJlY3QgeD0iNjI0IiB5PSI1NDQiIHdpZHRoPSIyNDAiIGhlaWdodD0iMTEyIiBmaWxsPSIjNkY4MERBIi8+CiAgPHJlY3QgeD0iNjI0IiB5PSI3MjAiIHdpZHRoPSIxNDQiIGhlaWdodD0iMTEyIiBmaWxsPSIjNkY4MERBIi8+CiAgPHJlY3QgeD0iMTI4IiB5PSIxOTIiIHdpZHRoPSIyMDgiIGhlaWdodD0iMTEyIiBmaWxsPSIjRTRFOEZGIi8+CiAgPHJlY3QgeD0iMTI4IiB5PSI1NDQiIHdpZHRoPSIxNjAiIGhlaWdodD0iMTEyIiBmaWxsPSIjRTRFOEZGIi8+CiAgPHJlY3QgeD0iMTI4IiB5PSI3MjAiIHdpZHRoPSIyNDAiIGhlaWdodD0iMTEyIiBmaWxsPSIjRTRFOEZGIi8+CiAgPHJlY3QgeD0iNDY0IiB5PSIzNjgiIHdpZHRoPSI5NiIgaGVpZ2h0PSIyODgiIGZpbGw9IiM4RkEyRkYiLz4KICA8cmVjdCB4PSIxMjgiIHk9IjM2OCIgd2lkdGg9IjI3MiIgaGVpZ2h0PSIxMTIiIGZpbGw9IiNGRjdBNDUiLz4KPC9zdmc+Cg==">
+    <link rel="stylesheet" href="../../report.css">
+  </head>
+  <body class="source-page has-gaps">
+    <div class="page">
+      <header class="page-header">
+        
+          <div class="identity">
+  <img class="covane-logo" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDI0IDEwMjQiPgogIDwhLS0gRmxhdHRlbmVkIGZyb20gdGhlIGxheWVycyBvZiBUd2luUGFuZXMvQXBwSWNvbi5pY29uLCBib3R0b20gbGF5ZXIgZmlyc3QuIC0tPgogIDxyZWN0IHdpZHRoPSIxMDI0IiBoZWlnaHQ9IjEwMjQiIHJ4PSIyMzAiIGZpbGw9IiMxQjIzNTgiLz4KICA8cmVjdCB4PSI0NjQiIHk9IjAiIHdpZHRoPSI5NiIgaGVpZ2h0PSIxMDI0IiBmaWxsPSIjM0E0NjkwIi8+CiAgPHJlY3QgeD0iNjI0IiB5PSIxOTIiIHdpZHRoPSIyNzIiIGhlaWdodD0iMTEyIiBmaWxsPSIjNkY4MERBIi8+CiAgPHJlY3QgeD0iNjI0IiB5PSIzNjgiIHdpZHRoPSIxNzYiIGhlaWdodD0iMTEyIiBmaWxsPSIjNkY4MERBIi8+CiAgPHJlY3QgeD0iNjI0IiB5PSI1NDQiIHdpZHRoPSIyNDAiIGhlaWdodD0iMTEyIiBmaWxsPSIjNkY4MERBIi8+CiAgPHJlY3QgeD0iNjI0IiB5PSI3MjAiIHdpZHRoPSIxNDQiIGhlaWdodD0iMTEyIiBmaWxsPSIjNkY4MERBIi8+CiAgPHJlY3QgeD0iMTI4IiB5PSIxOTIiIHdpZHRoPSIyMDgiIGhlaWdodD0iMTEyIiBmaWxsPSIjRTRFOEZGIi8+CiAgPHJlY3QgeD0iMTI4IiB5PSI1NDQiIHdpZHRoPSIxNjAiIGhlaWdodD0iMTEyIiBmaWxsPSIjRTRFOEZGIi8+CiAgPHJlY3QgeD0iMTI4IiB5PSI3MjAiIHdpZHRoPSIyNDAiIGhlaWdodD0iMTEyIiBmaWxsPSIjRTRFOEZGIi8+CiAgPHJlY3QgeD0iNDY0IiB5PSIzNjgiIHdpZHRoPSI5NiIgaGVpZ2h0PSIyODgiIGZpbGw9IiM4RkEyRkYiLz4KICA8cmVjdCB4PSIxMjgiIHk9IjM2OCIgd2lkdGg9IjI3MiIgaGVpZ2h0PSIxMTIiIGZpbGw9IiNGRjdBNDUiLz4KPC9zdmc+Cg==" alt="" width="64" height="64">
+  
+  <h1 class="site-title">Twin Panes</h1>
+  <span class="subtitle">Test &amp; coverage report</span>
+</div>
+<nav class="tabs" aria-label="Report">
+  <a href="../../index.html" aria-current="page"><svg class="tab-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2a6 6 0 1 0 6 6H8Z M10.5 1.8a5 5 0 0 1 3.7 3.7h-3.7Z"/></svg><span class="tab-label">Coverage</span></a><a href="../../tests.html"><svg class="tab-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8a6 6 0 1 0 12 0a6 6 0 1 0-12 0Z M5.3 8.2l1.9 1.9 3.6-3.9"/></svg><span class="tab-label">Tests</span></a><a href="../../../index.html"><svg class="tab-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 8a5.5 5.5 0 1 0 1.8-4.1 M2.5 2v2.5H5 M8 5v3.2l2.2 1.4"/></svg><span class="tab-label">History</span></a>
+</nav>
+        
+      </header>
+      
+        <script>// Keeps the name and tabs on one line: the subtitle gives way first, then a long
+// name wraps between its words, and only then do icons replace the tab words.
+// Measured here because it depends on the project's name and on which tabs there are.
+(() => {
+  const header = document.querySelector(".page-header");
+  const title = header.querySelector(".site-title");
+  const overflows = () =>
+    header.scrollWidth > header.clientWidth || title.scrollWidth > title.clientWidth;
+  const fit = () => {
+    for (const level of ["full", "compact", "wrapped", "icons"]) {
+      header.dataset.fit = level;
+      if (!overflows()) break;
+    }
+  };
+  addEventListener("resize", fit);
+  addEventListener("pageshow", fit);
+  fit();
+})();</script>
+      
+      
+        
+  <div class="byline">
+    <span class="revision">7497233</span>
+    <span class="subject">TextEditKit: keep a long scroll when a large text is read afresh (#425)</span>
+    <time class="stamp" datetime="2026-12-26T04:17:31Z">26 Dec 2026 · 04:17 UTC</time>
+  </div>
+
+      
+      
+        <div class="file-heading">
+          
+<div class="file-head">
+  <a class="back" href="../../index.html">&larr; All files</a>
+  <h2 class="path"><span class="dir">EditorKit/</span><span class="file">EditorItem+TextSync.swift</span></h2>
+</div>
+<section class="file-totals" aria-label="File coverage">
+  <div class="total">
+    <h3>Lines</h3>
+    <p class="value percent high">97.7%</p>
+    <p class="detail">167 of 171 lines · 4 missed · 8 partly covered</p>
+  </div>
+  
+    <div class="total">
+      <h3>Regions</h3>
+      <p class="value percent high">93.4%</p>
+      <p class="detail">113 of 121 regions · 8 missed</p>
+    </div>
+  
+</section>
+        </div>
+      
+      
+        <div class="gap-bar" role="group" aria-label="Gaps in this file">
+  <p class="gap-count">6 gaps</p>
+  
+    <button type="button" class="gap-button" data-gap="previous" aria-keyshortcuts="p" hidden>Previous <kbd>P</kbd></button>
+    <button type="button" class="gap-button" data-gap="next" aria-keyshortcuts="n" hidden>Next <kbd>N</kbd></button>
+  
+</div>
+      
+      <main>
+        <table class="source" style="--line-digits: 3">
+  <tbody>
+    
+      <tr id="L1" class="plain">
+        <td class="number"><a href="#L1">1</a></td>
+        <td class="count"></td>
+        <td class="code"><code>import AppKit</code></td>
+      </tr>
+    
+      <tr id="L2" class="plain">
+        <td class="number"><a href="#L2">2</a></td>
+        <td class="count"></td>
+        <td class="code"><code>import TextEditKit</code></td>
+      </tr>
+    
+      <tr id="L3" class="plain">
+        <td class="number"><a href="#L3">3</a></td>
+        <td class="count"></td>
+        <td class="code"><code>import TwinPanesCore</code></td>
+      </tr>
+    
+      <tr id="L4" class="plain">
+        <td class="number"><a href="#L4">4</a></td>
+        <td class="count"></td>
+        <td class="code"><code></code></td>
+      </tr>
+    
+      <tr id="L5" class="plain">
+        <td class="number"><a href="#L5">5</a></td>
+        <td class="count"></td>
+        <td class="code"><code>/// A version of the file as the text view shows it.</code></td>
+      </tr>
+    
+      <tr id="L6" class="plain">
+        <td class="number"><a href="#L6">6</a></td>
+        <td class="count"></td>
+        <td class="code"><code>struct ShownText {</code></td>
+      </tr>
+    
+      <tr id="L7" class="plain">
+        <td class="number"><a href="#L7">7</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    let snapshot: EditSnapshot</code></td>
+      </tr>
+    
+      <tr id="L8" class="plain">
+        <td class="number"><a href="#L8">8</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    /// Tells a reload from disk, which replaces the session's buffer and so its original</code></td>
+      </tr>
+    
+      <tr id="L9" class="plain">
+        <td class="number"><a href="#L9">9</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    /// source, from edits, undo and redo: a diff by source and offset only holds within</code></td>
+      </tr>
+    
+      <tr id="L10" class="plain">
+        <td class="number"><a href="#L10">10</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    /// one buffer.</code></td>
+      </tr>
+    
+      <tr id="L11" class="plain">
+        <td class="number"><a href="#L11">11</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    let buffer: EditBuffer</code></td>
+      </tr>
+    
+      <tr id="L12" class="plain">
+        <td class="number"><a href="#L12">12</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    /// `EditorItem.outsideRewrites` when shown: the same tree of a file read live holds</code></td>
+      </tr>
+    
+      <tr id="L13" class="plain">
+        <td class="number"><a href="#L13">13</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    /// other bytes after another app wrote into it, which no diff of trees can find.</code></td>
+      </tr>
+    
+      <tr id="L14" class="plain">
+        <td class="number"><a href="#L14">14</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    let outsideRewrites: Int</code></td>
+      </tr>
+    
+      <tr id="L15" class="plain">
+        <td class="number"><a href="#L15">15</a></td>
+        <td class="count"></td>
+        <td class="code"><code></code></td>
+      </tr>
+    
+      <tr id="L16" class="covered">
+        <td class="number"><a href="#L16">16</a></td>
+        <td class="count">222</td>
+        <td class="code"><code>    func holdsSameBytes(as other: ShownText) -&gt; Bool {</code></td>
+      </tr>
+    
+      <tr id="L17" class="covered">
+        <td class="number"><a href="#L17">17</a></td>
+        <td class="count">222</td>
+        <td class="code"><code>        buffer === other.buffer &amp;&amp; outsideRewrites == other.outsideRewrites</code></td>
+      </tr>
+    
+      <tr id="L18" class="covered">
+        <td class="number"><a href="#L18">18</a></td>
+        <td class="count">222</td>
+        <td class="code"><code>            &amp;&amp; snapshot.tree.isSameVersion(as: other.snapshot.tree)</code></td>
+      </tr>
+    
+      <tr id="L19" class="covered">
+        <td class="number"><a href="#L19">19</a></td>
+        <td class="count">222</td>
+        <td class="code"><code>    }</code></td>
+      </tr>
+    
+      <tr id="L20" class="plain">
+        <td class="number"><a href="#L20">20</a></td>
+        <td class="count"></td>
+        <td class="code"><code>}</code></td>
+      </tr>
+    
+      <tr id="L21" class="plain">
+        <td class="number"><a href="#L21">21</a></td>
+        <td class="count"></td>
+        <td class="code"><code></code></td>
+      </tr>
+    
+      <tr id="L22" class="plain">
+        <td class="number"><a href="#L22">22</a></td>
+        <td class="count"></td>
+        <td class="code"><code>/// Changes of the session reach the text view as a window of the file (D71, docs/spec/editors.md#editable-text-mode): the text is decoded again over the lines that changed, not over the whole file.</code></td>
+      </tr>
+    
+      <tr id="L23" class="plain">
+        <td class="number"><a href="#L23">23</a></td>
+        <td class="count"></td>
+        <td class="code"><code>extension EditorItem {</code></td>
+      </tr>
+    
+      <tr id="L24" class="plain">
+        <td class="number"><a href="#L24">24</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    static let loadingNotice = &quot;Loading…&quot;</code></td>
+      </tr>
+    
+      <tr id="L25" class="plain">
+        <td class="number"><a href="#L25">25</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    private nonisolated static let lineScanQueue = DispatchQueue(</code></td>
+      </tr>
+    
+      <tr id="L26" class="plain">
+        <td class="number"><a href="#L26">26</a></td>
+        <td class="count"></td>
+        <td class="code"><code>        label: &quot;TwinPanes.EditorItem.lineScan&quot;, qos: .userInitiated)</code></td>
+      </tr>
+    
+      <tr id="L27" class="plain">
+        <td class="number"><a href="#L27">27</a></td>
+        <td class="count"></td>
+        <td class="code"><code></code></td>
+      </tr>
+    
+      <tr id="L28" class="plain">
+        <td class="number"><a href="#L28">28</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    /// Starts bringing what shows the text up to date with the session, unless it is</code></td>
+      </tr>
+    
+      <tr id="L29" class="plain">
+        <td class="number"><a href="#L29">29</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    /// current or that is under way. The viewer takes a new version at once. For the</code></td>
+      </tr>
+    
+      <tr id="L30" class="plain">
+        <td class="number"><a href="#L30">30</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    /// editable view one task serializes the work: it compares what the view shows with</code></td>
+      </tr>
+    
+      <tr id="L31" class="plain">
+        <td class="number"><a href="#L31">31</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    /// the latest version, and if more changes arrived meanwhile, goes round again, so</code></td>
+      </tr>
+    
+      <tr id="L32" class="plain">
+        <td class="number"><a href="#L32">32</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    /// changes that come in quick succession end as one diff to the last. While it runs</code></td>
+      </tr>
+    
+      <tr id="L33" class="plain">
+        <td class="number"><a href="#L33">33</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    /// the view is not editable, so no typing falls between two versions.</code></td>
+      </tr>
+    
+      <tr id="L34" class="covered">
+        <td class="number"><a href="#L34">34</a></td>
+        <td class="count">1609</td>
+        <td class="code"><code>    func syncTextWithSession() {</code></td>
+      </tr>
+    
+      <tr id="L35" class="covered">
+        <td class="number"><a href="#L35">35</a></td>
+        <td class="count">1609</td>
+        <td class="code"><code>        enforceMarkdownBudget()</code></td>
+      </tr>
+    
+      <tr id="L36" class="covered">
+        <td class="number"><a href="#L36">36</a></td>
+        <td class="count">1609</td>
+        <td class="code"><code>        guard textSync == nil else { return }</code></td>
+      </tr>
+    
+      <tr id="L37" class="covered">
+        <td class="number"><a href="#L37">37</a></td>
+        <td class="count">1506</td>
+        <td class="code"><code>        if !EditorMode.mayLoadText(byteCount: length, limit: activeEditableTextByteLimit) {</code></td>
+      </tr>
+    
+      <tr id="L38" class="covered">
+        <td class="number"><a href="#L38">38</a></td>
+        <td class="count">32</td>
+        <td class="code"><code>            routeText(.fileTooLarge)</code></td>
+      </tr>
+    
+      <tr id="L39" class="covered">
+        <td class="number"><a href="#L39">39</a></td>
+        <td class="count">32</td>
+        <td class="code"><code>            return showInViewer(currentVersion)</code></td>
+      </tr>
+    
+      <tr id="L40" class="covered">
+        <td class="number"><a href="#L40">40</a></td>
+        <td class="count">1474</td>
+        <td class="code"><code>        }</code></td>
+      </tr>
+    
+      <tr id="L41" class="covered">
+        <td class="number"><a href="#L41">41</a></td>
+        <td class="count">1474</td>
+        <td class="code"><code>        textSync = Task { [weak self] in await self?.runTextSync() }</code></td>
+      </tr>
+    
+      <tr id="L42" class="covered">
+        <td class="number"><a href="#L42">42</a></td>
+        <td class="count">1474</td>
+        <td class="code"><code>    }</code></td>
+      </tr>
+    
+      <tr id="L43" class="plain">
+        <td class="number"><a href="#L43">43</a></td>
+        <td class="count"></td>
+        <td class="code"><code></code></td>
+      </tr>
+    
+      <tr id="L44" class="plain">
+        <td class="number"><a href="#L44">44</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    /// Records that the text view shows the session's current version, after an edit it</code></td>
+      </tr>
+    
+      <tr id="L45" class="plain">
+        <td class="number"><a href="#L45">45</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    /// made itself or a change that left the bytes alone.</code></td>
+      </tr>
+    
+      <tr id="L46" class="covered">
+        <td class="number"><a href="#L46">46</a></td>
+        <td class="count">2985</td>
+        <td class="code"><code>    func markTextShown() {</code></td>
+      </tr>
+    
+      <tr id="L47" class="covered">
+        <td class="number"><a href="#L47">47</a></td>
+        <td class="count">2985</td>
+        <td class="code"><code>        textRevision = contentRevision</code></td>
+      </tr>
+    
+      <tr id="L48" class="covered">
+        <td class="number"><a href="#L48">48</a></td>
+        <td class="count">2985</td>
+        <td class="code"><code>        shownText = currentVersion</code></td>
+      </tr>
+    
+      <tr id="L49" class="covered">
+        <td class="number"><a href="#L49">49</a></td>
+        <td class="count">2985</td>
+        <td class="code"><code>    }</code></td>
+      </tr>
+    
+      <tr id="L50" class="plain">
+        <td class="number"><a href="#L50">50</a></td>
+        <td class="count"></td>
+        <td class="code"><code></code></td>
+      </tr>
+    
+      <tr id="L51" class="plain">
+        <td class="number"><a href="#L51">51</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    /// The session's version now, as the text view would show it.</code></td>
+      </tr>
+    
+      <tr id="L52" class="covered">
+        <td class="number"><a href="#L52">52</a></td>
+        <td class="count">4745</td>
+        <td class="code"><code>    var currentVersion: ShownText {</code></td>
+      </tr>
+    
+      <tr id="L53" class="covered">
+        <td class="number"><a href="#L53">53</a></td>
+        <td class="count">4745</td>
+        <td class="code"><code>        ShownText(snapshot: snapshot, buffer: session.buffer, outsideRewrites: outsideRewrites)</code></td>
+      </tr>
+    
+      <tr id="L54" class="covered">
+        <td class="number"><a href="#L54">54</a></td>
+        <td class="count">4745</td>
+        <td class="code"><code>    }</code></td>
+      </tr>
+    
+      <tr id="L55" class="plain">
+        <td class="number"><a href="#L55">55</a></td>
+        <td class="count"></td>
+        <td class="code"><code></code></td>
+      </tr>
+    
+      <tr id="L56" class="covered">
+        <td class="number"><a href="#L56">56</a></td>
+        <td class="count">1480</td>
+        <td class="code"><code>    func runTextSync() async {</code></td>
+      </tr>
+    
+      <tr id="L57" class="covered">
+        <td class="number"><a href="#L57">57</a></td>
+        <td class="count">1480</td>
+        <td class="code"><code>        var readFailure: String?</code></td>
+      </tr>
+    
+      <tr id="L58" class="covered">
+        <td class="number"><a href="#L58">58</a></td>
+        <td class="count">1480</td>
+        <td class="code"><code>        defer {</code></td>
+      </tr>
+    
+      <tr id="L59" class="covered">
+        <td class="number"><a href="#L59">59</a></td>
+        <td class="count">1480</td>
+        <td class="code"><code>            textSync = nil</code></td>
+      </tr>
+    
+      <tr id="L60" class="covered">
+        <td class="number"><a href="#L60">60</a></td>
+        <td class="count">1480</td>
+        <td class="code"><code>            if mode.usesTextSurface &amp;&amp; !Task.isCancelled {</code></td>
+      </tr>
+    
+      <tr id="L61" class="covered">
+        <td class="number"><a href="#L61">61</a></td>
+        <td class="count">1480</td>
+        <td class="code"><code>                updateStatus()</code></td>
+      </tr>
+    
+      <tr id="L62" class="covered">
+        <td class="number"><a href="#L62">62</a></td>
+        <td class="count">1480</td>
+        <td class="code"><code>                if let readFailure { host?.showStatus(readFailure) }</code></td>
+      </tr>
+    
+      <tr id="L63" class="covered">
+        <td class="number"><a href="#L63">63</a></td>
+        <td class="count">1480</td>
+        <td class="code"><code>            }</code></td>
+      </tr>
+    
+      <tr id="L64" class="covered">
+        <td class="number"><a href="#L64">64</a></td>
+        <td class="count">1480</td>
+        <td class="code"><code>        }</code></td>
+      </tr>
+    
+      <tr id="L65" class="covered">
+        <td class="number"><a href="#L65">65</a></td>
+        <td class="count">1483</td>
+        <td class="code"><code>        repeat {</code></td>
+      </tr>
+    
+      <tr id="L66" class="covered">
+        <td class="number"><a href="#L66">66</a></td>
+        <td class="count">1483</td>
+        <td class="code"><code>            let revision = contentRevision</code></td>
+      </tr>
+    
+      <tr id="L67" class="covered">
+        <td class="number"><a href="#L67">67</a></td>
+        <td class="count">1483</td>
+        <td class="code"><code>            let target = currentVersion</code></td>
+      </tr>
+    
+      <tr id="L68" class="covered">
+        <td class="number"><a href="#L68">68</a></td>
+        <td class="count">1483</td>
+        <td class="code"><code>            enforceMarkdownBudget()</code></td>
+      </tr>
+    
+      <tr id="L69" class="covered">
+        <td class="number"><a href="#L69">69</a></td>
+        <td class="count">1483</td>
+        <td class="code"><code>            let limit = activeEditableTextByteLimit</code></td>
+      </tr>
+    
+      <tr id="L70" class="covered">
+        <td class="number"><a href="#L70">70</a></td>
+        <td class="count">1483</td>
+        <td class="code"><code>            if !EditorMode.mayLoadText(byteCount: target.snapshot.length, limit: limit) {</code></td>
+      </tr>
+    
+      <tr id="L71" class="covered">
+        <td class="number"><a href="#L71">71</a></td>
+        <td class="count">2</td>
+        <td class="code"><code>                routeText(.fileTooLarge)</code></td>
+      </tr>
+    
+      <tr id="L72" class="covered">
+        <td class="number"><a href="#L72">72</a></td>
+        <td class="count">2</td>
+        <td class="code"><code>                return showInViewer(target)</code></td>
+      </tr>
+    
+      <tr id="L73" class="covered">
+        <td class="number"><a href="#L73">73</a></td>
+        <td class="count">1481</td>
+        <td class="code"><code>            }</code></td>
+      </tr>
+    
+      <tr id="L74" class="covered">
+        <td class="number"><a href="#L74">74</a></td>
+        <td class="count">1481</td>
+        <td class="code"><code>            let recorded = recordedEncodings.detection(of: target.snapshot.tree, in: target.buffer)</code></td>
+      </tr>
+    
+      <tr id="L75" class="covered">
+        <td class="number"><a href="#L75">75</a></td>
+        <td class="count">1481</td>
+        <td class="code"><code>            let encoding = recorded?.encoding ?? encodingOverride</code></td>
+      </tr>
+    
+      <tr id="L76" class="covered">
+        <td class="number"><a href="#L76">76</a></td>
+        <td class="count">1481</td>
+        <td class="code"><code>            let reason: LargeTextReadOnlyReason?</code></td>
+      </tr>
+    
+      <tr id="L77" class="covered">
+        <td class="number"><a href="#L77">77</a></td>
+        <td class="count">1481</td>
+        <td class="code"><code>            do {</code></td>
+      </tr>
+    
+      <tr id="L78" class="covered">
+        <td class="number"><a href="#L78">78</a></td>
+        <td class="count">1481</td>
+        <td class="code"><code>                reason = try await Self.textReason(</code></td>
+      </tr>
+    
+      <tr id="L79" class="covered">
+        <td class="number"><a href="#L79">79</a></td>
+        <td class="count">1481</td>
+        <td class="code"><code>                    target.snapshot, encoding: encoding, detectionLimit: limit)</code></td>
+      </tr>
+    
+      <tr id="L80" class="covered">
+        <td class="number"><a href="#L80">80</a></td>
+        <td class="count">1480</td>
+        <td class="code"><code>            } catch {</code></td>
+      </tr>
+    
+      <tr id="L81" class="partly">
+        <td class="number"><a href="#L81">81</a></td>
+        <td class="count">1</td>
+        <td class="code"><code>                guard mode.usesTextSurface, !Task.isCancelled else <span class="unrun">{ return }</span></code></td>
+      </tr>
+    
+      <tr id="L82" class="partly">
+        <td class="number"><a href="#L82">82</a></td>
+        <td class="count">1</td>
+        <td class="code"><code>                if revision != contentRevision <span class="unrun">{ continue }</span></code></td>
+      </tr>
+    
+      <tr id="L83" class="covered">
+        <td class="number"><a href="#L83">83</a></td>
+        <td class="count">1</td>
+        <td class="code"><code>                readFailure = &quot;Couldn't read: \(error.localizedDescription)&quot;</code></td>
+      </tr>
+    
+      <tr id="L84" class="covered">
+        <td class="number"><a href="#L84">84</a></td>
+        <td class="count">1</td>
+        <td class="code"><code>                return</code></td>
+      </tr>
+    
+      <tr id="L85" class="covered">
+        <td class="number"><a href="#L85">85</a></td>
+        <td class="count">1480</td>
+        <td class="code"><code>            }</code></td>
+      </tr>
+    
+      <tr id="L86" class="covered">
+        <td class="number"><a href="#L86">86</a></td>
+        <td class="count">1480</td>
+        <td class="code"><code>            guard mode.usesTextSurface, !Task.isCancelled else { return }</code></td>
+      </tr>
+    
+      <tr id="L87" class="covered">
+        <td class="number"><a href="#L87">87</a></td>
+        <td class="count">1479</td>
+        <td class="code"><code>            if revision != contentRevision { continue }</code></td>
+      </tr>
+    
+      <tr id="L88" class="covered">
+        <td class="number"><a href="#L88">88</a></td>
+        <td class="count">1477</td>
+        <td class="code"><code>            routeText(reason)</code></td>
+      </tr>
+    
+      <tr id="L89" class="covered">
+        <td class="number"><a href="#L89">89</a></td>
+        <td class="count">1477</td>
+        <td class="code"><code>            if largeText != nil { return showInViewer(target) }</code></td>
+      </tr>
+    
+      <tr id="L90" class="covered">
+        <td class="number"><a href="#L90">90</a></td>
+        <td class="count">1467</td>
+        <td class="code"><code>            let text = controller.prepareText()</code></td>
+      </tr>
+    
+      <tr id="L91" class="covered">
+        <td class="number"><a href="#L91">91</a></td>
+        <td class="count">1467</td>
+        <td class="code"><code>            // A replaced file is followed from its end; an appended one, only from there.</code></td>
+      </tr>
+    
+      <tr id="L92" class="covered">
+        <td class="number"><a href="#L92">92</a></td>
+        <td class="count">1467</td>
+        <td class="code"><code>            text.followsEnd = isFollowing</code></td>
+      </tr>
+    
+      <tr id="L93" class="covered">
+        <td class="number"><a href="#L93">93</a></td>
+        <td class="count">1467</td>
+        <td class="code"><code>            let isSameFile = shownText?.buffer.history == target.buffer.history</code></td>
+      </tr>
+    
+      <tr id="L94" class="covered">
+        <td class="number"><a href="#L94">94</a></td>
+        <td class="count">1467</td>
+        <td class="code"><code>            let followsEnd = isFollowing &amp;&amp; (!isSameFile || text.staysAtEnd)</code></td>
+      </tr>
+    
+      <tr id="L95" class="covered">
+        <td class="number"><a href="#L95">95</a></td>
+        <td class="count">1467</td>
+        <td class="code"><code>            let keptLine = isFollowing &amp;&amp; !followsEnd ? text.topVisibleLine : nil</code></td>
+      </tr>
+    
+      <tr id="L96" class="covered">
+        <td class="number"><a href="#L96">96</a></td>
+        <td class="count">1467</td>
+        <td class="code"><code>            // Only what a followed file gained is new, not what was typed or reloaded.</code></td>
+      </tr>
+    
+      <tr id="L97" class="covered">
+        <td class="number"><a href="#L97">97</a></td>
+        <td class="count">1467</td>
+        <td class="code"><code>            let appendedFrom =</code></td>
+      </tr>
+    
+      <tr id="L98" class="covered">
+        <td class="number"><a href="#L98">98</a></td>
+        <td class="count">1467</td>
+        <td class="code"><code>                // An undo keeps the buffer; an append brings a new one.</code></td>
+      </tr>
+    
+      <tr id="L99" class="covered">
+        <td class="number"><a href="#L99">99</a></td>
+        <td class="count">1467</td>
+        <td class="code"><code>                isSameFile &amp;&amp; isFollowing &amp;&amp; !session.isDirty</code></td>
+      </tr>
+    
+      <tr id="L100" class="covered">
+        <td class="number"><a href="#L100">100</a></td>
+        <td class="count">1467</td>
+        <td class="code"><code>                    &amp;&amp; shownText?.buffer !== target.buffer</code></td>
+      </tr>
+    
+      <tr id="L101" class="partly">
+        <td class="number"><a href="#L101">101</a></td>
+        <td class="count">1467</td>
+        <td class="code"><code>                    &amp;&amp; target.snapshot.length &gt; (shownText?.snapshot.length ?? <span class="unrun">.max</span>)</code></td>
+      </tr>
+    
+      <tr id="L102" class="covered">
+        <td class="number"><a href="#L102">102</a></td>
+        <td class="count">1467</td>
+        <td class="code"><code>                ? text.textLength : nil</code></td>
+      </tr>
+    
+      <tr id="L103" class="covered">
+        <td class="number"><a href="#L103">103</a></td>
+        <td class="count">1467</td>
+        <td class="code"><code>            await bringText(text, to: target)</code></td>
+      </tr>
+    
+      <tr id="L104" class="partly">
+        <td class="number"><a href="#L104">104</a></td>
+        <td class="count">1467</td>
+        <td class="code"><code>            guard mode.usesTextSurface, !Task.isCancelled else <span class="unrun">{ return }</span></code></td>
+      </tr>
+    
+      <tr id="L105" class="covered">
+        <td class="number"><a href="#L105">105</a></td>
+        <td class="count">1467</td>
+        <td class="code"><code>            if let appendedFrom {</code></td>
+      </tr>
+    
+      <tr id="L106" class="covered">
+        <td class="number"><a href="#L106">106</a></td>
+        <td class="count">4</td>
+        <td class="code"><code>                text.markAppended(from: appendedFrom)</code></td>
+      </tr>
+    
+      <tr id="L107" class="covered">
+        <td class="number"><a href="#L107">107</a></td>
+        <td class="count">1463</td>
+        <td class="code"><code>            } else if !isSameFile {</code></td>
+      </tr>
+    
+      <tr id="L108" class="covered">
+        <td class="number"><a href="#L108">108</a></td>
+        <td class="count">387</td>
+        <td class="code"><code>                text.resetNewRows()</code></td>
+      </tr>
+    
+      <tr id="L109" class="covered">
+        <td class="number"><a href="#L109">109</a></td>
+        <td class="count">387</td>
+        <td class="code"><code>            }</code></td>
+      </tr>
+    
+      <tr id="L110" class="covered">
+        <td class="number"><a href="#L110">110</a></td>
+        <td class="count">1467</td>
+        <td class="code"><code>            if followsEnd {</code></td>
+      </tr>
+    
+      <tr id="L111" class="covered">
+        <td class="number"><a href="#L111">111</a></td>
+        <td class="count">3</td>
+        <td class="code"><code>                text.scrollToEnd()</code></td>
+      </tr>
+    
+      <tr id="L112" class="covered">
+        <td class="number"><a href="#L112">112</a></td>
+        <td class="count">3</td>
+        <td class="code"><code>            } else if let keptLine, shownText?.buffer.lineage != target.buffer.lineage {</code></td>
+      </tr>
+    
+      <tr id="L113" class="covered">
+        <td class="number"><a href="#L113">113</a></td>
+        <td class="count">1</td>
+        <td class="code"><code>                // Decoded afresh, which starts at the top.</code></td>
+      </tr>
+    
+      <tr id="L114" class="covered">
+        <td class="number"><a href="#L114">114</a></td>
+        <td class="count">1</td>
+        <td class="code"><code>                text.scrollToLine(keptLine)</code></td>
+      </tr>
+    
+      <tr id="L115" class="covered">
+        <td class="number"><a href="#L115">115</a></td>
+        <td class="count">1</td>
+        <td class="code"><code>            }</code></td>
+      </tr>
+    
+      <tr id="L116" class="covered">
+        <td class="number"><a href="#L116">116</a></td>
+        <td class="count">1467</td>
+        <td class="code"><code>            shownText = target</code></td>
+      </tr>
+    
+      <tr id="L117" class="covered">
+        <td class="number"><a href="#L117">117</a></td>
+        <td class="count">1467</td>
+        <td class="code"><code>            textRevision = revision</code></td>
+      </tr>
+    
+      <tr id="L118" class="covered">
+        <td class="number"><a href="#L118">118</a></td>
+        <td class="count">1469</td>
+        <td class="code"><code>        } while textRevision != contentRevision &amp;&amp; mode.usesTextSurface</code></td>
+      </tr>
+    
+      <tr id="L119" class="partly">
+        <td class="number"><a href="#L119">119</a></td>
+        <td class="count">1464</td>
+        <td class="code"><code>        guard mode.usesTextSurface else <span class="unrun">{ return }</span></code></td>
+      </tr>
+    
+      <tr id="L120" class="covered">
+        <td class="number"><a href="#L120">120</a></td>
+        <td class="count">1464</td>
+        <td class="code"><code>        routeText(nil)</code></td>
+      </tr>
+    
+      <tr id="L121" class="covered">
+        <td class="number"><a href="#L121">121</a></td>
+        <td class="count">1464</td>
+        <td class="code"><code>        applyPendingTextSelection()</code></td>
+      </tr>
+    
+      <tr id="L122" class="covered">
+        <td class="number"><a href="#L122">122</a></td>
+        <td class="count">1464</td>
+        <td class="code"><code>        if let pending = pendingMarkdownLayout {</code></td>
+      </tr>
+    
+      <tr id="L123" class="covered">
+        <td class="number"><a href="#L123">123</a></td>
+        <td class="count">4</td>
+        <td class="code"><code>            pendingMarkdownLayout = nil</code></td>
+      </tr>
+    
+      <tr id="L124" class="partly">
+        <td class="number"><a href="#L124">124</a></td>
+        <td class="count">4</td>
+        <td class="code"><code>            setMarkdownLayout(canUseMarkdownPreview ? pending : <span class="unrun">.source</span>)</code></td>
+      </tr>
+    
+      <tr id="L125" class="partly">
+        <td class="number"><a href="#L125">125</a></td>
+        <td class="count">1460</td>
+        <td class="code"><code>        } else if isMarkdownType, markdownLayout != .source <span class="unrun">{</span></code></td>
+      </tr>
+    
+      <tr id="L126" class="missed">
+        <td class="number"><a href="#L126">126</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>            controller.markdownController?.sourceDidChange()</code></td>
+      </tr>
+    
+      <tr id="L127" class="missed">
+        <td class="number"><a href="#L127">127</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>        }</code></td>
+      </tr>
+    
+      <tr id="L128" class="covered">
+        <td class="number"><a href="#L128">128</a></td>
+        <td class="count">1464</td>
+        <td class="code"><code>    }</code></td>
+      </tr>
+    
+      <tr id="L129" class="plain">
+        <td class="number"><a href="#L129">129</a></td>
+        <td class="count"></td>
+        <td class="code"><code></code></td>
+      </tr>
+    
+      <tr id="L130" class="plain">
+        <td class="number"><a href="#L130">130</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    /// Picks a surface only after scanning the current version off the main actor.</code></td>
+      </tr>
+    
+      <tr id="L131" class="plain">
+        <td class="number"><a href="#L131">131</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    private nonisolated static func textReason(</code></td>
+      </tr>
+    
+      <tr id="L132" class="plain">
+        <td class="number"><a href="#L132">132</a></td>
+        <td class="count"></td>
+        <td class="code"><code>        _ snapshot: EditSnapshot, encoding: TextEncoding?, detectionLimit: UInt64</code></td>
+      </tr>
+    
+      <tr id="L133" class="covered">
+        <td class="number"><a href="#L133">133</a></td>
+        <td class="count">1481</td>
+        <td class="code"><code>    ) async throws -&gt; LargeTextReadOnlyReason? {</code></td>
+      </tr>
+    
+      <tr id="L134" class="covered">
+        <td class="number"><a href="#L134">134</a></td>
+        <td class="count">1481</td>
+        <td class="code"><code>        try await withCheckedThrowingContinuation { continuation in</code></td>
+      </tr>
+    
+      <tr id="L135" class="covered">
+        <td class="number"><a href="#L135">135</a></td>
+        <td class="count">1481</td>
+        <td class="code"><code>            lineScanQueue.async {</code></td>
+      </tr>
+    
+      <tr id="L136" class="covered">
+        <td class="number"><a href="#L136">136</a></td>
+        <td class="count">1481</td>
+        <td class="code"><code>                continuation.resume(</code></td>
+      </tr>
+    
+      <tr id="L137" class="covered">
+        <td class="number"><a href="#L137">137</a></td>
+        <td class="count">1481</td>
+        <td class="code"><code>                    with: Result {</code></td>
+      </tr>
+    
+      <tr id="L138" class="covered">
+        <td class="number"><a href="#L138">138</a></td>
+        <td class="count">1481</td>
+        <td class="code"><code>                        let detection =</code></td>
+      </tr>
+    
+      <tr id="L139" class="covered">
+        <td class="number"><a href="#L139">139</a></td>
+        <td class="count">1481</td>
+        <td class="code"><code>                            try encoding.map { try EncodingDetector.detect(snapshot, as: $0) }</code></td>
+      </tr>
+    
+      <tr id="L140" class="covered">
+        <td class="number"><a href="#L140">140</a></td>
+        <td class="count">1481</td>
+        <td class="code"><code>                            ?? EncodingDetector.detect(snapshot, limit: detectionLimit)</code></td>
+      </tr>
+    
+      <tr id="L141" class="covered">
+        <td class="number"><a href="#L141">141</a></td>
+        <td class="count">1481</td>
+        <td class="code"><code>                        let longest = try TextLineScanner.longestLineUnitCount(</code></td>
+      </tr>
+    
+      <tr id="L142" class="covered">
+        <td class="number"><a href="#L142">142</a></td>
+        <td class="count">1481</td>
+        <td class="code"><code>                            of: snapshot, as: detection)</code></td>
+      </tr>
+    
+      <tr id="L143" class="covered">
+        <td class="number"><a href="#L143">143</a></td>
+        <td class="count">1480</td>
+        <td class="code"><code>                        return longest &gt; TextModeLimits.lineByteCount ? .lineTooLong : nil</code></td>
+      </tr>
+    
+      <tr id="L144" class="covered">
+        <td class="number"><a href="#L144">144</a></td>
+        <td class="count">1481</td>
+        <td class="code"><code>                    })</code></td>
+      </tr>
+    
+      <tr id="L145" class="covered">
+        <td class="number"><a href="#L145">145</a></td>
+        <td class="count">1481</td>
+        <td class="code"><code>            }</code></td>
+      </tr>
+    
+      <tr id="L146" class="covered">
+        <td class="number"><a href="#L146">146</a></td>
+        <td class="count">1481</td>
+        <td class="code"><code>        }</code></td>
+      </tr>
+    
+      <tr id="L147" class="covered">
+        <td class="number"><a href="#L147">147</a></td>
+        <td class="count">1480</td>
+        <td class="code"><code>    }</code></td>
+      </tr>
+    
+      <tr id="L148" class="plain">
+        <td class="number"><a href="#L148">148</a></td>
+        <td class="count"></td>
+        <td class="code"><code></code></td>
+      </tr>
+    
+      <tr id="L149" class="covered">
+        <td class="number"><a href="#L149">149</a></td>
+        <td class="count">3007</td>
+        <td class="code"><code>    func routeText(_ reason: LargeTextReadOnlyReason?) {</code></td>
+      </tr>
+    
+      <tr id="L150" class="covered">
+        <td class="number"><a href="#L150">150</a></td>
+        <td class="count">3007</td>
+        <td class="code"><code>        guard reason != viewerReason || isTextPreflight else { return }</code></td>
+      </tr>
+    
+      <tr id="L151" class="covered">
+        <td class="number"><a href="#L151">151</a></td>
+        <td class="count">589</td>
+        <td class="code"><code>        isTextPreflight = false</code></td>
+      </tr>
+    
+      <tr id="L152" class="covered">
+        <td class="number"><a href="#L152">152</a></td>
+        <td class="count">589</td>
+        <td class="code"><code>        if viewerReason != nil &amp;&amp; reason == nil { stopViewer() }</code></td>
+      </tr>
+    
+      <tr id="L153" class="covered">
+        <td class="number"><a href="#L153">153</a></td>
+        <td class="count">589</td>
+        <td class="code"><code>        viewerReason = reason</code></td>
+      </tr>
+    
+      <tr id="L154" class="covered">
+        <td class="number"><a href="#L154">154</a></td>
+        <td class="count">589</td>
+        <td class="code"><code>        if reason != nil {</code></td>
+      </tr>
+    
+      <tr id="L155" class="covered">
+        <td class="number"><a href="#L155">155</a></td>
+        <td class="count">39</td>
+        <td class="code"><code>            markdownLayout = .source</code></td>
+      </tr>
+    
+      <tr id="L156" class="covered">
+        <td class="number"><a href="#L156">156</a></td>
+        <td class="count">39</td>
+        <td class="code"><code>            pendingMarkdownLayout = nil</code></td>
+      </tr>
+    
+      <tr id="L157" class="covered">
+        <td class="number"><a href="#L157">157</a></td>
+        <td class="count">39</td>
+        <td class="code"><code>            controller.markdownController?.tearDownPreview()</code></td>
+      </tr>
+    
+      <tr id="L158" class="covered">
+        <td class="number"><a href="#L158">158</a></td>
+        <td class="count">39</td>
+        <td class="code"><code>        }</code></td>
+      </tr>
+    
+      <tr id="L159" class="covered">
+        <td class="number"><a href="#L159">159</a></td>
+        <td class="count">589</td>
+        <td class="code"><code>        if mode.usesTextSurface { controller.showTextSurface() }</code></td>
+      </tr>
+    
+      <tr id="L160" class="covered">
+        <td class="number"><a href="#L160">160</a></td>
+        <td class="count">589</td>
+        <td class="code"><code>    }</code></td>
+      </tr>
+    
+      <tr id="L161" class="plain">
+        <td class="number"><a href="#L161">161</a></td>
+        <td class="count"></td>
+        <td class="code"><code></code></td>
+      </tr>
+    
+      <tr id="L162" class="covered">
+        <td class="number"><a href="#L162">162</a></td>
+        <td class="count">10.3k</td>
+        <td class="code"><code>    func enforceMarkdownBudget() {</code></td>
+      </tr>
+    
+      <tr id="L163" class="covered">
+        <td class="number"><a href="#L163">163</a></td>
+        <td class="count">10.3k</td>
+        <td class="code"><code>        if length &gt; EditorMode.markdownByteLimit {</code></td>
+      </tr>
+    
+      <tr id="L164" class="covered">
+        <td class="number"><a href="#L164">164</a></td>
+        <td class="count">47</td>
+        <td class="code"><code>            markdownLayout = .source</code></td>
+      </tr>
+    
+      <tr id="L165" class="covered">
+        <td class="number"><a href="#L165">165</a></td>
+        <td class="count">47</td>
+        <td class="code"><code>            pendingMarkdownLayout = nil</code></td>
+      </tr>
+    
+      <tr id="L166" class="covered">
+        <td class="number"><a href="#L166">166</a></td>
+        <td class="count">47</td>
+        <td class="code"><code>            controller.markdownController?.tearDownPreview()</code></td>
+      </tr>
+    
+      <tr id="L167" class="covered">
+        <td class="number"><a href="#L167">167</a></td>
+        <td class="count">47</td>
+        <td class="code"><code>        }</code></td>
+      </tr>
+    
+      <tr id="L168" class="covered">
+        <td class="number"><a href="#L168">168</a></td>
+        <td class="count">10.3k</td>
+        <td class="code"><code>        controller.syncMode()</code></td>
+      </tr>
+    
+      <tr id="L169" class="covered">
+        <td class="number"><a href="#L169">169</a></td>
+        <td class="count">10.3k</td>
+        <td class="code"><code>    }</code></td>
+      </tr>
+    
+      <tr id="L170" class="plain">
+        <td class="number"><a href="#L170">170</a></td>
+        <td class="count"></td>
+        <td class="code"><code></code></td>
+      </tr>
+    
+      <tr id="L171" class="covered">
+        <td class="number"><a href="#L171">171</a></td>
+        <td class="count">1467</td>
+        <td class="code"><code>    private func bringText(_ text: TextModeViewController, to target: ShownText) async {</code></td>
+      </tr>
+    
+      <tr id="L172" class="covered">
+        <td class="number"><a href="#L172">172</a></td>
+        <td class="count">1467</td>
+        <td class="code"><code>        switch await plan(for: text, to: target) {</code></td>
+      </tr>
+    
+      <tr id="L173" class="covered">
+        <td class="number"><a href="#L173">173</a></td>
+        <td class="count">1467</td>
+        <td class="code"><code>        case .unchanged:</code></td>
+      </tr>
+    
+      <tr id="L174" class="covered">
+        <td class="number"><a href="#L174">174</a></td>
+        <td class="count">66</td>
+        <td class="code"><code>            return</code></td>
+      </tr>
+    
+      <tr id="L175" class="covered">
+        <td class="number"><a href="#L175">175</a></td>
+        <td class="count">1467</td>
+        <td class="code"><code>        case .window(let window):</code></td>
+      </tr>
+    
+      <tr id="L176" class="covered">
+        <td class="number"><a href="#L176">176</a></td>
+        <td class="count">952</td>
+        <td class="code"><code>            if await text.apply(window, from: target.snapshot) { return }</code></td>
+      </tr>
+    
+      <tr id="L177" class="covered">
+        <td class="number"><a href="#L177">177</a></td>
+        <td class="count">1467</td>
+        <td class="code"><code>        case .decodeAgain:</code></td>
+      </tr>
+    
+      <tr id="L178" class="covered">
+        <td class="number"><a href="#L178">178</a></td>
+        <td class="count">449</td>
+        <td class="code"><code>            break</code></td>
+      </tr>
+    
+      <tr id="L179" class="covered">
+        <td class="number"><a href="#L179">179</a></td>
+        <td class="count">1467</td>
+        <td class="code"><code>        }</code></td>
+      </tr>
+    
+      <tr id="L180" class="covered">
+        <td class="number"><a href="#L180">180</a></td>
+        <td class="count">450</td>
+        <td class="code"><code>        host?.showStatus(Self.loadingNotice)</code></td>
+      </tr>
+    
+      <tr id="L181" class="covered">
+        <td class="number"><a href="#L181">181</a></td>
+        <td class="count">450</td>
+        <td class="code"><code>        if let recorded = recordedEncodings.detection(of: target.snapshot.tree, in: target.buffer) {</code></td>
+      </tr>
+    
+      <tr id="L182" class="covered">
+        <td class="number"><a href="#L182">182</a></td>
+        <td class="count">58</td>
+        <td class="code"><code>            await text.load(target.snapshot, as: recorded)</code></td>
+      </tr>
+    
+      <tr id="L183" class="covered">
+        <td class="number"><a href="#L183">183</a></td>
+        <td class="count">392</td>
+        <td class="code"><code>        } else {</code></td>
+      </tr>
+    
+      <tr id="L184" class="covered">
+        <td class="number"><a href="#L184">184</a></td>
+        <td class="count">392</td>
+        <td class="code"><code>            await loadText(text, target.snapshot)</code></td>
+      </tr>
+    
+      <tr id="L185" class="covered">
+        <td class="number"><a href="#L185">185</a></td>
+        <td class="count">392</td>
+        <td class="code"><code>        }</code></td>
+      </tr>
+    
+      <tr id="L186" class="covered">
+        <td class="number"><a href="#L186">186</a></td>
+        <td class="count">450</td>
+        <td class="code"><code>    }</code></td>
+      </tr>
+    
+      <tr id="L187" class="plain">
+        <td class="number"><a href="#L187">187</a></td>
+        <td class="count"></td>
+        <td class="code"><code></code></td>
+      </tr>
+    
+      <tr id="L188" class="plain">
+        <td class="number"><a href="#L188">188</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    private enum TextPlan {</code></td>
+      </tr>
+    
+      <tr id="L189" class="plain">
+        <td class="number"><a href="#L189">189</a></td>
+        <td class="count"></td>
+        <td class="code"><code>        case unchanged</code></td>
+      </tr>
+    
+      <tr id="L190" class="plain">
+        <td class="number"><a href="#L190">190</a></td>
+        <td class="count"></td>
+        <td class="code"><code>        case window(TextWindow)</code></td>
+      </tr>
+    
+      <tr id="L191" class="plain">
+        <td class="number"><a href="#L191">191</a></td>
+        <td class="count"></td>
+        <td class="code"><code>        case decodeAgain</code></td>
+      </tr>
+    
+      <tr id="L192" class="plain">
+        <td class="number"><a href="#L192">192</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    }</code></td>
+      </tr>
+    
+      <tr id="L193" class="plain">
+        <td class="number"><a href="#L193">193</a></td>
+        <td class="count"></td>
+        <td class="code"><code></code></td>
+      </tr>
+    
+      <tr id="L194" class="plain">
+        <td class="number"><a href="#L194">194</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    /// Decodes the whole file again when nothing is loaded, the buffer was replaced, another</code></td>
+      </tr>
+    
+      <tr id="L195" class="plain">
+        <td class="number"><a href="#L195">195</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    /// app wrote into a file read live, the change is too big for a window, or the bytes couldn't be compared (the load then</code></td>
+      </tr>
+    
+      <tr id="L196" class="plain">
+        <td class="number"><a href="#L196">196</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    /// reports what went wrong). A version a conversion recorded (`recordedEncodings`) is</code></td>
+      </tr>
+    
+      <tr id="L197" class="plain">
+        <td class="number"><a href="#L197">197</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    /// shown in its recorded encoding, which decodes again when the view reads another.</code></td>
+      </tr>
+    
+      <tr id="L198" class="plain">
+        <td class="number"><a href="#L198">198</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    /// Any other version keeps the loaded encoding for a window, so it reads as the nearest</code></td>
+      </tr>
+    
+      <tr id="L199" class="plain">
+        <td class="number"><a href="#L199">199</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    /// version before it that the view showed; a change of the byte order mark decodes</code></td>
+      </tr>
+    
+      <tr id="L200" class="plain">
+        <td class="number"><a href="#L200">200</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    /// again (`TextTreeDiff`), and a decode of the whole file detects the encoding afresh.</code></td>
+      </tr>
+    
+      <tr id="L201" class="covered">
+        <td class="number"><a href="#L201">201</a></td>
+        <td class="count">1467</td>
+        <td class="code"><code>    private func plan(for text: TextModeViewController, to target: ShownText) async -&gt; TextPlan {</code></td>
+      </tr>
+    
+      <tr id="L202" class="covered">
+        <td class="number"><a href="#L202">202</a></td>
+        <td class="count">1467</td>
+        <td class="code"><code>        guard case .loaded(let loaded) = text.loadState, let shown = shownText,</code></td>
+      </tr>
+    
+      <tr id="L203" class="covered">
+        <td class="number"><a href="#L203">203</a></td>
+        <td class="count">1467</td>
+        <td class="code"><code>            shown.buffer.lineage == target.buffer.lineage,</code></td>
+      </tr>
+    
+      <tr id="L204" class="covered">
+        <td class="number"><a href="#L204">204</a></td>
+        <td class="count">1467</td>
+        <td class="code"><code>            shown.outsideRewrites == target.outsideRewrites</code></td>
+      </tr>
+    
+      <tr id="L205" class="covered">
+        <td class="number"><a href="#L205">205</a></td>
+        <td class="count">1467</td>
+        <td class="code"><code>        else { return .decodeAgain }</code></td>
+      </tr>
+    
+      <tr id="L206" class="covered">
+        <td class="number"><a href="#L206">206</a></td>
+        <td class="count">1078</td>
+        <td class="code"><code>        let recorded = recordedEncodings.detection(of: target.snapshot.tree, in: target.buffer)</code></td>
+      </tr>
+    
+      <tr id="L207" class="covered">
+        <td class="number"><a href="#L207">207</a></td>
+        <td class="count">1078</td>
+        <td class="code"><code>        if let recorded, recorded != loaded.detection { return .decodeAgain }</code></td>
+      </tr>
+    
+      <tr id="L208" class="covered">
+        <td class="number"><a href="#L208">208</a></td>
+        <td class="count">1021</td>
+        <td class="code"><code>        let diff = TextTreeDiff(</code></td>
+      </tr>
+    
+      <tr id="L209" class="covered">
+        <td class="number"><a href="#L209">209</a></td>
+        <td class="count">1021</td>
+        <td class="code"><code>            encoding: loaded.detection.encoding,</code></td>
+      </tr>
+    
+      <tr id="L210" class="covered">
+        <td class="number"><a href="#L210">210</a></td>
+        <td class="count">1021</td>
+        <td class="code"><code>            byteOrderMarkLength: loaded.detection.byteOrderMarkLength)</code></td>
+      </tr>
+    
+      <tr id="L211" class="covered">
+        <td class="number"><a href="#L211">211</a></td>
+        <td class="count">1021</td>
+        <td class="code"><code>        do {</code></td>
+      </tr>
+    
+      <tr id="L212" class="covered">
+        <td class="number"><a href="#L212">212</a></td>
+        <td class="count">1021</td>
+        <td class="code"><code>            switch try await Self.change(diff, from: shown.snapshot, to: target.snapshot) {</code></td>
+      </tr>
+    
+      <tr id="L213" class="covered">
+        <td class="number"><a href="#L213">213</a></td>
+        <td class="count">1021</td>
+        <td class="code"><code>            case .none: return .unchanged</code></td>
+      </tr>
+    
+      <tr id="L214" class="covered">
+        <td class="number"><a href="#L214">214</a></td>
+        <td class="count">1021</td>
+        <td class="code"><code>            case .window(let window): return .window(window)</code></td>
+      </tr>
+    
+      <tr id="L215" class="covered">
+        <td class="number"><a href="#L215">215</a></td>
+        <td class="count">1021</td>
+        <td class="code"><code>            case .decodeAgain: return .decodeAgain</code></td>
+      </tr>
+    
+      <tr id="L216" class="covered">
+        <td class="number"><a href="#L216">216</a></td>
+        <td class="count">1021</td>
+        <td class="code"><code>            }</code></td>
+      </tr>
+    
+      <tr id="L217" class="partly">
+        <td class="number"><a href="#L217">217</a></td>
+        <td class="count">1021</td>
+        <td class="code"><code>        } catch <span class="unrun">{</span></code></td>
+      </tr>
+    
+      <tr id="L218" class="missed">
+        <td class="number"><a href="#L218">218</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>            return .decodeAgain</code></td>
+      </tr>
+    
+      <tr id="L219" class="missed">
+        <td class="number"><a href="#L219">219</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>        }</code></td>
+      </tr>
+    
+      <tr id="L220" class="covered">
+        <td class="number"><a href="#L220">220</a></td>
+        <td class="count">1021</td>
+        <td class="code"><code>    }</code></td>
+      </tr>
+    
+      <tr id="L221" class="plain">
+        <td class="number"><a href="#L221">221</a></td>
+        <td class="count"></td>
+        <td class="code"><code></code></td>
+      </tr>
+    
+      <tr id="L222" class="plain">
+        <td class="number"><a href="#L222">222</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    private nonisolated static func change(</code></td>
+      </tr>
+    
+      <tr id="L223" class="plain">
+        <td class="number"><a href="#L223">223</a></td>
+        <td class="count"></td>
+        <td class="code"><code>        _ diff: TextTreeDiff, from old: EditSnapshot, to new: EditSnapshot</code></td>
+      </tr>
+    
+      <tr id="L224" class="covered">
+        <td class="number"><a href="#L224">224</a></td>
+        <td class="count">1021</td>
+        <td class="code"><code>    ) async throws -&gt; TextChange {</code></td>
+      </tr>
+    
+      <tr id="L225" class="covered">
+        <td class="number"><a href="#L225">225</a></td>
+        <td class="count">1021</td>
+        <td class="code"><code>        try await withCheckedThrowingContinuation { continuation in</code></td>
+      </tr>
+    
+      <tr id="L226" class="covered">
+        <td class="number"><a href="#L226">226</a></td>
+        <td class="count">1021</td>
+        <td class="code"><code>            DispatchQueue.global(qos: .userInitiated).async {</code></td>
+      </tr>
+    
+      <tr id="L227" class="covered">
+        <td class="number"><a href="#L227">227</a></td>
+        <td class="count">1021</td>
+        <td class="code"><code>                continuation.resume(with: Result { try diff.change(from: old, to: new) })</code></td>
+      </tr>
+    
+      <tr id="L228" class="covered">
+        <td class="number"><a href="#L228">228</a></td>
+        <td class="count">1021</td>
+        <td class="code"><code>            }</code></td>
+      </tr>
+    
+      <tr id="L229" class="covered">
+        <td class="number"><a href="#L229">229</a></td>
+        <td class="count">1021</td>
+        <td class="code"><code>        }</code></td>
+      </tr>
+    
+      <tr id="L230" class="covered">
+        <td class="number"><a href="#L230">230</a></td>
+        <td class="count">1021</td>
+        <td class="code"><code>    }</code></td>
+      </tr>
+    
+      <tr id="L231" class="plain">
+        <td class="number"><a href="#L231">231</a></td>
+        <td class="count"></td>
+        <td class="code"><code>}</code></td>
+      </tr>
+    
+  </tbody>
+</table>
+      </main>
+      <footer class="page-footer">
+        <p>
+<svg class="covane-logo covane-logo-tight" aria-hidden="true" viewBox="0 0 64 64" width="64" height="64">
+  <rect x="4" y="4" width="8" height="56" fill="#263A4B" />
+  <rect x="4" y="4" width="8" height="26" class="logo-accent" fill="#76B1E3" />
+  <rect x="4" y="50" width="8" height="10" class="logo-accent" fill="#76B1E3" />
+  <rect x="18" y="4" width="42" height="10" class="logo-bars" fill="#E5ECF3" />
+  <rect x="26" y="19.3" width="26" height="10" class="logo-bars" fill="#E5ECF3" />
+  <rect x="26" y="34.7" width="18" height="10" class="logo-bars" fill="#E5ECF3" />
+  <rect x="18" y="50" width="34" height="10" class="logo-bars" fill="#E5ECF3" />
+</svg><span>Generated by <a href="https://covane.edudar.dev">covane</a></span></p>
+      </footer>
+    </div>
+    
+      <nav class="minimap" aria-label="Missed lines">
+  
+    <a class="mark partly" href="#L81" aria-label="Jump to line 81" style="top: 34.63%; height: 0.87%"></a>
+  
+    <a class="mark partly" href="#L101" aria-label="Jump to line 101" style="top: 43.29%; height: 0.43%"></a>
+  
+    <a class="mark partly" href="#L104" aria-label="Jump to line 104" style="top: 44.59%; height: 0.43%"></a>
+  
+    <a class="mark partly" href="#L119" aria-label="Jump to line 119" style="top: 51.08%; height: 0.43%"></a>
+  
+    <a class="mark missed" href="#L124" aria-label="Jump to line 124" style="top: 53.25%; height: 1.73%"></a>
+  
+    <a class="mark missed" href="#L217" aria-label="Jump to line 217" style="top: 93.51%; height: 1.30%"></a>
+  
+</nav>
+    
+    
+      <script>(() => {
+  const format = new Intl.DateTimeFormat(undefined, { dateStyle: "short", timeStyle: "short" });
+  for (const time of document.querySelectorAll("time[datetime]")) {
+    time.textContent = format.format(new Date(time.dateTime));
+  }
+})();</script>
+    
+    
+      <script>(() => {
+  // Where a row lands below the top of the window: the stylesheet's token, in pixels.
+  const topMargin = parseFloat(
+    getComputedStyle(document.documentElement).getPropertyValue("--source-top-margin"));
+  // Rows within this many pixels of the landing spot count as being on it.
+  const tolerance = 2;
+  if (location.hash) document.querySelector(location.hash)?.scrollIntoView();
+  const isMiss = row => row && (row.classList.contains("missed") || row.classList.contains("partly"));
+  // A gap is a run of missed or partly covered lines; its first row stands for it.
+  const gaps = [...document.querySelectorAll("tr.missed, tr.partly")]
+    .filter(row => !isMiss(row.previousElementSibling));
+  const count = document.querySelector(".gap-count");
+  const buttons = [...document.querySelectorAll("button[data-gap]")];
+  const top = row => row.getBoundingClientRect().top;
+  // "Next" means below the spot where rows land, so pressing n again moves on
+  // instead of finding the same row.
+  const find = direction => direction === "next"
+    ? gaps.find(row => top(row) > topMargin + tolerance)
+    : gaps.findLast(row => top(row) < topMargin - tolerance);
+  const jumpTo = row => {
+    window.scrollBy(0, top(row) - topMargin);
+    history.replaceState(null, "", "#" + row.id);
+    update();
+  };
+  const update = () => {
+    const position = gaps.filter(row => top(row) <= topMargin + tolerance).length;
+    if (count && gaps.length > 0) {
+      count.textContent = position > 0
+        ? `Gap ${position} of ${gaps.length}`
+        : `${gaps.length} ${gaps.length === 1 ? "gap" : "gaps"}`;
+    }
+    for (const button of buttons) button.disabled = !find(button.dataset.gap);
+  };
+  for (const button of buttons) {
+    button.hidden = false;
+    button.addEventListener("click", () => {
+      const row = find(button.dataset.gap);
+      if (row) jumpTo(row);
+    });
+  }
+  document.addEventListener("keydown", event => {
+    const key = event.key.toLowerCase();
+    if (event.metaKey || event.ctrlKey || event.altKey || (key !== "n" && key !== "p")) return;
+    const row = find(key === "n" ? "next" : "previous");
+    if (!row) return;
+    event.preventDefault();
+    jumpTo(row);
+  });
+  let isUpdateQueued = false;
+  window.addEventListener("scroll", () => {
+    if (isUpdateQueued) return;
+    isUpdateQueued = true;
+    requestAnimationFrame(() => { isUpdateQueued = false; update(); });
+  }, { passive: true });
+  update();
+})();</script>
+    
+  </body>
+</html>
