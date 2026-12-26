@@ -290,8 +290,9 @@ private let settleRoundLimit = 50
         let adapter = makeAdapter()
         let token = SyntaxToken(range: NSRange(location: 0, length: 3), kind: .key)
         adapter.show(StructuredDocument(text: "key: 1\nnext\n", tokens: [token]))
-        await settle()
-        #expect(visibleTexts(adapter) == ["key: 1\n", "next\n", ""])
+        let shown = ["key: 1\n", "next\n", ""]
+        await settle { visibleTexts(adapter) == shown }
+        #expect(visibleTexts(adapter) == shown)
         let first = adapter.textView.viewport?.visibleRows.first.flatMap(\.self)
         #expect(first?.label == .continuation)
         #expect(first?.spans == [VirtualTextSpan(units: 0..<3, role: .syntax(.key))])
@@ -352,7 +353,7 @@ private let settleRoundLimit = 50
         adapter.view.frame = NSRect(origin: .zero, size: viewSize)
         let view = adapter.textView
         adapter.show(StructuredDocument(text: String(repeating: "word ", count: 300)))
-        await settle()
+        await settle { view.viewport?.loadedRows.isEmpty == false }
         let row = try #require(view.viewport?.loadedRows.first)
         view.viewport?.lines.insert(ShapedTextLine(row, font: view.font), for: row.id)
         view.pendingRevealByte = farColumnByte
@@ -365,8 +366,8 @@ private let settleRoundLimit = 50
         let adapter = makeAdapter()
         let prefix = String(repeating: "a", count: 2047)
         adapter.show(StructuredDocument(text: prefix + character + "end"))
-        await settle()
-        let rows = (adapter.textView.viewport?.visibleRows ?? []).compactMap { $0?.text }
+        await settle { visibleTexts(adapter).count >= 2 }
+        let rows = visibleTexts(adapter)
         #expect(rows.count >= 2)
         #expect(rows.first == prefix)
         #expect(rows.dropFirst().first?.hasPrefix(character) == true)
@@ -420,17 +421,17 @@ private let settleRoundLimit = 50
     @Test func anotherDocumentReplacesTheOneShown() async {
         let adapter = makeAdapter()
         adapter.show(StructuredDocument(text: "first"))
-        await settle()
+        await settle { visibleTexts(adapter) == ["first"] }
         adapter.show(StructuredDocument(text: "second"))
         #expect(adapter.textView.content == nil)
-        await settle()
+        await settle { visibleTexts(adapter) == ["second"] }
         #expect(visibleTexts(adapter) == ["second"])
     }
 
     @Test func showingNothingClearsTheSurface() async {
         let adapter = makeAdapter()
         adapter.show(StructuredDocument(text: "first"))
-        await settle()
+        await settle { visibleTexts(adapter) == ["first"] }
         #expect(visibleTexts(adapter) == ["first"])
         adapter.show(nil)
         #expect(adapter.textView.content == nil)
