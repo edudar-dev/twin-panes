@@ -350,7 +350,8 @@ drives what the mock does.
 
 ```sh
 node --test site/*.test.mjs        # tests, also run by CI
-cd site && npx wrangler dev        # local preview
+cd site && npx wrangler dev        # local preview, screenshots from R2 (needs `wrangler login`)
+cd site && npx wrangler dev --local  # without a Cloudflare account, and without screenshots
 ```
 
 Cloudflare Workers Builds, connected to this repository, deploys the Worker on each push to
