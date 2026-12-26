@@ -44,7 +44,7 @@ h1 { font-size: 2.65rem; }
 .portal.pinned { position: fixed; left: 0; height: 100%; }
 .spread:has(.portal.pinned) { z-index: 60; }
 .glass { position: absolute; inset: 0; visibility: hidden; }
-.seen .glass { visibility: visible; } .inside .glass { pointer-events: auto; }
+.seen .glass { visibility: visible; } .inside .glass iframe { pointer-events: auto; }
 .glass iframe { position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: 0; transform-origin: 0 0; }
 .glass .plate { inset: 0 0 auto; z-index: 0; border-color: transparent; transform-origin: 0 0; }
 /* Shade behind the headline, over the window's file list, and under the way in, over its text. */

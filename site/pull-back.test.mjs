@@ -1,6 +1,7 @@
 // The way from the landing page's banner into the new site and back, on the page as served.
 // Run with: node --test site/*.test.mjs
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { Element, Target, dispatch, parse } from "./concept-stub.mjs";
 import { landingPage } from "./page.js";
@@ -161,7 +162,7 @@ test("Back returns to the landing page as it was, and Forward to the window", as
   assert.ok(inside(page));
 });
 
-test("Back in the middle of opening isn't lost", async () => {
+test("Forward in the middle of the way back isn't lost", async () => {
   const page = await mount();
   page.follow();
   await page.run();
@@ -196,6 +197,12 @@ test("the address follows the folder open in the window, and the next look start
   page.back();
   await page.run();
   assert.deepEqual(page.replaced, [SITE]);
+});
+
+test("all of the open window takes the pointer, and nothing over it does", () => {
+  const css = readFileSync(new URL("./public/page.css", import.meta.url), "utf8");
+  const taking = [...css.matchAll(/([^{}]+)\{[^{}]*pointer-events: auto[^{}]*\}/g)].map(match => match[1].trim());
+  assert.deepEqual(taking.filter(selector => /glass|portal|inside/.test(selector)), [".inside .glass iframe"]);
 });
 
 test("a click for a new tab is the browser's", async () => {
