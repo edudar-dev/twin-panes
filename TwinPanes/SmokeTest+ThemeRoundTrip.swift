@@ -17,8 +17,6 @@ private struct RoundTripSurface {
 
 extension SmokeTest {
     private static let settlingScroll: CGFloat = 40
-    /// Wide enough for the browser's columns, and leaves the Markdown Split its width.
-    private static let roundTripLeftWidth: CGFloat = 400
 
     /// From System to Indigo and back in both appearances, on a browser, a Hex and a
     /// Markdown editor with unsaved edits, Quick View and the function-key bar: each keeps
@@ -56,11 +54,12 @@ extension SmokeTest {
             let table = browser.preferredFirstResponder as? NSTableView
         else { return check(false, "a new window has a browser for the theme round trip") }
         // Room enough that nothing the right panel shows pushes a divider, so a view is as
-        // wide when it is looked at again: no sidebar, and a narrower left panel.
+        // wide when it is looked at again: no sidebar, and the left panel at its narrowest,
+        // which leaves a Markdown Split its width on a screen 1024 points wide too.
         let sidebarShown = controller.frameController.isSidebarShown
         if sidebarShown { controller.frameController.toggleSidebarShown(nil) }
         defer { if sidebarShown { controller.frameController.toggleSidebarShown(nil) } }
-        setPanelDivider(in: window) { _ in Self.roundTripLeftWidth }
+        setPanelDivider(in: window) { _ in 0 }
         browser.go(to: folder)
         await browser.listed()
 
@@ -306,8 +305,9 @@ extension SmokeTest {
     /// The pixels in which two drawings differ, to tell a late icon from a style left on.
     private func differingArea(_ before: Data?, _ after: Data?) -> String {
         guard let old = before.flatMap(NSBitmapImageRep.init(data:)),
-            let new = after.flatMap(NSBitmapImageRep.init(data:)), old.size == new.size
-        else { return "another size" }
+            let new = after.flatMap(NSBitmapImageRep.init(data:))
+        else { return "no drawing" }
+        guard old.size == new.size else { return "\(old.size), then \(new.size)" }
         var area = CGRect.null
         for y in 0..<old.pixelsHigh {
             for x in 0..<old.pixelsWide where old.colorAt(x: x, y: y) != new.colorAt(x: x, y: y) {
