@@ -111,3 +111,14 @@ test("an earlier capture's failure leaves the newer one to be drawn", async t =>
   await settled();
   assert.ok(shot.drawing());
 });
+
+test("another capture keeps the marks of the app's parts, without another set", async t => {
+  const shot = await screenshot(t);
+  globalThis.fetch = async () => found();
+  shot.page.click("#xray-toggle");
+  await shot.load("/indigo.webp");
+  const marks = shot.page.$$(".shot-part").length;
+  assert.ok(marks > 0);
+  await shot.load("/kiln.webp");
+  assert.equal(shot.page.$$(".shot-part").length, marks);
+});

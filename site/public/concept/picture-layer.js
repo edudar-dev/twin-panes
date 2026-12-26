@@ -52,7 +52,9 @@ function partsOf(picture) {
       host.classList.add('shot-frame');
       const facts = document.createElement('span');
       facts.className = 'xray-facts swap-xray';
-      host.append(drawing, ...partMarks(picture.dataset.shot), facts);
+      // They outlast a drawing of an old capture, and are the same for each.
+      const marks = host.querySelector('.shot-part') ? [] : partMarks(picture.dataset.shot);
+      host.append(drawing, ...marks, facts);
     }
   }
   return { isArtwork, drawing, facts: host.querySelector('.xray-facts') };
