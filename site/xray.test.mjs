@@ -240,3 +240,15 @@ test("what the page is about chooses where its tags go after all of the window's
   assert.ok(first > 0);
   assert.deepEqual(PARTS.slice(first).filter(part => !part.isInPage), []);
 });
+
+test("pointing at a list's row opens no card, which its tag alone does", async () => {
+  const { mountConcept } = await import("./concept-stub.mjs");
+  const { PARTS, TAB_ORDER } = await import("./public/concept/parts.js");
+  const { createTags } = await import("./public/concept/tags.js");
+  const page = await mountConcept(), layer = document.createElement("div");
+  layer.append(document.createElement("svg"));
+  const tags = createTags(layer, PARTS, { order: TAB_ORDER, onDrawn() {} });
+  assert.equal(tags.partOf(page.$("#left-tbody tr")), null);
+  const tag = layer.children[1 + TAB_ORDER.indexOf("rows")];
+  assert.equal(tags.partOf(tag).id, "rows");
+});
