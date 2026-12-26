@@ -56,3 +56,14 @@ test("the page takes the insides after its own styles", () => {
   const html = page("index.html");
   assert.ok(html.indexOf("/concept/inside.css") > html.indexOf("/concept/concept.css"));
 });
+
+test("one rule under each line of text, and no grid of columns over it", () => {
+  for (const { selector, declarations } of insideRules()) {
+    assert.ok((declarations.match(/repeating-linear-gradient/g) ?? []).length <= 1, selector);
+    assert.doesNotMatch(declarations, /linear-gradient\(90deg/, selector);
+  }
+});
+
+test("a block is labelled by its kind alone, as numbers would skip the blocks under a card", () => {
+  assert.doesNotMatch(page("inside.css"), /counter\(block\)|counter-(reset|increment): block/);
+});
