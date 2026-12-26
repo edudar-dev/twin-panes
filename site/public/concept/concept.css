@@ -1146,17 +1146,16 @@ a.btn-primary, a.btn-secondary { text-decoration: none; }
 .source-block a { color: var(--s); text-decoration: none; }
 .source-block a:hover { text-decoration: underline; }
 .source-heading .source-text { font-weight: 650; }
-.source-block .source-bytes { visibility: hidden; word-break: break-all; color: var(--tint-ink); }
-.source-bytes s { color: var(--md-border); }
+.source-block .source-bytes { visibility: hidden; word-break: break-all; color: var(--tint-ink); pointer-events: none; }
 /* A tab on the block with where its bytes are in the file. */
 .source-at { visibility: hidden; position: absolute; z-index: 1; bottom: calc(100% + 4px); left: -8px; padding: 1px 6px; border-radius: 4px 4px 0 0; background: var(--accent); color: var(--bg); font-size: 9px; font-weight: 600; line-height: 14px; white-space: nowrap; }
 .source-block.on :is(.source-bytes, .source-at) { visibility: inherit; }
 .source-block.on .source-text { visibility: hidden; }
 .source-block.on::before { border: 1px solid var(--accent); }
 @media (hover: hover) {
-  /* A link stays where the pointer can press it. */
+  /* A link stays where the pointer can press it: its text is only unseen. */
   .source-block:hover:not(:has(a:hover)) :is(.source-bytes, .source-at) { visibility: inherit; }
-  .source-block:hover:not(:has(a:hover)) .source-text { visibility: hidden; }
+  .source-block:hover:not(:has(a:hover)) .source-text { opacity: 0; }
   .source-block:hover::before { border: 1px solid var(--accent); }
 }
 

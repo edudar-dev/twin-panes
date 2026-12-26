@@ -1,6 +1,7 @@
 // X-ray's layer over a Markdown page: when it's drawn, where its links lead and what a tap does.
 // Run with: node --test site/*.test.mjs
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { mountConcept } from "./concept-stub.mjs";
 
@@ -55,4 +56,10 @@ test("a mouse's click leaves the bytes to pointing", async () => {
   page.click("#xray-toggle");
   page.click(blocks(page)[0]);
   assert.ok(blocks(page).every(block => !block.classList.contains("on")));
+});
+
+test("pointing at a block leaves its links under the pointer", () => {
+  const css = readFileSync(new URL("./public/concept/concept.css", import.meta.url), "utf8");
+  assert.match(css, /\.source-block:hover[^{]*\.source-text \{ opacity: 0; \}/);
+  assert.match(css, /\.source-block \.source-bytes \{[^}]*pointer-events: none;/);
 });

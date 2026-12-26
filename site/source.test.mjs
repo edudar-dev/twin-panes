@@ -13,7 +13,7 @@ const TEXTS = [TRAIL, "", "Just a line.", ...NEAR_LISTS, "# Title\nand on\n- one
   .flatMap(item => item.children ?? [item]).filter(file => file.name.endsWith(".md")).map(file => file.content)];
 
 /** The elements of a rendered page, each by its tag: the renderer writes one to a line. */
-const elementsOf = text => renderMarkdown(text).replace(/<pre>[\s\S]*?<\/pre>/g, "<pre>").split("\n").filter(Boolean)
+const elementsOf = text => renderMarkdown(text).replace(/<pre\b[^>]*>[\s\S]*?<\/pre>/g, "<pre>").split("\n").filter(Boolean)
   .map(line => line.match(/^<(\w+)/)[1]);
 const TAGS = { heading: /^h[1-6]$/, code: /^pre$/, rule: /^hr$/, quote: /^blockquote$/, table: /^table$/, list: /^[ou]l$/, text: /^p$/ };
 
