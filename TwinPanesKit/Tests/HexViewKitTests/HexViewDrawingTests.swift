@@ -124,6 +124,76 @@ import WorkspaceKit
         #expect(surface.text.contrastRatio(with: modified) >= minimumTextContrast)
     }
 
+    /// Matched bytes are drawn on the plain find highlight in its own text color, so they
+    /// read in every theme, and stay apart from the selections and modified bytes (#257).
+    @Test(arguments: AppTheme.allCases, [NSAppearance.Name.aqua, .darkAqua])
+    func matchesReadOnTheFindHighlight(theme: AppTheme, appearance: NSAppearance.Name) throws {
+        view.colors = EditorColors(theme: theme, overrides: EditorColorOverrides())
+        source.modified = [0x30..<0x40]  // row 3; the cursor stays on row 0
+        view.highlights = [0x20..<0x24, 0x24..<0x28]  // back to back on row 2
+        let snapshot = try snapshot(appearance)
+        let highlight = try srgb(view.colors.findHighlight, appearance)
+        let fill = snapshot.fill(row: 2)
+        #expect(colorDifference(fill, highlight) < Self.sameColorDifference)
+        for (name, cells) in [
+            ("hex", view.layout.hexCell(0)..<view.layout.hexCell(7) + 2),
+            ("text", view.layout.textCell(1)..<view.layout.textCell(8)),
+        ] {
+            let ratio = snapshot.strongestContrast(row: 2, cells: cells, against: fill)
+            #expect(ratio >= Self.minimumMatchContrast, "\(name): \(ratio)")
+        }
+        let others = [
+            ("unmodified bytes", snapshot.fill(row: 4)),
+            ("modified bytes", snapshot.fill(row: 3)),
+            ("active selection", try srgb(view.colors.selection, appearance)),
+            ("inactive selection", try srgb(view.colors.unfocusedSelection, appearance)),
+        ]
+        for (name, other) in others {
+            let difference = colorDifference(fill, other)
+            #expect(difference >= Self.distinctColorDifference, "\(name): \(difference)")
+        }
+    }
+
+    /// The selection covers the highlight, so its bytes keep the normal text color.
+    @Test(arguments: AppTheme.allCases, [NSAppearance.Name.aqua, .darkAqua])
+    func selectedMatchesReadOnTheSelection(
+        theme: AppTheme, appearance: NSAppearance.Name
+    ) throws {
+        view.colors = EditorColors(theme: theme, overrides: EditorColorOverrides())
+        view.highlights = [0x20..<0x30]
+        view.select(0x20..<0x28)
+        let snapshot = try snapshot(appearance)
+        let fill = snapshot.fill(row: 2)
+        #expect(
+            colorDifference(fill, try srgb(view.colors.unfocusedSelection, appearance))
+                < Self.sameColorDifference)
+        let ratio = snapshot.strongestContrast(
+            row: 2, cells: view.layout.textCell(1)..<view.layout.textCell(8), against: fill)
+        #expect(ratio >= Self.minimumMatchContrast, "\(ratio)")
+    }
+
+    private static let minimumMatchContrast = 4.5
+    /// Below a just noticeable difference (2.3).
+    private static let sameColorDifference = 2.0
+    private static let distinctColorDifference = 7.0
+
+    private func srgb(_ color: NSColor, _ appearance: NSAppearance.Name) throws -> EditorRGBColor {
+        var resolved: EditorRGBColor?
+        try #require(NSAppearance(named: appearance)).performAsCurrentDrawingAppearance {
+            resolved = EditorAppearance.rgbColor(from: color)
+        }
+        return try #require(resolved)
+    }
+
+    private func snapshot(_ appearance: NSAppearance.Name) throws -> Snapshot {
+        view.appearance = NSAppearance(named: appearance)
+        // Drawn into sRGB, so that reading it back converts nothing.
+        let rep = try #require(
+            view.bitmapImageRepForCachingDisplay(in: view.bounds)?.retagging(with: .sRGB))
+        view.cacheDisplay(in: view.bounds, to: rep)
+        return Snapshot(rep: rep, view: view)
+    }
+
     /// An `NSScroller` takes its orientation from the frame it's created with; one made
     /// with a zero frame stays vertical, and the bar under a too-narrow view showed a
     /// small vertical knob instead of a horizontal one.
@@ -266,6 +336,50 @@ import WorkspaceKit
 }
 
 /// CIE76: the distance between two sRGB colors in CIELAB (D65).
+/// The view as drawn, read back by row and cell.
+@MainActor
+private struct Snapshot {
+    let rep: NSBitmapImageRep
+    let view: HexView
+
+    private func color(x: Double, y: Double) -> EditorRGBColor {
+        let scale = Double(rep.pixelsWide) / view.bounds.width
+        // Not `colorAt`, which reports the bitmap's values as generic RGB.
+        var pixel = [Int](repeating: 0, count: 5)
+        rep.getPixel(&pixel, atX: Int(x * scale), y: Int(y * scale))
+        return EditorRGBColor(
+            red: Double(pixel[0]) / 255, green: Double(pixel[1]) / 255,
+            blue: Double(pixel[2]) / 255)
+    }
+
+    /// Just left of the row's first hex digit: inside a fill, clear of the glyph.
+    func fill(row: Int) -> EditorRGBColor {
+        color(
+            x: view.inset.left + Double(view.layout.hexCell(0)) * view.charWidth - 1,
+            y: view.inset.top + Double(row) * view.rowHeight + 1)
+    }
+
+    /// The highest contrast any pixel of `cells` has against `background`: that of the
+    /// glyphs drawn on it.
+    func strongestContrast(
+        row: Int, cells: Range<Int>, against background: EditorRGBColor
+    )
+        -> Double
+    {
+        let scale = Double(rep.pixelsWide) / view.bounds.width
+        let left = view.inset.left + Double(cells.lowerBound) * view.charWidth
+        let top = view.inset.top + Double(row) * view.rowHeight + 2
+        var strongest = 1.0
+        for dy in 0..<Int((view.rowHeight - 4) * scale) {
+            for dx in 0..<Int(Double(cells.count) * view.charWidth * scale) {
+                let pixel = color(x: left + Double(dx) / scale, y: top + Double(dy) / scale)
+                strongest = max(strongest, pixel.contrastRatio(with: background))
+            }
+        }
+        return strongest
+    }
+}
+
 private func colorDifference(_ a: EditorRGBColor, _ b: EditorRGBColor) -> Double {
     func lab(_ color: EditorRGBColor) -> [Double] {
         let linear = [color.red, color.green, color.blue].map {

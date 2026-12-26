@@ -103,11 +103,10 @@ extension HexView {
             fill(modified[change].clamped(to: rowRange), in: rowRange, y: y)
             change += 1
         }
-        colors.findHighlight.withAlphaComponent(0.6).setFill()
-        var match = highlights.partitioningIndex { $0.upperBound > rowRange.lowerBound }
-        while match < highlights.count, highlights[match].lowerBound < rowRange.upperBound {
-            fill(highlights[match].clamped(to: rowRange), in: rowRange, y: y)
-            match += 1
+        // Opaque, so that its text color reads on it in every theme and appearance.
+        colors.findHighlight.setFill()
+        for match in matches(in: rowRange) {
+            fill(match, in: rowRange, y: y)
         }
         let fill = focused ? colors.selection : colors.unfocusedSelection
         fill.setFill()
@@ -145,21 +144,65 @@ extension HexView {
         }
     }
 
-    /// Fills the hex and text cells of `range`, which lies within the row `rowRange`.
-    private func fill(_ range: Range<UInt64>, in rowRange: Range<UInt64>, y: Double) {
-        guard !range.isEmpty else { return }
+    /// The find matches within `rowRange`, in order, with adjacent ones joined so that
+    /// their cell rects don't overlap.
+    private func matches(in rowRange: Range<UInt64>) -> [Range<UInt64>] {
+        var matches: [Range<UInt64>] = []
+        var index = highlights.partitioningIndex { $0.upperBound > rowRange.lowerBound }
+        while index < highlights.count, highlights[index].lowerBound < rowRange.upperBound {
+            let match = highlights[index].clamped(to: rowRange)
+            if let last = matches.last, last.upperBound == match.lowerBound {
+                matches[matches.count - 1] = last.lowerBound..<match.upperBound
+            } else {
+                matches.append(match)
+            }
+            index += 1
+        }
+        return matches
+    }
+
+    /// Where the find highlight shows in the row: the matches less the selection, which is
+    /// drawn over them.
+    private func highlightedRects(in rowRange: Range<UInt64>, y: Double) -> [NSRect] {
+        let selected = selection.range
+        return matches(in: rowRange).flatMap { match in
+            var shown = [match]
+            // Not for a bare cursor, which would cut the match into two touching halves.
+            if !selected.isEmpty {
+                let from = min(max(selected.lowerBound, match.lowerBound), match.upperBound)
+                let to = max(min(selected.upperBound, match.upperBound), match.lowerBound)
+                shown = [match.lowerBound..<from, to..<match.upperBound]
+            }
+            return shown.flatMap { cellRects($0, in: rowRange, y: y) }
+        }
+    }
+
+    /// The hex and text cells of `range`, which lies within the row `rowRange`.
+    private func cellRects(
+        _ range: Range<UInt64>, in rowRange: Range<UInt64>, y: Double
+    )
+        -> [NSRect]
+    {
+        guard !range.isEmpty else { return [] }
         let a = Int(range.lowerBound - rowRange.lowerBound)
-        let b = Int(range.upperBound - rowRange.lowerBound) - 1
-        for span in layout.hexSpans(a..<(b + 1)) {
+        let b = Int(range.upperBound - rowRange.lowerBound)
+        var rects = layout.hexSpans(a..<b).map { span in
             NSRect(
                 x: x(cell: span.lowerBound) - 2, y: y,
-                width: Double(span.count) * charWidth + 4, height: rowHeight
-            ).fill()
+                width: Double(span.count) * charWidth + 4, height: rowHeight)
         }
-        NSRect(
-            x: x(cell: layout.textCell(a)), y: y,
-            width: Double(b - a + 1) * charWidth, height: rowHeight
-        ).fill()
+        rects.append(
+            NSRect(
+                x: x(cell: layout.textCell(a)), y: y,
+                width: Double(b - a) * charWidth, height: rowHeight))
+        return rects
+    }
+
+    /// Fills the hex and text cells of `range`, which lies within the row `rowRange`.
+    private func fill(_ range: Range<UInt64>, in rowRange: Range<UInt64>, y: Double) {
+        for rect in cellRects(range, in: rowRange, y: y) {
+            rect.fill()
+        }
     }
 
     private func drawRow(
@@ -255,20 +298,40 @@ extension HexView {
             }
         }
         let color = rowContext == nil ? NSColor.tertiaryLabelColor : colors.hexText
-        context.setFillColor(color.cgColor)
-        drawGlyphs(dataGlyphs, at: dataPositions, baseline: baselineY, in: context)
-        if !fallbackLines.isEmpty {
-            drawLines(fallbackLines, baseline: baselineY, in: context)
-        }
-        if !invalidGlyphs.isEmpty || !invalidLines.isEmpty {
-            context.setFillColor(colors.gutterText.cgColor)
-            if !invalidGlyphs.isEmpty {
-                drawGlyphs(invalidGlyphs, at: invalidPositions, baseline: baselineY, in: context)
+        // Lines of fallback glyphs take the context's fill color, like the glyphs.
+        func drawData(_ color: NSColor, invalid invalidColor: NSColor) {
+            context.setFillColor(color.cgColor)
+            drawGlyphs(dataGlyphs, at: dataPositions, baseline: baselineY, in: context)
+            if !fallbackLines.isEmpty {
+                drawLines(fallbackLines, baseline: baselineY, in: context)
             }
-            if !invalidLines.isEmpty {
-                drawLines(invalidLines, baseline: baselineY, in: context)
+            if !invalidGlyphs.isEmpty || !invalidLines.isEmpty {
+                context.setFillColor(invalidColor.cgColor)
+                if !invalidGlyphs.isEmpty {
+                    drawGlyphs(
+                        invalidGlyphs, at: invalidPositions, baseline: baselineY, in: context)
+                }
+                if !invalidLines.isEmpty {
+                    drawLines(invalidLines, baseline: baselineY, in: context)
+                }
             }
         }
+        let highlighted = highlightedRects(in: rowRange, y: y)
+        guard !highlighted.isEmpty else {
+            return drawData(color, invalid: colors.gutterText)
+        }
+        // Drawn twice, outside the highlight and inside it, so that a glyph reaching
+        // across its edge changes color exactly there.
+        context.saveGState()
+        context.addRect(bounds)
+        context.addRects(highlighted)
+        context.clip(using: .evenOdd)
+        drawData(color, invalid: colors.gutterText)
+        context.restoreGState()
+        context.saveGState()
+        context.clip(to: highlighted)
+        drawData(colors.findHighlightText, invalid: colors.findHighlightText)
+        context.restoreGState()
     }
 
     private func drawLines(
