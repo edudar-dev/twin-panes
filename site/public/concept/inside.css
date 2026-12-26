@@ -4,30 +4,41 @@
 :root:not([data-xray="off"]), .wipe {
   /* The surface. Its tokens are set again here, as the page's are worked out at the root. */
   .app-shell {
-    --ink: rgb(214 222 255 / 0.46);
-    --dim: rgb(154 168 212 / 0.42);
+    --ink: rgb(214 222 255 / 0.24);
+    --dim: rgb(154 168 212 / 0.22);
     --text-primary: var(--ink);
     --text-muted: var(--dim);
-    --tint-ink: rgb(184 195 255 / 0.66);
-    --accent-ink: rgb(255 190 160 / 0.8);
-    --k: rgb(184 195 255 / 0.55);
-    --s: rgb(159 216 196 / 0.55);
-    --n: rgb(255 194 163 / 0.55);
-    --w: rgb(211 184 255 / 0.55);
-    --t: rgb(228 212 143 / 0.55);
-    --c: rgb(154 168 212 / 0.45);
+    --sel-ink: rgb(255 255 255 / 0.5);
+    --tint-ink: rgb(184 195 255 / 0.36);
+    --accent-ink: rgb(255 190 160 / 0.45);
+    --k: rgb(184 195 255 / 0.28);
+    --s: rgb(159 216 196 / 0.28);
+    --n: rgb(255 194 163 / 0.28);
+    --w: rgb(211 184 255 / 0.28);
+    --t: rgb(228 212 143 / 0.28);
+    --c: rgb(154 168 212 / 0.22);
     --rule: rgb(143 159 247 / 0.3);
     --bone: rgb(143 159 247 / 0.55);
+    /* Out of focus, as what lies under an X-ray is: each run is its own blurred shadow. */
+    --soft: 1.5px;
+    -webkit-text-fill-color: transparent;
+    text-shadow: 0 0 var(--soft) currentColor;
   }
+  /* A control takes no shadow from its surface unless told to. */
+  .app-shell :where(button, input, textarea, select) { text-shadow: inherit; }
   /* What X-ray adds reads at full strength over it. */
-  .technical, .xray-facts, .pane-footer .swap-xray, #btn-copy-build {
+  .technical, .xray-facts, .pane-footer .swap-xray, #btn-copy-build, #xray-toggle, .xray-fab {
     --ink: #eef2ff;
     --dim: #9aa8d4;
     --text-primary: var(--ink);
     --text-muted: var(--dim);
     --tint-ink: #b8c3ff;
+    --accent-ink: rgb(255 190 160 / 0.8);
+    -webkit-text-fill-color: currentColor;
+    text-shadow: none;
   }
   .md-view img:not(.banner-img), .file-row svg { opacity: 0.3; }
+  .md-view img:not(.banner-img) { filter: blur(1px); }
   .readme-part > .swap-app { --shown: 1; --shown-visibility: visible; }
 
   /* Source text: a rule under every line, as the text system lays it out. */
@@ -56,9 +67,13 @@
     text-align: right;
     text-transform: none;
     white-space: nowrap;
-    color: var(--accent-ink);
+    color: rgb(255 190 160 / 0.8);
     pointer-events: none;
     visibility: visible;
+  }
+  .md-view :where(h1, h2, h3, p, li, pre, blockquote, table)::after, .file-row td::after {
+    -webkit-text-fill-color: currentColor;
+    text-shadow: none;
   }
   .md-view h1::after { content: 'Heading 1'; }
   .md-view h2::after { content: 'Heading 2'; }
@@ -87,7 +102,7 @@
     content: 'row ' counter(row);
     font: 8px/8px var(--font-mono);
     text-align: right;
-    color: var(--accent-ink);
+    color: rgb(255 190 160 / 0.8);
   }
 
   /* Controls, panels and cards: the padding inside each box. */

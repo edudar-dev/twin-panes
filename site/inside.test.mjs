@@ -22,7 +22,7 @@ function insideRules() {
 }
 
 /** What changes how an element looks and never its box, or the boxes around it. */
-const PAINT = /^(--[\w-]+|background-(image|size|position|attachment|repeat)|outline(-offset)?|opacity|visibility|counter-(reset|increment)|position)$/;
+const PAINT = /^(--[\w-]+|background-(image|size|position|attachment|repeat)|outline(-offset)?|opacity|filter|text-shadow|-webkit-text-fill-color|visibility|counter-(reset|increment)|position)$/;
 
 test("X-ray changes no box: elements are only repainted, and what's added is out of the flow", () => {
   const rules = insideRules();
@@ -72,4 +72,20 @@ test("prose is boxed by block, and only source text is ruled by line", () => {
   const ruled = insideRules().filter(({ declarations }) => declarations.includes("repeating-linear-gradient"));
   assert.ok(ruled.length);
   for (const { selector } of ruled) assert.doesNotMatch(selector, /\.md-view|\.card|\.inspector|\.pane-footer/);
+});
+
+test("the surface's text is soft, and what X-ray adds over it is sharp", () => {
+  const rules = insideRules();
+  const surface = rules.find(({ selector }) => selector === ".app-shell");
+  assert.match(surface.declarations, /-webkit-text-fill-color: transparent;/);
+  assert.match(surface.declarations, /text-shadow: 0 0 var\(--soft\) currentColor;/);
+  const sharp = rules.filter(({ declarations }) => declarations.includes("text-shadow: none;"));
+  const selectors = sharp.map(rule => rule.selector).join(", ");
+  for (const added of [".technical", ".xray-facts", ".swap-xray", "#btn-copy-build", "#xray-toggle", ".xray-fab", "::after"]) assert.ok(selectors.includes(added), added);
+});
+
+// Browsers give controls no text shadow of their own to inherit, which would leave them blank.
+test("buttons and fields take the soft text too", () => {
+  const rule = insideRules().find(({ selector }) => selector === ".app-shell :where(button, input, textarea, select)");
+  assert.match(rule?.declarations ?? "", /text-shadow: inherit;/);
 });

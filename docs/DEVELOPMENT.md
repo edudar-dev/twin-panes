@@ -281,7 +281,7 @@ the parts listed in `public/concept/parts.js`, are placed by `public/concept/pla
 drawn by `public/concept/tags.js`, and `public/concept/details.js` opens a part's details.
 A finger goes through the tags, to scroll what is under them, and
 `public/concept/tag-touch.js` hears its taps on them. X-ray keeps every box where it is:
-`public/concept/inside.css` fades each surface and draws what it is made of over it, and only
+`public/concept/inside.css` fades and blurs each surface and draws what it is made of over it, and only
 repaints, which `site/inside.test.mjs` checks. Over the README lie the short technical versions
 in `public/concept/technical.js`, held at the top of the view while their sections go by,
 except on a phone, where they scroll with the page.
