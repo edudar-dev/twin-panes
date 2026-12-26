@@ -1521,3 +1521,6 @@ a.btn-primary, a.btn-secondary { text-decoration: none; }
   body.mob-show-right .pane-left { display: none; }
   .inspector dl { grid-template-columns: max-content minmax(0, 1fr); }
 }
+
+/* The narrowest phones have all eight keys too, each a little narrower. */
+@media (max-width: 380px) { .fkey-group:first-child .fkey-btn { min-width: 28px; padding-inline: 4px; } }
