@@ -1,0 +1,119 @@
+/* X-ray's insides: every surface fades to soft tissue, and what it's made of is drawn over it,
+   line by line and box by box. It only repaints, and whatever it adds is out of the flow, so
+   the page is the same size either way. The wipe's copy of the window takes it too. */
+:root:not([data-xray="off"]), .wipe {
+  /* The surface. Its tokens are set again here, as the page's are worked out at the root. */
+  .app-shell {
+    --ink: rgb(214 222 255 / 0.24);
+    --dim: rgb(154 168 212 / 0.22);
+    --text-primary: var(--ink);
+    --text-muted: var(--dim);
+    --sel-ink: rgb(255 255 255 / 0.5);
+    --tint-ink: rgb(184 195 255 / 0.36);
+    --accent-ink: rgb(255 190 160 / 0.45);
+    --k: rgb(184 195 255 / 0.28);
+    --s: rgb(159 216 196 / 0.28);
+    --n: rgb(255 194 163 / 0.28);
+    --w: rgb(211 184 255 / 0.28);
+    --t: rgb(228 212 143 / 0.28);
+    --c: rgb(154 168 212 / 0.22);
+    --rule: rgb(143 159 247 / 0.3);
+    --bone: rgb(143 159 247 / 0.55);
+    /* Out of focus, as what lies under an X-ray is: each run is its own blurred shadow. */
+    --soft: 1.5px;
+    -webkit-text-fill-color: transparent;
+    text-shadow: 0 0 var(--soft) currentColor;
+  }
+  /* A control takes no shadow from its surface unless told to. */
+  .app-shell :where(button, input, textarea, select) { text-shadow: inherit; }
+  /* What X-ray adds reads at full strength over it. */
+  .technical, .xray-facts, .pane-footer .swap-xray, #btn-copy-build, #xray-toggle, .xray-fab {
+    --ink: #eef2ff;
+    --dim: #9aa8d4;
+    --text-primary: var(--ink);
+    --text-muted: var(--dim);
+    --tint-ink: #b8c3ff;
+    --accent-ink: rgb(255 190 160 / 0.8);
+    -webkit-text-fill-color: currentColor;
+    text-shadow: none;
+  }
+  .md-view img:not(.banner-img), .file-row svg { opacity: 0.3; }
+  .md-view img:not(.banner-img) { filter: blur(1px); }
+  .readme-part > .swap-app { --shown: 1; --shown-visibility: visible; }
+
+  /* Source text: a rule under every line, as the text system lays it out. */
+  .code-body, .code-gutter, .editor-textarea, .editor-gutter {
+    background-image: repeating-linear-gradient(transparent 0 calc(1lh - 1px), var(--rule) calc(1lh - 1px) 1lh);
+  }
+  .editor-textarea { background-attachment: local; }
+
+  /* Every run of text in its own box. */
+  .md-view :where(code, strong, em, a, kbd, u), .kbd, .crumb, .hex-byte, .hex-ch, .code-body i,
+  .file-row td span, .inspector dd {
+    outline: 1px dotted var(--bone);
+    outline-offset: -1px;
+  }
+
+  /* The Markdown as parsed: each block with its kind. */
+  .md-view :where(h1, h2, h3, p, li, pre, blockquote, table) { position: relative; }
+  .md-view :where(h1, h2, h3, p, li, pre, blockquote, table)::after {
+    position: absolute;
+    inset: -5px -6px -1px;
+    border: 1px dashed var(--bone);
+    border-radius: 3px;
+    padding: 0 3px;
+    font: 600 8px/10px var(--font-mono);
+    letter-spacing: 0;
+    text-align: right;
+    text-transform: none;
+    white-space: nowrap;
+    color: rgb(255 190 160 / 0.8);
+    pointer-events: none;
+    visibility: visible;
+  }
+  .md-view :where(h1, h2, h3, p, li, pre, blockquote, table)::after, .file-row td::after {
+    -webkit-text-fill-color: currentColor;
+    text-shadow: none;
+  }
+  .md-view h1::after { content: 'Heading 1'; }
+  .md-view h2::after { content: 'Heading 2'; }
+  .md-view h3::after { content: 'Heading 3'; }
+  .md-view p::after { content: 'Paragraph'; }
+  .md-view li::after { content: 'ListItem'; }
+  .md-view pre::after { content: 'CodeBlock'; }
+  .md-view blockquote::after { content: 'BlockQuote'; }
+  .md-view table::after { content: 'Table'; }
+  /* One box a block: not another around the paragraph a quote or an item holds, and none in
+     a technical version, which is what X-ray says, not what it looks into. */
+  .md-view :where(blockquote, li) p::after, .md-view .technical :where(h2, p, li, table)::after { content: none; }
+
+  /* The list: a row for each view the table reuses, and each cell's box. */
+  .file-table { counter-reset: row; }
+  .file-table th, .file-row td { position: relative; }
+  .file-row { counter-increment: row; }
+  .file-table th::after, .file-row td::after {
+    content: '';
+    position: absolute;
+    inset: 3px 4px;
+    border: 1px dotted var(--bone);
+    pointer-events: none;
+  }
+  .file-row td:first-child::after {
+    content: 'row ' counter(row);
+    font: 8px/8px var(--font-mono);
+    text-align: right;
+    color: rgb(255 190 160 / 0.8);
+  }
+
+  /* Controls, panels and cards: the padding inside each box. */
+  .fkey-btn, .seg-btn, .btn-primary, .btn-secondary, .focus-pill, .card, .inspector, .hex-status,
+  .pane-header, .pane-footer { position: relative; }
+  .fkey-btn::before, .seg-btn::before, .btn-primary::before, .btn-secondary::before, .focus-pill::before,
+  .card::before, .inspector::before, .hex-status::before, .pane-header::before, .pane-footer::before {
+    content: '';
+    position: absolute;
+    inset: 4px 6px;
+    border: 1px dotted var(--bone);
+    pointer-events: none;
+  }
+}

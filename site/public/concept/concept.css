@@ -1160,7 +1160,8 @@ a.btn-primary, a.btn-secondary { text-decoration: none; }
 /* Narrower, the footer is clipped at its end, so the counterpart stays at the cell's start. */
 @media (min-width: 1100px) { .pane-footer .swap > .swap-xray { justify-self: end; } }
 [data-xray]:not([data-xray="off"]) .swap-xray { opacity: 1; visibility: visible; }
-[data-xray]:not([data-xray="off"]) .swap > .swap-app { opacity: 0; visibility: hidden; }
+/* Out of sight, unless inside.css keeps it under what takes its place. */
+[data-xray]:not([data-xray="off"]) .swap > .swap-app { opacity: var(--shown, 0); visibility: var(--shown-visibility, hidden); }
 
 /* Each stretch of the README shares its place with a technical version, which stays at the top
    of the view while the stretch scrolls by. */
@@ -1181,13 +1182,9 @@ a.btn-primary, a.btn-secondary { text-decoration: none; }
 /* The divider can leave the table less room than its longest words. */
 .md-view .technical :where(th, td) { overflow-wrap: anywhere; padding-inline: 8px; }
 /* On a phone, held upright or on its side, a version held at the top reads as a scroll that lags
-   behind the finger: it scrolls with the page instead, and the section it stands for keeps the
-   outlines of its blocks, so that no stretch is empty. */
+   behind the finger: it scrolls with the page instead. */
 @media (max-width: 779px), (pointer: coarse) and (max-height: 480px) {
   .readme-part > .technical { position: relative; top: 0; }
-  [data-xray]:not([data-xray="off"]) .readme-part > .swap-app { opacity: 1; }
-  .readme-part > .swap-app :where(h2, h3, p, li, table, pre, blockquote) { position: relative; }
-  .readme-part > .swap-app :where(h2, h3, p, li, table, pre, blockquote)::after { content: ''; position: absolute; inset: 0; border: var(--xray-width) dashed var(--xray-line); border-radius: 4px; visibility: visible; pointer-events: none; }
 }
 
 .xray-facts {
