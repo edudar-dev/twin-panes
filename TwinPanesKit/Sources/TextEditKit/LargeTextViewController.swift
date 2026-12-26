@@ -75,7 +75,7 @@ public final class LargeTextViewController: NSViewController {
     }
 
     /// The user has moved the view and `staysAtEnd` has not caught up, which waits a turn
-    /// for the view to move. Text appended meanwhile looks first, so it can't pull it back.
+    /// for the view to move. A reading, and text appended, look first, so they can't pull it back.
     private var isNavigationUnseen = false
 
     private func showScrollToEnd() {
@@ -232,6 +232,8 @@ public final class LargeTextViewController: NSViewController {
     /// place. The surface is blank until that text is made: the last one is no longer the
     /// file's.
     public func read(_ version: LargeTextVersion, as encoding: TextEncoding?) {
+        // While there is a view to look at: another lineage blanks it.
+        lookAtNavigation()
         kept = currentPlace
         highlightedBytes = []
         // An appended version keeps the text on screen until it is ready.
