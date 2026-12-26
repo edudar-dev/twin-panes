@@ -12,7 +12,7 @@ import Testing
     private static let step = 0.05
     private static let tolerance = 0.005
 
-    private func placedFrame() throws -> (MainWindowController, NSSplitView) {
+    func placedFrame() throws -> (MainWindowController, NSSplitView) {
         let controller = MainFramePreviewPaneTests().makeController()
         let window = try #require(controller.window)
         window.setContentSize(Self.windowSize)

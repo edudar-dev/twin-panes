@@ -24,7 +24,7 @@ Twin Panes is early and changing quickly. Right now it offers:
 
 - **Two-panel, tabbed workspace:** Side-by-side browser panels with a draggable
   split that keeps its position with Quick View open, moves in 5% steps (`⌃⌘←`,
-  `⌃⌘→`) and returns to 50/50 (`⌃⌘=` or a double-click), keyboard focus switching, and
+  `⌃⌘→`) and returns to 50/50 (`⌃⌘=` or a double-click) and shows its percentages while resizing, keyboard focus switching, and
   Safari-style tabs in each panel that you can reorder or move between sides.
 - **Sidebar, restore and path completion:** A Finder-style sidebar of favorites
   and mounted volumes (with eject), windows that come back after a relaunch with

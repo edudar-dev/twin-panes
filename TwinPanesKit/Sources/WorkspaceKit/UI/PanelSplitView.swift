@@ -4,6 +4,9 @@ import AppKit
 /// divider, which `NSSplitView` doesn't tell its delegate.
 final class PanelSplitView: NSSplitView {
     var onDoubleClick: (() -> Void)?
+    var onDragEnd: (() -> Void)?
+    /// Whether the user holds the divider, so resizes now are theirs.
+    private(set) var isDragging = false
 
     override func mouseDown(with event: NSEvent) {
         // The panels cover everything else, so a click that reaches the split view is on
@@ -11,7 +14,17 @@ final class PanelSplitView: NSSplitView {
         if event.clickCount == 2 {
             onDoubleClick?()
         } else {
-            super.mouseDown(with: event)
+            trackDrag { super.mouseDown(with: event) }
         }
+    }
+
+    /// Runs `tracking`, which returns when the user lets go of the divider.
+    func trackDrag(_ tracking: () -> Void) {
+        isDragging = true
+        defer {
+            isDragging = false
+            onDragEnd?()
+        }
+        tracking()
     }
 }
