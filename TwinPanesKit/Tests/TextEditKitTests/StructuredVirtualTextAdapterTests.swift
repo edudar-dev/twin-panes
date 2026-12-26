@@ -308,16 +308,19 @@ private let settleRoundLimit = 50
         #expect(rows.first?.text.utf16.count ?? 0 < text.utf16.count)
     }
 
-    @Test func resizingRewrapsWithoutLosingSelection() async {
+    @Test func resizingRewrapsWithoutLosingSelection() async throws {
         let adapter = makeAdapter()
         adapter.show(
             StructuredDocument(text: String(repeating: "word ", count: 300)), wrapping: true)
-        await settle()
-        let original = adapter.textView.viewport?.visibleRows.first.flatMap { $0 }?.text.count ?? 0
+        let firstRowLength = {
+            adapter.textView.viewport?.visibleRows.first.flatMap { $0 }?.text.count
+        }
+        await settle { firstRowLength() != nil }
+        let original = try #require(firstRowLength())
         adapter.textView.select(4..<12)
         adapter.view.setFrameSize(NSSize(width: 200, height: viewSize.height))
-        await settle()
-        let resized = adapter.textView.viewport?.visibleRows.first.flatMap { $0 }?.text.count ?? 0
+        await settle { firstRowLength().map { $0 < original } ?? false }
+        let resized = try #require(firstRowLength())
         #expect(resized < original)
         #expect(adapter.textView.selectedBytes == 4..<12)
     }
@@ -374,10 +377,13 @@ private let settleRoundLimit = 50
         adapter.view.setFrameSize(NSSize(width: 200, height: viewSize.height))
         let word = String(repeating: "a", count: 100)
         adapter.show(StructuredDocument(text: word), wrapping: true)
-        await settle()
-        shapingQueue.sync {}
-        let row = try #require(adapter.textView.viewport?.visibleRows.row(1))
-        let line = try #require(adapter.textView.viewport?.lines.line(for: row.id))
+        let secondRow = { adapter.textView.viewport?.visibleRows.row(1) }
+        let secondLine = {
+            secondRow().flatMap { adapter.textView.viewport?.lines.line(for: $0.id) }
+        }
+        await settle { secondLine() != nil }
+        #expect(secondRow() != nil)
+        let line = try #require(secondLine())
         let point = CGPoint(
             x: adapter.textView.textRect.minX + adapter.textView.inset.left
                 + line.caretX(forUnit: 2),
@@ -386,7 +392,7 @@ private let settleRoundLimit = 50
         defer { adapter.textView.pasteboard.releaseGlobally() }
         adapter.textView.pointerDown(at: point, clickCount: 2, extendsSelection: false)
         adapter.textView.copy(nil)
-        await settle()
+        await settle { adapter.textView.pasteboard.string(forType: .string) != nil }
         #expect(adapter.textView.pasteboard.string(forType: .string) == word)
     }
 
