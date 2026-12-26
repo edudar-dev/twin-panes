@@ -2,7 +2,7 @@
 // Run with: node --test site/*.test.mjs
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { conflictChoices, keepBothName, transfer } from "./public/concept/transfer.js";
+import { conflictChoices, keepBothName, transfer } from "./public/immersive/transfer.js";
 
 const file = (name, content = name) => ({ name, type: "file", content });
 const folder = (name, ...children) => ({ name, type: "dir", children });

@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { createWipe, LINGER_MS, SLOP_PX, SNAP_PX } from "./public/concept/wipe.js";
+import { createWipe, LINGER_MS, SLOP_PX, SNAP_PX } from "./public/immersive/wipe.js";
 
 const WIDTH = 400;
 const HALF = WIDTH / 2;
@@ -187,10 +187,10 @@ test("a wipe begun again keeps the copy it is drawing", context => {
   assert.equal(page.copied().startsWith("window"), true);
 });
 
-const page = name => readFileSync(new URL("./public/concept/" + name, import.meta.url), "utf8");
+const page = name => readFileSync(new URL("./public/immersive/" + name, import.meta.url), "utf8");
 
 test("the handle is a touch screen's, and takes no touches from the page under it", () => {
-  const css = page("concept.css");
+  const css = page("immersive.css");
   assert.match(css, /\n\.wipe-handle \{ display: none; \}/);
   const [, handle] = css.match(/\n  \.wipe-handle \{([^}]*)\}/);
   assert.match(handle, /pointer-events: none/);

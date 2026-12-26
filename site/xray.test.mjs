@@ -2,7 +2,7 @@
 // Run with: node --test site/*.test.mjs
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { createXRay, optionKeyName, passFocus, TAP_MS } from "./public/concept/xray.js";
+import { createXRay, optionKeyName, passFocus, TAP_MS } from "./public/immersive/xray.js";
 
 const SHORT_MS = TAP_MS / 6;
 const LONG_MS = TAP_MS * 3;

@@ -3,10 +3,10 @@
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { test } from "node:test";
-import { GUIDE, HOME, locate, makeDisk, openingName } from "./public/concept/disk.js";
-import { bytesOf, formatOf, renderMarkdown } from "./public/concept/files.js";
-import * as GUIDES from "./public/concept/guides.js";
-import { commandFor, KEYS } from "./public/concept/keys.js";
+import { GUIDE, HOME, locate, makeDisk, openingName } from "./public/immersive/disk.js";
+import { bytesOf, formatOf, renderMarkdown } from "./public/immersive/files.js";
+import * as GUIDES from "./public/immersive/guides.js";
+import { commandFor, KEYS } from "./public/immersive/keys.js";
 import { markdownPreview, PRETTY, recording } from "./public/formats.js";
 import { GUEST_LEDGER_CSV, HOUSEKEEPING_YAML, KEY_CABINET_XML, ROOM_SERVICE_JSON } from "./public/sample-files.js";
 
@@ -278,7 +278,7 @@ test("keys that the app doesn't bind do nothing", () => {
 });
 
 /** Everything the concept writes that could name a key. */
-const conceptText = () => [...["index.html", "concept.js"].map(name => appSource(`site/public/concept/${name}`)), ...Object.values(GUIDES)].join("\n");
+const conceptText = () => [...["index.html", "immersive.js"].map(name => appSource(`site/public/immersive/${name}`)), ...Object.values(GUIDES)].join("\n");
 
 test("every key the mock or its files name is one of the app's default bindings", () => {
   // Undo is the system's own, so the app's catalog doesn't bind it.
@@ -291,7 +291,7 @@ test("every key the mock or its files name is one of the app's default bindings"
 });
 
 test("each button names a key of the command it runs", () => {
-  const page = appSource("site/public/concept/index.html");
+  const page = appSource("site/public/immersive/index.html");
   const functionKeys = { 2: "browserRename", 3: "browserView", 4: "browserEdit", 5: "browserCopyToOtherPanel",
     6: "browserMoveToOtherPanel", 7: "browserNewFolder", 8: "browserTrash" };
   const bar = [...page.matchAll(/id="fk-f(\d)"><span class="fkey-num">([^<]+)</g)];
@@ -326,7 +326,7 @@ test("laid out XML keeps its comments and whatever stands before the root", () =
 });
 
 test("the concept has no dial and plays no sound, as the app has neither", () => {
-  for (const name of ["index.html", "concept.js", "concept.css", "disk.js", "files.js", "guides.js", "keys.js", "transfer.js", "xray.js"]) {
-    assert.doesNotMatch(appSource(`site/public/concept/${name}`), /\bdial(?!og)|AudioContext|createOscillator|binaural|\bcraft\b|detent|\bpan(FromX)?\b/i, name);
+  for (const name of ["index.html", "immersive.js", "immersive.css", "disk.js", "files.js", "guides.js", "keys.js", "transfer.js", "xray.js"]) {
+    assert.doesNotMatch(appSource(`site/public/immersive/${name}`), /\bdial(?!og)|AudioContext|createOscillator|binaural|\bcraft\b|detent|\bpan(FromX)?\b/i, name);
   }
 });

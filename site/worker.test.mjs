@@ -81,13 +81,15 @@ test("the mock app's focus border does not depend on how focus arrived", () => {
 });
 
 test("the concept page is linked, says what it is, links back and loads only its own files", async () => {
-  assert.match(await page(), /<a class="quiet" href="\/concept\/">/);
-  const html = readFileSync(asset("concept/index.html"), "utf8");
-  assert.match(html, /<title>Twin Panes: a concept /);
+  assert.match(await page(), /<a class="peel" href="\/immersive\/">Immersive<\/a>/);
+  assert.doesNotMatch(await page(), /concept/i);
+  const html = readFileSync(asset("immersive/index.html"), "utf8");
+  assert.match(html, /<title>Twin Panes: Immersive/);
+  assert.doesNotMatch(html, /concept/i);
   assert.match(html, /<a class="brand-domain" href="\/"/);
   const sources = loaded(html).filter(source => !source.startsWith("data:"));
-  assert.deepEqual(sources, ["/concept/theme.js", "/themes.css", "/concept/concept.css", "/gutters.js", "/concept/concept.js"]);
-  const modules = scriptModules("/concept/concept.js");
+  assert.deepEqual(sources, ["/immersive/theme.js", "/themes.css", "/immersive/immersive.css", "/gutters.js", "/immersive/immersive.js"]);
+  const modules = scriptModules("/immersive/immersive.js");
   assert.ok(modules.includes("/formats.js"), "the concept uses the current site's formatters");
   for (const source of [...sources, ...modules]) {
     assert.doesNotMatch(readFileSync(asset(source.slice(1)), "utf8"), /url\(["']?https?:|\bfetch\(|from "https?:|from 'https?:/, source);
@@ -96,12 +98,20 @@ test("the concept page is linked, says what it is, links back and loads only its
 
 test("the concept page shows the same banner as the current website", async () => {
   assert.match(await page(), /<img src="\/hero\.webp"/);
-  assert.match(readFileSync(asset("concept/facts.js"), "utf8"), /const BANNER_URL = '\/hero\.webp';/);
+  assert.match(readFileSync(asset("immersive/facts.js"), "utf8"), /const BANNER_URL = '\/hero\.webp';/);
 });
 
 test("the concept page offers no download that would fail", () => {
-  for (const path of ["/concept/index.html", ...scriptModules("/concept/concept.js")]) {
+  for (const path of ["/immersive/index.html", ...scriptModules("/immersive/immersive.js")]) {
     assert.doesNotMatch(readFileSync(asset(path.slice(1)), "utf8"), /brew install|\.dmg|releases\/download|SHA-256/, path);
   }
-  assert.match(readFileSync(asset("concept/index.html"), "utf8"), /There’s no download yet/);
+  assert.match(readFileSync(asset("immersive/index.html"), "utf8"), /There’s no download yet/);
+});
+
+test("old links keep their query and inherit the folder fragment on permanent redirect", async () => {
+  for (const path of ["/concept", "/concept/", "/concept/index.html"]) {
+    const response = await request(path + "?from=guide#file-work");
+    assert.equal(response.status, 301);
+    assert.equal(response.headers.get("location"), "/immersive/?from=guide");
+  }
 });

@@ -3,8 +3,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { mountConcept } from "./concept-stub.mjs";
-import { HOME, makeDisk } from "./public/concept/disk.js";
-import { addressOf, placeAt } from "./public/concept/places.js";
+import { HOME, makeDisk } from "./public/immersive/disk.js";
+import { addressOf, placeAt } from "./public/immersive/places.js";
 
 const FOLDERS = makeDisk()[HOME].filter(item => item.type === "dir").map(item => item.name);
 const settled = () => new Promise(setImmediate);

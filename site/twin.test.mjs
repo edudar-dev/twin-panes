@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { createTwin } from "./public/concept/twin.js";
+import { createTwin } from "./public/immersive/twin.js";
 
 /** An element with enough of the DOM for a copy of it. */
 function element(children = [], more = {}) {
@@ -62,10 +62,10 @@ test("a copy follows its element's scrolls, and is drawn again in its place", ()
   assert.equal(into.held.length, 1);
 });
 
-const page = name => readFileSync(new URL("./public/concept/" + name, import.meta.url), "utf8");
+const page = name => readFileSync(new URL("./public/immersive/" + name, import.meta.url), "utf8");
 
 test("X-ray's look reaches the copy as it does the page", () => {
-  const css = page("concept.css");
+  const css = page("immersive.css");
   for (const rule of [".swap-xray", ".xray-layer", ".banner-img"]) {
     assert.ok(css.includes(`[data-xray]:not([data-xray="off"]) ${rule}`), rule);
     assert.ok(!css.includes(`:root:not([data-xray="off"]) ${rule}`), rule);

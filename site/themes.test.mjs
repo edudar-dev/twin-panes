@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { runInNewContext } from "node:vm";
 import { landingPage } from "./page.js";
-import { README_MD, THEMES_MD } from "./public/concept/guides.js";
+import { README_MD, THEMES_MD } from "./public/immersive/guides.js";
 
 const read = path => readFileSync(new URL(path, import.meta.url), "utf8");
 const app = path => read("../TwinPanesKit/Sources/" + path);
@@ -145,21 +145,21 @@ test("the concept counts the app's themes and names each one", () => {
   }
 });
 
-const conceptCss = read("./public/concept/concept.css");
+const conceptCss = read("./public/immersive/immersive.css");
 /** The concept's stylesheet but for the X-ray, which keeps its blueprint colors in every theme. */
 const themedCss = conceptCss.slice(0, conceptCss.indexOf("8. X-RAY")) + conceptCss.slice(conceptCss.indexOf("9. MODALS & TOASTS"));
 
 test("the concept page takes its colors from the app's themes, not from copies", () => {
-  const html = read("./public/concept/index.html");
+  const html = read("./public/immersive/index.html");
   assert.match(html, /<html [^>]*class="skin" data-theme="indigo"/);
-  assert.match(html, /href="\/themes\.css"[\s\S]*href="\/concept\/concept\.css"/);
+  assert.match(html, /href="\/themes\.css"[\s\S]*href="\/immersive\/immersive\.css"/);
   for (const name of [...Object.keys(VARIABLES), "line", "md-link", "md-surface", "md-border"]) {
     assert.doesNotMatch(themedCss, new RegExp(`(^|[{;])\\s*--${name}:`, "m"), `--${name} is the theme's`);
   }
   assert.doesNotMatch(themedCss, /(^|[{;])\s*color:\s*var\(--(accent|tint)\)/m, "text takes the -ink variant");
   // Black is for shadows, masks and dimming; the three window buttons are the same in every theme.
   const own = themedCss.replace(/^\.tl-\w+ \{.*$/gm, "").replace(/#000\b|rgba?\(0[, ]+0[, ]+0\b[^)]*\)/g, "");
-  assert.doesNotMatch(own + read("./public/concept/concept.js"), /#[0-9a-fA-F]{3,8}\b(?![-\w])|\b(rgba?|hsl|oklch)\(/);
+  assert.doesNotMatch(own + read("./public/immersive/immersive.js"), /#[0-9a-fA-F]{3,8}\b(?![-\w])|\b(rgba?|hsl|oklch)\(/);
 });
 
 /** WCAG's least contrast for text. */
@@ -228,7 +228,7 @@ function themeScript(localStorage) {
     addEventListener: (_, handler) => { parsed = handler; },
     getElementById: id => id === "theme-button" ? button : (groups[id] ??= group())
   };
-  runInNewContext(read("./public/concept/theme.js"), { document, localStorage });
+  runInNewContext(read("./public/immersive/theme.js"), { document, localStorage });
   return { root, meta, button, groups, parse: () => parsed() };
 }
 const memory = (items = {}) => ({ items, getItem: key => items[key] ?? null, setItem: (key, value) => { items[key] = value; } });

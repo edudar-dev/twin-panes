@@ -4,12 +4,12 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { mountConcept } from "./concept-stub.mjs";
-import { windowFacts } from "./public/concept/facts.js";
-import { fadeOnScroll, STILL_MS } from "./public/concept/fade.js";
-import { MODULES } from "./public/concept/modules.js";
-import { createTagTouch } from "./public/concept/tag-touch.js";
+import { windowFacts } from "./public/immersive/facts.js";
+import { fadeOnScroll, STILL_MS } from "./public/immersive/fade.js";
+import { MODULES } from "./public/immersive/modules.js";
+import { createTagTouch } from "./public/immersive/tag-touch.js";
 
-const page = name => readFileSync(new URL("./public/concept/" + name, import.meta.url), "utf8");
+const page = name => readFileSync(new URL("./public/immersive/" + name, import.meta.url), "utf8");
 
 /** A button, something to scroll under it and the class that says the button has faded. */
 function fading(context) {
@@ -63,7 +63,7 @@ test("a sideways scroll, and each scroller's own position, leave the button alon
 test("a touch screen's X-Ray button is at the bottom right, large enough for a thumb", () => {
   const LEAST_TARGET_PX = 44;
   assert.match(page("index.html"), /<button class="xray-fab" id="xray-fab" aria-pressed="false"[^>]*>X-Ray<\/button>/);
-  const [, rule] = page("concept.css").match(/\n  \.xray-fab \{([^}]*)\}/);
+  const [, rule] = page("immersive.css").match(/\n  \.xray-fab \{([^}]*)\}/);
   for (const side of ["width", "height"]) {
     assert.ok(Number(rule.match(new RegExp(`\\b${side}: (\\d+)px`))[1]) >= LEAST_TARGET_PX, side);
   }
@@ -76,7 +76,7 @@ test("a touch screen's X-Ray button is at the bottom right, large enough for a t
 
 /** The type size the concept's style sheet gives a selector: on a touch screen, or anywhere else. */
 function typeSize(selector, { touch }) {
-  const css = page("concept.css").replace(/\/\*[\s\S]*?\*\//g, "");
+  const css = page("immersive.css").replace(/\/\*[\s\S]*?\*\//g, "");
   const media = /@media ([^{]+)\{((?:[^{}]*\{[^{}]*\})*)[^{}]*\}/g;
   // A touch screen's rules stay where they are, so that the last to name the selector wins.
   const rules = css.replace(media, (_, query, inside) => (touch && query.trim() === "(pointer: coarse)" ? inside : ""));
@@ -100,7 +100,7 @@ test("a touch screen's text fields have type large enough that iOS Safari doesn'
 });
 
 test("on a phone, X-ray's README scrolls with the finger, with nothing held at the top", () => {
-  const css = page("concept.css");
+  const css = page("immersive.css");
   const pinned = css.indexOf("\n.readme-part > .technical {");
   const phone = css.match(/@media \(max-width: 779px\), \(pointer: coarse\) and \(max-height: 480px\) \{\n([\s\S]*?)\n\}/);
   // After the rule that pins the technical versions, or it wouldn't undo it.
@@ -111,7 +111,7 @@ test("on a phone, X-ray's README scrolls with the finger, with nothing held at t
 });
 
 test("on a phone, a list of the modules takes the tags' place", () => {
-  const css = page("concept.css");
+  const css = page("immersive.css");
   const [, widest, phone] = css.match(/@media \(max-width: (\d+)px\) \{\n  \/\* A phone[^*]*\*\/\n([\s\S]*?)\n\}/);
   assert.match(windowFacts(Number(widest), 800, 1), /· phone ·/);
   assert.doesNotMatch(windowFacts(Number(widest) + 1, 800, 1), /· phone ·/);
@@ -124,7 +124,7 @@ test("on a phone, a list of the modules takes the tags' place", () => {
 
 test("on a phone, the modules are listed in the page, and nothing lies over it", async () => {
   // The map beside a wide window is never brought over a narrow one.
-  assert.doesNotMatch(page("concept.css"), /\.module-map \{[^}]*display: block/);
+  assert.doesNotMatch(page("immersive.css"), /\.module-map \{[^}]*display: block/);
   const mock = await mountConcept({ width: 375 });
   assert.equal(mock.$$("#right-body .module-list").length, 1, "in the architecture version alone");
   assert.equal(mock.$$("#right-body .technical .module-list li").length, MODULES.length);
@@ -173,7 +173,7 @@ test("a finger goes through X-ray's tags, to scroll what's under them, and a mou
   // A pen on a computer sends no touches, so nothing would hear its press on a tag it went through.
   tags.pointer("pen");
   assert.ok(!tags.seeThrough());
-  assert.match(page("concept.css"), /\n\.xray-tags\.see-through \.xray-tag \{ pointer-events: none; \}/);
+  assert.match(page("immersive.css"), /\n\.xray-tags\.see-through \.xray-tag \{ pointer-events: none; \}/);
 });
 
 test("a tap on a tag opens it, and a swipe from it, or another finger, doesn't", () => {
@@ -254,7 +254,7 @@ test("on a wider touch screen, the handle is still its own", async () => {
 });
 
 test("on a phone, one button does both, at the end of the function keys, over nothing else", () => {
-  const css = page("concept.css");
+  const css = page("immersive.css");
   const [, phone] = css.match(/@media \(max-width: 779px\) and \(pointer: coarse\) \{\n([\s\S]*?)\n\}/);
   assert.match(phone, /\.wipe-grip \{ display: none; \}/);
   const rule = selector => phone.match(new RegExp(`(?:^|\\n)  ${selector} \\{([^}]*)\\}`))[1];
@@ -267,7 +267,7 @@ test("on a phone, one button does both, at the end of the function keys, over no
 
 test("iOS Safari leaves the sizes of the text as set, and zooming to the visitor", () => {
   // Unset, it enlarges the text of a block with lines wider than the screen, as a preview of a file has.
-  assert.match(page("concept.css"), /\nhtml \{ -webkit-text-size-adjust: 100%; text-size-adjust: 100%; \}/);
+  assert.match(page("immersive.css"), /\nhtml \{ -webkit-text-size-adjust: 100%; text-size-adjust: 100%; \}/);
   // 100% and not none, and nothing in the page's viewport that would hold a pinch back.
   assert.doesNotMatch(page("index.html"), /maximum-scale|user-scalable/);
 });

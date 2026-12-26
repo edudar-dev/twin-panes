@@ -5,6 +5,6 @@
   "workers_dev": false,
   "preview_urls": true,
   "previews": {},
-  "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": ["/concept/"] },
+  "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": ["/immersive/", "/concept", "/concept/*"] },
   "routes": [{ "pattern": "twin-panes.edudar.dev", "custom_domain": true }]
 }

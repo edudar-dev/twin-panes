@@ -265,7 +265,7 @@ test("a double tap of Option locks X-ray and another tap unlocks it", async () =
 });
 
 test("less motion stops whatever slides or grows", () => {
-  const css = readFileSync(new URL("./public/concept/concept.css", import.meta.url), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+  const css = readFileSync(new URL("./public/immersive/immersive.css", import.meta.url), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
   const still = [...css.matchAll(/@media \(prefers-reduced-motion: reduce\) \{\s*([^{}]+)\{ transition: none; \}/g)]
     .flatMap(([, selectors]) => selectors.split(",").map(selector => selector.trim()));
   const moving = [...css.matchAll(/([^{}]+)\{[^{}]*?transition:[^;}]*\b(?:transform|translate|width|height|top|left)\b[^{}]*\}/g)]
