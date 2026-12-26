@@ -280,9 +280,11 @@ X-ray itself is the window in blueprint colors, set in section 8 of
 the parts listed in `public/concept/parts.js`, are placed by `public/concept/placement.js` and
 drawn by `public/concept/tags.js`, and `public/concept/details.js` opens a part's details.
 A finger goes through the tags, to scroll what is under them, and
-`public/concept/tag-touch.js` hears its taps on them. In X-ray the README's sections give way
-to the short technical versions in `public/concept/technical.js`, which are held at the top
-of the view while their sections go by, except on a phone, where they scroll with the page.
+`public/concept/tag-touch.js` hears its taps on them. X-ray keeps every box where it is:
+`public/concept/inside.css` fades each surface and draws what it is made of over it, and only
+repaints, which `site/inside.test.mjs` checks. Over the README lie the short technical versions
+in `public/concept/technical.js`, held at the top of the view while their sections go by,
+except on a phone, where they scroll with the page.
 On ultra-wide screens a map of the
 modules listed in `public/concept/modules.js` takes the folder trees' place. On a phone, in
 place of the tags, the same cards are a list of two columns in the README's technical version

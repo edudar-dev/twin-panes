@@ -106,8 +106,6 @@ test("on a phone, X-ray's README scrolls with the finger, with nothing held at t
   // After the rule that pins the technical versions, or it wouldn't undo it.
   assert.ok(phone && phone.index > pinned);
   assert.match(phone[1], /\.readme-part > \.technical \{ position: relative; top: 0; \}/);
-  // The hidden section keeps its blocks' outlines, so that no stretch of the scroll is empty.
-  assert.match(phone[1], /\.readme-part > \.swap-app :where\([^)]*\)::after \{[^}]*border: [^}]*visibility: visible/);
 });
 
 test("on a phone, a list of the modules takes the tags' place", () => {
