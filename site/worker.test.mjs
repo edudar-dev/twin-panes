@@ -52,10 +52,10 @@ test("the page loads only its own files, and each one exists", async () => {
   const sources = loaded(await page()).filter(source => !source.startsWith("data:"));
   assert.ok(sources.includes("/mock.js"));
   for (const source of sources) {
-    assert.match(source, /^\/[\w-]+\.\w+$/);
+    assert.match(source, /^\/(shots\/)?[\w-]+\.\w+$/);
     assert.ok(existsSync(asset(source.slice(1))), source);
   }
-  for (const name of ["mock.js", "samples.js", "gutters.js", "formats.js", "sample-files.js", "themes.css", "mock.css", "page.css"]) {
+  for (const name of ["mock.js", "samples.js", "shots.js", "gutters.js", "formats.js", "sample-files.js", "themes.css", "mock.css", "page.css"]) {
     assert.doesNotMatch(readFileSync(asset(name), "utf8"), /url\(["']?https?:|\bfetch\(|from "https?:/, name);
   }
 });

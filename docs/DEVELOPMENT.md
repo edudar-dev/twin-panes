@@ -155,7 +155,7 @@ inside Seatbelt.
 | `TwinPanes/` | App sources: entry point, menus, command bindings, window restoration, recent files, smoke tests (`SmokeTest*.swift`, `SmokeChild*.swift`), `AppIcon.icon`, and `AppIconDev.icon`. |
 | `Config/` | Build settings (`.xcconfig`), `Info.plist` additions and entitlements. |
 | `TwinPanesKit/` | Single Swift package holding every library module (`Sources/`) and its test target (`Tests/`). |
-| `scripts/` | Verification wrapper (`verify.sh`), affected-target selector (`verification-selection.py`), docs linter (`check-docs.py`), timeout runner (`run-with-timeout.pl`), CI build decision (`ci-code-changes.py`), test-run check (`check-test-runs.sh`), and their Python unit tests. |
+| `scripts/` | Verification wrapper (`verify.sh`), affected-target selector (`verification-selection.py`), docs linter (`check-docs.py`), timeout runner (`run-with-timeout.pl`), CI build decision (`ci-code-changes.py`), test-run check (`check-test-runs.sh`), their Python unit tests, and the [website screenshot](#website-screenshots) capture (`capture-site-screenshots.sh`, `site-demo-disk.py`). |
 | `docs/` | Active documentation ([spec/](spec/README.md), [DECISIONS.md](DECISIONS.md), [DEVELOPMENT.md](DEVELOPMENT.md), [SANDBOX-SPIKE.md](SANDBOX-SPIKE.md)), visual assets (`assets/`), and frozen historical records ([archive/](archive/README.md)). |
 | `site/` | The website Worker, its tests and static files; see [Website](#website). |
 | `.github/` | CI workflows (`workflows/ci.yml`, `workflows/codeql.yml`) and issue/PR templates. |
@@ -250,12 +250,35 @@ mkdir -p build/report && swift test --parallel --enable-code-coverage --xunit-ou
 covane --package-path TwinPanesKit --output build/report/site --junit unit=build/report --title "Twin Panes" --summary build/report/summary.md
 ```
 
+## Website screenshots
+
+`site/public/shots/` holds a capture of three views (the two panels, Quick View and the hex
+editor) in every theme, Light and Dark, named `<view>-<theme>-<light|dark>.webp`, where
+High Contrast is `contrast`. Both pages show the ones for their theme and appearance, so
+take them again after a change to what those views look like, to a theme, or to the themes
+themselves:
+
+```bash
+scripts/capture-site-screenshots.sh
+```
+
+The script builds the Debug app, makes the invented disk of
+`scripts/site-demo-disk.py` as a disk image at `/Volumes/Lakeside`, opens it with the app
+(`--capture-screenshots`, `TwinPanes/SiteCapture.swift`), and writes the captures with
+`cwebp` (`brew install webp`). Opening the disk with the app is what lets the sandboxed app
+read it. The window comes to the front and stays there for about three minutes: leave the
+Mac unlocked and alone, on a Retina display. It needs `/Volumes/Lakeside` to be free. File
+icons of types another app claims are that app's, so look through the captures before
+committing them.
+
 ## Website
 
 `site/` is the Cloudflare Worker `twin-panes-site` for `twin-panes.edudar.dev`. `page.js`
 holds the page's copy, `edition.js` is the layout shared with the other project sites, and
 `public/` holds the scripts, styles and images served as static files. There is no build
 step, and the page loads nothing from other origins.
+Both pages' screenshots of the real app are [website screenshots](#website-screenshots),
+which `public/shots.js` keeps in the page's theme.
 
 The page's interactive window is a mock. When the app gains or changes a behavior the page
 shows, update `site/` with it; unshipped features are labelled "coming soon".

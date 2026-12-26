@@ -46,7 +46,8 @@ test("the mock's Markdown has tables, its own images and links to files on the d
 /** Every tag the preview may write, with what each of its attributes may hold. */
 const PREVIEW_TAGS = {
   a: { href: /^(#|https:\/\/.*)$/, "data-disk-path": /./ },
-  img: { src: /^\/[\w-]+\.(jpg|png|webp)$/, alt: /./ },
+  img: { src: /^\/([\w-]+\.(jpg|png|webp)|shots\/[\w-]+\.webp)$/, alt: /./, loading: /^lazy$/, width: /^\d+$/, height: /^\d+$/ },
+  picture: { "data-shot": /./ }, source: { media: /./, srcset: /^\/shots\/[\w-]+\.webp$/ },
   b: { class: /^box( done)?$/ }, li: { class: /^task$/ },
   ...Object.fromEntries(["h1", "h2", "h3", "h4", "h5", "h6", "p", "ul", "ol", "table", "tr", "th", "td", "blockquote", "pre", "code", "strong", "em", "del", "u", "hr"].map(tag => [tag, {}])),
 };
@@ -196,9 +197,9 @@ test("the README's links open every folder, and whatever else they name", () => 
   assert.deepEqual([...new Set(listed)].sort(), [...FOLDERS].sort());
 });
 
-test("the README's screenshots are the site's own files, the three Indigo ones among them", () => {
+test("the README's screenshots are the site's own files, the three views in Indigo", () => {
   const images = targets(/!\[[^\]]+\]\(([^)\s]+)\)/g);
-  for (const image of ["/panels-indigo.jpg", "/quick-indigo.jpg", "/hex-indigo.jpg"]) assert.ok(images.includes(image), image);
+  for (const image of ["panels", "quick", "hex"].map(view => `/shots/${view}-indigo-dark.webp`)) assert.ok(images.includes(image), image);
   for (const image of images) assert.ok(existsSync(new URL(`./public${image}`, import.meta.url)), image);
   assert.equal([...renderMarkdown(README_MD).matchAll(/<img /g)].length, images.length);
 });
