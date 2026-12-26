@@ -133,9 +133,9 @@ extension SmokeTest {
         // 2. Streamed Paste above 16 MiB (18 MiB ASCII in text column) through Edit › Paste.
         let pasteSize = HexCopy.maxBytes + 2 * 1024 * 1024
         let pasteData = Data(repeating: 0x42, count: pasteSize)  // 'B'
-        NSPasteboard.general.clearContents()
+        app.editingPasteboard.clearContents()
         check(
-            NSPasteboard.general.setData(pasteData, forType: .string),
+            app.editingPasteboard.setData(pasteData, forType: .string),
             "set 18 MiB UTF-8 payload on pasteboard")
         // Switch to text column via Tab so ASCII paste applies cleanly.
         let tab = NSEvent.keyEvent(
@@ -153,7 +153,7 @@ extension SmokeTest {
                 await settle(milliseconds: 10)
             }
         }
-        NSPasteboard.general.clearContents()
+        app.editingPasteboard.clearContents()
         check(!item.isStreamingInput, "18 MiB Paste finished")
         check(
             item.length == UInt64(original.count + pasteSize),

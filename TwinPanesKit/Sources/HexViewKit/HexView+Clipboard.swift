@@ -65,6 +65,8 @@ extension HexView {
     func cutSelection() -> Task<Void, Never>? {
         guard let isCurrent = beginClipboardEdit() else { return nil }
         let range = selection.range, source = dataSource
+        // Taken now: the view may have left its window by the time the bytes are read.
+        let pasteboard = pasteboard
         let format: HexCopy.Format = activeColumn == .hex ? .hex : .text(options.textEncoding)
         return Task {
             defer { Self.clipboardBusy = false }

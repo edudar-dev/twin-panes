@@ -231,9 +231,9 @@ extension SmokeTest {
         check(bytes(0x20..<0x22) == [0, 0], "Edit Delete zeroes the selected range")
         check(menu(undo, key: "z", in: window), "Undo reaches the Delete menu edit")
         hex.hexView.go(to: 0x20)
-        NSPasteboard.general.clearContents()
+        app.editingPasteboard.clearContents()
         check(
-            NSPasteboard.general.setString("DE AD", forType: .string),
+            app.editingPasteboard.setString("DE AD", forType: .string),
             "put hex bytes on the clipboard")
         check(
             menu(#selector(NSText.paste(_:)), key: "v", in: window), "Paste reaches the hex editor")
@@ -244,7 +244,7 @@ extension SmokeTest {
         await waitFor { bytes(0x20..<0x22) == [0, 0] }
         check(
             bytes(0x20..<0x22) == [0, 0]
-                && NSPasteboard.general.string(forType: .string) == "DE AD",
+                && app.editingPasteboard.string(forType: .string) == "DE AD",
             "Cut copies before zeroing the selection")
         hex.discardChanges()
         check(
@@ -262,9 +262,9 @@ extension SmokeTest {
         check(
             hex.length == end && hex.hexView.selection.range.isEmpty,
             "Undo restores the end position")
-        NSPasteboard.general.clearContents()
+        app.editingPasteboard.clearContents()
         check(
-            NSPasteboard.general.setString("CD", forType: .string),
+            app.editingPasteboard.setString("CD", forType: .string),
             "put an EOF hex byte on the clipboard")
         check(
             menu(#selector(NSText.paste(_:)), key: "v", in: window),

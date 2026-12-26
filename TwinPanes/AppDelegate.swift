@@ -43,6 +43,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     /// Small view choices kept for every window, such as hiding the function keys:
     /// isolated in smoke and bench runs.
     let preferences: UserDefaults
+    /// What every main window's editors cut, copy and paste through: the system
+    /// clipboard, or a private pasteboard in smoke and bench runs, which leave the
+    /// user's alone (D47, docs/spec/workspace.md#state-restoration-vs-crash-recovery).
+    let editingPasteboard = AppDelegate.isIsolatedRun ? NSPasteboard.withUniqueName() : .general
     /// Every file operation and its undo history, for all windows (D53, D54, docs/spec/browser.md#file-operations-queue-and-undo).
     lazy var fileOperations = FileOperationCommands(
         grants: folderGrants,
@@ -336,6 +340,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     }
 
     func cleanUpIsolatedRun() {
+        if editingPasteboard !== NSPasteboard.general { editingPasteboard.releaseGlobally() }
         recentFiles.cleanUp()
         if let isolatedGrantsSuite {
             UserDefaults().removePersistentDomain(forName: isolatedGrantsSuite)
@@ -421,6 +426,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
                 if let menu = NSApp.mainMenu { self?.menuUpdater.refresh(menu, for: window) }
             }
             mainWindow.theme = editorPreferences.settings.theme
+            mainWindow.editingPasteboard = editingPasteboard
         }
         if let window = controller.window {
             window.isRestorable = !Self.isIsolatedRun

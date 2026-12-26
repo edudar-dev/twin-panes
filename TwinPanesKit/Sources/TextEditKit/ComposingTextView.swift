@@ -1,4 +1,5 @@
 import AppKit
+import WorkspaceKit
 
 /// An `NSTextView` that tells its owner about the calls an input method makes. AppKit
 /// doesn't always call a delegate method when a composition ends, and the delegate can't
@@ -26,27 +27,68 @@ final class ComposingTextView: NSTextView {
     @objc func undo(_ sender: Any?) { onUndo?() }
     @objc func redo(_ sender: Any?) { onRedo?() }
 
+    // MARK: Clipboard
+
+    // `NSTextView` always uses the system clipboard, so a window with its own pasteboard
+    // needs these done here. Otherwise AppKit's own are left to do them.
+
+    override func copy(_ sender: Any?) {
+        guard usesOwnPasteboard else { return super.copy(sender) }
+        _ = copySelectionToWindow()
+    }
+
+    override func cut(_ sender: Any?) {
+        guard usesOwnPasteboard else { return super.cut(sender) }
+        if isEditable, copySelectionToWindow() { delete(sender) }
+    }
+
+    override func paste(_ sender: Any?) {
+        guard usesOwnPasteboard else { return super.paste(sender) }
+        let pasteboard = windowPasteboard
+        guard isEditable, let type = pasteableType(on: pasteboard) else { return }
+        _ = readSelection(from: pasteboard, type: type)
+    }
+
+    private var usesOwnPasteboard: Bool { windowPasteboard !== NSPasteboard.general }
+
+    /// False when nothing is selected or the pasteboard refuses it.
+    private func copySelectionToWindow() -> Bool {
+        guard selectedRange().length > 0 else { return false }
+        windowPasteboard.clearContents()
+        return writeSelection(to: windowPasteboard, types: writablePasteboardTypes)
+    }
+
+    private func pasteableType(on pasteboard: NSPasteboard) -> NSPasteboard.PasteboardType? {
+        preferredPasteboardType(
+            from: pasteboard.types ?? [], restrictedToTypesFrom: readablePasteboardTypes)
+    }
+
+    // MARK: Validation
+
     override func validateUserInterfaceItem(_ item: any NSValidatedUserInterfaceItem) -> Bool {
-        validatedUndoState(of: item) ?? super.validateUserInterfaceItem(item)
+        validatedState(of: item) ?? super.validateUserInterfaceItem(item)
     }
 
     override func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
-        guard let isEnabled = validatedUndoState(of: menuItem) else {
+        guard let isEnabled = validatedState(of: menuItem) else {
             return super.validateMenuItem(menuItem)
         }
         // The titles the hex view gives the same items.
         switch menuItem.action {
         case #selector(undo(_:)): menuItem.title = isEnabled ? "Undo Typing" : "Undo"
-        default: menuItem.title = isEnabled ? "Redo Typing" : "Redo"
+        case #selector(redo(_:)): menuItem.title = isEnabled ? "Redo Typing" : "Redo"
+        default: break
         }
         return isEnabled
     }
 
-    /// Whether Undo or Redo is enabled, or nil for any other item.
-    private func validatedUndoState(of item: any NSValidatedUserInterfaceItem) -> Bool? {
+    /// Whether an item this view answers for is enabled, or nil to leave it to AppKit.
+    private func validatedState(of item: any NSValidatedUserInterfaceItem) -> Bool? {
         switch item.action {
         case #selector(undo(_:)): canUndo?() ?? false
         case #selector(redo(_:)): canRedo?() ?? false
+        case #selector(paste(_:)) where usesOwnPasteboard:
+            isEditable && pasteableType(on: windowPasteboard) != nil
         default: nil
         }
     }

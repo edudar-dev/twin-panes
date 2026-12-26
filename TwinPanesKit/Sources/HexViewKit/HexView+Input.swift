@@ -287,6 +287,8 @@ extension HexView: NSMenuItemValidation {
             delegate?.hexView(self, selectionTooLargeToCopy: range)
             return
         }
+        // Taken now: the view may have left its window by the time the bytes are read.
+        let pasteboard = pasteboard
         dataSource.readForCopy(range) { [weak self] result in
             guard let self else { return }
             switch result {
