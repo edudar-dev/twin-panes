@@ -43,3 +43,17 @@ test("a picture whose bytes can't be read stays as it is, and is tried again", a
   assert.equal(asked.length, 2);
   assert.equal(page.$(".byte-picture"), null);
 });
+
+test("a picture that changes while its bytes are read isn't drawn from them", async () => {
+  const { page } = await opened({ loaded: true });
+  let answer;
+  globalThis.fetch = () => new Promise(resolve => { answer = resolve; });
+  // A theme's capture that no other test has read.
+  const image = Object.assign(page.$(".banner-frame img"), { currentSrc: "/other.webp" });
+  page.click("#xray-toggle");
+  await settled();
+  Object.assign(image, { currentSrc: "/another.webp", complete: false });
+  answer({ ok: true, arrayBuffer: async () => new ArrayBuffer(16) });
+  await settled();
+  assert.equal(page.$(".byte-picture"), null);
+});
