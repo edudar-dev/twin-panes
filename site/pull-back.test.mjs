@@ -205,6 +205,20 @@ test("all of the open window takes the pointer, and nothing over it does", () =>
   assert.deepEqual(taking.filter(selector => /glass|portal|inside/.test(selector)), [".inside .glass iframe"]);
 });
 
+test("the landing page behind the open window is out of the keyboard's reach until Back", async () => {
+  const page = await mount(), { body } = page.document;
+  const reachable = () => body.querySelectorAll("a, button, input, summary").filter(each => each.focusable);
+  const before = reachable().length;
+  assert.ok(before > 0);
+  page.follow();
+  await page.run();
+  assert.deepEqual(reachable().map(each => each.textContent), []);
+  assert.ok(!page.frame.closest("[inert]"));
+  page.back();
+  await page.run();
+  assert.equal(reachable().length, before);
+});
+
 test("a click for a new tab is the browser's", async () => {
   const page = await mount();
   for (const key of ["metaKey", "ctrlKey", "shiftKey"]) assert.ok(!page.follow({ [key]: true }).defaultPrevented, key);

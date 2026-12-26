@@ -210,6 +210,22 @@ async function open() {
   enter();
 }
 
+/** What of the landing page is out of reach while the window is open. */
+let behind = [];
+
+/** Takes everything around the window from the keyboard and screen readers: it is still there. */
+function hideLanding() {
+  for (let node = portal; node !== document.body; node = node.parentElement) {
+    behind.push(...[...node.parentElement.children].filter((each) => each !== node && !each.inert));
+  }
+  for (const each of behind) each.inert = true;
+}
+
+function returnLanding() {
+  for (const each of behind) each.inert = false;
+  behind = [];
+}
+
 /** Makes the window the page. */
 function enter() {
   inside = true;
@@ -217,6 +233,7 @@ function enter() {
   portal.classList.add('inside');
   spread.classList.add('opening');
   glass.style.clipPath = 'none'; // It follows the window's size from here on.
+  hideLanding();
   frame.inert = false;
   frame.removeAttribute('aria-hidden');
   document.title = frame.contentDocument.title;
@@ -228,6 +245,7 @@ async function comeBack() {
   const image = picture()?.getBoundingClientRect();
   const wandered = frame.contentWindow.location.hash !== '' || !(image?.bottom > 0);
   inside = false;
+  returnLanding();
   portal.classList.remove('inside');
   frame.inert = true;
   frame.setAttribute('aria-hidden', 'true');
