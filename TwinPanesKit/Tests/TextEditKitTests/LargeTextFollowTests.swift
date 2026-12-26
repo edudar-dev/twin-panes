@@ -8,6 +8,8 @@ private let lineCount = 200
 private let lineByteCount = 5
 /// The rows around a byte, the row it is in, then those rows by number.
 private let lockInRoundTrips = 3
+/// Bounds the wait for a view to move to numbered rows.
+private let settleRoundLimit = 50
 private let viewSize = NSSize(width: 600, height: 300)
 private let shapingQueue = DispatchQueue(label: "LargeTextFollowTests.shaping")
 
@@ -113,6 +115,46 @@ private let shapingQueue = DispatchQueue(label: "LargeTextFollowTests.shaping")
         try await settle(controller)
         try await read(lines: lineCount * 3, into: controller)
         #expect(controller.textView.isAtTextEnd)
+    }
+
+    @Test func anAppendReadyAsTheViewScrollsAwayKeepsThePlace() async throws {
+        let controller = makeController()
+        controller.followsEnd = true
+        try await read(lines: lineCount, into: controller)
+        // On numbered rows, so that the place scrolled to has a number before it loads.
+        for _ in 0..<settleRoundLimit where controller.textView.viewport?.scroll.topRow == nil {
+            try await settle(controller)
+        }
+
+        controller.read(try version(lines: lineCount * 2), as: .utf8)
+        // Read and waiting for the main actor, so it arrives before anything the scroll
+        // queues: the ordering that loses the place if the scroll isn't seen at once.
+        preparing.sync {}
+        controller.textView.viewport?.move { $0.scroll(by: -$0.viewHeight * 2) }
+        controller.textView.onUserNavigation?()
+        // By number: the rows scrolled to are not loaded yet to say which byte is on top.
+        let top = try #require(controller.textView.viewport?.scroll.topRow)
+        try await settle(controller)
+
+        #expect(!controller.textView.isAtTextEnd)
+        #expect(controller.textView.viewport?.scroll.topRow == top)
+    }
+
+    @Test func aTextReadAfreshAsTheViewScrollsAwayKeepsThePlace() async throws {
+        let controller = makeController()
+        controller.followsEnd = true
+        try await read(lines: lineCount, into: controller)
+
+        // Among the rows already loaded, so that the place left has a byte to read again at.
+        controller.textView.viewport?.move { $0.scroll(by: -$0.viewHeight / 2) }
+        controller.textView.onUserNavigation?()
+        let top = try #require(controller.textView.viewport?.topByte)
+        // Another lineage blanks the view, which must not happen before the scroll is seen.
+        controller.read(try version(lines: lineCount * 2, lineage: UUID()), as: .utf8)
+        try await settle(controller)
+
+        #expect(!controller.textView.isAtTextEnd)
+        #expect(controller.textView.viewport?.topByte == top)
     }
 
     @Test func enlargingAPausedViewUntilTheEndShowsResumesFollowing() async throws {

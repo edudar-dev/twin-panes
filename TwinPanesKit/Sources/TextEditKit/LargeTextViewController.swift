@@ -74,6 +74,10 @@ public final class LargeTextViewController: NSViewController {
         }
     }
 
+    /// The user has moved the view and `staysAtEnd` has not caught up, which waits a turn
+    /// for the view to move. A reading, and text appended, look first, so they can't pull it back.
+    private var isNavigationUnseen = false
+
     private func showScrollToEnd() {
         guard isViewLoaded else { return }
         scrollToEndButton.isHidden = !followsEnd || staysAtEnd
@@ -189,7 +193,8 @@ public final class LargeTextViewController: NSViewController {
             self?.cancelLineJump()
             self?.viewIfLoaded?.window?.invalidateRestorableState()
             // Looked at on the next turn, once the view has moved.
-            DispatchQueue.main.async { MainActor.assumeIsolated { self?.trackEnd() } }
+            self?.isNavigationUnseen = true
+            DispatchQueue.main.async { MainActor.assumeIsolated { self?.lookAtNavigation() } }
         }
         // A paused view that a resize leaves showing the end is at the end.
         textView.onResize = { [weak self] in
@@ -227,6 +232,8 @@ public final class LargeTextViewController: NSViewController {
     /// place. The surface is blank until that text is made: the last one is no longer the
     /// file's.
     public func read(_ version: LargeTextVersion, as encoding: TextEncoding?) {
+        // While there is a view to look at: another lineage blanks it.
+        lookAtNavigation()
         kept = currentPlace
         highlightedBytes = []
         // An appended version keeps the text on screen until it is ready.
@@ -326,8 +333,16 @@ public final class LargeTextViewController: NSViewController {
     }
 
     private func extendContent(_ extend: () -> Void) {
+        // Before the text grows, or a view left at the end would not look it.
+        lookAtNavigation()
         extend()
         if staysAtEnd { textView.scrollToTextEnd() }
+    }
+
+    private func lookAtNavigation() {
+        guard isNavigationUnseen else { return }
+        isNavigationUnseen = false
+        trackEnd()
     }
 
     private func trackEnd() {
