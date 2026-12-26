@@ -1,5 +1,6 @@
 // How the mock reads its files: their bytes, their format and their Markdown.
 import { enc, markdownPreview } from '../formats.js';
+import { SHOT, shotPicture } from '../shots.js';
 
 const FORMATS = new Map([['json', 'json'], ['csv', 'csv'], ['tsv', 'tsv'], ['yaml', 'yaml'], ['yml', 'yaml'], ['toml', 'toml'], ['xml', 'xml'], ['plist', 'xml'], ['entitlements', 'xml']]);
 
@@ -36,7 +37,11 @@ function link(label, url) {
 const TAGS = {
   heading: (level, html) => `<h${level}>${html}</h${level}>`,
   link,
-  image: (alt, url) => (SITE_IMAGE.test(url) ? `<img src="${url}" alt="${alt}">` : `<u>${alt}</u>`)
+  image: (alt, url) => {
+    const [, view, theme] = url.match(SHOT) ?? [];
+    if (view) return shotPicture(view, theme, alt);
+    return SITE_IMAGE.test(url) ? `<img src="${url}" alt="${alt}">` : `<u>${alt}</u>`;
+  }
 };
 
 /** A Markdown file as HTML, with any of `TAGS` marked up as `tags` has it. */

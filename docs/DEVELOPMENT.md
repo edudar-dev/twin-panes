@@ -155,7 +155,7 @@ inside Seatbelt.
 | `TwinPanes/` | App sources: entry point, menus, command bindings, window restoration, recent files, smoke tests (`SmokeTest*.swift`, `SmokeChild*.swift`), `AppIcon.icon`, and `AppIconDev.icon`. |
 | `Config/` | Build settings (`.xcconfig`), `Info.plist` additions and entitlements. |
 | `TwinPanesKit/` | Single Swift package holding every library module (`Sources/`) and its test target (`Tests/`). |
-| `scripts/` | Verification wrapper (`verify.sh`), affected-target selector (`verification-selection.py`), docs linter (`check-docs.py`), timeout runner (`run-with-timeout.pl`), CI build decision (`ci-code-changes.py`), test-run check (`check-test-runs.sh`), and their Python unit tests. |
+| `scripts/` | Verification wrapper (`verify.sh`), affected-target selector (`verification-selection.py`), docs linter (`check-docs.py`), timeout runner (`run-with-timeout.pl`), CI build decision (`ci-code-changes.py`), test-run check (`check-test-runs.sh`), their Python unit tests, and the [website screenshot](#website-screenshots) capture (`capture-site-screenshots.sh`, `site-demo-disk.py`). |
 | `docs/` | Active documentation ([spec/](spec/README.md), [DECISIONS.md](DECISIONS.md), [DEVELOPMENT.md](DEVELOPMENT.md), [SANDBOX-SPIKE.md](SANDBOX-SPIKE.md)), visual assets (`assets/`), and frozen historical records ([archive/](archive/README.md)). |
 | `site/` | The website Worker, its tests and static files; see [Website](#website). |
 | `.github/` | CI workflows (`workflows/ci.yml`, `workflows/codeql.yml`) and issue/PR templates. |
@@ -284,6 +284,8 @@ goes in the commit. Old captures stay in the bucket, for earlier deployments of 
 holds the page's copy, `edition.js` is the layout shared with the other project sites, and
 `public/` holds the scripts, styles and images served as static files. There is no build
 step, and the page loads nothing from other origins.
+Both pages' screenshots of the real app are [website screenshots](#website-screenshots),
+which `public/shots.js` keeps in the page's theme.
 
 The page's interactive window is a mock. When the app gains or changes a behavior the page
 shows, update `site/` with it; unshipped features are labelled "coming soon".

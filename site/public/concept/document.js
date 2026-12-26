@@ -58,7 +58,7 @@ function sectionOf(disk, text) {
   // The README's title is the page's, so a folder's text starts a level down.
   const heading = (level, html) => `<h${top ? level : level + 1}>${html}</h${top ? level : level + 1}>`;
   const body = file.name.endsWith('.md')
-    ? renderMarkdown(file.content.replace(MOCK_NOTE, ''), { heading, link }).replaceAll('<img ', '<img loading="lazy" ')
+    ? renderMarkdown(file.content.replace(MOCK_NOTE, ''), { heading, link }).replace(/<img (?!loading)/g, '<img loading="lazy" ')
     : `<pre>${esc(file.content)}</pre>`;
   const where = top ? `<img src="${BANNER_URL}" alt="${BANNER_ALT}" />` :
     `<p class="documents-path">${esc(path[1])}/${isGuide(disk, text) ? '' : esc(file.name)}</p>`;
