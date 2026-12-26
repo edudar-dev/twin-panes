@@ -59,3 +59,17 @@ test("a link quoted in code is no link, as on the page", () => {
 test("bytes are in hex, with blanks and signs set apart from letters and digits", () => {
   assert.equal(bytesHtml(new TextEncoder().encode("A 1\n*é")), "41 <s>20</s> 31 <s>0a</s> <u>2a</u> <u>c3</u> <u>a9</u>");
 });
+
+test("the source links what the page links, and nothing else", () => {
+  const texts = [
+    "*[one](one.md)* [two](two.md)", "~~[one](one.md)~~ [two](two.md)", "[one](mailto:a) [two](two.md)",
+    "- a * b\n- [two](two.md) c * d", "| a | b |\n|---|---|\n| *x | [two](two.md) y* |"
+  ];
+  for (const text of texts) {
+    const [block] = blocksOf(text);
+    const labels = [...sourceHtml(block).matchAll(/<a [^>]*>([^<]*)<\/a>/g)].map(([, label]) => label);
+    assert.deepEqual(labels, ["two"], text);
+    assert.equal(renderMarkdown(text).match(/<a /g).length, 1, text);
+    assert.equal(plain(sourceHtml(block)), text);
+  }
+});
