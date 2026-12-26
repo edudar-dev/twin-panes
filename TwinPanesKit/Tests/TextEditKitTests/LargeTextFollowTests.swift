@@ -157,6 +157,27 @@ private let shapingQueue = DispatchQueue(label: "LargeTextFollowTests.shaping")
         #expect(controller.textView.viewport?.topByte == top)
     }
 
+    @Test func aScrollWhileATextIsReadAfreshKeepsAPausedPlace() async throws {
+        let controller = makeController()
+        controller.followsEnd = true
+        try await read(lines: lineCount, into: controller)
+        controller.textView.viewport?.move { $0.scroll(by: -$0.viewHeight * 2) }
+        controller.textView.onUserNavigation?()
+        try await settle(controller)
+        let top = try #require(controller.textView.viewport?.topByte)
+
+        // Held, so that the scroll is looked at while the view is blank.
+        preparing.suspend()
+        controller.read(try version(lines: lineCount * 2, lineage: UUID()), as: .utf8)
+        controller.textView.onUserNavigation?()
+        await withCheckedContinuation { done in DispatchQueue.main.async { done.resume() } }
+        preparing.resume()
+        try await settle(controller)
+
+        #expect(!controller.textView.isAtTextEnd)
+        #expect(controller.textView.viewport?.topByte == top)
+    }
+
     @Test func enlargingAPausedViewUntilTheEndShowsResumesFollowing() async throws {
         let controller = makeController()
         controller.followsEnd = true
