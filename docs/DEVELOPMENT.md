@@ -260,7 +260,9 @@ step, and the page loads nothing from other origins.
 The page's interactive window is a mock. When the app gains or changes a behavior the page
 shows, update `site/` with it; unshipped features are labelled "coming soon".
 `public/immersive/` holds Immersive, served at `/immersive/` and linked from
-the page's banner. The Worker redirects `/concept/` permanently, leaving the browser to
+the page's banner. `public/peel.js` animates the link in `public/page.css` and resets
+the page for Back. The fold shows `public/immersive/preview.webp`, a screenshot of the
+mock at 1280 × 820 in Indigo. The Worker redirects `/concept/` permanently, leaving the browser to
 carry over the folder or file fragment. Immersive has a mock and copy of its own, so check
 it too. The mock's disk is `public/immersive/disk.js`, its guides are in
 `public/immersive/guides.js`, and `public/immersive/transfer.js` handles copying and moving.

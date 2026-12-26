@@ -51,11 +51,13 @@ test("the eight index entries each lead to a section", async () => {
 test("the page loads only its own files, and each one exists", async () => {
   const sources = loaded(await page()).filter(source => !source.startsWith("data:"));
   assert.ok(sources.includes("/mock.js"));
+  assert.ok(sources.includes("/peel.js"));
+  assert.ok(existsSync(asset("immersive/preview.webp")));
   for (const source of sources) {
     assert.match(source, /^\/[\w-]+\.\w+$/);
     assert.ok(existsSync(asset(source.slice(1))), source);
   }
-  for (const name of ["mock.js", "samples.js", "gutters.js", "formats.js", "sample-files.js", "themes.css", "mock.css", "page.css"]) {
+  for (const name of ["mock.js", "samples.js", "gutters.js", "peel.js", "formats.js", "sample-files.js", "themes.css", "mock.css", "page.css"]) {
     assert.doesNotMatch(readFileSync(asset(name), "utf8"), /url\(["']?https?:|\bfetch\(|from "https?:/, name);
   }
 });
