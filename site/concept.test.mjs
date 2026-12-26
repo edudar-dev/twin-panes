@@ -336,3 +336,13 @@ test("the concept has no dial and plays no sound, as the app has neither", () =>
     assert.doesNotMatch(appSource(`site/public/concept/${name}`), /\bdial(?!og)|AudioContext|createOscillator|binaural|\bcraft\b|detent|\bpan(FromX)?\b/i, name);
   }
 });
+
+test("a narrow preview keeps a drawing's lines and lets a wide table scroll", async () => {
+  const { SPECS } = await import("./public/concept/specs.js");
+  const { renderMarkdown } = await import("./public/concept/files.js");
+  assert.match(renderMarkdown(SPECS["Architecture.md"]), /<pre class="drawing">┌/);
+  assert.match(renderMarkdown("```\ngit clone\n```"), /<pre>git clone/);
+  const css = readFileSync(new URL("./public/concept/concept.css", import.meta.url), "utf8");
+  assert.match(css, /\.md-view pre\.drawing \{[^}]*white-space: pre;[^}]*overflow-x: auto;/);
+  assert.match(css, /\.md-view table \{[^}]*display: block;[^}]*overflow-x: auto;/);
+});

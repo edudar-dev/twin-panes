@@ -21,6 +21,7 @@ async function opened({ loaded }) {
   return { page, asked };
 }
 const settled = () => new Promise(resolve => setImmediate(resolve));
+const SETTLE_MS = 150;
 
 test("a picture that hasn't loaded isn't asked for", async () => {
   const { page, asked } = await opened({ loaded: false });
@@ -56,4 +57,63 @@ test("a picture that changes while its bytes are read isn't drawn from them", as
   answer({ ok: true, arrayBuffer: async () => new ArrayBuffer(16) });
   await settled();
   assert.equal(page.$(".byte-picture"), null);
+});
+
+/** A screenshot on the page, a canvas that draws nothing, and `load` to give it a capture. */
+async function screenshot(t) {
+  const { page } = await opened({ loaded: false }), create = document.createElement;
+  // Steps past the wait for a picture's size to settle. Mounting sets timers of its own, so after it.
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const ink = new Proxy({ getImageData: (x, y, width, height) => ({ data: new Uint8ClampedArray(width * height * 4) }) },
+    { get: (target, name) => target[name] ?? (() => {}) });
+  document.createElement = tag => (tag === "canvas" ? { getContext: () => ink, toDataURL: () => "data:," } : create(tag));
+  globalThis.devicePixelRatio = 2;
+  const picture = page.$("#preview-scroll picture[data-shot]"), image = picture.querySelector("img");
+  // Small, so there are few pixels to go through.
+  image.getBoundingClientRect = () => ({ left: 0, top: 0, width: 80, height: 64 });
+  return {
+    page,
+    drawing: () => picture.parentElement.querySelector(".byte-picture"),
+    facts: () => picture.parentElement.querySelector(".xray-facts"),
+    /** Gives the screenshot another capture and lets X-ray see it. */
+    async load(address) {
+      Object.assign(image, { currentSrc: address, complete: true, naturalWidth: 1600, naturalHeight: 1000 });
+      page.click("#xray-toggle");
+      page.click("#xray-toggle");
+      t.mock.timers.tick(SETTLE_MS);
+      await settled();
+    }
+  };
+}
+const found = () => ({ ok: true, arrayBuffer: async () => new ArrayBuffer(16) });
+
+test("another capture whose bytes can't be read is left in sight", async t => {
+  t.mock.method(console, "warn", () => {});
+  const shot = await screenshot(t);
+  globalThis.fetch = async () => found();
+  shot.page.click("#xray-toggle");
+  await shot.load("/indigo.webp");
+  assert.ok(shot.drawing());
+  globalThis.fetch = async () => { throw new Error("offline"); };
+  await shot.load("/kiln.webp");
+  assert.equal(shot.drawing(), null);
+  assert.equal(shot.facts(), null);
+  // The first theme again, which was drawn once already.
+  await shot.load("/indigo.webp");
+  assert.ok(shot.drawing());
+});
+
+test("an earlier capture's failure leaves the newer one to be drawn", async t => {
+  t.mock.method(console, "warn", () => {});
+  const shot = await screenshot(t), requests = {};
+  globalThis.fetch = address => new Promise((resolve, reject) => { requests[address] = { resolve, reject }; });
+  shot.page.click("#xray-toggle");
+  await shot.load("/first.webp");
+  await shot.load("/second.webp");
+  requests["/first.webp"].reject(new Error("offline"));
+  await settled();
+  requests["/second.webp"].resolve(found());
+  await settled();
+  await settled();
+  assert.ok(shot.drawing());
 });
