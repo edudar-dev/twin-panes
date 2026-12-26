@@ -8,7 +8,9 @@ import { addressOf, hasFolder, placeAt } from './places.js';
 import { createDetails } from './details.js';
 import { fadeOnScroll } from './fade.js';
 import { createTags } from './tags.js';
+import { createPictureLayer } from './picture-layer.js';
 import { createSourceLayer } from './source-layer.js';
+import { revealOnTap } from './tap.js';
 import { createTagTouch } from './tag-touch.js';
 import { itemNamed, transfer } from './transfer.js';
 import { createTwin } from './twin.js';
@@ -112,7 +114,14 @@ import { createXRay, optionKeyName, passFocus } from './xray.js';
   });
   const isXRayOn = () => rootEl.dataset.xray !== 'off';
   const details = createDetails(tagsLayer, tags, isXRayOn);
-  const sourceLayer = createSourceLayer(() => isXRayOn() || wipe.showing());
+  const isXRaySeen = () => isXRayOn() || wipe.showing();
+  const sourceLayer = createSourceLayer(isXRaySeen);
+  const pictureLayer = createPictureLayer(isXRaySeen);
+  /** The page's source and pictures drawn from their bytes, for the page as it is now. */
+  function refreshLayers() {
+    sourceLayer.refresh();
+    pictureLayer.refresh();
+  }
   const tagTouch = createTagTouch({ layer: tagsLayer, tagAt: (x, y) => (isXRayOn() ? tags.at(x, y) : null) });
   /** The tags and the open card's link that Tab can reach. */
   const tagStops = () => (isXRayOn() ? Array.from(tagsLayer.querySelectorAll('button, a')).filter((el) => el.getClientRects().length) : []);
@@ -129,7 +138,7 @@ import { createXRay, optionKeyName, passFocus } from './xray.js';
       xrayToggleBtn.setAttribute('aria-pressed', String(locked));
       xrayFab.setAttribute('aria-pressed', String(locked));
       if (xrayState !== 'off') {
-        sourceLayer.refresh();
+        refreshLayers();
         return tags.redraw();
       }
       details.close();
@@ -155,7 +164,7 @@ import { createXRay, optionKeyName, passFocus } from './xray.js';
     isLocked: () => rootEl.dataset.xray === 'locked',
     toggleLock: () => xray.toggle(),
     onShow() {
-      sourceLayer.refresh();
+      refreshLayers();
       tags.redraw();
     }
   });
@@ -603,6 +612,8 @@ import { createXRay, optionKeyName, passFocus } from './xray.js';
       (isReadme ? README_EXTRAS_HTML : '') +
       `</div></div>`;
     sourceLayer.show(file.content);
+    pictureLayer.refresh();
+    revealOnTap(rightBody.querySelector('.preview-container'), isXRayOn);
 
     // A folder at the cursor is shown by its guide, whose links start inside it.
     const folder = item.type === 'dir' && item.name !== '..' ? [...state.leftPath, item.name] : state.leftPath;
@@ -1586,7 +1597,11 @@ import { createXRay, optionKeyName, passFocus } from './xray.js';
     twin.scrolled(e.target);
     followParts();
   }), { capture: true, passive: true });
-  document.addEventListener('load', ofThePage(followParts), { capture: true });
+  document.addEventListener('load', ofThePage(() => {
+    // A picture has its first capture, or another theme's.
+    pictureLayer.refresh();
+    followParts();
+  }), { capture: true });
   const changes = new MutationObserver(() => {
     if (wipe.showing()) twin.draw(shell);
     followParts();
@@ -1595,7 +1610,7 @@ import { createXRay, optionKeyName, passFocus } from './xray.js';
     changes.observe(el, { childList: true, subtree: true, attributes: true, characterData: true });
   });
   const sizes = new ResizeObserver(() => {
-    sourceLayer.refresh();
+    refreshLayers();
     followParts();
   });
   [leftPane, rightPane].forEach((el) => sizes.observe(el));

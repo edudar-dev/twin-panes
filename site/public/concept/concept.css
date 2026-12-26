@@ -1197,16 +1197,23 @@ a.btn-primary, a.btn-secondary { text-decoration: none; }
 .desk .gutter { transition: opacity var(--xray-fade) ease, visibility var(--xray-fade); }
 :root:not([data-xray="off"]) .desk .gutter { opacity: 0; visibility: hidden; }
 
-/* The artwork dims behind its drawing, which is cropped as it is, and names its file. */
+/* A picture is drawn from its bytes, over itself: see picture-layer.js. Until it is, the artwork
+   dims behind its blueprint, which is cropped as it is. Pointed at, a picture names its file. */
 .banner-img { transition: opacity var(--xray-fade) ease, visibility var(--xray-fade); }
 [data-xray]:not([data-xray="off"]) .banner-img:not(.banner-blueprint) { opacity: 0.22; }
 .banner-blueprint { position: absolute; inset: 0; }
+.md-view .shot-frame { position: relative; }
+.md-view .shot-frame > .byte-picture, .banner-frame > .byte-picture { position: absolute; inset: 0; width: 100%; height: 100%; }
+[data-xray]:not([data-xray="off"]) :is(.shot-frame, .banner-frame):not(.on) > .xray-facts { visibility: hidden; }
+@media (hover: hover) { [data-xray]:not([data-xray="off"]) :is(.shot-frame, .banner-frame):hover > .xray-facts { visibility: visible; } }
 /* It has no tag to open, so the pointer only lights it, as a part's frame does. */
 [data-xray]:not([data-xray="off"]) .banner-frame:hover { border-color: transparent; }
 [data-xray]:not([data-xray="off"]) .banner-frame:hover::after { content: ''; position: absolute; inset: 0; border: 2px solid var(--accent); border-radius: inherit; background: color-mix(in srgb, var(--accent) 12%, transparent); pointer-events: none; }
-.banner-frame > .xray-facts {
+:is(.banner-frame, .shot-frame) > .xray-facts {
   left: 8px;
   top: 8px;
+  max-width: calc(100% - 16px);
+  white-space: normal;
   padding: 1px 6px;
   background: var(--bg);
   border: 1px solid var(--xray-line);

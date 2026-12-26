@@ -313,8 +313,12 @@ A finger goes through the tags, to scroll what is under them, and
 `public/concept/tag-touch.js` hears its taps on them. A Markdown page gives way to its own
 source, and a block pointed at or tapped to its bytes: `public/concept/source.js` cuts the
 file into a block for each element `markdownPreview` makes of it, so the two change together,
-and `public/concept/source-layer.js` draws each over its element, moving nothing. X-ray adds
-nothing the page doesn't have. The app's architecture, limits and build are spec sheets, files
+and `public/concept/source-layer.js` draws each over its element, moving nothing.
+`public/concept/picture-layer.js` draws the banner and the screenshots with the bytes of
+their own files, once each has loaded: `public/concept/picture-bytes.js` writes them and
+`public/concept/exposure.js` makes a light capture a dark one, so that every theme reads. On a
+touch screen `public/concept/tap.js` stands for pointing at a part. X-ray adds nothing the
+page doesn't have. The app's architecture, limits and build are spec sheets, files
 of the mock's disk written in `public/concept/specs.js` from the modules in
 `public/concept/modules.js`.
 `site/blueprint.test.mjs` checks the facts and the placement, and fails when a class, command
