@@ -28,7 +28,7 @@ const banner = `<div class="spread">
 <p>A fast file manager for macOS that also reads, colors and edits what’s inside your files.</p>
 <div class="actions"><a class="cta" href="#try">Try it on this page</a><a class="quiet" href="#install">Build it from source</a></div>
 </div>
-<a class="peel" href="/immersive/">Immersive</a>
+<a class="peel" href="/immersive/"><span>Immersive</span></a>
 </div>`;
 
 const THEMES = [["system", "System"], ["paper", "Paper"], ["graphite", "Graphite"], ["harbor", "Harbor"], ["ledger", "Ledger"], ["lichen", "Lichen"], ["kiln", "Kiln"], ["indigo", "Indigo"], ["contrast", "High Contrast"]];

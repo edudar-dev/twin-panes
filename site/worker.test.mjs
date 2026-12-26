@@ -83,7 +83,7 @@ test("the mock app's focus border does not depend on how focus arrived", () => {
 });
 
 test("the concept page is linked, says what it is, links back and loads only its own files", async () => {
-  assert.match(await page(), /<a class="peel" href="\/immersive\/">Immersive<\/a>/);
+  assert.match(await page(), /<a class="peel" href="\/immersive\/"><span>Immersive<\/span><\/a>/);
   assert.doesNotMatch(await page(), /concept/i);
   const html = readFileSync(asset("immersive/index.html"), "utf8");
   assert.match(html, /<title>Twin Panes: Immersive/);

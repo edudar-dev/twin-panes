@@ -124,45 +124,72 @@ footer .mark { width: 1rem; height: 1rem; vertical-align: -.15rem; margin-right:
   td + td, th + th { width: 4.4rem; }
 }
 
-
-/* A real link even if scripts or motion are off. Its own strip keeps the fold clear
-   of the headline and actions, including when the text wraps on a narrow screen. */
+/* Keep the link in the banner's sky. The art extends beyond the text column. */
 .peel {
-  display: grid; place-items: center; margin-left: auto; min-height: 44px;
-  color: #fff; font-weight: 650; width: 8rem;
+  position: absolute; top: 0; right: 0;
+  display: grid; place-items: center; width: 8rem; min-height: 44px;
+  font-weight: 650; color: #fff;
 }
 .peel:hover { color: #fff; }
 .peel:focus-visible { outline-color: #fff; outline-offset: -3px; }
-@media (max-width: 57rem) {
-  .spread { display: flex; flex-direction: column; align-items: stretch; }
-  .peel { order: -1; margin-top: -1.5rem; }
-}
 
 @media screen and (prefers-reduced-motion: no-preference) {
   .peel.ready {
-    position: relative; isolation: isolate; overflow: hidden;
-    width: 12rem; height: 8rem; align-self: flex-start; align-items: end;
-    justify-items: start; padding: 0 0 .65rem 1rem; color: #fff;
-    background: #11182f url(/immersive/preview.webp) top left / 24rem auto;
-    text-shadow: 0 1px 4px #000, 0 0 10px #000;
-    text-decoration: none;
+    right: calc(50% - 50vw); width: 16rem; height: 10rem;
+    color: #1b2358; text-decoration: none;
+    --fold: 32%; --angle: 32deg; --tip: 43%;
+    --speed: .36s ease;
+    filter: drop-shadow(-3px 5px 4px rgb(4 10 33 / .45));
+  }
+  .peel.ready:not(.restored):is(:hover, :focus-visible) { --fold: 0%; }
+  .peel.ready::before, .peel.ready::after {
+    position: absolute; inset: 0; content: "";
+    transition: clip-path var(--speed);
   }
   .peel.ready::before {
-    content: ""; position: absolute; inset: 0; z-index: -1;
-    background: linear-gradient(135deg, #10172c 47%, #595c73 52%, #e4e8ff 57%, #a8aec8 65%);
-    clip-path: polygon(0 0, 65% 0, 100% 57%, 100% 100%, 0 100%);
-    transition: clip-path .3s ease;
+    /* Show a detail at reading size, with the folders and the selected README at the edge. */
+    background: #f5f6fb url(/immersive/preview.webp) 8.75rem -23.5rem / 80rem auto no-repeat;
+    transition: clip-path var(--speed), background-position var(--speed);
+    clip-path: polygon(var(--fold) 0, 100% 0, 100% calc(100% - var(--fold)));
   }
-  .peel.ready:not(.restored):is(:hover, :focus-visible)::before {
-    clip-path: polygon(0 0, 0 0, 42% 72%, 100% 100%, 0 100%);
+  @media (width > 57rem) {
+    .peel.ready:not(.restored):is(:hover, :focus-visible)::before {
+      background-position: 7.8rem -21.3rem;
+    }
   }
   .peel.ready::after {
-    content: ""; position: absolute; inset: 0; z-index: -1;
-    background: linear-gradient(45deg, #11182f, transparent 60%);
+    background: linear-gradient(125deg, #adb3d0, #f9faff 53%, #e3e6f6 71%, #a7afcd);
+    clip-path: polygon(var(--fold) 0, 100% calc(100% - var(--fold)), var(--tip) 100%);
+    clip-path: shape(from var(--fold) 0, line to 100% calc(100% - var(--fold)),
+      curve to var(--tip) 100% with 75% 100%, curve to var(--fold) 0 with 17% 60%, close);
   }
+  .peel.ready span {
+    position: absolute; z-index: 1; right: 0; top: 0;
+    transform: translate(-2.4rem, 4.7rem) rotate(var(--angle));
+    transition: transform var(--speed);
+  }
+  @media (width > 57rem) {
+    .peel.ready:not(.restored):is(:hover, :focus-visible) span {
+      transform: translate(-5.1rem, 6.2rem) rotate(var(--angle));
+    }
+  }
+  .peel.ready:focus-visible { outline: none; }
+  .peel.ready:focus-visible span { outline: 2px solid; outline-offset: 3px; }
   @media (max-width: 57rem) {
-    .peel.ready { margin-top: 0; height: 5.5rem; width: 9rem; font-size: .91rem; }
-    .spread:has(.peel.ready) { padding-top: 0; }
+    .peel.ready {
+      width: min(46vw, 10.5rem); height: 4.75rem; font-size: .77rem;
+      --angle: 23deg; --fold: 8%; --tip: 24%;
+    }
+    .peel.ready::before {
+      background-size: 70rem auto;
+      background-position: calc(min(46vw, 10.5rem) - 6.15rem) -20.9rem;
+    }
+    .peel.ready span {
+      top: 60%; left: 45%; right: auto;
+      transform: translate(-50%, -50%) rotate(var(--angle));
+    }
+
+    .spread:has(.peel.ready) { padding-top: max(2.9rem, 5rem - 8.8vw); }
   }
   body.turning { background: #11182f url(/immersive/preview.webp) center top / cover fixed; }
   .turning .frame { background: var(--page); }
