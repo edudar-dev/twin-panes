@@ -36,5 +36,7 @@ import Testing
         #expect(watcher.change(paths: ["\(path)/sub/x"], flags: [file]) == nil)
         let root = FSEventStreamEventFlags(kFSEventStreamEventFlagRootChanged)
         #expect(watcher.change(paths: [path], flags: [root]) == .folderGone)
+        let replayed = FSEventStreamEventFlags(kFSEventStreamEventFlagHistoryDone)
+        #expect(watcher.change(paths: ["\(path)/f0"], flags: [replayed]) == nil)
     }
 }

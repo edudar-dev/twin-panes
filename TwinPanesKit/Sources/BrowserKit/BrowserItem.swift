@@ -240,8 +240,8 @@ public final class BrowserItem: WorkspaceItem {
         controller.startShowing(selecting: name)
         onChange?()
         if !needsAccess {
+            startWatching()  // first: it replays what changes from here on
             startListing()
-            startWatching()
         }
         updateStatus()
         if !isListing { finishWaiting() }

@@ -25,6 +25,9 @@ public final class FolderWatcher: Sendable {
     /// `resolvingSymlinksInPath` turns /private/var back into /var.
     let path: String
     let overflow: Int
+    /// Where the stream begins: FSEvents replays what happened since the watcher was
+    /// made, so a change before the stream is running isn't lost.
+    private let since = FSEventsGetCurrentEventId()
     private let handler: @MainActor @Sendable (Change) -> Void
     private let state = Mutex(State())
     private let queue = DispatchQueue(label: "FolderWatcher", qos: .utility)
@@ -84,7 +87,7 @@ public final class FolderWatcher: Sendable {
         guard
             let stream = FSEventStreamCreate(
                 nil, Self.callback, &context, [path] as CFArray,
-                FSEventStreamEventId(kFSEventStreamEventIdSinceNow), latency, flags)
+                since, latency, flags)
         else {
             relay.release()
             return false
@@ -117,7 +120,6 @@ public final class FolderWatcher: Sendable {
 
     /// Starts the stream on the watcher's queue instead of here: FSEventStreamStart
     /// waits on fseventsd, which took up to 240 ms on a busy system (M4 smoke test).
-    /// Changes made before it's running aren't reported.
     /// `started` hears, on the watcher's queue, whether the stream is running.
     public func startSoon(
         latency: TimeInterval = 0.2, started: (@Sendable (Bool) -> Void)? = nil
@@ -165,6 +167,8 @@ public final class FolderWatcher: Sendable {
         var relist = false
         for (path, flag) in zip(paths, flags) {
             let flag = Int(flag)
+            // Ends the replay; its path says nothing about what changed.
+            if flag & kFSEventStreamEventFlagHistoryDone != 0 { continue }
             if flag & kFSEventStreamEventFlagRootChanged != 0 {
                 return .folderGone
             }
