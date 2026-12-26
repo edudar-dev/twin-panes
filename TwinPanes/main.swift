@@ -5,8 +5,8 @@ import AppKit
 guard let application = TwinPanesApplication.shared as? TwinPanesApplication else {
     preconditionFailure("NSApp was created before TwinPanesApplication.shared")
 }
-application.refusesActivation = AppDelegate.isIsolatedRun
-if AppDelegate.isIsolatedRun {
+application.refusesActivation = AppDelegate.isBackgroundRun
+if AppDelegate.isBackgroundRun {
     // Set before `run()`: in `applicationWillFinishLaunching` a relaunch child already
     // showed the regular policy, and a Dock tile, for tens of milliseconds
     // (D47, docs/spec/workspace.md#state-restoration-vs-crash-recovery). Smoke and bench runs need no Dock tile.
