@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { mountConcept } from "./concept-stub.mjs";
+import { TOPIC_PARTS } from "./public/concept/page-parts.js";
 
 /** The page with frames drawn at once, on a screen that a finger or a mouse points at. */
 async function opened({ finger = false, hash = "#under-the-hood" } = {}) {
@@ -24,6 +25,15 @@ test("the source is drawn once X-ray is on, a block for each of the page's own",
   page.click("#xray-toggle");
   assert.equal(blocks(page).length, page.$("#preview-scroll .md-view").children.length);
   assert.equal(page.$$(".source-layer").length, 1);
+});
+
+test("a heading of a topic is marked for its tag", async () => {
+  const page = await mountConcept();
+  Object.assign(globalThis, { requestAnimationFrame: run => run(), getComputedStyle: () => ({}), matchMedia: () => ({ matches: false }) });
+  page.click("#xray-toggle");
+  const marked = page.$$(".source-layer .source-topic").map(mark => mark.dataset.part);
+  // Every topic is on the README, where a heading that changes would lose its tag.
+  assert.deepEqual([...marked].sort(), TOPIC_PARTS.map(({ id }) => id).sort());
 });
 
 test("the source's links have the page's addresses and lead where they do", async () => {

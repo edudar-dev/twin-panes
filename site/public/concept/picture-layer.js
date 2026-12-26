@@ -1,5 +1,6 @@
 // X-ray's pictures: each is drawn from the bytes of its own file, over itself. A picture the
 // browser hasn't loaded yet, or whose file can't be read again, stays as it is.
+import { PICTURE_PARTS, SHOT_SIZE } from './page-parts.js';
 import { drawArtwork, drawScreenshot } from './picture-bytes.js';
 
 const PICTURES = '#preview-scroll .banner-frame, #preview-scroll picture[data-shot]';
@@ -22,6 +23,22 @@ function bytesOf(address) {
   return files.get(address);
 }
 
+const percent = (part, whole) => `${part / whole * 100}%`;
+
+/** Unseen marks of the app's parts in a screenshot, for their tags. */
+function partMarks(shot) {
+  return PICTURE_PARTS.filter((part) => part.shot === shot).map(({ id, box: [left, top, width, height] }) => {
+    const mark = document.createElement('i');
+    mark.className = 'shot-part';
+    mark.dataset.part = id;
+    Object.assign(mark.style, {
+      left: percent(left, SHOT_SIZE.width), top: percent(top, SHOT_SIZE.height),
+      width: percent(width, SHOT_SIZE.width), height: percent(height, SHOT_SIZE.height)
+    });
+    return mark;
+  });
+}
+
 /** The drawing's elements, made the first time: over a screenshot, or under the banner's blueprint. */
 function partsOf(picture) {
   const isArtwork = picture.matches('.banner-frame'), host = isArtwork ? picture : picture.parentElement;
@@ -35,7 +52,9 @@ function partsOf(picture) {
       host.classList.add('shot-frame');
       const facts = document.createElement('span');
       facts.className = 'xray-facts swap-xray';
-      host.append(drawing, facts);
+      // They outlast a drawing of an old capture, and are the same for each.
+      const marks = host.querySelector('.shot-part') ? [] : partMarks(picture.dataset.shot);
+      host.append(drawing, ...marks, facts);
     }
   }
   return { isArtwork, drawing, facts: host.querySelector('.xray-facts') };

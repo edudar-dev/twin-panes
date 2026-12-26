@@ -311,6 +311,10 @@ the parts listed in `public/concept/parts.js`, are placed by `public/concept/pla
 drawn by `public/concept/tags.js`, and `public/concept/details.js` opens a part's details.
 A part's `phone` says what is otherwise there: a phone's keys show only their numbers, and
 their tags stand in lanes over them.
+`public/concept/page-parts.js` lists the parts that scroll with a page: those in the README's
+screenshots, by their boxes in the picture, and what is behind a topic's heading, by its text.
+New captures that move a part, or a new heading, need them changed too.
+`public/concept/source-marks.js` marks the text that tags keep off.
 A finger goes through the tags, to scroll what is under them, and
 `public/concept/tag-touch.js` hears its taps on them. A Markdown page gives way to its own
 source, and a block pointed at or tapped to its bytes: `public/concept/source.js` cuts the

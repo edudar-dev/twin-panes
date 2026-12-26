@@ -1,6 +1,8 @@
 // The parts X-ray tags: where each is on the page, what of the app is behind it and what that
 // does. site/blueprint.test.mjs fails when a name is no longer in the app.
 
+import { PICTURE_PARTS, TOPIC_PARTS } from './page-parts.js';
+
 /** The tag of a button on the function-key bar: the command it runs, over the button. */
 const barKey = (id, name, details, lane) => ({
   id, on: `#fk-${id}`, name, says: '', at: [0.5, 0], above: true, fromDot: true,
@@ -13,7 +15,8 @@ const key = (number, name, details, lane) => barKey(`f${number}`, name, details,
  * command's ID or a script of the repository; `says` is a few words; `at` is where on the part
  * its dot sits, as fractions of its width and height; `above` stands the tag over the dot and
  * `fromDot` runs it on from the dot. `phone` has what is otherwise on a phone, whose keys are so
- * close that their tags stand in lanes, which never cross (see placement.js). `details` is what more there is to say, and `source` the
+ * close that their tags stand in lanes, which never cross (see placement.js). `isInPage` is
+ * for a part that scrolls with a page, whose tag gives way to the window's. `details` is what more there is to say, and `source` the
  * file in the repository that has what `name` names. The first parts choose their places first.
  */
 export const PARTS = [
@@ -90,12 +93,14 @@ export const PARTS = [
   { id: 'build', on: '#btn-copy-build', name: 'scripts/install-local.sh', says: 'builds and installs', at: [0.5, 1],
     phone: { isBare: true },
     details: 'Builds the app from its source and installs it. Copy puts the commands on the clipboard.',
-    source: 'scripts/install-local.sh' }
+    source: 'scripts/install-local.sh' },
+  // Last, so that the window's own parts choose where their tags go first.
+  ...PICTURE_PARTS, ...TOPIC_PARTS
 ];
 
 /** The order Tab goes through the tags: the window from its top, each panel, then the keys. */
 export const TAB_ORDER = [
   'toolbar', 'build', 'path', 'columns', 'rows', 'status', 'divider',
-  'markdown', 'card', 'pretty', 'text', 'lines', 'source', 'live', 'offsets', 'bytes', 'characters', 'inspector', 'target',
+  'markdown', ...[...PICTURE_PARTS, ...TOPIC_PARTS].map(({ id }) => id), 'card', 'pretty', 'text', 'lines', 'source', 'live', 'offsets', 'bytes', 'characters', 'inspector', 'target',
   'f2', 'f3', 'f4', 'new-file', 'f5', 'f6', 'f7', 'f8', 'conflict', 'prompt'
 ];
