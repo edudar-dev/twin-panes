@@ -30,7 +30,7 @@ function sizeOf(bytes) {
  */
 export function planShots(files, themes) {
   const names = VIEWS.flatMap(view => themes.flatMap(theme => APPEARANCES.map(mode => `${view}-${theme}-${mode}`)));
-  const extra = [...files.keys()].find(file => !names.includes(file.replace(/\.webp$/, "")));
+  const extra = [...files.keys()].find(file => !file.startsWith(".") && !names.includes(file.replace(/\.webp$/, "")));
   if (extra) throw new Error(`${extra} is not a capture of a view in a theme`);
   return names.map(name => {
     const bytes = files.get(`${name}.webp`);

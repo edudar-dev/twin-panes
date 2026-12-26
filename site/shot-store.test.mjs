@@ -68,6 +68,12 @@ test("an incomplete set, a stray file or another size is not published", () => {
   assert.throws(() => planShots(captures(["indigo"], [640, 480]), ["indigo"]), /640x480/);
 });
 
+test("a hidden file, as Finder leaves behind, is not taken for a capture", () => {
+  const files = captures(["indigo"]);
+  files.set(".DS_Store", Buffer.alloc(8));
+  assert.equal(planShots(files, ["indigo"]).length, 6);
+});
+
 test("the names module says each capture's hash, in order", async () => {
   const source = namesModule([{ name: "b", hash: "2" }, { name: "a", hash: "1" }]);
   const { SHOT_HASHES } = await import("data:text/javascript," + encodeURIComponent(source));
