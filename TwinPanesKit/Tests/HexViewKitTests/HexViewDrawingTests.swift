@@ -76,10 +76,10 @@ import WorkspaceKit
         #expect(try inkedPixels(in: bar, appearance: .aqua) > 10)
     }
 
-    /// Kiln's clay and Indigo's orange-tinted selections sit close to a warm tint, so what
-    /// is drawn under a modified byte has to differ from both selections and from the plain
-    /// background (#275).
-    @Test(arguments: [AppTheme.kiln, .indigo], [NSAppearance.Name.aqua, .darkAqua])
+    /// Kiln's clay, Indigo's orange-tinted and Paper's warm gray selections sit close to a
+    /// warm tint, so what is drawn under a modified byte has to differ from both selections
+    /// and from the plain background (#275, #281).
+    @Test(arguments: [AppTheme.paper, .kiln, .indigo], [NSAppearance.Name.aqua, .darkAqua])
     func modifiedBytesStandApartFromSelections(
         theme: AppTheme, appearance: NSAppearance.Name
     ) throws {
