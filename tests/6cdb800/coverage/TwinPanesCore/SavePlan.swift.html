@@ -1,0 +1,675 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>TwinPanesCore/SavePlan.swift · Coverage · 6cdb800 · Site: show the app's screenshots in the chosen th… · Twin Panes</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDI0IDEwMjQiPgogIDwhLS0gRmxhdHRlbmVkIGZyb20gdGhlIGxheWVycyBvZiBUd2luUGFuZXMvQXBwSWNvbi5pY29uLCBib3R0b20gbGF5ZXIgZmlyc3QuIC0tPgogIDxyZWN0IHdpZHRoPSIxMDI0IiBoZWlnaHQ9IjEwMjQiIHJ4PSIyMzAiIGZpbGw9IiMxQjIzNTgiLz4KICA8cmVjdCB4PSI0NjQiIHk9IjAiIHdpZHRoPSI5NiIgaGVpZ2h0PSIxMDI0IiBmaWxsPSIjM0E0NjkwIi8+CiAgPHJlY3QgeD0iNjI0IiB5PSIxOTIiIHdpZHRoPSIyNzIiIGhlaWdodD0iMTEyIiBmaWxsPSIjNkY4MERBIi8+CiAgPHJlY3QgeD0iNjI0IiB5PSIzNjgiIHdpZHRoPSIxNzYiIGhlaWdodD0iMTEyIiBmaWxsPSIjNkY4MERBIi8+CiAgPHJlY3QgeD0iNjI0IiB5PSI1NDQiIHdpZHRoPSIyNDAiIGhlaWdodD0iMTEyIiBmaWxsPSIjNkY4MERBIi8+CiAgPHJlY3QgeD0iNjI0IiB5PSI3MjAiIHdpZHRoPSIxNDQiIGhlaWdodD0iMTEyIiBmaWxsPSIjNkY4MERBIi8+CiAgPHJlY3QgeD0iMTI4IiB5PSIxOTIiIHdpZHRoPSIyMDgiIGhlaWdodD0iMTEyIiBmaWxsPSIjRTRFOEZGIi8+CiAgPHJlY3QgeD0iMTI4IiB5PSI1NDQiIHdpZHRoPSIxNjAiIGhlaWdodD0iMTEyIiBmaWxsPSIjRTRFOEZGIi8+CiAgPHJlY3QgeD0iMTI4IiB5PSI3MjAiIHdpZHRoPSIyNDAiIGhlaWdodD0iMTEyIiBmaWxsPSIjRTRFOEZGIi8+CiAgPHJlY3QgeD0iNDY0IiB5PSIzNjgiIHdpZHRoPSI5NiIgaGVpZ2h0PSIyODgiIGZpbGw9IiM4RkEyRkYiLz4KICA8cmVjdCB4PSIxMjgiIHk9IjM2OCIgd2lkdGg9IjI3MiIgaGVpZ2h0PSIxMTIiIGZpbGw9IiNGRjdBNDUiLz4KPC9zdmc+Cg==">
+    <link rel="stylesheet" href="../../report.css">
+  </head>
+  <body class="source-page">
+    <div class="page">
+      <header class="page-header">
+        
+          <div class="identity">
+  <img class="covane-logo" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDI0IDEwMjQiPgogIDwhLS0gRmxhdHRlbmVkIGZyb20gdGhlIGxheWVycyBvZiBUd2luUGFuZXMvQXBwSWNvbi5pY29uLCBib3R0b20gbGF5ZXIgZmlyc3QuIC0tPgogIDxyZWN0IHdpZHRoPSIxMDI0IiBoZWlnaHQ9IjEwMjQiIHJ4PSIyMzAiIGZpbGw9IiMxQjIzNTgiLz4KICA8cmVjdCB4PSI0NjQiIHk9IjAiIHdpZHRoPSI5NiIgaGVpZ2h0PSIxMDI0IiBmaWxsPSIjM0E0NjkwIi8+CiAgPHJlY3QgeD0iNjI0IiB5PSIxOTIiIHdpZHRoPSIyNzIiIGhlaWdodD0iMTEyIiBmaWxsPSIjNkY4MERBIi8+CiAgPHJlY3QgeD0iNjI0IiB5PSIzNjgiIHdpZHRoPSIxNzYiIGhlaWdodD0iMTEyIiBmaWxsPSIjNkY4MERBIi8+CiAgPHJlY3QgeD0iNjI0IiB5PSI1NDQiIHdpZHRoPSIyNDAiIGhlaWdodD0iMTEyIiBmaWxsPSIjNkY4MERBIi8+CiAgPHJlY3QgeD0iNjI0IiB5PSI3MjAiIHdpZHRoPSIxNDQiIGhlaWdodD0iMTEyIiBmaWxsPSIjNkY4MERBIi8+CiAgPHJlY3QgeD0iMTI4IiB5PSIxOTIiIHdpZHRoPSIyMDgiIGhlaWdodD0iMTEyIiBmaWxsPSIjRTRFOEZGIi8+CiAgPHJlY3QgeD0iMTI4IiB5PSI1NDQiIHdpZHRoPSIxNjAiIGhlaWdodD0iMTEyIiBmaWxsPSIjRTRFOEZGIi8+CiAgPHJlY3QgeD0iMTI4IiB5PSI3MjAiIHdpZHRoPSIyNDAiIGhlaWdodD0iMTEyIiBmaWxsPSIjRTRFOEZGIi8+CiAgPHJlY3QgeD0iNDY0IiB5PSIzNjgiIHdpZHRoPSI5NiIgaGVpZ2h0PSIyODgiIGZpbGw9IiM4RkEyRkYiLz4KICA8cmVjdCB4PSIxMjgiIHk9IjM2OCIgd2lkdGg9IjI3MiIgaGVpZ2h0PSIxMTIiIGZpbGw9IiNGRjdBNDUiLz4KPC9zdmc+Cg==" alt="" width="64" height="64">
+  
+  <h1 class="site-title">Twin Panes</h1>
+  <span class="subtitle">Test &amp; coverage report</span>
+</div>
+<nav class="tabs" aria-label="Report">
+  <a href="../../index.html" aria-current="page"><svg class="tab-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2a6 6 0 1 0 6 6H8Z M10.5 1.8a5 5 0 0 1 3.7 3.7h-3.7Z"/></svg><span class="tab-label">Coverage</span></a><a href="../../tests.html"><svg class="tab-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8a6 6 0 1 0 12 0a6 6 0 1 0-12 0Z M5.3 8.2l1.9 1.9 3.6-3.9"/></svg><span class="tab-label">Tests</span></a><a href="../../../index.html"><svg class="tab-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 8a5.5 5.5 0 1 0 1.8-4.1 M2.5 2v2.5H5 M8 5v3.2l2.2 1.4"/></svg><span class="tab-label">History</span></a>
+</nav>
+        
+      </header>
+      
+        <script>// Keeps the name and tabs on one line: the subtitle gives way first, then a long
+// name wraps between its words, and only then do icons replace the tab words.
+// Measured here because it depends on the project's name and on which tabs there are.
+(() => {
+  const header = document.querySelector(".page-header");
+  const title = header.querySelector(".site-title");
+  const overflows = () =>
+    header.scrollWidth > header.clientWidth || title.scrollWidth > title.clientWidth;
+  const fit = () => {
+    for (const level of ["full", "compact", "wrapped", "icons"]) {
+      header.dataset.fit = level;
+      if (!overflows()) break;
+    }
+  };
+  addEventListener("resize", fit);
+  addEventListener("pageshow", fit);
+  fit();
+})();</script>
+      
+      
+        
+  <div class="byline">
+    <span class="revision">6cdb800</span>
+    <span class="subject">Site: show the app's screenshots in the chosen theme (3/3) (#442)</span>
+    <time class="stamp" datetime="2026-12-26T06:11:16Z">26 Dec 2026 · 06:11 UTC</time>
+  </div>
+
+      
+      
+        <div class="file-heading">
+          
+<div class="file-head">
+  <a class="back" href="../../index.html">&larr; All files</a>
+  <h2 class="path"><span class="dir">TwinPanesCore/</span><span class="file">SavePlan.swift</span></h2>
+</div>
+<section class="file-totals" aria-label="File coverage">
+  <div class="total">
+    <h3>Lines</h3>
+    <p class="value percent high">100.0%</p>
+    <p class="detail">49 of 49 lines · 0 missed · 0 partly covered</p>
+  </div>
+  
+    <div class="total">
+      <h3>Regions</h3>
+      <p class="value percent high">100.0%</p>
+      <p class="detail">27 of 27 regions · 0 missed</p>
+    </div>
+  
+</section>
+        </div>
+      
+      
+        <div class="gap-bar" role="group" aria-label="Gaps in this file">
+  <p class="gap-count">No gaps</p>
+  
+</div>
+      
+      <main>
+        <table class="source" style="--line-digits: 2">
+  <tbody>
+    
+      <tr id="L1" class="plain">
+        <td class="number"><a href="#L1">1</a></td>
+        <td class="count"></td>
+        <td class="code"><code>/// What a save has to write (D31, D64, docs/spec/storage.md#saving-strategies-and-concurrency):</code></td>
+      </tr>
+    
+      <tr id="L2" class="plain">
+        <td class="number"><a href="#L2">2</a></td>
+        <td class="count"></td>
+        <td class="code"><code>/// the ranges</code></td>
+      </tr>
+    
+      <tr id="L3" class="plain">
+        <td class="number"><a href="#L3">3</a></td>
+        <td class="count"></td>
+        <td class="code"><code>/// of the current version that differ from the version on disk, or the whole file when</code></td>
+      </tr>
+    
+      <tr id="L4" class="plain">
+        <td class="number"><a href="#L4">4</a></td>
+        <td class="count"></td>
+        <td class="code"><code>/// the disk can't be trusted to hold the saved version any more.</code></td>
+      </tr>
+    
+      <tr id="L5" class="plain">
+        <td class="number"><a href="#L5">5</a></td>
+        <td class="count"></td>
+        <td class="code"><code>public struct SavePlan: Equatable, Sendable {</code></td>
+      </tr>
+    
+      <tr id="L6" class="plain">
+        <td class="number"><a href="#L6">6</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    /// Ranges of the current version to write over the file, ascending, non-empty and</code></td>
+      </tr>
+    
+      <tr id="L7" class="plain">
+        <td class="number"><a href="#L7">7</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    /// not touching each other. For a whole-file save, `0..&lt;length` (none when empty).</code></td>
+      </tr>
+    
+      <tr id="L8" class="plain">
+        <td class="number"><a href="#L8">8</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    public let ranges: [Range&lt;UInt64&gt;]</code></td>
+      </tr>
+    
+      <tr id="L9" class="plain">
+        <td class="number"><a href="#L9">9</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    /// The file is rewritten from scratch (and truncated to `length`).</code></td>
+      </tr>
+    
+      <tr id="L10" class="plain">
+        <td class="number"><a href="#L10">10</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    public let writesWholeFile: Bool</code></td>
+      </tr>
+    
+      <tr id="L11" class="plain">
+        <td class="number"><a href="#L11">11</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    /// The length of the current version, which the file has after the save.</code></td>
+      </tr>
+    
+      <tr id="L12" class="plain">
+        <td class="number"><a href="#L12">12</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    public let length: UInt64</code></td>
+      </tr>
+    
+      <tr id="L13" class="plain">
+        <td class="number"><a href="#L13">13</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    /// Nothing to save: no ranges to write and the file keeps its length.</code></td>
+      </tr>
+    
+      <tr id="L14" class="plain">
+        <td class="number"><a href="#L14">14</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    public let changesNothing: Bool</code></td>
+      </tr>
+    
+      <tr id="L15" class="plain">
+        <td class="number"><a href="#L15">15</a></td>
+        <td class="count"></td>
+        <td class="code"><code></code></td>
+      </tr>
+    
+      <tr id="L16" class="plain">
+        <td class="number"><a href="#L16">16</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    /// The plan for saving `current` over a file that holds `saved`. Over the length both</code></td>
+      </tr>
+    
+      <tr id="L17" class="plain">
+        <td class="number"><a href="#L17">17</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    /// share, a stretch is written where the two versions take their bytes from different</code></td>
+      </tr>
+    
+      <tr id="L18" class="plain">
+        <td class="number"><a href="#L18">18</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    /// places (another piece source or offset); stretches both take from the same place</code></td>
+      </tr>
+    
+      <tr id="L19" class="plain">
+        <td class="number"><a href="#L19">19</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    /// hold the same bytes. That covers new edits and edits undone since the last save,</code></td>
+      </tr>
+    
+      <tr id="L20" class="plain">
+        <td class="number"><a href="#L20">20</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    /// and skips edits that were saved already. Past the shared length the current</code></td>
+      </tr>
+    
+      <tr id="L21" class="plain">
+        <td class="number"><a href="#L21">21</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    /// version is written whole, and the file is cut to `length`, so an insert rewrites</code></td>
+      </tr>
+    
+      <tr id="L22" class="plain">
+        <td class="number"><a href="#L22">22</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    /// from itself to the end, an append writes only the new bytes, and a delete at the</code></td>
+      </tr>
+    
+      <tr id="L23" class="plain">
+        <td class="number"><a href="#L23">23</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    /// end only truncates.</code></td>
+      </tr>
+    
+      <tr id="L24" class="plain">
+        <td class="number"><a href="#L24">24</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    ///</code></td>
+      </tr>
+    
+      <tr id="L25" class="plain">
+        <td class="number"><a href="#L25">25</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    /// With `diskMatchesSaved` false (the file changed since it was last opened or saved)</code></td>
+      </tr>
+    
+      <tr id="L26" class="plain">
+        <td class="number"><a href="#L26">26</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    /// the plan is the whole file.</code></td>
+      </tr>
+    
+      <tr id="L27" class="covered">
+        <td class="number"><a href="#L27">27</a></td>
+        <td class="count">4894</td>
+        <td class="code"><code>    public init(saved: PieceTree, current: PieceTree, diskMatchesSaved: Bool) {</code></td>
+      </tr>
+    
+      <tr id="L28" class="covered">
+        <td class="number"><a href="#L28">28</a></td>
+        <td class="count">4894</td>
+        <td class="code"><code>        length = current.length</code></td>
+      </tr>
+    
+      <tr id="L29" class="covered">
+        <td class="number"><a href="#L29">29</a></td>
+        <td class="count">4894</td>
+        <td class="code"><code>        guard diskMatchesSaved else {</code></td>
+      </tr>
+    
+      <tr id="L30" class="covered">
+        <td class="number"><a href="#L30">30</a></td>
+        <td class="count">979</td>
+        <td class="code"><code>            writesWholeFile = true</code></td>
+      </tr>
+    
+      <tr id="L31" class="covered">
+        <td class="number"><a href="#L31">31</a></td>
+        <td class="count">979</td>
+        <td class="code"><code>            changesNothing = false</code></td>
+      </tr>
+    
+      <tr id="L32" class="covered">
+        <td class="number"><a href="#L32">32</a></td>
+        <td class="count">979</td>
+        <td class="code"><code>            ranges = length &gt; 0 ? [0..&lt;length] : []</code></td>
+      </tr>
+    
+      <tr id="L33" class="covered">
+        <td class="number"><a href="#L33">33</a></td>
+        <td class="count">979</td>
+        <td class="code"><code>            return</code></td>
+      </tr>
+    
+      <tr id="L34" class="covered">
+        <td class="number"><a href="#L34">34</a></td>
+        <td class="count">3915</td>
+        <td class="code"><code>        }</code></td>
+      </tr>
+    
+      <tr id="L35" class="covered">
+        <td class="number"><a href="#L35">35</a></td>
+        <td class="count">3915</td>
+        <td class="code"><code>        writesWholeFile = false</code></td>
+      </tr>
+    
+      <tr id="L36" class="covered">
+        <td class="number"><a href="#L36">36</a></td>
+        <td class="count">3915</td>
+        <td class="code"><code>        let shared = min(saved.length, length)</code></td>
+      </tr>
+    
+      <tr id="L37" class="covered">
+        <td class="number"><a href="#L37">37</a></td>
+        <td class="count">3915</td>
+        <td class="code"><code>        var ranges = Self.differences(saved.pieces(in: 0..&lt;shared), current.pieces(in: 0..&lt;shared))</code></td>
+      </tr>
+    
+      <tr id="L38" class="covered">
+        <td class="number"><a href="#L38">38</a></td>
+        <td class="count">3915</td>
+        <td class="code"><code>        if length &gt; shared {</code></td>
+      </tr>
+    
+      <tr id="L39" class="covered">
+        <td class="number"><a href="#L39">39</a></td>
+        <td class="count">1124</td>
+        <td class="code"><code>            if let last = ranges.last, last.upperBound == shared {</code></td>
+      </tr>
+    
+      <tr id="L40" class="covered">
+        <td class="number"><a href="#L40">40</a></td>
+        <td class="count">1094</td>
+        <td class="code"><code>                ranges[ranges.count - 1] = last.lowerBound..&lt;length</code></td>
+      </tr>
+    
+      <tr id="L41" class="covered">
+        <td class="number"><a href="#L41">41</a></td>
+        <td class="count">1094</td>
+        <td class="code"><code>            } else {</code></td>
+      </tr>
+    
+      <tr id="L42" class="covered">
+        <td class="number"><a href="#L42">42</a></td>
+        <td class="count">30</td>
+        <td class="code"><code>                ranges.append(shared..&lt;length)</code></td>
+      </tr>
+    
+      <tr id="L43" class="covered">
+        <td class="number"><a href="#L43">43</a></td>
+        <td class="count">30</td>
+        <td class="code"><code>            }</code></td>
+      </tr>
+    
+      <tr id="L44" class="covered">
+        <td class="number"><a href="#L44">44</a></td>
+        <td class="count">1124</td>
+        <td class="code"><code>        }</code></td>
+      </tr>
+    
+      <tr id="L45" class="covered">
+        <td class="number"><a href="#L45">45</a></td>
+        <td class="count">3915</td>
+        <td class="code"><code>        self.ranges = ranges</code></td>
+      </tr>
+    
+      <tr id="L46" class="covered">
+        <td class="number"><a href="#L46">46</a></td>
+        <td class="count">3915</td>
+        <td class="code"><code>        changesNothing = ranges.isEmpty &amp;&amp; saved.length == length</code></td>
+      </tr>
+    
+      <tr id="L47" class="covered">
+        <td class="number"><a href="#L47">47</a></td>
+        <td class="count">3915</td>
+        <td class="code"><code>    }</code></td>
+      </tr>
+    
+      <tr id="L48" class="plain">
+        <td class="number"><a href="#L48">48</a></td>
+        <td class="count"></td>
+        <td class="code"><code></code></td>
+      </tr>
+    
+      <tr id="L49" class="plain">
+        <td class="number"><a href="#L49">49</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    /// Where two versions of the same length take bytes from different places (what the</code></td>
+      </tr>
+    
+      <tr id="L50" class="plain">
+        <td class="number"><a href="#L50">50</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    /// journal records for a change).</code></td>
+      </tr>
+    
+      <tr id="L51" class="covered">
+        <td class="number"><a href="#L51">51</a></td>
+        <td class="count">514</td>
+        <td class="code"><code>    static func changedRanges(from old: PieceTree, to new: PieceTree) -&gt; [Range&lt;UInt64&gt;] {</code></td>
+      </tr>
+    
+      <tr id="L52" class="covered">
+        <td class="number"><a href="#L52">52</a></td>
+        <td class="count">514</td>
+        <td class="code"><code>        differences(old.pieces(in: 0..&lt;old.length), new.pieces(in: 0..&lt;new.length))</code></td>
+      </tr>
+    
+      <tr id="L53" class="covered">
+        <td class="number"><a href="#L53">53</a></td>
+        <td class="count">514</td>
+        <td class="code"><code>    }</code></td>
+      </tr>
+    
+      <tr id="L54" class="plain">
+        <td class="number"><a href="#L54">54</a></td>
+        <td class="count"></td>
+        <td class="code"><code></code></td>
+      </tr>
+    
+      <tr id="L55" class="plain">
+        <td class="number"><a href="#L55">55</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    /// Walks two piece lists of the same total length side by side and returns where they</code></td>
+      </tr>
+    
+      <tr id="L56" class="plain">
+        <td class="number"><a href="#L56">56</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    /// take bytes from different places, merged.</code></td>
+      </tr>
+    
+      <tr id="L57" class="covered">
+        <td class="number"><a href="#L57">57</a></td>
+        <td class="count">4429</td>
+        <td class="code"><code>    private static func differences(_ a: [Piece], _ b: [Piece]) -&gt; [Range&lt;UInt64&gt;] {</code></td>
+      </tr>
+    
+      <tr id="L58" class="covered">
+        <td class="number"><a href="#L58">58</a></td>
+        <td class="count">4429</td>
+        <td class="code"><code>        var result: [Range&lt;UInt64&gt;] = []</code></td>
+      </tr>
+    
+      <tr id="L59" class="covered">
+        <td class="number"><a href="#L59">59</a></td>
+        <td class="count">4429</td>
+        <td class="code"><code>        var i = 0, j = 0</code></td>
+      </tr>
+    
+      <tr id="L60" class="covered">
+        <td class="number"><a href="#L60">60</a></td>
+        <td class="count">4429</td>
+        <td class="code"><code>        var intoA: UInt64 = 0, intoB: UInt64 = 0, position: UInt64 = 0</code></td>
+      </tr>
+    
+      <tr id="L61" class="covered">
+        <td class="number"><a href="#L61">61</a></td>
+        <td class="count">71.0k</td>
+        <td class="code"><code>        while i &lt; a.count, j &lt; b.count {</code></td>
+      </tr>
+    
+      <tr id="L62" class="covered">
+        <td class="number"><a href="#L62">62</a></td>
+        <td class="count">66.6k</td>
+        <td class="code"><code>            let pa = a[i], pb = b[j]</code></td>
+      </tr>
+    
+      <tr id="L63" class="covered">
+        <td class="number"><a href="#L63">63</a></td>
+        <td class="count">66.6k</td>
+        <td class="code"><code>            let step = min(pa.length - intoA, pb.length - intoB)</code></td>
+      </tr>
+    
+      <tr id="L64" class="covered">
+        <td class="number"><a href="#L64">64</a></td>
+        <td class="count">66.6k</td>
+        <td class="code"><code>            if pa.source != pb.source</code></td>
+      </tr>
+    
+      <tr id="L65" class="covered">
+        <td class="number"><a href="#L65">65</a></td>
+        <td class="count">66.6k</td>
+        <td class="code"><code>                || (pa.source != .zeros &amp;&amp; pa.offset + intoA != pb.offset + intoB)</code></td>
+      </tr>
+    
+      <tr id="L66" class="covered">
+        <td class="number"><a href="#L66">66</a></td>
+        <td class="count">66.6k</td>
+        <td class="code"><code>            {</code></td>
+      </tr>
+    
+      <tr id="L67" class="covered">
+        <td class="number"><a href="#L67">67</a></td>
+        <td class="count">32.8k</td>
+        <td class="code"><code>                if let last = result.last, last.upperBound == position {</code></td>
+      </tr>
+    
+      <tr id="L68" class="covered">
+        <td class="number"><a href="#L68">68</a></td>
+        <td class="count">28.1k</td>
+        <td class="code"><code>                    result[result.count - 1] = last.lowerBound..&lt;(position + step)</code></td>
+      </tr>
+    
+      <tr id="L69" class="covered">
+        <td class="number"><a href="#L69">69</a></td>
+        <td class="count">28.1k</td>
+        <td class="code"><code>                } else {</code></td>
+      </tr>
+    
+      <tr id="L70" class="covered">
+        <td class="number"><a href="#L70">70</a></td>
+        <td class="count">4645</td>
+        <td class="code"><code>                    result.append(position..&lt;(position + step))</code></td>
+      </tr>
+    
+      <tr id="L71" class="covered">
+        <td class="number"><a href="#L71">71</a></td>
+        <td class="count">4645</td>
+        <td class="code"><code>                }</code></td>
+      </tr>
+    
+      <tr id="L72" class="covered">
+        <td class="number"><a href="#L72">72</a></td>
+        <td class="count">32.8k</td>
+        <td class="code"><code>            }</code></td>
+      </tr>
+    
+      <tr id="L73" class="covered">
+        <td class="number"><a href="#L73">73</a></td>
+        <td class="count">66.6k</td>
+        <td class="code"><code>            position += step</code></td>
+      </tr>
+    
+      <tr id="L74" class="covered">
+        <td class="number"><a href="#L74">74</a></td>
+        <td class="count">66.6k</td>
+        <td class="code"><code>            intoA += step</code></td>
+      </tr>
+    
+      <tr id="L75" class="covered">
+        <td class="number"><a href="#L75">75</a></td>
+        <td class="count">66.6k</td>
+        <td class="code"><code>            intoB += step</code></td>
+      </tr>
+    
+      <tr id="L76" class="covered">
+        <td class="number"><a href="#L76">76</a></td>
+        <td class="count">66.6k</td>
+        <td class="code"><code>            if intoA == pa.length { (i, intoA) = (i + 1, 0) }</code></td>
+      </tr>
+    
+      <tr id="L77" class="covered">
+        <td class="number"><a href="#L77">77</a></td>
+        <td class="count">66.6k</td>
+        <td class="code"><code>            if intoB == pb.length { (j, intoB) = (j + 1, 0) }</code></td>
+      </tr>
+    
+      <tr id="L78" class="covered">
+        <td class="number"><a href="#L78">78</a></td>
+        <td class="count">66.6k</td>
+        <td class="code"><code>        }</code></td>
+      </tr>
+    
+      <tr id="L79" class="covered">
+        <td class="number"><a href="#L79">79</a></td>
+        <td class="count">4429</td>
+        <td class="code"><code>        return result</code></td>
+      </tr>
+    
+      <tr id="L80" class="covered">
+        <td class="number"><a href="#L80">80</a></td>
+        <td class="count">4429</td>
+        <td class="code"><code>    }</code></td>
+      </tr>
+    
+      <tr id="L81" class="plain">
+        <td class="number"><a href="#L81">81</a></td>
+        <td class="count"></td>
+        <td class="code"><code></code></td>
+      </tr>
+    
+      <tr id="L82" class="plain">
+        <td class="number"><a href="#L82">82</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    /// Bytes the save writes.</code></td>
+      </tr>
+    
+      <tr id="L83" class="covered">
+        <td class="number"><a href="#L83">83</a></td>
+        <td class="count">2352</td>
+        <td class="code"><code>    public var byteCount: UInt64 { ranges.reduce(0) { $0 + ($1.upperBound - $1.lowerBound) } }</code></td>
+      </tr>
+    
+      <tr id="L84" class="plain">
+        <td class="number"><a href="#L84">84</a></td>
+        <td class="count"></td>
+        <td class="code"><code>}</code></td>
+      </tr>
+    
+  </tbody>
+</table>
+      </main>
+      <footer class="page-footer">
+        <p>
+<svg class="covane-logo covane-logo-tight" aria-hidden="true" viewBox="0 0 64 64" width="64" height="64">
+  <rect x="4" y="4" width="8" height="56" fill="#263A4B" />
+  <rect x="4" y="4" width="8" height="26" class="logo-accent" fill="#76B1E3" />
+  <rect x="4" y="50" width="8" height="10" class="logo-accent" fill="#76B1E3" />
+  <rect x="18" y="4" width="42" height="10" class="logo-bars" fill="#E5ECF3" />
+  <rect x="26" y="19.3" width="26" height="10" class="logo-bars" fill="#E5ECF3" />
+  <rect x="26" y="34.7" width="18" height="10" class="logo-bars" fill="#E5ECF3" />
+  <rect x="18" y="50" width="34" height="10" class="logo-bars" fill="#E5ECF3" />
+</svg><span>Generated by <a href="https://covane.edudar.dev">covane</a></span></p>
+      </footer>
+    </div>
+    
+    
+      <script>(() => {
+  const format = new Intl.DateTimeFormat(undefined, { dateStyle: "short", timeStyle: "short" });
+  for (const time of document.querySelectorAll("time[datetime]")) {
+    time.textContent = format.format(new Date(time.dateTime));
+  }
+})();</script>
+    
+    
+      <script>(() => {
+  // Where a row lands below the top of the window: the stylesheet's token, in pixels.
+  const topMargin = parseFloat(
+    getComputedStyle(document.documentElement).getPropertyValue("--source-top-margin"));
+  // Rows within this many pixels of the landing spot count as being on it.
+  const tolerance = 2;
+  if (location.hash) document.querySelector(location.hash)?.scrollIntoView();
+  const isMiss = row => row && (row.classList.contains("missed") || row.classList.contains("partly"));
+  // A gap is a run of missed or partly covered lines; its first row stands for it.
+  const gaps = [...document.querySelectorAll("tr.missed, tr.partly")]
+    .filter(row => !isMiss(row.previousElementSibling));
+  const count = document.querySelector(".gap-count");
+  const buttons = [...document.querySelectorAll("button[data-gap]")];
+  const top = row => row.getBoundingClientRect().top;
+  // "Next" means below the spot where rows land, so pressing n again moves on
+  // instead of finding the same row.
+  const find = direction => direction === "next"
+    ? gaps.find(row => top(row) > topMargin + tolerance)
+    : gaps.findLast(row => top(row) < topMargin - tolerance);
+  const jumpTo = row => {
+    window.scrollBy(0, top(row) - topMargin);
+    history.replaceState(null, "", "#" + row.id);
+    update();
+  };
+  const update = () => {
+    const position = gaps.filter(row => top(row) <= topMargin + tolerance).length;
+    if (count && gaps.length > 0) {
+      count.textContent = position > 0
+        ? `Gap ${position} of ${gaps.length}`
+        : `${gaps.length} ${gaps.length === 1 ? "gap" : "gaps"}`;
+    }
+    for (const button of buttons) button.disabled = !find(button.dataset.gap);
+  };
+  for (const button of buttons) {
+    button.hidden = false;
+    button.addEventListener("click", () => {
+      const row = find(button.dataset.gap);
+      if (row) jumpTo(row);
+    });
+  }
+  document.addEventListener("keydown", event => {
+    const key = event.key.toLowerCase();
+    if (event.metaKey || event.ctrlKey || event.altKey || (key !== "n" && key !== "p")) return;
+    const row = find(key === "n" ? "next" : "previous");
+    if (!row) return;
+    event.preventDefault();
+    jumpTo(row);
+  });
+  let isUpdateQueued = false;
+  window.addEventListener("scroll", () => {
+    if (isUpdateQueued) return;
+    isUpdateQueued = true;
+    requestAnimationFrame(() => { isUpdateQueued = false; update(); });
+  }, { passive: true });
+  update();
+})();</script>
+    
+  </body>
+</html>
