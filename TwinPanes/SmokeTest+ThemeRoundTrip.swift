@@ -204,10 +204,13 @@ extension SmokeTest {
         // shows too.
         var previewColors: [AppAppearance: String] = [:]
         var recorded: [AppAppearance: [(drawing: Data?, place: String)]] = [:]
-        for appearance in appearances {
+        // Twice, keeping the second: icons arrive late, per appearance, on a cold machine.
+        for appearance in appearances + appearances {
             app.editorPreferences.settings.appearance = appearance
+            recorded[appearance] = []
             for surface in surfaces {
                 show(surface, in: window)
+                _ = await waitUntil { browser.shownIconsAreCurrent }
                 let drawn = await settledDrawing(of: surface.view)
                 recorded[appearance, default: []].append((drawn, await surface.place()))
             }
@@ -283,11 +286,13 @@ extension SmokeTest {
         window.layoutIfNeeded()
         let reverted = await waitUntil { drawing(of: surface.view()) == system.drawing }
         let after = await surface.place()
+        let differs =
+            reverted ? "" : " at \(differingArea(system.drawing, drawing(of: surface.view())))"
 
         check(
             restyled && reverted && underIndigo == system.place && after == system.place,
             "\(appearance.rawValue): \(surface.name) keeps its place to Indigo and back "
-                + "(restyled \(restyled), reverted \(reverted), "
+                + "(restyled \(restyled), reverted \(reverted)\(differs), "
                 + "\(system.place) | \(underIndigo) | \(after))")
     }
 
@@ -296,6 +301,20 @@ extension SmokeTest {
         else { return nil }
         view.cacheDisplay(in: view.bounds, to: bitmap)
         return bitmap.representation(using: .png, properties: [:])
+    }
+
+    /// The pixels in which two drawings differ, to tell a late icon from a style left on.
+    private func differingArea(_ before: Data?, _ after: Data?) -> String {
+        guard let old = before.flatMap(NSBitmapImageRep.init(data:)),
+            let new = after.flatMap(NSBitmapImageRep.init(data:)), old.size == new.size
+        else { return "another size" }
+        var area = CGRect.null
+        for y in 0..<old.pixelsHigh {
+            for x in 0..<old.pixelsWide where old.colorAt(x: x, y: y) != new.colorAt(x: x, y: y) {
+                area = area.union(CGRect(x: x, y: y, width: 1, height: 1))
+            }
+        }
+        return "\(area) of \(old.pixelsWide)x\(old.pixelsHigh)"
     }
 
     /// What `view` draws once two looks agree, past background loading and shaping.
