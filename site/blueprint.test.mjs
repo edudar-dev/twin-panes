@@ -155,6 +155,30 @@ test("a row with room for its labels keeps them, however many could stand as rin
   spots.forEach((spot, i) => assert.ok(spot && spot.size < keys[i].sizes.length, `${i} lost its label`));
 });
 
+test("tags in lanes stand at set places over their keys, and the others go around them", () => {
+  const keys = [part(100, 280, { lane: { row: 0 } }), part(130, 280, { lane: { row: 1, back: 10 } })];
+  const [centered, shifted, other] = placeTags([...keys, part(115, 250)], WINDOW);
+  assert.deepEqual([centered.size, centered.box.x + SHORT.width / 2], [1, 100]);
+  assert.equal(shifted.box.x, 120);
+  assert.ok(shifted.box.y + SHORT.height < centered.box.y);
+  assert.ok(![centered, shifted].some(({ box }) => overlaps(box, other.box)));
+  // Where they stand owes nothing to what else is on the screen.
+  assert.deepEqual(placeTags(keys, WINDOW, [WINDOW]), [centered, shifted]);
+});
+
+test("a tag beside what it's about is on its line, and one that is to be short is", () => {
+  const [spot] = placeTags([{ ...part(100, 150, { beside: true }), sizes: [null, SHORT] }], WINDOW);
+  assert.equal(spot.size, 1);
+  assert.ok(spot.box.x > 100);
+  assert.equal(spot.box.y + SHORT.height / 2, 150);
+});
+
+test("a part that takes no label has its ring on its dot", () => {
+  const ring = { width: 18, height: 18 };
+  const [spot] = placeTags([{ dot: { x: 100, y: 150 }, sizes: [null, null], ring }], WINDOW);
+  assert.deepEqual(spot, { box: { x: 91, y: 141, ...ring }, size: 2, end: { x: 100, y: 150 } });
+});
+
 test("a dot sits where its part asks, and moves along the part from another dot", () => {
   const rect = { x: 100, y: 50, width: 200, height: 40 };
   assert.deepEqual(dotOn(rect, [0.5, 0.25], []), { x: 200, y: 60 });

@@ -17,6 +17,17 @@ const LEAST_SEEN = 6;
  */
 const KEPT = '.toolbar, .app-shell button, .xray-fab, .wipe-grip, .focus-pill, .pane-footer .swap-xray, #xray-window-facts, .banner-frame > .xray-facts';
 
+/** Below this width the page is laid out for a phone, as in the style sheet. */
+const PHONE_WIDTH = 780;
+
+/** The parts as this window has them, in the order they choose their places. */
+function partsFor(parts, width) {
+  if (width >= PHONE_WIDTH) return parts.map((part) => ({ part, shape: part }));
+  const shaped = parts.map((part) => ({ part, shape: { ...part, ...part.phone } }));
+  // The lanes are the same on every screen, so the others go around them.
+  return [...shaped.filter(({ shape }) => shape.lane), ...shaped.filter(({ shape }) => !shape.lane)];
+}
+
 /** What of an element shows: its rectangle within the window and whatever clips it. */
 function seen(element) {
   let { left, top, right, bottom } = element.getBoundingClientRect();
@@ -71,6 +82,12 @@ function sized({ tag, names }, size) {
   return { width: tag.offsetWidth, height: tag.offsetHeight };
 }
 
+/** A label's sizes to try, fullest first: null for one that its part isn't to take. */
+function sizesOf(drawing, { isShort, isBare }) {
+  const [full, short] = [sized(drawing, 0), sized(drawing, 1)];
+  return [isShort || isBare ? null : full, isBare ? null : short];
+}
+
 function show({ tag, line, dot }, on) {
   for (const element of [tag, line, dot]) element.toggleAttribute('hidden', !on);
 }
@@ -108,7 +125,7 @@ export function createTags(layer, parts, { order, onDrawn }) {
    */
   function partsInSight(modal) {
     const dots = [], inSight = [], sheets = [];
-    for (const part of parts) {
+    for (const { part, shape } of partsFor(parts, window.innerWidth)) {
       const elements = Array.from(document.querySelectorAll(part.on)).filter(el => !modal || modal.contains(el));
       const rect = seenTogether(elements);
       const dot = rect && dotOn(rect, part.at, dots);
@@ -116,7 +133,7 @@ export function createTags(layer, parts, { order, onDrawn }) {
       show(drawing, Boolean(dot));
       if (!dot) continue;
       dots.push(dot);
-      inSight.push({ part, rect, drawing, dot, above: part.above, fromDot: part.fromDot, sizes: [sized(drawing, 0), sized(drawing, 1)], ring: RING });
+      inSight.push({ ...shape, part, rect, drawing, dot, sizes: sizesOf(drawing, shape), ring: RING });
       if (elements[0].matches('.modal-sheet')) sheets.push(rect);
     }
     return { inSight, sheets };

@@ -710,21 +710,6 @@ a.btn-primary, a.btn-secondary { text-decoration: none; }
   align-items: center;
 }
 
-.hint-bar {
-  margin-top: 18px;
-  padding: 11px 14px;
-  border-radius: 10px;
-  background: var(--tint-dim);
-  border: 1px solid var(--border-strong);
-  font-size: 12px;
-  color: var(--text-primary);
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-}
-
 /* Code Viewer: a file's text fills the panel, as a Markdown page does. */
 .right-scroll:has(.code-viewer) { display: flex; flex-direction: column; }
 .preview-container:has(> .code-viewer) { flex: 1 0 auto; width: 100%; max-width: none; padding: 0; display: flex; flex-direction: column; }
@@ -1069,12 +1054,14 @@ a.btn-primary, a.btn-secondary { text-decoration: none; }
   outline: var(--xray-width) dashed var(--xray-line);
   outline-offset: -1px;
 }
-/* Over the pane's content, whose own layers would paint over an outline. */
+/* Over the pane's content, whose own layers would paint over an outline. Its top is the panel's
+   own stripe: a second line right under that would only blur it. */
 .pane::after {
   content: '';
   position: absolute;
-  inset: 2px;
+  inset: 0 2px 2px;
   border: var(--xray-width) solid var(--xray-line-strong);
+  border-top: 0;
   pointer-events: none;
   z-index: 16;
 }
@@ -1084,8 +1071,8 @@ a.btn-primary, a.btn-secondary { text-decoration: none; }
   outline-offset: 2px;
 }
 /* The way out of X-ray stands out in it. */
-[data-xray]:not([data-xray="off"]) :is(#xray-toggle, .xray-fab) { background: var(--accent-fill); border-color: var(--accent); }
-[data-xray]:not([data-xray="off"]) :is(#xray-toggle, .xray-fab), [data-xray]:not([data-xray="off"]) #xray-toggle .fkey-num { color: var(--bg); }
+[data-xray]:not([data-xray="off"]) #xray-toggle, [data-xray]:not([data-xray="off"]) .xray-fab { background: var(--accent-fill); border-color: var(--accent); }
+[data-xray]:not([data-xray="off"]) #xray-toggle, [data-xray]:not([data-xray="off"]) .xray-fab, [data-xray]:not([data-xray="off"]) #xray-toggle .fkey-num { color: var(--bg); }
 
 /* On a touch screen X-Ray's button is a round one over the window's bottom right, under a thumb,
    in place of the one at the far end of the function keys. */
@@ -1175,7 +1162,7 @@ a.btn-primary, a.btn-secondary { text-decoration: none; }
   transition: opacity var(--xray-fade) ease, visibility var(--xray-fade);
 }
 
-/* A dimension line along the toolbar's edge, broken by the window's facts. */
+/* The window's facts, in the line along the toolbar's edge. */
 .toolbar { position: relative; }
 .toolbar > .xray-facts {
   left: 12px;
@@ -1188,14 +1175,6 @@ a.btn-primary, a.btn-secondary { text-decoration: none; }
 }
 /* Over the edge it measures, which would strike it through. */
 .toolbar > .xray-facts > span { padding: 0 4px; background: var(--bg-surface); }
-.toolbar > .xray-facts::before, .toolbar > .xray-facts::after {
-  content: '';
-  flex: 1;
-  height: 7px;
-  background: linear-gradient(var(--xray-line-strong) 0 0) center / 100% 1px no-repeat;
-}
-.toolbar > .xray-facts::before { border-left: 1px solid var(--xray-line-strong); }
-.toolbar > .xray-facts::after { border-right: 1px solid var(--xray-line-strong); }
 
 /* The trees aren't part of the window, and go. */
 .desk .gutter { transition: opacity var(--xray-fade) ease, visibility var(--xray-fade); }
@@ -1238,16 +1217,21 @@ a.btn-primary, a.btn-secondary { text-decoration: none; }
   .wipe-grip::before { content: '‹›'; display: grid; place-items: center; width: 20px; height: 56px; border: 1px solid var(--accent); border-radius: 99px; background: var(--bg-elevated); color: var(--text-primary); font: 700 12px var(--font-mono); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45); }
 }
 /* A phone has the one control: X-Ray's button is the wipe's handle too, at the end of the function
-   keys, in room they leave it, so that it lies over no file. Its chevrons say that it slides. */
+   keys, in room they leave it, so that it lies over no file. It looks like one of them, with chevrons that
+   say it slides; the clear part of its border makes it as tall as a finger needs. */
 @media (max-width: 779px) and (pointer: coarse) {
   .fkey-bar { height: 56px; padding-right: 84px; }
   .fkey-group:first-child { flex-shrink: 1; min-width: 0; overflow-x: auto; margin-inline: -4px; padding: 6px 4px; }
-  .xray-fab { right: calc(var(--desk-x) + 8px); bottom: calc(var(--desk-y) + 4px); width: 68px; height: 48px; border-radius: 99px; }
-  .xray-fab::before, .xray-fab::after { content: ''; position: absolute; top: 20px; width: 6px; height: 6px; border-top: 1.5px solid; border-left: 1.5px solid; }
+  .xray-fab { right: calc(var(--desk-x) + 8px); bottom: calc(var(--desk-y) + 4px); width: 68px; height: 48px;
+    border: solid transparent; border-width: 8px 0; border-radius: 6px / 14px;
+    background: var(--bg-ground) padding-box; color: var(--tint-ink); font: 700 10.5px var(--font-mono);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent); }
+  [data-xray]:not([data-xray="off"]) .xray-fab { border-color: transparent; background: var(--accent-dim) padding-box; color: var(--accent-ink); box-shadow: inset 0 0 0 1px var(--accent); }
+  .xray-fab::before, .xray-fab::after { content: ''; position: absolute; top: calc(50% - 3.5px); width: 6px; height: 6px; border-top: 1.5px solid; border-left: 1.5px solid; color: var(--accent); }
   .xray-fab::before { left: 9px; rotate: -45deg; }
   .xray-fab::after { right: 9px; rotate: 135deg; }
-  /* Part way, it rides the line between the app and its blueprint. */
-  :root[data-wipe] .xray-fab { right: auto; left: clamp(8px, var(--wipe) - 34px, 100% - 76px); }
+  /* Part way, it rides the line between the app and its blueprint, and hides the keys it's over. */
+  :root[data-wipe] .xray-fab { background: var(--bg-ground) padding-box; right: auto; left: clamp(8px, var(--wipe) - 34px, 100% - 76px); }
   .wipe-grip { display: none; }
 }
 
@@ -1531,8 +1515,9 @@ a.btn-primary, a.btn-secondary { text-decoration: none; }
   .mobile-pane-toggle .seg-btn { flex: 1; }
   .fkey-bar { overflow-x: auto; justify-content: flex-start; scrollbar-width: none; }
   .fkey-group { flex-shrink: 0; overflow: visible; }
-  /* Short enough to show whole beside F2 to F4. */
-  .fkey-btn .roomy-only { display: none; }
+  /* The keys are bare, so that all eight fit; X-ray's tags say what each runs. */
+  .fkey-group:first-child .fkey-btn { gap: 0; min-width: 31px; padding-inline: 6px; justify-content: center; position: relative; }
+  .fkey-label { position: absolute; inset: 0; overflow: hidden; clip-path: inset(50%); }
   .mobile-pane-toggle { display: inline-flex; }
   #divider { display: none !important; }
   .pane-left, .pane-right { width: 100% !important; flex: 1 1 100% !important; }
@@ -1541,7 +1526,5 @@ a.btn-primary, a.btn-secondary { text-decoration: none; }
   .inspector dl { grid-template-columns: max-content minmax(0, 1fr); }
 }
 
-@media (max-width: 779px) {
-  /* A phone has no room for tags by their parts. */
-  .xray-tags { display: none; }
-}
+/* The narrowest phones have all eight keys too, each a little narrower. */
+@media (max-width: 380px) { .fkey-group:first-child .fkey-btn { min-width: 28px; padding-inline: 4px; } }

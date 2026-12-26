@@ -7,6 +7,9 @@ const DISTANCES = [12, 32, 52, 72, 92, 112, 132];
 const OVERHANG = 10;
 /** The space kept between tags and around a dot, and between tags and the window's edge. */
 const GAP = 3;
+/** How far apart the lanes over a row of keys are, and how far the first is from the dots. */
+const LANE_GAP = 4;
+const FIRST_LANE = 9;
 /** The points tried along a leader for a tag in its way. */
 const LEADER_STEPS = 24;
 
@@ -35,7 +38,8 @@ function crosses(dot, end, box) {
 }
 
 /** The rectangles a tag of this size may take around a dot, best first. */
-function* spotsAround({ x, y }, { width, height }, { above, fromDot }) {
+function* spotsAround({ x, y }, { width, height }, { above, fromDot, beside }) {
+  if (beside) yield { x: x + DISTANCES[0], y: y - height / 2, width, height };
   const middle = x - width / 2, onward = x - OVERHANG, back = x - width + OVERHANG;
   // A tag that runs on from its dot tries every distance so before it tries any other way, or
   // its neighbors in a row couldn't step over it.
@@ -57,6 +61,7 @@ function* spotsAround({ x, y }, { width, height }, { above, fromDot }) {
  */
 function spotFor(part, sizes, bounds, { keep, dots, stands, placed }, barred) {
   for (const [size, dimensions] of sizes.entries()) {
+    if (!dimensions) continue;
     for (const spot of spotsAround(part.dot, dimensions, part)) {
       const box = fitted(spot, bounds);
       if (!box) break;
@@ -78,12 +83,21 @@ function standOf({ dot, above, ring }, bounds) {
   return fitted({ x: dot.x - ring.width / 2, y: dot.y - (above ? ring.height : ring.height / 2), ...ring }, bounds);
 }
 
+/** A label in its lane, where it stays whatever else is on the screen. */
+function inLane({ dot, lane, sizes }, bounds) {
+  const size = sizes.length - 1, { width, height } = sizes[size], { row, back = width / 2 } = lane;
+  const box = fitted({ x: dot.x - back, y: dot.y - FIRST_LANE - height - row * (height + LANE_GAP), width, height }, bounds);
+  return box && { box, size, end: { x: clamp(dot.x, box.x, box.x + width), y: box.y + height } };
+}
+
 /**
  * A part's best spot: a label whose leader keeps off the kept rectangles, then one that has to
  * cross them, then the ring, and at the last the ring by its own dot, where `taken.stands` has
  * places for that. The leader may always leave a rectangle its own dot is on.
  */
 function bestSpot(part, bounds, taken) {
+  if (part.lane) return inLane(part, bounds);
+  if (!part.sizes.some(Boolean)) return { box: standOf(part, bounds), size: part.sizes.length, end: part.dot };
   const inTheWay = taken.keep.filter(kept => !near(kept, part.dot));
   const label = spotFor(part, part.sizes, bounds, taken, inTheWay) ?? spotFor(part, part.sizes, bounds, taken, []);
   if (label || !part.ring) return label;
@@ -108,8 +122,11 @@ function placeInTurn(parts, bounds, keep, stands) {
  * A spot for each part's tag, in order: earlier parts choose first. A part is
  * `{ dot: { x, y }, above, fromDot, sizes: [{ width, height }] }` with the sizes to try,
  * fullest first, whether its tag prefers to stand above the dot, and whether it prefers to run
- * on from the dot, as tags of parts in a row do to step over each other. A part's `ring`, if it
- * has one, is the size of what stands in where no label fits. Tags stay in `bounds` and off the
+ * on from the dot, as tags of parts in a row do to step over each other. One with `beside` tries
+ * the dot's own line first. One with a `lane` takes its shortest size at a set place over its dot:
+ * lane `row`, counted up from 0, starting `back` pixels before the dot, or else centered on it. A
+ * size may be null, not to be tried; with no other, the part has its ring, on its dot. A part's
+ * `ring`, if it has one, is the size of what stands in where no label fits. Tags stay in `bounds` and off the
  * `keep` rectangles, and their leaders cross none of those where they can help it. Each result is
  * `{ box, size, end }`, the tag's rectangle, the index of the size it took (the ring's comes
  * after the labels') and the leader's end on it, or null where nothing fits.
@@ -118,7 +135,7 @@ export function placeTags(parts, bounds, keep = []) {
   const spots = placeInTurn(parts, bounds, keep, []);
   if (spots.every(Boolean)) return spots;
   // Kept places cost labels, so they're kept only where a part would be left with nothing.
-  const stands = parts.filter(part => part.ring).map(part => standOf(part, bounds)).filter(Boolean);
+  const stands = parts.filter(part => part.ring && !part.lane).map(part => standOf(part, bounds)).filter(Boolean);
   return placeInTurn(parts, bounds, keep, stands);
 }
 
