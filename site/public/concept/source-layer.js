@@ -1,6 +1,6 @@
 // X-ray's layer over a Markdown page: each block as the source it was written as, in the block's
-// own place, so that nothing moves. Pointed at, or tapped, a block shows its bytes. It's drawn
-// inside what scrolls, and only once X-ray needs it. What it holds is in source.js.
+// own place, so that nothing moves. Pointed at, or tapped (tap.js), a block shows its bytes. It's
+// drawn inside what scrolls, and only once X-ray needs it. What it holds is in source.js.
 import { enc } from '../formats.js';
 import { blocksOf, bytesHtml, sourceHtml } from './source.js';
 
@@ -80,15 +80,6 @@ function drawBlock(layer, block, element, box) {
   });
 }
 
-/** A finger can't point, so its tap shows a block's bytes, and hides the last one's. */
-function toggleOnTap(layer) {
-  layer.addEventListener('click', ({ target }) => {
-    if (!matchMedia('(hover: none)').matches || target.closest('a')) return;
-    const tapped = target.closest('.source-block');
-    for (const block of layer.children) block.classList.toggle('on', block === tapped && !block.classList.contains('on'));
-  });
-}
-
 /**
  * The layer for the page's preview, while `isNeeded` says that X-ray is on or partly shown.
  * `show` takes the Markdown text the preview was just drawn from, and `refresh` draws the layer
@@ -113,9 +104,8 @@ export function createSourceLayer(isNeeded) {
     const layer = document.createElement('div');
     layer.className = 'source-layer';
     page.append(layer);
-    toggleOnTap(layer);
     blocks.forEach((block, i) => {
-      // A picture stays: it has no more to show in its place.
+      // A picture is drawn from its bytes instead: see picture-layer.js.
       if (elements[i].querySelector('img')) return;
       const { left, top, width, height } = elements[i].getBoundingClientRect();
       drawBlock(layer, block, elements[i], { left: left - from.left, top: top - from.top, width, height });

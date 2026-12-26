@@ -92,9 +92,10 @@ test("the concept page is linked, says what it is, links back and loads only its
   assert.deepEqual(sources, ["/concept/theme.js", "/themes.css", "/concept/concept.css", "/gutters.js", "/concept/concept.js"]);
   const modules = scriptModules("/concept/concept.js");
   assert.ok(modules.includes("/formats.js"), "the concept uses the current site's formatters");
-  for (const source of [...sources, ...modules]) {
-    assert.doesNotMatch(readFileSync(asset(source.slice(1)), "utf8"), /url\(["']?https?:|\bfetch\(|from "https?:|from 'https?:/, source);
-  }
+  const code = source => readFileSync(asset(source.slice(1)), "utf8");
+  for (const source of [...sources, ...modules]) assert.doesNotMatch(code(source), /url\(["']?https?:|from "https?:|from 'https?:/, source);
+  // X-ray reads the bytes of the pictures on the page, at the addresses they are shown from.
+  assert.deepEqual([...sources, ...modules].filter(source => /\bfetch\(/.test(code(source))), ["/concept/picture-layer.js"]);
 });
 
 test("the concept page shows the same banner as the current website", async () => {
