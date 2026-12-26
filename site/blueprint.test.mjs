@@ -236,11 +236,12 @@ test("every part says more, and links to the file that has what it names", () =>
 
 test("a function key's details give the shortcuts the app binds", () => {
   const keys = PARTS.filter(part => part.name.startsWith("browser."));
-  assert.equal(keys.length, 7);
+  assert.equal(keys.length, 8);
   for (const { id, name, details } of keys) {
     const bound = KEYS[name.replace(/\.(\w)/, (_, first) => first.toUpperCase())];
-    const named = details.match(/[⌃⌥⇧⌘]+\S|\bF\d\b/g).map(chord => chord.replace(/[.,]$/, ""));
-    assert.ok(named.includes(id.toUpperCase()), `${id} does not name its key`);
+    const named = details.match(/[⌃⌥⇧⌘]+(?:F\d|\S)|\bF\d\b/g).map(chord => chord.replace(/[.,]$/, ""));
+    // Each tag's button is called by its key, but for the one that takes Shift.
+    assert.ok(named.includes(id === "new-file" ? "⇧F4" : id.toUpperCase()), `${id} does not name its key`);
     for (const chord of named) assert.ok(bound.includes(chord), `${id}: ${chord} is not bound to ${name}`);
   }
 });

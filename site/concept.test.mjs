@@ -224,7 +224,7 @@ test("the README's table of keys is the app's default bindings", () => {
   const commands = {
     "View": "browserView", "Edit": "browserEdit", "Rename": "browserRename", "Copy to the other panel": "browserCopyToOtherPanel",
     "Move to the other panel": "browserMoveToOtherPanel", "New folder": "browserNewFolder", "Move to Trash": "browserTrash",
-    "Delete permanently": "browserDeletePermanently", "Open": "browserOpen", "Go up a folder": "browserParent",
+    "Delete permanently": "browserDeletePermanently", "New file": "browserNewFile", "Open": "browserOpen", "Go up a folder": "browserParent",
     "Switch panels": "switchPanel", "Show as bytes": "editorModeHex", "Show as text": "editorModeText",
     "New tab": "newBrowserTab", "Preview pane": "togglePreviewPane", "Settings": "settings",
   };
@@ -247,7 +247,7 @@ test("the mock answers each of its commands with exactly the app's default bindi
   const app = defaultKeys();
   const commands = [
     "browserView", "browserEdit", "browserRename", "browserCopyToOtherPanel", "browserMoveToOtherPanel",
-    "browserNewFolder", "browserTrash", "browserOpen", "browserParent", "switchPanel", "editorModeText", "editorModeHex",
+    "browserNewFolder", "browserNewFile", "browserTrash", "browserOpen", "browserParent", "switchPanel", "editorModeText", "editorModeHex",
   ];
   assert.deepEqual(Object.keys(KEYS).sort(), commands.sort());
   for (const [command, keys] of Object.entries(KEYS)) assert.deepEqual(sorted(keys), sorted(app.get(command)), command);
@@ -267,6 +267,7 @@ test("a key press is read as the app reads the chord, modifiers and all", () => 
   assert.equal(commandFor(press("Enter")), "browserOpen");
   assert.equal(commandFor(press("ArrowUp", "meta")), "browserParent");
   assert.equal(commandFor(press("F5")), "browserCopyToOtherPanel");
+  assert.equal(commandFor(press("F4", "shift")), "browserNewFile");
 });
 
 test("keys that the app doesn't bind do nothing", () => {
@@ -296,6 +297,7 @@ test("each button names a key of the command it runs", () => {
   const bar = [...page.matchAll(/id="fk-f(\d)"><span class="fkey-num">([^<]+)</g)];
   assert.deepEqual(bar.map(([, number]) => number), Object.keys(functionKeys));
   for (const [, number, key] of bar) assert.ok(KEYS[functionKeys[number]].includes(key), key);
+  assert.ok(KEYS.browserNewFile.includes(/id="fk-new-file"><span class="fkey-num">([^<]+)</.exec(page)?.[1]));
   const modes = { preview: "browserView", hex: "editorModeHex", edit: "browserEdit" };
   const toolbar = [...page.matchAll(/data-mode="(\w+)">[^<]*<span class="kbd">([^<]+)</g)];
   assert.deepEqual(toolbar.map(([, mode]) => mode), Object.keys(modes));

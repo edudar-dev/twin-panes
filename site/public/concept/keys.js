@@ -8,6 +8,7 @@ export const KEYS = {
   browserCopyToOtherPanel: ['⌃⌘C', 'F5'],
   browserMoveToOtherPanel: ['⌃⌘M', 'F6'],
   browserNewFolder: ['⇧⌘N', 'F7'],
+  browserNewFile: ['⇧F4'],
   browserTrash: ['⌘⌫', 'F8'],
   browserOpen: ['Return', '⌘↓'],
   browserParent: ['⌫', '⌘↑'],

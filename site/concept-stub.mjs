@@ -225,6 +225,7 @@ class Element extends Target {
     return dispatch(this, "click", init);
   }
   select() {}
+  setSelectionRange(start, end) { this.selection = [start, end]; }
   scrollIntoView() { this.broughtIntoView = true; }
 }
 

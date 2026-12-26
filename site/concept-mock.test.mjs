@@ -106,6 +106,82 @@ test("F4 edits a file, and what is typed stays", async () => {
   assert.match(page.$("#right-body").textContent, /Snow above the second cairn/);
 });
 
+/** Answers the New File question with `name`. */
+function create(page, name) {
+  page.$("#prompt-input").value = name;
+  page.fire(page.$("#prompt-form"), "submit");
+}
+
+test("⇧F4 and its button ask for a name, then open the new empty file in the editor", async () => {
+  const ways = [page => page.key("F4", { shiftKey: true }), page => page.click("#fk-new-file")];
+  for (const ask of ways) {
+    const page = await selecting("Shelf List.txt", "#file-work");
+    ask(page);
+    assert.equal(page.$("#prompt-title").textContent, "New File (⇧F4)");
+    assert.equal(page.$("#prompt-input").value, "untitled.txt");
+    create(page, "Notes.txt");
+    assert.equal(page.selected("left"), "Notes.txt");
+    assert.equal(size(page, "left", "Notes.txt"), "0 B");
+    assert.match(header(page), /TextEditKit.*Notes\.txt/);
+    const editor = page.$("#edit-textarea");
+    assert.equal(page.active(), editor);
+    editor.value = "x\n";
+    page.fire(editor, "input");
+    assert.equal(size(page, "left", "Notes.txt"), "2 B");
+  }
+});
+
+test("New File refuses a name that is taken, and the folder's own two names", async () => {
+  const page = await selecting("Shelf List.txt", "#file-work");
+  const before = page.names("left");
+  page.key("F4", { shiftKey: true });
+  create(page, "guide.md");
+  assert.match(page.$("#announce").textContent, /already exists/);
+  create(page, "..");
+  create(page, ".");
+  assert.deepEqual(page.names("left"), before);
+  page.key("Escape");
+  assert.equal(page.$("#edit-textarea"), null);
+});
+
+test("New File takes a name of any kind", async () => {
+  for (const name of ["constructor", "a.constructor", "plain", "LOG.TXT"]) {
+    const page = await selecting("Shelf List.txt", "#file-work");
+    page.key("F4", { shiftKey: true });
+    create(page, name);
+    assert.equal(page.selected("left"), name, name);
+    assert.ok(page.$("#edit-textarea"), name);
+  }
+});
+
+test("with the second panel active, New File makes the file in its folder", async () => {
+  const page = await selecting("Shelf List.txt", "#file-work");
+  page.click("[data-mode=\"dual\"]");
+  page.click(page.row("right", "Planned features.md"));
+  page.key("F4", { shiftKey: true });
+  create(page, "Ideas.md");
+  // The editor follows the left panel, which goes to the file.
+  assert.equal(page.selected("left"), "Ideas.md");
+  assert.ok(page.names("left").includes("Planned features.md"));
+  assert.match(header(page), /TextEditKit.*Ideas\.md/);
+  assert.equal(page.active(), page.$("#edit-textarea"));
+});
+
+test("on a phone, Back from a new file's editor returns to the list, with the file selected", async () => {
+  const page = await mountConcept({ width: 390, hash: "#file-work" });
+  page.click("#mob-tab-files");
+  const entries = page.entries();
+  page.click("#fk-new-file");
+  create(page, "Notes.txt");
+  const shown = () => (page.$("body").classList.contains("mob-show-files") ? "files" : "right");
+  assert.equal(shown(), "right");
+  assert.ok(page.$("#edit-textarea"));
+  assert.equal(page.entries(), entries + 1);
+  page.back();
+  assert.equal(shown(), "files");
+  assert.equal(page.selected("left"), "Notes.txt");
+});
+
 test("the right panel switches between preview, hex, editor and a second folder", async () => {
   const page = await selecting("README.md");
   for (const [mode, shows] of [["hex", /HexView/], ["edit", /TextEditKit/], ["preview", /MarkdownPreviewView/]]) {
