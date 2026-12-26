@@ -253,7 +253,7 @@ Object.defineProperty(Element.prototype, "tabIndex", {
   set(value) { this.setAttribute("tabindex", value); }
 });
 
-const PAGE = readFileSync(new URL("./public/concept/index.html", import.meta.url), "utf8");
+const PAGE = readFileSync(new URL("./public/immersive/index.html", import.meta.url), "utf8");
 const later = globalThis.setTimeout;
 let mounts = 0;
 
@@ -273,7 +273,7 @@ export async function mountConcept({ width = 1280, hash = "", platform = "MacInt
     querySelector: selector => html.querySelector(selector),
     querySelectorAll: selector => html.querySelectorAll(selector)
   });
-  const location = { pathname: "/concept/", search: "", hash };
+  const location = { pathname: "/immersive/", search: "", hash };
   const entries = [{ hash, state: null }];
   let at = 0;
   // As in a browser, an entry made without an address keeps the one there.
@@ -317,7 +317,7 @@ export async function mountConcept({ width = 1280, hash = "", platform = "MacInt
     configurable: true,
     value: { platform, clipboard: { writeText: async text => { copied.push(text); } } }
   });
-  await import(`./public/concept/concept.js?mount=${++mounts}`);
+  await import(`./public/immersive/immersive.js?mount=${++mounts}`);
 
   const $ = selector => document.querySelector(selector);
   const rows = side => $(`#${side}-tbody`)?.children ?? [];

@@ -70,8 +70,8 @@ export function documentHtml(disk) {
   const contents = disk[HOME].filter((item) => item.type === 'dir')
     .map(({ name }) => `<li><a href="#${addressOf({ path: [HOME, name] })}">${esc(name)}</a></li>`).join('');
   return `<header>
-<p><strong>Twin Panes</strong> · Concept · <a href="/">Current site</a></p>
-<p>This is a concept for the next website. With JavaScript on, it is a working mock of the app, and what follows is the text that the mock’s files hold: where that says to press a key or pick a file, it means the mock.</p>
+<p><strong>Twin Panes</strong> · Immersive · <a href="/">Current site</a></p>
+<p>With JavaScript on, Immersive lets you try a working mock of the app. The guides below come from its files. Their instructions for pressing keys or picking files apply to the mock.</p>
 <nav aria-label="Contents"><ul>${contents}</ul></nav>
 </header>
 ${textsOf(disk).map((text) => sectionOf(disk, text)).join('\n')}`;

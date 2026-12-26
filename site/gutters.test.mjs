@@ -67,7 +67,7 @@ test("a file moves through each tree, except with reduced motion", () => {
 });
 
 test("the concept page gives the trees a frame that screen readers skip", () => {
-  const html = readFileSync(new URL("./public/concept/index.html", import.meta.url), "utf8");
+  const html = readFileSync(new URL("./public/immersive/index.html", import.meta.url), "utf8");
   const [, desk] = html.match(/<div class="desk frame" aria-hidden="true">([\s\S]*?)<\/div>/) ?? [];
   assert.ok(desk, "the desk");
   for (const name of ["gutter tree-left", "gutter tree-right", "row"]) assert.ok(desk.includes(`class="${name}"`), name);

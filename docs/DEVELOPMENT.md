@@ -259,58 +259,62 @@ step, and the page loads nothing from other origins.
 
 The page's interactive window is a mock. When the app gains or changes a behavior the page
 shows, update `site/` with it; unshipped features are labelled "coming soon".
-`public/concept/` is a concept for the next website, served at `/concept/` and linked from
-the page's banner. It has a mock and copy of its own, so check it too: the mock's disk is
-`public/concept/disk.js`, its folders' guides are `public/concept/guides.js`, and what
-copying and moving do to the disk is `public/concept/transfer.js`. Both panels list that one
-disk; the second starts on its `What's next` folder, and `site/second-panel.test.mjs` holds
-what it does. The keys it answers are in `public/concept/keys.js`, and how Option, the
-button and the window work X-ray is in `public/concept/xray.js`. On a touch screen a round
-button takes the place of the bar's, and `public/concept/fade.js` fades it while something
+`public/immersive/` holds Immersive, served at `/immersive/` and linked from
+the page's banner. `public/peel.js` animates the link in `public/page.css` and resets
+the page for Back. The fold shows `public/immersive/preview.webp`, a screenshot of the
+mock at 1280 × 820 in Indigo. The Worker redirects `/concept/` permanently, leaving the browser to
+carry over the folder or file fragment. Immersive has a mock and copy of its own, so check
+it too. The mock's disk is `public/immersive/disk.js`, its guides are in
+`public/immersive/guides.js`, and `public/immersive/transfer.js` handles copying and moving.
+Both panels list that one disk. The second starts on its `What's next` folder, and
+`site/second-panel.test.mjs` holds what it does. The keys it answers are in
+`public/immersive/keys.js`, and how Option, the
+button and the window work X-ray is in `public/immersive/xray.js`. On a touch screen a round
+button takes the place of the bar's, and `public/immersive/fade.js` fades it while something
 is scrolled down. There
-`public/concept/wipe.js` also wipes X-ray across the window with a handle, over a copy of it
-that `public/concept/twin.js` keeps in step. On a phone the button is that handle, dragged
+`public/immersive/wipe.js` also wipes X-ray across the window with a handle, over a copy of it
+that `public/immersive/twin.js` keeps in step. On a phone the button is that handle, dragged
 sideways at the end of the function keys, in room they leave it; a wider touch screen, a phone
 on its side included, has a handle of its own at the window's edge. A rule of X-ray's that
 selects by `data-xray` reaches the copy only as `[data-xray]`, not as `:root`.
 `site/touch.test.mjs` and `site/wipe.test.mjs` hold what a touch screen gets.
 X-ray itself is the window in blueprint colors, set in section 8 of
-`public/concept/concept.css`: each part's outline and counterpart are on the part, and
-`public/concept/facts.js` holds what it says about the window and the banner. Its tags name
-the parts listed in `public/concept/parts.js`, are placed by `public/concept/placement.js` and
-drawn by `public/concept/tags.js`, and `public/concept/details.js` opens a part's details.
+`public/immersive/immersive.css`: each part's outline and counterpart are on the part, and
+`public/immersive/facts.js` holds what it says about the window and the banner. Its tags name
+the parts listed in `public/immersive/parts.js`, are placed by `public/immersive/placement.js` and
+drawn by `public/immersive/tags.js`, and `public/immersive/details.js` opens a part's details.
 A finger goes through the tags, to scroll what is under them, and
-`public/concept/tag-touch.js` hears its taps on them. In X-ray the README's sections give way
-to the short technical versions in `public/concept/technical.js`, which are held at the top
+`public/immersive/tag-touch.js` hears its taps on them. In X-ray the README's sections give way
+to the short technical versions in `public/immersive/technical.js`, which are held at the top
 of the view while their sections go by, except on a phone, where they scroll with the page.
 On ultra-wide screens a map of the
-modules listed in `public/concept/modules.js` takes the folder trees' place. On a phone, in
+modules listed in `public/immersive/modules.js` takes the folder trees' place. On a phone, in
 place of the tags, the same cards are a list of two columns in the README's technical version
 of the architecture.
 `site/blueprint.test.mjs` checks the facts and the placement, and fails when a class, command
 or script named in the parts, or its source file, is no longer in the app, or when the
-modules, limits or build settings X-ray states no longer match it. The concept shares the
+modules, limits or build settings X-ray states no longer match it. Immersive shares the
 formatters in `public/formats.js`, the app's theme colors in `public/themes.css`, and the
 sample files and shortcuts in `public/sample-files.js` with the current site.
 `public/gutters.js` draws the folder trees
-beside both pages, on the concept only on ultra-wide screens, so check both when it changes.
-`public/concept/theme.js` lists the themes the concept offers and keeps the visitor's choice.
+beside both pages, on Immersive only on ultra-wide screens, so check both when it changes.
+`public/immersive/theme.js` lists the themes Immersive offers and keeps the visitor's choice.
 `site/themes.test.mjs` reads the app's themes from `TwinPanesKit` and fails when the page's
 list or colors differ, so a theme change updates `site/public/themes.css` in the same pull
-request; it also checks the themes the concept names, that the concept states no window
+request; it also checks the themes Immersive names, that Immersive states no window
 colors of its own and that its text reaches 4.5:1 in every theme. `site/concept.test.mjs`
-holds the concept's keys, its README's table of keys and every key it names to the default
+holds Immersive's keys, its README's table of keys and every key it names to the default
 bindings in `TwinPanes/Commands.swift`.
 
-The concept is also a document: the Worker puts the README and the guides, rendered by
-`public/concept/document.js` from the same text, into `public/concept/index.html`, so that it
-reads without scripts. `wrangler.json` sends `/concept/` to the Worker first for that, and
-`public/concept/theme.js` marks the page before its first paint so that scripts show the mock
-instead. While it is a concept, the page asks not to be indexed; `site/document.test.mjs`
+Immersive is also a document: the Worker puts the README and the guides, rendered by
+`public/immersive/document.js` from the same text, into `public/immersive/index.html`, so that it
+reads without scripts. `wrangler.json` sends `/immersive/` to the Worker first for that, and
+`public/immersive/theme.js` marks the page before its first paint so that scripts show the mock
+instead. Immersive asks not to be indexed; `site/document.test.mjs`
 holds these and the tags a shared link shows.
 
-Each feature folder has an address, such as `/concept/#file-work`, and so does each file that
-a text links to; `public/concept/places.js` maps the two. The mock keeps a history entry for
+Each feature folder has an address, such as `/immersive/#file-work`, and so does each file that
+a text links to; `public/immersive/places.js` maps the two. The mock keeps a history entry for
 each feature folder it shows, so that Back returns. On a phone, opening something from the
 file list is a step of its own, from which Back returns to the list. `site/concept-stub.mjs`
 is a small DOM that loads the whole page and script in Node, so that the tests can drive the

@@ -3,13 +3,13 @@
 import assert from "node:assert/strict";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
-import { BANNER_FACTS, windowFacts } from "./public/concept/facts.js";
-import * as GUIDES from "./public/concept/guides.js";
-import { KEYS } from "./public/concept/keys.js";
-import { moduleMapHtml, MODULES } from "./public/concept/modules.js";
-import { PARTS, TAB_ORDER } from "./public/concept/parts.js";
-import { cardSpot, dotOn, placeTags } from "./public/concept/placement.js";
-import { readmeParts, VERSIONS } from "./public/concept/technical.js";
+import { BANNER_FACTS, windowFacts } from "./public/immersive/facts.js";
+import * as GUIDES from "./public/immersive/guides.js";
+import { KEYS } from "./public/immersive/keys.js";
+import { moduleMapHtml, MODULES } from "./public/immersive/modules.js";
+import { PARTS, TAB_ORDER } from "./public/immersive/parts.js";
+import { cardSpot, dotOn, placeTags } from "./public/immersive/placement.js";
+import { readmeParts, VERSIONS } from "./public/immersive/technical.js";
 
 test("the window's facts name its size, size class and pixel density", () => {
   assert.equal(windowFacts(390, 844, 3), "390 × 844 · phone · 3×");
@@ -304,11 +304,11 @@ test("each module in the map links to its sources on GitHub", () => {
 });
 
 test("the map stands beside the window for screen readers to read, unlike the trees it replaces", () => {
-  const html = readFileSync(new URL("./public/concept/index.html", import.meta.url), "utf8");
+  const html = readFileSync(new URL("./public/immersive/index.html", import.meta.url), "utf8");
   const [desk] = html.match(/<div class="desk frame" aria-hidden="true">[\s\S]*?<\/div>/);
   assert.ok(!desk.includes("module-map"));
   assert.match(html, /<section class="module-map swap-xray" id="module-map" aria-label="[^"]+"><\/section>/);
-  const styles = readFileSync(new URL("./public/concept/concept.css", import.meta.url), "utf8");
+  const styles = readFileSync(new URL("./public/immersive/immersive.css", import.meta.url), "utf8");
   // The trees give way to it, and only where they are shown.
   assert.match(styles, /:root:not\(\[data-xray="off"\]\) \.desk \.gutter \{ opacity: 0; visibility: hidden; \}/);
   const [, treesBelow] = styles.match(/@media \(max-width: (\d+)px\) \{ \.desk \.gutter \{ display: none; \} \}/);

@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { mountConcept } from "./concept-stub.mjs";
-import { HOME, SECOND_FOLDER } from "./public/concept/disk.js";
+import { HOME, SECOND_FOLDER } from "./public/immersive/disk.js";
 
 const settled = () => new Promise(setImmediate);
 const header = page => page.$("#right-header").textContent;

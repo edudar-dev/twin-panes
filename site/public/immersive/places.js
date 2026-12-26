@@ -1,5 +1,5 @@
 // The addresses of what the concept's disk explains: each feature folder, and each file a text
-// links to. An address is the fragment of the page's URL, as in /concept/#file-work.
+// links to. An address is the fragment of the page's URL, as in /immersive/#file-work.
 import { HOME } from './disk.js';
 
 /** The address of the README, which is the top of the disk. */

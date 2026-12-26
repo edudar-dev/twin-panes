@@ -26,8 +26,9 @@ const banner = `<div class="spread">
 <div class="lede">
 <h2 class="headline">Eight paws.<br><em>Built for the keyboard.</em></h2>
 <p>A fast file manager for macOS that also reads, colors and edits what’s inside your files.</p>
-<div class="actions"><a class="cta" href="#try">Try it on this page</a><a class="quiet" href="#install">Build it from source</a><a class="quiet" href="/concept/">Explore the concept site</a></div>
+<div class="actions"><a class="cta" href="#try">Try it on this page</a><a class="quiet" href="#install">Build it from source</a></div>
 </div>
+<a class="peel" href="/immersive/"><span>Immersive</span></a>
 </div>`;
 
 const THEMES = [["system", "System"], ["paper", "Paper"], ["graphite", "Graphite"], ["harbor", "Harbor"], ["ledger", "Ledger"], ["lichen", "Lichen"], ["kiln", "Kiln"], ["indigo", "Indigo"], ["contrast", "High Contrast"]];
@@ -176,7 +177,7 @@ export const landingPage = () => edition({
   name: "Twin Panes", hue: 272, icon: ICON, tagline: "a two-panel file manager for macOS",
   description: "A fast, keyboard-first, two-panel file manager for macOS, with structured file viewers, a Markdown editor and a hex editor built in.",
   banner, links, footer: `${MONO}Apache-2.0 license. <a href="${REPO}">edudar-dev/twin-panes</a>`,
-  artwork: { gutters: `<svg class="gutter tree-left" aria-hidden="true"></svg><svg class="gutter tree-right" aria-hidden="true"></svg>`, script: ["mock.js", "samples.js", "gutters.js"].map(f => `<script type="module" src="/${f}"></script>`).join("") },
+  artwork: { gutters: `<svg class="gutter tree-left" aria-hidden="true"></svg><svg class="gutter tree-right" aria-hidden="true"></svg>`, script: ["mock.js", "samples.js", "gutters.js", "peel.js"].map(f => `<script type="module" src="/${f}"></script>`).join("") },
   head: `<link rel="stylesheet" href="/page.css">
 <link rel="stylesheet" href="/themes.css">
 <link rel="stylesheet" href="/mock.css">`,

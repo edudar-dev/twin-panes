@@ -3,9 +3,9 @@
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { test } from "node:test";
-import { HOME, makeDisk } from "./public/concept/disk.js";
-import { BANNER_FACTS, BANNER_URL } from "./public/concept/facts.js";
-import { BUILD_COMMANDS } from "./public/concept/guides.js";
+import { HOME, makeDisk } from "./public/immersive/disk.js";
+import { BANNER_FACTS, BANNER_URL } from "./public/immersive/facts.js";
+import { BUILD_COMMANDS } from "./public/immersive/guides.js";
 import worker from "./worker.js";
 
 const ORIGIN = "https://twin-panes.edudar.dev";
@@ -14,7 +14,7 @@ const read = path => readFileSync(file(path), "utf8");
 
 /** The files beside the Worker, as Cloudflare hands them to it. */
 const ASSETS = { fetch: async request => new Response(read(new URL(request.url).pathname + "index.html")) };
-const served = (path = "/concept/", method = "GET") => worker.fetch(new Request(ORIGIN + path, { method }), { ASSETS });
+const served = (path = "/immersive/", method = "GET") => worker.fetch(new Request(ORIGIN + path, { method }), { ASSETS });
 const page = async () => (await served()).text();
 /** The part of the page that is read without scripts. */
 const documentOf = html => html.split('<div class="documents md-view" role="main">')[1].split('<div class="desk frame"')[0];
@@ -63,8 +63,8 @@ test("without scripts, nothing says there is a window here", async () => {
 });
 
 test("scripts turn the document into the mock before the first paint", async () => {
-  assert.match(read("/concept/theme.js"), /root\.dataset\.js = '';/);
-  const css = read("/concept/concept.css");
+  assert.match(read("/immersive/theme.js"), /root\.dataset\.js = '';/);
+  const css = read("/immersive/immersive.css");
   assert.match(css, /^:root\[data-js\] \.documents \{ display: none; \}$/m);
   assert.match(css, /^:root:not\(\[data-js\]\) body > :not\(\.documents\) \{ display: none; \}$/m);
   assert.doesNotMatch(await page(), /<noscript>|<!-- documents -->/);
@@ -75,25 +75,26 @@ test("a shared link shows the title, the description and the banner", async () =
   const meta = name => html.match(new RegExp(`<meta (?:name|property)="${name}" content="([^"]*)"`))?.[1];
   assert.equal(meta("og:title"), html.match(/<title>(.*)<\/title>/)[1]);
   assert.equal(meta("og:description"), meta("description"));
-  assert.equal(meta("og:url"), `${ORIGIN}/concept/`);
+  assert.equal(meta("og:url"), `${ORIGIN}/immersive/`);
   assert.equal(meta("og:image"), ORIGIN + BANNER_URL);
   assert.equal(`${meta("og:image:width")} × ${meta("og:image:height")}`, BANNER_FACTS.split(" · ").at(-1));
   assert.ok(meta("og:image:alt"));
   assert.equal(meta("twitter:card"), "summary_large_image");
 });
 
-test("while it is a concept, the page asks not to be indexed", async () => {
+test("Immersive asks not to be indexed", async () => {
+  assert.doesNotMatch(await page(), /concept/i);
   assert.match(await page(), /<meta name="robots" content="noindex" \/>/);
 });
 
 test("the Worker is asked for the concept's page first, which is revalidated like its scripts", async () => {
   const config = JSON.parse(readFileSync(new URL("./wrangler.json", import.meta.url), "utf8"));
-  assert.deepEqual(config.assets, { directory: "./public", binding: "ASSETS", run_worker_first: ["/concept/"] });
+  assert.deepEqual(config.assets, { directory: "./public", binding: "ASSETS", run_worker_first: ["/immersive/", "/concept", "/concept/*"] });
   const response = await served();
   assert.equal(response.headers.get("content-type"), "text/html; charset=utf-8");
   assert.equal(response.headers.get("cache-control"), "public, max-age=0, must-revalidate");
-  assert.equal(await (await served("/concept/", "HEAD")).text(), "");
-  assert.equal((await served("/concept/", "POST")).status, 405);
+  assert.equal(await (await served("/immersive/", "HEAD")).text(), "");
+  assert.equal((await served("/immersive/", "POST")).status, 405);
   const missing = { fetch: async () => new Response("gone", { status: 404 }) };
-  assert.equal((await worker.fetch(new Request(`${ORIGIN}/concept/`), { ASSETS: missing })).status, 404);
+  assert.equal((await worker.fetch(new Request(`${ORIGIN}/immersive/`), { ASSETS: missing })).status, 404);
 });

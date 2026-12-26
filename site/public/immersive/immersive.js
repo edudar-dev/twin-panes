@@ -221,7 +221,7 @@ import { createXRay, optionKeyName, passFocus } from './xray.js';
   const BANNER_HTML =
     `<div class="banner-frame">` +
     `<img class="banner-img" src="${BANNER_URL}" alt="${BANNER_ALT}" />` +
-    `<img class="banner-img banner-blueprint swap-xray" src="/concept/banner-blueprint.svg" alt="" />` +
+    `<img class="banner-img banner-blueprint swap-xray" src="/immersive/banner-blueprint.svg" alt="" />` +
     `<span class="xray-facts swap-xray">${BANNER_FACTS}</span>` +
     `</div>`;
 

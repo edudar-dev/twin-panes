@@ -1,16 +1,16 @@
 import { landingPage } from "./page.js";
-import { makeDisk } from "./public/concept/disk.js";
-import { documentHtml } from "./public/concept/document.js";
+import { makeDisk } from "./public/immersive/disk.js";
+import { documentHtml } from "./public/immersive/document.js";
 
 const HTML_HEADERS = { "content-type": "text/html; charset=utf-8", "cache-control": "public, max-age=300" };
-/** Where the concept's page takes its text. */
+/** Where Immersive's page takes its text. */
 const DOCUMENTS = "<!-- documents -->";
 let documents;
 
-/** The concept's page with its text in it, for visitors without scripts and for search engines. */
-async function conceptPage(request, assets) {
+/** Immersive's page with its text in it, for visitors without scripts and for search engines. */
+async function immersivePage(request, assets) {
   // Asked for whole: the file's validators don't cover the text put into it.
-  const file = await assets.fetch(new Request(new URL("/concept/", request.url)));
+  const file = await assets.fetch(new Request(new URL("/immersive/", request.url)));
   if (!file.ok) return file;
   documents ??= documentHtml(makeDisk());
   const html = (await file.text()).replace(DOCUMENTS, () => documents);
@@ -20,7 +20,7 @@ async function conceptPage(request, assets) {
 }
 
 /**
- * Serves the landing page at "/" and the concept's at "/concept/", which wrangler.json sends
+ * Serves the landing page at "/" and Immersive's at "/immersive/", which wrangler.json sends
  * here first. Other files in public/ are served by Cloudflare before this runs.
  */
 export default {
@@ -28,8 +28,12 @@ export default {
     if (request.method !== "GET" && request.method !== "HEAD") {
       return new Response("Method Not Allowed", { status: 405, headers: { allow: "GET, HEAD" } });
     }
-    const { pathname } = new URL(request.url);
-    if (pathname === "/concept/") return conceptPage(request, env.ASSETS);
+    const { pathname, search } = new URL(request.url);
+    if (pathname === "/concept" || pathname === "/concept/" || pathname === "/concept/index.html") {
+      // With no fragment in Location, the browser carries the folder or file address over.
+      return new Response(null, { status: 301, headers: { location: "/immersive/" + search } });
+    }
+    if (pathname === "/immersive/") return immersivePage(request, env.ASSETS);
     if (pathname !== "/" && pathname !== "/index.html") {
       return new Response("Not Found", { status: 404 });
     }
