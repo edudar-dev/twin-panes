@@ -24,6 +24,8 @@ function shrink(text, height) {
     text.style.fontSize = px(size);
   }
   if (text.scrollHeight > height + SLACK_PX) text.style.lineHeight = TIGHT_LINE_HEIGHT;
+  // Rather than lose its end, what still doesn't fit runs past the block.
+  if (text.scrollHeight > height + SLACK_PX) text.classList.add('spills');
 }
 
 /** Puts each line of a list or table by its row, unless the lines wrap. */
