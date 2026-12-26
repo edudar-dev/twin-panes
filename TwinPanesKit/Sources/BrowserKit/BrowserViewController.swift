@@ -10,7 +10,7 @@ final class BrowserViewController: NSViewController, CommandScopeProviding, NSMe
     let tableView = FileListTableView()
     let pathField = PathField()
     /// The clickable path above the list (D-h); the field replaces it while editing.
-    let pathControl = NSPathControl()
+    let pathControl = PathBarControl()
     /// The pane's role at the path bar's end, under a theme that restyles the panes.
     let roleBadge = PaneRoleBadge()
     /// The folder each of the bar's items stands for.

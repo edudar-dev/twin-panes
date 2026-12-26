@@ -62,27 +62,49 @@ extension BrowserViewController: NSTextFieldDelegate {
     }
 
     private func showPathItems() {
-        pathControl.pathItems = pathURLs.map { url in
+        let items = pathURLs.map { url in
             let item = NSPathControlItem()
             item.title = url.path == "/" ? "/" : url.lastPathComponent
             item.image = IconCache.shared.folder
             return item
         }
-        // New items take AppKit's own font, not the control's.
-        if roleBadge.style != nil {
-            (pathControl.cell as? NSPathCell)?.pathComponentCells.forEach { $0.font = pathFont }
-        }
+        pathControl.componentFont = roleBadge.style == nil ? nil : pathFont
+        pathControl.show(pathURLs, items: items)
     }
 
     @objc func pathBarClicked(_ sender: NSPathControl) {
-        if let clicked = sender.clickedPathItem,
-            let index = sender.pathItems.firstIndex(where: { $0 === clicked }),
-            pathURLs.indices.contains(index)
-        {
-            goToPathComponent(pathURLs[index])
+        guard let clicked = sender.clickedPathItem else { return editPath() }
+        if let folder = pathControl.folder(of: clicked) {
+            goToPathComponent(folder)
         } else {
-            editPath()
+            showCollapsedPathMenu()
         }
+    }
+
+    private func showCollapsedPathMenu() {
+        guard let rect = pathControl.ellipsisRect else { return }
+        let below = NSPoint(x: rect.minX, y: pathControl.isFlipped ? rect.maxY : rect.minY)
+        collapsedPathMenu().popUp(positioning: nil, at: below, in: pathControl)
+    }
+
+    /// The folders the path bar's ellipsis stands for, to choose one to go to.
+    func collapsedPathMenu() -> NSMenu {
+        let menu = NSMenu()
+        for folder in pathControl.collapsedFolders {
+            let item = NSMenuItem(
+                title: folder.lastPathComponent, action: #selector(collapsedFolderChosen(_:)),
+                keyEquivalent: "")
+            item.target = self
+            item.representedObject = folder
+            item.image = IconCache.shared.folder
+            menu.addItem(item)
+        }
+        return menu
+    }
+
+    @objc private func collapsedFolderChosen(_ sender: NSMenuItem) {
+        guard let folder = sender.representedObject as? URL else { return }
+        goToPathComponent(folder)
     }
 
     /// A folder of the path was clicked: go there, selecting the folder you were in
@@ -142,8 +164,12 @@ extension BrowserItem: PaneRoleShowing {
         controller.showPaneRole(style)
     }
 
-    /// Navigates as if the path-bar component at `index` was clicked; returns `false` if
-    /// `index` is out of range. For the smoke test (synthetic mouse clicks don't drive
+    /// The menu a click on the path bar's ellipsis shows, empty while the whole path
+    /// fits. For the smoke test.
+    public func collapsedPathMenu() -> NSMenu { controller.collapsedPathMenu() }
+
+    /// Navigates as if the path's folder at `index`, the root first, was clicked in the
+    /// path bar; returns `false` if `index` is out of range. For the smoke test (synthetic mouse clicks don't drive
     /// `NSPathCell`'s tracking loop reliably across macOS CI).
     @discardableResult
     public func clickPathBarComponent(at index: Int) -> Bool {

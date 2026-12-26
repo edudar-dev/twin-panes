@@ -469,10 +469,13 @@ struct SmokeTest {
     ) async {
         browser.go(to: folder.standardizedFileURL.appendingPathComponent("sub"))
         await browser.listed()
-        let parentIndex = bar.pathItems.count - 2
+        // Counted in the path, not the bar, which may collapse folders into an ellipsis.
+        let parentIndex = browser.folder.pathComponents.count - 2
+        let offered =
+            bar.pathItems.map(\.title) + browser.collapsedPathMenu().items.map(\.title)
         check(
             bar.target === browser.viewController && bar.action != nil && parentIndex >= 0
-                && bar.pathItems[parentIndex].title == folder.lastPathComponent,
+                && offered.contains(folder.lastPathComponent),
             "the path bar component is wired and matches the parent folder")
         if browser.clickPathBarComponent(at: parentIndex) {
             await browser.listed()
