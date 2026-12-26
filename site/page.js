@@ -3,6 +3,7 @@
 import { edition } from "./edition.js";
 import { esc, PRETTY, inspector, recording, markdownView, layoutPicker, TRAIL } from "./public/formats.js";
 import { SHORTCUTS } from "./public/sample-files.js";
+import { shotPicture } from "./public/shots.js";
 
 const REPO = "https://github.com/edudar-dev/twin-panes";
 
@@ -135,9 +136,9 @@ const also = `<section id="also">
 </section>`;
 const shots = `<section id="shots">
 <h2>The real app</h2>
-<div class="pair">
-<figure><img src="/quick.jpg" width="1280" height="765" loading="lazy" alt="Twin Panes with a folder on the left and Quick View on the right, showing a one-line JSON file pretty-printed and colored"><figcaption>Quick View on a one-line JSON file.</figcaption></figure>
-<figure><img src="/hex.jpg" width="1280" height="765" loading="lazy" alt="Twin Panes showing a WAV file in the hex editor, with a search match highlighted and the data inspector open"><figcaption>A recording in the hex editor, with the data inspector.</figcaption></figure>
+<div class="pair" data-theme="system">
+<figure>${shotPicture("quick", "system", "Twin Panes with a folder on the left and Quick View on the right, showing a one-line JSON file pretty-printed and colored")}<figcaption>Quick View on a one-line JSON file.</figcaption></figure>
+<figure>${shotPicture("hex", "system", "Twin Panes showing a WAV file in the hex editor, with a search match highlighted and the data inspector open")}<figcaption>A recording in the hex editor, with the data inspector.</figcaption></figure>
 </div>
 </section>`;
 const install = `<section id="install">
@@ -176,7 +177,7 @@ export const landingPage = () => edition({
   name: "Twin Panes", hue: 272, icon: ICON, tagline: "a two-panel file manager for macOS",
   description: "A fast, keyboard-first, two-panel file manager for macOS, with structured file viewers, a Markdown editor and a hex editor built in.",
   banner, links, footer: `${MONO}Apache-2.0 license. <a href="${REPO}">edudar-dev/twin-panes</a>`,
-  artwork: { gutters: `<svg class="gutter tree-left" aria-hidden="true"></svg><svg class="gutter tree-right" aria-hidden="true"></svg>`, script: ["mock.js", "samples.js", "gutters.js"].map(f => `<script type="module" src="/${f}"></script>`).join("") },
+  artwork: { gutters: `<svg class="gutter tree-left" aria-hidden="true"></svg><svg class="gutter tree-right" aria-hidden="true"></svg>`, script: ["mock.js", "samples.js", "shots.js", "gutters.js"].map(f => `<script type="module" src="/${f}"></script>`).join("") },
   head: `<link rel="stylesheet" href="/page.css">
 <link rel="stylesheet" href="/themes.css">
 <link rel="stylesheet" href="/mock.css">`,

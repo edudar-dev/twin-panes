@@ -155,7 +155,7 @@ inside Seatbelt.
 | `TwinPanes/` | App sources: entry point, menus, command bindings, window restoration, recent files, smoke tests (`SmokeTest*.swift`, `SmokeChild*.swift`), `AppIcon.icon`, and `AppIconDev.icon`. |
 | `Config/` | Build settings (`.xcconfig`), `Info.plist` additions and entitlements. |
 | `TwinPanesKit/` | Single Swift package holding every library module (`Sources/`) and its test target (`Tests/`). |
-| `scripts/` | Verification wrapper (`verify.sh`), affected-target selector (`verification-selection.py`), docs linter (`check-docs.py`), timeout runner (`run-with-timeout.pl`), CI build decision (`ci-code-changes.py`), test-run check (`check-test-runs.sh`), and their Python unit tests. |
+| `scripts/` | Verification wrapper (`verify.sh`), affected-target selector (`verification-selection.py`), docs linter (`check-docs.py`), timeout runner (`run-with-timeout.pl`), CI build decision (`ci-code-changes.py`), test-run check (`check-test-runs.sh`), their Python unit tests, and the [website screenshot](#website-screenshots) capture (`capture-site-screenshots.sh`, `site-demo-disk.py`). |
 | `docs/` | Active documentation ([spec/](spec/README.md), [DECISIONS.md](DECISIONS.md), [DEVELOPMENT.md](DEVELOPMENT.md), [SANDBOX-SPIKE.md](SANDBOX-SPIKE.md)), visual assets (`assets/`), and frozen historical records ([archive/](archive/README.md)). |
 | `site/` | The website Worker, its tests and static files; see [Website](#website). |
 | `.github/` | CI workflows (`workflows/ci.yml`, `workflows/codeql.yml`) and issue/PR templates. |
@@ -250,12 +250,42 @@ mkdir -p build/report && swift test --parallel --enable-code-coverage --xunit-ou
 covane --package-path TwinPanesKit --output build/report/site --junit unit=build/report --title "Twin Panes" --summary build/report/summary.md
 ```
 
+## Website screenshots
+
+The website's captures of the real app are kept in the R2 bucket `twin-panes-site-shots`, not
+in git. Each is named `shots/<view>-<theme>-<light|dark>.<hash>.webp`: three views (the two
+panels, Quick View and the hex editor) in every theme, High Contrast as `contrast`, and the
+hash of the content, so a name never changes what it shows. The Worker serves them at
+`/shots/`, and `site/public/shot-names.js` holds each capture's hash. Take them again after a
+change to what those views look like, to a theme, or to the themes themselves:
+
+```bash
+scripts/capture-site-screenshots.sh
+```
+
+The script builds the Debug app, makes the invented disk of `scripts/site-demo-disk.py` as a
+disk image at `/Volumes/Lakeside`, opens it with the app (`--capture-screenshots`,
+`TwinPanes/SiteCapture.swift`), and writes the captures to `build/site-shots/` with `cwebp`
+(`brew install webp`). Opening the disk with the app is what lets the sandboxed app read it.
+The window comes to the front and stays there for about three minutes: leave the Mac unlocked
+and alone, on a Retina display. It needs `/Volumes/Lakeside` to be free. File icons of types
+another app claims are that app's, so look through the captures, then publish them:
+
+```bash
+node scripts/publish-site-screenshots.mjs
+```
+
+It uploads to R2 (sign in once with `npx wrangler login`) and rewrites `shot-names.js`, which
+goes in the commit. Old captures stay in the bucket, for earlier deployments of the site.
+
 ## Website
 
 `site/` is the Cloudflare Worker `twin-panes-site` for `twin-panes.edudar.dev`. `page.js`
 holds the page's copy, `edition.js` is the layout shared with the other project sites, and
 `public/` holds the scripts, styles and images served as static files. There is no build
 step, and the page loads nothing from other origins.
+Both pages' screenshots of the real app are [website screenshots](#website-screenshots),
+which `public/shots.js` keeps in the page's theme.
 
 The page's interactive window is a mock. When the app gains or changes a behavior the page
 shows, update `site/` with it; unshipped features are labelled "coming soon".
@@ -320,7 +350,8 @@ drives what the mock does.
 
 ```sh
 node --test site/*.test.mjs        # tests, also run by CI
-cd site && npx wrangler dev        # local preview
+cd site && npx wrangler dev        # local preview, screenshots from R2 (needs `wrangler login`)
+cd site && npx wrangler dev --local  # without a Cloudflare account, and without screenshots
 ```
 
 Cloudflare Workers Builds, connected to this repository, deploys the Worker on each push to

@@ -19,9 +19,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
             await self?.presentCloseSaveError(error, session: session)
         })
     lazy var spike = SandboxSpike(app: self)
-    /// Smoke, bench and relaunch-child runs: isolated from the user's state and focus.
+    #if DEBUG
+        static var isCapturingScreenshots: Bool {
+            CommandLine.arguments.contains(SiteCapture.flag)
+        }
+    #endif
+    /// Smoke, bench, screenshot and relaunch-child runs: isolated from the user's state.
     static var isIsolatedRun: Bool {
-        ["--smoke-test", "--bench", SmokeChild.flag].contains(where: CommandLine.arguments.contains)
+        #if DEBUG
+            if isCapturingScreenshots { return true }
+        #endif
+        return ["--smoke-test", "--bench", SmokeChild.flag]
+            .contains(where: CommandLine.arguments.contains)
+    }
+    /// Isolated runs that also leave the focus to the app in use: all but the screenshot
+    /// run, whose window has to look like the one being worked in.
+    static var isBackgroundRun: Bool {
+        #if DEBUG
+            if isCapturingScreenshots { return false }
+        #endif
+        return isIsolatedRun
     }
     /// The level of every top-level window in an isolated run: one below normal, so the
     /// windows stay under the app in use. Sheets, alerts and popovers take their parent's
@@ -218,6 +235,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         }
         // Once the launch's own work is done, so no first tab pays for it.
         DispatchQueue.main.async { EditorItem.measureFindBar() }
+        #if DEBUG
+            // Its window waits for the demo disk, in `application(_:open:)`.
+            if Self.isCapturingScreenshots { return }
+        #endif
         if CommandLine.arguments.contains("--smoke-test") {
             SmokeTest(app: self, includeBenchmarks: CommandLine.arguments.contains("--bench")).run()
             return
@@ -316,6 +337,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
 
     /// Finder "Open With", dropping files on the Dock icon, `open -a`.
     func application(_ application: NSApplication, open urls: [URL]) {
+        #if DEBUG
+            // The demo disk, which the capture script opens with the app.
+            if Self.isCapturingScreenshots {
+                if let disk = urls.first { Task { await SiteCapture(app: self, disk: disk).run() } }
+                return
+            }
+        #endif
         openURLs(urls, in: nil)
     }
 
@@ -430,7 +458,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         }
         if let window = controller.window {
             window.isRestorable = !Self.isIsolatedRun
-            if Self.isIsolatedRun { window.level = Self.isolatedWindowLevel }
+            if Self.isBackgroundRun { window.level = Self.isolatedWindowLevel }
             window.restorationClass = MainWindowRestoration.self
             window.identifier = MainWindowRestoration.identifier
         }

@@ -4,7 +4,10 @@
   "compatibility_date": "2026-01-01",
   "workers_dev": false,
   "preview_urls": true,
-  "previews": {},
+  "previews": {
+    "r2_buckets": [{ "binding": "SHOTS", "bucket_name": "twin-panes-site-shots", "remote": true }]
+  },
+  "r2_buckets": [{ "binding": "SHOTS", "bucket_name": "twin-panes-site-shots", "remote": true }],
   "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": ["/concept/"] },
   "routes": [{ "pattern": "twin-panes.edudar.dev", "custom_domain": true }]
 }

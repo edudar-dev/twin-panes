@@ -6,6 +6,7 @@ import { test } from "node:test";
 import { GUIDE, HOME, locate, makeDisk, openingName } from "./public/concept/disk.js";
 import { bytesOf, formatOf, renderMarkdown } from "./public/concept/files.js";
 import * as GUIDES from "./public/concept/guides.js";
+import { SHOT_HASHES } from "./public/shot-names.js";
 import { commandFor, KEYS } from "./public/concept/keys.js";
 import { markdownPreview, PRETTY, recording } from "./public/formats.js";
 import { GUEST_LEDGER_CSV, HOUSEKEEPING_YAML, KEY_CABINET_XML, ROOM_SERVICE_JSON } from "./public/sample-files.js";
@@ -46,7 +47,8 @@ test("the mock's Markdown has tables, its own images and links to files on the d
 /** Every tag the preview may write, with what each of its attributes may hold. */
 const PREVIEW_TAGS = {
   a: { href: /^(#|https:\/\/.*)$/, "data-disk-path": /./ },
-  img: { src: /^\/[\w-]+\.(jpg|png|webp)$/, alt: /./ },
+  img: { src: /^\/([\w-]+\.(jpg|png|webp)|shots\/[\w-]+\.webp)$/, alt: /./, loading: /^lazy$/, width: /^\d+$/, height: /^\d+$/ },
+  picture: { "data-shot": /./ }, source: { media: /./, srcset: /^\/shots\/[\w-]+\.webp$/ },
   b: { class: /^box( done)?$/ }, li: { class: /^task$/ },
   ...Object.fromEntries(["h1", "h2", "h3", "h4", "h5", "h6", "p", "ul", "ol", "table", "tr", "th", "td", "blockquote", "pre", "code", "strong", "em", "del", "u", "hr"].map(tag => [tag, {}])),
 };
@@ -196,10 +198,14 @@ test("the README's links open every folder, and whatever else they name", () => 
   assert.deepEqual([...new Set(listed)].sort(), [...FOLDERS].sort());
 });
 
-test("the README's screenshots are the site's own files, the three Indigo ones among them", () => {
+test("the README's screenshots are the site's own files, the three views in Indigo", () => {
   const images = targets(/!\[[^\]]+\]\(([^)\s]+)\)/g);
-  for (const image of ["/panels-indigo.jpg", "/quick-indigo.jpg", "/hex-indigo.jpg"]) assert.ok(images.includes(image), image);
-  for (const image of images) assert.ok(existsSync(new URL(`./public${image}`, import.meta.url)), image);
+  for (const image of ["panels", "quick", "hex"].map(view => `/shots/${view}-indigo-dark.webp`)) assert.ok(images.includes(image), image);
+  // A screenshot is named without its hash, which the page adds.
+  for (const image of images) {
+    const [, shot] = image.match(/^\/shots\/([\w-]+)\.webp$/) ?? [];
+    assert.ok(shot ? shot in SHOT_HASHES : existsSync(new URL(`./public${image}`, import.meta.url)), image);
+  }
   assert.equal([...renderMarkdown(README_MD).matchAll(/<img /g)].length, images.length);
 });
 

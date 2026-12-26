@@ -15,7 +15,9 @@ extension ThemePalette {
             selection: EditorRGBColor(hex: 0xDFDCCE),
             selectionText: EditorRGBColor(hex: 0x282726),
             unfocusedSelection: EditorRGBColor(hex: 0xEBE9DD),
-            modifiedBytes: EditorRGBColor(hex: 0xA45936),
+            // The key color: an orange tint under a modified byte was too close to the warm
+            // gray selection (#281).
+            modifiedBytes: EditorRGBColor(hex: 0x3077AA),
             findHighlight: EditorRGBColor(hex: 0xF0D17D),
             syntax: ThemeSyntaxColors(
                 key: EditorRGBColor(hex: 0x3077AA),

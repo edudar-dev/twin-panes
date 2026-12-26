@@ -795,7 +795,7 @@ document.querySelectorAll("[data-try]").forEach(b => b.addEventListener("click",
   const box = root.getBoundingClientRect();
   if (box.bottom < innerHeight * .5 || box.bottom > innerHeight && box.top > innerHeight * .35) root.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
 }));
-const themed = [root, ...document.querySelectorAll(".sample")], cards = document.querySelectorAll("[data-pick]");
+const themed = [root, ...document.querySelectorAll(".sample, #shots .pair")], cards = document.querySelectorAll("[data-pick]");
 function setTheme(name) {
   themed.forEach(el => el.dataset.theme = name);
   cards.forEach(c => c.setAttribute("aria-pressed", c.dataset.pick === name));
