@@ -14,7 +14,8 @@ STUB = """#!/bin/bash
 printf '%s\\n' "$*" >> "$CALLS"
 case "$*" in
     "build --show-bin-path"*) echo "$BIN" ;;
-    "test list --skip-build"*) printf '%s' "$LIST" ;;
+    "test list --skip-build --disable-xctest"*) printf '%s' "$LIST" ;;
+    "test list --skip-build"*) printf '%sDTests.Timing/testDraw\\n' "$LIST" ;;
     *) exit 64 ;;
 esac
 """
@@ -68,6 +69,10 @@ class CheckTestRunsTests(unittest.TestCase):
         self.assert_passes((STARTED + FINISHED) * 2, "--filter", "ATests|BTests")
         self.assert_fails(STARTED + FINISHED, "--filter", "ATests|BTests")
 
+    def test_filter_also_matching_xctest_tests(self):
+        # XCTest tests print no Swift Testing summary, so they start no expected run.
+        self.assert_passes(STARTED + FINISHED, "--filter", "ATests|Timing")
+
     def test_filter_matching_nothing(self):
         self.assert_fails("", "--filter", "Missing")
 
@@ -85,7 +90,8 @@ class CheckTestRunsTests(unittest.TestCase):
                               "--scratch-path", "scratch", "--package-path", "package")
         options = "--sanitize=thread --scratch-path scratch --package-path package"
         self.assertEqual(calls.splitlines(), [
-            "build --show-bin-path " + options, "test list --skip-build " + options])
+            "build --show-bin-path " + options,
+            "test list --skip-build --disable-xctest " + options])
 
 
 if __name__ == "__main__":

@@ -29,8 +29,9 @@ if compgen -G "$products/*PackageTests.xctest" >/dev/null; then
     expected=1
 else
     # SwiftPM starts a process only for the targets with tests the filter matches.
+    # XCTest tests are left out of the listing: they print no such summary.
     listing=$(perl "$(dirname "$0")/run-with-timeout.pl" 120 \
-        swift test list --skip-build ${options[@]+"${options[@]}"})
+        swift test list --skip-build --disable-xctest ${options[@]+"${options[@]}"})
     expected=$(printf '%s\n' "$listing" | { grep -E -- "$filter" || true; } |
         { grep -oE '^[A-Za-z0-9_]+\.' || true; } | sort -u | wc -l | tr -d ' ')
 fi
