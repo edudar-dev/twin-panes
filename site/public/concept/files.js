@@ -25,13 +25,15 @@ export const bytesOf = file => file.bytes ?? (file.encoding === UTF16 ? utf16Byt
 // An edit reaches the preview, so only these shapes load or lead anywhere: a web address,
 // a relative path on the mock's disk, and an image among the site's own files.
 const DISK_PATH = /^[^:/#\\][^:]*$/;
+/** Whether the preview makes a link of this address; any other stays plain text. */
+export const isLink = url => url.startsWith('https://') || DISK_PATH.test(url);
 const SITE_IMAGE = /^\/[\w-]+\.(?:jpg|png|webp)$/;
 
 // What these are given arrives escaped.
 function link(label, url) {
-  if (url.startsWith('https://')) return `<a href="${url}">${label}</a>`;
+  if (!isLink(url)) return `<u>${label}</u>`;
   // A disk path is followed by the page's script, so it is never an address.
-  return DISK_PATH.test(url) ? `<a href="#" data-disk-path="${url}">${label}</a>` : `<u>${label}</u>`;
+  return url.startsWith('https://') ? `<a href="${url}">${label}</a>` : `<a href="#" data-disk-path="${url}">${label}</a>`;
 }
 
 const TAGS = {
