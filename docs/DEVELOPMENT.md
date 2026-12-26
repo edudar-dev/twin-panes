@@ -83,9 +83,10 @@ swift test --parallel --package-path TwinPanesKit
 
 A test that stops the main run loop ends its test process early with status 0, and
 `swift test` still reports success. Each test process (one per target from Xcode 27,
-one for all targets with Xcode 16 and 26) prints `Test run started.` first and
-`Test run with N tests` last; `scripts/check-test-runs.sh <log>` fails unless every
-run that started also finished, given the output of a `swift test` run.
+one for all targets with Xcode 16 and 26) prints `Test run with N tests` last.
+`scripts/check-test-runs.sh <log> [options]` takes the output of a `swift test` run and
+that run's options, and fails unless the log has that line once per expected process.
+It asks SwiftPM how many to expect, because the log can lose a `Test run started.` line.
 
 CI also runs the tests under Thread Sanitizer and builds the package for x86_64,
 which GitHub's CodeQL uses:

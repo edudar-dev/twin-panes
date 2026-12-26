@@ -75,7 +75,8 @@ run_step() {
 
 check_tests() {
     "$@" || return $?
-    scripts/check-test-runs.sh "$STEP_LOG" || return $?
+    # "$@" is `swift test <options>`; the check needs the same options.
+    scripts/check-test-runs.sh "$STEP_LOG" "${@:3}" || return $?
     grep -Eq 'Test run with [1-9][0-9]* tests?|Executed [1-9][0-9]* tests?' "$STEP_LOG" || {
         echo 'No Swift Testing tests executed.'; return 1;
     }
@@ -149,6 +150,7 @@ run_step lint swift format lint --strict --recursive TwinPanesKit TwinPanes
 run_step verification-selection-tests /usr/bin/python3 scripts/test-verification-selection.py
 run_step run-with-timeout-tests /usr/bin/python3 scripts/test-run-with-timeout.py
 run_step ci-code-changes-tests /usr/bin/python3 scripts/test-ci-code-changes.py
+run_step check-test-runs-tests /usr/bin/python3 scripts/test-check-test-runs.py
 run_step docs-check /usr/bin/python3 scripts/check-docs.py
 run_step docs-check-tests /usr/bin/python3 scripts/test-check-docs.py
 run_step package-tests check_tests \
