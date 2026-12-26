@@ -66,13 +66,31 @@ async function screenshot(t) {
   t.mock.timers.enable({ apis: ["setTimeout"] });
   const ink = new Proxy({ getImageData: (x, y, width, height) => ({ data: new Uint8ClampedArray(width * height * 4) }) },
     { get: (target, name) => target[name] ?? (() => {}) });
-  document.createElement = tag => (tag === "canvas" ? { getContext: () => ink, toDataURL: () => "data:," } : create(tag));
+  let draws = 0;
+  const toDataURL = () => `data:,${++draws}`;
+  document.createElement = tag => (tag === "canvas" ? { getContext: () => ink, toDataURL } : create(tag));
   globalThis.devicePixelRatio = 2;
   const picture = page.$("#preview-scroll picture[data-shot]"), image = picture.querySelector("img");
   // Small, so there are few pixels to go through.
-  image.getBoundingClientRect = () => ({ left: 0, top: 0, width: 80, height: 64 });
+  let width = 80;
+  image.getBoundingClientRect = () => ({ left: 0, top: 0, width, height: 64 });
+  /** Has X-ray look at the page again. */
+  const look = async () => {
+    page.click("#xray-toggle");
+    page.click("#xray-toggle");
+    await settled();
+  };
   return {
     page,
+    /** How many drawings have been made so far. */
+    draws: () => draws,
+    /** Gives the screenshot another width, and `wait` milliseconds. */
+    async resize(to, wait) {
+      width = to;
+      await look();
+      t.mock.timers.tick(wait);
+      await settled();
+    },
     drawing: () => picture.parentElement.querySelector(".byte-picture"),
     facts: () => picture.parentElement.querySelector(".xray-facts"),
     /** Gives the screenshot another capture and lets X-ray see it. */
@@ -127,4 +145,29 @@ test("another capture keeps the marks of the app's parts, without another set", 
   assert.ok(marks > 0);
   await shot.load("/kiln.webp");
   assert.equal(shot.page.$$(".shot-part").length, marks);
+});
+
+test("a picture given a new size is drawn again only once the size has settled", async t => {
+  const shot = await screenshot(t);
+  globalThis.fetch = async () => found();
+  shot.page.click("#xray-toggle");
+  await shot.load("/settling.webp");
+  assert.equal(shot.draws(), 1);
+  await shot.resize(90, SETTLE_MS - 1);
+  await shot.resize(100, SETTLE_MS - 1);
+  assert.equal(shot.draws(), 1);
+  await shot.resize(100, SETTLE_MS);
+  assert.equal(shot.draws(), 2);
+});
+
+test("a capture that comes back at the same size isn't drawn again", async t => {
+  const shot = await screenshot(t);
+  globalThis.fetch = async () => found();
+  shot.page.click("#xray-toggle");
+  await shot.load("/light.webp");
+  await shot.load("/dark.webp");
+  const source = shot.drawing().src;
+  await shot.load("/light.webp");
+  assert.equal(shot.draws(), 2);
+  assert.notEqual(shot.drawing().src, source);
 });
