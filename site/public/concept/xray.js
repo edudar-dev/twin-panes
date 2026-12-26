@@ -16,8 +16,8 @@ export function optionKeyName(platform) {
 export function passFocus(focused, on) {
   if (focused?.classList.contains(on ? 'swap-app' : 'swap-xray')) {
     focused.parentElement.querySelector(on ? '.swap-xray' : '.swap-app').focus({ preventScroll: true });
-  } else if (on && focused?.closest('.readme-part > .swap-app')) {
-    // The README's links go with their section, and no link of its technical version stands for one.
+  } else if (on && focused?.closest('#preview-scroll .md-view')) {
+    // The page gives way to its source, whose links are others.
     focused.closest('.pane').focus({ preventScroll: true });
   }
 }

@@ -310,9 +310,13 @@ X-ray itself is the window in blueprint colors, set in section 8 of
 the parts listed in `public/concept/parts.js`, are placed by `public/concept/placement.js` and
 drawn by `public/concept/tags.js`, and `public/concept/details.js` opens a part's details.
 A finger goes through the tags, to scroll what is under them, and
-`public/concept/tag-touch.js` hears its taps on them. The app's
-architecture, limits and build are spec sheets, files of the mock's disk written in
-`public/concept/specs.js` from the modules in `public/concept/modules.js`.
+`public/concept/tag-touch.js` hears its taps on them. A Markdown page gives way to its own
+source, and a block pointed at or tapped to its bytes: `public/concept/source.js` cuts the
+file into a block for each element `markdownPreview` makes of it, so the two change together,
+and `public/concept/source-layer.js` draws each over its element, moving nothing. X-ray adds
+nothing the page doesn't have. The app's architecture, limits and build are spec sheets, files
+of the mock's disk written in `public/concept/specs.js` from the modules in
+`public/concept/modules.js`.
 `site/blueprint.test.mjs` checks the facts and the placement, and fails when a class, command
 or script named in the parts, or its source file, is no longer in the app, or when the
 modules, limits or build settings the spec sheets state no longer match it. The concept shares the
