@@ -1,6 +1,14 @@
 import AppKit
 import TwinPanesCore
 
+extension NSView {
+    /// The pasteboard of the window this view is in; the system clipboard outside a
+    /// main window.
+    public var windowPasteboard: NSPasteboard {
+        (window as? MainWindow)?.editingPasteboard ?? .general
+    }
+}
+
 /// The main window. Offers every key-down to the command dispatcher before the main
 /// menu and the responder chain see it (D21,
 /// docs/spec/workspace.md#command-registry-and-responder-chain).
@@ -16,6 +24,9 @@ public final class MainWindow: NSWindow, NSDraggingDestination {
     /// docs/spec/workspace.md#focus-item-hosting-and-multi-window-behavior).
     public var onFirstResponderChange: ((NSResponder?) -> Void)?
     private var lastHandledKeyEvent: NSEvent?
+    /// Where the editors in this window cut, copy and paste. Smoke and bench runs give
+    /// their windows a private one, so that they leave the user's clipboard alone (D47).
+    public var editingPasteboard = NSPasteboard.general
     /// The theme behind the title bar and every view that draws no surface of its own.
     /// Views that fill themselves use `backgroundColor`.
     public var theme = AppTheme.system {

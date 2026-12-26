@@ -172,15 +172,15 @@ extension SmokeTest {
         check(
             NSApp.sendAction(#selector(NSText.selectAll(_:)), to: surface, from: nil),
             "Select All works in the viewer")
-        NSPasteboard.general.clearContents()
-        NSPasteboard.general.setString("copy sentinel", forType: .string)
+        app.editingPasteboard.clearContents()
+        app.editingPasteboard.setString("copy sentinel", forType: .string)
         NSApp.sendAction(#selector(NSText.copy(_:)), to: surface, from: nil)
         for _ in 0..<200 where !item.statusText.contains("Selection too large to copy") {
             await settle(milliseconds: 20)
         }
         check(
             item.statusText.contains("Selection too large to copy")
-                && NSPasteboard.general.string(forType: .string) == "copy sentinel",
+                && app.editingPasteboard.string(forType: .string) == "copy sentinel",
             "Copy refuses the oversized selection without changing the pasteboard")
         Self.button("Edit in Hex", in: root)?.performClick(nil)
         check(
@@ -566,10 +566,10 @@ extension SmokeTest {
     /// Whether Copy puts `expected` on the pasteboard, asked until the viewer has the text.
     func copiedText(from surface: NSView, expecting expected: String) async -> Bool {
         for _ in 0..<200 {
-            NSPasteboard.general.clearContents()
+            app.editingPasteboard.clearContents()
             NSApp.sendAction(#selector(NSText.copy(_:)), to: surface, from: nil)
             await settle(milliseconds: 20)
-            if NSPasteboard.general.string(forType: .string) == expected { return true }
+            if app.editingPasteboard.string(forType: .string) == expected { return true }
         }
         return false
     }

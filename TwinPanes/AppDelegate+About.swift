@@ -23,7 +23,8 @@ extension AppDelegate {
     }
 
     @objc func showAbout(_ sender: Any?) {
-        let controller = aboutWindow ?? AboutWindowController(info: buildInfo)
+        let controller =
+            aboutWindow ?? AboutWindowController(info: buildInfo, pasteboard: editingPasteboard)
         aboutWindow = controller
         controller.showWindow(sender)
         controller.window?.makeKeyAndOrderFront(sender)
