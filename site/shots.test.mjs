@@ -38,8 +38,8 @@ const picture = (view, theme) => new RegExp(
 
 test("without scripts each page shows the captures of its default theme", () => {
   const landing = landingPage();
-  for (const view of ["quick", "hex"]) assert.match(landing, picture(view, "system"));
-  assert.match(landing, /<div class="pair" data-theme="system">/);
+  for (const view of ["quick", "hex"]) assert.match(landing, picture(view, "indigo"));
+  assert.match(landing, /<div class="pair" data-theme="indigo">/);
   const concept = documentHtml(makeDisk());
   for (const view of VIEWS) assert.match(concept, picture(view, "indigo"));
   assert.doesNotMatch(concept, /<img loading="lazy" loading/);

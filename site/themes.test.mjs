@@ -98,6 +98,18 @@ test("the picker and the cards offer the app's themes in menu order", () => {
   assert.match(html, new RegExp(`<h2>${count} themes, light and dark</h2>`));
 });
 
+test("the page opens in Indigo everywhere a theme shows, before any script runs", () => {
+  const html = landingPage();
+  const checked = [...html.matchAll(/name="theme" value="(\w+)"[^>]* checked>/g)].map(m => m[1]);
+  const pressed = [...html.matchAll(/data-pick="(\w+)" aria-pressed="true"/g)].map(m => m[1]);
+  assert.deepEqual(checked, ["indigo"]);
+  assert.deepEqual(pressed, ["indigo"]);
+  // The cards' swatches each show their own theme; everything else follows the choice.
+  const shown = [...html.matchAll(/class="(?!skin duo")[^"]*"[^>]* data-theme="(\w+)"/g)].map(m => m[1]);
+  assert.ok(shown.length > 0);
+  assert.deepEqual([...new Set(shown)], ["indigo"]);
+});
+
 test("each named theme has the app's colors in Light and Dark", () => {
   for (const [id] of appThemes().filter(([id]) => id !== "system")) {
     const vars = siteColors(id);
