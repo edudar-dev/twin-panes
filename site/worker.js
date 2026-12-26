@@ -1,6 +1,7 @@
 import { landingPage } from "./page.js";
 import { makeDisk } from "./public/concept/disk.js";
 import { documentHtml } from "./public/concept/document.js";
+import { serveShot, SHOT_PATH } from "./shot-store.js";
 
 const HTML_HEADERS = { "content-type": "text/html; charset=utf-8", "cache-control": "public, max-age=300" };
 /** Where the concept's page takes its text. */
@@ -21,7 +22,8 @@ async function conceptPage(request, assets) {
 
 /**
  * Serves the landing page at "/" and the concept's at "/concept/", which wrangler.json sends
- * here first. Other files in public/ are served by Cloudflare before this runs.
+ * here first, and the screenshots from R2. Files in public/ are served by Cloudflare before
+ * this runs.
  */
 export default {
   async fetch(request, env) {
@@ -30,6 +32,7 @@ export default {
     }
     const { pathname } = new URL(request.url);
     if (pathname === "/concept/") return conceptPage(request, env.ASSETS);
+    if (SHOT_PATH.test(pathname)) return serveShot(request, env.SHOTS);
     if (pathname !== "/" && pathname !== "/index.html") {
       return new Response("Not Found", { status: 404 });
     }

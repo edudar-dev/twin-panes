@@ -6,6 +6,7 @@ import { test } from "node:test";
 import { GUIDE, HOME, locate, makeDisk, openingName } from "./public/concept/disk.js";
 import { bytesOf, formatOf, renderMarkdown } from "./public/concept/files.js";
 import * as GUIDES from "./public/concept/guides.js";
+import { SHOT_HASHES } from "./public/shot-names.js";
 import { commandFor, KEYS } from "./public/concept/keys.js";
 import { markdownPreview, PRETTY, recording } from "./public/formats.js";
 import { GUEST_LEDGER_CSV, HOUSEKEEPING_YAML, KEY_CABINET_XML, ROOM_SERVICE_JSON } from "./public/sample-files.js";
@@ -200,7 +201,11 @@ test("the README's links open every folder, and whatever else they name", () => 
 test("the README's screenshots are the site's own files, the three views in Indigo", () => {
   const images = targets(/!\[[^\]]+\]\(([^)\s]+)\)/g);
   for (const image of ["panels", "quick", "hex"].map(view => `/shots/${view}-indigo-dark.webp`)) assert.ok(images.includes(image), image);
-  for (const image of images) assert.ok(existsSync(new URL(`./public${image}`, import.meta.url)), image);
+  // A screenshot is named without its hash, which the page adds.
+  for (const image of images) {
+    const [, shot] = image.match(/^\/shots\/([\w-]+)\.webp$/) ?? [];
+    assert.ok(shot ? shot in SHOT_HASHES : existsSync(new URL(`./public${image}`, import.meta.url)), image);
+  }
   assert.equal([...renderMarkdown(README_MD).matchAll(/<img /g)].length, images.length);
 });
 

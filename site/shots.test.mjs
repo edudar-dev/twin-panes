@@ -1,21 +1,20 @@
-// Holds the screenshots to the themes: a capture of each view in each theme, Light and Dark,
-// and pages that show the one for their theme and appearance.
+// Holds the screenshots to the themes: a capture in R2 of each view in each theme, Light and
+// Dark, and pages that show the one for their theme and appearance.
 // Run with: node --test site/*.test.mjs
 import assert from "node:assert/strict";
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 import { landingPage } from "./page.js";
 import { makeDisk } from "./public/concept/disk.js";
 import { documentHtml } from "./public/concept/document.js";
 import { renderMarkdown } from "./public/concept/files.js";
 import { README_MD } from "./public/concept/guides.js";
+import { SHOT_HASHES } from "./public/shot-names.js";
 import { shotPicture, showShot, watchShots } from "./public/shots.js";
 
 const VIEWS = ["panels", "quick", "hex"];
 const POLARITIES = ["light", "dark"];
-const SIZE = { width: 1280, height: 765 };
 const SYSTEM_DARK = "(prefers-color-scheme: dark)";
-const folder = new URL("./public/shots/", import.meta.url);
 
 /** The page's ids of the app's themes, which are its names but for High Contrast. */
 const themes = () => {
@@ -24,24 +23,18 @@ const themes = () => {
   return [...body.matchAll(/^ +case (\w+)$/gm)].map(([, id]) => (id === "highContrast" ? "contrast" : id));
 };
 
-/** A WebP's size: from the canvas of an extended file, or the frame of a plain lossy one. */
-function sizeOf(bytes) {
-  const chunk = bytes.toString("latin1", 12, 16);
-  if (chunk === "VP8X") return { width: bytes.readUIntLE(24, 3) + 1, height: bytes.readUIntLE(27, 3) + 1 };
-  assert.equal(chunk, "VP8 ");
-  return { width: bytes.readUInt16LE(26) & 0x3fff, height: bytes.readUInt16LE(28) & 0x3fff };
-}
-
-test("there is a capture of each view in each theme, Light and Dark, all one size", () => {
-  const expected = VIEWS.flatMap(view => themes().flatMap(theme => POLARITIES.map(p => `${view}-${theme}-${p}.webp`)));
+test("each view has a capture in each theme, Light and Dark, and none is kept in git", () => {
+  const expected = VIEWS.flatMap(view => themes().flatMap(theme => POLARITIES.map(p => `${view}-${theme}-${p}`)));
   assert.equal(themes().length, 9);
-  assert.deepEqual(readdirSync(folder).sort(), expected.sort());
-  for (const name of expected) assert.deepEqual(sizeOf(readFileSync(new URL(name, folder))), SIZE, name);
+  assert.deepEqual(Object.keys(SHOT_HASHES), expected.sort());
+  for (const hash of Object.values(SHOT_HASHES)) assert.match(hash, /^[0-9a-f]{16}$/);
+  assert.ok(!existsSync(new URL("./public/shots", import.meta.url)));
 });
 
+const address = (view, theme, polarity) => `/shots/${view}-${theme}-${polarity}.${SHOT_HASHES[`${view}-${theme}-${polarity}`]}.webp`;
 const picture = (view, theme) => new RegExp(
-  `<picture data-shot="${view}"><source media="\\(prefers-color-scheme: dark\\)" srcset="/shots/${view}-${theme}-dark\\.webp">` +
-  `<img loading="lazy" src="/shots/${view}-${theme}-light\\.webp" width="1280" height="765" alt="[^"]+"></picture>`);
+  `<picture data-shot="${view}"><source media="\\(prefers-color-scheme: dark\\)" srcset="${address(view, theme, "dark")}">` +
+  `<img loading="lazy" src="${address(view, theme, "light")}" width="1280" height="765" alt="[^"]+"></picture>`);
 
 test("without scripts each page shows the captures of its default theme", () => {
   const landing = landingPage();
@@ -86,8 +79,8 @@ test("a picture takes its theme's captures, and Light or Dark over the system wh
   for (const [appearance, media] of [["auto", SYSTEM_DARK], ["light", "not all"], ["dark", "all"], [undefined, SYSTEM_DARK]]) {
     showShot(fake.element, appearance);
     assert.equal(fake.source.media, media, appearance);
-    assert.equal(fake.source.srcset, "/shots/quick-lichen-dark.webp");
-    assert.equal(fake.img.getAttribute("src"), "/shots/quick-lichen-light.webp");
+    assert.equal(fake.source.srcset, address("quick", "lichen", "dark"));
+    assert.equal(fake.img.getAttribute("src"), address("quick", "lichen", "light"));
   }
 });
 
@@ -99,12 +92,12 @@ test("a change of theme or appearance, and new markup, show the captures without
     observe(target, given) { observed = () => this.callback(); options = given; assert.equal(target, root); }
   };
   watchShots({ documentElement: root, querySelectorAll: () => [fake.element] }, Observer);
-  assert.equal(fake.img.getAttribute("src"), "/shots/hex-indigo-light.webp");
+  assert.equal(fake.img.getAttribute("src"), address("hex", "indigo", "light"));
   assert.deepEqual(options, { subtree: true, childList: true, attributes: true, attributeFilter: ["data-theme", "data-appearance"] });
   fake.themed.dataset.theme = "kiln";
   root.dataset.appearance = "dark";
   observed();
-  assert.equal(fake.img.getAttribute("src"), "/shots/hex-kiln-light.webp");
+  assert.equal(fake.img.getAttribute("src"), address("hex", "kiln", "light"));
   assert.equal(fake.source.media, "all");
   fake.writes.length = 0;
   observed();

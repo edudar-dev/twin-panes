@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { test } from "node:test";
+import { SHOT_PATH } from "./shot-store.js";
 import worker from "./worker.js";
 
 const ORIGIN = "https://twin-panes.edudar.dev";
@@ -52,7 +53,9 @@ test("the page loads only its own files, and each one exists", async () => {
   const sources = loaded(await page()).filter(source => !source.startsWith("data:"));
   assert.ok(sources.includes("/mock.js"));
   for (const source of sources) {
-    assert.match(source, /^\/(shots\/)?[\w-]+\.\w+$/);
+    // A screenshot comes from R2; shots.test.mjs holds which there are.
+    if (SHOT_PATH.test(source)) continue;
+    assert.match(source, /^\/[\w-]+\.\w+$/);
     assert.ok(existsSync(asset(source.slice(1))), source);
   }
   for (const name of ["mock.js", "samples.js", "shots.js", "gutters.js", "formats.js", "sample-files.js", "themes.css", "mock.css", "page.css"]) {

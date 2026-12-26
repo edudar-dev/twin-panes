@@ -2,13 +2,19 @@
 // A picture holds the Light and Dark captures of one view in one theme, so a browser loads only
 // the one it shows, and follows the system between Light and Dark by itself.
 
+import { SHOT_HASHES } from './shot-names.js';
+
 const DARK = '(prefers-color-scheme: dark)';
 // What the Dark capture's source matches when the page overrides the system's appearance.
 const OVERRIDE = { dark: 'all', light: 'not all' };
 
-/** A capture's address: the view, the theme, then Light or Dark. */
+/** How a text names a capture: the view, the theme, then Light or Dark. */
 export const SHOT = /^\/shots\/(panels|quick|hex)-([a-z]+)-(?:light|dark)\.webp$/;
-const address = (view, theme, polarity) => `/shots/${view}-${theme}-${polarity}.webp`;
+/** Where the capture is served, under the hash of the one the site was published with. */
+function address(view, theme, polarity) {
+  const name = `${view}-${theme}-${polarity}`;
+  return `/shots/${name}.${SHOT_HASHES[name]}.webp`;
+}
 
 /** What a page writes for a view: the captures of `theme`, Light or Dark as the system is. */
 export function shotPicture(view, theme, alt) {

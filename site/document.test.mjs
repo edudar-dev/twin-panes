@@ -7,6 +7,7 @@ import { HOME, makeDisk } from "./public/concept/disk.js";
 import { BANNER_FACTS, BANNER_URL } from "./public/concept/facts.js";
 import { BUILD_COMMANDS } from "./public/concept/guides.js";
 import worker from "./worker.js";
+import { SHOT_PATH } from "./shot-store.js";
 
 const ORIGIN = "https://twin-panes.edudar.dev";
 const file = path => new URL(`./public${path}`, import.meta.url);
@@ -47,7 +48,8 @@ test("every link and picture in the document leads somewhere", async () => {
   assert.doesNotMatch(html, /data-disk-path|href="#"/);
   const images = [...html.matchAll(/<img [^>]*?src="([^"]*)"/g)].map(match => match[1]);
   assert.ok(images.includes(BANNER_URL));
-  for (const image of images) assert.ok(existsSync(file(image)), image);
+  // A screenshot comes from R2; shots.test.mjs holds which there are.
+  for (const image of images) assert.ok(SHOT_PATH.test(image) || existsSync(file(image)), image);
 });
 
 test("the document has one title, with the folders' headings below it", async () => {
