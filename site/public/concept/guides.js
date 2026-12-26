@@ -32,6 +32,15 @@ const KEY_TABLE = md(
   ...[...SHORTCUTS, ...MORE_KEYS].map(([action, mac, fkey]) => `| ${action} | ${key(mac)} | ${key(fkey)} |`)
 );
 
+/** The links to the spec sheets, from the README or, with `folder` empty, from beside them. */
+const specLinks = folder => md(
+  '## Spec sheets',
+  '',
+  `- [Architecture](${folder}Architecture.md): the app’s modules and what each has`,
+  `- [Limits](${folder}Limits.md): the sizes it works up to`,
+  `- [How it’s built](${folder}How%20it's%20built.md): the language, packages and tests`
+);
+
 /** What the README says about the mock, which the document without scripts leaves out. */
 export const MOCK_NOTE = '> This page is a **concept** for the next website. The window you’re in is a small mock of the app with a made-up disk: press **↑ ↓** to pick a file and **F5** to copy it, or follow a link here to open a folder. On a phone, use the tabs at the top.';
 
@@ -93,6 +102,8 @@ export const README_MD = md(
   'A native app in Swift and AppKit. Rows appear as they load, so folders with 100,000+ files stay responsive.',
   '',
   '[Open Under the hood](Under%20the%20hood/)',
+  '',
+  specLinks('Under%20the%20hood/'),
   '',
   '## Main keys',
   '',
@@ -225,6 +236,8 @@ export const UNDER_THE_HOOD_MD = md(
   '- **Large files**: the app reads only what it shows. Large text is indexed in the background, with a checkpoint every 64 KiB, so going to a line doesn’t read the whole file again.',
   '- **Long lines**: in the large-text viewer, a line longer than 4 KiB continues on further rows.',
   '- **Sandbox**: the app runs in the macOS App Sandbox and remembers the folders you grant it. The network entry in its entitlements is for the web view that draws Markdown, with JavaScript off.',
+  '',
+  specLinks(''),
   '',
   '## Try it',
   '',

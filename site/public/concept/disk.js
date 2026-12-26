@@ -9,6 +9,7 @@ import {
   DESK_MEMO_TXT, EDITING_MD, FILE_WORK_MD, HEX_MD, INSTALL_MD, PLANNED_MD, QUICK_VIEW_MD, README_MD, THEMES_MD,
   UNDER_THE_HOOD_MD, WHATS_NEXT_MD
 } from './guides.js';
+import { SPECS } from './specs.js';
 
 export const HOME = '~/twin-panes.edudar.dev';
 export const README = 'README.md';
@@ -186,6 +187,7 @@ export const makeDisk = () => ({
     ]),
     folder('Under the hood', [
       guide(UNDER_THE_HOOD_MD),
+      ...Object.entries(SPECS).map(([name, text]) => file(name, text)),
       file('FunctionKeyBar.swift', FKEYS_SWIFT, { uti: 'WorkspaceKit' }),
       file('LargeTextLimits.swift', LIMITS_SWIFT, { uti: 'TwinPanesCore' }),
       file('TwinPanes.entitlements', ENTITLEMENTS),

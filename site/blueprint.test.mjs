@@ -4,12 +4,13 @@ import assert from "node:assert/strict";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 import { BANNER_FACTS, windowFacts } from "./public/concept/facts.js";
+import { HOME, locate, makeDisk } from "./public/concept/disk.js";
 import * as GUIDES from "./public/concept/guides.js";
 import { KEYS } from "./public/concept/keys.js";
-import { moduleMapHtml, MODULES } from "./public/concept/modules.js";
+import { MODULES } from "./public/concept/modules.js";
 import { PARTS, TAB_ORDER } from "./public/concept/parts.js";
 import { cardSpot, dotOn, placeTags } from "./public/concept/placement.js";
-import { readmeParts, VERSIONS } from "./public/concept/technical.js";
+import { SPECS } from "./public/concept/specs.js";
 
 test("the window's facts name its size, size class and pixel density", () => {
   assert.equal(windowFacts(390, 844, 3), "390 × 844 · phone · 3×");
@@ -250,27 +251,12 @@ test("the tags are gone through in an order that has each part once", () => {
   assert.deepEqual([...TAB_ORDER].sort(), PARTS.map(part => part.id).sort());
 });
 
-test("the README is cut where each technical version takes over, keeping every line", () => {
-  const parts = readmeParts(GUIDES.README_MD);
-  assert.deepEqual(parts.map(part => part.technical.split("\n")[0]), ["## Architecture", "## Limits", "## How it’s built"]);
-  assert.equal(parts.map(part => part.readme).join(""), GUIDES.README_MD);
-  assert.deepEqual(parts.slice(1).map(part => part.readme.split("\n")[0]), ["## What it does today", "## Main keys"]);
-});
-
-test("a README without a version's heading leaves its stretch to the one before", () => {
-  const readme = "# Title\n\n## Main keys\n\nNone.\n## Main keys, again\n";
-  const parts = readmeParts(readme);
-  assert.deepEqual(parts.map(part => part.technical), [VERSIONS[0].technical, VERSIONS[2].technical]);
-  assert.equal(parts.map(part => part.readme).join(""), readme);
-  assert.deepEqual(readmeParts("Just a line.").map(part => part.readme), ["Just a line."]);
-});
-
 const packageManifest = readFileSync(repository("TwinPanesKit/Package.swift"), "utf8");
 /** The package's library targets, each with the targets of the package it depends on. */
 const targets = new Map([...packageManifest.matchAll(/\.target\(\s*name: "(\w+)"(?:,\s*dependencies: \[([^\]]*)\])?/g)]
   .map(([, name, uses = ""]) => [name, [...uses.matchAll(/(?<![:(] ?)"(\w+)"/g)].map(match => match[1])]));
 
-test("X-ray's modules are the package's, each using what the package gives it", () => {
+test("the spec sheets' modules are the package's, each using what the package gives it", () => {
   // SandboxProbe is a diagnostic of the Debug menu, not a part of the app.
   assert.deepEqual(MODULES.map(module => module.name).sort(), [...targets.keys()].filter(name => name !== "SandboxProbe").sort());
   for (const [i, { name, does, uses }] of MODULES.entries()) {
@@ -281,45 +267,28 @@ test("X-ray's modules are the package's, each using what the package gives it", 
   }
 });
 
-test("the map shows each module once, with what it uses, the features on the left", () => {
-  const columns = moduleMapHtml().split("</ul>").slice(0, -1)
-    .map(column => [...column.matchAll(/<li><b><a [^>]*>(\w+)<\/a><\/b><span>[^<]+<\/span><span class="uses">([^<]+)<\/span><\/li>/g)]);
-  assert.deepEqual(columns.map(column => column.map(([, name]) => name)),
-    [["BrowserKit", "EditorKit"], ["TextEditKit", "HexViewKit", "WorkspaceKit", "TwinPanesCore"]]);
-  for (const [, name, uses] of columns.flat()) {
-    const used = targets.get(name);
-    if (!used.length) assert.equal(uses, "uses no other module", name);
-    else assert.deepEqual(uses.replace(/^uses /, "").split(", ").sort(), [...used].sort(), name);
+test("the architecture draws each module over the ones it uses", () => {
+  const drawing = SPECS["Architecture.md"].split("```")[1].split("\n");
+  const lineOf = name => drawing.findIndex(line => line.includes(name));
+  for (const { name, uses } of MODULES) {
+    assert.ok(lineOf(name) >= 0, `${name} isn't drawn`);
+    for (const used of uses) assert.ok(lineOf(used) > lineOf(name), `${name} isn't over ${used}`);
   }
 });
 
-test("each module in the map links to its sources on GitHub", () => {
-  const links = [...moduleMapHtml().matchAll(/<a href="([^"]+)" target="_blank" rel="noopener">(\w+)<\/a>/g)];
-  assert.equal(links.length, MODULES.length);
-  for (const [, href, name] of links) {
-    const [, folder] = href.match(/^https:\/\/github\.com\/edudar-dev\/twin-panes\/tree\/main\/(.+)$/);
-    assert.equal(folder, `TwinPanesKit/Sources/${name}`);
-    assert.ok(existsSync(repository(folder)), folder);
-  }
-});
-
-test("the map stands beside the window for screen readers to read, unlike the trees it replaces", () => {
-  const html = readFileSync(new URL("./public/concept/index.html", import.meta.url), "utf8");
-  const [desk] = html.match(/<div class="desk frame" aria-hidden="true">[\s\S]*?<\/div>/);
-  assert.ok(!desk.includes("module-map"));
-  assert.match(html, /<section class="module-map swap-xray" id="module-map" aria-label="[^"]+"><\/section>/);
-  const styles = readFileSync(new URL("./public/concept/concept.css", import.meta.url), "utf8");
-  // The trees give way to it, and only where they are shown.
-  assert.match(styles, /:root:not\(\[data-xray="off"\]\) \.desk \.gutter \{ opacity: 0; visibility: hidden; \}/);
-  const [, treesBelow] = styles.match(/@media \(max-width: (\d+)px\) \{ \.desk \.gutter \{ display: none; \} \}/);
-  assert.match(styles, new RegExp(`@media \\(max-width: ${treesBelow}px\\) \\{ \\.module-map \\{ display: none; \\} \\}`));
-});
-
-test("every module the technical versions name is in the package", () => {
-  const named = VERSIONS.flatMap(({ technical }) => technical.match(/\b\w+Kit\b|\bTwinPanes[A-Z]\w*/g) ?? []);
+test("every module the spec sheets name is in the package", () => {
+  const named = Object.values(SPECS).flatMap(text => text.match(/\b\w+Kit\b|\bTwinPanes[A-Z]\w*/g) ?? []);
   assert.ok(named.length >= MODULES.length);
   // AppKit is Apple's, and TwinPanesKit the package that holds the modules.
   for (const name of named) assert.ok(["AppKit", "TwinPanesKit"].includes(name) || targets.has(name), name);
+});
+
+test("the README and Under the hood's guide link to every spec sheet", () => {
+  const disk = makeDisk();
+  for (const [text, folder] of [[GUIDES.README_MD, [HOME]], [GUIDES.UNDER_THE_HOOD_MD, [HOME, "Under the hood"]]]) {
+    const linked = [...text.matchAll(/\]\((?!https:)([^)\s]+)\)/g)].map(([, link]) => locate(disk, folder, link)?.name);
+    for (const name of Object.keys(SPECS)) assert.ok(linked.includes(name), name);
+  }
 });
 
 /** The number a Swift constant is declared as, written as a number or a product of them. */
@@ -333,7 +302,7 @@ function constant(path, name) {
 
 test("the limits are the app's own", () => {
   const KIB = 1024, MIB = KIB * KIB;
-  const limits = VERSIONS[1].technical;
+  const limits = SPECS["Limits.md"];
   const mib = (path, name) => `${constant(path, name) / MIB} MiB`;
   const stated = [
     `up to ${mib("TwinPanesCore/TextModeLimits", "fileByteCount")} by default`,
@@ -351,7 +320,7 @@ test("the limits are the app's own", () => {
 });
 
 test("how it's built is how the project is set up", () => {
-  const built = VERSIONS[2].technical;
+  const built = SPECS["How it's built.md"];
   const settings = readFileSync(repository("Config/Project.xcconfig"), "utf8");
   assert.match(settings, /^SWIFT_VERSION = 6\.0$/m);
   assert.match(settings, /^MACOSX_DEPLOYMENT_TARGET = 15\.0$/m);
