@@ -74,6 +74,31 @@ test("a touch screen's X-Ray button is at the bottom right, large enough for a t
   assert.match(rule, /touch-action: manipulation;/);
 });
 
+/** The type size the concept's style sheet gives a selector: on a touch screen, or anywhere else. */
+function typeSize(selector, { touch }) {
+  const css = page("concept.css").replace(/\/\*[\s\S]*?\*\//g, "");
+  const media = /@media ([^{]+)\{((?:[^{}]*\{[^{}]*\})*)[^{}]*\}/g;
+  // A touch screen's rules stay where they are, so that the last to name the selector wins.
+  const rules = css.replace(media, (_, query, inside) => (touch && query.trim() === "(pointer: coarse)" ? inside : ""));
+  const sizes = [...rules.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+    .filter(([, selectors]) => selectors.split(",").some(each => each.trim() === selector))
+    .flatMap(([, , body]) => [...body.matchAll(/\bfont-size: ([\d.]+)px/g)].map(match => Number(match[1])));
+  return sizes.at(-1);
+}
+
+test("a touch screen's text fields have type large enough that iOS Safari doesn't zoom to them", () => {
+  const LEAST_UNZOOMED_PX = 16;
+  const DESKTOP_PX = 12.5;
+  // The editor's line numbers and its measuring copy of the text go with the text they follow.
+  for (const selector of ["#prompt-input", ".editor-textarea", ".editor-gutter", ".editor-measure"]) {
+    assert.equal(typeSize(selector, { touch: true }), LEAST_UNZOOMED_PX, selector);
+    assert.equal(typeSize(selector, { touch: false }), DESKTOP_PX, selector);
+  }
+  // An inline size would win over the style sheet's.
+  assert.doesNotMatch(page("index.html").match(/<input type="text" id="prompt-input"[^>]*>/)[0], /font-size/);
+  assert.doesNotMatch(page("index.html").match(/<meta name="viewport"[^>]*>/)[0], /user-scalable|maximum-scale/);
+});
+
 test("on a phone, X-ray's README scrolls with the finger, with nothing held at the top", () => {
   const css = page("concept.css");
   const pinned = css.indexOf("\n.readme-part > .technical {");
