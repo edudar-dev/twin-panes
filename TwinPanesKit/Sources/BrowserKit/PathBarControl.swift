@@ -57,7 +57,11 @@ final class PathBarControl: NSPathControl {
         let ellipsisIndex = min(1, measured.count)
         measured.insert(ellipsisItem(), at: ellipsisIndex)
         setItems(measured)
-        var widths = (cell as? NSPathCell)?.pathComponentCells.map(\.cellSize.width) ?? []
+        guard let cell = cell as? NSPathCell else { return }
+        // A component's size leaves out its chevron until the whole cell has been sized.
+        _ = cell.cellSize
+        // The cell lays each component out on whole points, so their widths round up.
+        var widths = cell.pathComponentCells.map { $0.cellSize.width.rounded(.up) }
         ellipsisWidth =
             widths.indices.contains(ellipsisIndex) ? widths.remove(at: ellipsisIndex) : 0
         itemWidths = widths

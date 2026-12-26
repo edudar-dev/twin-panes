@@ -88,12 +88,16 @@ import Testing
         let item = try await show("Music")
         let bar = item.controller.pathControl
         var shownCounts: [Int] = []
-        for width in stride(from: Self.narrowWidth, through: 700, by: 20) {
+        for width in stride(from: Self.narrowWidth, through: 700, by: 1) {
             resize(to: width)
             let folders = item.controller.pathURLs
             let collapsed = bar.collapsedFolders
             #expect(collapsed == Array(folders[1..<1 + collapsed.count]))
             shownCounts.append(folders.count - collapsed.count)
+            // Beyond the root and the current folder, a folder shows only if it all fits.
+            guard folders.count - collapsed.count > 2 else { continue }
+            let squeezed = try components(bar).filter { $0.1 < $0.2.rounded(.down) }
+            #expect(squeezed.map(\.0) == [], "at \(width) pt")
         }
         #expect(shownCounts == shownCounts.sorted())
         #expect(try #require(shownCounts.last) > 2)
