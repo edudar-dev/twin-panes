@@ -309,6 +309,8 @@ X-ray itself is the window in blueprint colors, set in section 8 of
 `public/concept/facts.js` holds what it says about the window and the banner. Its tags name
 the parts listed in `public/concept/parts.js`, are placed by `public/concept/placement.js` and
 drawn by `public/concept/tags.js`, and `public/concept/details.js` opens a part's details.
+A part's `phone` says what is otherwise there: a phone's keys show only their numbers, and
+their tags stand in lanes over them.
 A finger goes through the tags, to scroll what is under them, and
 `public/concept/tag-touch.js` hears its taps on them. A Markdown page gives way to its own
 source, and a block pointed at or tapped to its bytes: `public/concept/source.js` cuts the

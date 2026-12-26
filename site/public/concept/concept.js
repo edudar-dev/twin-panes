@@ -582,9 +582,6 @@ import { createXRay, optionKeyName, passFocus } from './xray.js';
     `    <button class="btn-primary" id="btn-hero-dl">Build it from source</button>` +
     `    <button class="btn-secondary" id="btn-hero-hex">Inspect Bytes (Hex)</button>` +
     `    <button class="btn-secondary" id="btn-hero-dual">Open Dual Dir</button>` +
-    `  </div>` +
-    `  <div class="hint-bar">` +
-    `    <span><strong>X-Ray Easter Egg:</strong> Press <strong>X-Ray</strong> at the bottom, or hold ${OPTION_KEY} to see the 1:1 architectural blueprint.</span>` +
     `  </div>`;
 
   /** A Markdown file as Quick View shows it: the README or a folder's guide. */

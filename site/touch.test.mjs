@@ -227,6 +227,14 @@ test("on a phone, one button does both, at the end of the function keys, over no
   assert.ok(px(bar, "height") >= px(button, "height") + px(button, "bottom"), "it stays within the bar");
 });
 
+test("a phone's keys show their numbers alone, and keep their names for a screen reader", () => {
+  const keys = [...page("index.html").matchAll(/id="fk-[\w-]+"><span class="fkey-num">[^<]+<\/span> <span class="fkey-label">([^<]+)</g)].map(([, name]) => name);
+  assert.deepEqual(keys, ["Rename", "View", "Edit", "New File", "Copy", "Move", "Mkdir", "Trash"]);
+  const [, label] = page("concept.css").match(/\n  \.fkey-label \{([^}]*)\}/);
+  assert.match(label, /clip-path: inset\(50%\)/);
+  assert.doesNotMatch(label, /display: none|visibility: hidden/);
+});
+
 test("iOS Safari leaves the sizes of the text as set, and zooming to the visitor", () => {
   // Unset, it enlarges the text of a block with lines wider than the screen, as a preview of a file has.
   assert.match(page("concept.css"), /\nhtml \{ -webkit-text-size-adjust: 100%; text-size-adjust: 100%; \}/);

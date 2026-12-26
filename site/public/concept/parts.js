@@ -2,17 +2,18 @@
 // does. site/blueprint.test.mjs fails when a name is no longer in the app.
 
 /** The tag of a button on the function-key bar: the command it runs, over the button. */
-const barKey = (id, name, details) => ({
+const barKey = (id, name, details, lane) => ({
   id, on: `#fk-${id}`, name, says: '', at: [0.5, 0], above: true, fromDot: true,
-  details, source: 'TwinPanes/Commands.swift'
+  details, source: 'TwinPanes/Commands.swift', phone: { lane }
 });
-const key = (number, name, details) => barKey(`f${number}`, name, details);
+const key = (number, name, details, lane) => barKey(`f${number}`, name, details, lane);
 
 /**
  * A part: `on` selects its elements, tagged as one; `name` is the app's `Module.Class`, a
  * command's ID or a script of the repository; `says` is a few words; `at` is where on the part
  * its dot sits, as fractions of its width and height; `above` stands the tag over the dot and
- * `fromDot` runs it on from the dot. `details` is what more there is to say, and `source` the
+ * `fromDot` runs it on from the dot. `phone` has what is otherwise on a phone, whose keys are so
+ * close that their tags stand in lanes, which never cross (see placement.js). `details` is what more there is to say, and `source` the
  * file in the repository that has what `name` names. The first parts choose their places first.
  */
 export const PARTS = [
@@ -29,15 +30,16 @@ export const PARTS = [
     details: 'Each panel has a status line of its own, under its list.',
     source: 'TwinPanesKit/Sources/WorkspaceKit/UI/PanelStatusView.swift' },
   // Right to left, so that the keys' tags step up without their lines crossing.
-  key(8, 'browser.trash', 'Moves the selection to the Trash: F8 or ⌘⌫.'),
-  key(7, 'browser.newFolder', 'Makes a new folder: F7 or ⇧⌘N.'),
-  key(6, 'browser.moveToOtherPanel', 'Moves the selection to the other panel: F6 or ⌃⌘M.'),
-  key(5, 'browser.copyToOtherPanel', 'Copies the selection to the other panel: F5 or ⌃⌘C.'),
-  barKey('new-file', 'browser.newFile', 'Makes an empty file and opens it in the editor: ⇧F4.'),
-  key(4, 'browser.edit', 'Opens the file in the editor: F4 or ⌃⌘E.'),
-  key(3, 'browser.view', 'Quick View in the other panel: F3, ⌘Y or ⌃⌘V.'),
-  key(2, 'browser.rename', 'Renames the selected item: F2 or ⌃⌘R.'),
+  key(8, 'browser.trash', 'Moves the selection to the Trash: F8 or ⌘⌫.', { row: 1 }),
+  key(7, 'browser.newFolder', 'Makes a new folder: F7 or ⇧⌘N.', { row: 0 }),
+  key(6, 'browser.moveToOtherPanel', 'Moves the selection to the other panel: F6 or ⌃⌘M.', { row: 2 }),
+  key(5, 'browser.copyToOtherPanel', 'Copies the selection to the other panel: F5 or ⌃⌘C.', { row: 1, back: 79 }),
+  barKey('new-file', 'browser.newFile', 'Makes an empty file and opens it in the editor: ⇧F4.', { row: 0, back: 26 }),
+  key(4, 'browser.edit', 'Opens the file in the editor: F4 or ⌃⌘E.', { row: 0, back: 31 }),
+  key(3, 'browser.view', 'Quick View in the other panel: F3, ⌘Y or ⌃⌘V.', { row: 1 }),
+  key(2, 'browser.rename', 'Renames the selected item: F2 or ⌃⌘R.', { row: 0 }),
   { id: 'markdown', on: '#right-pane:has(#preview-scroll .md-view) #right-header .breadcrumbs', name: 'TextEditKit.MarkdownPreviewView', says: 'renders Markdown as a page', at: [1, 0.6],
+    phone: { beside: true, isShort: true },
     details: 'A locked-down WebKit view. It renders off the main thread and patches only the blocks that changed.',
     source: 'TwinPanesKit/Sources/TextEditKit/MarkdownPreviewView.swift' },
   { id: 'text', on: '.code-viewer:has(.code-gutter)', name: 'TextEditKit.VirtualTextView', says: 'draws only the lines in view', at: [0.6, 0.4],
@@ -82,10 +84,11 @@ export const PARTS = [
   { id: 'divider', on: '.divider-pill', name: 'WorkspaceKit.MainFrameViewController', says: 'splits the panels', at: [0.5, 0.5],
     details: 'Lays out the two panels, the sidebar and the preview pane, and each panel’s tabs and status line.',
     source: 'TwinPanesKit/Sources/WorkspaceKit/UI/MainFrameViewController.swift' },
-  { id: 'toolbar', on: '.toolbar-right .segmented', name: 'WorkspaceKit.MainToolbar', says: 'the window’s toolbar', at: [0.3, 1],
+  { id: 'toolbar', on: '.toolbar-right .segmented:not(.mobile-pane-toggle)', name: 'WorkspaceKit.MainToolbar', says: 'the window’s toolbar', at: [0.3, 1],
     details: 'The app’s toolbar has Sidebar, Activity and Preview buttons. The modes here are this page’s own.',
     source: 'TwinPanesKit/Sources/WorkspaceKit/UI/MainWindow.swift' },
   { id: 'build', on: '#btn-copy-build', name: 'scripts/install-local.sh', says: 'builds and installs', at: [0.5, 1],
+    phone: { isBare: true },
     details: 'Builds the app from its source and installs it. Copy puts the commands on the clipboard.',
     source: 'scripts/install-local.sh' }
 ];
