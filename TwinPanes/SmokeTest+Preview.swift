@@ -146,7 +146,7 @@ extension SmokeTest {
     }
 
     /// Puts the panel divider where `leftWidth` says, given the width the panels share.
-    private func setPanelDivider(in window: NSWindow, leftWidth: (CGFloat) -> CGFloat) {
+    func setPanelDivider(in window: NSWindow, leftWidth: (CGFloat) -> CGFloat) {
         window.layoutIfNeeded()
         guard let content = window.contentView,
             let left = Self.view(in: content, id: SlotID.leftPanel.rawValue),
