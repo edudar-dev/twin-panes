@@ -2,9 +2,11 @@
 const link = document.querySelector(".peel");
 const frame = document.querySelector(".frame");
 const motion = matchMedia("(prefers-reduced-motion: no-preference)");
-let turn;
+const navigationGrace = 1200;
+let turn, fallback;
 
 function reset() {
+  clearTimeout(fallback);
   turn?.cancel();
   turn = undefined;
   document.body.classList.remove("turning");
@@ -34,7 +36,11 @@ link.addEventListener("click", event => {
     { clipPath: `polygon(0 0, 100% 0, 100% ${top}px, 0 ${bottom}px)` },
     { clipPath: `polygon(0 0, 100% 0, 100% 0, 0 ${top}px)` }
   ], { duration: 480, easing: "ease-in-out", fill: "forwards" });
-  turn.onfinish = () => location.assign(link.href);
+  turn.onfinish = () => {
+    // Stopping a navigation never fires pagehide. Give the visitor the page back.
+    fallback = setTimeout(reset, navigationGrace);
+    location.assign(link.href);
+  };
 });
 
 link.classList.add("ready");
