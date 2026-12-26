@@ -106,7 +106,7 @@ test("F4 edits a file, and what is typed stays", async () => {
   assert.match(page.$("#right-body").textContent, /Snow above the second cairn/);
 });
 
-/** Answers the New File question with `name`. */
+/** Answers a name prompt with `name`. */
 function create(page, name) {
   page.$("#prompt-input").value = name;
   page.fire(page.$("#prompt-form"), "submit");
@@ -143,6 +143,20 @@ test("New File refuses a name that is taken, and the folder's own two names", as
   page.key("Escape");
   assert.equal(page.$("#edit-textarea"), null);
 });
+
+for (const key of ["F7", "F2", "⇧F4"]) {
+  for (const name of [".", ".."]) {
+    test(`${key} refuses "${name}" and keeps the listing intact`, async () => {
+      const page = await selecting("Shelf List.txt", "#file-work");
+      const before = page.names("left");
+      page.key(key === "⇧F4" ? "F4" : key, { shiftKey: key === "⇧F4" });
+      create(page, name);
+      assert.equal(page.$("#announce").textContent, `"${name}" can't be a file's name.`);
+      assert.deepEqual(page.names("left"), before);
+      assert.equal(page.selected("left"), "Shelf List.txt");
+    });
+  }
+}
 
 test("New File takes a name of any kind", async () => {
   for (const name of ["constructor", "a.constructor", "plain", "LOG.TXT"]) {
