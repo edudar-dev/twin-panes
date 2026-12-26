@@ -72,8 +72,12 @@ final class VirtualTextView: NSView {
     /// Called when Copy is refused or fails, to say so in the status line.
     var onCopyRefusal: (@MainActor (VirtualTextCopyRefusal) -> Void)?
     var copyLimit = VirtualTextView.maxCopyBytes
-    /// Where Copy writes; tests swap in a uniquely named pasteboard.
-    var pasteboard = NSPasteboard.general
+    /// Where Copy writes: the window's pasteboard unless a test sets its own.
+    var pasteboard: NSPasteboard {
+        get { ownPasteboard ?? windowPasteboard }
+        set { ownPasteboard = newValue }
+    }
+    private var ownPasteboard: NSPasteboard?
     /// The only Copy whose answer is still wanted: a later one, or another content, moves it
     /// on.
     var latestCopy = 0

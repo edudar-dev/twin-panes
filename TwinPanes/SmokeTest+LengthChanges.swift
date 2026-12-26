@@ -44,7 +44,7 @@ extension SmokeTest {
         await waitFor { item.length == UInt64(cutLength) }
         model.removeSubrange(2..<4)
         check(
-            NSPasteboard.general.setString("Hi", forType: .string), "set text paste for insertion")
+            app.editingPasteboard.setString("Hi", forType: .string), "set text paste for insertion")
         item.hexView.go(to: 2)
         check(
             menu(#selector(NSText.paste(_:)), key: "v", in: window),

@@ -717,7 +717,15 @@ extension SmokeTest {
             debounce: .zero, formatOverrides: overrides
         ) { _, _ in }
         defer { item.willClose() }
+        // Never shown; the view needs a window to copy to the run's pasteboard.
+        let host = MainWindow(
+            contentRect: NSRect(x: 0, y: 0, width: 600, height: 400), styleMask: [.titled],
+            backing: .buffered, defer: true)
+        host.isReleasedWhenClosed = false
+        host.editingPasteboard = app.editingPasteboard
         let root = item.viewController.view
+        host.contentView?.addSubview(root)
+        defer { root.removeFromSuperview() }
         func choose(_ title: String) {
             guard
                 let menu = (Self.view(in: root, id: "quickViewFormatButton") as? NSPopUpButton)?
@@ -758,14 +766,14 @@ extension SmokeTest {
                 continue
             }
             StepTiming.measure("smoke: select all and copy") {
-                NSPasteboard.general.clearContents()
+                app.editingPasteboard.clearContents()
                 NSApp.sendAction(#selector(NSText.selectAll(_:)), to: surface, from: nil)
                 NSApp.sendAction(#selector(NSText.copy(_:)), to: surface, from: nil)
             }
             for _ in 0..<50 {
                 await settle(milliseconds: 20)
                 let copied = StepTiming.measure("smoke: read the pasteboard") {
-                    NSPasteboard.general.string(forType: .string)
+                    app.editingPasteboard.string(forType: .string)
                 }
                 if let text = copied {
                     if StepTiming.measure("smoke: test copied text", { ready(text) }) {

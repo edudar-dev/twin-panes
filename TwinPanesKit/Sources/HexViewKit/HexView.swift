@@ -169,9 +169,13 @@ public final class HexView: NSView {
 
     var clipboardDestinationRevision: UInt64 = 0
     var parsePaste: @Sendable (String, HexCopy.Format) async throws -> Data = ClipboardWork.parse
-    /// Where Copy, Cut and Paste read and write; tests swap in a uniquely named pasteboard
-    /// so they never replace the user's clipboard.
-    var pasteboard = NSPasteboard.general
+    /// Where Copy, Cut and Paste read and write: the window's pasteboard unless a test sets
+    /// its own, so that tests never replace the user's clipboard.
+    var pasteboard: NSPasteboard {
+        get { ownPasteboard ?? windowPasteboard }
+        set { ownPasteboard = newValue }
+    }
+    private var ownPasteboard: NSPasteboard?
 
     var position = HexScrollPosition(rowCount: 1, rowHeight: 16, viewHeight: 0)
     var horizontalOffset: Double = 0

@@ -100,7 +100,8 @@ swift build --package-path TwinPanesKit --triple x86_64-apple-macosx15.0
 
 Smoke, benchmark (`--bench`) and relaunch-child (`--smoke-child`, macOS 26+) runs use a
 disposable home under the app's temporary directory, including Desktop, Documents and
-Downloads. They do not use personal folders; protected-folder permission checks remain in
+Downloads. They do not use personal folders, and they cut, copy and paste through a private
+pasteboard rather than the system clipboard; protected-folder permission checks remain in
 the [sandbox runbook](SANDBOX-SPIKE.md).
 
 The smoke suite ([TwinPanes/SmokeTest.swift](../TwinPanes/SmokeTest.swift) and

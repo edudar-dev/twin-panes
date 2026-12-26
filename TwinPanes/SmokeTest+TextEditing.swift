@@ -76,8 +76,8 @@ extension SmokeTest {
                 && bytes() == beforeComposing && item.session.undoStack.canRedo == canRedo,
             "cancelled marked text never reaches the file: \(String(reflecting: bytes()))")
 
-        NSPasteboard.general.clearContents()
-        NSPasteboard.general.setString("PQ", forType: .string)
+        app.editingPasteboard.clearContents()
+        app.editingPasteboard.setString("PQ", forType: .string)
         textView.setSelectedRange(NSRange(location: 0, length: 0))
         check(menu(#selector(NSText.paste(_:)), key: "v", in: window), "Paste reaches Text")
         let pasted = "PQ" + beforeComposing

@@ -22,6 +22,8 @@ extension VirtualTextView: NSMenuItemValidation {
             return refuseCopy(.tooLarge(selectedBytes: size, limit: copyLimit))
         }
         let request = latestCopy
+        // Taken now: the view may have left its window by the time the text is read.
+        let pasteboard = pasteboard
         content.copyText(of: range) { [weak self] result in
             guard let self, request == latestCopy else { return }
             switch result {
