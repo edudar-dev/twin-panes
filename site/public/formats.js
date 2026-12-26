@@ -86,6 +86,8 @@ function markdownSource(text) {
 /** The tags a preview may swap: how it marks up a heading, a link and an image. */
 const TAGS = { heading: (level, html) => `<div class="h${level}">${html}</div>`, link: label => `<u>${label}</u>`, image: alt => `!<u>${alt}</u>` };
 const cells = l => l.trim().replace(/^\||\|$/g, "").split("|").map(c => c.trim());
+// A box drawing falls apart when its lines wrap; commands and code may.
+const fence = code => `<pre${/[\u2500-\u257f]/.test(code) ? ' class="drawing"' : ""}>${esc(code)}</pre>`;
 function markdownPreview(text, tags) {
   const { heading, link, image } = { ...TAGS, ...tags };
   const rich = s => inline(s, a => `<code>${a}</code>`, a => `<strong>${a}</strong>`, a => `<em>${a}</em>`, a => `<del>${a}</del>`, link, image);
@@ -95,7 +97,7 @@ function markdownPreview(text, tags) {
     const l = lines[0], head = l.match(/^(#{1,6}) (.*)$/);
     if (!l.trim()) lines.shift();
     else if (head) { lines.shift(); out.push(heading(head[1].length, rich(head[2]))); }
-    else if (/^```/.test(l)) { lines.shift(); out.push(`<pre>${esc(take(x => !/^```/.test(x)).join("\n"))}</pre>`); lines.shift(); }
+    else if (/^```/.test(l)) { lines.shift(); out.push(fence(take(x => !/^```/.test(x)).join("\n"))); lines.shift(); }
     else if (/^-{3,}$/.test(l)) { lines.shift(); out.push("<hr>"); }
     else if (/^>/.test(l)) out.push(`<blockquote>${rich(take(x => /^>/.test(x)).map(x => x.replace(/^> ?/, "")).join(" "))}</blockquote>`);
     else if (l.includes("|") && /^[\s|:-]+$/.test(lines[1] ?? "") && lines[1].includes("-")) {
