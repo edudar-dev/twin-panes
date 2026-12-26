@@ -233,3 +233,10 @@ test("focus stays where it is on anything that stays in sight", () => {
   passFocus({ classList: { contains: () => false }, closest: () => null }, true);
   assert.equal(cell.given, null);
 });
+
+test("what the page is about chooses where its tags go after all of the window's parts", async () => {
+  const { PARTS } = await import("./public/concept/parts.js");
+  const first = PARTS.findIndex(part => part.isInPage);
+  assert.ok(first > 0);
+  assert.deepEqual(PARTS.slice(first).filter(part => !part.isInPage), []);
+});

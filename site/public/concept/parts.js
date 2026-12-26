@@ -45,7 +45,6 @@ export const PARTS = [
     phone: { beside: true, isShort: true },
     details: 'A locked-down WebKit view. It renders off the main thread and patches only the blocks that changed.',
     source: 'TwinPanesKit/Sources/TextEditKit/MarkdownPreviewView.swift' },
-  ...PICTURE_PARTS, ...TOPIC_PARTS,
   { id: 'text', on: '.code-viewer:has(.code-gutter)', name: 'TextEditKit.VirtualTextView', says: 'draws only the lines in view', at: [0.6, 0.4],
     details: 'Read-only and virtualized: the view is only as big as what shows, and draws the rows in sight.',
     source: 'TwinPanesKit/Sources/TextEditKit/VirtualTextView.swift' },
@@ -94,7 +93,9 @@ export const PARTS = [
   { id: 'build', on: '#btn-copy-build', name: 'scripts/install-local.sh', says: 'builds and installs', at: [0.5, 1],
     phone: { isBare: true },
     details: 'Builds the app from its source and installs it. Copy puts the commands on the clipboard.',
-    source: 'scripts/install-local.sh' }
+    source: 'scripts/install-local.sh' },
+  // Last, so that the window's own parts choose where their tags go first.
+  ...PICTURE_PARTS, ...TOPIC_PARTS
 ];
 
 /** The order Tab goes through the tags: the window from its top, each panel, then the keys. */
