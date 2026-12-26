@@ -75,6 +75,21 @@ import Testing
         #expect(recorder.events == [.done])
     }
 
+    /// What the step makes is listed, so it ran before the folder was read.
+    @Test func theStepBeforeReadingRunsBeforeTheFolderIsRead() async {
+        defer { cleanUp() }
+        let lister = FolderLister(folder: dir)
+        let made = dir.appendingPathComponent("made.txt").path
+        let recorder = Recorder()
+        await withCheckedContinuation { (done: CheckedContinuation<Void, Never>) in
+            lister.start(beforeReading: {
+                FileManager.default.createFile(atPath: made, contents: nil)
+            }) { recorder.events.append($0) }
+            lister.whenFinished { done.resume() }
+        }
+        #expect(recorder.batches.joined().map(\.name) == ["made.txt"])
+    }
+
     /// A cancelled listing delivers nothing more, even what was already on its way.
     @Test func cancellingStopsDelivery() async {
         defer { cleanUp() }

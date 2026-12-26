@@ -50,7 +50,11 @@ public final class FolderLister: Sendable {
     public var isCancelled: Bool { state.withLock { $0.cancelled } }
 
     /// Starts listing; `deliver` gets the events, in order, on the main actor.
-    public func start(deliver: @escaping @MainActor @Sendable (Event) -> Void) {
+    /// `beforeReading` runs first, on the listing's background queue.
+    public func start(
+        beforeReading: @escaping @Sendable () -> Void = {},
+        deliver: @escaping @MainActor @Sendable (Event) -> Void
+    ) {
         let shouldStart = state.withLock { state in
             guard !state.started, !state.cancelled else { return false }
             state.started = true
@@ -60,6 +64,7 @@ public final class FolderLister: Sendable {
         group.enter()
         DispatchQueue.global(qos: .userInitiated).async { [self] in
             defer { group.leave() }
+            beforeReading()
             run { event in
                 DispatchQueue.main.async {
                     MainActor.assumeIsolated {

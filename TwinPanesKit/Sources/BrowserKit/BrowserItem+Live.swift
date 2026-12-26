@@ -18,14 +18,19 @@ final class Garbage<Value>: @unchecked Sendable {
 /// what changed is read again off the main actor and merged into the rows through the
 /// same pipeline as the listing, so the order and the selection hold.
 extension BrowserItem {
-    func startWatching() {
+    /// Makes the watcher and returns what starts it, for the lister to run off the main
+    /// actor before it reads the folder: what changes from then on is replayed.
+    func startWatching() -> @Sendable () -> Void {
         let wanted = generation
         let watcher = FolderWatcher(folder: folder) { [weak self] change in
             guard let self, self.generation == wanted else { return }
             self.folderChanged(change)
         }
-        watcher.startSoon()
         self.watcher = watcher
+        return {
+            watcher.recordStart()
+            watcher.startSoon()
+        }
     }
 
     func folderChanged(_ change: FolderWatcher.Change) {

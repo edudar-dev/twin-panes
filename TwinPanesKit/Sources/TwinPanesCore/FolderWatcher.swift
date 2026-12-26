@@ -25,9 +25,6 @@ public final class FolderWatcher: Sendable {
     /// `resolvingSymlinksInPath` turns /private/var back into /var.
     let path: String
     let overflow: Int
-    /// Where the stream begins: FSEvents replays what happened since the watcher was
-    /// made, so a change before the stream is running isn't lost.
-    private let since = FSEventsGetCurrentEventId()
     private let handler: @MainActor @Sendable (Change) -> Void
     private let state = Mutex(State())
     private let queue = DispatchQueue(label: "FolderWatcher", qos: .utility)
@@ -36,6 +33,7 @@ public final class FolderWatcher: Sendable {
         var stream: FSEventStreamRef?
         var relay: Unmanaged<Relay>?
         var stopped = false
+        var since: FSEventStreamEventId?
     }
 
     /// What the stream's callback holds: the watcher, weakly, so the watcher can go away
@@ -58,6 +56,21 @@ public final class FolderWatcher: Sendable {
 
     deinit { stop() }
 
+    /// Marks where the stream begins: FSEvents replays what happened since the first call,
+    /// so a change before the stream is running isn't lost. It waits on fseventsd, so call
+    /// it off the main actor; `start()` calls it if nothing has.
+    public func recordStart() {
+        guard state.withLock({ $0.since == nil }) else { return }
+        // Asked outside the lock, which `stop()` takes on the main actor.
+        let since = Self.startID(current: FSEventsGetCurrentEventId())
+        state.withLock { $0.since = $0.since ?? since }
+    }
+
+    /// FSEvents answers 0 when it can't be reached, and 0 would replay all history.
+    static func startID(current: FSEventStreamEventId) -> FSEventStreamEventId {
+        current == 0 ? FSEventStreamEventId(kFSEventStreamEventIdSinceNow) : current
+    }
+
     static func realPath(_ path: String) -> String? {
         let fd = open(path, O_RDONLY | O_CLOEXEC)
         if fd >= 0 {
@@ -77,6 +90,10 @@ public final class FolderWatcher: Sendable {
     public func start(latency: TimeInterval = 0.2) -> Bool {
         let canStart = state.withLock { !$0.stopped && $0.stream == nil }
         guard canStart else { return false }
+        recordStart()
+        let since = state.withLock {
+            $0.since ?? FSEventStreamEventId(kFSEventStreamEventIdSinceNow)
+        }
         let relay = Unmanaged.passRetained(Relay(self))
         var context = FSEventStreamContext(
             version: 0, info: relay.toOpaque(), retain: nil, release: nil,

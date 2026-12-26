@@ -149,6 +149,7 @@ import Testing
         let seen = Seen()
         let late = FolderWatcher(folder: dir) { seen.add($0) }
         defer { late.stop() }
+        late.recordStart()
         try Data().write(to: dir.appendingPathComponent("early.txt"))
         await runningSeen.until { $0.names.contains("early.txt") }
         #expect(late.start(latency: 0.05))

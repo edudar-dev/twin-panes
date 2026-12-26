@@ -240,21 +240,20 @@ public final class BrowserItem: WorkspaceItem {
         controller.startShowing(selecting: name)
         onChange?()
         if !needsAccess {
-            startWatching()  // first: it replays what changes from here on
-            startListing()
+            startListing(beforeReading: startWatching())
         }
         updateStatus()
         if !isListing { finishWaiting() }
         return true
     }
 
-    private func startListing() {
+    private func startListing(beforeReading: @escaping @Sendable () -> Void) {
         let lister = FolderLister(folder: folder)
         let wanted = generation
         let activeScope = self.scope
         self.lister = lister
         isListing = true
-        lister.start { [weak self] event in
+        lister.start(beforeReading: beforeReading) { [weak self] event in
             withExtendedLifetime(activeScope) {
                 guard let self, self.generation == wanted else { return }
                 self.received(event)
