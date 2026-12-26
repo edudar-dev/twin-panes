@@ -379,8 +379,8 @@ public final class LargeTextViewController: NSViewController {
     }
 
     private func trackEnd() {
-        // A blank view is not one left at the end.
-        if followsEnd, textView.content != nil { staysAtEnd = textView.isAtTextEnd }
+        // A blank view says it is at the end, though a paused one is still paused.
+        if followsEnd && textView.content != nil { staysAtEnd = textView.isAtTextEnd }
     }
 
     private func showProgress() {
