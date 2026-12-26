@@ -224,9 +224,11 @@ test("the landing page behind the open window is out of the keyboard's reach unt
   await page.run();
   assert.deepEqual(reachable().map(each => each.textContent), []);
   assert.ok(!page.frame.closest("[inert]"));
+  assert.ok(!page.frame.hasAttribute("tabindex"), "Tab comes back round into the window");
   page.back();
   await page.run();
   assert.equal(reachable().length, before);
+  assert.equal(page.frame.tabIndex, -1);
 });
 
 test("a click for a new tab is the browser's", async () => {

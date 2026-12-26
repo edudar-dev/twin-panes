@@ -235,6 +235,7 @@ function enter() {
   glass.style.clipPath = 'none'; // It follows the window's size from here on.
   hideLanding();
   frame.inert = false;
+  frame.removeAttribute('tabindex');
   frame.removeAttribute('aria-hidden');
   document.title = frame.contentDocument.title;
   frame.contentWindow.focus();
@@ -248,6 +249,7 @@ async function comeBack() {
   returnLanding();
   portal.classList.remove('inside');
   frame.inert = true;
+  frame.tabIndex = -1;
   frame.setAttribute('aria-hidden', 'true');
   document.title = landing.title;
   measure();
