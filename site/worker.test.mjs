@@ -58,7 +58,7 @@ test("the page loads only its own files, and each one exists", async () => {
     assert.match(source, /^\/[\w-]+\.\w+$/);
     assert.ok(existsSync(asset(source.slice(1))), source);
   }
-  for (const name of ["mock.js", "samples.js", "shots.js", "gutters.js", "formats.js", "sample-files.js", "themes.css", "mock.css", "page.css"]) {
+  for (const name of ["mock.js", "samples.js", "shots.js", "gutters.js", "pull-back.js", "pull-back-view.js", "formats.js", "sample-files.js", "themes.css", "mock.css", "page.css"]) {
     assert.doesNotMatch(readFileSync(asset(name), "utf8"), /url\(["']?https?:|\bfetch\(|from "https?:/, name);
   }
 });
@@ -84,9 +84,9 @@ test("the mock app's focus border does not depend on how focus arrived", () => {
 });
 
 test("the concept page is linked, says what it is, links back and loads only its own files", async () => {
-  assert.match(await page(), /<a class="quiet" href="\/concept\/">/);
+  assert.match(await page(), /<a class="way" href="\/concept\/"/);
   const html = readFileSync(asset("concept/index.html"), "utf8");
-  assert.match(html, /<title>Twin Panes: a concept /);
+  assert.match(html, /<title>Twin Panes: the website in the app’s own window<\/title>/);
   assert.match(html, /<a class="brand-domain" href="\/"/);
   const sources = loaded(html).filter(source => !source.startsWith("data:"));
   assert.deepEqual(sources, ["/concept/theme.js", "/themes.css", "/concept/concept.css", "/gutters.js", "/concept/concept.js"]);

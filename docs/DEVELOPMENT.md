@@ -290,7 +290,14 @@ which `public/shots.js` keeps in the page's theme.
 The page's interactive window is a mock. When the app gains or changes a behavior the page
 shows, update `site/` with it; unshipped features are labelled "coming soon".
 `public/concept/` is a concept for the next website, served at `/concept/` and linked from
-the page's banner. It has a mock and copy of its own, so check it too: the mock's disk is
+the page's banner by a label that looks like the app's selected file. What visitors read
+doesn't call it a concept. Pointing at the label shows that site live in the banner:
+`public/pull-back.js` loads `/concept/` in a frame once the page is idle, lays the picture in
+its README exactly over the banner, which is the same artwork, and pulls back to the window
+around it. `public/pull-back-view.js` has the geometry. A change to the banner's picture, or to
+where the README shows it, changes both ends of the move, so check it at a phone's, a
+laptop's and an ultra-wide size. With reduced motion, or without scripts, the label is a plain
+link. The concept has a mock and copy of its own, so check it too: the mock's disk is
 `public/concept/disk.js`, its folders' guides are `public/concept/guides.js`, and what
 copying and moving do to the disk is `public/concept/transfer.js`. Both panels list that one
 disk; the second starts on its `What's next` folder, and `site/second-panel.test.mjs` holds

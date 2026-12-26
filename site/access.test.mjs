@@ -209,3 +209,15 @@ test("on a narrow window the commands act on the panel in sight", async () => {
   assert.equal(page.row("left", "Shelf List.txt"), undefined);
   assert.ok(page.row("right", "Shelf List.txt"), "the other panel keeps its copy");
 });
+
+test("the page takes no keyboard from one that holds it out of reach, until it is shown", async () => {
+  const frameElement = { inert: true }, page = await mountConcept({ frameElement });
+  assert.equal(page.active(), document.body);
+  frameElement.inert = false;
+  page.fire(window, "focus");
+  assert.equal(page.active(), page.row("left", "README.md"));
+  // Coming back to the browser's window leaves the focus where the visitor had it.
+  page.$("#divider").focus();
+  page.fire(window, "focus");
+  assert.equal(page.active(), page.$("#divider"));
+});

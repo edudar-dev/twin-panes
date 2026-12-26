@@ -11,7 +11,7 @@ const unescape = text => text.replace(/&(#x?[\da-f]+|\w+);/gi, (all, name) => na
 const TOKEN = /<!--[\s\S]*?-->|<![^>]*>|<\/([\w-]+)\s*>|<([\w-]+)((?:\s+[^\s"'>/=]+(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"'>]+))?)*)\s*(\/?)>|[^<]+|</g;
 const ATTRIBUTE = /([^\s"'>/=]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+)))?/g;
 
-function parse(html) {
+export function parse(html) {
   const root = new Element("fragment");
   const open = [root];
   let from = 0;
@@ -67,7 +67,7 @@ function matches(element, selectors) {
   });
 }
 
-class Target {
+export class Target {
   listeners = [];
   addEventListener(type, handler, options) {
     this.listeners.push({ type, handler, capture: options === true || Boolean(options?.capture) });
@@ -75,7 +75,7 @@ class Target {
 }
 
 /** Passes an event down to its target and back up, as far as it bubbles. */
-function dispatch(target, type, init = {}, bubbles = true) {
+export function dispatch(target, type, init = {}, bubbles = true) {
   const event = {
     type, target, defaultPrevented: false, stopped: false, timeStamp: 0, detail: 0,
     altKey: false, ctrlKey: false, metaKey: false, shiftKey: false, repeat: false,
@@ -100,7 +100,7 @@ function dispatch(target, type, init = {}, bubbles = true) {
 
 const dashed = name => name.replace(/[A-Z]/g, letter => `-${letter.toLowerCase()}`);
 
-class Element extends Target {
+export class Element extends Target {
   attributes = new Map();
   childNodes = [];
   parentElement = null;
@@ -259,12 +259,13 @@ let mounts = 0;
 
 /**
  * Loads a fresh copy of the concept's mock in a window `width` pixels wide, at the address
- * `hash`, and returns ways to drive it and to see what it shows.
+ * `hash`, inside another page's `frameElement` if there is one, and returns ways to drive it
+ * and to see what it shows.
  */
-export async function mountConcept({ width = 1280, hash = "", platform = "MacIntel" } = {}) {
+export async function mountConcept({ width = 1280, hash = "", platform = "MacIntel", frameElement = null } = {}) {
   const html = parse(PAGE).find(node => node.tagName === "HTML");
   const body = html.children.find(node => node.tagName === "BODY");
-  const window = Object.assign(new Target(), { innerWidth: width, innerHeight: 800, devicePixelRatio: 2 });
+  const window = Object.assign(new Target(), { innerWidth: width, innerHeight: 800, devicePixelRatio: 2, frameElement });
   const document = Object.assign(new Target(), {
     documentElement: html, body, activeElement: body, hidden: false,
     createElement: tag => new Element(tag),

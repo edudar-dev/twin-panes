@@ -33,6 +33,23 @@ h1 { font-size: 2.65rem; }
 .lede .quiet { color: #eceffb; font-size: .95rem; }
 .lede .quiet:hover { color: #fff; }
 .lede a:focus-visible { outline-color: #fff; }
+/* The way into the new site: its README, as the app lists a selected file. */
+.way { position: absolute; z-index: 2; right: 0; bottom: 1.1rem; display: flex; align-items: center; gap: .55rem; min-height: 44px; padding: 0 .8rem 0 .7rem; border-left: 3px solid var(--warm); border-radius: 0 .25rem .25rem 0; background: rgb(15 22 41 / .88); color: #eceffb; font: 600 .86rem/1.5 var(--mono); text-decoration: none; }
+.way svg { flex: none; width: .85rem; }
+.way small { margin-left: .7rem; color: #b9c5ff; font-size: inherit; font-weight: 400; }
+.way:hover, .way:focus-visible { background: #0f1629; color: #fff; }
+.way:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+/* That site's window, which pull-back.js shows through the banner. */
+.portal { position: absolute; top: 0; left: calc(50% - 50vw); width: 100vw; height: 100vh; z-index: 1; pointer-events: none; }
+.glass { position: absolute; inset: 0; visibility: hidden; }
+.seen .glass { visibility: visible; }
+.glass iframe { position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: 0; transform-origin: 0 0; }
+.glass .plate { inset: 0 0 auto; z-index: 0; border-color: transparent; transform-origin: 0 0; }
+/* Shade behind the headline, over the window's file list, and under the way in, over its text. */
+.glass::before, .glass::after { content: ""; position: absolute; z-index: 1; opacity: var(--shade, 0); }
+.glass::before { inset: 0 auto 0 0; width: var(--middle, 50%); background: rgb(13 19 38 / .93); }
+.glass::after { left: var(--middle, 50%); right: 0; top: calc(var(--foot, 0px) - 7rem); height: 7rem; background: linear-gradient(transparent, var(--window, #1e2235) 65%); }
+.lede { position: relative; z-index: 2; }
 .soon { display: inline-block; padding: .06rem .42rem; border: 1px solid currentColor; border-radius: .2rem; color: var(--warm-text); font: 600 .68rem/1.5 var(--mono); letter-spacing: .02em; white-space: nowrap; vertical-align: .1em; }
 
 .lead { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: .3rem 2.5rem; margin-bottom: 1.1rem; }
@@ -100,6 +117,7 @@ footer .mark { width: 1rem; height: 1rem; vertical-align: -.15rem; margin-right:
   /* Text gets the sky; the scene runs on below it, so the two never cross. */
   .spread { display: block; height: auto; padding: 2.2rem 0 19rem; }
   .plate img { height: 27.6rem; transform: translateX(-64.5%); mask-image: linear-gradient(transparent, #000 38%); } .plate::after { display: none; }
+  .way { bottom: .8rem; }
   .lead { display: block; } .lead .choices { margin-top: .9rem; }
 }
 @media (max-width: 57rem) { .index { display: grid; grid-template-columns: repeat(4, auto); justify-content: space-between; gap: .3rem 1rem; } .index a { white-space: nowrap; } }
