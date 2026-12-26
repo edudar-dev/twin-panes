@@ -1,9 +1,10 @@
-/* Every colour and measure the report uses, in one place (docs/DESIGN.md, D4). The five
+/* Every colour and measure the report uses, in one place (docs/DECISIONS.md, D4). The five
    brand colours are Page (--bg), Surface, Code (--code-bg), Text (--fg) and Link
    (--accent), all OKLCH at the slate blue hue of 245 degrees. Every other colour is
    mixed from them, so a scheme that replaces these five keeps the rest in step. The
-   semantic coverage colours stay fixed, with distinct text and graphical colours
-   for tiers and green line and blue region marks. */
+   semantic coverage colours are not mixed from them, with distinct text and graphical
+   colours for tiers unless a project sets its own. Each charted metric has a series colour that is neither a tier colour
+   nor the link's. */
 :root {
   --brand-hue: 245;
   --bg: oklch(97.5% 0.010 var(--brand-hue));
@@ -12,9 +13,9 @@
   --fg: oklch(22% 0.020 var(--brand-hue));
   --accent: oklch(45% 0.115 var(--brand-hue));
   --hit: #167354; --partial: #905611; --miss: #ad4137;
-  --line-mark: #29946c; --region-mark: #3972ac;
+  --hit-mark: #29946c; --partial-mark: #ce9036; --miss-mark: #d36759;
+  --series-lines: #6a4fc0; --series-regions: #c84b9b; --series-branches: #088298;
   --series-check: #fff;
-  --partial-mark: #ce9036; --miss-mark: #d36759;
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
@@ -25,19 +26,27 @@
     --fg: oklch(93% 0.010 var(--brand-hue));
     --accent: oklch(76% 0.095 var(--brand-hue));
     --hit: #73cfaa; --partial: #eabb67; --miss: #ff9b8c;
-    --line-mark: #6cd2a5; --region-mark: #85b8f1;
+    --hit-mark: #6cd2a5; --partial-mark: var(--partial); --miss-mark: var(--miss);
+    --series-lines: #8f7ae6; --series-regions: #e06aae; --series-branches: #3dd2f1;
     --series-check: #111;
-    --partial-mark: var(--partial); --miss-mark: var(--miss);
     color-scheme: dark;
   }
 }
 :root {
   /* Code text is the page's text, named so a scheme can set the pair together. */
   --code-fg: var(--fg);
+  /* Conditions are drawn in the text colour, which a scheme's text replaces. */
+  --series-conditions: var(--fg);
+  /* Changes for the better and the worse, following the tiers unless a project sets them. */
+  --increase: var(--hit);
+  --decrease: var(--miss);
   --muted: color-mix(in oklch, var(--fg) 58%, color-mix(in oklch, var(--accent) 30%, var(--bg)));
   --line: color-mix(in oklch, var(--fg) 10%, color-mix(in oklch, var(--accent) 11%, var(--bg)));
   --rule: color-mix(in oklch, var(--fg) 64%, var(--bg));
   --neutral: color-mix(in oklch, var(--fg) 5%, var(--bg));
+  /* Grey, without the accent the highlight has, and translucent so grid lines show
+     through. */
+  --band: color-mix(in oklab, var(--fg) 8%, transparent);
   --gutter: color-mix(in oklch, var(--fg) 5%, var(--bg));
   --accent-soft: color-mix(in oklch, var(--accent) 70%, var(--bg));
   --highlight: color-mix(in oklch, var(--accent) 9%, var(--bg));
@@ -197,6 +206,33 @@ main { padding: 24px 0 8px; }
   border-bottom: 3px double var(--rule);
   font-size: 13px;
 }
+.incomplete-notice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  align-items: baseline;
+  margin: 0 0 24px;
+  padding: 12px 16px;
+  border: 1px solid var(--miss);
+  border-left-width: 5px;
+  font-size: 13px;
+}
+.incomplete-notice strong { color: var(--miss); }
+.file-heading .incomplete-notice { margin: 16px 0 4px; }
+.not-latest-notice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  align-items: baseline;
+  margin: 0 0 24px;
+  padding: 12px 16px;
+  border: 1px solid var(--partial-mark);
+  border-left-width: 5px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.not-latest-notice strong { color: var(--partial); }
+.not-latest-notice .notice-links { display: inline-flex; flex-wrap: wrap; gap: 6px 14px; }
 .revision {
   display: inline-flex;
   align-items: center;
@@ -399,7 +435,7 @@ main { padding: 24px 0 8px; }
 }
 /* Rows reached by a link or by n and p land a little below the gap bar. */
 .source tr { scroll-margin-top: var(--source-top-margin); }
-.source tr.covered td.count { border-right-color: var(--line-mark); }
+.source tr.covered td.count { border-right-color: var(--hit-mark); }
 .source tr.partly td.count { border-right-color: var(--partial); }
 .source tr.missed td.count { border-right-color: var(--miss); color: var(--miss); font-weight: 600; }
 /* The tint is an image over the row's colour, so hovering or selecting a missed line
@@ -453,12 +489,12 @@ main { padding: 24px 0 8px; }
   overflow-wrap: anywhere;
 }
 .coverage-trend { display: block; width: 100%; max-width: 40rem; }
-.coverage-trend polyline { fill: none; stroke-width: 2; }
-.trend-lines { stroke: var(--line-mark); fill: var(--line-mark); stop-color: var(--line-mark); }
-.trend-regions { stroke: var(--region-mark); fill: var(--region-mark); stop-color: var(--region-mark); }
-.trend-branches { stroke: var(--partial); fill: var(--partial); }
-.trend-conditions { stroke: var(--fg); fill: var(--fg); }
-.trend-gap { stroke-dasharray: 3 3; opacity: .6; }
+.coverage-trend path.trend-line { fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.trend-lines { stroke: var(--series-lines); fill: var(--series-lines); stop-color: var(--series-lines); }
+.trend-regions { stroke: var(--series-regions); fill: var(--series-regions); stop-color: var(--series-regions); }
+.trend-branches { stroke: var(--series-branches); fill: var(--series-branches); }
+.trend-conditions { stroke: var(--series-conditions); fill: var(--series-conditions); }
+.trend-gap { fill: none; stroke-width: 1.25; stroke-dasharray: 3 3; opacity: .32; }
 
 /* Line and region coverage share one row, set apart by a fine rule. */
 .metrics { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
@@ -484,7 +520,7 @@ main { padding: 24px 0 8px; }
 .metric .detail:last-of-type { grid-column: 1; grid-row: 3; }
 .metric .detail:has(.change) { grid-column: 2; grid-row: 3; text-align: right; }
 .metric .coverage-trend { grid-column: 2; grid-row: 2; width: 100%; max-width: none; }
-.metric .coverage-trend polyline { vector-effect: non-scaling-stroke; }
+.metric .coverage-trend path.trend-line { vector-effect: non-scaling-stroke; }
 .metric:not(:has(.coverage-trend)) .value { grid-column: 1 / -1; }
 .metric + .metric { padding-left: 28px; border-left: 1px solid var(--line); }
 .metric .percent-unit { font-size: .7em; }
@@ -571,7 +607,7 @@ main { padding: 24px 0 8px; }
 .legend, .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; }
 .legend { margin: 0; color: var(--muted); font-size: 13px; }
 .legend .key { display: inline-block; width: 8px; height: 8px; margin-right: -8px; }
-.key.high, .fill.high { background: var(--line-mark); }
+.key.high, .fill.high { background: var(--hit-mark); }
 .key.medium, .fill.medium { background: var(--partial-mark); }
 .key.low, .fill.low { background: var(--miss-mark); }
 .toolbar { margin-left: auto; flex-wrap: nowrap; }
@@ -620,8 +656,8 @@ main { padding: 24px 0 8px; }
 .compact .row :is(.missed, .regions-missed, [data-sort="missed"]) { display: none; }
 
 /* The change since the baseline: the sign carries the meaning, colour only echoes it. */
-.change.up { color: var(--hit); }
-.change.down { color: var(--miss); }
+.change.up { color: var(--increase); }
+.change.down { color: var(--decrease); }
 .change.flat, .change.new { color: var(--muted); }
 
 /* One grid for the header, module and file rows, so their columns line up. */
@@ -726,11 +762,9 @@ html:has(> .history-page) { scrollbar-gutter: stable; }
 .history td:not(.subject) { font: 12px var(--mono); }
 .history :is(.lines, .regions, .branches, .conditions) { text-align: right; }
 .history .change { display: inline-block; min-width: 49px; font-size: 11px; }
+.history .change.partial { color: var(--miss); }
 .history tbody tr:is(.match, :hover, :focus-within) { background: var(--highlight); }
-.history .unavailable, .unavailable-page .reason { color: var(--muted); }
-.unavailable-card { max-width: 720px; padding: 24px 0; margin-top: 16px; }
-.unavailable-page .notice { margin: 0 0 4px; font-weight: 600; }
-.unavailable-page .reason { margin: 0; overflow-wrap: anywhere; }
+.history .unavailable { color: var(--muted); }
 .history .commit { font-family: var(--mono); overflow-wrap: anywhere; }
 .history .date { overflow-wrap: anywhere; color: var(--muted); }
 .history .subject { overflow-wrap: anywhere; }
@@ -752,24 +786,52 @@ html:has(> .history-page) { scrollbar-gutter: stable; }
 .history-chart { margin: 8px 0 14px; }
 /* The height matches the chart's viewBox, so only its width ever stretches. Visible
    overflow keeps a grown dot whole on the outermost values and runs. */
-.history-chart .coverage-trend { width: 100%; max-width: none; display: block; height: 160px; overflow: visible; }
-.history-chart polyline, .trend-dot { vector-effect: non-scaling-stroke; }
-.trend-dot { fill: none; stroke-width: 4; stroke-linecap: round; transition: stroke-width .12s; }
-.trend-dot.trend-unavailable { stroke: var(--muted); stroke-width: 7; }
-.trend-dot:is(:hover, .match) { stroke-width: 9; }
-.trend-dot.trend-unavailable:is(:hover, .match) { stroke-width: 11; }
+.history-chart .coverage-trend { position: relative; width: 100%; max-width: none; display: block; height: 160px; overflow: visible; }
+.history-chart :is(path.trend-line, .trend-gap, .trend-mask-cutout, .trend-island, .trend-anchor, .trend-rail-tick, .trend-rail-active, .trend-guide, .trend-marker, .trend-marker-core) {
+  vector-effect: non-scaling-stroke;
+}
+.trend-mask-cutout { fill: none; stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; }
+.trend-island, .trend-anchor, .trend-marker, .trend-marker-core { fill: none; stroke-linecap: round; }
+.trend-island { stroke-width: 5; }
+.trend-anchor { stroke-width: 6.5; }
+.trend-marker { stroke-width: 7; }
+.trend-marker.trend-marker-hover { stroke-width: 6; opacity: .85; }
+/* Hollow ring on dashed gap bridges: a page-coloured core masks the centre without distorting under non-uniform SVG scaling. */
+.trend-marker.trend-marker-gap { stroke-width: 7.5; }
+.trend-marker-core { stroke: var(--bg); stroke-width: 4; pointer-events: none; }
+.trend-marker.trend-marker-hover.trend-marker-gap { stroke-width: 6.5; }
+.trend-marker.trend-marker-hover.trend-marker-gap + .trend-marker-core { stroke-width: 3.5; }
+.trend-rail-tick { stroke: var(--fg); stroke-width: 1; opacity: .14; }
+.trend-rail-gap { opacity: .08; }
+.trend-rail-active { stroke: var(--fg); stroke-width: 1; }
+.trend-rail-selected { opacity: .85; }
+.trend-rail-hover { opacity: .45; }
+.trend-guide { stroke: var(--fg); stroke-width: 1; }
+.trend-selected-guide { opacity: .28; }
+.trend-hover-guide { opacity: .18; stroke-dasharray: 3 3; }
 .trend-plot {
   display: grid; grid-template-columns: max-content minmax(0, 1fr); column-gap: 12px; padding-right: 6px;
   padding-top: 8px; color: var(--muted); font: 12px var(--mono);
 }
+/* Above the data column: history-flags.js places the flags and sets the strip's height. */
+.trend-flags { grid-column: 2; position: relative; margin-bottom: 6px; }
+.trend-flag {
+  position: absolute; border: 0; border-radius: 2px; background: none; padding: 0 2px;
+  font: 11px/22px var(--mono); white-space: nowrap; cursor: pointer;
+}
+.trend-flag:hover { background: var(--highlight); }
+.trend-flag:focus-visible { outline: 2px solid var(--accent); }
 .trend-values { position: relative; min-width: 6ch; }
 .trend-value { position: absolute; right: 0; transform: translateY(-50%); white-space: nowrap; }
 .trend-area { position: relative; }
 .trend-grid { position: absolute; left: 0; right: 0; border-top: 1px solid var(--line); }
 .trend-data { position: relative; }
+/* Behind the lines, which are positioned to paint over it. */
+.trend-band { position: absolute; top: 0; bottom: 0; background: var(--band); pointer-events: none; }
+.trend-dates { position: relative; height: 1.5em; margin-top: 6px; }
+.trend-dates span { position: absolute; white-space: nowrap; }
 .trend-data[role="slider"] { cursor: crosshair; }
 .trend-data:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
-.trend-cross { position: absolute; top: 0; bottom: 0; border-left: 1px dashed var(--muted); pointer-events: none; }
 .history-run-readout, .history-pagination:not([hidden]) {
   display: flex; align-items: center; flex-wrap: wrap; gap: 4px 16px;
 }
@@ -804,11 +866,11 @@ html:has(> .history-page) { scrollbar-gutter: stable; }
   display: none;
 }
 .swatch { width: 10px; height: 10px; border-radius: 2px; }
-.trend-lines-swatch { --series-color: var(--line-mark); }
-.trend-regions-swatch { --series-color: var(--region-mark); }
-.trend-branches-swatch { --series-color: var(--partial); }
-.trend-conditions-swatch { --series-color: var(--fg); }
-.no-data-swatch { border-radius: 50%; background: var(--muted); }
+.trend-lines-swatch { --series-color: var(--series-lines); }
+.trend-regions-swatch { --series-color: var(--series-regions); }
+.trend-branches-swatch { --series-color: var(--series-branches); }
+.trend-conditions-swatch { --series-color: var(--series-conditions); }
+.no-data-swatch { width: 14px; height: 0; border-top: 2px dashed var(--muted); border-radius: 0; }
 .tests-page { --row-padding: 8px; --suite-indent: 20px; }
 .test-cards { border-bottom: 1px solid var(--rule); }
 .test-summary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 0 0 22px; }
@@ -831,12 +893,33 @@ html:has(> .history-page) { scrollbar-gutter: stable; }
 .test-figure span { color: var(--muted); font-size: .5em; margin-left: .06em; letter-spacing: -.05em; }
 .test-detail { margin: 2px 0 0; font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
 .all-passed { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+/* Only the rail has room for the list; above the suites it would push them down. */
+.slowest { display: none; grid-column: 1 / -1; min-width: 0; }
+.test-summary h2 + .test-detail { margin-top: 4px; }
+.slowest ol { margin: 10px 0 0; padding: 0; list-style: none; font: 12px/1.5 var(--mono); }
+.slowest a {
+  display: grid;
+  grid-template-columns: 7ch minmax(0, 1fr);
+  align-items: baseline;
+  column-gap: 9px;
+  padding: 6px 0;
+  border-top: 1px solid var(--line);
+  color: inherit;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.slowest a:hover { background: var(--highlight); }
+.slowest .time, .slowest-suite { color: var(--muted); }
+.slowest-name { color: var(--accent); }
+.slowest-suite { grid-column: 2; }
 .test-state { margin: 12px 0; padding: 8px 0; border-bottom: 1px solid var(--line); }
 
-.unavailable-card { border-top: 1px solid var(--rule); }
-.unavailable-card h2 { font: 700 clamp(28px, 5vw, 42px)/1.15 var(--serif); margin: 0 0 12px; }
-.unavailable-card .notice { font-size: 17px; }
-.unavailable-card .reason { overflow-wrap: anywhere; border-left: 3px solid var(--rule); padding-left: 12px; }
+/* A page or tab with nothing to show: what is missing, then why. */
+.no-data > h2 { font: 400 var(--section-size)/1.15 var(--serif); letter-spacing: -.04em; margin: 0 0 8px; }
+.no-data .reason { margin: 0; color: var(--muted); font-size: 16px; overflow-wrap: anywhere; }
+.no-data .failures { margin: 28px 0; }
+.nodata-links { display: flex; flex-wrap: wrap; gap: 10px 28px; margin: 20px 0 0; }
+.nodata-links span { color: var(--muted); }
 
 .test-suites-head {
   display: flex;
@@ -952,6 +1035,12 @@ html:has(> .history-page) { scrollbar-gutter: stable; }
   border-top: 1px solid var(--line);
 }
 .package li:hover, .suite li:hover { background: var(--highlight); }
+.package li, .suite li { scroll-margin-top: 24px; }
+.package li:target, .suite li:target {
+  background: var(--highlight);
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
 .package li .time, .suite li .time { padding: 0; white-space: normal; text-align: right; }
 .package li .reason, .suite li .reason { grid-column: 2 / -1; }
 .package li.passed::before, .suite li.passed::before { content: "✓"; color: var(--hit); }
@@ -1031,6 +1120,7 @@ html:has(> .history-page) { scrollbar-gutter: stable; }
 @media (max-width: 1000px) {
   .history .date { display: none; }
   .history:has(th:is(.branches, .conditions)) .change { display: none; }
+  .history:has(th:is(.branches, .conditions)) .history-partial-note { display: block; }
   .history:where(:has(th:is(.branches, .conditions))) th:is(.lines, .regions, .branches) { width: 10ch; }
   .history th.conditions { width: 13ch; }
 }
@@ -1104,7 +1194,8 @@ html:has(> .history-page) { scrollbar-gutter: stable; }
   .history td:not(.subject) { font-size: 11px; }
   .trend-legend { margin-left: 0; }
   .trend-plot { font-size: 10px; }
-  .trend-dot { stroke-width: 3.5; }
+  .trend-island { stroke-width: 4.5; }
+  .trend-anchor { stroke-width: 5.5; }
 }
 /* The summary becomes a rail beside the table, which the reading order still follows. */
 @media (min-width: 1360px) {
@@ -1185,11 +1276,20 @@ html:has(> .history-page) { scrollbar-gutter: stable; }
     border-top: 1px solid var(--line);
   }
   .rail-body .test-suites-head { padding-top: 0; }
+  .slowest { display: block; }
+  /* Folded suites can be shorter than the rail; the rule between them spans both. */
+  .tests-page .rail-body { align-self: stretch; }
+  .rail .slowest { margin-top: 18px; padding-top: 18px; border-top: 1px solid var(--line); }
 }
 /* Sticky only while the whole rail fits the window. */
 @media (min-width: 1360px) and (min-height: 720px) {
-  /* Several group summaries, as without scripts, make the Tests rail too tall to stick. */
-  .rail:not(:has(.secondary), :has(.test-summary:not([hidden]) ~ .test-summary:not([hidden]))) {
+  /* Several group summaries, as without scripts, make the Tests rail too tall to stick;
+     a script marks one that outgrows the window for any other reason. */
+  .rail:not(
+    .outgrows-window,
+    :has(.secondary),
+    :has(.test-summary:not([hidden]) ~ .test-summary:not([hidden]))
+  ) {
     position: sticky;
     top: 24px;
   }
@@ -1204,7 +1304,7 @@ html:has(> .history-page) { scrollbar-gutter: stable; }
 /* Fingers need more room than a pointer, and iOS zooms into fields under 16px. */
 @media (pointer: coarse) {
   button, .row, label, .back, #filter { min-height: var(--touch-target); }
-  .index-page .columns button { min-width: var(--touch-target); }
+  .index-page .columns button, .trend-flag { min-width: var(--touch-target); }
   .index-page .columns button[data-sort="name"] { text-align: left; }
   .package > summary, .suite > summary {
     padding-block: calc((var(--touch-target) - 1lh) / 2);
