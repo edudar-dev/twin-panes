@@ -1132,6 +1132,37 @@ a.btn-primary, a.btn-secondary { text-decoration: none; }
 [data-xray]:not([data-xray="off"]) .swap-xray { opacity: 1; visibility: visible; }
 [data-xray]:not([data-xray="off"]) .swap > .swap-app { opacity: 0; visibility: hidden; }
 
+/* A Markdown page gives way to its source, block for block: see source-layer.js. */
+.preview-container { position: relative; }
+.source-layer { position: absolute; inset: 0; opacity: 0; visibility: hidden; pointer-events: none; font-family: var(--font-mono); transition: opacity var(--xray-fade) ease, visibility 0s var(--xray-fade); }
+[data-xray]:not([data-xray="off"]) .source-layer { opacity: 1; visibility: inherit; transition: opacity var(--xray-fade) ease, visibility 0s; }
+[data-xray]:not([data-xray="off"]) .md-view:has(~ .source-layer) { outline: none; }
+[data-xray]:not([data-xray="off"]) .md-view:has(~ .source-layer) > :not(:has(img)) { opacity: 0; visibility: hidden; }
+.source-block { position: absolute; pointer-events: auto; }
+.source-block::before { content: ''; position: absolute; inset: -4px -8px; border: 1px dashed color-mix(in srgb, var(--xray-line) 40%, transparent); border-radius: 4px; pointer-events: none; }
+.source-block pre { position: absolute; inset: 0; margin: 0; overflow: hidden; white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; line-height: 1.5; color: var(--ink); }
+.source-block :is(u, s) { text-decoration: none; }
+.source-block u { color: var(--accent); }
+.source-block a { color: var(--s); text-decoration: none; }
+.source-block a:hover { text-decoration: underline; }
+.source-heading .source-text { font-weight: 650; }
+.source-block .source-bytes { visibility: hidden; word-break: break-all; color: var(--tint-ink); pointer-events: none; }
+/* Too long for the block, over whatever follows it. */
+.source-block pre.spills { bottom: auto; min-height: 100%; overflow: visible; background: var(--bg-ground); }
+.source-block:is(.on, :hover) { z-index: 1; }
+.source-bytes s { color: var(--md-border); }
+/* A tab on the block with where its bytes are in the file. */
+.source-at { visibility: hidden; position: absolute; z-index: 1; bottom: calc(100% + 4px); left: -8px; padding: 1px 6px; border-radius: 4px 4px 0 0; background: var(--accent); color: var(--bg); font-size: 9px; font-weight: 600; line-height: 14px; white-space: nowrap; }
+.source-block.on :is(.source-bytes, .source-at) { visibility: inherit; }
+.source-block.on .source-text { visibility: hidden; }
+.source-block.on::before { border: 1px solid var(--accent); }
+@media (hover: hover) {
+  /* A link stays where the pointer can press it: its text is only unseen. */
+  .source-block:hover:not(:has(a:hover)) :is(.source-bytes, .source-at) { visibility: inherit; }
+  .source-block:hover:not(:has(a:hover)) .source-text { opacity: 0; }
+  .source-block:hover::before { border: 1px solid var(--accent); }
+}
+
 .xray-facts {
   position: absolute;
   font-family: var(--font-mono);

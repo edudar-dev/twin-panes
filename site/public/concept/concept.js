@@ -8,6 +8,7 @@ import { addressOf, hasFolder, placeAt } from './places.js';
 import { createDetails } from './details.js';
 import { fadeOnScroll } from './fade.js';
 import { createTags } from './tags.js';
+import { createSourceLayer } from './source-layer.js';
 import { createTagTouch } from './tag-touch.js';
 import { itemNamed, transfer } from './transfer.js';
 import { createTwin } from './twin.js';
@@ -111,6 +112,7 @@ import { createXRay, optionKeyName, passFocus } from './xray.js';
   });
   const isXRayOn = () => rootEl.dataset.xray !== 'off';
   const details = createDetails(tagsLayer, tags, isXRayOn);
+  const sourceLayer = createSourceLayer(() => isXRayOn() || wipe.showing());
   const tagTouch = createTagTouch({ layer: tagsLayer, tagAt: (x, y) => (isXRayOn() ? tags.at(x, y) : null) });
   /** The tags and the open card's link that Tab can reach. */
   const tagStops = () => (isXRayOn() ? Array.from(tagsLayer.querySelectorAll('button, a')).filter((el) => el.getClientRects().length) : []);
@@ -126,11 +128,14 @@ import { createXRay, optionKeyName, passFocus } from './xray.js';
       passFocus(document.activeElement, xrayState !== 'off');
       xrayToggleBtn.setAttribute('aria-pressed', String(locked));
       xrayFab.setAttribute('aria-pressed', String(locked));
-      if (xrayState !== 'off') return tags.redraw();
+      if (xrayState !== 'off') {
+        sourceLayer.refresh();
+        return tags.redraw();
+      }
       details.close();
-      // A hidden tag or card would drop the focus to the page.
+      // A hidden tag, card or link of the source would drop the focus to the page.
       const focused = document.activeElement;
-      if (tagsLayer.contains(focused)) focusPane(paneInSight());
+      if (tagsLayer.contains(focused) || focused?.closest('.source-layer')) focusPane(paneInSight());
     },
     onLinkClick() {
       // Not for screen readers, which hear only of locking and unlocking.
@@ -149,7 +154,10 @@ import { createXRay, optionKeyName, passFocus } from './xray.js';
     isButton: () => isNarrow(),
     isLocked: () => rootEl.dataset.xray === 'locked',
     toggleLock: () => xray.toggle(),
-    onShow: () => tags.redraw()
+    onShow() {
+      sourceLayer.refresh();
+      tags.redraw();
+    }
   });
 
   /* =======================================================================
@@ -594,6 +602,7 @@ import { createXRay, optionKeyName, passFocus } from './xray.js';
       `  <article class="md-view">${renderMarkdown(file.content)}</article>` +
       (isReadme ? README_EXTRAS_HTML : '') +
       `</div></div>`;
+    sourceLayer.show(file.content);
 
     // A folder at the cursor is shown by its guide, whose links start inside it.
     const folder = item.type === 'dir' && item.name !== '..' ? [...state.leftPath, item.name] : state.leftPath;
@@ -1585,7 +1594,10 @@ import { createXRay, optionKeyName, passFocus } from './xray.js';
   document.querySelectorAll('.app-shell, .modal-backdrop').forEach((el) => {
     changes.observe(el, { childList: true, subtree: true, attributes: true, characterData: true });
   });
-  const sizes = new ResizeObserver(followParts);
+  const sizes = new ResizeObserver(() => {
+    sourceLayer.refresh();
+    followParts();
+  });
   [leftPane, rightPane].forEach((el) => sizes.observe(el));
 
   /* =======================================================================

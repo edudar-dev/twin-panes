@@ -213,11 +213,11 @@ test("a part that trades places passes its focus to its counterpart, and back", 
   assert.equal(cell.given, "swap-app");
 });
 
-test("a link in a README section that trades places leaves its focus to the pane", () => {
+test("a link in a page that gives way to its source leaves its focus to the pane", () => {
   const given = [];
   const link = {
     classList: { contains: () => false },
-    closest: selector => selector === ".readme-part > .swap-app" ? {} : { focus: () => given.push(selector) }
+    closest: selector => selector === "#preview-scroll .md-view" ? {} : { focus: () => given.push(selector) }
   };
   passFocus(link, false);
   assert.deepEqual(given, []);

@@ -150,4 +150,4 @@ Go *left* at the old fir.
 > Turn back before dark.
 `;
 
-export { PRETTY, TRAIL, dec, enc, esc, inspector, layoutPicker, markdownEdited, markdownPreview, markdownScrolled, markdownView, numbers, recording };
+export { MARKER, PRETTY, TRAIL, dec, enc, esc, inspector, layoutPicker, markdownEdited, markdownPreview, markdownScrolled, markdownView, numbers, recording };
