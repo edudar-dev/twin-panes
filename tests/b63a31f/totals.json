@@ -1,0 +1,23 @@
+{
+  "commit" : "b63a31f",
+  "date" : "2026-12-26T01:44:02Z",
+  "formatVersion" : 1,
+  "hasTestsPage" : true,
+  "lines" : {
+    "covered" : 0,
+    "total" : 0
+  },
+  "modules" : [
+
+  ],
+  "subject" : "TwinPanesCore tests: keep the clamping test off cfprefsd (#414)",
+  "testGroups" : [
+
+  ],
+  "tests" : {
+    "failed" : 0,
+    "skipped" : 0,
+    "total" : 0
+  },
+  "unavailable" : "The package tests did not run"
+}
