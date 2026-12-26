@@ -64,7 +64,7 @@ class SelectionTests(unittest.TestCase):
             for name in ["verify.sh", "check-test-runs.sh", "run-with-timeout.pl"]:
                 shutil.copy2(pathlib.Path(__file__).with_name(name), scripts / name)
             swift = root / "swift"
-            swift.write_text('#!/bin/bash\nprintf "%s\\n" "$*" >> "$CALLS"\necho "Test run started."\nif [[ "$*" == *Incomplete* ]]; then echo "Test run started."; fi\nif [[ "$*" == *Missing* ]]; then echo "Test run with 0 tests passed."; else echo "Test run with 1 test passed."; fi\n')
+            swift.write_text('#!/bin/bash\nprintf "%s\\n" "$*" >> "$CALLS"\nif [[ "$*" == "build --show-bin-path"* ]]; then echo "$PWD"; exit; fi\nif [[ "$*" == "test list"* ]]; then echo "BrowserKitTests.a()"; echo "Missing.a()"; echo "Incomplete.a()"; echo "Incomplete2.b()"; exit; fi\necho "Test run started."\nif [[ "$*" == *Missing* ]]; then echo "Test run with 0 tests passed."; else echo "Test run with 1 test passed."; fi\n')
             swift.chmod(0o755)
             env = dict(os.environ, PATH=str(root) + ":" + os.environ["PATH"], CALLS=str(root / "calls"))
             for flag in ["--tests", "--tests-tsan"]:

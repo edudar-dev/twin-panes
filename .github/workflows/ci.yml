@@ -132,6 +132,9 @@ jobs:
           covane record --output build/junit/smoke/run-with-timeout.xml \
             --suite smoke --name "Run-with-timeout script" \
             -- /usr/bin/python3 scripts/test-run-with-timeout.py
+          covane record --output build/junit/smoke/check-test-runs.xml \
+            --suite smoke --name "Test-run check script" \
+            -- /usr/bin/python3 scripts/test-check-test-runs.py
           covane record --output build/junit/smoke/check-docs.xml \
             --suite smoke --name "Documentation check" \
             -- /usr/bin/python3 scripts/check-docs.py
@@ -156,7 +159,7 @@ jobs:
             swift test --skip-build --parallel --enable-code-coverage \
             --xunit-output build/junit/unit/tests.xml \
             --package-path TwinPanesKit 2>&1 | tee package-tests.log
-          scripts/check-test-runs.sh package-tests.log
+          scripts/check-test-runs.sh package-tests.log --package-path TwinPanesKit
 
       # A crash ends the run without naming the test; its report has the stack.
       - name: Upload crash reports
@@ -348,7 +351,8 @@ jobs:
           perl scripts/run-with-timeout.pl "$TEST_TIMEOUT_SECONDS" \
             swift test --parallel --sanitize=thread --package-path TwinPanesKit \
             --scratch-path TwinPanesKit/.build-tsan 2>&1 | tee tsan-tests.log
-          scripts/check-test-runs.sh tsan-tests.log
+          scripts/check-test-runs.sh tsan-tests.log --sanitize=thread --package-path TwinPanesKit \
+            --scratch-path TwinPanesKit/.build-tsan
 
       - name: Save TSan build cache
         if: ${{ steps.cache.outputs.cache-hit != 'true' }}
