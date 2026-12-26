@@ -1,12 +1,13 @@
 // X-ray's layer over a Markdown page: when it's drawn, where its links lead and what a tap does.
 // Run with: node --test site/*.test.mjs
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { mountConcept } from "./concept-stub.mjs";
 
 /** The page with frames drawn at once, on a screen that a finger or a mouse points at. */
-async function opened({ finger = false } = {}) {
-  const page = await mountConcept({ hash: "#under-the-hood" });
+async function opened({ finger = false, hash = "#under-the-hood" } = {}) {
+  const page = await mountConcept({ hash });
   Object.assign(globalThis, {
     requestAnimationFrame: run => run(),
     getComputedStyle: () => ({}),
@@ -55,4 +56,36 @@ test("a mouse's click leaves the bytes to pointing", async () => {
   page.click("#xray-toggle");
   page.click(blocks(page)[0]);
   assert.ok(blocks(page).every(block => !block.classList.contains("on")));
+});
+
+test("code wraps as the page's own does, inside the same padding", async () => {
+  const page = await opened({ hash: "" });
+  const own = { whiteSpace: "pre-wrap", overflowWrap: "anywhere", lineHeight: "18px", paddingTop: "10px", paddingRight: "12px",
+    paddingLeft: "12px", borderTopWidth: "1px" };
+  globalThis.getComputedStyle = () => own;
+  page.click("#xray-toggle");
+  const code = page.$("#preview-scroll .source-code .source-text");
+  assert.equal(code.style.whiteSpace, "pre-wrap");
+  assert.equal(code.style.overflowWrap, "anywhere");
+  assert.equal(code.style.inset, "-7px 13px auto 13px");
+});
+
+test("bytes too many for their block at the smallest type run past it", async () => {
+  const page = await opened();
+  const element = Object.getPrototypeOf(page.$("#preview-scroll .md-view"));
+  const height = Object.getOwnPropertyDescriptor(element, "scrollHeight");
+  Object.defineProperty(element, "scrollHeight", { configurable: true, get: () => 5000 });
+  try {
+    page.click("#xray-toggle");
+    assert.ok(page.$$("#preview-scroll .source-bytes").every(bytes => bytes.classList.contains("spills")));
+  } finally {
+    Object.defineProperty(element, "scrollHeight", height);
+  }
+});
+
+test("pointing at a block leaves its links under the pointer", () => {
+  const css = readFileSync(new URL("./public/concept/concept.css", import.meta.url), "utf8");
+  assert.match(css, /\.source-block:hover[^{]*\.source-text \{ opacity: 0; \}/);
+  assert.match(css, /\.source-block \.source-bytes \{[^}]*pointer-events: none;/);
+  assert.match(css, /\.source-block pre\.spills \{[^}]*bottom: auto;[^}]*overflow: visible;/);
 });
