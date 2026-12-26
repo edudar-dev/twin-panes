@@ -1,11 +1,11 @@
 #!/bin/bash
-# Retakes the website's screenshots (site/public/shots) from a Debug build of the app on a
+# Retakes the website's screenshots (into build/site-shots) from a Debug build of the app on a
 # made-up disk, mounted as /Volumes/Lakeside. Needs an unlocked screen on a Retina display,
 # and cwebp (brew install webp). docs/DEVELOPMENT.md#website-screenshots
 set -euo pipefail
 
 root=$(cd "$(dirname "$0")/.." && pwd)
-shots="$root/site/public/shots"
+shots="$root/build/site-shots"
 volume=/Volumes/Lakeside
 limit=600     # seconds for the app to take every capture
 width=1280    # pixels, the window's width in points
@@ -44,4 +44,5 @@ mkdir -p "$shots"
 for png in "$volume"/.captures/*.png; do
     cwebp -quiet -q "$quality" -resize "$width" 0 "$png" -o "$shots/$(basename "$png" .png).webp"
 done
-echo "$(find "$shots" -name '*.webp' | wc -l | tr -d ' ') captures in site/public/shots"
+echo "$(find "$shots" -name '*.webp' | wc -l | tr -d ' ') captures in build/site-shots. Look through them, then publish:"
+echo "  node scripts/publish-site-screenshots.mjs"
