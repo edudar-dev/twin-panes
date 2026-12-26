@@ -44,8 +44,18 @@ function partsOf(picture) {
 /** The capture and size each picture was last drawn from. */
 const drawnFrom = new WeakMap();
 
+/** Takes a drawing of another capture off a screenshot, so it doesn't stand for this one. */
+function dropStale(picture, address) {
+  const host = picture.parentElement, drawing = host.querySelector('.byte-picture');
+  if (picture.matches('.banner-frame') || !drawing || drawing.dataset.address === address) return;
+  drawing.remove();
+  host.querySelector('.xray-facts').remove();
+  drawnFrom.delete(picture);
+}
+
 async function drawPicture(picture) {
   const image = picture.querySelector('img');
+  dropStale(picture, image.currentSrc);
   if (!image.complete || !image.naturalWidth) return;
   const { width, height } = image.getBoundingClientRect(), address = image.currentSrc;
   const drawn = `${address} ${width} ${height}`;
@@ -56,7 +66,8 @@ async function drawPicture(picture) {
     bytes = await bytesOf(address);
   } catch (error) {
     console.warn('X-ray leaves a picture as it is:', error);
-    drawnFrom.delete(picture);
+    // A later draw of another capture or size keeps its own key.
+    if (drawnFrom.get(picture) === drawn) drawnFrom.delete(picture);
     return;
   }
   // It took another capture or size meanwhile, or left the page.
@@ -71,6 +82,7 @@ async function drawPicture(picture) {
     ? drawArtwork(image, bytes, { width, height }, parseFloat(getComputedStyle(image).objectPosition) / 100)
     : drawScreenshot(image, bytes, { width, height });
   drawing.src = url;
+  drawing.dataset.address = address;
   facts.textContent = `${nameOf(address)} · ${image.naturalWidth} × ${image.naturalHeight} · drawn with its first ${number(shown)} of ${number(bytes.length)} bytes`;
 }
 

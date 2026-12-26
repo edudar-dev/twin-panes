@@ -681,7 +681,8 @@ a.btn-primary, a.btn-secondary { text-decoration: none; }
 .md-view ol li::marker { color: var(--accent-ink); }
 .md-view pre { background: var(--bg-ground); border: 1px solid var(--border-subtle); border-radius: 8px; padding: 10px 12px; margin-bottom: 14px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .md-view pre, .md-view table { font-size: 12px; }
-.md-view table { border-collapse: collapse; margin-bottom: 14px; }
+.md-view pre.drawing { white-space: pre; overflow-x: auto; }
+.md-view table { display: block; overflow-x: auto; border-collapse: collapse; margin-bottom: 14px; }
 .md-view img { display: block; max-width: 100%; height: auto; border: 1px solid var(--border-strong); border-radius: 8px; }
 .md-view th, .md-view td { border: 1px solid var(--md-border); padding: 4px 10px; text-align: left; }
 .md-view .task { list-style: none; margin-left: -18px; }
@@ -1132,7 +1133,10 @@ a.btn-primary, a.btn-secondary { text-decoration: none; }
 .source-block a { color: var(--s); text-decoration: none; }
 .source-block a:hover { text-decoration: underline; }
 .source-heading .source-text { font-weight: 650; }
-.source-block .source-bytes { visibility: hidden; word-break: break-all; color: var(--tint-ink); }
+.source-block .source-bytes { visibility: hidden; word-break: break-all; color: var(--tint-ink); pointer-events: none; }
+/* Too long for the block, over whatever follows it. */
+.source-block pre.spills { bottom: auto; min-height: 100%; overflow: visible; background: var(--bg-ground); }
+.source-block:is(.on, :hover) { z-index: 1; }
 .source-bytes s { color: var(--md-border); }
 /* A tab on the block with where its bytes are in the file. */
 .source-at { visibility: hidden; position: absolute; z-index: 1; bottom: calc(100% + 4px); left: -8px; padding: 1px 6px; border-radius: 4px 4px 0 0; background: var(--accent); color: var(--bg); font-size: 9px; font-weight: 600; line-height: 14px; white-space: nowrap; }
@@ -1140,9 +1144,9 @@ a.btn-primary, a.btn-secondary { text-decoration: none; }
 .source-block.on .source-text { visibility: hidden; }
 .source-block.on::before { border: 1px solid var(--accent); }
 @media (hover: hover) {
-  /* A link stays where the pointer can press it. */
+  /* A link stays where the pointer can press it: its text is only unseen. */
   .source-block:hover:not(:has(a:hover)) :is(.source-bytes, .source-at) { visibility: inherit; }
-  .source-block:hover:not(:has(a:hover)) .source-text { visibility: hidden; }
+  .source-block:hover:not(:has(a:hover)) .source-text { opacity: 0; }
   .source-block:hover::before { border: 1px solid var(--accent); }
 }
 

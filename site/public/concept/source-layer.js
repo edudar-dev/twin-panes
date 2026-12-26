@@ -24,6 +24,8 @@ function shrink(text, height) {
     text.style.fontSize = px(size);
   }
   if (text.scrollHeight > height + SLACK_PX) text.style.lineHeight = TIGHT_LINE_HEIGHT;
+  // Rather than lose its end, what still doesn't fit runs past the block.
+  if (text.scrollHeight > height + SLACK_PX) text.classList.add('spills');
 }
 
 /** Puts each line of a list or table by its row, unless the lines wrap. */
@@ -39,8 +41,10 @@ function overCode(text, element) {
   const line = parseFloat(own.lineHeight) || parseFloat(own.fontSize) * LINE_HEIGHT, border = parseFloat(own.borderTopWidth);
   Object.assign(text.style, {
     fontFamily: own.fontFamily, fontSize: own.fontSize, fontWeight: own.fontWeight, lineHeight: px(line),
-    whiteSpace: 'pre', overflow: 'visible',
-    inset: `${parseFloat(own.paddingTop) + border - line}px 0 auto ${parseFloat(own.paddingLeft) + border}px`
+    whiteSpace: own.whiteSpace, overflowWrap: own.overflowWrap,
+    // A drawing's lines don't wrap, so its source scrolls as the page's does.
+    overflow: own.whiteSpace === 'pre' ? 'auto hidden' : 'visible',
+    inset: `${parseFloat(own.paddingTop) + border - line}px ${parseFloat(own.paddingRight) + border}px auto ${parseFloat(own.paddingLeft) + border}px`
   });
 }
 
