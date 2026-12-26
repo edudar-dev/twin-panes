@@ -103,6 +103,7 @@ enum MainMenu {
                 command(.toggleFollow),
                 .separator(),
                 command(.toggleZoom),
+                command(.moveDividerLeft), command(.moveDividerRight), command(.equalizePanels),
                 .separator(),
                 command(.viewZoomIn), command(.viewZoomOut), command(.viewActualSize),
                 .separator(),
