@@ -14,6 +14,14 @@ import Testing
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
     }
 
+    /// FSEvents answers 0 when it can't be reached, and replaying from 0 is all history.
+    @Test func anUnknownCurrentEventStartsFromNow() {
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let now = FSEventStreamEventId(kFSEventStreamEventIdSinceNow)
+        #expect(FolderWatcher.startID(current: 0) == now)
+        #expect(FolderWatcher.startID(current: 42) == 42)
+    }
+
     /// The coalescing rules, on synthetic events.
     @Test func droppedEventsOrTooManyNamesMeanListingAgain() {
         defer { try? FileManager.default.removeItem(at: dir) }
@@ -36,5 +44,7 @@ import Testing
         #expect(watcher.change(paths: ["\(path)/sub/x"], flags: [file]) == nil)
         let root = FSEventStreamEventFlags(kFSEventStreamEventFlagRootChanged)
         #expect(watcher.change(paths: [path], flags: [root]) == .folderGone)
+        let replayed = FSEventStreamEventFlags(kFSEventStreamEventFlagHistoryDone)
+        #expect(watcher.change(paths: ["\(path)/f0"], flags: [replayed]) == nil)
     }
 }

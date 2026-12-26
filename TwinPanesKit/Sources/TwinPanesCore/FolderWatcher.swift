@@ -33,6 +33,7 @@ public final class FolderWatcher: Sendable {
         var stream: FSEventStreamRef?
         var relay: Unmanaged<Relay>?
         var stopped = false
+        var since: FSEventStreamEventId?
     }
 
     /// What the stream's callback holds: the watcher, weakly, so the watcher can go away
@@ -55,6 +56,21 @@ public final class FolderWatcher: Sendable {
 
     deinit { stop() }
 
+    /// Marks where the stream begins: FSEvents replays what happened since the first call,
+    /// so a change before the stream is running isn't lost. It waits on fseventsd, so call
+    /// it off the main actor; `start()` calls it if nothing has.
+    public func recordStart() {
+        guard state.withLock({ $0.since == nil }) else { return }
+        // Asked outside the lock, which `stop()` takes on the main actor.
+        let since = Self.startID(current: FSEventsGetCurrentEventId())
+        state.withLock { $0.since = $0.since ?? since }
+    }
+
+    /// FSEvents answers 0 when it can't be reached, and 0 would replay all history.
+    static func startID(current: FSEventStreamEventId) -> FSEventStreamEventId {
+        current == 0 ? FSEventStreamEventId(kFSEventStreamEventIdSinceNow) : current
+    }
+
     static func realPath(_ path: String) -> String? {
         let fd = open(path, O_RDONLY | O_CLOEXEC)
         if fd >= 0 {
@@ -74,6 +90,10 @@ public final class FolderWatcher: Sendable {
     public func start(latency: TimeInterval = 0.2) -> Bool {
         let canStart = state.withLock { !$0.stopped && $0.stream == nil }
         guard canStart else { return false }
+        recordStart()
+        let since = state.withLock {
+            $0.since ?? FSEventStreamEventId(kFSEventStreamEventIdSinceNow)
+        }
         let relay = Unmanaged.passRetained(Relay(self))
         var context = FSEventStreamContext(
             version: 0, info: relay.toOpaque(), retain: nil, release: nil,
@@ -84,7 +104,7 @@ public final class FolderWatcher: Sendable {
         guard
             let stream = FSEventStreamCreate(
                 nil, Self.callback, &context, [path] as CFArray,
-                FSEventStreamEventId(kFSEventStreamEventIdSinceNow), latency, flags)
+                since, latency, flags)
         else {
             relay.release()
             return false
@@ -117,7 +137,6 @@ public final class FolderWatcher: Sendable {
 
     /// Starts the stream on the watcher's queue instead of here: FSEventStreamStart
     /// waits on fseventsd, which took up to 240 ms on a busy system (M4 smoke test).
-    /// Changes made before it's running aren't reported.
     /// `started` hears, on the watcher's queue, whether the stream is running.
     public func startSoon(
         latency: TimeInterval = 0.2, started: (@Sendable (Bool) -> Void)? = nil
@@ -165,6 +184,8 @@ public final class FolderWatcher: Sendable {
         var relist = false
         for (path, flag) in zip(paths, flags) {
             let flag = Int(flag)
+            // Ends the replay; its path says nothing about what changed.
+            if flag & kFSEventStreamEventFlagHistoryDone != 0 { continue }
             if flag & kFSEventStreamEventFlagRootChanged != 0 {
                 return .folderGone
             }

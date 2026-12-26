@@ -140,6 +140,22 @@ import Testing
         #expect(seen.changes.isEmpty)
     }
 
+    /// The stream starts later, in the background: what changes meanwhile isn't lost. A
+    /// running watcher sees the change first, so it is history by the time of the start.
+    @Test func aChangeBeforeTheStreamStartsIsReported() async throws {
+        defer { cleanUp() }
+        let (running, runningSeen) = watch()
+        defer { running.stop() }
+        let seen = Seen()
+        let late = FolderWatcher(folder: dir) { seen.add($0) }
+        defer { late.stop() }
+        late.recordStart()
+        try Data().write(to: dir.appendingPathComponent("early.txt"))
+        await runningSeen.until { $0.names.contains("early.txt") }
+        #expect(late.start(latency: 0.05))
+        await seen.until { $0.names.contains("early.txt") }
+    }
+
     @Test func deletingTheFolderReportsItGone() async throws {
         let (watcher, seen) = watch()
         defer { watcher.stop() }
