@@ -315,6 +315,10 @@ their tags stand in lanes over them.
 screenshots, by their boxes in the picture, and what is behind a topic's heading, by its text.
 New captures that move a part, or a new heading, need them changed too.
 `public/concept/source-marks.js` marks the text that tags keep off.
+A list's row pointed at, or on a phone the selected one, shows what `public/concept/records.js`
+says it is on disk. Where a screen is wide enough to have the folder trees beside the window,
+`public/concept/overflow.js` puts there in their place what the window has no room for: the
+rows' records, a page's bytes block by block, or the rest of another file.
 A finger goes through the tags, to scroll what is under them, and
 `public/concept/tag-touch.js` hears its taps on them. A Markdown page gives way to its own
 source, and a block pointed at or tapped to its bytes: `public/concept/source.js` cuts the

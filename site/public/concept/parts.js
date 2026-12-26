@@ -16,7 +16,8 @@ const key = (number, name, details, lane) => barKey(`f${number}`, name, details,
  * its dot sits, as fractions of its width and height; `above` stands the tag over the dot and
  * `fromDot` runs it on from the dot. `phone` has what is otherwise on a phone, whose keys are so
  * close that their tags stand in lanes, which never cross (see placement.js). `isInPage` is
- * for a part that scrolls with a page, whose tag gives way to the window's. `details` is what more there is to say, and `source` the
+ * for a part that scrolls with a page, whose tag gives way to the window's, and `isTagOnly` for
+ * one that shows something else where it's pointed at, so its tag alone opens its card. `details` is what more there is to say, and `source` the
  * file in the repository that has what `name` names. The first parts choose their places first.
  */
 export const PARTS = [
@@ -26,7 +27,7 @@ export const PARTS = [
   { id: 'prompt', on: '#prompt-modal .modal-sheet', name: 'BrowserKit.TextSheet', says: 'asks for one line of text', at: [0.5, 0], above: true,
     details: 'Asks for F5 and F6’s destination, F2’s new name and the name of F7’s folder or ⇧F4’s file. Return confirms, Escape cancels.',
     source: 'TwinPanesKit/Sources/BrowserKit/OperationSheets.swift' },
-  { id: 'rows', on: '#left-tbody', name: 'BrowserKit.FileListTableView', says: 'big folders list in batches', at: [0.45, 0.85],
+  { id: 'rows', on: '#left-tbody', name: 'BrowserKit.FileListTableView', says: 'big folders list in batches', at: [0.45, 0.85], isTagOnly: true,
     details: 'Folders are read off the main thread in batches, so one with 100,000 items shows its first rows right away.',
     source: 'TwinPanesKit/Sources/BrowserKit/FileListTable.swift' },
   { id: 'status', on: '#left-pane .pane-footer', name: 'WorkspaceKit.PanelStatusView', says: 'the panel’s status line', at: [0.85, 0], above: true,
@@ -76,7 +77,7 @@ export const PARTS = [
   { id: 'inspector', on: '.inspector', name: 'HexViewKit.InspectorView', says: 'reads the bytes at the cursor', at: [0.6, 0], above: true,
     details: 'Decodes up to 8 bytes as integers, floats, characters and dates, in either byte order.',
     source: 'TwinPanesKit/Sources/HexViewKit/InspectorView.swift' },
-  { id: 'target', on: '#right-tbody', name: 'BrowserKit.FileListTableView', says: 'the second panel’s list', at: [0.45, 0.85],
+  { id: 'target', on: '#right-tbody', name: 'BrowserKit.FileListTableView', says: 'the second panel’s list', at: [0.45, 0.85], isTagOnly: true,
     details: 'A panel’s list again. F5 copies and F6 moves from the active panel to the other one.',
     source: 'TwinPanesKit/Sources/BrowserKit/FileListTable.swift' },
   { id: 'path', on: '#left-breadcrumbs', name: 'BrowserKit.BrowserViewController', says: 'its path bar: click or type', at: [0.8, 1],

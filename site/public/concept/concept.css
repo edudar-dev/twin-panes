@@ -1173,6 +1173,50 @@ a.btn-primary, a.btn-secondary { text-decoration: none; }
 /* Over the edge it measures, which would strike it through. */
 .toolbar > .xray-facts > span { padding: 0 4px; background: var(--bg-surface); }
 
+/* A row pointed at, or on a phone the selected one, shows what it is on disk. */
+.on-disk { display: none; }
+[data-xray]:not([data-xray="off"]) .file-row td { position: relative; }
+.file-row .on-disk { position: absolute; inset: 0 6px 0 10px; align-items: center; overflow: hidden; white-space: pre; font: 11px/1 var(--font-mono); color: var(--tint-ink); }
+.file-row td:first-child .on-disk { left: 28px; }
+.file-row .col-size .on-disk { justify-content: flex-end; right: 11px; color: var(--accent-ink); }
+:is(.on-disk, .xray-overflow) :is(u, s) { text-decoration: none; }
+.on-disk u { color: var(--accent); }
+.on-disk s { opacity: 0.5; }
+@media (hover: hover) {
+  [data-xray]:not([data-xray="off"]) .file-row:hover { outline: 1px solid var(--accent); outline-offset: -1px; }
+  [data-xray]:not([data-xray="off"]) .file-row:hover .on-disk { display: flex; }
+  [data-xray]:not([data-xray="off"]) .file-row:hover td:has(.on-disk) { color: transparent !important; }
+  [data-xray]:not([data-xray="off"]) .file-row:hover td:has(.on-disk) .col-name span { visibility: hidden; }
+}
+@media (max-width: 779px) {
+  [data-xray]:not([data-xray="off"]) .file-row.selected .on-disk { display: flex; }
+  [data-xray]:not([data-xray="off"]) .file-row.selected td:has(.on-disk) { color: transparent !important; }
+  [data-xray]:not([data-xray="off"]) .file-row.selected td:has(.on-disk) .col-name span { visibility: hidden; }
+}
+
+/* What runs past the window's sides, each piece joined to it by a line: see overflow.js. The
+   right side is mostly bytes, so it's the dimmer one. */
+.xray-overflow { position: fixed; inset: 0; pointer-events: none; opacity: 0; transition: opacity var(--xray-fade) ease; font: 9px/11px var(--font-mono); }
+:root:not([data-xray="off"]) .xray-overflow { opacity: 1; }
+.overflow { position: absolute; overflow: hidden; color: var(--tint); }
+.overflow.left { left: 0; mask-image: linear-gradient(270deg, #000 80%, transparent); }
+.overflow.right { right: 0; mask-image: linear-gradient(90deg, #000 80%, transparent); }
+.overflow > div { position: absolute; inset: 0; will-change: transform; }
+.overflow pre { position: absolute; margin: 0; font: inherit; white-space: pre; display: grid; align-content: center; }
+.overflow.left pre { right: 0; padding-right: 16px; text-align: right; }
+.overflow.right pre { left: 0; padding-left: 16px; align-content: start; }
+.overflow pre::before { content: ''; position: absolute; width: 10px; border-top: 1px solid var(--xray-line-strong); }
+.overflow.left pre::before { right: 0; top: 50%; }
+.overflow.right pre::before { left: 0; top: 5px; }
+.overflow.right pre::after { content: ''; position: absolute; left: 10px; top: 0; bottom: 0; border-left: 1px solid color-mix(in srgb, var(--tint) 45%, transparent); }
+.overflow i { font-style: normal; color: var(--text-muted); }
+.overflow u { color: var(--accent); }
+.overflow :is(b, s) { font-weight: 400; opacity: 0.55; }
+.overflow.right { color: color-mix(in srgb, var(--tint) 60%, var(--bg)); }
+.overflow.right u { color: color-mix(in srgb, var(--accent) 45%, color-mix(in srgb, var(--tint) 60%, var(--bg))); }
+.overflow .lit, .overflow.right .lit { color: var(--ink); }
+.overflow .lit u { color: var(--accent); }
+
 /* The trees aren't part of the window, and go. */
 .desk .gutter { transition: opacity var(--xray-fade) ease, visibility var(--xray-fade); }
 :root:not([data-xray="off"]) .desk .gutter { opacity: 0; visibility: hidden; }

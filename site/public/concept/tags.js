@@ -15,7 +15,7 @@ const LEAST_SEEN = 6;
  * What no tag may cover: the title bar, the window's controls, X-Ray's among them, which panel
  * is the active one, and what X-ray says in place.
  */
-const KEPT = '.toolbar, .app-shell button, .xray-fab, .wipe-grip, .focus-pill, .pane-footer .swap-xray, #xray-window-facts, .banner-frame > .xray-facts';
+const KEPT = '.toolbar, .app-shell button, .xray-fab, .wipe-grip, .focus-pill, .pane-footer .swap-xray, #xray-window-facts, .banner-frame > .xray-facts, .file-row.selected';
 
 /** Below this width the page is laid out for a phone, as in the style sheet. */
 const PHONE_WIDTH = 780;
@@ -188,6 +188,7 @@ export function createTags(layer, parts, { order, onDrawn }) {
       // Of parts one inside the other, the innermost.
       let inner = null, found = null;
       for (const part of parts) {
+        if (part.isTagOnly) continue;
         const match = element.closest(part.on);
         if (match && (!found || found.contains(match))) [inner, found] = [part, match];
       }

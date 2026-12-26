@@ -58,8 +58,13 @@ function partsOf(picture) {
   return { isArtwork, drawing, facts: host.querySelector('.xray-facts') };
 }
 
+/** The wipe's copy of the page has drawings of its own, copied. */
+const picturesOnPage = () => Array.from(document.querySelectorAll(PICTURES)).filter((picture) => !picture.closest('.wipe'));
+
 /** The capture and size each picture was last drawn from. */
 const drawnFrom = new WeakMap();
+/** The bytes each picture had no room for, and the offset they start at. */
+const unshown = new WeakMap();
 
 async function drawPicture(picture) {
   const image = picture.querySelector('img');
@@ -83,6 +88,7 @@ async function drawPicture(picture) {
     ? drawArtwork(image, bytes, { width, height }, parseFloat(getComputedStyle(image).objectPosition) / 100)
     : drawScreenshot(image, bytes, { width, height });
   drawing.src = url;
+  unshown.set(picture, { bytes: bytes.subarray(shown), offset: shown });
   facts.textContent = `${nameOf(address)} · ${image.naturalWidth} × ${image.naturalHeight} · drawn with its first ${number(shown)} of ${number(bytes.length)} bytes`;
 }
 
@@ -98,11 +104,11 @@ export function createPictureLayer(isNeeded) {
       waiting = true;
       requestAnimationFrame(() => {
         waiting = false;
-        // The wipe's copy of the page comes after it, and copies its drawings.
-        document.querySelectorAll(PICTURES).forEach((picture) => {
-          if (!picture.closest('.wipe')) drawPicture(picture);
-        });
+        picturesOnPage().forEach(drawPicture);
       });
-    }
+    },
+    /** The bytes that the drawn pictures have no room for, each with its element and offset. */
+    unshown: () => picturesOnPage().filter((picture) => unshown.has(picture))
+      .map((picture) => ({ element: picture.matches('.banner-frame') ? picture : picture.parentElement, ...unshown.get(picture) }))
   };
 }
