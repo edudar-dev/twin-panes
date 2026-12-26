@@ -2,7 +2,7 @@
 // Run with: node --test site/*.test.mjs
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { artworkOf, between, cameraOver, coverOpacity } from "./public/pull-back-view.js";
+import { artworkOf, between, cameraOver, coverOpacity, isCovered } from "./public/pull-back-view.js";
 
 const HERO = { width: 3640, height: 1024 };
 const near = (actual, expected, about) => assert.ok(Math.abs(actual - expected) < 1e-6, `${about}: ${actual}, not ${expected}`);
@@ -55,6 +55,8 @@ test("without a zoom the view slides evenly", () => {
 test("the banner's artwork is whole at the picture and gone at the window", () => {
   assert.equal(coverOpacity(PICTURE), 1);
   assert.equal(coverOpacity(WINDOW), 0);
+  assert.ok(isCovered(PICTURE));
+  assert.ok(!isCovered(WINDOW));
   const halfway = coverOpacity(between(PICTURE, WINDOW, .5));
   assert.ok(halfway > 0 && halfway < 1);
 });

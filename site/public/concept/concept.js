@@ -897,6 +897,8 @@ import { createXRay, optionKeyName, passFocus } from './xray.js';
     recorded = path;
     // The entry keeps the path, as folders that a visitor names can share an address.
     history.pushState({ path }, '', addressUrl(addressOf({ path })));
+    // The current site, if it is around this page, has the address that a visitor sees.
+    window.dispatchEvent(new Event('placechange'));
   }
 
   /**
@@ -1610,7 +1612,14 @@ import { createXRay, optionKeyName, passFocus } from './xray.js';
   });
 
   // Back, Forward, a link and an edit of the address all arrive here.
+  const ownPath = location.pathname;
   window.addEventListener('popstate', () => {
+    // The current site opens this page without a load. If this one was then loaded by itself, as
+    // by a reload, Back only changes the address to that site's.
+    if (location.pathname !== ownPath) {
+      location.reload();
+      return;
+    }
     // A question left open is answered first: Stop, so that nothing more is changed.
     if (openedModal() === conflictModal) settleConflict('stop');
     else closeModal();

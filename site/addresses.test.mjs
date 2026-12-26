@@ -222,3 +222,22 @@ test("a wide window keeps no list to return to", async () => {
   assert.deepEqual([page.selected("left"), page.address()], ["README.md", ""]);
   assert.equal(history.state?.list, undefined);
 });
+
+test("Back to the current site's address, reached without loading that site, loads it", async () => {
+  const page = await mountConcept();
+  let loads = 0;
+  location.reload = () => { loads++; };
+  page.go("#hex");
+  page.back();
+  assert.equal(loads, 0, "a folder's address is this page's own");
+  location.pathname = "/";
+  page.back();
+  assert.equal(loads, 1);
+});
+
+test("a page around this one hears of each folder opened, once the address names it", async () => {
+  const page = await mountConcept(), heard = [];
+  window.addEventListener("placechange", () => heard.push(page.address()));
+  page.fire(page.row("left", "Hex"), "dblclick");
+  assert.deepEqual(heard, ["#hex"]);
+});
