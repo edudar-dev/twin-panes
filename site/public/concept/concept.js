@@ -8,7 +8,9 @@ import { addressOf, hasFolder, placeAt } from './places.js';
 import { createDetails } from './details.js';
 import { fadeOnScroll } from './fade.js';
 import { createTags } from './tags.js';
+import { createOverflow } from './overflow.js';
 import { createPictureLayer } from './picture-layer.js';
+import { cellsOnDisk, dumpHtml, recordOf } from './records.js';
 import { createSourceLayer } from './source-layer.js';
 import { revealOnTap } from './tap.js';
 import { createTagTouch } from './tag-touch.js';
@@ -121,7 +123,12 @@ import { createXRay, optionKeyName, passFocus } from './xray.js';
   function refreshLayers() {
     sourceLayer.refresh();
     pictureLayer.refresh();
+    overflow.refresh();
   }
+  const overflow = createOverflow(document.getElementById('xray-overflow'), {
+    isNeeded: isXRayOn,
+    contents: () => ({ left: listOverflow('left'), right: state.rightMode === 'dual' ? listOverflow('right') : fileOverflow() })
+  });
   const tagTouch = createTagTouch({ layer: tagsLayer, tagAt: (x, y) => (isXRayOn() ? tags.at(x, y) : null) });
   /** The tags and the open card's link that Tab can reach. */
   const tagStops = () => (isXRayOn() ? Array.from(tagsLayer.querySelectorAll('button, a')).filter((el) => el.getClientRects().length) : []);
@@ -212,6 +219,29 @@ import { createXRay, optionKeyName, passFocus } from './xray.js';
     return guideOf(item.name === '..' ? getDirItems(state.leftPath) : item.children) ?? item;
   }
 
+  /** What the rows of a list have no room for. */
+  function listOverflow(side) {
+    const list = listOf(side), items = getDirItems(side === 'left' ? state.leftPath : state.rightPath);
+    const pieces = Array.from(list?.children ?? []).flatMap((row) => {
+      const item = items.find(({ name }) => name === row.dataset.name);
+      return item ? [{ from: row, html: () => `${cellsOnDisk(item)[0]}\n<i>${escapeHtml(recordOf(item))}</i>` }] : [];
+    });
+    return { view: list?.closest('.file-list-wrap'), pieces };
+  }
+
+  /** The bytes of what the right panel shows: a page's block by block, another file's from where Hex stops. */
+  function fileOverflow() {
+    const dumped = (from, bytes, offset) => (bytes.length ? [{ from, html: (room) => dumpHtml(bytes, offset, room) }] : []);
+    const page = document.getElementById('preview-scroll'), blocks = sourceLayer.blocks();
+    if (page && blocks.length) {
+      return { view: page, pieces: [...blocks, ...pictureLayer.unshown()].flatMap(({ element, bytes, offset }) => dumped(element, bytes, offset)) };
+    }
+    const file = state.rightMode === 'preview' ? previewedItem() : getSelectedItem('left');
+    if (file?.type !== 'file') return { view: rightBody, pieces: [] };
+    const offset = rightBody.querySelector('.hex-bytes') ? HEX_SHOWN_BYTES : 0;
+    return { view: rightBody, pieces: dumped(rightBody, bytesOf(file).subarray(offset), offset) };
+  }
+
   function formatSize(bytes, type) {
     if (type === 'dir') return '—';
     if (bytes < 1024) return bytes + ' B';
@@ -287,10 +317,12 @@ import { createXRay, optionKeyName, passFocus } from './xray.js';
       const nameClass = item.type === 'dir' ? 'col-name is-dir' : 'col-name';
       const displayName = item.type === 'dir' && item.name !== '..' ? item.name + '/' : item.name;
 
+      // X-ray shows what a cell is on disk in its place.
+      const onDisk = cellsOnDisk(item).map((html) => (html && item.name !== '..' ? `<span class="on-disk" aria-hidden="true">${html}</span>` : ''));
       tr.innerHTML =
-        `<td><div class="${nameClass}">${getFileIconSvg(item)}<span>${escapeHtml(displayName)}</span></div></td>` +
-        `<td class="col-kind">${escapeHtml(item.kind || 'File')}</td>` +
-        `<td class="col-size">${formatSize(item.size || 0, item.type)}</td>`;
+        `<td><div class="${nameClass}">${getFileIconSvg(item)}<span>${escapeHtml(displayName)}</span></div>${onDisk[0]}</td>` +
+        `<td class="col-kind">${escapeHtml(item.kind || 'File')}${onDisk[1]}</td>` +
+        `<td class="col-size">${formatSize(item.size || 0, item.type)}${onDisk[2]}</td>`;
 
       tr.addEventListener('click', () => {
         setActivePane(side);
@@ -1601,6 +1633,7 @@ import { createXRay, optionKeyName, passFocus } from './xray.js';
   }), { capture: true });
   const changes = new MutationObserver(() => {
     if (wipe.showing()) twin.draw(shell);
+    overflow.refresh();
     followParts();
   });
   document.querySelectorAll('.app-shell, .modal-backdrop').forEach((el) => {

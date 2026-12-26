@@ -80,6 +80,7 @@ function drawBlock(layer, block, element, box) {
       links[i].click();
     });
   });
+  return drawn;
 }
 
 /**
@@ -88,7 +89,7 @@ function drawBlock(layer, block, element, box) {
  * on the next frame if the page is a new one or has a new width.
  */
 export function createSourceLayer(isNeeded) {
-  let source = '', drawnWidth = 0, waiting = false;
+  let source = '', drawnWidth = 0, waiting = false, drawn = [];
 
   function draw() {
     const page = document.querySelector('#preview-scroll .preview-container');
@@ -99,6 +100,7 @@ export function createSourceLayer(isNeeded) {
     if (last && drawnWidth === from.width) return;
     last?.remove();
     drawnWidth = from.width;
+    drawn = [];
 
     const blocks = blocksOf(source), elements = [...view.children];
     // Without a block for each element, the page stays as it is.
@@ -110,7 +112,8 @@ export function createSourceLayer(isNeeded) {
       // A picture is drawn from its bytes instead: see picture-layer.js.
       if (elements[i].querySelector('img')) return;
       const { left, top, width, height } = elements[i].getBoundingClientRect();
-      drawBlock(layer, block, elements[i], { left: left - from.left, top: top - from.top, width, height });
+      const element = drawBlock(layer, block, elements[i], { left: left - from.left, top: top - from.top, width, height });
+      drawn.push({ element, bytes: enc.encode(block.text), offset: block.offset });
     });
   }
 
@@ -128,6 +131,8 @@ export function createSourceLayer(isNeeded) {
       source = text;
       refresh();
     },
-    refresh
+    refresh,
+    /** The blocks on the page now, each with its element, its bytes and their offset in the file. */
+    blocks: () => drawn.filter(({ element }) => element.isConnected)
   };
 }

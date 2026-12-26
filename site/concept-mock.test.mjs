@@ -7,7 +7,8 @@ import { mountConcept } from "./concept-stub.mjs";
 
 const settled = () => new Promise(setImmediate);
 const header = page => page.$("#right-header").textContent;
-const size = (page, side, name) => page.row(side, name)?.querySelector(".col-size").textContent;
+/** The size a row shows; what X-ray has in its place comes after it. */
+const size = (page, side, name) => page.row(side, name)?.querySelector(".col-size").childNodes[0].text;
 
 /** The mock with `name` selected in the folder that the address `folder` names. */
 async function selecting(name, folder = "") {
