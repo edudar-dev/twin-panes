@@ -114,15 +114,15 @@ test("a file in the Trash is announced with its way back, which ⌘Z takes once"
 
 test("nothing behind a dialog can be reached, and closing it gives the keyboard back", async () => {
   const page = await opened();
-  const behind = () => [page.$(".app-shell").inert, page.$("#module-map").inert];
+  const behind = () => page.$(".app-shell").inert;
   page.key("F7");
-  assert.deepEqual(behind(), [true, true]);
+  assert.deepEqual(behind(), true);
   assert.equal(page.active().id, "prompt-input");
   assert.equal(page.active().getAttribute("aria-labelledby"), "prompt-title");
   page.key("Escape");
-  assert.deepEqual(behind(), [false, false]);
+  assert.deepEqual(behind(), false);
   assert.equal(rowName(page), "README.md");
-  assert.ok(page.$$(".modal-backdrop").every(modal => !modal.closest(".app-shell, #module-map")));
+  assert.ok(page.$$(".modal-backdrop").every(modal => !modal.closest(".app-shell")));
 });
 
 test("the mode buttons and a phone's tabs say which is on", async () => {

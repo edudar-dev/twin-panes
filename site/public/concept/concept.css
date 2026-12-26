@@ -139,37 +139,6 @@ button { cursor: pointer; background: none; border: none; }
 /* Below this, the sides are under 140px: too narrow for a tree to read. */
 @media (max-width: 2079px) { .desk .gutter { display: none; } }
 
-/* X-ray's map of the modules takes the trees' place, a column on each side, by the window. */
-.module-map {
-  position: fixed;
-  inset: calc(var(--desk-y) + var(--window-bar)) 0 var(--desk-y);
-  overflow: hidden;
-  font: 11px/15px var(--font-mono);
-  color: var(--text-muted);
-  pointer-events: none;
-}
-@media (max-width: 2079px) { .module-map { display: none; } }
-/* The map's cards again, in the README's architecture version, for a phone. */
-.module-list { display: none; }
-.module-columns { display: flex; justify-content: space-between; }
-.module-columns > div { width: var(--desk-x); padding: 16px 6px; display: flex; flex-direction: column; align-items: flex-end; }
-.module-columns > div + div { align-items: flex-start; }
-.module-map h2, .module-map ul { width: min(100%, 280px); }
-.module-map h2 { padding: 0 14px; font: inherit; font-weight: 600; color: var(--accent-ink); }
-/* A trunk by the window, with a branch to each module, as the trees had. */
-.module-map ul { list-style: none; padding: 0 10px 0 0; border-right: 1px solid var(--xray-line); }
-.module-columns > div + div ul { padding: 0 0 0 10px; border-right: none; border-left: 1px solid var(--xray-line); }
-.module-map li { position: relative; margin-top: 12px; padding: 6px 8px; border: 1px solid var(--xray-line); border-radius: 6px; background: var(--bg); overflow-wrap: anywhere; }
-.module-map li::after { content: ''; position: absolute; top: 13px; left: 100%; width: 10px; border-top: 1px solid var(--xray-line); }
-.module-columns > div + div li::after { left: auto; right: 100%; }
-.module-map li > * { display: block; }
-.module-map b { font-weight: 600; color: var(--tint-ink); }
-.module-map a { pointer-events: auto; color: inherit; text-decoration: none; }
-.module-map a:hover { text-decoration: underline; }
-.module-map .uses { margin-top: 3px; font-size: 10px; }
-/* A short window has room in the narrowest columns for names and what they use only. */
-@media (max-height: 719px) { .module-map li > span:not(.uses) { display: none; } }
-
 .toolbar {
   height: var(--window-bar);
   flex-shrink: 0;
@@ -712,7 +681,8 @@ a.btn-primary, a.btn-secondary { text-decoration: none; }
 .md-view ol li::marker { color: var(--accent-ink); }
 .md-view pre { background: var(--bg-ground); border: 1px solid var(--border-subtle); border-radius: 8px; padding: 10px 12px; margin-bottom: 14px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .md-view pre, .md-view table { font-size: 12px; }
-.md-view table { border-collapse: collapse; margin-bottom: 14px; }
+.md-view pre.drawing { white-space: pre; overflow-x: auto; }
+.md-view table { display: block; overflow-x: auto; border-collapse: collapse; margin-bottom: 14px; }
 .md-view img { display: block; max-width: 100%; height: auto; border: 1px solid var(--border-strong); border-radius: 8px; }
 .md-view th, .md-view td { border: 1px solid var(--md-border); padding: 4px 10px; text-align: left; }
 .md-view .task { list-style: none; margin-left: -18px; }
@@ -1162,34 +1132,6 @@ a.btn-primary, a.btn-secondary { text-decoration: none; }
 [data-xray]:not([data-xray="off"]) .swap-xray { opacity: 1; visibility: visible; }
 [data-xray]:not([data-xray="off"]) .swap > .swap-app { opacity: 0; visibility: hidden; }
 
-/* Each stretch of the README shares its place with a technical version, which stays at the top
-   of the view while the stretch scrolls by. */
-.readme-part { display: grid; grid-template-columns: minmax(0, 1fr); }
-/* As far apart as the headings were before the sections had cells of their own. */
-.readme-part + .readme-part > .swap-app h2:first-child { margin-top: 10px; }
-.readme-part > .technical {
-  position: sticky;
-  top: 12px;
-  align-self: start;
-  padding: 12px 14px 0;
-  border: 1px solid var(--xray-line);
-  border-radius: 8px;
-  background: var(--bg);
-}
-.md-view .technical h2 { margin-top: 0; }
-.md-view .technical :where(p, li) { font-size: 12.5px; }
-/* The divider can leave the table less room than its longest words. */
-.md-view .technical :where(th, td) { overflow-wrap: anywhere; padding-inline: 8px; }
-/* On a phone, held upright or on its side, a version held at the top reads as a scroll that lags
-   behind the finger: it scrolls with the page instead, and the section it stands for keeps the
-   outlines of its blocks, so that no stretch is empty. */
-@media (max-width: 779px), (pointer: coarse) and (max-height: 480px) {
-  .readme-part > .technical { position: relative; top: 0; }
-  [data-xray]:not([data-xray="off"]) .readme-part > .swap-app { opacity: 1; }
-  .readme-part > .swap-app :where(h2, h3, p, li, table, pre, blockquote) { position: relative; }
-  .readme-part > .swap-app :where(h2, h3, p, li, table, pre, blockquote)::after { content: ''; position: absolute; inset: 0; border: var(--xray-width) dashed var(--xray-line); border-radius: 4px; visibility: visible; pointer-events: none; }
-}
-
 .xray-facts {
   position: absolute;
   font-family: var(--font-mono);
@@ -1224,7 +1166,7 @@ a.btn-primary, a.btn-secondary { text-decoration: none; }
 .toolbar > .xray-facts::before { border-left: 1px solid var(--xray-line-strong); }
 .toolbar > .xray-facts::after { border-right: 1px solid var(--xray-line-strong); }
 
-/* The trees give way to the module map. */
+/* The trees aren't part of the window, and go. */
 .desk .gutter { transition: opacity var(--xray-fade) ease, visibility var(--xray-fade); }
 :root:not([data-xray="off"]) .desk .gutter { opacity: 0; visibility: hidden; }
 
@@ -1562,17 +1504,6 @@ a.btn-primary, a.btn-secondary { text-decoration: none; }
 }
 
 @media (max-width: 779px) {
-  /* A phone has no room for tags by their parts: the README's architecture version has the
-     modules as cards, two to a row, in place of its bullets. */
+  /* A phone has no room for tags by their parts. */
   .xray-tags { display: none; }
-  .technical ul:has(+ .module-list) { display: none; }
-  .module-list { display: block; }
-  .module-columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin-bottom: 14px; }
-  .module-columns > div, .module-list ul { display: contents; }
-  .module-list h2, .module-list .uses { display: none; }
-  .technical .module-list li { position: relative; margin: 0; padding: 4px 6px; border: 1px solid var(--xray-line); border-radius: 6px; list-style: none; font: 10px/13px var(--font-mono); color: var(--text-muted); overflow-wrap: anywhere; }
-  .module-list li > span { display: block; }
-  .module-list li > .uses { display: none; }
-  /* The whole card takes the tap. */
-  .module-list a::after { content: ''; position: absolute; inset: 0; }
 }

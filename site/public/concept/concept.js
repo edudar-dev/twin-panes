@@ -3,14 +3,12 @@ import { emptyFile, guideOf, GUIDE, HOME, locate, makeDisk, openingName, README,
 import { BANNER_ALT, BANNER_FACTS, BANNER_URL, windowFacts } from './facts.js';
 import { bytesOf, formatOf, renderMarkdown } from './files.js';
 import { commandFor } from './keys.js';
-import { moduleMapHtml } from './modules.js';
 import { PARTS, TAB_ORDER } from './parts.js';
 import { addressOf, hasFolder, placeAt } from './places.js';
 import { createDetails } from './details.js';
 import { fadeOnScroll } from './fade.js';
 import { createTags } from './tags.js';
 import { createTagTouch } from './tag-touch.js';
-import { readmeParts } from './technical.js';
 import { itemNamed, transfer } from './transfer.js';
 import { createTwin } from './twin.js';
 import { createWipe } from './wipe.js';
@@ -100,7 +98,6 @@ import { createXRay, optionKeyName, passFocus } from './xray.js';
   xrayToggleBtn.title = `Lock X-ray (or double-tap ${OPTION_KEY})`;
 
   const tagsLayer = document.getElementById('xray-tags');
-  const moduleMap = document.getElementById('module-map');
   const shell = document.querySelector('.app-shell');
   const wipeLayer = document.getElementById('xray-wipe');
   const wipeGrip = document.getElementById('xray-wipe-grip');
@@ -131,9 +128,9 @@ import { createXRay, optionKeyName, passFocus } from './xray.js';
       xrayFab.setAttribute('aria-pressed', String(locked));
       if (xrayState !== 'off') return tags.redraw();
       details.close();
-      // A hidden tag, module or card would drop the focus to the page.
+      // A hidden tag or card would drop the focus to the page.
       const focused = document.activeElement;
-      if (tagsLayer.contains(focused) || moduleMap.contains(focused) || focused?.closest('.technical')) focusPane(paneInSight());
+      if (tagsLayer.contains(focused)) focusPane(paneInSight());
     },
     onLinkClick() {
       // Not for screen readers, which hear only of locking and unlocking.
@@ -144,8 +141,8 @@ import { createXRay, optionKeyName, passFocus } from './xray.js';
   const wipe = createWipe({
     root: rootEl,
     twin,
-    // All that X-ray is seen on: the window, the paper over it, the tags and the module map.
-    sources: [shell, document.getElementById('xray-layer'), tagsLayer, moduleMap],
+    // All that X-ray is seen on: the window, the paper over it and the tags.
+    sources: [shell, document.getElementById('xray-layer'), tagsLayer],
     width: () => window.innerWidth,
     // A phone has one control for X-ray: its button is the handle too.
     grip: () => (isNarrow() ? xrayFab : wipeGrip).getBoundingClientRect(),
@@ -573,16 +570,6 @@ import { createXRay, optionKeyName, passFocus } from './xray.js';
     `    <span><strong>X-Ray Easter Egg:</strong> Press <strong>X-Ray</strong> at the bottom, or hold ${OPTION_KEY} to see the 1:1 architectural blueprint.</span>` +
     `  </div>`;
 
-  /** The first version, of the architecture, with the modules as cards after its bullets, for a phone. */
-  const withModuleCards = (html) => html.replace('</ul>', () => `</ul><div class="module-list">${moduleMapHtml()}</div>`);
-
-  /** The README, each stretch of it sharing its place with the version X-ray shows there. */
-  const readmeHtml = (text) => readmeParts(text).map(({ readme, technical }, index) =>
-    `<div class="swap readme-part">` +
-    `<div class="swap-app">${renderMarkdown(readme)}</div>` +
-    `<div class="technical swap-xray">${index ? renderMarkdown(technical) : withModuleCards(renderMarkdown(technical))}</div>` +
-    `</div>`).join('');
-
   /** A Markdown file as Quick View shows it: the README or a folder's guide. */
   function renderMarkdownPane(file, rightRole) {
     const item = getSelectedItem('left');
@@ -604,7 +591,7 @@ import { createXRay, optionKeyName, passFocus } from './xray.js';
     rightBody.innerHTML =
       `<div class="right-scroll" id="preview-scroll" role="region" aria-label="${escapeHtml(file.name)}" tabindex="0"><div class="preview-container">` +
       (isReadme ? BANNER_HTML : '') +
-      `  <article class="md-view">${isReadme ? readmeHtml(file.content) : renderMarkdown(file.content)}</article>` +
+      `  <article class="md-view">${renderMarkdown(file.content)}</article>` +
       (isReadme ? README_EXTRAS_HTML : '') +
       `</div></div>`;
 
@@ -1244,7 +1231,6 @@ import { createXRay, optionKeyName, passFocus } from './xray.js';
   /** A dialog keeps the window behind it out of reach, of a screen reader too. */
   function setBehindModal(behind) {
     shell.inert = behind;
-    moduleMap.inert = behind;
   }
 
   function openModal(modal, firstFocus) {
@@ -1605,7 +1591,6 @@ import { createXRay, optionKeyName, passFocus } from './xray.js';
   /* =======================================================================
      13. IMMEDIATE INITIALIZATION
      ======================================================================= */
-  moduleMap.innerHTML = moduleMapHtml();
   showWindowFacts();
   setSplitPct(50);
   if (isNarrow()) showNarrowPane('right');
