@@ -179,6 +179,21 @@ test("a part that takes no label has its ring on its dot", () => {
   assert.deepEqual(spot, { box: { x: 91, y: 141, ...ring }, size: 2, end: { x: 100, y: 150 } });
 });
 
+test("a tag keeps off text while there is room elsewhere, and covers some where there is none", () => {
+  const text = { x: 0, y: 150, width: 400, height: 150 };
+  const [clear] = placeTags([part(200, 140)], WINDOW, [], [text]);
+  assert.ok(!overlaps(clear.box, text));
+  const [over] = placeTags([part(200, 140)], WINDOW, [], [WINDOW]);
+  assert.equal(over.size, 0);
+});
+
+test("a part in the page goes without a tag before it costs the window's one", () => {
+  const walls = [{ x: 0, y: 0, width: 400, height: 300 }], ring = { width: 18, height: 18 };
+  const [spot, own] = placeTags([part(100, 100, { isInPage: true }), part(300, 100, { ring })], WINDOW, walls);
+  assert.equal(spot, null);
+  assert.equal(own.size, 2);
+});
+
 test("a dot sits where its part asks, and moves along the part from another dot", () => {
   const rect = { x: 100, y: 50, width: 200, height: 40 };
   assert.deepEqual(dotOn(rect, [0.5, 0.25], []), { x: 200, y: 60 });

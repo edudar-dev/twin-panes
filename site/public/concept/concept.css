@@ -1124,6 +1124,7 @@ a.btn-primary, a.btn-secondary { text-decoration: none; }
 [data-xray]:not([data-xray="off"]) .source-layer { opacity: 1; visibility: inherit; transition: opacity var(--xray-fade) ease, visibility 0s; }
 [data-xray]:not([data-xray="off"]) .md-view:has(~ .source-layer) { outline: none; }
 [data-xray]:not([data-xray="off"]) .md-view:has(~ .source-layer) > :not(:has(img)) { opacity: 0; visibility: hidden; }
+:is(.source-ink, .source-topic, .shot-part) { position: absolute; pointer-events: none; }
 .source-block { position: absolute; pointer-events: auto; }
 .source-block::before { content: ''; position: absolute; inset: -4px -8px; border: 1px dashed color-mix(in srgb, var(--xray-line) 40%, transparent); border-radius: 4px; pointer-events: none; }
 .source-block pre { position: absolute; inset: 0; margin: 0; overflow: hidden; white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; line-height: 1.5; color: var(--ink); }

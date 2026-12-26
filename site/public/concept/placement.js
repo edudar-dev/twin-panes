@@ -95,11 +95,12 @@ function inLane({ dot, lane, sizes }, bounds) {
  * cross them, then the ring, and at the last the ring by its own dot, where `taken.stands` has
  * places for that. The leader may always leave a rectangle its own dot is on.
  */
-function bestSpot(part, bounds, taken) {
+function bestSpot(part, bounds, taken, text) {
   if (part.lane) return inLane(part, bounds);
   if (!part.sizes.some(Boolean)) return { box: standOf(part, bounds), size: part.sizes.length, end: part.dot };
   const inTheWay = taken.keep.filter(kept => !near(kept, part.dot));
-  const label = spotFor(part, part.sizes, bounds, taken, inTheWay) ?? spotFor(part, part.sizes, bounds, taken, []);
+  const offText = text.length ? spotFor(part, part.sizes, bounds, { ...taken, keep: [...taken.keep, ...text] }, inTheWay) : null;
+  const label = offText ?? spotFor(part, part.sizes, bounds, taken, inTheWay) ?? spotFor(part, part.sizes, bounds, taken, []);
   if (label || !part.ring) return label;
   const size = part.sizes.length;
   const ring = spotFor(part, [part.ring], bounds, taken, []);
@@ -109,10 +110,10 @@ function bestSpot(part, bounds, taken) {
 }
 
 /** A spot for each part in turn, with the tags keeping off the `stands`. */
-function placeInTurn(parts, bounds, keep, stands) {
+function placeInTurn(parts, bounds, keep, stands, text) {
   const taken = { keep, dots: parts.map(({ dot }) => dot), stands, placed: [] };
   return parts.map((part) => {
-    const spot = bestSpot(part, bounds, taken);
+    const spot = bestSpot(part, bounds, taken, text);
     if (spot) taken.placed.push({ ...spot, dot: part.dot });
     return spot;
   });
@@ -127,16 +128,18 @@ function placeInTurn(parts, bounds, keep, stands) {
  * lane `row`, counted up from 0, starting `back` pixels before the dot, or else centered on it. A
  * size may be null, not to be tried; with no other, the part has its ring, on its dot. A part's
  * `ring`, if it has one, is the size of what stands in where no label fits. Tags stay in `bounds` and off the
- * `keep` rectangles, and their leaders cross none of those where they can help it. Each result is
+ * `keep` rectangles, and their leaders cross none of those where they can help it. They keep off
+ * the `text` rectangles only while there is room elsewhere. A part `isInPage` may go without a
+ * tag, and takes no room from the others for a ring. Each result is
  * `{ box, size, end }`, the tag's rectangle, the index of the size it took (the ring's comes
  * after the labels') and the leader's end on it, or null where nothing fits.
  */
-export function placeTags(parts, bounds, keep = []) {
-  const spots = placeInTurn(parts, bounds, keep, []);
-  if (spots.every(Boolean)) return spots;
+export function placeTags(parts, bounds, keep = [], text = []) {
+  const spots = placeInTurn(parts, bounds, keep, [], text);
+  if (spots.every((spot, i) => spot || parts[i].isInPage)) return spots;
   // Kept places cost labels, so they're kept only where a part would be left with nothing.
-  const stands = parts.filter(part => part.ring && !part.lane).map(part => standOf(part, bounds)).filter(Boolean);
-  return placeInTurn(parts, bounds, keep, stands);
+  const stands = parts.filter(part => part.ring && !part.lane && !part.isInPage).map(part => standOf(part, bounds)).filter(Boolean);
+  return placeInTurn(parts, bounds, keep, stands, text);
 }
 
 /** The nearest two dots may sit: each is to be pointed at and pressed on its own. */

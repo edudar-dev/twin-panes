@@ -3,6 +3,7 @@
 // drawn inside what scrolls, and only once X-ray needs it. What it holds is in source.js.
 import { enc } from '../formats.js';
 import { blocksOf, bytesHtml, sourceHtml } from './source.js';
+import { markText } from './source-marks.js';
 
 /** The source's largest and smallest type, in pixels: a block's text shrinks until it fits. */
 const TYPE = { most: 12.5, least: 6.5, step: 0.5 };
@@ -61,6 +62,7 @@ function drawBlock(layer, block, element, box) {
     if (lines > 1) spread(text, lines, box.height);
     shrink(text, box.height);
   }
+  markText(layer, text, block);
 
   const links = element.querySelectorAll('a');
   text.querySelectorAll('a').forEach((link, i) => {

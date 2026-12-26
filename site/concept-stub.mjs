@@ -268,6 +268,7 @@ export async function mountConcept({ width = 1280, hash = "", platform = "MacInt
   const document = Object.assign(new Target(), {
     documentElement: html, body, activeElement: body, hidden: false,
     createElement: tag => new Element(tag),
+    createRange: () => ({ selectNodeContents() {}, getClientRects: () => [{ left: 0, top: 0, right: 90, bottom: 10, width: 90 }] }),
     createElementNS: (_, tag) => new Element(tag),
     getElementById: id => html.querySelector(`#${id}`),
     querySelector: selector => html.querySelector(selector),

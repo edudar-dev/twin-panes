@@ -54,6 +54,17 @@ function seenTogether(elements) {
   return { x, y, width: Math.max(...rects.map(r => r.right)) - x, height: Math.max(...rects.map(r => r.bottom)) - y };
 }
 
+/**
+ * All of a part that scrolls with a page, once its dot is in sight. Measured by what shows, its
+ * tag would slide along it as it scrolls into view.
+ */
+function wholeInPage(element, at) {
+  const view = element?.closest('#preview-scroll')?.getBoundingClientRect(), rect = element?.getBoundingClientRect();
+  if (!view || !rect.width) return null;
+  const y = rect.top + rect.height * at[1];
+  return y < view.top + LEAST_SEEN || y > view.bottom - LEAST_SEEN ? null : { x: rect.left, y: rect.top, width: rect.width, height: rect.height };
+}
+
 /** A part's drawing: its label, and the line and dot that join it to the part. */
 function drawingOf({ name, says }, leaders) {
   const tag = document.createElement('button');
@@ -127,7 +138,7 @@ export function createTags(layer, parts, { order, onDrawn }) {
     const dots = [], inSight = [], sheets = [];
     for (const { part, shape } of partsFor(parts, window.innerWidth)) {
       const elements = Array.from(document.querySelectorAll(part.on)).filter(el => !modal || modal.contains(el));
-      const rect = seenTogether(elements);
+      const rect = part.isInPage ? wholeInPage(elements[0], part.at) : seenTogether(elements);
       const dot = rect && dotOn(rect, part.at, dots);
       const drawing = drawings.get(part);
       show(drawing, Boolean(dot));
@@ -148,8 +159,11 @@ export function createTags(layer, parts, { order, onDrawn }) {
     // The mock's window, which a wide screen has desk around.
     const bounds = document.querySelector('.app-shell').getBoundingClientRect();
     const kept = Array.from(document.querySelectorAll(KEPT), el => seenTogether([el])).filter(Boolean);
+    const text = Array.from(document.querySelectorAll('.source-ink'), el => seenTogether([el])).filter(Boolean);
+    // A phone has little else than text, so there a tag may cover some where it finds no blank.
+    const [clear, spared] = window.innerWidth < PHONE_WIDTH ? [kept, text] : [[...kept, ...text], []];
     // A dialog's tag stands outside it, so the dialog is kept clear too.
-    placeTags(inSight, bounds, [...kept, ...sheets]).forEach((spot, i) => {
+    placeTags(inSight, bounds, [...clear, ...sheets], spared).forEach((spot, i) => {
       const { part, rect, drawing, dot } = inSight[i];
       if (!spot) return show(drawing, false);
       position(drawing, dot, spot);
