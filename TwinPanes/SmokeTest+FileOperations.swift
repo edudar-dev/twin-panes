@@ -293,9 +293,9 @@ extension SmokeTest {
         await newFile(check, left: left, source: source, window: window, base: base + 11)
     }
 
-    /// File › New File… (D73, docs/spec/browser.md#file-operations-queue-and-undo) through the real menu item and sheet: it
-    /// makes "untitled.txt" selected and open in Text in the opposite panel, and the first
-    /// typed character adds the final line ending.
+    /// New File (D73, docs/spec/browser.md#file-operations-queue-and-undo): the menu item and
+    /// ⇧F4 both ask for a name, and confirming makes "untitled.txt" selected and open in Text
+    /// in the opposite panel, where the first typed character adds the final line ending.
     private func newFile(
         _ check: (Bool, String) -> Void, left: BrowserItem, source: URL, window: NSWindow,
         base: Int
@@ -305,8 +305,14 @@ extension SmokeTest {
         check(
             performMenuItem(#selector(FileCommandActions.browserNewFile(_:)), in: window),
             "File › New File… is enabled in a browser")
+        check(await sheetTitled("New file in", on: window), "File › New File… asks for a name")
+        clickButton("Cancel", inSheetOf: window)
+        guard await sheetClosed(on: window) else {
+            return check(false, "Cancel dismisses the New File sheet")
+        }
+        check(dispatch(.function(4, .shift), in: window), "⇧F4 dispatched in a browser")
         guard await sheetTitled("New file in", on: window), let field = sheetField(of: window)
-        else { return check(false, "File › New File… asks for a name") }
+        else { return check(false, "⇧F4 asks for a name") }
         check(
             field.stringValue == "untitled.txt"
                 && field.currentEditor()?.selectedRange == NSRange(location: 0, length: 8),

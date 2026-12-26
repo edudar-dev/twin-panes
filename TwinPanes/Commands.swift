@@ -402,6 +402,9 @@ enum DefaultCommands {
         // ⇧⌘N and ⌘⌫ are Finder's.
         registry.bind(KeyChord("n", [.command, .shift]), to: .browserNewFolder, in: browser)
         registry.bind(.function(7), to: .browserNewFolder, in: browser)
+        // Finder has no key for a new file; this is Total Commander's.
+        registry.bind(
+            KeyChord(KeyChord.function(4).key, .shift), to: .browserNewFile, in: browser)
         registry.bind(KeyChord("\u{7f}", .command), to: .browserTrash, in: browser)
         registry.bind(.function(8), to: .browserTrash, in: browser)
         registry.bind(

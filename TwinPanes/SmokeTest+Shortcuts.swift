@@ -17,6 +17,7 @@ extension SmokeTest {
             (KeyChord("e", controlCommand), .browserEdit, "⌃⌘E"),
             (KeyChord("r", controlCommand), .browserRename, "⌃⌘R"),
             (KeyChord("y", .command), .browserView, "⌘Y"),
+            (.function(4, .shift), .browserNewFile, "⇧F4"),
         ]
         for (chord, command, label) in keys {
             check(
@@ -45,6 +46,10 @@ extension SmokeTest {
             shows(#selector(BrowserActions.browserView(_:)), "y", .command)
                 && shows(#selector(BrowserActions.browserEdit(_:)), "e", menuControlCommand),
             "the View menu shows ⌘Y on View and ⌃⌘E on Edit")
+        check(
+            shows(
+                #selector(FileCommandActions.browserNewFile(_:)), KeyChord.function(4).key, .shift),
+            "the File menu shows ⇧F4 on New File…")
     }
 
     /// The Go menu takes Finder's keys and opens its places in the active panel.
@@ -192,6 +197,10 @@ extension SmokeTest {
                 }
                 && shortcuts.filteredEntries.contains {
                     $0.commandID == .switchPanel && $0.scope == fileListScope
+                }
+                && shortcuts.filteredEntries.contains {
+                    $0.commandID == .browserNewFile && $0.scope == browserScope
+                        && $0.chords == [.function(4, .shift)]
                 },
             "Settings › Shortcuts lists configurable commands with readable contexts")
 
