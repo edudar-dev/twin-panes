@@ -1,0 +1,920 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>TextEditKit/WaitingDotsView.swift · Coverage · c41f699 · TextEditKit tests: wait for the wrapped rows befo… · Twin Panes</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDI0IDEwMjQiPgogIDwhLS0gRmxhdHRlbmVkIGZyb20gdGhlIGxheWVycyBvZiBUd2luUGFuZXMvQXBwSWNvbi5pY29uLCBib3R0b20gbGF5ZXIgZmlyc3QuIC0tPgogIDxyZWN0IHdpZHRoPSIxMDI0IiBoZWlnaHQ9IjEwMjQiIHJ4PSIyMzAiIGZpbGw9IiMxQjIzNTgiLz4KICA8cmVjdCB4PSI0NjQiIHk9IjAiIHdpZHRoPSI5NiIgaGVpZ2h0PSIxMDI0IiBmaWxsPSIjM0E0NjkwIi8+CiAgPHJlY3QgeD0iNjI0IiB5PSIxOTIiIHdpZHRoPSIyNzIiIGhlaWdodD0iMTEyIiBmaWxsPSIjNkY4MERBIi8+CiAgPHJlY3QgeD0iNjI0IiB5PSIzNjgiIHdpZHRoPSIxNzYiIGhlaWdodD0iMTEyIiBmaWxsPSIjNkY4MERBIi8+CiAgPHJlY3QgeD0iNjI0IiB5PSI1NDQiIHdpZHRoPSIyNDAiIGhlaWdodD0iMTEyIiBmaWxsPSIjNkY4MERBIi8+CiAgPHJlY3QgeD0iNjI0IiB5PSI3MjAiIHdpZHRoPSIxNDQiIGhlaWdodD0iMTEyIiBmaWxsPSIjNkY4MERBIi8+CiAgPHJlY3QgeD0iMTI4IiB5PSIxOTIiIHdpZHRoPSIyMDgiIGhlaWdodD0iMTEyIiBmaWxsPSIjRTRFOEZGIi8+CiAgPHJlY3QgeD0iMTI4IiB5PSI1NDQiIHdpZHRoPSIxNjAiIGhlaWdodD0iMTEyIiBmaWxsPSIjRTRFOEZGIi8+CiAgPHJlY3QgeD0iMTI4IiB5PSI3MjAiIHdpZHRoPSIyNDAiIGhlaWdodD0iMTEyIiBmaWxsPSIjRTRFOEZGIi8+CiAgPHJlY3QgeD0iNDY0IiB5PSIzNjgiIHdpZHRoPSI5NiIgaGVpZ2h0PSIyODgiIGZpbGw9IiM4RkEyRkYiLz4KICA8cmVjdCB4PSIxMjgiIHk9IjM2OCIgd2lkdGg9IjI3MiIgaGVpZ2h0PSIxMTIiIGZpbGw9IiNGRjdBNDUiLz4KPC9zdmc+Cg==">
+    <link rel="stylesheet" href="../../report.css">
+  </head>
+  <body class="source-page has-gaps">
+    <div class="page">
+      <header class="page-header">
+        
+          <div class="identity">
+  <img class="covane-logo" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDI0IDEwMjQiPgogIDwhLS0gRmxhdHRlbmVkIGZyb20gdGhlIGxheWVycyBvZiBUd2luUGFuZXMvQXBwSWNvbi5pY29uLCBib3R0b20gbGF5ZXIgZmlyc3QuIC0tPgogIDxyZWN0IHdpZHRoPSIxMDI0IiBoZWlnaHQ9IjEwMjQiIHJ4PSIyMzAiIGZpbGw9IiMxQjIzNTgiLz4KICA8cmVjdCB4PSI0NjQiIHk9IjAiIHdpZHRoPSI5NiIgaGVpZ2h0PSIxMDI0IiBmaWxsPSIjM0E0NjkwIi8+CiAgPHJlY3QgeD0iNjI0IiB5PSIxOTIiIHdpZHRoPSIyNzIiIGhlaWdodD0iMTEyIiBmaWxsPSIjNkY4MERBIi8+CiAgPHJlY3QgeD0iNjI0IiB5PSIzNjgiIHdpZHRoPSIxNzYiIGhlaWdodD0iMTEyIiBmaWxsPSIjNkY4MERBIi8+CiAgPHJlY3QgeD0iNjI0IiB5PSI1NDQiIHdpZHRoPSIyNDAiIGhlaWdodD0iMTEyIiBmaWxsPSIjNkY4MERBIi8+CiAgPHJlY3QgeD0iNjI0IiB5PSI3MjAiIHdpZHRoPSIxNDQiIGhlaWdodD0iMTEyIiBmaWxsPSIjNkY4MERBIi8+CiAgPHJlY3QgeD0iMTI4IiB5PSIxOTIiIHdpZHRoPSIyMDgiIGhlaWdodD0iMTEyIiBmaWxsPSIjRTRFOEZGIi8+CiAgPHJlY3QgeD0iMTI4IiB5PSI1NDQiIHdpZHRoPSIxNjAiIGhlaWdodD0iMTEyIiBmaWxsPSIjRTRFOEZGIi8+CiAgPHJlY3QgeD0iMTI4IiB5PSI3MjAiIHdpZHRoPSIyNDAiIGhlaWdodD0iMTEyIiBmaWxsPSIjRTRFOEZGIi8+CiAgPHJlY3QgeD0iNDY0IiB5PSIzNjgiIHdpZHRoPSI5NiIgaGVpZ2h0PSIyODgiIGZpbGw9IiM4RkEyRkYiLz4KICA8cmVjdCB4PSIxMjgiIHk9IjM2OCIgd2lkdGg9IjI3MiIgaGVpZ2h0PSIxMTIiIGZpbGw9IiNGRjdBNDUiLz4KPC9zdmc+Cg==" alt="" width="64" height="64">
+  
+  <h1 class="site-title">Twin Panes</h1>
+  <span class="subtitle">Test &amp; coverage report</span>
+</div>
+<nav class="tabs" aria-label="Report">
+  <a href="../../index.html" aria-current="page"><svg class="tab-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2a6 6 0 1 0 6 6H8Z M10.5 1.8a5 5 0 0 1 3.7 3.7h-3.7Z"/></svg><span class="tab-label">Coverage</span></a><a href="../../tests.html"><svg class="tab-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8a6 6 0 1 0 12 0a6 6 0 1 0-12 0Z M5.3 8.2l1.9 1.9 3.6-3.9"/></svg><span class="tab-label">Tests</span></a><a href="../../../index.html"><svg class="tab-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 8a5.5 5.5 0 1 0 1.8-4.1 M2.5 2v2.5H5 M8 5v3.2l2.2 1.4"/></svg><span class="tab-label">History</span></a>
+</nav>
+        
+      </header>
+      
+        <script>// Keeps the name and tabs on one line: the subtitle gives way first, then a long
+// name wraps between its words, and only then do icons replace the tab words.
+// Measured here because it depends on the project's name and on which tabs there are.
+(() => {
+  const header = document.querySelector(".page-header");
+  const title = header.querySelector(".site-title");
+  const overflows = () =>
+    header.scrollWidth > header.clientWidth || title.scrollWidth > title.clientWidth;
+  const fit = () => {
+    for (const level of ["full", "compact", "wrapped", "icons"]) {
+      header.dataset.fit = level;
+      if (!overflows()) break;
+    }
+  };
+  addEventListener("resize", fit);
+  addEventListener("pageshow", fit);
+  fit();
+})();</script>
+      
+      
+        
+  <div class="byline">
+    <span class="revision">c41f699</span>
+    <span class="subject">TextEditKit tests: wait for the wrapped rows before checking them (#424)</span>
+    <time class="stamp" datetime="2026-12-26T02:30:41Z">26 Dec 2026 · 02:30 UTC</time>
+  </div>
+
+      
+      
+        <div class="file-heading">
+          
+<div class="file-head">
+  <a class="back" href="../../index.html">&larr; All files</a>
+  <h2 class="path"><span class="dir">TextEditKit/</span><span class="file">WaitingDotsView.swift</span></h2>
+</div>
+<section class="file-totals" aria-label="File coverage">
+  <div class="total">
+    <h3>Lines</h3>
+    <p class="value percent high">96.4%</p>
+    <p class="detail">81 of 84 lines · 3 missed · 1 partly covered</p>
+  </div>
+  
+    <div class="total">
+      <h3>Regions</h3>
+      <p class="value percent medium">88.9%</p>
+      <p class="detail">32 of 36 regions · 4 missed</p>
+    </div>
+  
+</section>
+        </div>
+      
+      
+        <div class="gap-bar" role="group" aria-label="Gaps in this file">
+  <p class="gap-count">2 gaps</p>
+  
+    <button type="button" class="gap-button" data-gap="previous" aria-keyshortcuts="p" hidden>Previous <kbd>P</kbd></button>
+    <button type="button" class="gap-button" data-gap="next" aria-keyshortcuts="n" hidden>Next <kbd>N</kbd></button>
+  
+</div>
+      
+      <main>
+        <table class="source" style="--line-digits: 3">
+  <tbody>
+    
+      <tr id="L1" class="plain">
+        <td class="number"><a href="#L1">1</a></td>
+        <td class="count"></td>
+        <td class="code"><code>import AppKit</code></td>
+      </tr>
+    
+      <tr id="L2" class="plain">
+        <td class="number"><a href="#L2">2</a></td>
+        <td class="count"></td>
+        <td class="code"><code></code></td>
+      </tr>
+    
+      <tr id="L3" class="plain">
+        <td class="number"><a href="#L3">3</a></td>
+        <td class="count"></td>
+        <td class="code"><code>/// Three dots pulsing in turn under a followed text's last line, to say that the view is</code></td>
+      </tr>
+    
+      <tr id="L4" class="plain">
+        <td class="number"><a href="#L4">4</a></td>
+        <td class="count"></td>
+        <td class="code"><code>/// waiting for more (docs/spec/editors.md#following-a-file). Not part of the text.</code></td>
+      </tr>
+    
+      <tr id="L5" class="plain">
+        <td class="number"><a href="#L5">5</a></td>
+        <td class="count"></td>
+        <td class="code"><code>final class WaitingDotsView: NSView {</code></td>
+      </tr>
+    
+      <tr id="L6" class="plain">
+        <td class="number"><a href="#L6">6</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    /// The height a surface keeps free under its text for the dots.</code></td>
+      </tr>
+    
+      <tr id="L7" class="plain">
+        <td class="number"><a href="#L7">7</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    static let stripHeight: CGFloat = 16</code></td>
+      </tr>
+    
+      <tr id="L8" class="plain">
+        <td class="number"><a href="#L8">8</a></td>
+        <td class="count"></td>
+        <td class="code"><code></code></td>
+      </tr>
+    
+      <tr id="L9" class="plain">
+        <td class="number"><a href="#L9">9</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    private static let dotCount = 3</code></td>
+      </tr>
+    
+      <tr id="L10" class="plain">
+        <td class="number"><a href="#L10">10</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    private static let dotDiameter: CGFloat = 4</code></td>
+      </tr>
+    
+      <tr id="L11" class="plain">
+        <td class="number"><a href="#L11">11</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    private static let dotSpacing: CGFloat = 5</code></td>
+      </tr>
+    
+      <tr id="L12" class="plain">
+        <td class="number"><a href="#L12">12</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    private static let leading: CGFloat = 8</code></td>
+      </tr>
+    
+      <tr id="L13" class="plain">
+        <td class="number"><a href="#L13">13</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    private static let restingOpacity: Float = 0.6</code></td>
+      </tr>
+    
+      <tr id="L14" class="plain">
+        <td class="number"><a href="#L14">14</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    private static let dimOpacity: Float = 0.15</code></td>
+      </tr>
+    
+      <tr id="L15" class="plain">
+        <td class="number"><a href="#L15">15</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    private static let pulseDuration: CFTimeInterval = 0.6</code></td>
+      </tr>
+    
+      <tr id="L16" class="plain">
+        <td class="number"><a href="#L16">16</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    private static let stagger: CFTimeInterval = 0.2</code></td>
+      </tr>
+    
+      <tr id="L17" class="plain">
+        <td class="number"><a href="#L17">17</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    private static let pulseKey = &quot;pulse&quot;</code></td>
+      </tr>
+    
+      <tr id="L18" class="plain">
+        <td class="number"><a href="#L18">18</a></td>
+        <td class="count"></td>
+        <td class="code"><code></code></td>
+      </tr>
+    
+      <tr id="L19" class="covered">
+        <td class="number"><a href="#L19">19</a></td>
+        <td class="count">828</td>
+        <td class="code"><code>    var color = NSColor.secondaryLabelColor { didSet { needsDisplay = true } }</code></td>
+      </tr>
+    
+      <tr id="L20" class="plain">
+        <td class="number"><a href="#L20">20</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    /// Whether motion is to be reduced; tests replace it.</code></td>
+      </tr>
+    
+      <tr id="L21" class="covered">
+        <td class="number"><a href="#L21">21</a></td>
+        <td class="count">828</td>
+        <td class="code"><code>    var reducesMotion: () -&gt; Bool = {</code></td>
+      </tr>
+    
+      <tr id="L22" class="covered">
+        <td class="number"><a href="#L22">22</a></td>
+        <td class="count">828</td>
+        <td class="code"><code>        NSWorkspace.shared.accessibilityDisplayShouldReduceMotion</code></td>
+      </tr>
+    
+      <tr id="L23" class="covered">
+        <td class="number"><a href="#L23">23</a></td>
+        <td class="count">828</td>
+        <td class="code"><code>    }</code></td>
+      </tr>
+    
+      <tr id="L24" class="plain">
+        <td class="number"><a href="#L24">24</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    /// Whether the view can be seen on screen; tests replace it.</code></td>
+      </tr>
+    
+      <tr id="L25" class="covered">
+        <td class="number"><a href="#L25">25</a></td>
+        <td class="count">1301</td>
+        <td class="code"><code>    var isOnScreen: (NSView) -&gt; Bool = {</code></td>
+      </tr>
+    
+      <tr id="L26" class="covered">
+        <td class="number"><a href="#L26">26</a></td>
+        <td class="count">1301</td>
+        <td class="code"><code>        $0.window?.occlusionState.contains(.visible) == true</code></td>
+      </tr>
+    
+      <tr id="L27" class="covered">
+        <td class="number"><a href="#L27">27</a></td>
+        <td class="count">1301</td>
+        <td class="code"><code>    }</code></td>
+      </tr>
+    
+      <tr id="L28" class="plain">
+        <td class="number"><a href="#L28">28</a></td>
+        <td class="count"></td>
+        <td class="code"><code></code></td>
+      </tr>
+    
+      <tr id="L29" class="covered">
+        <td class="number"><a href="#L29">29</a></td>
+        <td class="count">828</td>
+        <td class="code"><code>    private(set) var isAnimating = false</code></td>
+      </tr>
+    
+      <tr id="L30" class="covered">
+        <td class="number"><a href="#L30">30</a></td>
+        <td class="count">2484</td>
+        <td class="code"><code>    private let dots = (0..&lt;dotCount).map { _ in CALayer() }</code></td>
+      </tr>
+    
+      <tr id="L31" class="plain">
+        <td class="number"><a href="#L31">31</a></td>
+        <td class="count"></td>
+        <td class="code"><code></code></td>
+      </tr>
+    
+      <tr id="L32" class="covered">
+        <td class="number"><a href="#L32">32</a></td>
+        <td class="count">828</td>
+        <td class="code"><code>    init() {</code></td>
+      </tr>
+    
+      <tr id="L33" class="covered">
+        <td class="number"><a href="#L33">33</a></td>
+        <td class="count">828</td>
+        <td class="code"><code>        super.init(frame: .zero)</code></td>
+      </tr>
+    
+      <tr id="L34" class="covered">
+        <td class="number"><a href="#L34">34</a></td>
+        <td class="count">828</td>
+        <td class="code"><code>        wantsLayer = true</code></td>
+      </tr>
+    
+      <tr id="L35" class="covered">
+        <td class="number"><a href="#L35">35</a></td>
+        <td class="count">828</td>
+        <td class="code"><code>        isHidden = true</code></td>
+      </tr>
+    
+      <tr id="L36" class="covered">
+        <td class="number"><a href="#L36">36</a></td>
+        <td class="count">828</td>
+        <td class="code"><code>        setAccessibilityIdentifier(&quot;waitingDots&quot;)</code></td>
+      </tr>
+    
+      <tr id="L37" class="covered">
+        <td class="number"><a href="#L37">37</a></td>
+        <td class="count">2484</td>
+        <td class="code"><code>        for (index, dot) in dots.enumerated() {</code></td>
+      </tr>
+    
+      <tr id="L38" class="covered">
+        <td class="number"><a href="#L38">38</a></td>
+        <td class="count">2484</td>
+        <td class="code"><code>            dot.frame = CGRect(</code></td>
+      </tr>
+    
+      <tr id="L39" class="covered">
+        <td class="number"><a href="#L39">39</a></td>
+        <td class="count">2484</td>
+        <td class="code"><code>                x: Self.leading + CGFloat(index) * (Self.dotDiameter + Self.dotSpacing),</code></td>
+      </tr>
+    
+      <tr id="L40" class="covered">
+        <td class="number"><a href="#L40">40</a></td>
+        <td class="count">2484</td>
+        <td class="code"><code>                y: (Self.stripHeight - Self.dotDiameter) / 2, width: Self.dotDiameter,</code></td>
+      </tr>
+    
+      <tr id="L41" class="covered">
+        <td class="number"><a href="#L41">41</a></td>
+        <td class="count">2484</td>
+        <td class="code"><code>                height: Self.dotDiameter)</code></td>
+      </tr>
+    
+      <tr id="L42" class="covered">
+        <td class="number"><a href="#L42">42</a></td>
+        <td class="count">2484</td>
+        <td class="code"><code>            dot.cornerRadius = Self.dotDiameter / 2</code></td>
+      </tr>
+    
+      <tr id="L43" class="covered">
+        <td class="number"><a href="#L43">43</a></td>
+        <td class="count">2484</td>
+        <td class="code"><code>            dot.opacity = Self.restingOpacity</code></td>
+      </tr>
+    
+      <tr id="L44" class="covered">
+        <td class="number"><a href="#L44">44</a></td>
+        <td class="count">2484</td>
+        <td class="code"><code>            layer?.addSublayer(dot)</code></td>
+      </tr>
+    
+      <tr id="L45" class="covered">
+        <td class="number"><a href="#L45">45</a></td>
+        <td class="count">2484</td>
+        <td class="code"><code>        }</code></td>
+      </tr>
+    
+      <tr id="L46" class="covered">
+        <td class="number"><a href="#L46">46</a></td>
+        <td class="count">828</td>
+        <td class="code"><code>        NSWorkspace.shared.notificationCenter.addObserver(</code></td>
+      </tr>
+    
+      <tr id="L47" class="covered">
+        <td class="number"><a href="#L47">47</a></td>
+        <td class="count">828</td>
+        <td class="code"><code>            self, selector: #selector(syncAnimation),</code></td>
+      </tr>
+    
+      <tr id="L48" class="covered">
+        <td class="number"><a href="#L48">48</a></td>
+        <td class="count">828</td>
+        <td class="code"><code>            name: NSWorkspace.accessibilityDisplayOptionsDidChangeNotification, object: nil)</code></td>
+      </tr>
+    
+      <tr id="L49" class="covered">
+        <td class="number"><a href="#L49">49</a></td>
+        <td class="count">828</td>
+        <td class="code"><code>    }</code></td>
+      </tr>
+    
+      <tr id="L50" class="plain">
+        <td class="number"><a href="#L50">50</a></td>
+        <td class="count"></td>
+        <td class="code"><code></code></td>
+      </tr>
+    
+      <tr id="L51" class="plain">
+        <td class="number"><a href="#L51">51</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    @available(*, unavailable)</code></td>
+      </tr>
+    
+      <tr id="L52" class="plain">
+        <td class="number"><a href="#L52">52</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    required init?(coder: NSCoder) { fatalError(&quot;init(coder:) is not used&quot;) }</code></td>
+      </tr>
+    
+      <tr id="L53" class="plain">
+        <td class="number"><a href="#L53">53</a></td>
+        <td class="count"></td>
+        <td class="code"><code></code></td>
+      </tr>
+    
+      <tr id="L54" class="plain">
+        <td class="number"><a href="#L54">54</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    /// Shows the dots with their top at `top` in `surface`, which is flipped or not,</code></td>
+      </tr>
+    
+      <tr id="L55" class="plain">
+        <td class="number"><a href="#L55">55</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    /// the first dot `x` points from its left edge, where the text starts.</code></td>
+      </tr>
+    
+      <tr id="L56" class="covered">
+        <td class="number"><a href="#L56">56</a></td>
+        <td class="count">378</td>
+        <td class="code"><code>    func show(under top: CGFloat, from x: CGFloat = 8, in surface: NSView) {</code></td>
+      </tr>
+    
+      <tr id="L57" class="covered">
+        <td class="number"><a href="#L57">57</a></td>
+        <td class="count">378</td>
+        <td class="code"><code>        if superview !== surface { surface.addSubview(self) }</code></td>
+      </tr>
+    
+      <tr id="L58" class="covered">
+        <td class="number"><a href="#L58">58</a></td>
+        <td class="count">378</td>
+        <td class="code"><code>        let width =</code></td>
+      </tr>
+    
+      <tr id="L59" class="covered">
+        <td class="number"><a href="#L59">59</a></td>
+        <td class="count">378</td>
+        <td class="code"><code>            2 * Self.leading + CGFloat(Self.dotCount) * (Self.dotDiameter + Self.dotSpacing)</code></td>
+      </tr>
+    
+      <tr id="L60" class="partly">
+        <td class="number"><a href="#L60">60</a></td>
+        <td class="count">378</td>
+        <td class="code"><code>        let y = surface.isFlipped ? top : <span class="unrun">surface.bounds.height - top - Self.stripHeight</span></code></td>
+      </tr>
+    
+      <tr id="L61" class="covered">
+        <td class="number"><a href="#L61">61</a></td>
+        <td class="count">378</td>
+        <td class="code"><code>        frame = NSRect(x: x - Self.leading, y: y, width: width, height: Self.stripHeight)</code></td>
+      </tr>
+    
+      <tr id="L62" class="covered">
+        <td class="number"><a href="#L62">62</a></td>
+        <td class="count">378</td>
+        <td class="code"><code>        isHidden = false</code></td>
+      </tr>
+    
+      <tr id="L63" class="covered">
+        <td class="number"><a href="#L63">63</a></td>
+        <td class="count">378</td>
+        <td class="code"><code>        syncAnimation()</code></td>
+      </tr>
+    
+      <tr id="L64" class="covered">
+        <td class="number"><a href="#L64">64</a></td>
+        <td class="count">378</td>
+        <td class="code"><code>    }</code></td>
+      </tr>
+    
+      <tr id="L65" class="plain">
+        <td class="number"><a href="#L65">65</a></td>
+        <td class="count"></td>
+        <td class="code"><code></code></td>
+      </tr>
+    
+      <tr id="L66" class="covered">
+        <td class="number"><a href="#L66">66</a></td>
+        <td class="count">8544</td>
+        <td class="code"><code>    func hide() {</code></td>
+      </tr>
+    
+      <tr id="L67" class="covered">
+        <td class="number"><a href="#L67">67</a></td>
+        <td class="count">8544</td>
+        <td class="code"><code>        guard !isHidden else { return }</code></td>
+      </tr>
+    
+      <tr id="L68" class="covered">
+        <td class="number"><a href="#L68">68</a></td>
+        <td class="count">55</td>
+        <td class="code"><code>        isHidden = true</code></td>
+      </tr>
+    
+      <tr id="L69" class="covered">
+        <td class="number"><a href="#L69">69</a></td>
+        <td class="count">55</td>
+        <td class="code"><code>        syncAnimation()</code></td>
+      </tr>
+    
+      <tr id="L70" class="covered">
+        <td class="number"><a href="#L70">70</a></td>
+        <td class="count">55</td>
+        <td class="code"><code>    }</code></td>
+      </tr>
+    
+      <tr id="L71" class="plain">
+        <td class="number"><a href="#L71">71</a></td>
+        <td class="count"></td>
+        <td class="code"><code></code></td>
+      </tr>
+    
+      <tr id="L72" class="plain">
+        <td class="number"><a href="#L72">72</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    /// Starts or stops the pulse to match what is shown and the system's settings.</code></td>
+      </tr>
+    
+      <tr id="L73" class="covered">
+        <td class="number"><a href="#L73">73</a></td>
+        <td class="count">1619</td>
+        <td class="code"><code>    @objc func syncAnimation() {</code></td>
+      </tr>
+    
+      <tr id="L74" class="covered">
+        <td class="number"><a href="#L74">74</a></td>
+        <td class="count">1619</td>
+        <td class="code"><code>        let animates = !isHiddenOrHasHiddenAncestor &amp;&amp; isOnScreen(self) &amp;&amp; !reducesMotion()</code></td>
+      </tr>
+    
+      <tr id="L75" class="covered">
+        <td class="number"><a href="#L75">75</a></td>
+        <td class="count">1619</td>
+        <td class="code"><code>        guard animates != isAnimating else { return }</code></td>
+      </tr>
+    
+      <tr id="L76" class="covered">
+        <td class="number"><a href="#L76">76</a></td>
+        <td class="count">8</td>
+        <td class="code"><code>        isAnimating = animates</code></td>
+      </tr>
+    
+      <tr id="L77" class="covered">
+        <td class="number"><a href="#L77">77</a></td>
+        <td class="count">24</td>
+        <td class="code"><code>        for (index, dot) in dots.enumerated() {</code></td>
+      </tr>
+    
+      <tr id="L78" class="covered">
+        <td class="number"><a href="#L78">78</a></td>
+        <td class="count">24</td>
+        <td class="code"><code>            guard animates else {</code></td>
+      </tr>
+    
+      <tr id="L79" class="covered">
+        <td class="number"><a href="#L79">79</a></td>
+        <td class="count">9</td>
+        <td class="code"><code>                dot.removeAnimation(forKey: Self.pulseKey)</code></td>
+      </tr>
+    
+      <tr id="L80" class="covered">
+        <td class="number"><a href="#L80">80</a></td>
+        <td class="count">9</td>
+        <td class="code"><code>                continue</code></td>
+      </tr>
+    
+      <tr id="L81" class="covered">
+        <td class="number"><a href="#L81">81</a></td>
+        <td class="count">15</td>
+        <td class="code"><code>            }</code></td>
+      </tr>
+    
+      <tr id="L82" class="covered">
+        <td class="number"><a href="#L82">82</a></td>
+        <td class="count">15</td>
+        <td class="code"><code>            let pulse = CABasicAnimation(keyPath: &quot;opacity&quot;)</code></td>
+      </tr>
+    
+      <tr id="L83" class="covered">
+        <td class="number"><a href="#L83">83</a></td>
+        <td class="count">15</td>
+        <td class="code"><code>            pulse.fromValue = Self.dimOpacity</code></td>
+      </tr>
+    
+      <tr id="L84" class="covered">
+        <td class="number"><a href="#L84">84</a></td>
+        <td class="count">15</td>
+        <td class="code"><code>            pulse.toValue = Self.restingOpacity</code></td>
+      </tr>
+    
+      <tr id="L85" class="covered">
+        <td class="number"><a href="#L85">85</a></td>
+        <td class="count">15</td>
+        <td class="code"><code>            pulse.duration = Self.pulseDuration</code></td>
+      </tr>
+    
+      <tr id="L86" class="covered">
+        <td class="number"><a href="#L86">86</a></td>
+        <td class="count">15</td>
+        <td class="code"><code>            pulse.autoreverses = true</code></td>
+      </tr>
+    
+      <tr id="L87" class="covered">
+        <td class="number"><a href="#L87">87</a></td>
+        <td class="count">15</td>
+        <td class="code"><code>            pulse.repeatCount = .infinity</code></td>
+      </tr>
+    
+      <tr id="L88" class="covered">
+        <td class="number"><a href="#L88">88</a></td>
+        <td class="count">15</td>
+        <td class="code"><code>            pulse.beginTime = CACurrentMediaTime() + Double(index) * Self.stagger</code></td>
+      </tr>
+    
+      <tr id="L89" class="covered">
+        <td class="number"><a href="#L89">89</a></td>
+        <td class="count">15</td>
+        <td class="code"><code>            dot.add(pulse, forKey: Self.pulseKey)</code></td>
+      </tr>
+    
+      <tr id="L90" class="covered">
+        <td class="number"><a href="#L90">90</a></td>
+        <td class="count">15</td>
+        <td class="code"><code>        }</code></td>
+      </tr>
+    
+      <tr id="L91" class="covered">
+        <td class="number"><a href="#L91">91</a></td>
+        <td class="count">8</td>
+        <td class="code"><code>    }</code></td>
+      </tr>
+    
+      <tr id="L92" class="plain">
+        <td class="number"><a href="#L92">92</a></td>
+        <td class="count"></td>
+        <td class="code"><code></code></td>
+      </tr>
+    
+      <tr id="L93" class="covered">
+        <td class="number"><a href="#L93">93</a></td>
+        <td class="count">39</td>
+        <td class="code"><code>    override func viewDidMoveToWindow() {</code></td>
+      </tr>
+    
+      <tr id="L94" class="covered">
+        <td class="number"><a href="#L94">94</a></td>
+        <td class="count">39</td>
+        <td class="code"><code>        super.viewDidMoveToWindow()</code></td>
+      </tr>
+    
+      <tr id="L95" class="covered">
+        <td class="number"><a href="#L95">95</a></td>
+        <td class="count">39</td>
+        <td class="code"><code>        NotificationCenter.default.removeObserver(</code></td>
+      </tr>
+    
+      <tr id="L96" class="covered">
+        <td class="number"><a href="#L96">96</a></td>
+        <td class="count">39</td>
+        <td class="code"><code>            self, name: NSWindow.didChangeOcclusionStateNotification, object: nil)</code></td>
+      </tr>
+    
+      <tr id="L97" class="covered">
+        <td class="number"><a href="#L97">97</a></td>
+        <td class="count">39</td>
+        <td class="code"><code>        if let window {</code></td>
+      </tr>
+    
+      <tr id="L98" class="covered">
+        <td class="number"><a href="#L98">98</a></td>
+        <td class="count">20</td>
+        <td class="code"><code>            NotificationCenter.default.addObserver(</code></td>
+      </tr>
+    
+      <tr id="L99" class="covered">
+        <td class="number"><a href="#L99">99</a></td>
+        <td class="count">20</td>
+        <td class="code"><code>                self, selector: #selector(syncAnimation),</code></td>
+      </tr>
+    
+      <tr id="L100" class="covered">
+        <td class="number"><a href="#L100">100</a></td>
+        <td class="count">20</td>
+        <td class="code"><code>                name: NSWindow.didChangeOcclusionStateNotification, object: window)</code></td>
+      </tr>
+    
+      <tr id="L101" class="covered">
+        <td class="number"><a href="#L101">101</a></td>
+        <td class="count">20</td>
+        <td class="code"><code>        }</code></td>
+      </tr>
+    
+      <tr id="L102" class="covered">
+        <td class="number"><a href="#L102">102</a></td>
+        <td class="count">39</td>
+        <td class="code"><code>        syncAnimation()</code></td>
+      </tr>
+    
+      <tr id="L103" class="covered">
+        <td class="number"><a href="#L103">103</a></td>
+        <td class="count">39</td>
+        <td class="code"><code>    }</code></td>
+      </tr>
+    
+      <tr id="L104" class="plain">
+        <td class="number"><a href="#L104">104</a></td>
+        <td class="count"></td>
+        <td class="code"><code></code></td>
+      </tr>
+    
+      <tr id="L105" class="covered">
+        <td class="number"><a href="#L105">105</a></td>
+        <td class="count">884</td>
+        <td class="code"><code>    override func viewDidHide() {</code></td>
+      </tr>
+    
+      <tr id="L106" class="covered">
+        <td class="number"><a href="#L106">106</a></td>
+        <td class="count">884</td>
+        <td class="code"><code>        super.viewDidHide()</code></td>
+      </tr>
+    
+      <tr id="L107" class="covered">
+        <td class="number"><a href="#L107">107</a></td>
+        <td class="count">884</td>
+        <td class="code"><code>        syncAnimation()</code></td>
+      </tr>
+    
+      <tr id="L108" class="covered">
+        <td class="number"><a href="#L108">108</a></td>
+        <td class="count">884</td>
+        <td class="code"><code>    }</code></td>
+      </tr>
+    
+      <tr id="L109" class="plain">
+        <td class="number"><a href="#L109">109</a></td>
+        <td class="count"></td>
+        <td class="code"><code></code></td>
+      </tr>
+    
+      <tr id="L110" class="covered">
+        <td class="number"><a href="#L110">110</a></td>
+        <td class="count">88</td>
+        <td class="code"><code>    override func viewDidUnhide() {</code></td>
+      </tr>
+    
+      <tr id="L111" class="covered">
+        <td class="number"><a href="#L111">111</a></td>
+        <td class="count">88</td>
+        <td class="code"><code>        super.viewDidUnhide()</code></td>
+      </tr>
+    
+      <tr id="L112" class="covered">
+        <td class="number"><a href="#L112">112</a></td>
+        <td class="count">88</td>
+        <td class="code"><code>        syncAnimation()</code></td>
+      </tr>
+    
+      <tr id="L113" class="covered">
+        <td class="number"><a href="#L113">113</a></td>
+        <td class="count">88</td>
+        <td class="code"><code>    }</code></td>
+      </tr>
+    
+      <tr id="L114" class="plain">
+        <td class="number"><a href="#L114">114</a></td>
+        <td class="count"></td>
+        <td class="code"><code></code></td>
+      </tr>
+    
+      <tr id="L115" class="covered">
+        <td class="number"><a href="#L115">115</a></td>
+        <td class="count">838</td>
+        <td class="code"><code>    override var wantsUpdateLayer: Bool { true }</code></td>
+      </tr>
+    
+      <tr id="L116" class="plain">
+        <td class="number"><a href="#L116">116</a></td>
+        <td class="count"></td>
+        <td class="code"><code></code></td>
+      </tr>
+    
+      <tr id="L117" class="plain">
+        <td class="number"><a href="#L117">117</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    /// Runs under the view's appearance, so that the color resolves in it.</code></td>
+      </tr>
+    
+      <tr id="L118" class="missed">
+        <td class="number"><a href="#L118">118</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>    override func updateLayer() {</code></td>
+      </tr>
+    
+      <tr id="L119" class="missed">
+        <td class="number"><a href="#L119">119</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>        for dot in dots { dot.backgroundColor = color.cgColor }</code></td>
+      </tr>
+    
+      <tr id="L120" class="missed">
+        <td class="number"><a href="#L120">120</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>    }</code></td>
+      </tr>
+    
+      <tr id="L121" class="plain">
+        <td class="number"><a href="#L121">121</a></td>
+        <td class="count"></td>
+        <td class="code"><code></code></td>
+      </tr>
+    
+      <tr id="L122" class="covered">
+        <td class="number"><a href="#L122">122</a></td>
+        <td class="count">1</td>
+        <td class="code"><code>    override func hitTest(_ point: NSPoint) -&gt; NSView? { nil }</code></td>
+      </tr>
+    
+      <tr id="L123" class="plain">
+        <td class="number"><a href="#L123">123</a></td>
+        <td class="count"></td>
+        <td class="code"><code>}</code></td>
+      </tr>
+    
+  </tbody>
+</table>
+      </main>
+      <footer class="page-footer">
+        <p>
+<svg class="covane-logo covane-logo-tight" aria-hidden="true" viewBox="0 0 64 64" width="64" height="64">
+  <rect x="4" y="4" width="8" height="56" fill="#263A4B" />
+  <rect x="4" y="4" width="8" height="26" class="logo-accent" fill="#76B1E3" />
+  <rect x="4" y="50" width="8" height="10" class="logo-accent" fill="#76B1E3" />
+  <rect x="18" y="4" width="42" height="10" class="logo-bars" fill="#E5ECF3" />
+  <rect x="26" y="19.3" width="26" height="10" class="logo-bars" fill="#E5ECF3" />
+  <rect x="26" y="34.7" width="18" height="10" class="logo-bars" fill="#E5ECF3" />
+  <rect x="18" y="50" width="34" height="10" class="logo-bars" fill="#E5ECF3" />
+</svg><span>Generated by <a href="https://covane.edudar.dev">covane</a></span></p>
+      </footer>
+    </div>
+    
+      <nav class="minimap" aria-label="Missed lines">
+  
+    <a class="mark partly" href="#L60" aria-label="Jump to line 60" style="top: 47.97%; height: 0.81%"></a>
+  
+    <a class="mark missed" href="#L118" aria-label="Jump to line 118" style="top: 95.12%; height: 2.44%"></a>
+  
+</nav>
+    
+    
+      <script>(() => {
+  const format = new Intl.DateTimeFormat(undefined, { dateStyle: "short", timeStyle: "short" });
+  for (const time of document.querySelectorAll("time[datetime]")) {
+    time.textContent = format.format(new Date(time.dateTime));
+  }
+})();</script>
+    
+    
+      <script>(() => {
+  // Where a row lands below the top of the window: the stylesheet's token, in pixels.
+  const topMargin = parseFloat(
+    getComputedStyle(document.documentElement).getPropertyValue("--source-top-margin"));
+  // Rows within this many pixels of the landing spot count as being on it.
+  const tolerance = 2;
+  if (location.hash) document.querySelector(location.hash)?.scrollIntoView();
+  const isMiss = row => row && (row.classList.contains("missed") || row.classList.contains("partly"));
+  // A gap is a run of missed or partly covered lines; its first row stands for it.
+  const gaps = [...document.querySelectorAll("tr.missed, tr.partly")]
+    .filter(row => !isMiss(row.previousElementSibling));
+  const count = document.querySelector(".gap-count");
+  const buttons = [...document.querySelectorAll("button[data-gap]")];
+  const top = row => row.getBoundingClientRect().top;
+  // "Next" means below the spot where rows land, so pressing n again moves on
+  // instead of finding the same row.
+  const find = direction => direction === "next"
+    ? gaps.find(row => top(row) > topMargin + tolerance)
+    : gaps.findLast(row => top(row) < topMargin - tolerance);
+  const jumpTo = row => {
+    window.scrollBy(0, top(row) - topMargin);
+    history.replaceState(null, "", "#" + row.id);
+    update();
+  };
+  const update = () => {
+    const position = gaps.filter(row => top(row) <= topMargin + tolerance).length;
+    if (count && gaps.length > 0) {
+      count.textContent = position > 0
+        ? `Gap ${position} of ${gaps.length}`
+        : `${gaps.length} ${gaps.length === 1 ? "gap" : "gaps"}`;
+    }
+    for (const button of buttons) button.disabled = !find(button.dataset.gap);
+  };
+  for (const button of buttons) {
+    button.hidden = false;
+    button.addEventListener("click", () => {
+      const row = find(button.dataset.gap);
+      if (row) jumpTo(row);
+    });
+  }
+  document.addEventListener("keydown", event => {
+    const key = event.key.toLowerCase();
+    if (event.metaKey || event.ctrlKey || event.altKey || (key !== "n" && key !== "p")) return;
+    const row = find(key === "n" ? "next" : "previous");
+    if (!row) return;
+    event.preventDefault();
+    jumpTo(row);
+  });
+  let isUpdateQueued = false;
+  window.addEventListener("scroll", () => {
+    if (isUpdateQueued) return;
+    isUpdateQueued = true;
+    requestAnimationFrame(() => { isUpdateQueued = false; update(); });
+  }, { passive: true });
+  update();
+})();</script>
+    
+  </body>
+</html>
