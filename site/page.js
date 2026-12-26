@@ -33,13 +33,15 @@ const banner = `<div class="spread">
 </div>`;
 
 const THEMES = [["system", "System"], ["paper", "Paper"], ["graphite", "Graphite"], ["harbor", "Harbor"], ["ledger", "Ledger"], ["lichen", "Lichen"], ["kiln", "Kiln"], ["indigo", "Indigo"], ["contrast", "High Contrast"]];
+// What every themed part of the page shows until the visitor picks another.
+const DEFAULT_THEME = "indigo";
 const panel = i => `<div class="panel" data-i="${i}"><div class="tabs"></div><div class="view"></div><div class="status"></div></div>`;
 const PANEL = d => `<svg viewBox="0 0 18 14" width="18" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><rect x="1" y="1" width="16" height="12" rx="2.5"/><path d="${d}"/></svg>`;
 const tryIt = `<section id="try">
 <div class="lead"><div><h2>Try it here</h2>
 <p class="desk">This window works. Click it, then use the arrow keys, <kbd>Tab</kbd>, <kbd>Return</kbd> and the function keys, or pick something to try.</p><p class="touch">This window works. Tap a file to select it, double-tap to open it, or pick something to try.</p></div>
 <div class="choices" role="radiogroup" aria-label="Theme"><span>Theme</span>
-${THEMES.map(([id, label], i) => `<input type="radio" name="theme" value="${id}" id="theme-${id}"${i ? "" : " checked"}><label for="theme-${id}">${label}</label>`).join("\n")}
+${THEMES.map(([id, label]) => `<input type="radio" name="theme" value="${id}" id="theme-${id}"${id === DEFAULT_THEME ? " checked" : ""}><label for="theme-${id}">${label}</label>`).join("\n")}
 </div></div>
 <div class="tries">
 <button type="button" data-try="view"><kbd>F3</kbd>View a JSON file</button>
@@ -48,7 +50,7 @@ ${THEMES.map(([id, label], i) => `<input type="radio" name="theme" value="${id}"
 <button type="button" data-try="hex"><kbd>⌘F</kbd>Search a recording’s bytes</button>
 <button type="button" data-try="preview"><kbd>⇧⌘P</kbd>Show the preview pane</button>
 </div>
-<div id="app" tabindex="0" role="application" aria-label="Interactive mock of Twin Panes" aria-describedby="app-end" class="skin" data-theme="system" data-icon="data:image/svg+xml,${encodeURIComponent(APP_ICON)}">
+<div id="app" tabindex="0" role="application" aria-label="Interactive mock of Twin Panes" aria-describedby="app-end" class="skin" data-theme="${DEFAULT_THEME}" data-icon="data:image/svg+xml,${encodeURIComponent(APP_ICON)}">
 <div class="title"><span class="lights"><i></i><i></i><i></i></span><button type="button" data-act="sidebar" aria-label="Sidebar">${PANEL("M6 1v12")}</button><button type="button" class="leave-single" data-act="single" hidden>Exit Single Pane Mode</button><span class="right"><button type="button" data-act="activity" aria-label="Activity"><svg viewBox="0 0 16 16" width="17" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><circle cx="8" cy="8" r="7"/><path d="M6 11V5L4.5 6.5M10 5v6l1.5-1.5"/></svg></button><button type="button" data-act="preview" aria-label="Preview pane">${PANEL("M12 1v12")}</button></span></div>
 <div class="side"></div>
 <div class="panels">${panel(0)}<div class="divider"></div>${panel(1)}</div>
@@ -78,7 +80,7 @@ const formats = `<section id="formats">
 <p>Quick View (<kbd>F3</kbd>) lays a file out in the other panel and follows your cursor from file to file. Nothing is opened for editing.</p>
 <div class="choices" role="group" aria-label="File type">
 ${FILES.map(([id, label, name, raw, pretty], k) => `<input type="radio" name="shown" id="shown-${id}"${k ? "" : " checked"}><label for="shown-${id}">${label}</label>
-<div class="sample skin" data-theme="system"><div class="bar"><strong>${name}</strong><span class="file">as saved</span></div><pre class="raw" tabindex="0">${esc(raw)}</pre><div class="bar"><strong>Pretty</strong><span class="file">in Quick View</span></div><pre class="code" tabindex="0">${pretty}</pre></div>`).join("\n")}
+<div class="sample skin" data-theme="${DEFAULT_THEME}"><div class="bar"><strong>${name}</strong><span class="file">as saved</span></div><pre class="raw" tabindex="0">${esc(raw)}</pre><div class="bar"><strong>Pretty</strong><span class="file">in Quick View</span></div><pre class="code" tabindex="0">${pretty}</pre></div>`).join("\n")}
 </div>
 <p class="small">Also property lists, TOML and .properties. Documents open in Quick Look, and anything else as bytes.</p>
 ${show("view", "Open one in the window")}
@@ -86,7 +88,7 @@ ${show("view", "Open one in the window")}
 const markdown = `<section id="markdown">
 <h2>Markdown, side by side</h2>
 <p>Edit the source and watch the page update. The two sides scroll together. This one is live, so type in it.</p>
-<div class="sample skin" id="trail" data-theme="system"><div class="bar"><strong>Trail Notes.md</strong>${layoutPicker("Split")}</div>${markdownView(TRAIL, "Split", "trail-text", "Trail Notes.md, Markdown source")}</div>
+<div class="sample skin" id="trail" data-theme="${DEFAULT_THEME}"><div class="bar"><strong>Trail Notes.md</strong>${layoutPicker("Split")}</div>${markdownView(TRAIL, "Split", "trail-text", "Trail Notes.md, Markdown source")}</div>
 <p class="small">GitHub-flavored, with tables, task lists and local images. It shares one undo history with Text and Hex.</p>
 ${show("markdown", "Edit it in the window")}
 </section>`;
@@ -98,7 +100,7 @@ const byteRows = Array.from({ length: 9 }, (_, r) => {
 const hex = `<section id="hex">
 <h2>Any file, down to the bytes</h2>
 <p>Open a recording, a disk image or a text file as hex. Pick a byte to see what it could mean: the one selected starts the sample rate, 44100.</p>
-<div class="sample skin" id="wave" data-theme="system"><div class="bar"><strong>Tape 0224 1130.wav</strong><span class="file">Hex</span></div><div class="look-in"><pre class="bytes hex-text" tabindex="0" role="group" aria-label="First bytes of a recording; use the arrow keys to move">${byteRows}</pre>${inspector({ bytes: tape, pos: AT })}</div><div class="status">Offset 0x${AT.toString(16).toUpperCase()} (${AT}) · Read-only</div></div>
+<div class="sample skin" id="wave" data-theme="${DEFAULT_THEME}"><div class="bar"><strong>Tape 0224 1130.wav</strong><span class="file">Hex</span></div><div class="look-in"><pre class="bytes hex-text" tabindex="0" role="group" aria-label="First bytes of a recording; use the arrow keys to move">${byteRows}</pre>${inspector({ bytes: tape, pos: AT })}</div><div class="status">Offset 0x${AT.toString(16).toUpperCase()} (${AT}) · Read-only</div></div>
 <ul class="facts">
 <li>Multi-gigabyte files open without loading fully; only the part you see is read.</li>
 <li>Insert, delete or overwrite. Saving patches only the ranges you changed.</li>
@@ -111,7 +113,7 @@ const themes = `<section id="themes">
 <h2>Nine themes, light and dark</h2>
 <p>A theme covers the whole window: file lists, editors, syntax colors and Markdown previews. Pick one and every example on this page follows.</p>
 <div class="cards">
-${THEMES.map(([id, label], k) => `<button type="button" data-pick="${id}" aria-pressed="${!k}"><strong>${label}</strong><span class="skin duo" data-theme="${id}" aria-hidden="true">${half("light")}${half("dark")}</span></button>`).join("\n")}
+${THEMES.map(([id, label]) => `<button type="button" data-pick="${id}" aria-pressed="${id === DEFAULT_THEME}"><strong>${label}</strong><span class="skin duo" data-theme="${id}" aria-hidden="true">${half("light")}${half("dark")}</span></button>`).join("\n")}
 </div>
 <p class="small">Follow the system or stay light or dark. Settings also has the editor font, size and your own colors.</p>
 </section>`;
@@ -137,9 +139,9 @@ const also = `<section id="also">
 </section>`;
 const shots = `<section id="shots">
 <h2>The real app</h2>
-<div class="pair" data-theme="system">
-<figure>${shotPicture("quick", "system", "Twin Panes with a folder on the left and Quick View on the right, showing a one-line JSON file pretty-printed and colored")}<figcaption>Quick View on a one-line JSON file.</figcaption></figure>
-<figure>${shotPicture("hex", "system", "Twin Panes showing a WAV file in the hex editor, with a search match highlighted and the data inspector open")}<figcaption>A recording in the hex editor, with the data inspector.</figcaption></figure>
+<div class="pair" data-theme="${DEFAULT_THEME}">
+<figure>${shotPicture("quick", DEFAULT_THEME, "Twin Panes with a folder on the left and Quick View on the right, showing a one-line JSON file pretty-printed and colored")}<figcaption>Quick View on a one-line JSON file.</figcaption></figure>
+<figure>${shotPicture("hex", DEFAULT_THEME, "Twin Panes showing a WAV file in the hex editor, with a search match highlighted and the data inspector open")}<figcaption>A recording in the hex editor, with the data inspector.</figcaption></figure>
 </div>
 </section>`;
 const install = `<section id="install">
