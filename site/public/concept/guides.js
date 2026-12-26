@@ -42,7 +42,7 @@ const specLinks = folder => md(
 );
 
 /** What the README says about the mock, which the document without scripts leaves out. */
-export const MOCK_NOTE = '> This page is a **concept** for the next website. The window you’re in is a small mock of the app with a made-up disk: press **↑ ↓** to pick a file and **F5** to copy it, or follow a link here to open a folder. On a phone, use the tabs at the top.';
+export const MOCK_NOTE = '> The window you’re in is a small mock of the app with a made-up disk: press **↑ ↓** to pick a file and **F5** to copy it, or follow a link here to open a folder. On a phone, use the tabs at the top.';
 
 export const README_MD = md(
   '# Eight paws. All the speed.',

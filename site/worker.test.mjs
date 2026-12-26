@@ -86,7 +86,7 @@ test("the mock app's focus border does not depend on how focus arrived", () => {
 test("the concept page is linked, says what it is, links back and loads only its own files", async () => {
   assert.match(await page(), /<a class="quiet" href="\/concept\/">/);
   const html = readFileSync(asset("concept/index.html"), "utf8");
-  assert.match(html, /<title>Twin Panes: a concept /);
+  assert.match(html, /<title>Twin Panes: the website in the app’s own window<\/title>/);
   assert.match(html, /<a class="brand-domain" href="\/"/);
   const sources = loaded(html).filter(source => !source.startsWith("data:"));
   assert.deepEqual(sources, ["/concept/theme.js", "/themes.css", "/concept/concept.css", "/gutters.js", "/concept/concept.js"]);

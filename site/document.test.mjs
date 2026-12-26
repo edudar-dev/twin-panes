@@ -84,6 +84,14 @@ test("a shared link shows the title, the description and the banner", async () =
   assert.equal(meta("twitter:card"), "summary_large_image");
 });
 
+test("nothing a visitor reads calls the page a concept", async () => {
+  const html = await page();
+  const files = items => items.flatMap(item => item.children ? files(item.children) : [item.content ?? ""]);
+  const attributes = [...html.matchAll(/ (?:content|title|alt|aria-label)="([^"]*)"/g)].map(match => match[1]);
+  const shown = [text(html), ...attributes, ...Object.values(makeDisk()).flatMap(files)].join("\n");
+  assert.doesNotMatch(shown.replaceAll(`${ORIGIN}/concept/`, ""), /concept/i);
+});
+
 test("while it is a concept, the page asks not to be indexed", async () => {
   assert.match(await page(), /<meta name="robots" content="noindex" \/>/);
 });
