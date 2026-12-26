@@ -1,0 +1,1646 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>TextEditKit/VirtualTextScrollState.swift · Coverage · 1cda97a · TextEditKit: keep a large text's place when an ap… · Twin Panes</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDI0IDEwMjQiPgogIDwhLS0gRmxhdHRlbmVkIGZyb20gdGhlIGxheWVycyBvZiBUd2luUGFuZXMvQXBwSWNvbi5pY29uLCBib3R0b20gbGF5ZXIgZmlyc3QuIC0tPgogIDxyZWN0IHdpZHRoPSIxMDI0IiBoZWlnaHQ9IjEwMjQiIHJ4PSIyMzAiIGZpbGw9IiMxQjIzNTgiLz4KICA8cmVjdCB4PSI0NjQiIHk9IjAiIHdpZHRoPSI5NiIgaGVpZ2h0PSIxMDI0IiBmaWxsPSIjM0E0NjkwIi8+CiAgPHJlY3QgeD0iNjI0IiB5PSIxOTIiIHdpZHRoPSIyNzIiIGhlaWdodD0iMTEyIiBmaWxsPSIjNkY4MERBIi8+CiAgPHJlY3QgeD0iNjI0IiB5PSIzNjgiIHdpZHRoPSIxNzYiIGhlaWdodD0iMTEyIiBmaWxsPSIjNkY4MERBIi8+CiAgPHJlY3QgeD0iNjI0IiB5PSI1NDQiIHdpZHRoPSIyNDAiIGhlaWdodD0iMTEyIiBmaWxsPSIjNkY4MERBIi8+CiAgPHJlY3QgeD0iNjI0IiB5PSI3MjAiIHdpZHRoPSIxNDQiIGhlaWdodD0iMTEyIiBmaWxsPSIjNkY4MERBIi8+CiAgPHJlY3QgeD0iMTI4IiB5PSIxOTIiIHdpZHRoPSIyMDgiIGhlaWdodD0iMTEyIiBmaWxsPSIjRTRFOEZGIi8+CiAgPHJlY3QgeD0iMTI4IiB5PSI1NDQiIHdpZHRoPSIxNjAiIGhlaWdodD0iMTEyIiBmaWxsPSIjRTRFOEZGIi8+CiAgPHJlY3QgeD0iMTI4IiB5PSI3MjAiIHdpZHRoPSIyNDAiIGhlaWdodD0iMTEyIiBmaWxsPSIjRTRFOEZGIi8+CiAgPHJlY3QgeD0iNDY0IiB5PSIzNjgiIHdpZHRoPSI5NiIgaGVpZ2h0PSIyODgiIGZpbGw9IiM4RkEyRkYiLz4KICA8cmVjdCB4PSIxMjgiIHk9IjM2OCIgd2lkdGg9IjI3MiIgaGVpZ2h0PSIxMTIiIGZpbGw9IiNGRjdBNDUiLz4KPC9zdmc+Cg==">
+    <link rel="stylesheet" href="../../report.css">
+  </head>
+  <body class="source-page has-gaps">
+    <div class="page">
+      <header class="page-header">
+        
+          <div class="identity">
+  <img class="covane-logo" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDI0IDEwMjQiPgogIDwhLS0gRmxhdHRlbmVkIGZyb20gdGhlIGxheWVycyBvZiBUd2luUGFuZXMvQXBwSWNvbi5pY29uLCBib3R0b20gbGF5ZXIgZmlyc3QuIC0tPgogIDxyZWN0IHdpZHRoPSIxMDI0IiBoZWlnaHQ9IjEwMjQiIHJ4PSIyMzAiIGZpbGw9IiMxQjIzNTgiLz4KICA8cmVjdCB4PSI0NjQiIHk9IjAiIHdpZHRoPSI5NiIgaGVpZ2h0PSIxMDI0IiBmaWxsPSIjM0E0NjkwIi8+CiAgPHJlY3QgeD0iNjI0IiB5PSIxOTIiIHdpZHRoPSIyNzIiIGhlaWdodD0iMTEyIiBmaWxsPSIjNkY4MERBIi8+CiAgPHJlY3QgeD0iNjI0IiB5PSIzNjgiIHdpZHRoPSIxNzYiIGhlaWdodD0iMTEyIiBmaWxsPSIjNkY4MERBIi8+CiAgPHJlY3QgeD0iNjI0IiB5PSI1NDQiIHdpZHRoPSIyNDAiIGhlaWdodD0iMTEyIiBmaWxsPSIjNkY4MERBIi8+CiAgPHJlY3QgeD0iNjI0IiB5PSI3MjAiIHdpZHRoPSIxNDQiIGhlaWdodD0iMTEyIiBmaWxsPSIjNkY4MERBIi8+CiAgPHJlY3QgeD0iMTI4IiB5PSIxOTIiIHdpZHRoPSIyMDgiIGhlaWdodD0iMTEyIiBmaWxsPSIjRTRFOEZGIi8+CiAgPHJlY3QgeD0iMTI4IiB5PSI1NDQiIHdpZHRoPSIxNjAiIGhlaWdodD0iMTEyIiBmaWxsPSIjRTRFOEZGIi8+CiAgPHJlY3QgeD0iMTI4IiB5PSI3MjAiIHdpZHRoPSIyNDAiIGhlaWdodD0iMTEyIiBmaWxsPSIjRTRFOEZGIi8+CiAgPHJlY3QgeD0iNDY0IiB5PSIzNjgiIHdpZHRoPSI5NiIgaGVpZ2h0PSIyODgiIGZpbGw9IiM4RkEyRkYiLz4KICA8cmVjdCB4PSIxMjgiIHk9IjM2OCIgd2lkdGg9IjI3MiIgaGVpZ2h0PSIxMTIiIGZpbGw9IiNGRjdBNDUiLz4KPC9zdmc+Cg==" alt="" width="64" height="64">
+  
+  <h1 class="site-title">Twin Panes</h1>
+  <span class="subtitle">Test &amp; coverage report</span>
+</div>
+<nav class="tabs" aria-label="Report">
+  <a href="../../index.html" aria-current="page"><svg class="tab-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2a6 6 0 1 0 6 6H8Z M10.5 1.8a5 5 0 0 1 3.7 3.7h-3.7Z"/></svg><span class="tab-label">Coverage</span></a><a href="../../tests.html"><svg class="tab-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8a6 6 0 1 0 12 0a6 6 0 1 0-12 0Z M5.3 8.2l1.9 1.9 3.6-3.9"/></svg><span class="tab-label">Tests</span></a><a href="../../../index.html"><svg class="tab-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 8a5.5 5.5 0 1 0 1.8-4.1 M2.5 2v2.5H5 M8 5v3.2l2.2 1.4"/></svg><span class="tab-label">History</span></a>
+</nav>
+        
+      </header>
+      
+        <script>// Keeps the name and tabs on one line: the subtitle gives way first, then a long
+// name wraps between its words, and only then do icons replace the tab words.
+// Measured here because it depends on the project's name and on which tabs there are.
+(() => {
+  const header = document.querySelector(".page-header");
+  const title = header.querySelector(".site-title");
+  const overflows = () =>
+    header.scrollWidth > header.clientWidth || title.scrollWidth > title.clientWidth;
+  const fit = () => {
+    for (const level of ["full", "compact", "wrapped", "icons"]) {
+      header.dataset.fit = level;
+      if (!overflows()) break;
+    }
+  };
+  addEventListener("resize", fit);
+  addEventListener("pageshow", fit);
+  fit();
+})();</script>
+      
+      
+        
+  <div class="byline">
+    <span class="revision">1cda97a</span>
+    <span class="subject">TextEditKit: keep a large text's place when an append arrives as it scrolls (#413)</span>
+    <time class="stamp" datetime="2026-12-26T01:03:04Z">26 Dec 2026 · 01:03 UTC</time>
+  </div>
+
+      
+      
+        <div class="file-heading">
+          
+<div class="file-head">
+  <a class="back" href="../../index.html">&larr; All files</a>
+  <h2 class="path"><span class="dir">TextEditKit/</span><span class="file">VirtualTextScrollState.swift</span></h2>
+</div>
+<section class="file-totals" aria-label="File coverage">
+  <div class="total">
+    <h3>Lines</h3>
+    <p class="value percent high">100.0%</p>
+    <p class="detail">161 of 161 lines · 0 missed · 2 partly covered</p>
+  </div>
+  
+    <div class="total">
+      <h3>Regions</h3>
+      <p class="value percent high">97.9%</p>
+      <p class="detail">93 of 95 regions · 2 missed</p>
+    </div>
+  
+</section>
+        </div>
+      
+      
+        <div class="gap-bar" role="group" aria-label="Gaps in this file">
+  <p class="gap-count">2 gaps</p>
+  
+    <button type="button" class="gap-button" data-gap="previous" aria-keyshortcuts="p" hidden>Previous <kbd>P</kbd></button>
+    <button type="button" class="gap-button" data-gap="next" aria-keyshortcuts="n" hidden>Next <kbd>N</kbd></button>
+  
+</div>
+      
+      <main>
+        <table class="source" style="--line-digits: 3">
+  <tbody>
+    
+      <tr id="L1" class="plain">
+        <td class="number"><a href="#L1">1</a></td>
+        <td class="count"></td>
+        <td class="code"><code>/// Where the virtualized text surface is scrolled to (D77, docs/spec/editors.md#read-only-large-text-viewer): like the</code></td>
+      </tr>
+    
+      <tr id="L2" class="plain">
+        <td class="number"><a href="#L2">2</a></td>
+        <td class="count"></td>
+        <td class="code"><code>/// hex view's, a `Double` pixel offset into the exact rows, or past them a byte whose rows</code></td>
+      </tr>
+    
+      <tr id="L3" class="plain">
+        <td class="number"><a href="#L3">3</a></td>
+        <td class="count"></td>
+        <td class="code"><code>/// the content cuts on the spot. The scroller stands for the whole text either way.</code></td>
+      </tr>
+    
+      <tr id="L4" class="plain">
+        <td class="number"><a href="#L4">4</a></td>
+        <td class="count"></td>
+        <td class="code"><code>struct VirtualTextScrollState: Equatable, Sendable {</code></td>
+      </tr>
+    
+      <tr id="L5" class="plain">
+        <td class="number"><a href="#L5">5</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    /// What the top of the view is held by.</code></td>
+      </tr>
+    
+      <tr id="L6" class="plain">
+        <td class="number"><a href="#L6">6</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    enum Anchor: Equatable, Sendable {</code></td>
+      </tr>
+    
+      <tr id="L7" class="plain">
+        <td class="number"><a href="#L7">7</a></td>
+        <td class="count"></td>
+        <td class="code"><code>        /// Pixels from the top of the first exact row. `pinnedStart` is set when the top</code></td>
+      </tr>
+    
+      <tr id="L8" class="plain">
+        <td class="number"><a href="#L8">8</a></td>
+        <td class="count"></td>
+        <td class="code"><code>        /// row is shown from a byte inside it, as it was before the index reached it.</code></td>
+      </tr>
+    
+      <tr id="L9" class="plain">
+        <td class="number"><a href="#L9">9</a></td>
+        <td class="count"></td>
+        <td class="code"><code>        case exact(offset: Double, pinnedStart: UInt64?)</code></td>
+      </tr>
+    
+      <tr id="L10" class="plain">
+        <td class="number"><a href="#L10">10</a></td>
+        <td class="count"></td>
+        <td class="code"><code>        /// The row starting at this byte, past what was indexed when it was jumped to,</code></td>
+      </tr>
+    
+      <tr id="L11" class="plain">
+        <td class="number"><a href="#L11">11</a></td>
+        <td class="count"></td>
+        <td class="code"><code>        /// scrolled `inset` pixels out of view.</code></td>
+      </tr>
+    
+      <tr id="L12" class="plain">
+        <td class="number"><a href="#L12">12</a></td>
+        <td class="count"></td>
+        <td class="code"><code>        case byte(UInt64, inset: Double)</code></td>
+      </tr>
+    
+      <tr id="L13" class="plain">
+        <td class="number"><a href="#L13">13</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    }</code></td>
+      </tr>
+    
+      <tr id="L14" class="plain">
+        <td class="number"><a href="#L14">14</a></td>
+        <td class="count"></td>
+        <td class="code"><code></code></td>
+      </tr>
+    
+      <tr id="L15" class="plain">
+        <td class="number"><a href="#L15">15</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    private(set) var extent: VirtualTextExtent</code></td>
+      </tr>
+    
+      <tr id="L16" class="plain">
+        <td class="number"><a href="#L16">16</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    let rowHeight: Double</code></td>
+      </tr>
+    
+      <tr id="L17" class="plain">
+        <td class="number"><a href="#L17">17</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    private(set) var viewHeight: Double</code></td>
+      </tr>
+    
+      <tr id="L18" class="covered">
+        <td class="number"><a href="#L18">18</a></td>
+        <td class="count">291</td>
+        <td class="code"><code>    private(set) var anchor = Anchor.exact(offset: 0, pinnedStart: nil)</code></td>
+      </tr>
+    
+      <tr id="L19" class="plain">
+        <td class="number"><a href="#L19">19</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    /// The rows around the byte anchor, once the content has cut them.</code></td>
+      </tr>
+    
+      <tr id="L20" class="plain">
+        <td class="number"><a href="#L20">20</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    private var window: VirtualTextRowWindow?</code></td>
+      </tr>
+    
+      <tr id="L21" class="covered">
+        <td class="number"><a href="#L21">21</a></td>
+        <td class="count">291</td>
+        <td class="code"><code>    private var wrapsRows = false</code></td>
+      </tr>
+    
+      <tr id="L22" class="plain">
+        <td class="number"><a href="#L22">22</a></td>
+        <td class="count"></td>
+        <td class="code"><code></code></td>
+      </tr>
+    
+      <tr id="L23" class="covered">
+        <td class="number"><a href="#L23">23</a></td>
+        <td class="count">291</td>
+        <td class="code"><code>    init(extent: VirtualTextExtent, rowHeight: Double, viewHeight: Double) {</code></td>
+      </tr>
+    
+      <tr id="L24" class="covered">
+        <td class="number"><a href="#L24">24</a></td>
+        <td class="count">291</td>
+        <td class="code"><code>        self.extent = extent</code></td>
+      </tr>
+    
+      <tr id="L25" class="covered">
+        <td class="number"><a href="#L25">25</a></td>
+        <td class="count">291</td>
+        <td class="code"><code>        self.rowHeight = max(1, rowHeight)</code></td>
+      </tr>
+    
+      <tr id="L26" class="covered">
+        <td class="number"><a href="#L26">26</a></td>
+        <td class="count">291</td>
+        <td class="code"><code>        self.viewHeight = max(0, viewHeight)</code></td>
+      </tr>
+    
+      <tr id="L27" class="covered">
+        <td class="number"><a href="#L27">27</a></td>
+        <td class="count">291</td>
+        <td class="code"><code>    }</code></td>
+      </tr>
+    
+      <tr id="L28" class="plain">
+        <td class="number"><a href="#L28">28</a></td>
+        <td class="count"></td>
+        <td class="code"><code></code></td>
+      </tr>
+    
+      <tr id="L29" class="plain">
+        <td class="number"><a href="#L29">29</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    /// The first exact row at least partly in view; nil while a byte anchor holds the top.</code></td>
+      </tr>
+    
+      <tr id="L30" class="covered">
+        <td class="number"><a href="#L30">30</a></td>
+        <td class="count">2711</td>
+        <td class="code"><code>    var topRow: UInt64? {</code></td>
+      </tr>
+    
+      <tr id="L31" class="covered">
+        <td class="number"><a href="#L31">31</a></td>
+        <td class="count">2711</td>
+        <td class="code"><code>        guard case .exact(let offset, _) = anchor else { return nil }</code></td>
+      </tr>
+    
+      <tr id="L32" class="covered">
+        <td class="number"><a href="#L32">32</a></td>
+        <td class="count">2692</td>
+        <td class="code"><code>        return row(at: offset)</code></td>
+      </tr>
+    
+      <tr id="L33" class="covered">
+        <td class="number"><a href="#L33">33</a></td>
+        <td class="count">2711</td>
+        <td class="code"><code>    }</code></td>
+      </tr>
+    
+      <tr id="L34" class="plain">
+        <td class="number"><a href="#L34">34</a></td>
+        <td class="count"></td>
+        <td class="code"><code></code></td>
+      </tr>
+    
+      <tr id="L35" class="plain">
+        <td class="number"><a href="#L35">35</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    /// The byte the visible rows are cut from; nil where the exact rows apply.</code></td>
+      </tr>
+    
+      <tr id="L36" class="covered">
+        <td class="number"><a href="#L36">36</a></td>
+        <td class="count">73</td>
+        <td class="code"><code>    var anchoredStart: UInt64? {</code></td>
+      </tr>
+    
+      <tr id="L37" class="covered">
+        <td class="number"><a href="#L37">37</a></td>
+        <td class="count">73</td>
+        <td class="code"><code>        switch anchor {</code></td>
+      </tr>
+    
+      <tr id="L38" class="covered">
+        <td class="number"><a href="#L38">38</a></td>
+        <td class="count">73</td>
+        <td class="code"><code>        case .exact(_, let pinnedStart): pinnedStart</code></td>
+      </tr>
+    
+      <tr id="L39" class="covered">
+        <td class="number"><a href="#L39">39</a></td>
+        <td class="count">73</td>
+        <td class="code"><code>        case .byte(let byte, _): byte</code></td>
+      </tr>
+    
+      <tr id="L40" class="covered">
+        <td class="number"><a href="#L40">40</a></td>
+        <td class="count">73</td>
+        <td class="code"><code>        }</code></td>
+      </tr>
+    
+      <tr id="L41" class="covered">
+        <td class="number"><a href="#L41">41</a></td>
+        <td class="count">73</td>
+        <td class="code"><code>    }</code></td>
+      </tr>
+    
+      <tr id="L42" class="plain">
+        <td class="number"><a href="#L42">42</a></td>
+        <td class="count"></td>
+        <td class="code"><code></code></td>
+      </tr>
+    
+      <tr id="L43" class="plain">
+        <td class="number"><a href="#L43">43</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    /// How far the top row is scrolled up out of view.</code></td>
+      </tr>
+    
+      <tr id="L44" class="covered">
+        <td class="number"><a href="#L44">44</a></td>
+        <td class="count">6897</td>
+        <td class="code"><code>    var topRowInset: Double {</code></td>
+      </tr>
+    
+      <tr id="L45" class="covered">
+        <td class="number"><a href="#L45">45</a></td>
+        <td class="count">6897</td>
+        <td class="code"><code>        switch anchor {</code></td>
+      </tr>
+    
+      <tr id="L46" class="covered">
+        <td class="number"><a href="#L46">46</a></td>
+        <td class="count">6897</td>
+        <td class="code"><code>        case .exact(let offset, _): offset - Double(row(at: offset)) * rowHeight</code></td>
+      </tr>
+    
+      <tr id="L47" class="covered">
+        <td class="number"><a href="#L47">47</a></td>
+        <td class="count">6897</td>
+        <td class="code"><code>        case .byte(_, let inset): inset</code></td>
+      </tr>
+    
+      <tr id="L48" class="covered">
+        <td class="number"><a href="#L48">48</a></td>
+        <td class="count">6897</td>
+        <td class="code"><code>        }</code></td>
+      </tr>
+    
+      <tr id="L49" class="covered">
+        <td class="number"><a href="#L49">49</a></td>
+        <td class="count">6897</td>
+        <td class="code"><code>    }</code></td>
+      </tr>
+    
+      <tr id="L50" class="plain">
+        <td class="number"><a href="#L50">50</a></td>
+        <td class="count"></td>
+        <td class="code"><code></code></td>
+      </tr>
+    
+      <tr id="L51" class="plain">
+        <td class="number"><a href="#L51">51</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    /// How many rows are at least partly in view when the text fills it.</code></td>
+      </tr>
+    
+      <tr id="L52" class="covered">
+        <td class="number"><a href="#L52">52</a></td>
+        <td class="count">4558</td>
+        <td class="code"><code>    var visibleRowCapacity: Int {</code></td>
+      </tr>
+    
+      <tr id="L53" class="covered">
+        <td class="number"><a href="#L53">53</a></td>
+        <td class="count">4558</td>
+        <td class="code"><code>        max(1, Int(((topRowInset + viewHeight) / rowHeight).rounded(.up)))</code></td>
+      </tr>
+    
+      <tr id="L54" class="covered">
+        <td class="number"><a href="#L54">54</a></td>
+        <td class="count">4558</td>
+        <td class="code"><code>    }</code></td>
+      </tr>
+    
+      <tr id="L55" class="plain">
+        <td class="number"><a href="#L55">55</a></td>
+        <td class="count"></td>
+        <td class="code"><code></code></td>
+      </tr>
+    
+      <tr id="L56" class="plain">
+        <td class="number"><a href="#L56">56</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    /// Nil while a byte anchor holds the top.</code></td>
+      </tr>
+    
+      <tr id="L57" class="covered">
+        <td class="number"><a href="#L57">57</a></td>
+        <td class="count">2624</td>
+        <td class="code"><code>    var visibleRows: Range&lt;UInt64&gt;? {</code></td>
+      </tr>
+    
+      <tr id="L58" class="covered">
+        <td class="number"><a href="#L58">58</a></td>
+        <td class="count">2624</td>
+        <td class="code"><code>        topRow.map { $0..&lt;min(extent.rowCount, $0 + UInt64(visibleRowCapacity)) }</code></td>
+      </tr>
+    
+      <tr id="L59" class="covered">
+        <td class="number"><a href="#L59">59</a></td>
+        <td class="count">2624</td>
+        <td class="code"><code>    }</code></td>
+      </tr>
+    
+      <tr id="L60" class="plain">
+        <td class="number"><a href="#L60">60</a></td>
+        <td class="count"></td>
+        <td class="code"><code></code></td>
+      </tr>
+    
+      <tr id="L61" class="plain">
+        <td class="number"><a href="#L61">61</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    /// Scroller knob position, 0 to 1.</code></td>
+      </tr>
+    
+      <tr id="L62" class="covered">
+        <td class="number"><a href="#L62">62</a></td>
+        <td class="count">1536</td>
+        <td class="code"><code>    var knobValue: Double {</code></td>
+      </tr>
+    
+      <tr id="L63" class="covered">
+        <td class="number"><a href="#L63">63</a></td>
+        <td class="count">1536</td>
+        <td class="code"><code>        switch anchor {</code></td>
+      </tr>
+    
+      <tr id="L64" class="covered">
+        <td class="number"><a href="#L64">64</a></td>
+        <td class="count">1536</td>
+        <td class="code"><code>        case .exact(let offset, _):</code></td>
+      </tr>
+    
+      <tr id="L65" class="covered">
+        <td class="number"><a href="#L65">65</a></td>
+        <td class="count">987</td>
+        <td class="code"><code>            return maxEstimatedOffset &gt; 0 ? offset / maxEstimatedOffset : 0</code></td>
+      </tr>
+    
+      <tr id="L66" class="covered">
+        <td class="number"><a href="#L66">66</a></td>
+        <td class="count">1536</td>
+        <td class="code"><code>        case .byte(let byte, let inset):</code></td>
+      </tr>
+    
+      <tr id="L67" class="covered">
+        <td class="number"><a href="#L67">67</a></td>
+        <td class="count">549</td>
+        <td class="code"><code>            if let window, let top = window.row(holding: byte),</code></td>
+      </tr>
+    
+      <tr id="L68" class="covered">
+        <td class="number"><a href="#L68">68</a></td>
+        <td class="count">549</td>
+        <td class="code"><code>                window.end == extent.textBytes.upperBound,</code></td>
+      </tr>
+    
+      <tr id="L69" class="covered">
+        <td class="number"><a href="#L69">69</a></td>
+        <td class="count">549</td>
+        <td class="code"><code>                Double(top) * rowHeight + inset &gt;= scrollLimit(of: window)</code></td>
+      </tr>
+    
+      <tr id="L70" class="covered">
+        <td class="number"><a href="#L70">70</a></td>
+        <td class="count">549</td>
+        <td class="code"><code>            {</code></td>
+      </tr>
+    
+      <tr id="L71" class="covered">
+        <td class="number"><a href="#L71">71</a></td>
+        <td class="count">74</td>
+        <td class="code"><code>                return 1</code></td>
+      </tr>
+    
+      <tr id="L72" class="covered">
+        <td class="number"><a href="#L72">72</a></td>
+        <td class="count">475</td>
+        <td class="code"><code>            }</code></td>
+      </tr>
+    
+      <tr id="L73" class="covered">
+        <td class="number"><a href="#L73">73</a></td>
+        <td class="count">475</td>
+        <td class="code"><code>            let textLength = max(1, extent.textBytes.count)</code></td>
+      </tr>
+    
+      <tr id="L74" class="covered">
+        <td class="number"><a href="#L74">74</a></td>
+        <td class="count">475</td>
+        <td class="code"><code>            return Double(byte - extent.textBytes.lowerBound) / Double(textLength)</code></td>
+      </tr>
+    
+      <tr id="L75" class="covered">
+        <td class="number"><a href="#L75">75</a></td>
+        <td class="count">1536</td>
+        <td class="code"><code>        }</code></td>
+      </tr>
+    
+      <tr id="L76" class="covered">
+        <td class="number"><a href="#L76">76</a></td>
+        <td class="count">1536</td>
+        <td class="code"><code>    }</code></td>
+      </tr>
+    
+      <tr id="L77" class="plain">
+        <td class="number"><a href="#L77">77</a></td>
+        <td class="count"></td>
+        <td class="code"><code></code></td>
+      </tr>
+    
+      <tr id="L78" class="plain">
+        <td class="number"><a href="#L78">78</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    /// Scroller knob size as a fraction of the track.</code></td>
+      </tr>
+    
+      <tr id="L79" class="covered">
+        <td class="number"><a href="#L79">79</a></td>
+        <td class="count">3305</td>
+        <td class="code"><code>    var knobProportion: Double {</code></td>
+      </tr>
+    
+      <tr id="L80" class="covered">
+        <td class="number"><a href="#L80">80</a></td>
+        <td class="count">3305</td>
+        <td class="code"><code>        if wrapsRows, let window, let first = window.rowStarts.first, window.end &gt; first {</code></td>
+      </tr>
+    
+      <tr id="L81" class="covered">
+        <td class="number"><a href="#L81">81</a></td>
+        <td class="count">100</td>
+        <td class="code"><code>            let bytesPerRow = Double(window.end - first) / Double(window.rowStarts.count)</code></td>
+      </tr>
+    
+      <tr id="L82" class="covered">
+        <td class="number"><a href="#L82">82</a></td>
+        <td class="count">100</td>
+        <td class="code"><code>            let estimatedRows = Double(extent.textBytes.count) / bytesPerRow</code></td>
+      </tr>
+    
+      <tr id="L83" class="covered">
+        <td class="number"><a href="#L83">83</a></td>
+        <td class="count">100</td>
+        <td class="code"><code>            return min(1, viewHeight / max(rowHeight, estimatedRows * rowHeight))</code></td>
+      </tr>
+    
+      <tr id="L84" class="covered">
+        <td class="number"><a href="#L84">84</a></td>
+        <td class="count">3205</td>
+        <td class="code"><code>        }</code></td>
+      </tr>
+    
+      <tr id="L85" class="partly">
+        <td class="number"><a href="#L85">85</a></td>
+        <td class="count">3205</td>
+        <td class="code"><code>        return estimatedHeight &gt; 0 ? min(1, viewHeight / estimatedHeight) : <span class="unrun">1</span></code></td>
+      </tr>
+    
+      <tr id="L86" class="covered">
+        <td class="number"><a href="#L86">86</a></td>
+        <td class="count">3305</td>
+        <td class="code"><code>    }</code></td>
+      </tr>
+    
+      <tr id="L87" class="plain">
+        <td class="number"><a href="#L87">87</a></td>
+        <td class="count"></td>
+        <td class="code"><code></code></td>
+      </tr>
+    
+      <tr id="L88" class="plain">
+        <td class="number"><a href="#L88">88</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    /// Switches the global scroll model while holding the current position in source bytes.</code></td>
+      </tr>
+    
+      <tr id="L89" class="covered">
+        <td class="number"><a href="#L89">89</a></td>
+        <td class="count">22</td>
+        <td class="code"><code>    mutating func setWrapping(_ enabled: Bool, anchoredAt byte: UInt64) {</code></td>
+      </tr>
+    
+      <tr id="L90" class="covered">
+        <td class="number"><a href="#L90">90</a></td>
+        <td class="count">22</td>
+        <td class="code"><code>        wrapsRows = enabled</code></td>
+      </tr>
+    
+      <tr id="L91" class="covered">
+        <td class="number"><a href="#L91">91</a></td>
+        <td class="count">22</td>
+        <td class="code"><code>        jump(toByte: byte)</code></td>
+      </tr>
+    
+      <tr id="L92" class="covered">
+        <td class="number"><a href="#L92">92</a></td>
+        <td class="count">22</td>
+        <td class="code"><code>    }</code></td>
+      </tr>
+    
+      <tr id="L93" class="plain">
+        <td class="number"><a href="#L93">93</a></td>
+        <td class="count"></td>
+        <td class="code"><code></code></td>
+      </tr>
+    
+      <tr id="L94" class="plain">
+        <td class="number"><a href="#L94">94</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    /// Shows the text around `byte` without waiting for the index to get there.</code></td>
+      </tr>
+    
+      <tr id="L95" class="covered">
+        <td class="number"><a href="#L95">95</a></td>
+        <td class="count">239</td>
+        <td class="code"><code>    mutating func jump(toByte byte: UInt64) {</code></td>
+      </tr>
+    
+      <tr id="L96" class="covered">
+        <td class="number"><a href="#L96">96</a></td>
+        <td class="count">239</td>
+        <td class="code"><code>        let text = extent.textBytes</code></td>
+      </tr>
+    
+      <tr id="L97" class="covered">
+        <td class="number"><a href="#L97">97</a></td>
+        <td class="count">239</td>
+        <td class="code"><code>        anchor = .byte(min(max(byte, text.lowerBound), text.upperBound), inset: 0)</code></td>
+      </tr>
+    
+      <tr id="L98" class="covered">
+        <td class="number"><a href="#L98">98</a></td>
+        <td class="count">239</td>
+        <td class="code"><code>        window = nil</code></td>
+      </tr>
+    
+      <tr id="L99" class="covered">
+        <td class="number"><a href="#L99">99</a></td>
+        <td class="count">239</td>
+        <td class="code"><code>    }</code></td>
+      </tr>
+    
+      <tr id="L100" class="plain">
+        <td class="number"><a href="#L100">100</a></td>
+        <td class="count"></td>
+        <td class="code"><code></code></td>
+      </tr>
+    
+      <tr id="L101" class="plain">
+        <td class="number"><a href="#L101">101</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    /// Takes the rows the content cut around the byte anchor, whose top becomes the start</code></td>
+      </tr>
+    
+      <tr id="L102" class="plain">
+        <td class="number"><a href="#L102">102</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    /// of the row holding it. Rows that don't hold the anchor are an earlier jump's, and</code></td>
+      </tr>
+    
+      <tr id="L103" class="plain">
+        <td class="number"><a href="#L103">103</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    /// once the top is on screen so are rows that don't start there.</code></td>
+      </tr>
+    
+      <tr id="L104" class="covered">
+        <td class="number"><a href="#L104">104</a></td>
+        <td class="count">208</td>
+        <td class="code"><code>    mutating func load(_ window: VirtualTextRowWindow) {</code></td>
+      </tr>
+    
+      <tr id="L105" class="covered">
+        <td class="number"><a href="#L105">105</a></td>
+        <td class="count">208</td>
+        <td class="code"><code>        guard case .byte(let byte, let inset) = anchor, let top = window.row(holding: byte),</code></td>
+      </tr>
+    
+      <tr id="L106" class="covered">
+        <td class="number"><a href="#L106">106</a></td>
+        <td class="count">208</td>
+        <td class="code"><code>            byte &lt; window.end || byte == extent.textBytes.upperBound &amp;&amp; byte == window.end,</code></td>
+      </tr>
+    
+      <tr id="L107" class="covered">
+        <td class="number"><a href="#L107">107</a></td>
+        <td class="count">208</td>
+        <td class="code"><code>            self.window == nil || window.rowStarts[top] == byte</code></td>
+      </tr>
+    
+      <tr id="L108" class="covered">
+        <td class="number"><a href="#L108">108</a></td>
+        <td class="count">208</td>
+        <td class="code"><code>        else { return }</code></td>
+      </tr>
+    
+      <tr id="L109" class="covered">
+        <td class="number"><a href="#L109">109</a></td>
+        <td class="count">175</td>
+        <td class="code"><code>        self.window = window</code></td>
+      </tr>
+    
+      <tr id="L110" class="covered">
+        <td class="number"><a href="#L110">110</a></td>
+        <td class="count">175</td>
+        <td class="code"><code>        anchor = .byte(window.rowStarts[top], inset: inset)</code></td>
+      </tr>
+    
+      <tr id="L111" class="covered">
+        <td class="number"><a href="#L111">111</a></td>
+        <td class="count">175</td>
+        <td class="code"><code>        scrollWindow(by: 0)</code></td>
+      </tr>
+    
+      <tr id="L112" class="covered">
+        <td class="number"><a href="#L112">112</a></td>
+        <td class="count">175</td>
+        <td class="code"><code>    }</code></td>
+      </tr>
+    
+      <tr id="L113" class="plain">
+        <td class="number"><a href="#L113">113</a></td>
+        <td class="count"></td>
+        <td class="code"><code></code></td>
+      </tr>
+    
+      <tr id="L114" class="plain">
+        <td class="number"><a href="#L114">114</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    /// The byte anchor the index can now number, for the content to look up.</code></td>
+      </tr>
+    
+      <tr id="L115" class="covered">
+        <td class="number"><a href="#L115">115</a></td>
+        <td class="count">1027</td>
+        <td class="code"><code>    var byteToLock: UInt64? {</code></td>
+      </tr>
+    
+      <tr id="L116" class="covered">
+        <td class="number"><a href="#L116">116</a></td>
+        <td class="count">1027</td>
+        <td class="code"><code>        guard !wrapsRows, case .byte(let byte, _) = anchor, window != nil,</code></td>
+      </tr>
+    
+      <tr id="L117" class="covered">
+        <td class="number"><a href="#L117">117</a></td>
+        <td class="count">1027</td>
+        <td class="code"><code>            extent.isComplete || byte &lt; extent.indexedEnd</code></td>
+      </tr>
+    
+      <tr id="L118" class="covered">
+        <td class="number"><a href="#L118">118</a></td>
+        <td class="count">1027</td>
+        <td class="code"><code>        else { return nil }</code></td>
+      </tr>
+    
+      <tr id="L119" class="covered">
+        <td class="number"><a href="#L119">119</a></td>
+        <td class="count">218</td>
+        <td class="code"><code>        return byte</code></td>
+      </tr>
+    
+      <tr id="L120" class="covered">
+        <td class="number"><a href="#L120">120</a></td>
+        <td class="count">1027</td>
+        <td class="code"><code>    }</code></td>
+      </tr>
+    
+      <tr id="L121" class="plain">
+        <td class="number"><a href="#L121">121</a></td>
+        <td class="count"></td>
+        <td class="code"><code></code></td>
+      </tr>
+    
+      <tr id="L122" class="plain">
+        <td class="number"><a href="#L122">122</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    /// Moves to exact rows once the row holding the anchor `byte` is known to be number</code></td>
+      </tr>
+    
+      <tr id="L123" class="plain">
+        <td class="number"><a href="#L123">123</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    /// `row`, starting at `rowStart`, without moving the text on screen. Waits until the</code></td>
+      </tr>
+    
+      <tr id="L124" class="plain">
+        <td class="number"><a href="#L124">124</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    /// index also has the rows to fill the view from there.</code></td>
+      </tr>
+    
+      <tr id="L125" class="covered">
+        <td class="number"><a href="#L125">125</a></td>
+        <td class="count">139</td>
+        <td class="code"><code>    mutating func lockIn(_ byte: UInt64, row: UInt64, rowStart: UInt64) {</code></td>
+      </tr>
+    
+      <tr id="L126" class="covered">
+        <td class="number"><a href="#L126">126</a></td>
+        <td class="count">139</td>
+        <td class="code"><code>        guard byte == byteToLock else { return }</code></td>
+      </tr>
+    
+      <tr id="L127" class="covered">
+        <td class="number"><a href="#L127">127</a></td>
+        <td class="count">133</td>
+        <td class="code"><code>        let offset = Double(row) * rowHeight + topRowInset</code></td>
+      </tr>
+    
+      <tr id="L128" class="covered">
+        <td class="number"><a href="#L128">128</a></td>
+        <td class="count">133</td>
+        <td class="code"><code>        guard offset &lt;= maxOffset || extent.isComplete else { return }</code></td>
+      </tr>
+    
+      <tr id="L129" class="covered">
+        <td class="number"><a href="#L129">129</a></td>
+        <td class="count">131</td>
+        <td class="code"><code>        // Past the frontier a long line's cuts were not known, so the shown one stays.</code></td>
+      </tr>
+    
+      <tr id="L130" class="covered">
+        <td class="number"><a href="#L130">130</a></td>
+        <td class="count">131</td>
+        <td class="code"><code>        let isPinned = byte != rowStart &amp;&amp; offset &lt;= maxOffset</code></td>
+      </tr>
+    
+      <tr id="L131" class="covered">
+        <td class="number"><a href="#L131">131</a></td>
+        <td class="count">131</td>
+        <td class="code"><code>        anchor = .exact(offset: min(offset, maxOffset), pinnedStart: isPinned ? byte : nil)</code></td>
+      </tr>
+    
+      <tr id="L132" class="covered">
+        <td class="number"><a href="#L132">132</a></td>
+        <td class="count">131</td>
+        <td class="code"><code>        window = nil</code></td>
+      </tr>
+    
+      <tr id="L133" class="covered">
+        <td class="number"><a href="#L133">133</a></td>
+        <td class="count">131</td>
+        <td class="code"><code>    }</code></td>
+      </tr>
+    
+      <tr id="L134" class="plain">
+        <td class="number"><a href="#L134">134</a></td>
+        <td class="count"></td>
+        <td class="code"><code></code></td>
+      </tr>
+    
+      <tr id="L135" class="plain">
+        <td class="number"><a href="#L135">135</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    /// Whether the end of the text is in view, to within a row.</code></td>
+      </tr>
+    
+      <tr id="L136" class="covered">
+        <td class="number"><a href="#L136">136</a></td>
+        <td class="count">417</td>
+        <td class="code"><code>    var isAtTextEnd: Bool {</code></td>
+      </tr>
+    
+      <tr id="L137" class="covered">
+        <td class="number"><a href="#L137">137</a></td>
+        <td class="count">417</td>
+        <td class="code"><code>        switch anchor {</code></td>
+      </tr>
+    
+      <tr id="L138" class="covered">
+        <td class="number"><a href="#L138">138</a></td>
+        <td class="count">417</td>
+        <td class="code"><code>        case .exact(let offset, _):</code></td>
+      </tr>
+    
+      <tr id="L139" class="covered">
+        <td class="number"><a href="#L139">139</a></td>
+        <td class="count">243</td>
+        <td class="code"><code>            return extent.isComplete &amp;&amp; offset &gt;= maxOffset - rowHeight</code></td>
+      </tr>
+    
+      <tr id="L140" class="covered">
+        <td class="number"><a href="#L140">140</a></td>
+        <td class="count">417</td>
+        <td class="code"><code>        case .byte(let byte, let inset):</code></td>
+      </tr>
+    
+      <tr id="L141" class="covered">
+        <td class="number"><a href="#L141">141</a></td>
+        <td class="count">174</td>
+        <td class="code"><code>            guard let window else { return byte == extent.textBytes.upperBound }</code></td>
+      </tr>
+    
+      <tr id="L142" class="covered">
+        <td class="number"><a href="#L142">142</a></td>
+        <td class="count">54</td>
+        <td class="code"><code>            guard let top = window.row(holding: byte), window.end == extent.textBytes.upperBound</code></td>
+      </tr>
+    
+      <tr id="L143" class="covered">
+        <td class="number"><a href="#L143">143</a></td>
+        <td class="count">54</td>
+        <td class="code"><code>            else { return false }</code></td>
+      </tr>
+    
+      <tr id="L144" class="covered">
+        <td class="number"><a href="#L144">144</a></td>
+        <td class="count">53</td>
+        <td class="code"><code>            return Double(top) * rowHeight + inset &gt;= scrollLimit(of: window) - rowHeight</code></td>
+      </tr>
+    
+      <tr id="L145" class="covered">
+        <td class="number"><a href="#L145">145</a></td>
+        <td class="count">417</td>
+        <td class="code"><code>        }</code></td>
+      </tr>
+    
+      <tr id="L146" class="covered">
+        <td class="number"><a href="#L146">146</a></td>
+        <td class="count">417</td>
+        <td class="code"><code>    }</code></td>
+      </tr>
+    
+      <tr id="L147" class="plain">
+        <td class="number"><a href="#L147">147</a></td>
+        <td class="count"></td>
+        <td class="code"><code></code></td>
+      </tr>
+    
+      <tr id="L148" class="plain">
+        <td class="number"><a href="#L148">148</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    /// Puts the end of the text at the bottom of the view.</code></td>
+      </tr>
+    
+      <tr id="L149" class="covered">
+        <td class="number"><a href="#L149">149</a></td>
+        <td class="count">56</td>
+        <td class="code"><code>    mutating func scrollToTextEnd() {</code></td>
+      </tr>
+    
+      <tr id="L150" class="covered">
+        <td class="number"><a href="#L150">150</a></td>
+        <td class="count">56</td>
+        <td class="code"><code>        if case .exact = anchor, !wrapsRows, extent.isComplete {</code></td>
+      </tr>
+    
+      <tr id="L151" class="covered">
+        <td class="number"><a href="#L151">151</a></td>
+        <td class="count">28</td>
+        <td class="code"><code>            setExactOffset(maxOffset)</code></td>
+      </tr>
+    
+      <tr id="L152" class="covered">
+        <td class="number"><a href="#L152">152</a></td>
+        <td class="count">28</td>
+        <td class="code"><code>        } else {</code></td>
+      </tr>
+    
+      <tr id="L153" class="covered">
+        <td class="number"><a href="#L153">153</a></td>
+        <td class="count">28</td>
+        <td class="code"><code>            jump(toByte: extent.textBytes.upperBound)</code></td>
+      </tr>
+    
+      <tr id="L154" class="covered">
+        <td class="number"><a href="#L154">154</a></td>
+        <td class="count">28</td>
+        <td class="code"><code>        }</code></td>
+      </tr>
+    
+      <tr id="L155" class="covered">
+        <td class="number"><a href="#L155">155</a></td>
+        <td class="count">56</td>
+        <td class="code"><code>    }</code></td>
+      </tr>
+    
+      <tr id="L156" class="plain">
+        <td class="number"><a href="#L156">156</a></td>
+        <td class="count"></td>
+        <td class="code"><code></code></td>
+      </tr>
+    
+      <tr id="L157" class="covered">
+        <td class="number"><a href="#L157">157</a></td>
+        <td class="count">279</td>
+        <td class="code"><code>    mutating func setViewHeight(_ height: Double) {</code></td>
+      </tr>
+    
+      <tr id="L158" class="covered">
+        <td class="number"><a href="#L158">158</a></td>
+        <td class="count">279</td>
+        <td class="code"><code>        viewHeight = max(0, height)</code></td>
+      </tr>
+    
+      <tr id="L159" class="covered">
+        <td class="number"><a href="#L159">159</a></td>
+        <td class="count">279</td>
+        <td class="code"><code>        scroll(by: 0)</code></td>
+      </tr>
+    
+      <tr id="L160" class="covered">
+        <td class="number"><a href="#L160">160</a></td>
+        <td class="count">279</td>
+        <td class="code"><code>    }</code></td>
+      </tr>
+    
+      <tr id="L161" class="plain">
+        <td class="number"><a href="#L161">161</a></td>
+        <td class="count"></td>
+        <td class="code"><code></code></td>
+      </tr>
+    
+      <tr id="L162" class="plain">
+        <td class="number"><a href="#L162">162</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    /// Takes what has been indexed since.</code></td>
+      </tr>
+    
+      <tr id="L163" class="covered">
+        <td class="number"><a href="#L163">163</a></td>
+        <td class="count">98</td>
+        <td class="code"><code>    mutating func update(_ extent: VirtualTextExtent) {</code></td>
+      </tr>
+    
+      <tr id="L164" class="covered">
+        <td class="number"><a href="#L164">164</a></td>
+        <td class="count">98</td>
+        <td class="code"><code>        self.extent = extent</code></td>
+      </tr>
+    
+      <tr id="L165" class="covered">
+        <td class="number"><a href="#L165">165</a></td>
+        <td class="count">98</td>
+        <td class="code"><code>        scroll(by: 0)</code></td>
+      </tr>
+    
+      <tr id="L166" class="covered">
+        <td class="number"><a href="#L166">166</a></td>
+        <td class="count">98</td>
+        <td class="code"><code>    }</code></td>
+      </tr>
+    
+      <tr id="L167" class="plain">
+        <td class="number"><a href="#L167">167</a></td>
+        <td class="count"></td>
+        <td class="code"><code></code></td>
+      </tr>
+    
+      <tr id="L168" class="covered">
+        <td class="number"><a href="#L168">168</a></td>
+        <td class="count">442</td>
+        <td class="code"><code>    mutating func scroll(by pixels: Double) {</code></td>
+      </tr>
+    
+      <tr id="L169" class="covered">
+        <td class="number"><a href="#L169">169</a></td>
+        <td class="count">442</td>
+        <td class="code"><code>        switch anchor {</code></td>
+      </tr>
+    
+      <tr id="L170" class="covered">
+        <td class="number"><a href="#L170">170</a></td>
+        <td class="count">442</td>
+        <td class="code"><code>        case .exact(let offset, _): setExactOffset(offset + pixels)</code></td>
+      </tr>
+    
+      <tr id="L171" class="covered">
+        <td class="number"><a href="#L171">171</a></td>
+        <td class="count">442</td>
+        <td class="code"><code>        case .byte: scrollWindow(by: pixels)</code></td>
+      </tr>
+    
+      <tr id="L172" class="covered">
+        <td class="number"><a href="#L172">172</a></td>
+        <td class="count">442</td>
+        <td class="code"><code>        }</code></td>
+      </tr>
+    
+      <tr id="L173" class="covered">
+        <td class="number"><a href="#L173">173</a></td>
+        <td class="count">442</td>
+        <td class="code"><code>    }</code></td>
+      </tr>
+    
+      <tr id="L174" class="plain">
+        <td class="number"><a href="#L174">174</a></td>
+        <td class="count"></td>
+        <td class="code"><code></code></td>
+      </tr>
+    
+      <tr id="L175" class="plain">
+        <td class="number"><a href="#L175">175</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    /// Past the exact rows this jumps to the byte as far into the text as `value` is into</code></td>
+      </tr>
+    
+      <tr id="L176" class="plain">
+        <td class="number"><a href="#L176">176</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    /// the track; 1 is the end of the text.</code></td>
+      </tr>
+    
+      <tr id="L177" class="covered">
+        <td class="number"><a href="#L177">177</a></td>
+        <td class="count">12</td>
+        <td class="code"><code>    mutating func setKnobValue(_ value: Double) {</code></td>
+      </tr>
+    
+      <tr id="L178" class="covered">
+        <td class="number"><a href="#L178">178</a></td>
+        <td class="count">12</td>
+        <td class="code"><code>        let fraction = min(max(0, value), 1)</code></td>
+      </tr>
+    
+      <tr id="L179" class="covered">
+        <td class="number"><a href="#L179">179</a></td>
+        <td class="count">12</td>
+        <td class="code"><code>        let offset = (fraction * maxEstimatedOffset).rounded()</code></td>
+      </tr>
+    
+      <tr id="L180" class="covered">
+        <td class="number"><a href="#L180">180</a></td>
+        <td class="count">12</td>
+        <td class="code"><code>        if !wrapsRows &amp;&amp; (offset &lt;= maxOffset || extent.isComplete) {</code></td>
+      </tr>
+    
+      <tr id="L181" class="covered">
+        <td class="number"><a href="#L181">181</a></td>
+        <td class="count">9</td>
+        <td class="code"><code>            setExactOffset(offset)</code></td>
+      </tr>
+    
+      <tr id="L182" class="covered">
+        <td class="number"><a href="#L182">182</a></td>
+        <td class="count">9</td>
+        <td class="code"><code>        } else {</code></td>
+      </tr>
+    
+      <tr id="L183" class="covered">
+        <td class="number"><a href="#L183">183</a></td>
+        <td class="count">3</td>
+        <td class="code"><code>            let bytesIn = UInt64(fraction * Double(extent.textBytes.count))</code></td>
+      </tr>
+    
+      <tr id="L184" class="covered">
+        <td class="number"><a href="#L184">184</a></td>
+        <td class="count">3</td>
+        <td class="code"><code>            jump(toByte: extent.textBytes.lowerBound + bytesIn)</code></td>
+      </tr>
+    
+      <tr id="L185" class="covered">
+        <td class="number"><a href="#L185">185</a></td>
+        <td class="count">3</td>
+        <td class="code"><code>        }</code></td>
+      </tr>
+    
+      <tr id="L186" class="covered">
+        <td class="number"><a href="#L186">186</a></td>
+        <td class="count">12</td>
+        <td class="code"><code>    }</code></td>
+      </tr>
+    
+      <tr id="L187" class="plain">
+        <td class="number"><a href="#L187">187</a></td>
+        <td class="count"></td>
+        <td class="code"><code></code></td>
+      </tr>
+    
+      <tr id="L188" class="covered">
+        <td class="number"><a href="#L188">188</a></td>
+        <td class="count">851</td>
+        <td class="code"><code>    private var maxOffset: Double {</code></td>
+      </tr>
+    
+      <tr id="L189" class="covered">
+        <td class="number"><a href="#L189">189</a></td>
+        <td class="count">851</td>
+        <td class="code"><code>        max(0, Double(extent.rowCount) * rowHeight - viewHeight)</code></td>
+      </tr>
+    
+      <tr id="L190" class="covered">
+        <td class="number"><a href="#L190">190</a></td>
+        <td class="count">851</td>
+        <td class="code"><code>    }</code></td>
+      </tr>
+    
+      <tr id="L191" class="plain">
+        <td class="number"><a href="#L191">191</a></td>
+        <td class="count"></td>
+        <td class="code"><code></code></td>
+      </tr>
+    
+      <tr id="L192" class="covered">
+        <td class="number"><a href="#L192">192</a></td>
+        <td class="count">8084</td>
+        <td class="code"><code>    private var estimatedHeight: Double { Double(extent.estimatedRowCount) * rowHeight }</code></td>
+      </tr>
+    
+      <tr id="L193" class="plain">
+        <td class="number"><a href="#L193">193</a></td>
+        <td class="count"></td>
+        <td class="code"><code></code></td>
+      </tr>
+    
+      <tr id="L194" class="covered">
+        <td class="number"><a href="#L194">194</a></td>
+        <td class="count">1674</td>
+        <td class="code"><code>    private var maxEstimatedOffset: Double { max(0, estimatedHeight - viewHeight) }</code></td>
+      </tr>
+    
+      <tr id="L195" class="plain">
+        <td class="number"><a href="#L195">195</a></td>
+        <td class="count"></td>
+        <td class="code"><code></code></td>
+      </tr>
+    
+      <tr id="L196" class="covered">
+        <td class="number"><a href="#L196">196</a></td>
+        <td class="count">8527</td>
+        <td class="code"><code>    private func row(at offset: Double) -&gt; UInt64 {</code></td>
+      </tr>
+    
+      <tr id="L197" class="partly">
+        <td class="number"><a href="#L197">197</a></td>
+        <td class="count">8527</td>
+        <td class="code"><code>        extent.rowCount == 0 ? <span class="unrun">0</span> : min(UInt64(offset / rowHeight), extent.rowCount - 1)</code></td>
+      </tr>
+    
+      <tr id="L198" class="covered">
+        <td class="number"><a href="#L198">198</a></td>
+        <td class="count">8527</td>
+        <td class="code"><code>    }</code></td>
+      </tr>
+    
+      <tr id="L199" class="plain">
+        <td class="number"><a href="#L199">199</a></td>
+        <td class="count"></td>
+        <td class="code"><code></code></td>
+      </tr>
+    
+      <tr id="L200" class="plain">
+        <td class="number"><a href="#L200">200</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    /// A pinned start lasts while its row stays on top.</code></td>
+      </tr>
+    
+      <tr id="L201" class="covered">
+        <td class="number"><a href="#L201">201</a></td>
+        <td class="count">301</td>
+        <td class="code"><code>    private mutating func setExactOffset(_ value: Double) {</code></td>
+      </tr>
+    
+      <tr id="L202" class="covered">
+        <td class="number"><a href="#L202">202</a></td>
+        <td class="count">301</td>
+        <td class="code"><code>        let offset = min(max(0, value), maxOffset)</code></td>
+      </tr>
+    
+      <tr id="L203" class="covered">
+        <td class="number"><a href="#L203">203</a></td>
+        <td class="count">301</td>
+        <td class="code"><code>        var pinnedStart: UInt64?</code></td>
+      </tr>
+    
+      <tr id="L204" class="covered">
+        <td class="number"><a href="#L204">204</a></td>
+        <td class="count">301</td>
+        <td class="code"><code>        if case .exact(let previous, let pinned) = anchor, row(at: previous) == row(at: offset) {</code></td>
+      </tr>
+    
+      <tr id="L205" class="covered">
+        <td class="number"><a href="#L205">205</a></td>
+        <td class="count">229</td>
+        <td class="code"><code>            pinnedStart = pinned</code></td>
+      </tr>
+    
+      <tr id="L206" class="covered">
+        <td class="number"><a href="#L206">206</a></td>
+        <td class="count">229</td>
+        <td class="code"><code>        }</code></td>
+      </tr>
+    
+      <tr id="L207" class="covered">
+        <td class="number"><a href="#L207">207</a></td>
+        <td class="count">301</td>
+        <td class="code"><code>        anchor = .exact(offset: offset, pinnedStart: pinnedStart)</code></td>
+      </tr>
+    
+      <tr id="L208" class="covered">
+        <td class="number"><a href="#L208">208</a></td>
+        <td class="count">301</td>
+        <td class="code"><code>        window = nil</code></td>
+      </tr>
+    
+      <tr id="L209" class="covered">
+        <td class="number"><a href="#L209">209</a></td>
+        <td class="count">301</td>
+        <td class="code"><code>    }</code></td>
+      </tr>
+    
+      <tr id="L210" class="plain">
+        <td class="number"><a href="#L210">210</a></td>
+        <td class="count"></td>
+        <td class="code"><code></code></td>
+      </tr>
+    
+      <tr id="L211" class="plain">
+        <td class="number"><a href="#L211">211</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    /// As far as the loaded rows go: at the end of the text until the last is at the</code></td>
+      </tr>
+    
+      <tr id="L212" class="plain">
+        <td class="number"><a href="#L212">212</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    /// bottom, elsewhere until the last is on top, for the content to cut more.</code></td>
+      </tr>
+    
+      <tr id="L213" class="covered">
+        <td class="number"><a href="#L213">213</a></td>
+        <td class="count">362</td>
+        <td class="code"><code>    private func scrollLimit(of window: VirtualTextRowWindow) -&gt; Double {</code></td>
+      </tr>
+    
+      <tr id="L214" class="covered">
+        <td class="number"><a href="#L214">214</a></td>
+        <td class="count">362</td>
+        <td class="code"><code>        let count = Double(window.rowStarts.count)</code></td>
+      </tr>
+    
+      <tr id="L215" class="covered">
+        <td class="number"><a href="#L215">215</a></td>
+        <td class="count">362</td>
+        <td class="code"><code>        let isAtTextEnd = window.end == extent.textBytes.upperBound</code></td>
+      </tr>
+    
+      <tr id="L216" class="covered">
+        <td class="number"><a href="#L216">216</a></td>
+        <td class="count">362</td>
+        <td class="code"><code>        return max(0, count * rowHeight - (isAtTextEnd ? viewHeight : rowHeight))</code></td>
+      </tr>
+    
+      <tr id="L217" class="covered">
+        <td class="number"><a href="#L217">217</a></td>
+        <td class="count">362</td>
+        <td class="code"><code>    }</code></td>
+      </tr>
+    
+      <tr id="L218" class="plain">
+        <td class="number"><a href="#L218">218</a></td>
+        <td class="count"></td>
+        <td class="code"><code></code></td>
+      </tr>
+    
+      <tr id="L219" class="covered">
+        <td class="number"><a href="#L219">219</a></td>
+        <td class="count">353</td>
+        <td class="code"><code>    private mutating func scrollWindow(by pixels: Double) {</code></td>
+      </tr>
+    
+      <tr id="L220" class="covered">
+        <td class="number"><a href="#L220">220</a></td>
+        <td class="count">353</td>
+        <td class="code"><code>        guard case .byte(let byte, let inset) = anchor, let window,</code></td>
+      </tr>
+    
+      <tr id="L221" class="covered">
+        <td class="number"><a href="#L221">221</a></td>
+        <td class="count">353</td>
+        <td class="code"><code>            let top = window.row(holding: byte)</code></td>
+      </tr>
+    
+      <tr id="L222" class="covered">
+        <td class="number"><a href="#L222">222</a></td>
+        <td class="count">353</td>
+        <td class="code"><code>        else { return }</code></td>
+      </tr>
+    
+      <tr id="L223" class="covered">
+        <td class="number"><a href="#L223">223</a></td>
+        <td class="count">230</td>
+        <td class="code"><code>        let offset = min(</code></td>
+      </tr>
+    
+      <tr id="L224" class="covered">
+        <td class="number"><a href="#L224">224</a></td>
+        <td class="count">230</td>
+        <td class="code"><code>            max(0, Double(top) * rowHeight + inset + pixels), scrollLimit(of: window))</code></td>
+      </tr>
+    
+      <tr id="L225" class="covered">
+        <td class="number"><a href="#L225">225</a></td>
+        <td class="count">230</td>
+        <td class="code"><code>        let newTop = min(Int(offset / rowHeight), window.rowStarts.count - 1)</code></td>
+      </tr>
+    
+      <tr id="L226" class="covered">
+        <td class="number"><a href="#L226">226</a></td>
+        <td class="count">230</td>
+        <td class="code"><code>        anchor = .byte(window.rowStarts[newTop], inset: offset - Double(newTop) * rowHeight)</code></td>
+      </tr>
+    
+      <tr id="L227" class="covered">
+        <td class="number"><a href="#L227">227</a></td>
+        <td class="count">230</td>
+        <td class="code"><code>    }</code></td>
+      </tr>
+    
+      <tr id="L228" class="plain">
+        <td class="number"><a href="#L228">228</a></td>
+        <td class="count"></td>
+        <td class="code"><code>}</code></td>
+      </tr>
+    
+      <tr id="L229" class="plain">
+        <td class="number"><a href="#L229">229</a></td>
+        <td class="count"></td>
+        <td class="code"><code></code></td>
+      </tr>
+    
+      <tr id="L230" class="plain">
+        <td class="number"><a href="#L230">230</a></td>
+        <td class="count"></td>
+        <td class="code"><code>/// The rows a content cut around a byte anchor: forwards from it, and some before it to</code></td>
+      </tr>
+    
+      <tr id="L231" class="plain">
+        <td class="number"><a href="#L231">231</a></td>
+        <td class="count"></td>
+        <td class="code"><code>/// scroll back into. At the end of the text it holds at least a view's worth.</code></td>
+      </tr>
+    
+      <tr id="L232" class="plain">
+        <td class="number"><a href="#L232">232</a></td>
+        <td class="count"></td>
+        <td class="code"><code>struct VirtualTextRowWindow: Equatable, Sendable {</code></td>
+      </tr>
+    
+      <tr id="L233" class="plain">
+        <td class="number"><a href="#L233">233</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    /// Ascending.</code></td>
+      </tr>
+    
+      <tr id="L234" class="plain">
+        <td class="number"><a href="#L234">234</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    let rowStarts: [UInt64]</code></td>
+      </tr>
+    
+      <tr id="L235" class="plain">
+        <td class="number"><a href="#L235">235</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    /// Where the last of those rows ends.</code></td>
+      </tr>
+    
+      <tr id="L236" class="plain">
+        <td class="number"><a href="#L236">236</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    let end: UInt64</code></td>
+      </tr>
+    
+      <tr id="L237" class="plain">
+        <td class="number"><a href="#L237">237</a></td>
+        <td class="count"></td>
+        <td class="code"><code>}</code></td>
+      </tr>
+    
+      <tr id="L238" class="plain">
+        <td class="number"><a href="#L238">238</a></td>
+        <td class="count"></td>
+        <td class="code"><code></code></td>
+      </tr>
+    
+      <tr id="L239" class="plain">
+        <td class="number"><a href="#L239">239</a></td>
+        <td class="count"></td>
+        <td class="code"><code>extension VirtualTextRowWindow {</code></td>
+      </tr>
+    
+      <tr id="L240" class="plain">
+        <td class="number"><a href="#L240">240</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    /// The position in `rowStarts` of the last at or before `byte`.</code></td>
+      </tr>
+    
+      <tr id="L241" class="covered">
+        <td class="number"><a href="#L241">241</a></td>
+        <td class="count">712</td>
+        <td class="code"><code>    fileprivate func row(holding byte: UInt64) -&gt; Int? {</code></td>
+      </tr>
+    
+      <tr id="L242" class="covered">
+        <td class="number"><a href="#L242">242</a></td>
+        <td class="count">12.7k</td>
+        <td class="code"><code>        rowStarts.lastIndex { $0 &lt;= byte }</code></td>
+      </tr>
+    
+      <tr id="L243" class="covered">
+        <td class="number"><a href="#L243">243</a></td>
+        <td class="count">712</td>
+        <td class="code"><code>    }</code></td>
+      </tr>
+    
+      <tr id="L244" class="plain">
+        <td class="number"><a href="#L244">244</a></td>
+        <td class="count"></td>
+        <td class="code"><code>}</code></td>
+      </tr>
+    
+  </tbody>
+</table>
+      </main>
+      <footer class="page-footer">
+        <p>
+<svg class="covane-logo covane-logo-tight" aria-hidden="true" viewBox="0 0 64 64" width="64" height="64">
+  <rect x="4" y="4" width="8" height="56" fill="#263A4B" />
+  <rect x="4" y="4" width="8" height="26" class="logo-accent" fill="#76B1E3" />
+  <rect x="4" y="50" width="8" height="10" class="logo-accent" fill="#76B1E3" />
+  <rect x="18" y="4" width="42" height="10" class="logo-bars" fill="#E5ECF3" />
+  <rect x="26" y="19.3" width="26" height="10" class="logo-bars" fill="#E5ECF3" />
+  <rect x="26" y="34.7" width="18" height="10" class="logo-bars" fill="#E5ECF3" />
+  <rect x="18" y="50" width="34" height="10" class="logo-bars" fill="#E5ECF3" />
+</svg><span>Generated by <a href="https://covane.edudar.dev">covane</a></span></p>
+      </footer>
+    </div>
+    
+      <nav class="minimap" aria-label="Missed lines">
+  
+    <a class="mark partly" href="#L85" aria-label="Jump to line 85" style="top: 34.43%; height: 0.41%"></a>
+  
+    <a class="mark partly" href="#L197" aria-label="Jump to line 197" style="top: 80.33%; height: 0.41%"></a>
+  
+</nav>
+    
+    
+      <script>(() => {
+  const format = new Intl.DateTimeFormat(undefined, { dateStyle: "short", timeStyle: "short" });
+  for (const time of document.querySelectorAll("time[datetime]")) {
+    time.textContent = format.format(new Date(time.dateTime));
+  }
+})();</script>
+    
+    
+      <script>(() => {
+  // Where a row lands below the top of the window: the stylesheet's token, in pixels.
+  const topMargin = parseFloat(
+    getComputedStyle(document.documentElement).getPropertyValue("--source-top-margin"));
+  // Rows within this many pixels of the landing spot count as being on it.
+  const tolerance = 2;
+  if (location.hash) document.querySelector(location.hash)?.scrollIntoView();
+  const isMiss = row => row && (row.classList.contains("missed") || row.classList.contains("partly"));
+  // A gap is a run of missed or partly covered lines; its first row stands for it.
+  const gaps = [...document.querySelectorAll("tr.missed, tr.partly")]
+    .filter(row => !isMiss(row.previousElementSibling));
+  const count = document.querySelector(".gap-count");
+  const buttons = [...document.querySelectorAll("button[data-gap]")];
+  const top = row => row.getBoundingClientRect().top;
+  // "Next" means below the spot where rows land, so pressing n again moves on
+  // instead of finding the same row.
+  const find = direction => direction === "next"
+    ? gaps.find(row => top(row) > topMargin + tolerance)
+    : gaps.findLast(row => top(row) < topMargin - tolerance);
+  const jumpTo = row => {
+    window.scrollBy(0, top(row) - topMargin);
+    history.replaceState(null, "", "#" + row.id);
+    update();
+  };
+  const update = () => {
+    const position = gaps.filter(row => top(row) <= topMargin + tolerance).length;
+    if (count && gaps.length > 0) {
+      count.textContent = position > 0
+        ? `Gap ${position} of ${gaps.length}`
+        : `${gaps.length} ${gaps.length === 1 ? "gap" : "gaps"}`;
+    }
+    for (const button of buttons) button.disabled = !find(button.dataset.gap);
+  };
+  for (const button of buttons) {
+    button.hidden = false;
+    button.addEventListener("click", () => {
+      const row = find(button.dataset.gap);
+      if (row) jumpTo(row);
+    });
+  }
+  document.addEventListener("keydown", event => {
+    const key = event.key.toLowerCase();
+    if (event.metaKey || event.ctrlKey || event.altKey || (key !== "n" && key !== "p")) return;
+    const row = find(key === "n" ? "next" : "previous");
+    if (!row) return;
+    event.preventDefault();
+    jumpTo(row);
+  });
+  let isUpdateQueued = false;
+  window.addEventListener("scroll", () => {
+    if (isUpdateQueued) return;
+    isUpdateQueued = true;
+    requestAnimationFrame(() => { isUpdateQueued = false; update(); });
+  }, { passive: true });
+  update();
+})();</script>
+    
+  </body>
+</html>
