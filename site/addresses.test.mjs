@@ -234,3 +234,10 @@ test("Back to the current site's address, reached without loading that site, loa
   page.back();
   assert.equal(loads, 1);
 });
+
+test("a page around this one hears of each folder opened, once the address names it", async () => {
+  const page = await mountConcept(), heard = [];
+  window.addEventListener("placechange", () => heard.push(page.address()));
+  page.fire(page.row("left", "Hex"), "dblclick");
+  assert.deepEqual(heard, ["#hex"]);
+});

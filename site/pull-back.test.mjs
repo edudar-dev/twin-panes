@@ -192,7 +192,7 @@ test("the address follows the folder open in the window, and the next look start
   page.follow();
   await page.run();
   page.inner.location.hash = "#hex";
-  dispatch(page.inner, "click");
+  dispatch(page.inner, "placechange");
   assert.equal(page.address(), "/concept/#hex");
   page.back();
   await page.run();

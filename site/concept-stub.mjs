@@ -266,6 +266,7 @@ export async function mountConcept({ width = 1280, hash = "", platform = "MacInt
   const html = parse(PAGE).find(node => node.tagName === "HTML");
   const body = html.children.find(node => node.tagName === "BODY");
   const window = Object.assign(new Target(), { innerWidth: width, innerHeight: 800, devicePixelRatio: 2, frameElement });
+  window.dispatchEvent = event => dispatch(window, event.type);
   const document = Object.assign(new Target(), {
     documentElement: html, body, activeElement: body, hidden: false,
     createElement: tag => new Element(tag),

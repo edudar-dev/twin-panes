@@ -40,8 +40,7 @@ function load() {
       if (!frame.contentDocument?.querySelector('#workspace')) return;
       try { await picture().decode(); } catch (_) {} // Without its picture the site still opens.
       frame.contentDocument.addEventListener('click', followOut, true);
-      // What opens a folder is a click, a key or Back, and has done so once these arrive here.
-      for (const type of ['click', 'keyup', 'popstate']) frame.contentWindow.addEventListener(type, showAddress);
+      for (const type of ['placechange', 'popstate']) frame.contentWindow.addEventListener(type, showAddress);
       ready = true;
       resolve();
     }, { once: true });

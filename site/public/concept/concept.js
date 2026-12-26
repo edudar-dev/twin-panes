@@ -897,6 +897,8 @@ import { createXRay, optionKeyName, passFocus } from './xray.js';
     recorded = path;
     // The entry keeps the path, as folders that a visitor names can share an address.
     history.pushState({ path }, '', addressUrl(addressOf({ path })));
+    // The current site, if it is around this page, has the address that a visitor sees.
+    window.dispatchEvent(new Event('placechange'));
   }
 
   /**
