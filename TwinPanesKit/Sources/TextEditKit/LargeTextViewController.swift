@@ -93,6 +93,7 @@ public final class LargeTextViewController: NSViewController {
     public func scrollToEnd() {
         staysAtEnd = followsEnd
         cancelLineJump()
+        dropTopLookup()
         textView.scrollToTextEnd()
     }
 
@@ -140,6 +141,7 @@ public final class LargeTextViewController: NSViewController {
         }
         set {
             cancelLineJump()
+            dropTopLookup()
             let selection = VirtualTextSelection(
                 anchor: newValue.selectedBytes.lowerBound,
                 head: newValue.selectedBytes.upperBound)
@@ -156,6 +158,9 @@ public final class LargeTextViewController: NSViewController {
         let selection: VirtualTextSelection
         let topByte: UInt64
     }
+
+    /// Moves on when the view is taken elsewhere, so that a late `lookUpTop` leaves it.
+    private var topLookup = 0
 
     let banner = LargeTextBanner()
     let textView: VirtualTextView
@@ -191,6 +196,8 @@ public final class LargeTextViewController: NSViewController {
         lineJump.onEnd = { [weak self] in self?.finishLineJump($0) }
         textView.onUserNavigation = { [weak self] in
             self?.cancelLineJump()
+            // A blank view has nowhere to go.
+            if self?.textView.content != nil { self?.dropTopLookup() }
             self?.viewIfLoaded?.window?.invalidateRestorableState()
             // Looked at on the next turn, once the view has moved.
             self?.isNavigationUnseen = true
@@ -234,10 +241,13 @@ public final class LargeTextViewController: NSViewController {
     public func read(_ version: LargeTextVersion, as encoding: TextEncoding?) {
         // While there is a view to look at: another lineage blanks it.
         lookAtNavigation()
+        // A view still blank has not been taken anywhere since an earlier reading asked.
+        if content != nil { dropTopLookup() }
         kept = currentPlace
         highlightedBytes = []
         // An appended version keeps the text on screen until it is ready.
         if !reader.isAppend(version) {
+            lookUpTop()
             textView.content = nil
             caretLookup.cancel()
             lineJump.cancel()
@@ -296,6 +306,7 @@ public final class LargeTextViewController: NSViewController {
         switch result {
         case .success(let caret?):
             staysAtEnd = false
+            dropTopLookup()
             textView.selection = .caret(at: caret)
             textView.reveal(caret)
         case .success(nil):
@@ -309,6 +320,30 @@ public final class LargeTextViewController: NSViewController {
     private func cancelLineJump() {
         lineJump.cancel()
         status.awaitedLine = nil
+    }
+
+    /// A row scrolled to but not read yet says no byte, leaving `currentPlace` with an
+    /// older one. Before such a view is blanked, asks its text for the byte.
+    private func lookUpTop() {
+        guard let content, let viewport = textView.viewport,
+            viewport.visibleRows.first.flatMap(\.self) == nil,
+            viewport.scroll.anchoredStart == nil, let row = viewport.scroll.topRow
+        else { return }
+        let lookup = topLookup
+        content.rows(row..<row + 1, pinned: nil) { [weak self] result in
+            // A text that can no longer be read leaves the older place.
+            guard let self, lookup == topLookup, case .success(let rows) = result,
+                let top = rows.first?.bytes?.lowerBound
+            else { return }
+            kept = Place(selection: kept.selection, topByte: top)
+            viewIfLoaded?.window?.invalidateRestorableState()
+            // The new text may have opened at the older place by now.
+            if !staysAtEnd { scroll(toByte: top) }
+        }
+    }
+
+    private func dropTopLookup() {
+        topLookup += 1
     }
 
     private var currentPlace: Place {

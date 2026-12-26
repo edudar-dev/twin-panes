@@ -157,6 +157,49 @@ private let shapingQueue = DispatchQueue(label: "LargeTextFollowTests.shaping")
         #expect(controller.textView.viewport?.topByte == top)
     }
 
+    /// Scrolls a followed view away from the end to rows not read yet, and says which byte
+    /// is then on top.
+    private func scrollPastTheLoadedRows(
+        of controller: LargeTextViewController
+    ) async throws
+        -> UInt64
+    {
+        // On numbered rows, where a row says no byte until it is read.
+        for _ in 0..<settleRoundLimit where controller.textView.viewport?.scroll.topRow == nil {
+            try await settle(controller)
+        }
+        controller.textView.viewport?.move { $0.scroll(by: -$0.viewHeight * 2) }
+        controller.textView.onUserNavigation?()
+        let viewport = try #require(controller.textView.viewport)
+        try #require(viewport.visibleRows.first.flatMap(\.self) == nil)
+        return try #require(viewport.scroll.topRow) * UInt64(lineByteCount)
+    }
+
+    @Test func aTextReadAfreshRightAfterALongScrollOpensWhereScrolledTo() async throws {
+        let controller = makeController()
+        controller.followsEnd = true
+        try await read(lines: lineCount, into: controller)
+        let top = try await scrollPastTheLoadedRows(of: controller)
+
+        controller.read(try version(lines: lineCount * 2, lineage: UUID()), as: .utf8)
+        try await settle(controller)
+
+        #expect(controller.textView.viewport?.topByte == top)
+    }
+
+    @Test func aPlaceSetAfterALongScrollAndAFreshReadIsKept() async throws {
+        let controller = makeController()
+        controller.followsEnd = true
+        try await read(lines: lineCount, into: controller)
+        _ = try await scrollPastTheLoadedRows(of: controller)
+
+        controller.read(try version(lines: lineCount * 2, lineage: UUID()), as: .utf8)
+        controller.showSelection(0..<4)
+        try await settle(controller)
+
+        #expect(controller.textView.viewport?.topByte == 0)
+    }
+
     @Test func enlargingAPausedViewUntilTheEndShowsResumesFollowing() async throws {
         let controller = makeController()
         controller.followsEnd = true
