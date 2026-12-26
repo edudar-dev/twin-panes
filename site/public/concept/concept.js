@@ -1110,9 +1110,18 @@ import { createXRay, optionKeyName, passFocus } from './xray.js';
   /** The list with the cursor in a panel, or null if the panel shows something else. */
   const listOf = (side) => (side === 'left' ? leftTbody : state.rightMode === 'dual' ? document.getElementById('right-tbody') : null);
 
+  // The current site loads this page out of reach behind its banner, and Safari would still let
+  // it take the keyboard from there. The pane gets it once the page is shown.
+  let waitingPane = null;
+  window.addEventListener('focus', () => {
+    if (waitingPane && !window.frameElement.inert) focusPane(waitingPane);
+  });
+
   /** Makes a pane active and gives it the keyboard: its list's selected row, or else the panel. */
   function focusPane(side) {
     setActivePane(side);
+    waitingPane = window.frameElement?.inert ? side : null;
+    if (waitingPane) return;
     (listOf(side)?.querySelector('tr.selected') ?? (side === 'left' ? leftPane : rightPane)).focus({ preventScroll: true });
   }
 
