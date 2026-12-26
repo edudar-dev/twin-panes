@@ -1,0 +1,23 @@
+{
+  "commit" : "91eb5d8",
+  "date" : "2026-12-26T21:57:52Z",
+  "formatVersion" : 1,
+  "hasTestsPage" : true,
+  "lines" : {
+    "covered" : 0,
+    "total" : 0
+  },
+  "modules" : [
+
+  ],
+  "subject" : "Site: open the new site by pulling back from the banner (Part 2) (#461)",
+  "testGroups" : [
+
+  ],
+  "tests" : {
+    "failed" : 0,
+    "skipped" : 0,
+    "total" : 0
+  },
+  "unavailable" : "The package tests did not run"
+}
