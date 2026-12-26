@@ -1,7 +1,6 @@
 // The layer under a Markdown page: the source it was written as and the bytes that is on disk.
-import { enc, esc } from '../formats.js';
+import { enc, esc, MARKER } from '../formats.js';
 
-const MARKER = /^(\s*)([-*+]|\d+[.)])\s+/;
 const FENCE = /^```/;
 const LINE_BREAK = 1;
 

@@ -7,7 +7,9 @@ import { renderMarkdown } from "./public/concept/files.js";
 import { blocksOf, bytesHtml, sourceHtml } from "./public/concept/source.js";
 import { TRAIL } from "./public/formats.js";
 
-const TEXTS = [TRAIL, "", "Just a line.", "# Title\nand on\n- one\n- two\n> said\n---\n```\nopen", ...makeDisk()[HOME]
+/** Lines that look like a list, but aren't one to the preview, and some that are. */
+const NEAR_LISTS = ["text\n1) one\nmore", "-\n-\ttab\nmore", "- \n1. ", "1.\n+ plus\n  - in"];
+const TEXTS = [TRAIL, "", "Just a line.", ...NEAR_LISTS, "# Title\nand on\n- one\n- two\n> said\n---\n```\nopen", ...makeDisk()[HOME]
   .flatMap(item => item.children ?? [item]).filter(file => file.name.endsWith(".md")).map(file => file.content)];
 
 /** The elements of a rendered page, each by its tag: the renderer writes one to a line. */
