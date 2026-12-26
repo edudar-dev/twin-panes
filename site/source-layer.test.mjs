@@ -6,8 +6,8 @@ import { test } from "node:test";
 import { mountConcept } from "./concept-stub.mjs";
 
 /** The page with frames drawn at once, on a screen that a finger or a mouse points at. */
-async function opened({ finger = false } = {}) {
-  const page = await mountConcept({ hash: "#under-the-hood" });
+async function opened({ finger = false, hash = "#under-the-hood" } = {}) {
+  const page = await mountConcept({ hash });
   Object.assign(globalThis, {
     requestAnimationFrame: run => run(),
     getComputedStyle: () => ({}),
@@ -56,6 +56,18 @@ test("a mouse's click leaves the bytes to pointing", async () => {
   page.click("#xray-toggle");
   page.click(blocks(page)[0]);
   assert.ok(blocks(page).every(block => !block.classList.contains("on")));
+});
+
+test("code wraps as the page's own does, inside the same padding", async () => {
+  const page = await opened({ hash: "" });
+  const own = { whiteSpace: "pre-wrap", overflowWrap: "anywhere", lineHeight: "18px", paddingTop: "10px", paddingRight: "12px",
+    paddingLeft: "12px", borderTopWidth: "1px" };
+  globalThis.getComputedStyle = () => own;
+  page.click("#xray-toggle");
+  const code = page.$("#preview-scroll .source-code .source-text");
+  assert.equal(code.style.whiteSpace, "pre-wrap");
+  assert.equal(code.style.overflowWrap, "anywhere");
+  assert.equal(code.style.inset, "-7px 13px auto 13px");
 });
 
 test("pointing at a block leaves its links under the pointer", () => {
