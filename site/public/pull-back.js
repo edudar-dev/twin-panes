@@ -105,6 +105,8 @@ const filling = () => ({ s: 1, x: 0, y: 0, top: 0, bottom: innerHeight, shade: 0
 
 /** The view now, null at rest, and the view on the picture, where the cover is the banner's copy. */
 let now = null, origin = null;
+/** How far across the window the divider between its panels is. */
+let middle = 0;
 let turn = 0, homeward = false, inside = false;
 /** While the focus goes back to the link, which isn't a visitor asking for another look. */
 let refocusing = false;
@@ -113,6 +115,7 @@ function draw(view) {
   frame.style.transform = `translate(${view.x}px, ${view.y}px) scale(${view.s})`;
   glass.style.clipPath = `polygon(0 ${view.top}px, 100% ${view.top}px, 100% ${view.bottom}px, 0 ${view.bottom}px)`;
   glass.style.setProperty('--shade', view.shade);
+  glass.style.setProperty('--middle', `${Math.max(0, view.x + middle * view.s)}px`);
   glass.style.setProperty('--foot', `${view.bottom}px`);
   const zoom = view.s / origin.s, top = spread.getBoundingClientRect().top - portalTop();
   cover.style.transform = `translate(${view.x - origin.x * zoom}px, ${view.y - (origin.y - top) * zoom}px) scale(${zoom})`;
@@ -145,7 +148,7 @@ function move(goal, duration, ease) {
 function measure() {
   const site = frame.contentDocument, divider = site.querySelector('#divider')?.getBoundingClientRect();
   // A phone shows one panel, so there the shade behind the headline is as wide as the window.
-  glass.style.setProperty('--middle', divider?.width ? `${divider.left + divider.width / 2}px` : '100%');
+  middle = divider?.width ? divider.left + divider.width / 2 : innerWidth;
   glass.style.setProperty('--window', getComputedStyle(site.body).backgroundColor);
   // To the fraction of a pixel, or the artwork would shift as the cover goes.
   cover.style.height = `${spread.getBoundingClientRect().height}px`;

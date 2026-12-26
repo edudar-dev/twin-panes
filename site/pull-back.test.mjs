@@ -9,6 +9,7 @@ const SITE = "/concept/", FRAME_MS = 16, LONG_ENOUGH_MS = 1500;
 const BANNER = { left: 0, top: 80, width: 1280, height: 480, right: 1280, bottom: 560 };
 const ARTWORK = { left: -200, top: 20, width: 1920, height: 540, right: 1720, bottom: 560 };
 const PICTURE = { left: 670, top: 100, width: 640, height: 180, right: 1310, bottom: 280 };
+const DIVIDER = { left: 638, width: 4 };
 let mounts = 0;
 
 /** Opens the landing page and, unless `loads` is false, lets the new site load behind it. */
@@ -32,7 +33,7 @@ async function mount({ still = false, loads = true } = {}) {
   };
   arrive();
   Object.assign(globalThis, {
-    window, document, location, history, innerHeight: 800,
+    window, document, location, history, innerWidth: BANNER.width, innerHeight: 800,
     addEventListener: window.addEventListener.bind(window),
     matchMedia: () => ({ matches: still }),
     getComputedStyle: () => ({ objectFit: "fill", objectPosition: "50% 50%", backgroundColor: "rgb(30, 35, 56)" }),
@@ -50,7 +51,8 @@ async function mount({ still = false, loads = true } = {}) {
   const settle = async () => { for (let i = 0; i < 5; i++) await Promise.resolve(); };
   const frame = spread.querySelector("iframe"), inner = new Target(), replaced = [];
   const site = new Target();
-  const root = parse("<main id=\"workspace\"><img class=\"banner-img\"><a id=\"home\" href=\"/\">Current site</a><a id=\"code\" href=\"https://github.com/\">Code</a></main>")[0];
+  const root = parse("<main id=\"workspace\"><div id=\"divider\"></div><img class=\"banner-img\"><a id=\"home\" href=\"/\">Current site</a><a id=\"code\" href=\"https://github.com/\">Code</a></main>")[0];
+  box(root.querySelector("#divider"), DIVIDER);
   const picture = Object.assign(box(root.querySelector("img"), PICTURE), { decode: async () => {} });
   Object.assign(site, { title: "New site", body: root, querySelector: selector => selector === "#workspace" ? root : root.querySelector(selector) });
   const arrived = async () => {
@@ -106,6 +108,19 @@ test("pointing at it shows the window inside the banner, and leaving puts the ba
   await page.run();
   assert.ok(!seen(page));
   assert.match(camera(page), /scale\(3\)/, "it left from the banner's own picture");
+});
+
+test("the shade behind the headline ends at the window's divider all through the move", async () => {
+  const page = await mount(), middle = DIVIDER.left + DIVIDER.width / 2;
+  page.point(true);
+  for (let frame = 0; frame < 20; frame++) {
+    await page.run(FRAME_MS);
+    if (!seen(page)) continue;
+    const [x, , zoom] = camera(page).match(/-?[\d.]+/g).map(Number);
+    const edge = parseFloat(page.glass.style["--middle"]);
+    assert.ok(Math.abs(edge - Math.max(0, x + middle * zoom)) < 1e-6, `frame ${frame}: ${edge}`);
+  }
+  assert.ok(seen(page));
 });
 
 test("opening it changes the address and loads no page", async () => {
