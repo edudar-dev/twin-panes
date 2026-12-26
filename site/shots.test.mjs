@@ -58,17 +58,26 @@ test("the concept's Markdown writes a capture as a picture, and no other folder'
   assert.match(shotPicture("hex", "paper", "A"), picture("hex", "paper"));
 });
 
+/** An element's attributes, reading back as the browser does: `src` as a whole address. */
+function fakeElement(name, attributes, writes) {
+  return {
+    getAttribute: key => attributes[key] ?? null,
+    setAttribute(key, value) { writes.push(`${name}.${key}`); attributes[key] = value; },
+    get media() { return attributes.media; },
+    get srcset() { return attributes.srcset ?? ""; },
+    get src() { return attributes.src ? new URL(attributes.src, "https://site.test/").href : ""; }
+  };
+}
+
 /** A stand-in for a `<picture>` of a capture under an element with `theme`. */
 function fakePicture(view, theme) {
-  const source = { media: SYSTEM_DARK, srcset: "" }, img = { src: "" }, writes = [];
-  const track = (target, name) => new Proxy(target, { set: (on, key, value) => (writes.push(`${name}.${key}`), Reflect.set(on, key, value)) });
-  const themed = { dataset: { theme } };
+  const writes = [], themed = { dataset: { theme } };
+  const source = fakeElement("source", { media: SYSTEM_DARK }, writes), img = fakeElement("img", {}, writes);
   const element = {
     dataset: { shot: view },
     closest: selector => (selector === "[data-theme]" ? themed : null),
-    querySelector: selector => (selector === "source" ? proxies.source : proxies.img)
+    querySelector: selector => (selector === "source" ? source : img)
   };
-  const proxies = { source: track(source, "source"), img: track(img, "img") };
   return { element, themed, writes, source, img };
 }
 
@@ -78,7 +87,7 @@ test("a picture takes its theme's captures, and Light or Dark over the system wh
     showShot(fake.element, appearance);
     assert.equal(fake.source.media, media, appearance);
     assert.equal(fake.source.srcset, "/shots/quick-lichen-dark.webp");
-    assert.equal(fake.img.src, "/shots/quick-lichen-light.webp");
+    assert.equal(fake.img.getAttribute("src"), "/shots/quick-lichen-light.webp");
   }
 });
 
@@ -90,12 +99,12 @@ test("a change of theme or appearance, and new markup, show the captures without
     observe(target, given) { observed = () => this.callback(); options = given; assert.equal(target, root); }
   };
   watchShots({ documentElement: root, querySelectorAll: () => [fake.element] }, Observer);
-  assert.equal(fake.img.src, "/shots/hex-indigo-light.webp");
+  assert.equal(fake.img.getAttribute("src"), "/shots/hex-indigo-light.webp");
   assert.deepEqual(options, { subtree: true, childList: true, attributes: true, attributeFilter: ["data-theme", "data-appearance"] });
   fake.themed.dataset.theme = "kiln";
   root.dataset.appearance = "dark";
   observed();
-  assert.equal(fake.img.src, "/shots/hex-kiln-light.webp");
+  assert.equal(fake.img.getAttribute("src"), "/shots/hex-kiln-light.webp");
   assert.equal(fake.source.media, "all");
   fake.writes.length = 0;
   observed();

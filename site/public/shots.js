@@ -21,8 +21,9 @@ export function showShot(picture, appearance) {
   const { theme } = picture.closest('[data-theme]').dataset;
   const view = picture.dataset.shot;
   const source = picture.querySelector('source'), image = picture.querySelector('img');
-  // Written only when different, so that nothing is loaded a second time.
-  const set = (element, name, value) => { if (element[name] !== value) element[name] = value; };
+  // Written only when different, so that nothing is loaded a second time and watchers of the
+  // page see no change. Compared as written: `src` reads back as a whole address.
+  const set = (element, name, value) => { if (element.getAttribute(name) !== value) element.setAttribute(name, value); };
   set(source, 'media', OVERRIDE[appearance] ?? DARK);
   set(source, 'srcset', address(view, theme, 'dark'));
   set(image, 'src', address(view, theme, 'light'));
