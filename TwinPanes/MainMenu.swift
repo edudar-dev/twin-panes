@@ -119,6 +119,9 @@ enum MainMenu {
                     "Group Bytes", #selector(HexEditorActions.setGrouping(_:)),
                     [("1", 1), ("2", 2), ("4", 4), ("8", 8)]),
                 options(
+                    "Byte Order", #selector(HexEditorActions.setByteOrder(_:)),
+                    [("Big-Endian (File Order)", "bigEndian"), ("Little-Endian", "littleEndian")]),
+                options(
                     "Offsets", #selector(HexEditorActions.setOffsetBase(_:)),
                     [("Hexadecimal", "hex"), ("Decimal", "decimal"), ("Both", "both")]),
                 options(

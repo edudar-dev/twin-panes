@@ -46,6 +46,7 @@ import WorkspaceKit
     @objc optional func setGrouping(_ sender: Any?)
     @objc optional func setOffsetBase(_ sender: Any?)
     @objc optional func setTextEncoding(_ sender: Any?)
+    @objc optional func setByteOrder(_ sender: Any?)
 }
 
 @MainActor
@@ -175,6 +176,7 @@ final class HexEditorViewController: NSViewController, CommandScopeProviding, He
             preferences.observe(self) { [weak self] options in
                 guard let self else { return }
                 self.hexView.options = options
+                self.item?.updateStatus()
                 self.viewIfLoaded?.window?.invalidateRestorableState()
             }
         }

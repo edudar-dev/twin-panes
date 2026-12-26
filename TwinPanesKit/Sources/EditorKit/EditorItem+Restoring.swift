@@ -21,6 +21,8 @@ public struct EditorState: Codable, Equatable, Sendable {
     var offsetBase: String
     var textEncoding: String
     var isInsertMode: Bool? = nil
+    /// A `HexViewOptions.ByteOrder` raw value; nil in states saved before the option.
+    var byteOrder: String? = nil
     /// An `EditorMode` raw value; nil in version 2 states, which were saved in Hex.
     var mode: String? = nil
     /// Nil in version 3 states written before Wrap Lines existed: wrapped.
@@ -73,7 +75,8 @@ extension EditorItem {
             selectionEnd: selection.upperBound, topRow: hexView.topRow, topOffset: topOffset,
             bytesPerRow: bytesPerRow, grouping: options.grouping,
             offsetBase: options.offsetBase.rawValue, textEncoding: options.textEncoding.rawValue,
-            isInsertMode: isInsertMode, mode: mode.rawValue, wrapsLines: wrapsLines,
+            isInsertMode: isInsertMode, byteOrder: options.byteOrder.rawValue, mode: mode.rawValue,
+            wrapsLines: wrapsLines,
             wrapsLargeTextLines: wrapsLargeTextLines, encodingOverride: encodingOverride?.rawValue,
             markdownLayout: isMarkdownType ? markdownLayout.rawValue : nil,
             markdownSplitFraction: isMarkdownType ? markdownSplitFraction : nil,
@@ -177,6 +180,8 @@ extension EditorItem {
             HexViewOptions.OffsetBase(rawValue: state.offsetBase) ?? options.offsetBase
         options.textEncoding =
             HexViewOptions.TextEncoding(rawValue: state.textEncoding) ?? options.textEncoding
+        options.byteOrder =
+            state.byteOrder.flatMap(HexViewOptions.ByteOrder.init) ?? options.byteOrder
         return options
     }
 }

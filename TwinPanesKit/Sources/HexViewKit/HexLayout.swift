@@ -75,8 +75,35 @@ public struct HexLayout: Equatable, Sendable {
     public func row(of offset: UInt64) -> UInt64 { offset / UInt64(bytesPerRow) }
 
     /// First cell of byte `index` (0..<bytesPerRow) in the hex column.
-    public func hexCell(_ index: Int) -> Int {
-        hexStart + index * 2 + Self.gaps(before: index, grouping: options.grouping)
+    public func hexCell(_ index: Int) -> Int { slotCell(slot(index)) }
+
+    /// Where byte `index` sits in the hex column, counted from the left; also the byte at
+    /// slot `index`, as mirroring a group twice restores it. A short group at the end of
+    /// the file keeps the same places, leaving its missing high bytes blank on the left.
+    private func slot(_ index: Int) -> Int {
+        // Group sizes are powers of two, so flipping the low bits mirrors within a group.
+        options.reversesGroups ? index ^ (options.grouping - 1) : index
+    }
+
+    private func slotCell(_ slot: Int) -> Int {
+        hexStart + slot * 2 + Self.gaps(before: slot, grouping: options.grouping)
+    }
+
+    /// The cells the hex column uses for the bytes `indices` of a row, as maximal runs
+    /// from left to right: reversed groups can split a selection in two.
+    func hexSpans(_ indices: Range<Int>) -> [Range<Int>] {
+        var spans: [Range<Int>] = []
+        var previous: Int?
+        for slot in indices.map(slot).sorted() {
+            let end = slotCell(slot) + 2
+            if previous == slot - 1, let last = spans.popLast() {
+                spans.append(last.lowerBound..<end)
+            } else {
+                spans.append(slotCell(slot)..<end)
+            }
+            previous = slot
+        }
+        return spans
     }
 
     public func textCell(_ index: Int) -> Int { textStart + index }
@@ -90,10 +117,10 @@ public struct HexLayout: Equatable, Sendable {
         }
         guard cell >= Double(hexStart - 1) else { return nil }
         var best = 0
-        for index in 0..<bytesPerRow where Double(hexCell(index)) <= cell {
-            best = index
+        for candidate in 0..<bytesPerRow where Double(slotCell(candidate)) <= cell {
+            best = candidate
         }
-        return (best, .hex)
+        return (slot(best), .hex)
     }
 
     // MARK: Formatting

@@ -146,7 +146,8 @@ import WorkspaceKit
     @Test func optionsSelectionAndScrollComeBack() throws {
         defer { cleanUp() }
         let options = HexViewOptions(
-            bytesPerRow: .fixed(8), grouping: 2, offsetBase: .decimal, textEncoding: .latin1)
+            bytesPerRow: .fixed(8), grouping: 2, offsetBase: .decimal, textEncoding: .latin1,
+            byteOrder: .littleEndian)
         item.hexView.options = options
         item.hexView.select(100..<120)
         item.hexView.scroll(toTopRow: 40)
@@ -183,6 +184,40 @@ import WorkspaceKit
         (state.offsetBase, state.textEncoding, state.bytesPerRow) = ("octal", "ebcdic", 12)
         let tab = restoredTab(state)
         #expect(tab.hexView.options == HexViewOptions())
+    }
+
+    /// States saved before the byte-order option have no value for it.
+    @Test func aStateWithoutAByteOrderShowsFileOrder() throws {
+        defer { cleanUp() }
+        item.hexView.options.byteOrder = .littleEndian
+        var state = try savedState()
+        state.byteOrder = nil
+        #expect(restoredTab(state).hexView.options.byteOrder == .bigEndian)
+    }
+
+    @Test func theStatusLineSaysWhenGroupsAreLittleEndian() {
+        defer { cleanUp() }
+        _ = item.controller.view
+        item.hexView.options = HexViewOptions(byteOrder: .littleEndian)
+        #expect(!item.statusText.contains("Little-endian"))
+        item.hexView.options.grouping = 4
+        #expect(item.statusText.contains("Little-endian groups"))
+    }
+
+    /// Single bytes have no order, so the choice is only offered for larger groups.
+    @Test func byteOrderIsOfferedOnlyForGroups() {
+        defer { cleanUp() }
+        _ = item.controller.view
+        let choice = NSMenuItem(
+            title: "", action: #selector(HexEditorViewController.setByteOrder(_:)),
+            keyEquivalent: "")
+        choice.representedObject = HexViewOptions.ByteOrder.littleEndian.rawValue
+        #expect(!item.controller.validateMenuItem(choice))
+        item.hexView.options.grouping = 2
+        #expect(item.controller.validateMenuItem(choice) && choice.state == .off)
+        item.controller.setByteOrder(choice)
+        #expect(item.hexView.options.byteOrder == .littleEndian)
+        #expect(item.controller.validateMenuItem(choice) && choice.state == .on)
     }
 
     @Test func aPayloadThatIsntAnEditorsIsRefused() {

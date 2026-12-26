@@ -233,6 +233,8 @@ public final class EditorItem: WorkspaceItem {
         let cursor = hexView.selection.cursor
         let range = hexView.selection.range
         var parts = ["Offset \(Self.hex(cursor)) (\(cursor))"]
+        // Offsets and selection stay in file order, so say when the digits don't.
+        if hexView.options.reversesGroups { parts.append("Little-endian groups") }
         if range.count > 1 {
             let last = Self.hex(range.upperBound - 1)
             parts.append("Selected \(range.count) bytes (\(Self.hex(range.lowerBound))…\(last))")

@@ -23,7 +23,8 @@ import Testing
         #expect(store.options == HexViewOptions())
 
         let updated = HexViewOptions(
-            bytesPerRow: .fixed(32), grouping: 4, offsetBase: .both, textEncoding: .latin1)
+            bytesPerRow: .fixed(32), grouping: 4, offsetBase: .both, textEncoding: .latin1,
+            byteOrder: .littleEndian)
         store.options = updated
         let reloaded = HexViewPreferences(defaults: defaults)
         #expect(reloaded.options == updated)
@@ -40,6 +41,7 @@ import Testing
         defaults.set(3, forKey: "hexView.grouping")
         defaults.set("octal", forKey: "hexView.offsetBase")
         defaults.set("ebcdic", forKey: "hexView.textEncoding")
+        defaults.set("middleEndian", forKey: "hexView.byteOrder")
         #expect(HexViewPreferences(defaults: defaults).options == HexViewOptions())
     }
 
