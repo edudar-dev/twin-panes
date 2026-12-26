@@ -81,6 +81,22 @@ async function screenshot() {
 }
 const found = () => ({ ok: true, arrayBuffer: async () => new ArrayBuffer(16) });
 
+test("another capture whose bytes can't be read is left in sight", async t => {
+  t.mock.method(console, "warn", () => {});
+  const shot = await screenshot();
+  globalThis.fetch = async () => found();
+  shot.page.click("#xray-toggle");
+  await shot.load("/indigo.webp");
+  assert.ok(shot.drawing());
+  globalThis.fetch = async () => { throw new Error("offline"); };
+  await shot.load("/kiln.webp");
+  assert.equal(shot.drawing(), null);
+  assert.equal(shot.facts(), null);
+  // The first theme again, which was drawn once already.
+  await shot.load("/indigo.webp");
+  assert.ok(shot.drawing());
+});
+
 test("an earlier capture's failure leaves the newer one to be drawn", async t => {
   t.mock.method(console, "warn", () => {});
   const shot = await screenshot(), requests = {};
