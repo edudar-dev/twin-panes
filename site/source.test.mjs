@@ -50,6 +50,12 @@ test("Markdown's own signs are marked, and code has only its fences marked", () 
   assert.equal(sourceHtml({ kind: "code", text: "```\n# a `b`\n```" }), "<u>```</u>\n# a `b`\n<u>```</u>");
 });
 
+test("a link quoted in code is no link, as on the page", () => {
+  const text = "`[a](b)` and [c](d)";
+  assert.equal(sourceHtml({ kind: "text", text }).match(/<a /g).length, renderMarkdown(text).match(/<a /g).length);
+  assert.match(sourceHtml({ kind: "text", text }), /^<u>`<\/u>\[a\]\(b\)<u>`<\/u> and /);
+});
+
 test("bytes are in hex, with blanks and signs set apart from letters and digits", () => {
   assert.equal(bytesHtml(new TextEncoder().encode("A 1\n*é")), "41 <s>20</s> 31 <s>0a</s> <u>2a</u> <u>c3</u> <u>a9</u>");
 });

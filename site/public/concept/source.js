@@ -30,17 +30,24 @@ export function blocksOf(text) {
   return blocks;
 }
 
-/** What Markdown says by signs: a line's start, a link or picture, and emphasis, code and cells. */
-const SIGNS = /^(?:#{1,6} |> ?|\s*(?:[-*+]|\d+[.)])\s+|\|[\s|:-]+\|$)|(!?)\[([^\]]+)\]\(([^)\s]+)\)|\*\*|`|(?<=^|\s)\|(?=\s|$)/gm;
+/**
+ * What Markdown says by signs: a line's start, a link or picture, code and strong text with what's
+ * between their signs, where a link is only text, and a table's cells.
+ */
+const SIGNS = /^(?:#{1,6} |> ?|\s*(?:[-*+]|\d+\.) +|\|[\s|:-]+\|$)|(!?)\[([^\]]+)\]\(([^)\s]+)\)|`([^`]+)`|\*\*([^*]+)\*\*|(?<=^|\s)\|(?=\s|$)/gm;
 const mark = (signs) => `<u>${esc(signs)}</u>`;
 
 /** A block's source as HTML, its signs marked, with each link's label a link to be led on. */
 export function sourceHtml({ kind, text }) {
   if (kind === 'code') return text.split('\n').map((line) => (FENCE.test(line) ? mark(line) : esc(line))).join('\n');
   let html = '', from = 0;
-  for (const { 0: signs, 1: bang, 2: label, 3: url, index } of text.matchAll(SIGNS)) {
+  for (const { 0: signs, 1: bang, 2: label, 3: url, 4: code, 5: strong, index } of text.matchAll(SIGNS)) {
     html += esc(text.slice(from, index));
-    html += !label || bang ? mark(signs) : `${mark('[')}<a href="#">${esc(label)}</a>${mark(`](${url})`)}`;
+    const within = code ?? strong;
+    if (within !== undefined) {
+      const sign = mark(signs.slice(0, signs.indexOf(within)));
+      html += sign + esc(within) + sign;
+    } else html += !label || bang ? mark(signs) : `${mark('[')}<a href="#">${esc(label)}</a>${mark(`](${url})`)}`;
     from = index + signs.length;
   }
   return html + esc(text.slice(from));
