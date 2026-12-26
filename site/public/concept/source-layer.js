@@ -62,9 +62,10 @@ function drawBlock(layer, block, element, box) {
     shrink(text, box.height);
   }
 
-  const links = element.querySelectorAll('a');
-  text.querySelectorAll('a').forEach((link, i) => {
-    if (!links[i]) return;
+  const links = element.querySelectorAll('a'), labels = text.querySelectorAll('a');
+  labels.forEach((link, i) => {
+    // Without a link of the page for each, there is no telling where one leads.
+    if (links.length !== labels.length) return link.removeAttribute('href');
     link.href = links[i].getAttribute('href');
     link.addEventListener('click', (event) => {
       // A new tab or window opens the address, as for any link.
