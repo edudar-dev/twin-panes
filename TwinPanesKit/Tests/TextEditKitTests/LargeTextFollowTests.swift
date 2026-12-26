@@ -187,6 +187,27 @@ private let shapingQueue = DispatchQueue(label: "LargeTextFollowTests.shaping")
         #expect(controller.textView.viewport?.topByte == top)
     }
 
+    @Test func aTopRowAnsweredAfterTheTextOpensAndGrowsIsStillScrolledTo() async throws {
+        let controller = makeController()
+        controller.followsEnd = true
+        try await read(lines: lineCount, into: controller)
+        let top = try await scrollPastTheLoadedRows(of: controller)
+        let left = try #require(controller.textView.content as? LargeTextContent)
+        let next = UUID()
+
+        left.rowQueue.suspend()
+        controller.read(try version(lines: lineCount * 2, lineage: next), as: .utf8)
+        try await settle(controller)
+        controller.read(try version(lines: lineCount * 3, lineage: next), as: .utf8)
+        try await settle(controller)
+        left.rowQueue.resume()
+        await withCheckedContinuation { done in
+            left.rowQueue.async { DispatchQueue.main.async { done.resume() } }
+        }
+
+        #expect(controller.textView.viewport?.topByte == top)
+    }
+
     @Test func aPlaceSetAfterALongScrollAndAFreshReadIsKept() async throws {
         let controller = makeController()
         controller.followsEnd = true

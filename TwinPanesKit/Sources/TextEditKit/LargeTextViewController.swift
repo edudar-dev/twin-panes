@@ -241,8 +241,6 @@ public final class LargeTextViewController: NSViewController {
     public func read(_ version: LargeTextVersion, as encoding: TextEncoding?) {
         // While there is a view to look at: another lineage blanks it.
         lookAtNavigation()
-        // A view still blank has not been taken anywhere since an earlier reading asked.
-        if content != nil { dropTopLookup() }
         kept = currentPlace
         highlightedBytes = []
         // An appended version keeps the text on screen until it is ready.

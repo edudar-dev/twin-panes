@@ -11,7 +11,8 @@ final class LargeTextContent: VirtualTextContent {
     var onHighlightsChange: (@MainActor () -> Void)?
 
     private var text: IndexedText
-    private let rowQueue = DispatchQueue(
+    /// Tests hold it, to have an answer arrive late.
+    let rowQueue = DispatchQueue(
         label: "TwinPanes.LargeTextContent.rows", qos: .userInitiated)
     /// One for the app, apart from the rows', which a long Copy must not hold up. Serial,
     /// as a superseded read is not cancelled (D66).
