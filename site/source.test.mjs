@@ -7,7 +7,9 @@ import { renderMarkdown } from "./public/concept/files.js";
 import { blocksOf, bytesHtml, sourceHtml } from "./public/concept/source.js";
 import { TRAIL } from "./public/formats.js";
 
-const TEXTS = [TRAIL, "", "Just a line.", "# Title\nand on\n- one\n- two\n> said\n---\n```\nopen", ...makeDisk()[HOME]
+/** Lines that look like a list, but aren't one to the preview, and some that are. */
+const NEAR_LISTS = ["text\n1) one\nmore", "-\n-\ttab\nmore", "- \n1. ", "1.\n+ plus\n  - in"];
+const TEXTS = [TRAIL, "", "Just a line.", ...NEAR_LISTS, "# Title\nand on\n- one\n- two\n> said\n---\n```\nopen", ...makeDisk()[HOME]
   .flatMap(item => item.children ?? [item]).filter(file => file.name.endsWith(".md")).map(file => file.content)];
 
 /** The elements of a rendered page, each by its tag: the renderer writes one to a line. */
@@ -46,6 +48,12 @@ test("Markdown's own signs are marked, and code has only its fences marked", () 
   assert.equal(sourceHtml({ kind: "text", text: "a **b** `c`" }), "a <u>**</u>b<u>**</u> <u>`</u>c<u>`</u>");
   assert.equal(sourceHtml({ kind: "text", text: "[Open](Hex/)" }), "<u>[</u><a href=\"#\">Open</a><u>](Hex/)</u>");
   assert.equal(sourceHtml({ kind: "code", text: "```\n# a `b`\n```" }), "<u>```</u>\n# a `b`\n<u>```</u>");
+});
+
+test("a link quoted in code is no link, as on the page", () => {
+  const text = "`[a](b)` and [c](d)";
+  assert.equal(sourceHtml({ kind: "text", text }).match(/<a /g).length, renderMarkdown(text).match(/<a /g).length);
+  assert.match(sourceHtml({ kind: "text", text }), /^<u>`<\/u>\[a\]\(b\)<u>`<\/u> and /);
 });
 
 test("bytes are in hex, with blanks and signs set apart from letters and digits", () => {
