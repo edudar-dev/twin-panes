@@ -1394,6 +1394,7 @@ import { createXRay, optionKeyName, passFocus } from './xray.js';
     e.preventDefault();
     const val = promptInput.value.trim().replace(/\//g, '');
     if (!val) return;
+    if (val === '.' || val === '..') { showToast(`"${val}" can't be a file's name.`); return; }
     const side = fileSide();
     const pathArr = side === 'left' ? state.leftPath : state.rightPath;
     const list = getDirItems(pathArr);
@@ -1404,7 +1405,6 @@ import { createXRay, optionKeyName, passFocus } from './xray.js';
       if (side === 'left') state.leftSelected = val; else state.rightSelected = val;
       showToast(`Created folder "${val}/"`);
     } else if (state.promptMode === 'newfile') {
-      if (val === '.' || val === '..') { showToast(`"${val}" can't be a file's name.`); return; }
       if (itemNamed(list, val)) { showToast(`"${val}" already exists.`); return; }
       list.push(emptyFile(val));
       closeModal();
