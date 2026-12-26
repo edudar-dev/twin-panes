@@ -172,6 +172,24 @@ import WorkspaceKit
         #expect(ratio >= Self.minimumMatchContrast, "\(ratio)")
     }
 
+    /// Grouped digits have no gap between them, and a hex span is filled a little past its
+    /// cells, so a match beside the selection must not recolor the selected digits.
+    @Test(arguments: [2, 4, 8])
+    func matchesLeaveTheSelectionBesideThemAlone(grouping: Int) throws {
+        view.options.grouping = grouping
+        view.colors = EditorColors(theme: .paper, overrides: EditorColorOverrides())
+        view.select(0x21..<0x22)
+        let cell = view.layout.hexCell(1)
+        let selected = NSRect(
+            x: view.inset.left + Double(cell) * view.charWidth - 2,
+            y: view.inset.top + 2 * view.rowHeight,
+            width: 2 * view.charWidth + 4, height: view.rowHeight)
+        let alone = try snapshot(.darkAqua).pixels(in: selected)
+        view.highlights = [0x20..<0x21, 0x22..<0x23]
+        let beside = try snapshot(.darkAqua).pixels(in: selected)
+        #expect(beside == alone)
+    }
+
     private static let minimumMatchContrast = 4.5
     /// Below a just noticeable difference (2.3).
     private static let sameColorDifference = 2.0
@@ -335,7 +353,6 @@ import WorkspaceKit
     }
 }
 
-/// CIE76: the distance between two sRGB colors in CIELAB (D65).
 /// The view as drawn, read back by row and cell.
 @MainActor
 private struct Snapshot {
@@ -350,6 +367,16 @@ private struct Snapshot {
         return EditorRGBColor(
             red: Double(pixel[0]) / 255, green: Double(pixel[1]) / 255,
             blue: Double(pixel[2]) / 255)
+    }
+
+    /// The pixels lying wholly inside `rect`.
+    func pixels(in rect: NSRect) -> [EditorRGBColor] {
+        let scale = Double(rep.pixelsWide) / view.bounds.width
+        let columns = Int((rect.minX * scale).rounded(.up))..<Int(rect.maxX * scale)
+        let rows = Int((rect.minY * scale).rounded(.up))..<Int(rect.maxY * scale)
+        return rows.flatMap { y in
+            columns.map { x in color(x: (Double(x) + 0.5) / scale, y: (Double(y) + 0.5) / scale) }
+        }
     }
 
     /// Just left of the row's first hex digit: inside a fill, clear of the glyph.
@@ -380,6 +407,7 @@ private struct Snapshot {
     }
 }
 
+/// CIE76: the distance between two sRGB colors in CIELAB (D65).
 private func colorDifference(_ a: EditorRGBColor, _ b: EditorRGBColor) -> Double {
     func lab(_ color: EditorRGBColor) -> [Double] {
         let linear = [color.red, color.green, color.blue].map {

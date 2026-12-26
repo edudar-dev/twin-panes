@@ -162,18 +162,18 @@ extension HexView {
     }
 
     /// Where the find highlight shows in the row: the matches less the selection, which is
-    /// drawn over them.
+    /// drawn over them. Cut as rects, not byte ranges, since a selected hex span is filled a
+    /// little past its cells.
     private func highlightedRects(in rowRange: Range<UInt64>, y: Double) -> [NSRect] {
-        let selected = selection.range
-        return matches(in: rowRange).flatMap { match in
-            var shown = [match]
-            // Not for a bare cursor, which would cut the match into two touching halves.
-            if !selected.isEmpty {
-                let from = min(max(selected.lowerBound, match.lowerBound), match.upperBound)
-                let to = max(min(selected.upperBound, match.upperBound), match.lowerBound)
-                shown = [match.lowerBound..<from, to..<match.upperBound]
+        let selected = cellRects(selection.range.clamped(to: rowRange), in: rowRange, y: y)
+        let matched = matches(in: rowRange).flatMap { cellRects($0, in: rowRange, y: y) }
+        return selected.reduce(matched) { shown, hole in
+            shown.flatMap { rect in
+                guard rect.intersects(hole) else { return [rect] }
+                return [(rect.minX, hole.minX), (hole.maxX, rect.maxX)]
+                    .filter { $0.0 < $0.1 }
+                    .map { NSRect(x: $0.0, y: y, width: $0.1 - $0.0, height: rowHeight) }
             }
-            return shown.flatMap { cellRects($0, in: rowRange, y: y) }
         }
     }
 
