@@ -78,6 +78,11 @@ async function drawPicture(picture) {
   }
   // It took another capture or size meanwhile, or left the page.
   if (drawnFrom.get(picture) !== drawn || !picture.isConnected) return;
+  // Another capture is loading in its place, and is drawn once it's there.
+  if (!image.complete || image.currentSrc !== address) {
+    drawnFrom.delete(picture);
+    return;
+  }
   const { isArtwork, drawing, facts } = partsOf(picture);
   const { url, shown } = isArtwork
     ? drawArtwork(image, bytes, { width, height }, parseFloat(getComputedStyle(image).objectPosition) / 100)
