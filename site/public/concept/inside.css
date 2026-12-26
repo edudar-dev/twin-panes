@@ -30,9 +30,8 @@
   .md-view img:not(.banner-img), .file-row svg { opacity: 0.3; }
   .readme-part > .swap-app { --shown: 1; --shown-visibility: visible; }
 
-  /* A rule under every line of text, as the text system lays it out. */
-  .md-view :where(h1, h2, h3, p, li, pre, blockquote, th, td), .card :where(h2, p), .inspector :where(dt, dd, p),
-  .hex-status, .pane-footer, .code-viewer-bar, .code-body, .code-gutter, .editor-textarea, .editor-gutter {
+  /* Source text: a rule under every line, as the text system lays it out. */
+  .code-body, .code-gutter, .editor-textarea, .editor-gutter {
     background-image: repeating-linear-gradient(transparent 0 calc(1lh - 1px), var(--rule) calc(1lh - 1px) 1lh);
   }
   .editor-textarea { background-attachment: local; }
@@ -48,7 +47,7 @@
   .md-view :where(h1, h2, h3, p, li, pre, blockquote, table) { position: relative; }
   .md-view :where(h1, h2, h3, p, li, pre, blockquote, table)::after {
     position: absolute;
-    inset: 0;
+    inset: -5px -6px -1px;
     border: 1px dashed var(--bone);
     border-radius: 3px;
     padding: 0 3px;
@@ -69,9 +68,9 @@
   .md-view pre::after { content: 'CodeBlock'; }
   .md-view blockquote::after { content: 'BlockQuote'; }
   .md-view table::after { content: 'Table'; }
-  /* A technical version is what X-ray says, not what it looks into. */
-  .md-view .technical :where(h2, p, li, table)::after { content: none; }
-  .md-view .technical :where(h2, p, li, th, td) { background-image: none; }
+  /* One box a block: not another around the paragraph a quote or an item holds, and none in
+     a technical version, which is what X-ray says, not what it looks into. */
+  .md-view :where(blockquote, li) p::after, .md-view .technical :where(h2, p, li, table)::after { content: none; }
 
   /* The list: a row for each view the table reuses, and each cell's box. */
   .file-table { counter-reset: row; }

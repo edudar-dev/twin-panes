@@ -67,3 +67,9 @@ test("one rule under each line of text, and no grid of columns over it", () => {
 test("a block is labelled by its kind alone, as numbers would skip the blocks under a card", () => {
   assert.doesNotMatch(page("inside.css"), /counter\(block\)|counter-(reset|increment): block/);
 });
+
+test("prose is boxed by block, and only source text is ruled by line", () => {
+  const ruled = insideRules().filter(({ declarations }) => declarations.includes("repeating-linear-gradient"));
+  assert.ok(ruled.length);
+  for (const { selector } of ruled) assert.doesNotMatch(selector, /\.md-view|\.card|\.inspector|\.pane-footer/);
+});
