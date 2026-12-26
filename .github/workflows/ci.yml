@@ -82,7 +82,7 @@ jobs:
         with:
           # Preserve HEAD^1/HEAD^2 on pull_request merge commits so check-docs.py diffs against the target base.
           fetch-depth: 2
-      - uses: edudar-dev/covane/scripts/setup@v0.11.0
+      - uses: edudar-dev/covane/scripts/setup@v0.12.0
 
       - name: Toolchain
         run: |
@@ -171,7 +171,7 @@ jobs:
       - name: Test report
         id: report
         if: ${{ !cancelled() }}
-        uses: edudar-dev/covane@v0.11.0
+        uses: edudar-dev/covane@v0.12.0
         with:
           package-path: TwinPanesKit
           junit: |
@@ -215,7 +215,7 @@ jobs:
       APP: build/DerivedData/Build/Products/Debug/Twin Panes.app
     steps:
       - uses: actions/checkout@v7
-      - uses: edudar-dev/covane/scripts/setup@v0.11.0
+      - uses: edudar-dev/covane/scripts/setup@v0.12.0
 
       - name: Toolchain
         run: |
@@ -369,4 +369,4 @@ jobs:
       contents: write
       pages: write
       id-token: write
-    uses: edudar-dev/covane/.github/workflows/publish.yml@v0.11.0
+    uses: edudar-dev/covane/.github/workflows/publish.yml@v0.12.0
