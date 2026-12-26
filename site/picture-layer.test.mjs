@@ -55,3 +55,43 @@ test("a picture that changes while its bytes are read isn't drawn from them", as
   await settled();
   assert.equal(page.$(".byte-picture"), null);
 });
+
+/** A screenshot on the page, a canvas that draws nothing, and `load` to give it a capture. */
+async function screenshot() {
+  const { page } = await opened({ loaded: false }), create = document.createElement;
+  const ink = new Proxy({ getImageData: (x, y, width, height) => ({ data: new Uint8ClampedArray(width * height * 4) }) },
+    { get: (target, name) => target[name] ?? (() => {}) });
+  document.createElement = tag => (tag === "canvas" ? { getContext: () => ink, toDataURL: () => "data:," } : create(tag));
+  globalThis.devicePixelRatio = 2;
+  const picture = page.$("#preview-scroll picture[data-shot]"), image = picture.querySelector("img");
+  // Small, so there are few pixels to go through.
+  image.getBoundingClientRect = () => ({ left: 0, top: 0, width: 80, height: 64 });
+  return {
+    page,
+    drawing: () => picture.parentElement.querySelector(".byte-picture"),
+    facts: () => picture.parentElement.querySelector(".xray-facts"),
+    /** Gives the screenshot another capture and lets X-ray see it. */
+    async load(address) {
+      Object.assign(image, { currentSrc: address, complete: true, naturalWidth: 1600, naturalHeight: 1000 });
+      page.click("#xray-toggle");
+      page.click("#xray-toggle");
+      await settled();
+    }
+  };
+}
+const found = () => ({ ok: true, arrayBuffer: async () => new ArrayBuffer(16) });
+
+test("an earlier capture's failure leaves the newer one to be drawn", async t => {
+  t.mock.method(console, "warn", () => {});
+  const shot = await screenshot(), requests = {};
+  globalThis.fetch = address => new Promise((resolve, reject) => { requests[address] = { resolve, reject }; });
+  shot.page.click("#xray-toggle");
+  await shot.load("/first.webp");
+  await shot.load("/second.webp");
+  requests["/first.webp"].reject(new Error("offline"));
+  await settled();
+  requests["/second.webp"].resolve(found());
+  await settled();
+  await settled();
+  assert.ok(shot.drawing());
+});

@@ -56,7 +56,8 @@ async function drawPicture(picture) {
     bytes = await bytesOf(address);
   } catch (error) {
     console.warn('X-ray leaves a picture as it is:', error);
-    drawnFrom.delete(picture);
+    // A later draw of another capture or size keeps its own key.
+    if (drawnFrom.get(picture) === drawn) drawnFrom.delete(picture);
     return;
   }
   // It took another capture or size meanwhile, or left the page.
