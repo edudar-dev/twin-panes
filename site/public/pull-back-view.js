@@ -39,3 +39,8 @@ export function between(from, to, t) {
 export function coverOpacity({ cover }) {
   return Math.min(1, Math.max(0, (cover - COVER_GONE) / (COVER_WHOLE - COVER_GONE)));
 }
+
+/** Whether the banner's artwork hides all of the window, so that the headline can stand on it. */
+export function isCovered({ cover }) {
+  return cover >= COVER_WHOLE;
+}

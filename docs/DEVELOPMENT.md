@@ -294,7 +294,10 @@ the page's banner by a label that looks like the app's selected file. What visit
 doesn't call it a concept. Pointing at the label shows that site live in the banner:
 `public/pull-back.js` loads `/concept/` in a frame once the page is idle, lays the picture in
 its README exactly over the banner, which is the same artwork, and pulls back to the window
-around it. `public/pull-back-view.js` has the geometry. A change to the banner's picture, or to
+around it. Opening the label lets that window fill the screen, and the frame is the page from
+then on: only the address changes, nothing loads, and Back returns into the banner. A new site
+loaded by itself after that, as by a reload, loads the current site when Back reaches its
+address. `public/pull-back-view.js` has the geometry. A change to the banner's picture, or to
 where the README shows it, changes both ends of the move, so check it at a phone's, a
 laptop's and an ultra-wide size. With reduced motion, or without scripts, the label is a plain
 link. The concept has a mock and copy of its own, so check it too: the mock's disk is

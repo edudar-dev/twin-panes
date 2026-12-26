@@ -1,4 +1,4 @@
-// The look at the new site from the landing page's banner, on the page as served.
+// The way from the landing page's banner into the new site and back, on the page as served.
 // Run with: node --test site/*.test.mjs
 import assert from "node:assert/strict";
 import { test } from "node:test";
@@ -108,10 +108,94 @@ test("pointing at it shows the window inside the banner, and leaving puts the ba
   assert.match(camera(page), /scale\(3\)/, "it left from the banner's own picture");
 });
 
-test("with reduced motion it is a plain link", async () => {
+test("opening it changes the address and loads no page", async () => {
+  const page = await mount();
+  page.follow();
+  await page.run();
+  assert.ok(inside(page));
+  assert.deepEqual(page.went, []);
+  assert.equal(page.address(), SITE);
+  assert.equal(page.document.title, "New site");
+  assert.ok(!page.frame.inert && !page.frame.hasAttribute("aria-hidden") && page.inner.focused);
+});
+
+test("once open, the hidden label can't bring the banner back", async () => {
+  const page = await mount();
+  page.follow();
+  await page.run();
+  page.point(true);
+  await page.run();
+  page.point(false);
+  await page.run();
+  assert.ok(inside(page));
+  assert.equal(page.glass.style.clipPath, "none", "all of the window still shows");
+});
+
+test("Back returns to the landing page as it was, and Forward to the window", async () => {
+  const page = await mount();
+  page.follow();
+  await page.run();
+  page.back();
+  await page.run();
+  assert.ok(!seen(page) && !inside(page) && page.frame.inert);
+  assert.equal(page.document.title, "Landing");
+  assert.equal(page.document.documentElement.style.overflow, "");
+  assert.equal(page.document.activeElement, page.way);
+  page.forward();
+  await page.run();
+  assert.ok(inside(page));
+});
+
+test("Back in the middle of opening isn't lost", async () => {
+  const page = await mount();
+  page.follow();
+  await page.run();
+  page.back();
+  await page.run(100);
+  page.forward();
+  await page.run();
+  assert.ok(inside(page));
+  assert.equal(page.address(), SITE);
+});
+
+test("the window's link to the current site is the way back, and other links leave the page", async () => {
+  const page = await mount();
+  page.follow();
+  await page.run();
+  dispatch(page.site, "click", { target: page.root.querySelector("#code") });
+  assert.equal(page.root.querySelector("#code").target, "_top");
+  const event = dispatch(page.site, "click", { target: page.root.querySelector("#home") });
+  assert.ok(event.defaultPrevented);
+  await page.run();
+  assert.ok(!inside(page));
+  assert.equal(page.address(), "/");
+});
+
+test("the address follows the folder open in the window, and the next look starts afresh", async () => {
+  const page = await mount();
+  page.follow();
+  await page.run();
+  page.inner.location.hash = "#hex";
+  dispatch(page.inner, "click");
+  assert.equal(page.address(), "/concept/#hex");
+  page.back();
+  await page.run();
+  assert.deepEqual(page.replaced, [SITE]);
+});
+
+test("a click for a new tab is the browser's", async () => {
+  const page = await mount();
+  for (const key of ["metaKey", "ctrlKey", "shiftKey"]) assert.ok(!page.follow({ [key]: true }).defaultPrevented, key);
+  assert.ok(!seen(page));
+});
+
+test("before the site has loaded, and with reduced motion, it is a plain link", async () => {
+  const early = await mount({ loads: false });
+  assert.ok(!early.follow().defaultPrevented);
   const still = await mount({ still: true });
   assert.equal(still.idle.length, 0, "nothing is loaded for a preview that won't show");
   still.point(true);
   await still.run();
   assert.ok(!seen(still));
+  assert.ok(!still.follow().defaultPrevented);
 });
