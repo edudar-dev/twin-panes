@@ -63,6 +63,21 @@ const picturesOnPage = () => Array.from(document.querySelectorAll(PICTURES)).fil
 
 /** The capture and size each picture was last drawn from. */
 const drawnFrom = new WeakMap();
+/** How long a picture keeps its size before it's drawn again; until then the last drawing stretches. */
+const SETTLE_MS = 150;
+/** The last drawings, for a page that comes back: enough for its pictures in two themes. */
+const KEPT_DRAWINGS = 8;
+const drawings = new Map();
+
+/** The drawing named `key`, made by `draw` unless it's one of the last few. */
+function drawingFor(key, draw) {
+  const drawing = drawings.get(key) ?? draw();
+  drawings.delete(key);
+  drawings.set(key, drawing);
+  if (drawings.size > KEPT_DRAWINGS) drawings.delete(drawings.keys().next().value);
+  return drawing;
+}
+
 /** The bytes each picture had no room for, and the offset they start at. */
 const unshown = new WeakMap();
 
@@ -84,9 +99,9 @@ async function drawPicture(picture) {
   // It took another capture or size meanwhile, or left the page.
   if (drawnFrom.get(picture) !== drawn || !picture.isConnected) return;
   const { isArtwork, drawing, facts } = partsOf(picture);
-  const { url, shown } = isArtwork
+  const { url, shown } = drawingFor(drawn, () => (isArtwork
     ? drawArtwork(image, bytes, { width, height }, parseFloat(getComputedStyle(image).objectPosition) / 100)
-    : drawScreenshot(image, bytes, { width, height });
+    : drawScreenshot(image, bytes, { width, height })));
   drawing.src = url;
   unshown.set(picture, { bytes: bytes.subarray(shown), offset: shown });
   facts.textContent = `${nameOf(address)} · ${image.naturalWidth} × ${image.naturalHeight} · drawn with its first ${number(shown)} of ${number(bytes.length)} bytes`;
@@ -94,17 +109,20 @@ async function drawPicture(picture) {
 
 /**
  * Keeps the preview's pictures drawn while `isNeeded` says that X-ray is on or partly shown.
- * `refresh` draws, on the next frame, each that is new or has another capture or size.
+ * `refresh` draws each that is new on the next frame, and one with another capture or size once
+ * that has settled.
  */
 export function createPictureLayer(isNeeded) {
-  let waiting = false;
+  let waiting = false, settling = 0;
   return {
     refresh() {
       if (waiting || !isNeeded()) return;
       waiting = true;
       requestAnimationFrame(() => {
         waiting = false;
-        picturesOnPage().forEach(drawPicture);
+        picturesOnPage().filter((picture) => !drawnFrom.has(picture)).forEach(drawPicture);
+        clearTimeout(settling);
+        settling = setTimeout(() => picturesOnPage().forEach(drawPicture), SETTLE_MS);
       });
     },
     /** The bytes that the drawn pictures have no room for, each with its element and offset. */

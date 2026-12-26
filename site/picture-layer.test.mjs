@@ -10,6 +10,8 @@ async function opened({ loaded }) {
   Object.assign(globalThis, {
     requestAnimationFrame: run => run(),
     getComputedStyle: () => ({}),
+    // Drawing again once a size has settled is left out: nothing here changes size.
+    setTimeout: () => 0,
     fetch: async address => {
       asked.push(address);
       throw new Error("offline");
