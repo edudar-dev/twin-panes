@@ -250,6 +250,34 @@ mkdir -p build/report && swift test --parallel --enable-code-coverage --xunit-ou
 covane --package-path TwinPanesKit --output build/report/site --junit unit=build/report --title "Twin Panes" --summary build/report/summary.md
 ```
 
+## Website screenshots
+
+The website's captures of the real app are kept in the R2 bucket `twin-panes-site-shots`, not
+in git. Each is named `shots/<view>-<theme>-<light|dark>.<hash>.webp`: three views (the two
+panels, Quick View and the hex editor) in every theme, High Contrast as `contrast`, and the
+hash of the content, so a name never changes what it shows. The Worker serves them at
+`/shots/`, and `site/public/shot-names.js` holds each capture's hash. Take them again after a
+change to what those views look like, to a theme, or to the themes themselves:
+
+```bash
+scripts/capture-site-screenshots.sh
+```
+
+The script builds the Debug app, makes the invented disk of `scripts/site-demo-disk.py` as a
+disk image at `/Volumes/Lakeside`, opens it with the app (`--capture-screenshots`,
+`TwinPanes/SiteCapture.swift`), and writes the captures to `build/site-shots/` with `cwebp`
+(`brew install webp`). Opening the disk with the app is what lets the sandboxed app read it.
+The window comes to the front and stays there for about three minutes: leave the Mac unlocked
+and alone, on a Retina display. It needs `/Volumes/Lakeside` to be free. File icons of types
+another app claims are that app's, so look through the captures, then publish them:
+
+```bash
+node scripts/publish-site-screenshots.mjs
+```
+
+It uploads to R2 (sign in once with `npx wrangler login`) and rewrites `shot-names.js`, which
+goes in the commit. Old captures stay in the bucket, for earlier deployments of the site.
+
 ## Website
 
 `site/` is the Cloudflare Worker `twin-panes-site` for `twin-panes.edudar.dev`. `page.js`
@@ -320,7 +348,8 @@ drives what the mock does.
 
 ```sh
 node --test site/*.test.mjs        # tests, also run by CI
-cd site && npx wrangler dev        # local preview
+cd site && npx wrangler dev        # local preview, screenshots from R2 (needs `wrangler login`)
+cd site && npx wrangler dev --local  # without a Cloudflare account, and without screenshots
 ```
 
 Cloudflare Workers Builds, connected to this repository, deploys the Worker on each push to
