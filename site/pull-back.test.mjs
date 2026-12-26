@@ -199,6 +199,16 @@ test("the address follows the folder open in the window, and the next look start
   assert.deepEqual(page.replaced, [SITE]);
 });
 
+test("Forward to a folder shows it in a window that was loaded afresh", async () => {
+  const page = await mount();
+  history.pushState(null, "", "/concept/#hex");
+  page.back();
+  page.forward();
+  await page.run();
+  assert.ok(inside(page));
+  assert.deepEqual(page.replaced, ["/concept/#hex"]);
+});
+
 test("all of the open window takes the pointer, and nothing over it does", () => {
   const css = readFileSync(new URL("./public/page.css", import.meta.url), "utf8");
   const taking = [...css.matchAll(/([^{}]+)\{[^{}]*pointer-events: auto[^{}]*\}/g)].map(match => match[1].trim());

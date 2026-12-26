@@ -274,6 +274,8 @@ async function travel() {
   if (inside) return;
   // The window is as the visitor left it, so there is nothing to show on the way.
   await load();
+  // Unless it was loaded since, and then it opens the folder that the address names.
+  if (location.hash && frame.contentWindow.location.hash !== location.hash) frame.contentWindow.location.replace(SITE + location.hash);
   turn++;
   begin();
   pin();
