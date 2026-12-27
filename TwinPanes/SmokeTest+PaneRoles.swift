@@ -15,6 +15,9 @@ extension SmokeTest {
     /// About the width AppKit leaves a component it has squeezed to its icon.
     private static let iconOnlyComponentWidth: CGFloat = 32
 
+    /// Wide enough that an editor beside a browser keeps its controls on one line.
+    private static let oneLineRowWindowWidth: CGFloat = 1400
+
     private static func shownViews(in root: NSView) -> [NSView] {
         guard !root.isHidden else { return [] }
         return [root] + root.subviews.flatMap { shownViews(in: $0) }
@@ -51,6 +54,22 @@ extension SmokeTest {
             "\(theme.displayName) marks the panes' roles only if it restyles them")
     }
 
+    /// The line under an editor's controls meets the one under a browser's column titles.
+    private func checkHeaderLines(
+        _ check: (Bool, String) -> Void, browser table: NSTableView, in content: NSView
+    ) {
+        let row = Self.view(in: content, id: "editorMode")?.superview
+        guard let header = table.headerView, let row else {
+            return check(false, "both panels have header rows to compare")
+        }
+        let columnsEnd = header.convert(header.bounds, to: nil).minY
+        // The separator is the point under the row.
+        let controlsEnd = row.convert(row.bounds, to: nil).minY - 1
+        check(
+            controlsEnd == columnsEnd,
+            "the editor's header line meets the browser's (\(controlsEnd), \(columnsEnd))")
+    }
+
     /// Under a restyled theme in Dark: the marks of a browser beside an editor, following
     /// focus, in Single Pane Mode and while a path is typed.
     func paneRolesFlow(
@@ -68,6 +87,16 @@ extension SmokeTest {
         check(
             shown.left == active && shown.right == target,
             "the focused browser's pane is Active and the editor's the Target (\(shown))")
+        let frame = window.frame
+        window.setFrame(
+            NSRect(
+                origin: frame.origin,
+                size: NSSize(width: Self.oneLineRowWindowWidth, height: frame.height)),
+            display: true)
+        window.layoutIfNeeded()
+        checkHeaderLines(check, browser: table, in: content)
+        window.setFrame(frame, display: true)
+        window.layoutIfNeeded()
         let header = Self.shownViews(in: content).compactMap { $0 as? NSTextField }
             .first { $0.stringValue == editorFile.path }
         let field = Self.view(in: browser.viewController.view, id: "browserPath") as? NSTextField
