@@ -15,6 +15,13 @@ final class QuickViewViewController: NSViewController, CommandScopeProviding, NS
     private var header: WrappingRowView?
 
     private let titleLabel = NSTextField(labelWithString: "Quick View")
+    /// The pane's header then names the file, so the row's title would repeat it.
+    var isUnderPaneHeader = false {
+        didSet {
+            titleLabel.isHidden = isUnderPaneHeader
+            header?.reflow()
+        }
+    }
     private let unsavedBadge = NSBox()
     private let modeControl = NSSegmentedControl()
     private let formatButton = NSPopUpButton(frame: .zero, pullsDown: true)
@@ -118,6 +125,7 @@ final class QuickViewViewController: NSViewController, CommandScopeProviding, NS
     }
 
     private func configureHeaderControls() {
+        titleLabel.setAccessibilityIdentifier("quickViewTitle")
         titleLabel.font = .systemFont(ofSize: NSFont.systemFontSize, weight: .medium)
         titleLabel.lineBreakMode = .byTruncatingMiddle
 

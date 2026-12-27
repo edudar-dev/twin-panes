@@ -23,6 +23,23 @@ private final class HeaderedItem: WorkspaceItem, PaneRoleShowing {
     func showPaneRole(_ style: PaneRoleStyle?) { self.style = style }
 }
 
+/// An item without a path header that is told when the pane's header is above it.
+@MainActor
+private final class AdaptingItem: WorkspaceItem, PaneHeaderAdapting {
+    let id = ItemID()
+    let kind: ItemKind = "adapting"
+    let title = "adapting"
+    let preferredSlot: SlotID = .leftPanel
+    let viewController: NSViewController = {
+        let controller = NSViewController()
+        controller.view = FocusableView()
+        return controller
+    }()
+    weak var host: WorkspaceHost?
+    var onChange: (() -> Void)?
+    var isUnderPaneHeader = false
+}
+
 /// Which pane is active and which is the target, as the frame shows it under a theme that
 /// restyles the panes (#236, docs/spec/workspace.md#pane-roles).
 @MainActor
@@ -166,6 +183,19 @@ struct MainFramePaneRoleTests {
         #expect(try window.firstResponder === item)
         #expect(try stripeRoles(in: root()).isEmpty)
         #expect(try shown(PaneHeaderView.self, in: root()).isEmpty)
+    }
+
+    @Test func anItemIsToldWhetherThePaneHeaderIsAboveIt() throws {
+        let item = AdaptingItem()
+        layout.insert(item)
+        #expect(!item.isUnderPaneHeader)
+        try restyle()
+        #expect(item.isUnderPaneHeader)
+        layout.toggleZoom()
+        #expect(item.isUnderPaneHeader)
+        layout.toggleZoom()
+        try restyle(.system)
+        #expect(!item.isUnderPaneHeader)
     }
 
     @Test func anItemWithAPathHeaderOfItsOwnShowsTheRoleThere() throws {

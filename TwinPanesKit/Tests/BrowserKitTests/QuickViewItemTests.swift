@@ -186,6 +186,24 @@ import WorkspaceKit
         #expect(!standalone.isFollowing && standalone.isPinned && standalonePin.isHidden)
     }
 
+    @Test func theTitleLeavesTheControlRowUnderAPaneHeader() throws {
+        defer { cleanUp() }
+        let (item, _, _) = makeItem(isFollowing: false)
+        defer { item.willClose() }
+        let title: NSTextField = try #require(
+            view(withID: "quickViewTitle", in: item.viewController.view))
+        #expect(!title.isHidden)
+
+        item.isUnderPaneHeader = true
+        #expect(title.isHidden)
+        item.show(try makeFileEntry(name: "a.txt", content: Data("a".utf8)), scope: nil)
+        #expect(title.isHidden)
+
+        item.isUnderPaneHeader = false
+        #expect(!title.isHidden)
+        #expect(title.stringValue == "a.txt")
+    }
+
     @Test func theShownFileNamesThePaneAndEveryNewOneIsReported() throws {
         defer { cleanUp() }
         let (item, _, _) = makeItem()

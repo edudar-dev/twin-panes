@@ -10,7 +10,7 @@ extension ItemKind {
 /// Read-only Quick View tab (D60, docs/spec/browser.md#preview-pane-and-quick-view): displays a file via Quick Look or
 /// a lazy read-only hex viewer without ever creating an `EditorSession`.
 @MainActor
-public final class QuickViewItem: WorkspaceItem {
+public final class QuickViewItem: WorkspaceItem, PaneHeaderAdapting {
     private final class ObservationToken {}
 
     public let id = ItemID()
@@ -29,6 +29,10 @@ public final class QuickViewItem: WorkspaceItem {
     public var viewController: NSViewController { controller }
     public var preferredFirstResponder: NSView? { controller.preferredResponder }
     public var zoom: ViewerZoom { loadedController?.zoom ?? .actualSize }
+    public var isUnderPaneHeader: Bool {
+        get { controller.isUnderPaneHeader }
+        set { controller.isUnderPaneHeader = newValue }
+    }
 
     public private(set) var isPinned: Bool
     public private(set) var isFollowing: Bool

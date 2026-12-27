@@ -34,3 +34,10 @@ public protocol PaneRoleShowing: AnyObject {
     /// `nil` under a theme that doesn't restyle the panes.
     func showPaneRole(_ style: PaneRoleStyle?)
 }
+
+/// An item without a path header of its own that says less while the pane's header row,
+/// which names its file, sits above it.
+@MainActor
+public protocol PaneHeaderAdapting: AnyObject {
+    var isUnderPaneHeader: Bool { get set }
+}
