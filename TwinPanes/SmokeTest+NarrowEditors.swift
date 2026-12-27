@@ -10,8 +10,8 @@ extension SmokeTest {
     private static let panelMinimum: CGFloat = 240
 
     /// Every editor surface in a panel dragged to its narrowest, on each side: the divider
-    /// reaches the minimum, every control stays in the panel, and neither the find bar,
-    /// the inspector nor a progress bar widens the panel or the window.
+    /// reaches the minimum, every control stays in the panel, and neither the find bar nor
+    /// the inspector widens the panel or the window.
     func narrowEditorsFlow(_ check: (Bool, String) -> Void) async {
         let folder = FileManager.default.temporaryDirectory
             .appendingPathComponent("smoke-narrow-\(UUID().uuidString)", isDirectory: true)
@@ -64,16 +64,25 @@ extension SmokeTest {
                         expectBothHalves(check, item: item, name)
                     }
 
-                    _ = dispatch(KeyChord("f", .command), in: window)
+                    let findHandled = dispatch(KeyChord("f", .command), in: window)
                     await settle()
+                    let findField = Self.view(in: item.viewController.view, id: "findField")
+                    check(
+                        findHandled && findField?.isHiddenOrHasHiddenAncestor == false,
+                        "\(name) shows the find bar")
                     expectNarrow(
                         check, item: item, window: window, frame: frame, "\(name), find bar")
                     _ = dispatch(.escape, in: window)
                     await settle()
                 }
                 if url == binary {
-                    _ = dispatch(KeyChord("i", [.command, .option]), in: window)
+                    let inspectorHandled = dispatch(
+                        KeyChord("i", [.command, .option]), in: window)
                     await settle()
+                    let table = Self.view(in: item.viewController.view, id: "inspectorTable")
+                    check(
+                        inspectorHandled && table?.isHiddenOrHasHiddenAncestor == false,
+                        "bytes.bin shows the inspector")
                     expectNarrow(
                         check, item: item, window: window, frame: frame,
                         "bytes.bin with the inspector")
