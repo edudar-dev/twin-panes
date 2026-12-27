@@ -40,7 +40,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         #endif
         return isIsolatedRun
     }
-    /// The level of every top-level window in an isolated run: one below normal, so the
+    /// The level of every top-level window in a background run: one below normal, so the
     /// windows stay under the app in use. Sheets, alerts and popovers take their parent's
     /// level (D47, docs/spec/workspace.md#state-restoration-vs-crash-recovery).
     static let isolatedWindowLevel = NSWindow.Level(rawValue: NSWindow.Level.normal.rawValue - 1)
@@ -89,8 +89,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         editorPreferences: editorPreferences)
     /// Maps each following `QuickViewItem.id` to the `BrowserItem.id` it follows.
     var quickViewSources: [ItemID: ItemID] = [:]
-    /// How many times the app became active since launch; isolated runs must keep it at
-    /// zero (D47, docs/spec/workspace.md#state-restoration-vs-crash-recovery). Counted only in isolated runs.
+    /// How many times the app became active since launch; background runs must keep it at
+    /// zero (D47, docs/spec/workspace.md#state-restoration-vs-crash-recovery). Counted in
+    /// every isolated run.
     private(set) var activationsSinceLaunch = 0
     private var activationObserver: (any NSObjectProtocol)?
 
