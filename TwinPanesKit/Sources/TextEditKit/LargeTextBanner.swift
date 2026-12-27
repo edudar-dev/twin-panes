@@ -47,6 +47,8 @@ final class LargeTextBanner: NSView {
     init() {
         super.init(frame: .zero)
         label.stringValue = reason.message
+        // For a panel too narrow for the whole message.
+        label.allowsExpansionToolTips = true
         label.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
         label.textColor = .secondaryLabelColor
         label.lineBreakMode = .byTruncatingTail

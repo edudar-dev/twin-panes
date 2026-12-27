@@ -39,7 +39,8 @@ public final class MarkdownPreviewView: NSView, WKNavigationDelegate {
     /// The latest full page load; a spare's own blank load must not count as it.
     private var pageLoad: WKNavigation?
 
-    private let rootStack = NSStackView()
+    /// The web view starts below the banner while it shows, and at the top otherwise.
+    private var webViewTop: NSLayoutConstraint?
     private let banner = ChromeFillView(system: .controlBackgroundColor)
     private let bannerLabel = NSTextField(
         labelWithString: "Images next to this file need access to its folder")
@@ -96,22 +97,12 @@ public final class MarkdownPreviewView: NSView, WKNavigationDelegate {
     }
 
     private func configureBanner() {
-        rootStack.orientation = .vertical
-        rootStack.spacing = 0
-        rootStack.translatesAutoresizingMaskIntoConstraints = false
-        addSubview(rootStack)
-        NSLayoutConstraint.activate([
-            rootStack.topAnchor.constraint(equalTo: topAnchor),
-            rootStack.leadingAnchor.constraint(equalTo: leadingAnchor),
-            rootStack.trailingAnchor.constraint(equalTo: trailingAnchor),
-            rootStack.bottomAnchor.constraint(equalTo: bottomAnchor),
-        ])
-
         banner.isHidden = true
-        banner.setContentHuggingPriority(.required, for: .vertical)
         bannerLabel.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
         bannerLabel.textColor = .secondaryLabelColor
         bannerLabel.lineBreakMode = .byTruncatingTail
+        // For a panel too narrow for the whole sentence.
+        bannerLabel.toolTip = bannerLabel.stringValue
         bannerLabel.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         grantButton.controlSize = .small
         grantButton.bezelStyle = .rounded
@@ -119,15 +110,15 @@ public final class MarkdownPreviewView: NSView, WKNavigationDelegate {
         grantButton.action = #selector(requestGrant(_:))
         grantButton.setAccessibilityIdentifier("markdownGrantAccess")
 
-        let row = NSStackView(views: [bannerLabel, NSView(), grantButton])
-        row.orientation = .horizontal
-        row.alignment = .centerY
-        row.spacing = 8
-        row.edgeInsets = NSEdgeInsets(top: 6, left: 12, bottom: 6, right: 12)
+        let row = WrappingRowView(
+            [.init(bannerLabel, fills: true), .init(grantButton, isTrailing: true)],
+            metrics: .init(horizontalInset: 8, verticalInset: 6, spacing: 8, lineSpacing: 4))
         row.translatesAutoresizingMaskIntoConstraints = false
         let sep = NSBox()
         sep.boxType = .separator
         sep.translatesAutoresizingMaskIntoConstraints = false
+        // A separator hugs its hairline width as firmly as the banner asks for the preview's.
+        sep.setContentHuggingPriority(.init(1), for: .horizontal)
         banner.addSubview(row)
         banner.addSubview(sep)
         NSLayoutConstraint.activate([
@@ -140,7 +131,17 @@ public final class MarkdownPreviewView: NSView, WKNavigationDelegate {
             sep.bottomAnchor.constraint(equalTo: banner.bottomAnchor),
             sep.heightAnchor.constraint(equalToConstant: 1),
         ])
-        rootStack.addArrangedSubview(banner)
+        banner.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(banner)
+        // Low, so that the banner takes the preview's width without having a say in it: at a
+        // higher priority the split view loses its restored divider position.
+        let fullWidth = banner.trailingAnchor.constraint(equalTo: trailingAnchor)
+        fullWidth.priority = .defaultLow
+        NSLayoutConstraint.activate([
+            banner.topAnchor.constraint(equalTo: topAnchor),
+            banner.leadingAnchor.constraint(equalTo: leadingAnchor),
+            fullWidth,
+        ])
     }
 
     private func ensureWebView() -> WKWebView {
@@ -152,10 +153,15 @@ public final class MarkdownPreviewView: NSView, WKNavigationDelegate {
         }
         page.onScrollMessage = { [weak self] message in self?.handleScrollMessage(message) }
         let wv = page.webView
-        wv.frame = bounds
+        wv.translatesAutoresizingMaskIntoConstraints = false
         wv.navigationDelegate = self
         wv.pageZoom = CGFloat(zoom.scale)
-        rootStack.addArrangedSubview(wv)
+        addSubview(wv)
+        NSLayoutConstraint.activate([
+            wv.leadingAnchor.constraint(equalTo: leadingAnchor),
+            wv.trailingAnchor.constraint(equalTo: trailingAnchor),
+            wv.bottomAnchor.constraint(equalTo: bottomAnchor),
+        ])
         self.page = page
         updateBannerVisibility()
         return wv
@@ -304,6 +310,15 @@ public final class MarkdownPreviewView: NSView, WKNavigationDelegate {
     private func updateBannerVisibility() {
         let granted = hasParentFolderGrant?() ?? false
         banner.isHidden = !(hasRelativeImages && !granted)
+        placeWebView()
+    }
+
+    private func placeWebView() {
+        guard let webView else { return }
+        webViewTop?.isActive = false
+        webViewTop = webView.topAnchor.constraint(
+            equalTo: banner.isHidden ? topAnchor : banner.bottomAnchor)
+        webViewTop?.isActive = true
     }
 
     private func runRenderLoop(taskID: Int) async {
