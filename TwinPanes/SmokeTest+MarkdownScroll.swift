@@ -100,6 +100,10 @@ extension SmokeTest {
         let insertAt = NSRange(location: listStart.location, length: 0)
         text.setSelectedRange(insertAt)
         text.insertText(paragraph + "\n\n", replacementRange: insertAt)
+        // TextKit holds the shown lines in place when it next lays out the text added above
+        // them. That is the source's own move, so it is made before the page's is looked at.
+        tab.window.layoutIfNeeded()
+        tab.window.displayIfNeeded()
         let sourceBeforePatch = scrollView.contentView.bounds.origin.y
         await tab.item.finishMarkdownPreviewUpdates()
         let patched = await waitUntil { preview.domPatchCount > patchesBefore }
