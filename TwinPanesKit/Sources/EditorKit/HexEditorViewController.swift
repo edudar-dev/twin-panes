@@ -103,6 +103,9 @@ final class HexEditorViewController: NSViewController, CommandScopeProviding, He
     ]
     private static let headerMetrics = WrappingRowLayout.Metrics(
         horizontalInset: 10, verticalInset: 6, spacing: 8, lineSpacing: 6)
+    private static let separatorHeight: CGFloat = 1
+    /// The height of the row's small controls.
+    private static let headerControlHeight: CGFloat = 20
     private static let inspectorWidth: CGFloat = 280
     /// The most of a narrow editor the inspector takes, leaving the rest to the bytes.
     private static let inspectorWidthFraction: CGFloat = 0.6
@@ -110,6 +113,7 @@ final class HexEditorViewController: NSViewController, CommandScopeProviding, He
     private let saveSelectionQueue = DispatchQueue(
         label: "TwinPanes.HexEditorViewController.saveSelection", qos: .userInitiated)
     private weak var headerDivider: NSView?
+    private var theme = EditorSettings.default.theme
     /// The mode, encoding and other controls over the file.
     private(set) weak var headerRow: WrappingRowView?
     /// Switched by `applyVisibility()` as the stream progress bar, find bar, and inspector come and go.
@@ -196,6 +200,8 @@ final class HexEditorViewController: NSViewController, CommandScopeProviding, He
     func applyEditorSettings(_ settings: EditorSettings) {
         let font = EditorAppearance.font(for: settings, zoom: item?.zoom ?? .actualSize)
         let colors = EditorAppearance.colors(for: settings)
+        theme = settings.theme
+        headerRow?.metrics = Self.headerMetrics(for: theme)
         hexView.font = font
         hexView.colors = colors
         builtInspector?.colors = colors
@@ -204,6 +210,18 @@ final class HexEditorViewController: NSViewController, CommandScopeProviding, He
         markdownController?.theme = settings.theme
         markdownController?.previewZoom = item?.markdownPreviewZoom ?? .actualSize
         largeTextController?.applyAppearance(font: font, colors: colors)
+    }
+
+    /// Under a theme that restyles the panes, a one-line row and its separator are as tall
+    /// as a browser's column header, so the lines under them meet across the panels.
+    private static func headerMetrics(for theme: AppTheme) -> WrappingRowLayout.Metrics {
+        var metrics = headerMetrics
+        guard theme.restylesPanes else { return metrics }
+        let rowHeight = ColumnHeader.height - separatorHeight
+        let spare = ((rowHeight - headerControlHeight) / 2).rounded(.down)
+        metrics.verticalInset = min(metrics.verticalInset, max(0, spare))
+        metrics.minimumLineHeight = rowHeight - 2 * metrics.verticalInset
+        return metrics
     }
 
     @available(*, unavailable)
@@ -256,7 +274,7 @@ final class HexEditorViewController: NSViewController, CommandScopeProviding, He
                 .init(modeControl), .init(encodingPopUp), .init(lineEndingPopUp),
                 .init(insertModeControl), .init(followButton, isTrailing: true),
                 .init(markdownLayoutControl, isTrailing: true),
-            ], metrics: Self.headerMetrics)
+            ], metrics: Self.headerMetrics(for: theme))
         headerRow = header
         header.translatesAutoresizingMaskIntoConstraints = false
         let headerDivider = NSBox()
@@ -279,7 +297,7 @@ final class HexEditorViewController: NSViewController, CommandScopeProviding, He
             headerDivider.topAnchor.constraint(equalTo: header.bottomAnchor),
             headerDivider.leadingAnchor.constraint(equalTo: root.leadingAnchor),
             headerDivider.trailingAnchor.constraint(equalTo: root.trailingAnchor),
-            headerDivider.heightAnchor.constraint(equalToConstant: 1),
+            headerDivider.heightAnchor.constraint(equalToConstant: Self.separatorHeight),
             streamProgressBar.topAnchor.constraint(equalTo: headerDivider.bottomAnchor),
             streamProgressBar.leadingAnchor.constraint(equalTo: root.leadingAnchor),
             streamProgressBar.trailingAnchor.constraint(equalTo: root.trailingAnchor),

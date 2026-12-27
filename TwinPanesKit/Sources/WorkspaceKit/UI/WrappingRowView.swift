@@ -174,7 +174,13 @@ public final class WrappingRowView: NSView {
     }
 
     private let controls: [Control]
-    private let metrics: WrappingRowLayout.Metrics
+    public var metrics: WrappingRowLayout.Metrics {
+        didSet {
+            guard metrics != oldValue else { return }
+            height?.constant = oneLineHeight
+            reflow()
+        }
+    }
     private var height: NSLayoutConstraint?
 
     public init(_ controls: [Control], metrics: WrappingRowLayout.Metrics) {
@@ -182,17 +188,21 @@ public final class WrappingRowView: NSView {
         self.metrics = metrics
         super.init(frame: .zero)
         for control in controls { addSubview(control.view) }
-        let lineHeight = controls.reduce(metrics.minimumLineHeight) {
-            max($0, Self.size(of: $1).height)
-        }
-        let height = heightAnchor.constraint(
-            equalToConstant: lineHeight + 2 * metrics.verticalInset)
+        let height = heightAnchor.constraint(equalToConstant: oneLineHeight)
         height.isActive = true
         self.height = height
     }
 
     @available(*, unavailable)
     public required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
+
+    /// The height until a width is known to break lines by.
+    private var oneLineHeight: CGFloat {
+        let lineHeight = controls.reduce(metrics.minimumLineHeight) {
+            max($0, Self.size(of: $1).height)
+        }
+        return lineHeight + 2 * metrics.verticalInset
+    }
 
     override public var isFlipped: Bool { true }
 
