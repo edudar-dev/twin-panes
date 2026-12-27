@@ -61,10 +61,7 @@ final class HexEditorViewController: NSViewController, CommandScopeProviding, He
     var isFindBarShown: Bool { builtFindBar?.isHidden == false }
     /// What the bar searches, kept while there is no bar to tell.
     var findSurface = FindBarView.Surface() {
-        didSet {
-            builtFindBar?.apply(findSurface)
-            updateMinimumWidth()
-        }
+        didSet { builtFindBar?.apply(findSurface) }
     }
     /// Nil until first used; see `inspector`.
     private(set) var builtInspector: InspectorView?
@@ -104,14 +101,17 @@ final class HexEditorViewController: NSViewController, CommandScopeProviding, He
         ("Split", "rectangle.split.2x1", .split),
         ("Preview", "doc.richtext", .preview),
     ]
+    private static let headerMetrics = WrappingRowLayout.Metrics(
+        horizontalInset: 10, verticalInset: 6, spacing: 8, lineSpacing: 6)
     private static let inspectorWidth: CGFloat = 280
     /// The most of a narrow editor the inspector takes, leaving the rest to the bytes.
     private static let inspectorWidthFraction: CGFloat = 0.6
     private let divider = NSBox()
     private let saveSelectionQueue = DispatchQueue(
         label: "TwinPanes.HexEditorViewController.saveSelection", qos: .userInitiated)
-    private var minimumWidth: NSLayoutConstraint?
     private weak var headerDivider: NSView?
+    /// The mode, encoding and other controls over the file.
+    private(set) weak var headerRow: WrappingRowView?
     /// Switched by `applyVisibility()` as the stream progress bar, find bar, and inspector come and go.
     private var findBarBelowTop: NSLayoutConstraint?
     private var findBarBelowStreamBar: NSLayoutConstraint?
@@ -251,20 +251,13 @@ final class HexEditorViewController: NSViewController, CommandScopeProviding, He
         followButton.action = #selector(toggleFollow(_:))
         followButton.setAccessibilityIdentifier("editorFollow")
         syncFollow()
-        let header = NSStackView(
-            views: [
-                modeControl, encodingPopUp, lineEndingPopUp, insertModeControl, NSView(),
-                followButton, markdownLayoutControl,
-            ])
-        header.orientation = .horizontal
-        header.alignment = .centerY
-        let controlSpacing: CGFloat = 8
-        let verticalInset: CGFloat = 6
-        let horizontalInset: CGFloat = 10
-        header.spacing = controlSpacing
-        header.edgeInsets = NSEdgeInsets(
-            top: verticalInset, left: horizontalInset,
-            bottom: verticalInset, right: horizontalInset)
+        let header = WrappingRowView(
+            [
+                .init(modeControl), .init(encodingPopUp), .init(lineEndingPopUp),
+                .init(insertModeControl), .init(followButton, isTrailing: true),
+                .init(markdownLayoutControl, isTrailing: true),
+            ], metrics: Self.headerMetrics)
+        headerRow = header
         header.translatesAutoresizingMaskIntoConstraints = false
         let headerDivider = NSBox()
         headerDivider.boxType = .separator
@@ -293,13 +286,7 @@ final class HexEditorViewController: NSViewController, CommandScopeProviding, He
             hexView.leadingAnchor.constraint(equalTo: root.leadingAnchor),
             hexView.bottomAnchor.constraint(equalTo: root.bottomAnchor),
         ])
-        // Below the window's resize priority, like the compression resistance of the
-        // bar's own controls.
-        minimumWidth = root.widthAnchor.constraint(greaterThanOrEqualToConstant: 0)
-        minimumWidth?.priority = .defaultHigh
-        minimumWidth?.isActive = true
         view = root
-        updateMinimumWidth()
         applyVisibility()
     }
 
@@ -376,17 +363,16 @@ final class HexEditorViewController: NSViewController, CommandScopeProviding, He
 
     /// AppKit built the window's key view loop without a panel that comes later, which
     /// would leave Tab stuck on it.
-    private func joinKeyViewLoop() {
+    func joinKeyViewLoop() {
+        // The loop follows where the controls are, which a row learns when laid out.
+        view.layoutSubtreeIfNeeded()
         view.window?.recalculateKeyViewLoop()
-    }
-
-    private func updateMinimumWidth() {
-        minimumWidth?.constant = FindBarView.minimumWidth(for: findSurface)
     }
 
     func syncInsertMode() {
         insertModeControl.isHidden = item?.mode.usesTextSurface == true
         insertModeControl.selectedSegment = hexView.isInsertMode ? 0 : 1
+        headerRow?.reflow()
     }
 
     /// Puts the hex view below the stream progress bar / find bar and left of the inspector when they show.

@@ -672,7 +672,10 @@ extension SmokeTest {
         else { return check(false, "Quick View has a panel divider to drag") }
         let savedPosition = left.frame.width
         defer { split.setPosition(savedPosition, ofDividerAt: 0) }
-        let position = round((split.bounds.width - split.dividerThickness) * leftFraction)
+        // Quick View's header can need more than the fraction leaves it in a small window.
+        let available = split.bounds.width - split.dividerThickness
+        let rightMinimum = split.arrangedSubviews.last?.fittingSize.width ?? 0
+        let position = min(round(available * leftFraction), floor(available - rightMinimum))
         let start = split.convert(
             NSPoint(x: left.frame.maxX + split.dividerThickness / 2, y: split.bounds.midY),
             to: nil)

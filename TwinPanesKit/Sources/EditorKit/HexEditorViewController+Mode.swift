@@ -44,6 +44,7 @@ extension HexEditorViewController {
     func syncFollow() {
         followButton.isHidden = item?.mode.usesTextSurface != true
         followButton.state = item?.isFollowing == true ? .on : .off
+        headerRow?.reflow()
     }
 
     func syncMarkdownAvailability() {
@@ -58,6 +59,7 @@ extension HexEditorViewController {
         }
         let layout = item?.markdownLayout ?? .source
         markdownLayoutControl.selectedSegment = Self.segment(for: layout)
+        headerRow?.reflow()
     }
 
     func syncMarkdownLayout(_ layout: MarkdownLayout) {
