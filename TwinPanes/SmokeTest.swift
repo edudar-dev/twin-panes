@@ -185,6 +185,7 @@ struct SmokeTest {
         await settingsPreferencesFlow(check, in: first)
         await calmThemesFlow(check, in: first)
         await themeRoundTripFlow(check)
+        await narrowEditorsFlow(check)
         // The theme checks put the folder back as they return; later ones need it listed.
         await browser.listed()
         await keyBindingSettingsFlow(check, in: first)
@@ -821,9 +822,11 @@ struct SmokeTest {
         check(
             dispatch(KeyChord("i", [.command, .option]), in: window), "⌥⌘I shows the inspector")
         window.layoutIfNeeded()
+        // As documented: 280 pt, or 60% of a narrower editor, then the divider.
+        let inspectorWidth = min(280, root.bounds.width * 0.6)
         check(
             root.frame.width == widthBeforeFind
-                && hex.hexView.frame.width == root.bounds.width - 281
+                && abs(hex.hexView.frame.width - (root.bounds.width - inspectorWidth - 1)) <= 1
                 && hex.hexView.frame.height == contentHeight,
             "hex view sits beside the inspector: \(hex.hexView.frame)")
         if let table = Self.view(in: root, id: "inspectorTable") as? NSTableView {

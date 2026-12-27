@@ -233,8 +233,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
             child.run(app: self)
             return
         }
-        // Once the launch's own work is done, so no first tab pays for it.
-        DispatchQueue.main.async { EditorItem.measureFindBar() }
         #if DEBUG
             // Its window waits for the demo disk, in `application(_:open:)`.
             if Self.isCapturingScreenshots { return }

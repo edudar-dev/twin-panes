@@ -1,0 +1,146 @@
+import AppKit
+import EditorKit
+import HexViewKit
+import TextEditKit
+import TwinPanesCore
+import WebKit
+import WorkspaceKit
+
+extension SmokeTest {
+    private static let panelMinimum: CGFloat = 240
+
+    /// Every editor surface in a panel dragged to its narrowest, on each side: the divider
+    /// reaches the minimum, every control stays in the panel, and neither the find bar nor
+    /// the inspector widens the panel or the window.
+    func narrowEditorsFlow(_ check: (Bool, String) -> Void) async {
+        let folder = FileManager.default.temporaryDirectory
+            .appendingPathComponent("smoke-narrow-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let binary = folder.appendingPathComponent("bytes.bin")
+        let plain = folder.appendingPathComponent("plain.txt")
+        let note = folder.appendingPathComponent("note.md")
+        let large = folder.appendingPathComponent("large.txt")
+        do {
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            try Data((0..<4_096).map { UInt8($0 % 256) }).write(to: binary)
+            try Data("one\r\ntwo\r\n".utf8).write(to: plain)
+            try Data("# Title\n\n![image](missing.png)\n".utf8).write(to: note)
+            try Data("one\ntwo\n".utf8).write(to: large)
+            let handle = try FileHandle(forWritingTo: large)
+            defer { try? handle.close() }
+            try handle.truncate(atOffset: TextModeLimits.fileByteCount + 1)
+        } catch {
+            return check(false, "create the narrow-panel fixtures: \(error)")
+        }
+
+        let controller = app.openMainWindow()
+        defer { controller.closeWithoutAsking() }
+        guard let window = controller.window else {
+            return check(false, "a window opens for the narrow-panel checks")
+        }
+        let frame = window.frame
+        for slot in [SlotID.leftPanel, .rightPanel] {
+            for (url, layouts) in [
+                (binary, [MarkdownLayout?.none]), (plain, [nil]), (large, [nil]),
+                (note, [.source, .split, .preview]),
+            ] {
+                guard let item = app.openFile(url, in: controller, slot: slot) else {
+                    check(false, "open \(url.lastPathComponent) narrow")
+                    continue
+                }
+                await item.finishTextLoad()
+                for layout in layouts {
+                    if let layout { item.setMarkdownLayout(layout) }
+                    await item.finishMarkdownPreviewUpdates()
+                    let name =
+                        "\(url.lastPathComponent)\(layout.map { " \($0)" } ?? "") in the "
+                        + (slot == .leftPanel ? "left" : "right") + " panel"
+                    controller.layout.select(item.id)
+                    window.makeFirstResponder(item.preferredFirstResponder)
+                    setPanelDivider(in: window) { slot == .leftPanel ? 0 : $0 }
+                    await settle()
+                    expectNarrow(check, item: item, window: window, frame: frame, name)
+                    if layout == .split {
+                        expectBothHalves(check, item: item, name)
+                    }
+
+                    let findHandled = dispatch(KeyChord("f", .command), in: window)
+                    await settle()
+                    let findField = Self.view(in: item.viewController.view, id: "findField")
+                    check(
+                        findHandled && findField?.isHiddenOrHasHiddenAncestor == false,
+                        "\(name) shows the find bar")
+                    expectNarrow(
+                        check, item: item, window: window, frame: frame, "\(name), find bar")
+                    _ = dispatch(.escape, in: window)
+                    await settle()
+                }
+                if url == binary {
+                    let inspectorHandled = dispatch(
+                        KeyChord("i", [.command, .option]), in: window)
+                    await settle()
+                    let table = Self.view(in: item.viewController.view, id: "inspectorTable")
+                    check(
+                        inspectorHandled && table?.isHiddenOrHasHiddenAncestor == false,
+                        "bytes.bin shows the inspector")
+                    expectNarrow(
+                        check, item: item, window: window, frame: frame,
+                        "bytes.bin with the inspector")
+                    _ = dispatch(KeyChord("i", [.command, .option]), in: window)
+                }
+                item.willClose()
+                controller.layout.remove(item.id)
+                await settle()
+            }
+        }
+    }
+
+    /// The source and the preview each keep a share of a Split layout this narrow.
+    private func expectBothHalves(
+        _ check: (Bool, String) -> Void, item: EditorItem, _ name: String
+    ) {
+        let split = Self.firstSubview(ofType: NSSplitView.self, in: item.viewController.view)
+        let widths = split?.arrangedSubviews.map(\.frame.width) ?? []
+        check(
+            widths.count == 2 && widths.allSatisfy { $0 > Self.panelMinimum / 4 },
+            "\(name) shows both halves \(widths)")
+    }
+
+    private func expectNarrow(
+        _ check: (Bool, String) -> Void, item: EditorItem, window: NSWindow, frame: NSRect,
+        _ name: String
+    ) {
+        window.layoutIfNeeded()
+        let editor = item.viewController.view
+        let shown = Self.shownControls(in: editor)
+        // Cut off by the panel, or laid out narrower than what it shows.
+        let clipped = shown.filter {
+            let rect = $0.convert($0.alignmentRect(forFrame: $0.bounds), to: editor)
+            let natural = $0.intrinsicContentSize.width
+            return rect.minX < 0 || rect.maxX > editor.bounds.maxX + 0.5
+                || (natural != NSView.noIntrinsicMetric && rect.width < natural - 0.5)
+        }
+        // The note's image asks for folder access, above the preview.
+        let lacksGrantButton =
+            item.mode == .text && item.isMarkdownType && item.markdownLayout != .source
+            && !shown.contains { $0.accessibilityIdentifier() == "markdownGrantAccess" }
+        let width = editor.bounds.width
+        check(
+            abs(width - Self.panelMinimum) < 0.5 && window.frame == frame && clipped.isEmpty
+                && !lacksGrantButton,
+            "\(name) narrows to the panel minimum with its controls whole "
+                + "(\(width) pt, window \(window.frame.width) pt, clipped "
+                + "\(clipped.map { $0.accessibilityIdentifier() })"
+                + (lacksGrantButton ? ", no folder access button)" : ")"))
+    }
+
+    /// The controls on show outside the file's own content.
+    private static func shownControls(in view: NSView) -> [NSControl] {
+        guard !view.isHidden, !(view is NSScrollView), !(view is HexView), !(view is WKWebView)
+        else { return [] }
+        if let control = view as? NSControl {
+            return (control as? NSTextField)?.isEditable == false ? [] : [control]
+        }
+        return view.subviews.flatMap { shownControls(in: $0) }
+    }
+}

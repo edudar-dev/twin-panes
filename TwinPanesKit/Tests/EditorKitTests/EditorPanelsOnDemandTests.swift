@@ -4,8 +4,8 @@ import Testing
 @testable import EditorKit
 @testable import HexViewKit
 
-/// The find bar and the inspector are built when first shown, without changing how wide
-/// the editor must be (docs/spec/editors.md#in-file-find-and-replace).
+/// The find bar and the inspector are built when first shown
+/// (docs/spec/editors.md#in-file-find-and-replace).
 @MainActor
 @Suite struct EditorPanelsOnDemandTests {
     private let url = FileManager.default.temporaryDirectory
@@ -14,11 +14,6 @@ import Testing
     private func makeItem() throws -> EditorItem {
         try Data("alpha\nbeta\n".utf8).write(to: url)
         return try EditorItem(url: url)
-    }
-
-    private func minimumWidth(of view: NSView) -> CGFloat {
-        view.layoutSubtreeIfNeeded()
-        return view.fittingSize.width
     }
 
     private func show(_ mode: EditorMode, in item: EditorItem) async {
@@ -36,23 +31,6 @@ import Testing
     }
 
     @Test(arguments: [EditorMode.hex, .text])
-    func showingTheFindBarKeepsTheMinimumWidth(mode: EditorMode) async throws {
-        defer { try? FileManager.default.removeItem(at: url) }
-        let item = try makeItem()
-        let controller = item.controller
-        _ = controller.view
-        await show(mode, in: item)
-        let before = minimumWidth(of: controller.view)
-
-        controller.editorShowReplace(nil)
-
-        let bar = try #require(controller.builtFindBar)
-        #expect(!bar.isHidden)
-        #expect(minimumWidth(of: controller.view) == before)
-        #expect(before >= bar.fittingSize.width)
-    }
-
-    @Test(arguments: [EditorMode.hex, .text])
     func openingAndSwitchingModesBuildsNoInspector(mode: EditorMode) async throws {
         defer { try? FileManager.default.removeItem(at: url) }
         let item = try makeItem()
@@ -62,20 +40,18 @@ import Testing
         #expect(item.controller.builtInspector == nil)
     }
 
-    @Test func showingTheInspectorKeepsTheMinimumWidth() async throws {
+    @Test func theInspectorShowsTheBytesWhenOpened() async throws {
         defer { try? FileManager.default.removeItem(at: url) }
         let item = try makeItem()
         let controller = item.controller
         _ = controller.view
         await show(.hex, in: item)
-        let before = minimumWidth(of: controller.view)
 
         controller.toggleInspector(nil)
 
         let inspector = try #require(controller.builtInspector)
         #expect(!inspector.isHidden)
         #expect(!inspector.rows.isEmpty)
-        #expect(minimumWidth(of: controller.view) == before)
     }
 
     @Test func theInspectorComesBackWithHex() async throws {
@@ -88,18 +64,6 @@ import Testing
         #expect(controller.builtInspector?.isHidden == true)
         await show(.hex, in: item)
         #expect(controller.builtInspector?.isHidden == false)
-    }
-
-    @Test func theMinimumWidthFollowsTheMode() async throws {
-        defer { try? FileManager.default.removeItem(at: url) }
-        let item = try makeItem()
-        let controller = item.controller
-        _ = controller.view
-        await show(.hex, in: item)
-        let hex = minimumWidth(of: controller.view)
-        await show(.text, in: item)
-        // Text mode's bar also offers Whole Word and Regular Expression.
-        #expect(minimumWidth(of: controller.view) > hex)
     }
 
     /// The replace row shows or not, and the window has a key view loop from before the
@@ -115,6 +79,8 @@ import Testing
         window.isReleasedWhenClosed = false
         defer { window.close() }
         window.contentViewController = controller
+        // Nothing in the editor keeps a window it is the content of from shrinking around it.
+        controller.view.widthAnchor.constraint(equalToConstant: 900).isActive = true
         item.setMode(.hex)
         window.layoutIfNeeded()
         // What AppKit does when it first shows a window.
