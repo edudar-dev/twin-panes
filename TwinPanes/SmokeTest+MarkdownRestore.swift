@@ -15,6 +15,9 @@ extension SmokeTest {
             check(false, "the Split layout has a split view")
             return nil
         }
+        // A pending layout can still narrow the panel, and the divider position is in points:
+        // measured before it, the position is a different fraction of the settled width.
+        tab.window.layoutIfNeeded()
         let usableWidth = split.bounds.width - split.dividerThickness
         split.setPosition(round(usableWidth * MarkdownSmoke.splitFraction), ofDividerAt: 0)
         tab.window.layoutIfNeeded()
