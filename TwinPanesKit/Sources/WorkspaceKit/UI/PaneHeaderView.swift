@@ -7,6 +7,7 @@ final class PaneHeaderView: NSView {
     static let height: CGFloat = 34
     private static let pathInset: CGFloat = 8
     private static let badgeInset: CGFloat = 6
+    private static let separatorHeight: CGFloat = 1
 
     let pathLabel = NSTextField(labelWithString: "")
     let badge = PaneRoleBadge()
@@ -20,14 +21,23 @@ final class PaneHeaderView: NSView {
         // The end of a long path says the most.
         pathLabel.lineBreakMode = .byTruncatingHead
         pathLabel.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        // Inside the header's height, which stays that of a browser's path row.
+        let separator = NSBox()
+        separator.boxType = .separator
+        separator.translatesAutoresizingMaskIntoConstraints = false
         addSubview(pathLabel)
         addSubview(badge)
+        addSubview(separator)
         NSLayoutConstraint.activate([
             pathLabel.leadingAnchor.constraint(equalTo: leadingAnchor, constant: Self.pathInset),
             pathLabel.centerYAnchor.constraint(equalTo: centerYAnchor),
             badge.leadingAnchor.constraint(greaterThanOrEqualTo: pathLabel.trailingAnchor),
             badge.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -Self.badgeInset),
             badge.centerYAnchor.constraint(equalTo: centerYAnchor),
+            separator.leadingAnchor.constraint(equalTo: leadingAnchor),
+            separator.trailingAnchor.constraint(equalTo: trailingAnchor),
+            separator.bottomAnchor.constraint(equalTo: bottomAnchor),
+            separator.heightAnchor.constraint(equalToConstant: Self.separatorHeight),
         ])
     }
 

@@ -119,6 +119,17 @@ struct MainFramePaneRoleTests {
         #expect(path.width < header.pathLabel.intrinsicContentSize.width)
     }
 
+    @Test func aSeparatorClosesTheHeader() throws {
+        try restyle()
+        let header = try #require(shown(PaneHeaderView.self, in: try pane(.leftPanel)).first)
+        let line = try #require(shown(NSBox.self, in: header).first { $0.boxType == .separator })
+        // A separator's frame is wider than what it aligns by.
+        let drawn = line.alignmentRect(forFrame: line.frame)
+        #expect(drawn.minY == 0)
+        #expect(drawn.height == 1)
+        #expect(drawn.width == header.bounds.width)
+    }
+
     @Test func theRolesFollowFocus() throws {
         try restyle()
         controller.frameController.switchPanel(nil)
