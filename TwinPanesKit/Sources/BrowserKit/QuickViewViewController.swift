@@ -7,6 +7,13 @@ import WorkspaceKit
 final class QuickViewViewController: NSViewController, CommandScopeProviding, NSMenuItemValidation {
     weak var item: QuickViewItem?
 
+    /// How much of the header's first line a long file name keeps before it truncates.
+    private static let titleShare: CGFloat = 80
+    private static let headerMetrics = WrappingRowLayout.Metrics(
+        horizontalInset: 10, verticalInset: 6, spacing: 8, lineSpacing: 6)
+
+    private var header: WrappingRowView?
+
     private let titleLabel = NSTextField(labelWithString: "Quick View")
     private let unsavedBadge = NSBox()
     private let modeControl = NSSegmentedControl()
@@ -74,14 +81,13 @@ final class QuickViewViewController: NSViewController, CommandScopeProviding, NS
         configureHeaderControls()
         configurePlaceholder()
 
-        let header = NSStackView(views: [
-            titleLabel, unsavedBadge, formatButton, modeControl, editButton, followButton,
-            pinButton,
-        ])
-        header.orientation = .horizontal
-        header.alignment = .centerY
-        header.spacing = 8
-        header.edgeInsets = NSEdgeInsets(top: 6, left: 10, bottom: 6, right: 10)
+        let header = WrappingRowView(
+            [
+                .init(titleLabel, fills: true, shrinksTo: Self.titleShare), .init(unsavedBadge),
+                .init(formatButton), .init(modeControl), .init(editButton),
+                .init(followButton, isTrailing: true), .init(pinButton, isTrailing: true),
+            ], metrics: Self.headerMetrics)
+        self.header = header
         header.translatesAutoresizingMaskIntoConstraints = false
 
         let divider = NSBox(frame: NSRect(x: 0, y: 0, width: 100, height: 1))
@@ -114,8 +120,6 @@ final class QuickViewViewController: NSViewController, CommandScopeProviding, NS
     private func configureHeaderControls() {
         titleLabel.font = .systemFont(ofSize: NSFont.systemFontSize, weight: .medium)
         titleLabel.lineBreakMode = .byTruncatingMiddle
-        titleLabel.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
-        titleLabel.setContentHuggingPriority(.defaultLow, for: .horizontal)
 
         let badgeLabel = NSTextField(labelWithString: "Includes unsaved edits")
         badgeLabel.font = .systemFont(ofSize: NSFont.smallSystemFontSize, weight: .medium)
@@ -128,7 +132,6 @@ final class QuickViewViewController: NSViewController, CommandScopeProviding, NS
         unsavedBadge.cornerRadius = 8
         unsavedBadge.fillColor = NSColor.systemOrange.withAlphaComponent(0.2)
         unsavedBadge.contentViewMargins = .zero
-        unsavedBadge.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         unsavedBadge.setAccessibilityIdentifier("quickViewUnsavedBadge")
         unsavedBadge.addSubview(badgeLabel)
         NSLayoutConstraint.activate([
@@ -148,7 +151,6 @@ final class QuickViewViewController: NSViewController, CommandScopeProviding, NS
         formatButton.controlSize = .small
         formatButton.bezelStyle = .roundRect
         formatButton.menu?.autoenablesItems = false
-        formatButton.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         formatButton.setAccessibilityIdentifier("quickViewFormatButton")
 
         editButton.controlSize = .small
@@ -271,6 +273,7 @@ final class QuickViewViewController: NSViewController, CommandScopeProviding, NS
         editButton.isEnabled = isRegularFile
         followButton.isHidden = !item.canFollowFile
         followButton.state = item.followsFile ? .on : .off
+        header?.reflow()
     }
 
     private static func label(for mode: PreviewMode) -> String {
@@ -359,6 +362,7 @@ final class QuickViewViewController: NSViewController, CommandScopeProviding, NS
             item.isPinned
             ? "Keeping this file — click to preview the selection again"
             : "Keep this file in Quick View when the selection changes"
+        header?.reflow()
     }
 
     func tearDown() {

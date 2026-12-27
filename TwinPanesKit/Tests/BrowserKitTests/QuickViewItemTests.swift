@@ -310,8 +310,8 @@ import WorkspaceKit
         defer { item.willClose() }
         let root = item.viewController.view
         let follow: NSButton = try #require(view(withID: "quickViewFollow", in: root))
-        let header = try #require(follow.superview as? NSStackView)
-        let identifiers = header.arrangedSubviews.map { $0.accessibilityIdentifier() }
+        let header = try #require(follow.superview as? WrappingRowView)
+        let identifiers = header.subviews.map { $0.accessibilityIdentifier() }
         #expect(
             identifiers.suffix(4)
                 == [

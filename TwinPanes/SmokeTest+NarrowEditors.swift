@@ -1,4 +1,5 @@
 import AppKit
+import BrowserKit
 import EditorKit
 import HexViewKit
 import TextEditKit
@@ -7,7 +8,7 @@ import WebKit
 import WorkspaceKit
 
 extension SmokeTest {
-    private static let panelMinimum: CGFloat = 240
+    static let panelMinimum: CGFloat = 240
     /// A width at which the find bar used to grow a line while searching; at the panel
     /// minimum it has a line to spare for the progress bar.
     private static let findBarProbeWidth: CGFloat = 300
@@ -112,6 +113,39 @@ extension SmokeTest {
         }
     }
 
+    /// Quick View in the right panel dragged to its narrowest: the divider reaches the
+    /// minimum with every header action inside the panel.
+    func narrowQuickViewCheck(
+        _ check: (Bool, String) -> Void, item: QuickViewItem, window: NSWindow
+    ) async {
+        let frame = window.frame
+        let left = window.contentView.flatMap {
+            Self.view(in: $0, id: SlotID.leftPanel.rawValue)
+        }
+        guard let savedWidth = left?.frame.width else {
+            return check(false, "Quick View has a panel divider to narrow it with")
+        }
+        setPanelDivider(in: window) { $0 }
+        await settle()
+        window.layoutIfNeeded()
+        let content = item.viewController.view
+        let shown = Self.shownControls(in: content)
+        let clipped = shown.filter {
+            let rect = $0.convert($0.alignmentRect(forFrame: $0.bounds), to: content)
+            let natural = $0.intrinsicContentSize.width
+            return rect.minX < 0 || rect.maxX > content.bounds.maxX + 0.5
+                || (natural != NSView.noIntrinsicMetric && rect.width < natural - 0.5)
+        }
+        check(
+            !shown.isEmpty && abs(content.bounds.width - Self.panelMinimum) < 0.5
+                && window.frame == frame && clipped.isEmpty,
+            "Quick View narrows to the panel minimum with its controls whole "
+                + "(\(content.bounds.width) pt, clipped "
+                + "\(clipped.map { $0.accessibilityIdentifier() }))")
+        setPanelDivider(in: window) { _ in savedWidth }
+        await settle()
+    }
+
     /// The bar is the same height while a search runs and once it has reported.
     private func expectSteadyFindBar(
         _ check: (Bool, String) -> Void, field: NSSearchField?, window: NSWindow, _ name: String
@@ -180,7 +214,7 @@ extension SmokeTest {
     }
 
     /// The controls on show outside the file's own content.
-    private static func shownControls(in view: NSView) -> [NSControl] {
+    static func shownControls(in view: NSView) -> [NSControl] {
         guard !view.isHidden, !(view is NSScrollView), !(view is HexView), !(view is WKWebView)
         else { return [] }
         if let control = view as? NSControl {

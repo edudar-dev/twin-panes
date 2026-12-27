@@ -152,12 +152,16 @@ public final class WrappingRowView: NSView {
         public var fills: Bool
         public var isTrailing: Bool
         public var startsRow: Bool
+        /// The most of its width that counts when lines are broken, so long text truncates
+        /// rather than push the controls after it to another line. Meant for a control that
+        /// fills.
+        public var shrinksTo: CGFloat?
         /// An earlier control to line up under; see `WrappingRowLayout.Item.alignsWith`.
         public var alignsWith: NSView?
 
         public init(
             _ view: NSView, width: CGFloat? = nil, fills: Bool = false, isTrailing: Bool = false,
-            startsRow: Bool = false, alignsWith: NSView? = nil
+            startsRow: Bool = false, alignsWith: NSView? = nil, shrinksTo: CGFloat? = nil
         ) {
             self.view = view
             self.width = width
@@ -165,6 +169,7 @@ public final class WrappingRowView: NSView {
             self.isTrailing = isTrailing
             self.startsRow = startsRow
             self.alignsWith = alignsWith
+            self.shrinksTo = shrinksTo
         }
     }
 
@@ -218,9 +223,11 @@ public final class WrappingRowView: NSView {
     private static func size(of control: Control) -> CGSize {
         let intrinsic = control.view.intrinsicContentSize
         let fitting = control.view.fittingSize
+        let width =
+            control.width
+            ?? (intrinsic.width == NSView.noIntrinsicMetric ? fitting.width : intrinsic.width)
         return CGSize(
-            width: control.width
-                ?? (intrinsic.width == NSView.noIntrinsicMetric ? fitting.width : intrinsic.width),
+            width: min(width, control.shrinksTo ?? width),
             height: intrinsic.height == NSView.noIntrinsicMetric ? fitting.height : intrinsic.height
         )
     }
