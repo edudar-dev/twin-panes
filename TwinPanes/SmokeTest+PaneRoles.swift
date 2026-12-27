@@ -12,6 +12,8 @@ private struct PaneMarks: Equatable {
 extension SmokeTest {
     /// Just past the narrowest the frame allows, where each panel is near its minimum.
     private static let narrowPaneWindowWidth: CGFloat = 500
+    /// About the width AppKit leaves a component it has squeezed to its icon.
+    private static let iconOnlyComponentWidth: CGFloat = 32
 
     private static func shownViews(in root: NSView) -> [NSView] {
         guard !root.isHidden else { return [] }
@@ -54,7 +56,7 @@ extension SmokeTest {
     func paneRolesFlow(
         _ check: (Bool, String) -> Void, in controller: MainWindowController,
         browser: BrowserItem, editorFile: URL, editorText: NSView
-    ) {
+    ) async {
         guard let window = controller.window, let content = window.contentView,
             let table = browser.preferredFirstResponder as? NSTableView
         else { return check(false, "window has panes for the role checks") }
@@ -93,13 +95,14 @@ extension SmokeTest {
             shown.left == active && shown.right == target,
             "leaving Single Pane Mode brings both roles back (\(shown))")
 
-        narrowPaneHeader(check, window: window, browser: browser)
+        await narrowPaneHeader(check, window: window, browser: browser)
     }
 
-    /// In a narrow window, a long path gives way to the role, also while typed.
+    /// In a narrow window, a long path gives way to the role, also while typed, and keeps
+    /// the current folder.
     private func narrowPaneHeader(
         _ check: (Bool, String) -> Void, window: NSWindow, browser: BrowserItem
-    ) {
+    ) async {
         let size = window.contentLayoutRect.size
         let frame = window.frame
         window.setContentSize(NSSize(width: Self.narrowPaneWindowWidth, height: size.height))
@@ -125,5 +128,33 @@ extension SmokeTest {
                 !$0.isHidden && $0.alignmentRect(forFrame: $0.frame).maxX <= badge.frame.minX
             } == true,
             "the path bar stops before the role in a narrow pane")
+        if let bar = bar as? NSPathControl {
+            await collapsedPath(check, bar: bar, browser: browser)
+        }
+    }
+
+    /// The narrow bar shows the current folder's name and offers the folders it left out.
+    private func collapsedPath(
+        _ check: (Bool, String) -> Void, bar: NSPathControl, browser: BrowserItem
+    ) async {
+        let start = browser.folder
+        let cell = bar.cell as? NSPathCell
+        let current = cell?.pathComponentCells.last
+        let drawn = current.flatMap { cell?.rect(of: $0, withFrame: bar.bounds, in: bar).width }
+        let menu = browser.collapsedPathMenu()
+        check(
+            bar.pathItems.last?.title == start.lastPathComponent
+                && bar.pathItems.contains { $0.title == "…" }
+                && (drawn ?? 0) > Self.iconOnlyComponentWidth && menu.numberOfItems > 0,
+            "a narrow bar collapses the path's middle and keeps the current folder")
+        guard menu.numberOfItems > 0 else { return }
+        let chosen = menu.items[menu.numberOfItems - 1].title
+        menu.performActionForItem(at: menu.numberOfItems - 1)
+        await browser.listed()
+        check(
+            browser.folder.lastPathComponent == chosen,
+            "choosing a collapsed folder goes there")
+        browser.go(to: start)
+        await browser.listed()
     }
 }

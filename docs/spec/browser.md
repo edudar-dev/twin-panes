@@ -23,6 +23,7 @@
 ## Path Bar, Completion, and Navigation
 
 - **Path bar & history (`D41`, `D43`):** A clickable `NSPathControl` switches to an editable `PathField` on `⇧⌘G`. Per-tab Back/Forward history (`⌘[` / `⌘]`) restores selection. Under Indigo the path bar is the [pane's header](workspace.md#pane-roles): the path, typed or clickable, is monospaced and ends before the role label.
+- **A path too long for the bar:** the volume (`/`) and the current folder stay, and the folders after the root collapse into an ellipsis, as few as the width requires, so the names nearest the current folder show first. A current folder's name longer than the room left is truncated. Clicking the ellipsis lists the collapsed folders, root-most first; choosing one goes there.
 - **Shell-style path completion (`D49`):** `PathCompletion` and `CompletionNames` (bounded `OperationQueue` of `4`) read directory names off `@MainActor` and cache while `PathField` is open:
   - First `Tab` completes the longest case-insensitive prefix (`~` expands to real home; dot-entries appear only when the typed component begins with `.`; ungranted folders return nothing without prompting).
   - Second `Tab` opens `NSTextSuggestionsDelegate` (`PathSuggestions`, capped at **500** entries) aligned to the field's font and text.
