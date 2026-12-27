@@ -271,6 +271,27 @@ extension SmokeTest {
             drawn.map { Self.cssColor($0) } == Self.cssColor(palette.dark.background),
             "\(theme.displayName) colors Quick View (drew \(drawn.map(Self.cssColor) ?? "nothing"))"
         )
+        checkQuickViewTitle(check, theme: theme, quickView: quickView, window: window)
+    }
+
+    /// The row names the file only where no pane header does, also after a theme switch.
+    private func checkQuickViewTitle(
+        _ check: (Bool, String) -> Void, theme: AppTheme, quickView: QuickViewItem,
+        window: NSWindow
+    ) {
+        guard let window = window as? MainWindow,
+            let title = Self.view(in: quickView.viewController.view, id: "quickViewTitle")
+        else { return check(false, "Quick View has a title") }
+        check(
+            title.isHidden == theme.restylesPanes,
+            "\(theme.displayName) names the file once above Quick View")
+        guard theme.restylesPanes else { return }
+        window.theme = .system
+        window.layoutIfNeeded()
+        check(!title.isHidden, "Leaving \(theme.displayName) brings back the Quick View title")
+        window.theme = theme
+        window.layoutIfNeeded()
+        check(title.isHidden, "Returning to \(theme.displayName) drops the Quick View title")
     }
 
     /// The color `view` draws at `point`, in points from its top leading corner.

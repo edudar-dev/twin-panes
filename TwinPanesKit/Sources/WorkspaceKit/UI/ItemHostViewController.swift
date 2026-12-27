@@ -71,6 +71,7 @@ final class ItemHostViewController: NSViewController {
             header.isHidden = true
             itemTop?.constant = 0
         }
+        (current as? any PaneHeaderAdapting)?.isUnderPaneHeader = !header.isHidden
     }
 
     /// Releases the item if this host still shows it.
