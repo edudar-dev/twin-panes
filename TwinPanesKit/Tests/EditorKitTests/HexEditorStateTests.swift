@@ -35,6 +35,12 @@ import WorkspaceKit
         return tab
     }
 
+    /// Holds the editor at `width`: nothing in it keeps a window it is the content of from
+    /// shrinking around it, as a panel's split view would.
+    private func keep(_ view: NSView, width: CGFloat) {
+        view.widthAnchor.constraint(equalToConstant: width).isActive = true
+    }
+
     @Test func newTabsStartInInsertMode() {
         defer { cleanUp() }
         #expect(item.isInsertMode)
@@ -46,8 +52,8 @@ import WorkspaceKit
         item.isInsertMode = insertMode
         let control = try #require(
             item.controller.view.subviews
-                .compactMap { $0 as? NSStackView }
-                .flatMap(\.arrangedSubviews)
+                .compactMap { $0 as? WrappingRowView }
+                .flatMap(\.subviews)
                 .compactMap { $0 as? NSSegmentedControl }
                 .first { $0.accessibilityIdentifier() == "editorInsertMode" })
         #expect(control.label(forSegment: 0) == "Insert")
@@ -290,6 +296,7 @@ import WorkspaceKit
         sourceWindow.isReleasedWhenClosed = false
         defer { sourceWindow.close() }
         sourceWindow.contentViewController = item.controller
+        keep(item.controller.view, width: 600)
         sourceWindow.setContentSize(NSSize(width: 600, height: 400))
         sourceWindow.layoutIfNeeded()
         sourceWindow.contentView?.layoutSubtreeIfNeeded()
@@ -308,6 +315,7 @@ import WorkspaceKit
         wideWindow.isReleasedWhenClosed = false
         defer { wideWindow.close() }
         wideWindow.contentViewController = tab.controller
+        keep(tab.controller.view, width: 1200)
         wideWindow.setContentSize(NSSize(width: 1200, height: 400))
         wideWindow.layoutIfNeeded()
         wideWindow.contentView?.layoutSubtreeIfNeeded()

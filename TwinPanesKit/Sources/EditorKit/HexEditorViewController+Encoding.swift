@@ -42,6 +42,7 @@ extension HexEditorViewController {
     func syncEncodingPopUp() {
         encodingPopUp.isHidden = item?.isMarkdownPreviewOnly == true
         encodingPopUp.isEnabled = item?.canReadTextAsAnotherEncoding == true
+        headerRow?.reflow()
         guard let encoding = item?.textEncoding else {
             encodingPopUp.select(nil)
             return

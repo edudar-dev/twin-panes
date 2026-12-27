@@ -58,10 +58,14 @@ final class FindBarView: NSView, CommandScopeProviding, NSSearchFieldDelegate {
     private let replaceAndFind = NSButton(title: "Replace & Find", target: nil, action: nil)
     private let replaceAll = NSButton(title: "Replace All", target: nil, action: nil)
     private var replaceRow: [NSControl] { [replaceField, replace, replaceAndFind, replaceAll] }
+    private var rows: WrappingRowView?
     private var hexIgnoresCase = false
     private var savedTextOptions = TextSearch.Options()
-    private var height: NSLayoutConstraint?
-    private static let rowHeight: CGFloat = 32
+    /// One line of small controls is 32 points tall, and two are 64.
+    private static let metrics = WrappingRowLayout.Metrics(
+        horizontalInset: 8, verticalInset: 5, spacing: 8, lineSpacing: 10, minimumLineHeight: 22)
+    private static let fieldWidth: CGFloat = 200
+    private static let progressWidth: CGFloat = 80
 
     var commandScopes: [BindingScope] { [.item(.editor, part: "findBar")] }
 
@@ -136,60 +140,33 @@ final class FindBarView: NSView, CommandScopeProviding, NSSearchFieldDelegate {
         }
         field.controlSize = .small
 
-        let row = NSStackView(views: [
-            kindPopUp, field, ignoreCase, wholeWord, regularExpression, steps, findAll,
-            statusLabel, progress, done,
-        ])
-        row.spacing = 8
-        row.edgeInsets = NSEdgeInsets(top: 0, left: 8, bottom: 0, right: 8)
-        row.translatesAutoresizingMaskIntoConstraints = false
-        addSubview(row)
-        // The replace row lines up under the find field, so it is laid out by hand.
-        for control in replaceRow {
-            control.translatesAutoresizingMaskIntoConstraints = false
-            control.isHidden = true
-            addSubview(control)
-        }
-        let height = heightAnchor.constraint(equalToConstant: Self.rowHeight)
-        self.height = height
+        // The replace row lines up under the find field while there is room.
+        for control in replaceRow { control.isHidden = true }
+        let rows = WrappingRowView(
+            [
+                .init(kindPopUp), .init(field, width: Self.fieldWidth, fills: true),
+                .init(ignoreCase), .init(wholeWord), .init(regularExpression), .init(steps),
+                .init(findAll), .init(statusLabel), .init(progress, width: Self.progressWidth),
+                .init(done, isTrailing: true),
+                .init(
+                    replaceField, width: Self.fieldWidth, fills: true, startsRow: true,
+                    alignsWith: field),
+                .init(replace), .init(replaceAndFind), .init(replaceAll),
+            ], metrics: Self.metrics)
+        self.rows = rows
+        rows.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(rows)
         NSLayoutConstraint.activate([
-            row.leadingAnchor.constraint(equalTo: leadingAnchor),
-            row.trailingAnchor.constraint(equalTo: trailingAnchor),
-            row.centerYAnchor.constraint(equalTo: topAnchor, constant: Self.rowHeight / 2),
-            height,
-            field.widthAnchor.constraint(greaterThanOrEqualToConstant: 200),
-            progress.widthAnchor.constraint(equalToConstant: 80),
-            replaceField.leadingAnchor.constraint(equalTo: field.leadingAnchor),
-            replaceField.widthAnchor.constraint(equalTo: field.widthAnchor),
-            replaceField.centerYAnchor.constraint(
-                equalTo: topAnchor, constant: Self.rowHeight * 1.5),
-            replace.leadingAnchor.constraint(equalTo: replaceField.trailingAnchor, constant: 8),
-            replace.centerYAnchor.constraint(equalTo: replaceField.centerYAnchor),
-            replaceAndFind.leadingAnchor.constraint(equalTo: replace.trailingAnchor, constant: 8),
-            replaceAndFind.centerYAnchor.constraint(equalTo: replaceField.centerYAnchor),
-            replaceAll.leadingAnchor.constraint(
-                equalTo: replaceAndFind.trailingAnchor, constant: 8),
-            replaceAll.centerYAnchor.constraint(equalTo: replaceField.centerYAnchor),
+            rows.leadingAnchor.constraint(equalTo: leadingAnchor),
+            rows.trailingAnchor.constraint(equalTo: trailingAnchor),
+            rows.topAnchor.constraint(equalTo: topAnchor),
+            rows.bottomAnchor.constraint(equalTo: bottomAnchor),
         ])
         optionsChanged(nil)
     }
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
-
-    /// The narrowest the bar gets on `surface`. The editor keeps at least this width
-    /// before the bar is built, so building it never moves the panel divider.
-    static func minimumWidth(for surface: Surface) -> CGFloat {
-        if let width = measuredWidths[surface] { return width }
-        let bar = FindBarView(frame: .zero)
-        bar.apply(surface)
-        let width = bar.fittingSize.width
-        measuredWidths[surface] = width
-        return width
-    }
-
-    /// Measured once per process: the widths come from the system's control metrics.
-    private static var measuredWidths: [Surface: CGFloat] = [:]
 
     func apply(_ surface: Surface) {
         isTextMode = surface.isText
@@ -249,6 +226,7 @@ final class FindBarView: NSView, CommandScopeProviding, NSSearchFieldDelegate {
         wholeWord.isHidden = hideAdvanced
         regularExpression.isHidden = hideAdvanced
         findAll.isHidden = isMarkdownPreviewMode
+        rows?.reflow()
     }
 
     var textOptions: TextSearch.Options {
@@ -283,7 +261,7 @@ final class FindBarView: NSView, CommandScopeProviding, NSSearchFieldDelegate {
         get { !replaceField.isHidden }
         set {
             for control in replaceRow { control.isHidden = !newValue }
-            height?.constant = newValue ? Self.rowHeight * 2 : Self.rowHeight
+            rows?.reflow()
         }
     }
 
@@ -316,11 +294,14 @@ final class FindBarView: NSView, CommandScopeProviding, NSSearchFieldDelegate {
     func setProgress(_ fraction: Double?) {
         progress.isHidden = fraction == nil
         progress.doubleValue = fraction ?? 0
+        rows?.reflow()
     }
 
     func show(_ status: String, isError: Bool = false) {
         statusLabel.stringValue = status
         statusLabel.textColor = isError ? .systemRed : .secondaryLabelColor
+        statusLabel.toolTip = status
+        rows?.reflow()
     }
 
     // MARK: Actions

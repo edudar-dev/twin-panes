@@ -37,6 +37,7 @@ extension HexEditorViewController {
         findBar.showsReplace = true
         findBar.canReplace = item?.canSave == true
         editorFind(sender)
+        joinKeyViewLoop()
     }
 
     /// Replaces the selection if it is still a match of the pattern, else finds the next
