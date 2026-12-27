@@ -3,6 +3,10 @@ import AppKit
 @MainActor
 final class PanelStatusView: NSView {
     private static let hairlineThickness: CGFloat = 1
+    /// Below the trailing status, so the message truncates first. Both stay below the
+    /// priority the split view holds a panel with, so neither widens it.
+    private static let messageResistance = NSLayoutConstraint.Priority(
+        NSLayoutConstraint.Priority.defaultLow.rawValue - 1)
 
     private let statusLabel = NSTextField(labelWithString: "")
     private let trailingStatusLabel = NSTextField(labelWithString: "")
@@ -21,14 +25,16 @@ final class PanelStatusView: NSView {
         statusLabel.translatesAutoresizingMaskIntoConstraints = false
         statusLabel.lineBreakMode = .byTruncatingTail
         statusLabel.setContentHuggingPriority(.defaultLow, for: .horizontal)
-        statusLabel.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        statusLabel.setContentCompressionResistancePriority(
+            Self.messageResistance, for: .horizontal)
         statusLabel.setAccessibilityIdentifier("statusLine")
 
         trailingStatusLabel.translatesAutoresizingMaskIntoConstraints = false
         trailingStatusLabel.alignment = .right
         trailingStatusLabel.lineBreakMode = .byTruncatingTail
         trailingStatusLabel.setContentHuggingPriority(.required, for: .horizontal)
-        trailingStatusLabel.setContentCompressionResistancePriority(.defaultHigh, for: .horizontal)
+        trailingStatusLabel.setContentCompressionResistancePriority(
+            .defaultLow, for: .horizontal)
         trailingStatusLabel.setAccessibilityIdentifier("statusTrailing")
 
         applyStyle()

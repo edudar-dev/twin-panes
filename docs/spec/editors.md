@@ -73,6 +73,12 @@ Files exceeding the configured editable-text limit (`1`–`64 MiB`, default `16 
 
 > **Intentional limitations:** Text Replace All planning rescans `TextByteMap` per match ([#147](https://github.com/edudar-dev/twin-panes/issues/147)).
 
+## Narrow panels
+
+- The Markdown preview's folder-access banner wraps its Grant Access button under the message when both do not fit (`WrappingRowView`).
+- The data inspector is 280 points wide, or 60% of a narrower editor. In a narrow editor it names the byte orders **Little** and **Big** when the full names do not fit, narrows the type column so the values stay on show, and its table scrolls sideways.
+- The panel's status line truncates the message first, then the trailing status.
+
 ## Editor and Display Preferences
 
 `Settings…` (`⌘,`, `app.settings`, `SettingsWindowController`) configures global appearance, theme, and editor display choices persisted in `UserDefaults` via `EditorPreferences` (`TwinPanesCore`), `EditorAppearance` (`WorkspaceKit`), and `HexViewPreferences` (`HexViewKit`) (`D81`, `D82`):
