@@ -10,6 +10,20 @@ Twin Panes embeds all browsing, viewing, and editing inside an AppKit-native mai
 - **Single Pane Mode (`⇧⌘↩`):** Expands the active item across the panel area; `View › Exit Single Pane Mode` or `Esc` restores the dual-panel split. Focusing an already-open file via `F4` exits Single Pane Mode and selects its tab.
 - **Split ratio preservation (`D59`):** Toggling the sidebar or preview pane preserves the inner panel split ratio, restoring it once window width allows unless the user manually drags the divider.
 
+## Panel Divider
+
+The divider between the Left and Right panels is dragged with the mouse, or moved by three commands listed in the View menu and rebindable in **Settings › Shortcuts**:
+
+| Command | ID | Default |
+|---|---|---|
+| Move Divider Left | `view.moveDividerLeft` | `⌃⌘←` |
+| Move Divider Right | `view.moveDividerRight` | `⌃⌘→` |
+| Restore 50/50 | `view.equalizePanels` | `⌃⌘=` |
+
+Each move takes the divider 5 percentage points, and stops where dragging does: at the panels' minimum widths. Double-clicking the divider also restores 50/50. A move or restore is the user's choice of split, like a drag: it replaces a position a side pane pushed the divider from (`D59`) and is saved with window state. The three commands are disabled in Single Pane Mode.
+
+While the divider is dragged, or moved by one of these commands or a double-click, a percentage for each side (`40% / 60%`) shows on the divider and goes away a second after resizing ends. It is never shown at rest or for resizes the user didn't make (a window resize, the sidebar or the preview pane). It takes no layout space and clicks pass through it. It is drawn on the window's chrome color, so it follows Light, Dark and the named themes.
+
 ## Window Chrome and Themes
 
 - Under a named theme (`D82`), `MainWindow.theme` makes the title bar transparent and sets the window's background to the theme's Light or Dark chrome color (`EditorAppearance.chromeBackground(for:)`, the gutter background). Views that draw no surface of their own (toolbar, tab bars, path bars, pane headers, footers, function-key bar, editor headers, find bars and preview pane) show it.

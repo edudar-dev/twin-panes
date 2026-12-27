@@ -68,6 +68,9 @@ extension CommandID {
     static let toggleSidebar: CommandID = "view.toggleSidebar"
     static let togglePreviewPane: CommandID = "view.togglePreviewPane"
     static let toggleFunctionKeys: CommandID = "view.toggleFunctionKeys"
+    static let moveDividerLeft: CommandID = "view.moveDividerLeft"
+    static let moveDividerRight: CommandID = "view.moveDividerRight"
+    static let equalizePanels: CommandID = "view.equalizePanels"
     static let toggleFollow: CommandID = "view.follow"
     static let viewZoomIn: CommandID = "view.zoomIn"
     static let viewZoomOut: CommandID = "view.zoomOut"
@@ -225,6 +228,15 @@ enum DefaultCommands {
             .toggleFunctionKeys, "Show Function Keys",
             #selector(AppActions.toggleFunctionKeys(_:)))
         add(
+            .moveDividerLeft, "Move Divider Left",
+            #selector(MainFrameViewController.moveDividerLeft(_:)))
+        add(
+            .moveDividerRight, "Move Divider Right",
+            #selector(MainFrameViewController.moveDividerRight(_:)))
+        add(
+            .equalizePanels, "Restore 50/50",
+            #selector(MainFrameViewController.equalizePanels(_:)))
+        add(
             .switchPanel, "Switch Panel", #selector(MainFrameViewController.switchPanel(_:)),
             scope: fileList)
         add(
@@ -363,6 +375,13 @@ enum DefaultCommands {
         registry.bind(KeyChord("\t", [.control, .shift]), to: .previousTab)
         registry.bind(KeyChord("s", [.control, .command]), to: .toggleSidebar)  // as in Finder
         registry.bind(KeyChord("p", [.command, .shift]), to: .togglePreviewPane)  // as in Finder
+        registry.bind(
+            KeyChord(Self.keyCharacter(NSLeftArrowFunctionKey), [.control, .command]),
+            to: .moveDividerLeft)
+        registry.bind(
+            KeyChord(Self.keyCharacter(NSRightArrowFunctionKey), [.control, .command]),
+            to: .moveDividerRight)
+        registry.bind(KeyChord("=", [.control, .command]), to: .equalizePanels)
         // Only in the file list, so the path field and the editor keep Tab (D46, docs/spec/workspace.md#command-registry-and-responder-chain).
         registry.bind(.tab, to: .switchPanel, in: fileList)
         registry.bind(KeyChord("\t", .shift), to: .switchPanel, in: fileList)

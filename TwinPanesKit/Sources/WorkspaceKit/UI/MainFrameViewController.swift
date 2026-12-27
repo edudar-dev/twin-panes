@@ -29,7 +29,11 @@ public final class MainFrameViewController: NSViewController, WorkspaceHost,
 
     private var slotControllers: [SlotID: SlotViewController] = [:]
     private let zoomHost = ItemHostViewController()
-    private let split = NSSplitView()
+    private let split = PanelSplitView()
+    let dividerPercentage = DividerPercentageView()
+    /// How long the percentage stays after resizing ends.
+    var dividerPercentageLinger = Duration.seconds(1)
+    private(set) var dividerPercentageHiding: Task<Void, Never>?
     /// The split controller hosting the sidebar and the panel area so AppKit gives the
     /// sidebar full-height system material and toolbar tracking.
     private let splitViewController = SidebarSplitViewController()
@@ -131,6 +135,8 @@ public final class MainFrameViewController: NSViewController, WorkspaceHost,
         split.isVertical = true
         split.delegate = self
         split.dividerStyle = .thin
+        split.onDoubleClick = { [weak self] in self?.equalizePanels(nil) }
+        split.onDragEnd = { [weak self] in self?.hideDividerPercentageLater() }
         split.translatesAutoresizingMaskIntoConstraints = false
         for slot in [SlotID.leftPanel, .rightPanel] {
             let controller = SlotViewController(slot: slot, frame: self)
@@ -163,6 +169,7 @@ public final class MainFrameViewController: NSViewController, WorkspaceHost,
         contentView.addSubview(titlebarSeparator)
         accessoryHolder.translatesAutoresizingMaskIntoConstraints = false
         contentView.addSubview(accessoryHolder)
+        contentView.addSubview(dividerPercentage)
         NSLayoutConstraint.activate([
             titlebarSeparator.leadingAnchor.constraint(equalTo: contentView.leadingAnchor),
             titlebarSeparator.trailingAnchor.constraint(equalTo: contentView.trailingAnchor),
@@ -232,7 +239,7 @@ public final class MainFrameViewController: NSViewController, WorkspaceHost,
         let step = StepTiming.start("render frame")
         defer { step?.end() }
         let zoomed = layout.zoomedItem
-        if zoomed == nil { zoomHost.release() }
+        if zoomed == nil { zoomHost.release() } else { hideDividerPercentage() }
         for (slot, controller) in slotControllers {
             let selected = layout.selectedItem(in: slot)
             controller.update(
@@ -380,6 +387,7 @@ public final class MainFrameViewController: NSViewController, WorkspaceHost,
     }
 
     public func splitViewDidResizeSubviews(_ notification: Notification) {
+        if split.isDragging { showDividerPercentage() }
         if hasPlacedDivider { view.window?.invalidateRestorableState() }
     }
 
@@ -514,6 +522,8 @@ public final class MainFrameViewController: NSViewController, WorkspaceHost,
 
     private func withSidePanesPlaced(_ update: () -> Void) {
         let ratio = hasPlacedDivider ? intendedDividerFraction : nil
+        // A side pane moves the divider out from under the percentage.
+        hideDividerPercentage()
         isPlacingSidePanes = true
         defer { isPlacingSidePanes = false }
         update()
@@ -574,6 +584,62 @@ public final class MainFrameViewController: NSViewController, WorkspaceHost,
             return
         }
         pushedDivider = PushedDivider(wanted: wanted, shown: shown)
+    }
+
+    // MARK: Moving the panel divider (docs/spec/workspace.md#panel-divider)
+
+    /// How far one keyboard move takes the divider, as a fraction of the panels' width.
+    private static let dividerStep = 0.05
+
+    @objc public func moveDividerLeft(_ sender: Any?) { moveDivider(by: -Self.dividerStep) }
+
+    @objc public func moveDividerRight(_ sender: Any?) { moveDivider(by: Self.dividerStep) }
+
+    @objc public func equalizePanels(_ sender: Any?) { placeDivider(at: 0.5) }
+
+    private var canMoveDivider: Bool { layout.zoomedItem == nil && hasPlacedDivider }
+
+    private func moveDivider(by step: Double) {
+        guard let fraction = placedDividerFraction else { return }
+        placeDivider(at: fraction + step)
+    }
+
+    /// Puts the divider where the user asked, which replaces any position a side pane
+    /// pushed it from (D59). The split view holds the panels to their minimum widths.
+    private func placeDivider(at fraction: Double) {
+        guard canMoveDivider, usableSplitWidth > 0 else { return }
+        split.setPosition(round(usableSplitWidth * fraction), ofDividerAt: 0)
+        view.window?.layoutIfNeeded()
+        pushedDivider = nil
+        showDividerPercentage()
+        hideDividerPercentageLater()
+    }
+
+    private func showDividerPercentage() {
+        guard hasPlacedDivider, let fraction = placedDividerFraction,
+            let left = slotControllers[.leftPanel]?.view
+        else { return }
+        dividerPercentageHiding?.cancel()
+        let onDivider = NSPoint(
+            x: left.frame.maxX + split.dividerThickness / 2, y: split.bounds.midY)
+        dividerPercentage.show(
+            leftFraction: fraction,
+            centeredAt: split.convert(onDivider, to: dividerPercentage.superview))
+    }
+
+    private func hideDividerPercentageLater() {
+        dividerPercentageHiding?.cancel()
+        dividerPercentageHiding = Task { [weak self, linger = dividerPercentageLinger] in
+            try? await Task.sleep(for: linger)
+            // A cancelled sleep means a later resize took over.
+            guard !Task.isCancelled else { return }
+            self?.dividerPercentage.isHidden = true
+        }
+    }
+
+    private func hideDividerPercentage() {
+        dividerPercentageHiding?.cancel()
+        dividerPercentage.isHidden = true
     }
 
     /// The panel slot under `windowPoint` (in window coordinates), or nil when the point
@@ -925,6 +991,9 @@ public final class MainFrameViewController: NSViewController, WorkspaceHost,
         case #selector(togglePreviewPane(_:)):
             menuItem.title = isPreviewPaneShown ? "Hide Preview" : "Show Preview"
             return previewPane != nil
+        case #selector(moveDividerLeft(_:)), #selector(moveDividerRight(_:)),
+            #selector(equalizePanels(_:)):
+            return canMoveDivider
         case #selector(exitZoom(_:)):
             return layout.zoomedItem != nil
         case #selector(selectNextTab(_:)), #selector(selectPreviousTab(_:)):
