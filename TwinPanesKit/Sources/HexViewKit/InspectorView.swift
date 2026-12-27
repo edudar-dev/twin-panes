@@ -10,9 +10,19 @@ public final class InspectorView: NSView, NSTableViewDataSource, NSTableViewDele
     private(set) var rows: [Inspector.Row] = []
     private var bytes = Data()
 
+    private static let orderLabels = ["Little Endian", "Big Endian"]
+    /// The type and value columns' widths while there is room for them.
+    private static let columnWidths = (name: CGFloat(120), value: CGFloat(200))
+    /// The type column's share of a panel too narrow for both.
+    private static let narrowNameFraction: CGFloat = 0.45
+    /// The width the columns were last fitted to.
+    private var fittedWidth: CGFloat = 0
+    /// For a panel too narrow for the full names.
+    private static let shortOrderLabels = ["Little", "Big"]
     let order = NSSegmentedControl(
-        labels: ["Little Endian", "Big Endian"], trackingMode: .selectOne, target: nil,
-        action: nil)
+        labels: InspectorView.orderLabels, trackingMode: .selectOne, target: nil, action: nil)
+    /// The width the full names take, measured before any narrowing.
+    private lazy var fullOrderWidth = order.intrinsicContentSize.width
     let table = NSTableView()
 
     /// The editor's theme, so the panel is part of the themed window. A custom editor
@@ -37,10 +47,14 @@ public final class InspectorView: NSView, NSTableViewDataSource, NSTableViewDele
         order.action = #selector(orderChanged(_:))
         order.selectedSegment = 0
         order.controlSize = .small
+        // The panel narrows first; `layout()` then shortens the names.
+        order.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         order.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
         order.setAccessibilityIdentifier("inspectorByteOrder")
 
-        for (id, title, width) in [("name", "Type", 120.0), ("value", "Value", 200.0)] {
+        for (id, title, width) in [
+            ("name", "Type", Self.columnWidths.name), ("value", "Value", Self.columnWidths.value),
+        ] {
             let column = NSTableColumn(identifier: .init(id))
             column.title = title
             column.width = width
@@ -56,6 +70,7 @@ public final class InspectorView: NSView, NSTableViewDataSource, NSTableViewDele
         let scroll = NSScrollView()
         scroll.documentView = table
         scroll.hasVerticalScroller = true
+        scroll.hasHorizontalScroller = true
         scroll.autohidesScrollers = true
 
         for view in [order, scroll] as [NSView] {
@@ -75,6 +90,30 @@ public final class InspectorView: NSView, NSTableViewDataSource, NSTableViewDele
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
+
+    override public func layout() {
+        nameByteOrder(bounds.width < fullOrderWidth ? Self.shortOrderLabels : Self.orderLabels)
+        super.layout()
+        fitColumns()
+    }
+
+    /// Keeps the values on show as the panel narrows. Only a change of width moves the
+    /// columns, so a column the user resized stays put.
+    private func fitColumns() {
+        guard bounds.width != fittedWidth, table.tableColumns.count == 2 else { return }
+        fittedWidth = bounds.width
+        let name = min(Self.columnWidths.name, (bounds.width * Self.narrowNameFraction).rounded())
+        let rest = bounds.width - name - 2 * table.intercellSpacing.width
+        table.tableColumns[0].width = name
+        table.tableColumns[1].width = min(Self.columnWidths.value, max(rest, 0))
+    }
+
+    private func nameByteOrder(_ labels: [String]) {
+        for (segment, label) in labels.enumerated() where order.label(forSegment: segment) != label
+        {
+            order.setLabel(label, forSegment: segment)
+        }
+    }
 
     /// Decodes `bytes` (up to `Inspector.byteCount` from the cursor).
     public func show(_ bytes: Data) {

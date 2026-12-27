@@ -104,6 +104,9 @@ final class HexEditorViewController: NSViewController, CommandScopeProviding, He
         ("Split", "rectangle.split.2x1", .split),
         ("Preview", "doc.richtext", .preview),
     ]
+    private static let inspectorWidth: CGFloat = 280
+    /// The most of a narrow editor the inspector takes, leaving the rest to the bytes.
+    private static let inspectorWidthFraction: CGFloat = 0.6
     private let divider = NSBox()
     private let saveSelectionQueue = DispatchQueue(
         label: "TwinPanes.HexEditorViewController.saveSelection", qos: .userInitiated)
@@ -355,10 +358,19 @@ final class HexEditorViewController: NSViewController, CommandScopeProviding, He
             inspector.topAnchor.constraint(equalTo: hexView.topAnchor),
             inspector.bottomAnchor.constraint(equalTo: view.bottomAnchor),
             inspector.trailingAnchor.constraint(equalTo: view.trailingAnchor),
-            inspector.widthAnchor.constraint(equalToConstant: 280),
+            inspector.widthAnchor.constraint(
+                lessThanOrEqualTo: view.widthAnchor, multiplier: Self.inspectorWidthFraction),
+            preferredWidth(of: inspector),
         ])
         applyVisibility()
         joinKeyViewLoop()
+    }
+
+    /// No stronger than the split view's hold on a panel, so it never widens one.
+    private func preferredWidth(of inspector: InspectorView) -> NSLayoutConstraint {
+        let width = inspector.widthAnchor.constraint(equalToConstant: Self.inspectorWidth)
+        width.priority = .defaultLow
+        return width
     }
 
     /// AppKit built the window's key view loop without a panel that comes later, which
