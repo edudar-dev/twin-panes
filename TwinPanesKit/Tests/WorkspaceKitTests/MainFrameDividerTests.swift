@@ -92,20 +92,38 @@ import Testing
     @Test func doubleClickingTheDividerEvensThePanels() throws {
         let (controller, split) = try placedFrame()
         let window = try #require(controller.window)
-        window.level = .belowOtherApps
-        window.orderFront(nil)
-        defer { window.orderOut(nil) }
-        let onDivider = split.convert(
-            NSPoint(
+        try doubleClick(
+            split,
+            at: NSPoint(
                 x: split.arrangedSubviews[0].frame.maxX + split.dividerThickness / 2,
-                y: split.bounds.midY), to: nil)
+                y: split.bounds.midY), in: window)
+        #expect(abs(try fraction(of: controller) - 0.5) <= Self.tolerance)
+    }
+
+    /// Views in a panel that don't take a click pass it up to the split view.
+    @Test func doubleClickingInAPanelLeavesTheSplit() throws {
+        let (controller, split) = try placedFrame()
+        let window = try #require(controller.window)
+        let panel = split.arrangedSubviews[0]
+        let footer = try #require(MainFrameFocusTests.view(in: panel, id: "statusLine"))
+        try doubleClick(
+            footer, at: NSPoint(x: footer.bounds.midX, y: footer.bounds.midY), in: window)
+        // Past the panel's only tab, the tab bar is empty.
+        let emptyTabBar = NSPoint(x: panel.bounds.maxX - 8, y: panel.bounds.maxY - 8)
+        try doubleClick(panel, at: emptyTabBar, in: window)
+        #expect(abs(try fraction(of: controller) - Self.startFraction) <= Self.tolerance)
+    }
+
+    /// Sends the click to the view under `point` itself: a window that isn't key, as in a
+    /// test run, drops clicks on views that don't accept the first mouse.
+    private func doubleClick(_ view: NSView, at point: NSPoint, in window: NSWindow) throws {
+        let location = view.convert(point, to: nil)
         let event = try #require(
             NSEvent.mouseEvent(
-                with: .leftMouseDown, location: onDivider, modifierFlags: [], timestamp: 0,
+                with: .leftMouseDown, location: location, modifierFlags: [], timestamp: 0,
                 windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 2,
                 pressure: 1))
-        window.sendEvent(event)
+        try #require(window.contentView?.hitTest(location)).mouseDown(with: event)
         window.layoutIfNeeded()
-        #expect(abs(try fraction(of: controller) - 0.5) <= Self.tolerance)
     }
 }

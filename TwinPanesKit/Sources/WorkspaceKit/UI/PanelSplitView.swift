@@ -9,8 +9,11 @@ final class PanelSplitView: NSSplitView {
     private(set) var isDragging = false
 
     override func mouseDown(with event: NSEvent) {
-        // The panels cover everything else, so a click that reaches the split view is on
-        // the divider.
+        // A click that a view inside a panel leaves unhandled comes up the responder chain
+        // to here, too.
+        guard let superview,
+            hitTest(superview.convert(event.locationInWindow, from: nil)) === self
+        else { return super.mouseDown(with: event) }
         if event.clickCount == 2 {
             onDoubleClick?()
         } else {
