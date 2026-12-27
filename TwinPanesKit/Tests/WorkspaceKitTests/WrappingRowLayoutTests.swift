@@ -107,3 +107,23 @@ import Testing
         }
     }
 }
+
+@MainActor
+@Suite struct WrappingRowViewTests {
+    private static let rowWidth: CGFloat = 240
+    private static let titleShare: CGFloat = 80
+
+    @Test func longTextThatMayShrinkKeepsTheNextControlOnItsLine() {
+        let title = NSTextField(labelWithString: String(repeating: "long name ", count: 10))
+        title.lineBreakMode = .byTruncatingMiddle
+        let button = NSButton(title: "Edit", target: nil, action: nil)
+        let row = WrappingRowView(
+            [.init(title, fills: true, shrinksTo: Self.titleShare), .init(button)],
+            metrics: .init(horizontalInset: 10, verticalInset: 5, spacing: 8, lineSpacing: 4))
+        row.frame = CGRect(x: 0, y: 0, width: Self.rowWidth, height: 40)
+        row.layout()
+        let shown = button.alignmentRect(forFrame: button.frame)
+        #expect(shown.midY == title.alignmentRect(forFrame: title.frame).midY)
+        #expect(shown.maxX == Self.rowWidth - 10)
+    }
+}

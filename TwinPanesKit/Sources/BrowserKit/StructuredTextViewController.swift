@@ -215,6 +215,8 @@ final class StructuredTextViewController: NSViewController {
         noticeLabel.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
         noticeLabel.textColor = .secondaryLabelColor
         noticeLabel.lineBreakMode = .byTruncatingTail
+        // A long notice truncates rather than hold the panel wide.
+        noticeLabel.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         noticeLabel.translatesAutoresizingMaskIntoConstraints = false
         noticeLabel.setAccessibilityIdentifier("structuredPreviewNotice")
         noticeBox.boxType = .custom

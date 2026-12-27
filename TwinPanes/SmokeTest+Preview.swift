@@ -435,6 +435,7 @@ extension SmokeTest {
                 && json?.contains("12345678901234567890") == true,
             "minified .json opens Pretty with Pretty | Text | Hex, indented and exact numbers")
         structuredPaletteCheck(check, in: window)
+        await narrowQuickViewCheck(check, item: qv, window: window)
         quickViewDividerDragCheck(check, in: window, leftFraction: 0.35)
         choose(1, of: qv)
         let raw = await open("min.json") { $0 == minifiedJSON }
@@ -672,10 +673,7 @@ extension SmokeTest {
         else { return check(false, "Quick View has a panel divider to drag") }
         let savedPosition = left.frame.width
         defer { split.setPosition(savedPosition, ofDividerAt: 0) }
-        // Quick View's header can need more than the fraction leaves it in a small window.
-        let available = split.bounds.width - split.dividerThickness
-        let rightMinimum = split.arrangedSubviews.last?.fittingSize.width ?? 0
-        let position = min(round(available * leftFraction), floor(available - rightMinimum))
+        let position = round((split.bounds.width - split.dividerThickness) * leftFraction)
         let start = split.convert(
             NSPoint(x: left.frame.maxX + split.dividerThickness / 2, y: split.bounds.midY),
             to: nil)
