@@ -78,6 +78,7 @@ Files exceeding the configured editable-text limit (`1`–`64 MiB`, default `16 
 An editor tab narrows to the panel's minimum width, and nothing inside it holds the panel wider: the split view holds a panel's width at a low priority, so every width preference inside an editor stays below it.
 
 - The header's controls and the find bar's controls wrap onto more lines when they do not fit (`WrappingRowView`); Follow and the Markdown layout control stay at the trailing end of their line. The replace row lines up under the find field while there is room, and starts at the leading edge otherwise. The Markdown preview's folder-access banner wraps the same way.
+- The find bar's height does not change during a search or with its status: the status has a fixed room (160 points, or the rest of its line when it wraps onto a line without the find field) that also holds the progress bar, and a longer status truncates, with the full text in its tooltip.
 - The data inspector is 280 points wide, or 60% of a narrower editor. In a narrow editor it names the byte orders **Little** and **Big** when the full names do not fit, narrows the type column so the values stay on show, and its table scrolls sideways.
 - The panel's status line truncates the message first, then the trailing status.
 
