@@ -50,8 +50,8 @@ final class FindBarView: NSView, CommandScopeProviding, NSSearchFieldDelegate {
         checkboxWithTitle: "Regular Expression", target: nil, action: nil)
     private let steps = NSSegmentedControl()
     let findAll = NSButton(title: "Find All", target: nil, action: nil)
-    let statusLabel = NSTextField(labelWithString: "")
-    private let progress = NSProgressIndicator()
+    private let status = FindStatusView()
+    var statusLabel: NSTextField { status.label }
     private let done = NSButton(title: "Done", target: nil, action: nil)
     let replaceField = NSTextField()
     private let replace = NSButton(title: "Replace", target: nil, action: nil)
@@ -65,7 +65,8 @@ final class FindBarView: NSView, CommandScopeProviding, NSSearchFieldDelegate {
     private static let metrics = WrappingRowLayout.Metrics(
         horizontalInset: 8, verticalInset: 5, spacing: 8, lineSpacing: 10, minimumLineHeight: 22)
     private static let fieldWidth: CGFloat = 200
-    private static let progressWidth: CGFloat = 80
+    /// Room for "Searching…" and the progress bar; longer statuses truncate.
+    private static let statusWidth: CGFloat = 180
 
     var commandScopes: [BindingScope] { [.item(.editor, part: "findBar")] }
 
@@ -118,16 +119,7 @@ final class FindBarView: NSView, CommandScopeProviding, NSSearchFieldDelegate {
         replaceAll.action = #selector(replaceAllClicked(_:))
         replaceField.setAccessibilityIdentifier("replaceField")
 
-        statusLabel.textColor = .secondaryLabelColor
-        statusLabel.lineBreakMode = .byTruncatingTail
-        statusLabel.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         statusLabel.setAccessibilityIdentifier("findStatus")
-        progress.style = .bar
-        progress.controlSize = .small
-        progress.isIndeterminate = false
-        progress.minValue = 0
-        progress.maxValue = 1
-        progress.isHidden = true
 
         let controls: [NSControl] = [
             kindPopUp, ignoreCase, wholeWord, regularExpression, steps, findAll, done, replaceField,
@@ -146,7 +138,7 @@ final class FindBarView: NSView, CommandScopeProviding, NSSearchFieldDelegate {
             [
                 .init(kindPopUp), .init(field, width: Self.fieldWidth, fills: true),
                 .init(ignoreCase), .init(wholeWord), .init(regularExpression), .init(steps),
-                .init(findAll), .init(statusLabel), .init(progress, width: Self.progressWidth),
+                .init(findAll), .init(status, width: Self.statusWidth, fills: true),
                 .init(done, isTrailing: true),
                 .init(
                     replaceField, width: Self.fieldWidth, fills: true, startsRow: true,
@@ -292,16 +284,16 @@ final class FindBarView: NSView, CommandScopeProviding, NSSearchFieldDelegate {
 
     /// Shows progress (0…1) while a search runs; nil hides it.
     func setProgress(_ fraction: Double?) {
-        progress.isHidden = fraction == nil
-        progress.doubleValue = fraction ?? 0
-        rows?.reflow()
+        status.progress.isHidden = fraction == nil
+        status.progress.doubleValue = fraction ?? 0
+        status.needsLayout = true
     }
 
-    func show(_ status: String, isError: Bool = false) {
-        statusLabel.stringValue = status
+    func show(_ message: String, isError: Bool = false) {
+        statusLabel.stringValue = message
         statusLabel.textColor = isError ? .systemRed : .secondaryLabelColor
-        statusLabel.toolTip = status
-        rows?.reflow()
+        statusLabel.toolTip = message
+        status.needsLayout = true
     }
 
     // MARK: Actions

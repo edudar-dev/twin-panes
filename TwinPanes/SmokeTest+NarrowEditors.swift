@@ -72,6 +72,11 @@ extension SmokeTest {
                         "\(name) shows the find bar")
                     expectNarrow(
                         check, item: item, window: window, frame: frame, "\(name), find bar")
+                    // Hex and large text stream their searches, with progress in the bar.
+                    if url == binary || url == large {
+                        await expectSteadyFindBar(
+                            check, field: findField as? NSSearchField, window: window, name)
+                    }
                     _ = dispatch(.escape, in: window)
                     await settle()
                 }
@@ -93,6 +98,28 @@ extension SmokeTest {
                 await settle()
             }
         }
+    }
+
+    /// The bar is the same height while a search runs and once it has reported.
+    private func expectSteadyFindBar(
+        _ check: (Bool, String) -> Void, field: NSSearchField?, window: NSWindow, _ name: String
+    ) async {
+        guard let field, let rows = field.superview else {
+            return check(false, "\(name) has a find field to search with")
+        }
+        window.layoutIfNeeded()
+        let idle = rows.frame.height
+        field.stringValue = "no such bytes"
+        field.sendAction(field.action, to: field.target)
+        // Nothing awaits yet, so this is the bar with the search still running.
+        window.layoutIfNeeded()
+        let searching = rows.frame.height
+        await settle()
+        window.layoutIfNeeded()
+        check(
+            searching == idle && rows.frame.height == idle,
+            "\(name) keeps the find bar's height through a search "
+                + "(\(idle), \(searching), \(rows.frame.height) pt)")
     }
 
     /// The source and the preview each keep a share of a Split layout this narrow.
