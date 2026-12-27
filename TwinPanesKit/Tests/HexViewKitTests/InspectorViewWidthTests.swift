@@ -15,5 +15,8 @@ import Testing
         /// Enough for a 32-bit integer in the small monospaced font.
         let readable: CGFloat = 60
         #expect(width - values.minX >= readable)
+        // And the rest is a scroll away: a long Float64 is the widest thing shown.
+        let longest: CGFloat = 157
+        #expect(inspector.table.tableColumns[1].width >= longest)
     }
 }

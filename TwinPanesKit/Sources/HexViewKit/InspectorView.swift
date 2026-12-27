@@ -97,15 +97,13 @@ public final class InspectorView: NSView, NSTableViewDataSource, NSTableViewDele
         fitColumns()
     }
 
-    /// Keeps the values on show as the panel narrows. Only a change of width moves the
-    /// columns, so a column the user resized stays put.
+    /// Keeps the start of the values on show as the panel narrows; the table scrolls to
+    /// the rest. Only a change of width moves the type column, so a resize stays put.
     private func fitColumns() {
         guard bounds.width != fittedWidth, table.tableColumns.count == 2 else { return }
         fittedWidth = bounds.width
         let name = min(Self.columnWidths.name, (bounds.width * Self.narrowNameFraction).rounded())
-        let rest = bounds.width - name - 2 * table.intercellSpacing.width
         table.tableColumns[0].width = name
-        table.tableColumns[1].width = min(Self.columnWidths.value, max(rest, 0))
     }
 
     private func nameByteOrder(_ labels: [String]) {

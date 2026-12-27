@@ -336,7 +336,8 @@ final class HexEditorViewController: NSViewController, CommandScopeProviding, He
     var inspector: InspectorView {
         if let builtInspector { return builtInspector }
         loadViewIfNeeded()
-        let panel = InspectorView(frame: NSRect(x: 0, y: 0, width: 280, height: 400))
+        let panel = InspectorView(
+            frame: NSRect(x: 0, y: 0, width: Self.inspectorWidth, height: 400))
         panel.isHidden = true
         panel.colors = EditorAppearance.colors(for: editorPreferences?.settings ?? .default)
         builtInspector = panel

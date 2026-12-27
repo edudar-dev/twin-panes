@@ -26,4 +26,16 @@ import Testing
         container.layoutSubtreeIfNeeded()
         #expect(status.frame.width == panelMinimum)
     }
+
+    @Test func theMessageTruncatesBeforeTheTrailingStatus() throws {
+        let status = PanelStatusView()
+        status.frame = NSRect(x: 0, y: 0, width: 240, height: 24)
+        status.update(
+            message: "A status message that is much too long for a narrow panel",
+            trailing: "UTF-8 · Read-only")
+        status.layoutSubtreeIfNeeded()
+        let trailing = try #require(
+            status.subviews.first { $0.accessibilityIdentifier() == "statusTrailing" })
+        #expect(trailing.frame.width >= trailing.intrinsicContentSize.width)
+    }
 }
