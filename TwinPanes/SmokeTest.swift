@@ -185,6 +185,7 @@ struct SmokeTest {
         await settingsPreferencesFlow(check, in: first)
         await calmThemesFlow(check, in: first)
         await themeRoundTripFlow(check)
+        await narrowEditorsFlow(check)
         // The theme checks put the folder back as they return; later ones need it listed.
         await browser.listed()
         await keyBindingSettingsFlow(check, in: first)
