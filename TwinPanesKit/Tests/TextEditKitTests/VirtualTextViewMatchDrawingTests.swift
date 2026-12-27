@@ -40,16 +40,16 @@ private struct MatchSnapshot {
         return try #require(resolved)
     }
 
-    /// The pixels of the first row over `units`, short of the outermost point on each
-    /// side, where a neighbor's antialiasing lands.
-    func pixels(units: Range<Int>) throws -> [EditorRGBColor] {
+    /// The pixels of the first row over `units`, short of `inset` points on each side,
+    /// where a neighbor's antialiasing lands.
+    func pixels(units: Range<Int>, inset: Double = 1) throws -> [EditorRGBColor] {
         let scale = Double(image.pixelsWide) / view.bounds.width
         let left = view.textRect.minX + view.inset.left
         let cell = ("X" as NSString).size(withAttributes: [.font: view.font]).width
         let columns =
             Int(
-                (left + Double(units.lowerBound) * cell + 1) * scale)..<Int(
-                (left + Double(units.upperBound) * cell - 1) * scale)
+                (left + Double(units.lowerBound) * cell + inset) * scale)..<Int(
+                (left + Double(units.upperBound) * cell - inset) * scale)
         let lines =
             Int(view.inset.top * scale)..<Int((view.inset.top + view.rowHeight) * scale)
         return lines.flatMap { y in columns.map { x in pixel(x: x, y: y) } }
@@ -137,6 +137,22 @@ private func view(
     #expect(colorDifference(fill, selection) < sameColorDifference)
     let ratio = try snapshot.strongestContrast(units: firstWord)
     #expect(ratio >= minimumMatchContrast, "\(ratio)")
+}
+
+/// Antialiased edges under the selection's would otherwise tint its rim.
+@Test(arguments: [NSAppearance.Name.aqua, .darkAqua])
+@MainActor func aSelectedMatchShowsNoHighlightAroundTheSelection(
+    _ appearance: NSAppearance.Name
+) async throws {
+    let (view, content) = await view(theme: .system)
+    view.select(0..<4)
+    await settle(content, shaping: shapingQueue)
+    let alone = try MatchSnapshot(view, appearance).pixels(units: 0..<row.count, inset: 0)
+
+    content.highlight([firstWord])
+    await settle(content, shaping: shapingQueue)
+
+    #expect(try MatchSnapshot(view, appearance).pixels(units: 0..<row.count, inset: 0) == alone)
 }
 
 /// A selection over part of a match splits its colors at the selection's edge.

@@ -4,6 +4,10 @@ import TwinPanesCore
 import WorkspaceKit
 
 extension VirtualTextView {
+    /// A part of a match left beside a selection is not drawn if narrower than this: it is
+    /// the rounding between two measures of the same edge.
+    private static let negligibleMatchWidth: CGFloat = 0.5
+
     /// Colors are set here and not in the shaped lines, so that an appearance change is
     /// only a redraw (D77, docs/spec/editors.md#read-only-large-text-viewer).
     override func draw(_ dirtyRect: NSRect) {
@@ -39,6 +43,15 @@ extension VirtualTextView {
                 }
             }
         }
+        // Where the highlight shows. A selection over it keeps the normal colors, and nothing
+        // is painted under one, or the match's antialiased edge would show around it.
+        let matched = rows.flatMap { row in
+            row.highlights.flatMap { Self.parts(of: $0, outside: row.selection) }.map { extent in
+                NSRect(
+                    x: originX + extent.lowerBound, y: row.top,
+                    width: extent.upperBound - extent.lowerBound, height: rowHeight)
+            }
+        }
         // Every background before any glyph, so that none covers a mark reaching out of its
         // run or row.
         for row in rows {
@@ -52,14 +65,15 @@ extension VirtualTextView {
             for (run, _) in row.glyphs where run.role == .placeholder {
                 fill(run.xExtent, TextModeViewController.placeholderBackground)
             }
-            // Opaque, so that its text color reads on it in every theme and appearance,
-            // and so that it covers a placeholder's tint.
-            for extent in row.highlights {
-                fill(extent, colors.findHighlight)
-            }
             for extent in row.selection {
                 fill(extent, selectionColor)
             }
+        }
+        // Opaque, so that its text color reads on it in every theme and appearance, and
+        // so that it covers a placeholder's tint.
+        colors.findHighlight.setFill()
+        for rect in matched {
+            rect.fill(using: .sourceOver)
         }
         /// The carets and glyphs, in `matchColor` if given and else in their own colors.
         func drawText(in matchColor: NSColor?) {
@@ -86,14 +100,6 @@ extension VirtualTextView {
                 }
             }
         }
-        // Where the highlight shows: a selection over it keeps the normal colors.
-        let matched = rows.flatMap { row in
-            row.highlights.flatMap { Self.parts(of: $0, outside: row.selection) }.map { extent in
-                NSRect(
-                    x: originX + extent.lowerBound, y: row.top,
-                    width: extent.upperBound - extent.lowerBound, height: rowHeight)
-            }
-        }
         guard !matched.isEmpty else { return drawText(in: nil) }
         // Drawn twice, outside the highlight and inside it, so that a glyph reaching
         // across its edge changes color exactly there.
@@ -117,7 +123,9 @@ extension VirtualTextView {
                     to: part.lowerBound..<max(part.lowerBound, cover.lowerBound))
                 let after = part.clamped(
                     to: min(part.upperBound, cover.upperBound)..<part.upperBound)
-                return [before, after].filter { !$0.isEmpty }
+                return [before, after].filter {
+                    $0.upperBound - $0.lowerBound >= negligibleMatchWidth
+                }
             }
         }
     }
