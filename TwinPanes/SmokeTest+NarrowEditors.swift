@@ -8,6 +8,11 @@ import WorkspaceKit
 
 extension SmokeTest {
     private static let panelMinimum: CGFloat = 240
+    /// A width at which the find bar used to grow a line while searching; at the panel
+    /// minimum it has a line to spare for the progress bar.
+    private static let findBarProbeWidth: CGFloat = 300
+    /// How many times `settle` waits for a search to report.
+    private static let searchSettles = 100
 
     /// Every editor surface in a panel dragged to its narrowest, on each side: the divider
     /// reaches the minimum, every control stays in the panel, and neither the find bar nor
@@ -74,8 +79,15 @@ extension SmokeTest {
                         check, item: item, window: window, frame: frame, "\(name), find bar")
                     // Hex and large text stream their searches, with progress in the bar.
                     if url == binary || url == large {
+                        setPanelDivider(in: window) {
+                            slot == .leftPanel
+                                ? Self.findBarProbeWidth : $0 - Self.findBarProbeWidth
+                        }
+                        await settle()
                         await expectSteadyFindBar(
                             check, field: findField as? NSSearchField, window: window, name)
+                        setPanelDivider(in: window) { slot == .leftPanel ? 0 : $0 }
+                        await settle()
                     }
                     _ = dispatch(.escape, in: window)
                     await settle()
@@ -104,7 +116,9 @@ extension SmokeTest {
     private func expectSteadyFindBar(
         _ check: (Bool, String) -> Void, field: NSSearchField?, window: NSWindow, _ name: String
     ) async {
-        guard let field, let rows = field.superview else {
+        guard let field, let rows = field.superview,
+            let status = Self.view(in: rows, id: "findStatus") as? NSTextField
+        else {
             return check(false, "\(name) has a find field to search with")
         }
         window.layoutIfNeeded()
@@ -114,10 +128,14 @@ extension SmokeTest {
         // Nothing awaits yet, so this is the bar with the search still running.
         window.layoutIfNeeded()
         let searching = rows.frame.height
-        await settle()
+        let ran = status.stringValue == "Searching…"
+        for _ in 0..<Self.searchSettles where status.stringValue == "Searching…" {
+            await settle()
+        }
         window.layoutIfNeeded()
         check(
-            searching == idle && rows.frame.height == idle,
+            ran && status.stringValue != "Searching…" && searching == idle
+                && rows.frame.height == idle,
             "\(name) keeps the find bar's height through a search "
                 + "(\(idle), \(searching), \(rows.frame.height) pt)")
     }

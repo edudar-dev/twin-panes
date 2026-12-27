@@ -66,7 +66,7 @@ final class FindBarView: NSView, CommandScopeProviding, NSSearchFieldDelegate {
         horizontalInset: 8, verticalInset: 5, spacing: 8, lineSpacing: 10, minimumLineHeight: 22)
     private static let fieldWidth: CGFloat = 200
     /// Room for "Searching…" and the progress bar; longer statuses truncate.
-    private static let statusWidth: CGFloat = 180
+    private static let statusWidth: CGFloat = 160
 
     var commandScopes: [BindingScope] { [.item(.editor, part: "findBar")] }
 
