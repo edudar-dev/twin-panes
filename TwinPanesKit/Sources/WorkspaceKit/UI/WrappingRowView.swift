@@ -7,7 +7,8 @@ public struct WrappingRowLayout: Equatable, Sendable {
         public var size: CGSize
         /// Takes the room its line has left over.
         public var fills: Bool
-        /// Pushed to the line's trailing end, with any items after it.
+        /// Pushed to the line's trailing end, with any items after it. Has no effect on a
+        /// line that took another item's position through `alignsWith`.
         public var isTrailing: Bool
         /// Begins a new line even if the one before has room.
         public var startsRow: Bool

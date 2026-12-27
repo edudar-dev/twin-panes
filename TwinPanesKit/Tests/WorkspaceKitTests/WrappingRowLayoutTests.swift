@@ -85,9 +85,10 @@ import Testing
             Item(size: item(100), fills: true, startsRow: true, alignsWith: 1),
             Item(size: item(80)),
         ]
-        let narrow = arrange(items, width: 210)
-        #expect(narrow.frames[2].minX == 10)
-        #expect(narrow.frames[3].maxX <= 200)
+        let narrow = arrange(items, width: 240)
+        #expect(narrow.frames[1].minX == 78)
+        #expect(narrow.frames[2] == CGRect(x: 10, y: 29, width: 132, height: 20))
+        #expect(narrow.frames[3] == CGRect(x: 150, y: 29, width: 80, height: 20))
     }
 
     @Test(arguments: [40, 120, 240, 500] as [CGFloat])
