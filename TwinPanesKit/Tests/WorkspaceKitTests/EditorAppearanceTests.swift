@@ -45,6 +45,10 @@ import TwinPanesCore
             overrides: EditorColorOverrides(findHighlight: EditorRGBColor(hex: 0xFFEE88)))
         #expect(lightHighlight.findHighlightText == .black)
 
+        let midHighlight = EditorColors(
+            overrides: EditorColorOverrides(findHighlight: EditorRGBColor(hex: 0xAAAAAA)))
+        #expect(midHighlight.findHighlightText == .black)
+
         let roundTrip = EditorAppearance.rgbColor(
             from: EditorAppearance.color(from: EditorRGBColor(hex: 0x336699)))
         #expect(roundTrip == EditorRGBColor(hex: 0x336699))

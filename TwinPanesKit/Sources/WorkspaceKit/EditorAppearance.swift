@@ -67,14 +67,9 @@ private struct ResolvedThemeColors: Sendable {
         self.unfocusedSelection = pair(\.unfocusedSelection)
         self.modifiedBytes = pair(\.modifiedBytes)
         self.findHighlight = pair(\.findHighlight)
-        let lightText: EditorRGBColor =
-            palette.light.findHighlight.relativeLuminance < 0.45
-            ? EditorRGBColor(hex: 0xFFFFFF) : EditorRGBColor(hex: 0x000000)
-        let darkText: EditorRGBColor =
-            palette.dark.findHighlight.relativeLuminance < 0.45
-            ? EditorRGBColor(hex: 0xFFFFFF) : EditorRGBColor(hex: 0x000000)
         self.findHighlightText = StructuredSyntaxPalette.dynamicColor(
-            light: lightText, dark: darkText)
+            light: palette.light.findHighlight.contrastingTextColor,
+            dark: palette.dark.findHighlight.contrastingTextColor)
         if let light = palette.light.secondaryAccent, let dark = palette.dark.secondaryAccent {
             self.activePane = Self.paneStyle(
                 .active, light: (palette.light.accent, palette.light.text),
@@ -306,7 +301,7 @@ public struct EditorColors: Equatable, Sendable {
             ?? base?.modifiedBytes ?? .controlAccentColor
         if let highlight = overrides.findHighlight {
             self.findHighlight = EditorAppearance.color(from: highlight)
-            self.findHighlightText = highlight.relativeLuminance < 0.45 ? .white : .black
+            self.findHighlightText = highlight.contrastingTextColor.hex == 0 ? .black : .white
         } else if let base {
             self.findHighlight = base.findHighlight
             self.findHighlightText = base.findHighlightText

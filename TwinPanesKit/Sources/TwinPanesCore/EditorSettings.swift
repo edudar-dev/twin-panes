@@ -32,13 +32,19 @@ public struct EditorRGBColor: Equatable, Hashable, Sendable {
         String(format: "#%06X", hex)
     }
 
-    /// Approximate sRGB relative luminance in `0...1` (WCAG 2.1), used to pick readable
-    /// foreground contrast over custom highlight colors.
+    /// Approximate sRGB relative luminance in `0...1` (WCAG 2.1).
     public var relativeLuminance: Double {
         func linearize(_ channel: Double) -> Double {
             channel <= 0.03928 ? channel / 12.92 : pow((channel + 0.055) / 1.055, 2.4)
         }
         return 0.2126 * linearize(red) + 0.7152 * linearize(green) + 0.0722 * linearize(blue)
+    }
+
+    /// Black or white, whichever contrasts more with this color as a background.
+    public var contrastingTextColor: EditorRGBColor {
+        let black = EditorRGBColor(hex: 0x000000)
+        let white = EditorRGBColor(hex: 0xFFFFFF)
+        return contrastRatio(with: black) >= contrastRatio(with: white) ? black : white
     }
 
     /// This color moved `fraction` of the way to `other`, channel by channel in sRGB.
