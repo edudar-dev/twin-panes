@@ -1,0 +1,23 @@
+{
+  "commit" : "84c227a",
+  "date" : "2026-12-28T18:24:46Z",
+  "formatVersion" : 1,
+  "hasTestsPage" : true,
+  "lines" : {
+    "covered" : 0,
+    "total" : 0
+  },
+  "modules" : [
+
+  ],
+  "subject" : "Text: plan Replace All in one pass and measure large Find All highlights (#490)",
+  "testGroups" : [
+
+  ],
+  "tests" : {
+    "failed" : 0,
+    "skipped" : 0,
+    "total" : 0
+  },
+  "unavailable" : "The package tests did not run"
+}
