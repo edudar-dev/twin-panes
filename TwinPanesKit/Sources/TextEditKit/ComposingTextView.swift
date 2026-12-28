@@ -29,7 +29,7 @@ final class ComposingTextView: NSTextView {
 
     override func becomeFirstResponder() -> Bool {
         let accepted = super.becomeFirstResponder()
-        if accepted { selectionFill.isHidden = true }
+        if accepted { selectionFill.isHidden = window?.isKeyWindow == true }
         return accepted
     }
 

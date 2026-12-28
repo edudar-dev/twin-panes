@@ -116,6 +116,15 @@ extension SmokeTest {
                     fill.map(Self.cssColor) == Self.cssColor(surface.unfocusedSelection),
                     "\(theme.displayName) \(appearance.rawValue) inactive source selection drew \(fill.map(Self.cssColor) ?? "nothing")"
                 )
+                // The editor can regain first responder while Settings still has the key window.
+                let moved = window.makeFirstResponder(table) && window.makeFirstResponder(textView)
+                let restored = drawnColor(
+                    of: textView, at: CGPoint(x: point.x + 2, y: point.y - 1))
+                check(
+                    moved && !window.isKeyWindow && textView.selectedRange() == selection
+                        && restored.map(Self.cssColor) == Self.cssColor(surface.unfocusedSelection),
+                    "\(theme.displayName) \(appearance.rawValue) keeps inactive fill after focus returns"
+                )
                 var wrong: [String] = []
                 window.effectiveAppearance.performAsCurrentDrawingAppearance {
                     let hex = editor.hexView.colors
