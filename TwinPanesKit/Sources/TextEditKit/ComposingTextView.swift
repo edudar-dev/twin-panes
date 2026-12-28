@@ -6,6 +6,80 @@ import WorkspaceKit
 /// tell `setMarkedText` from typing, so the owner learns of both here.
 @MainActor
 final class ComposingTextView: NSTextView {
+    /// The inactive selection fill for named themes. System draws its own selection.
+    var inactiveSelection: NSColor? {
+        didSet { refreshSelectionFill() }
+    }
+
+    private let selectionFill = SelectionFill()
+
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        let center = NotificationCenter.default
+        center.removeObserver(self, name: NSWindow.didBecomeKeyNotification, object: nil)
+        center.removeObserver(self, name: NSWindow.didResignKeyNotification, object: nil)
+        if let window {
+            for name in [NSWindow.didBecomeKeyNotification, NSWindow.didResignKeyNotification] {
+                center.addObserver(
+                    self, selector: #selector(refreshSelectionFill), name: name, object: window)
+            }
+        }
+        refreshSelectionFill()
+    }
+
+    override func becomeFirstResponder() -> Bool {
+        let accepted = super.becomeFirstResponder()
+        if accepted { selectionFill.isHidden = window?.isKeyWindow == true }
+        return accepted
+    }
+
+    override func resignFirstResponder() -> Bool {
+        let accepted = super.resignFirstResponder()
+        if accepted { selectionFill.isHidden = inactiveSelection == nil }
+        return accepted
+    }
+
+    /// TextKit 2 draws the native selection in its backmost subview, below the paragraph
+    /// views. Cover that fill between the two, leaving the glyphs and caret above it.
+    @objc func refreshSelectionFill() {
+        guard inactiveSelection != nil, window != nil else {
+            selectionFill.removeFromSuperview()
+            return
+        }
+        if selectionFill.superview == nil, let background = subviews.first {
+            addSubview(selectionFill, positioned: .above, relativeTo: background)
+        }
+        selectionFill.isHidden = window?.isKeyWindow == true && window?.firstResponder === self
+        selectionFill.frame = visibleRect
+        selectionFill.needsDisplay = true
+    }
+
+    private final class SelectionFill: NSView {
+        override var isFlipped: Bool { true }
+        override func hitTest(_ point: NSPoint) -> NSView? { nil }
+
+        override func draw(_ dirtyRect: NSRect) {
+            guard let text = superview as? ComposingTextView, let color = text.inactiveSelection,
+                let layout = text.textLayoutManager,
+                let viewport = layout.textViewportLayoutController.viewportRange
+            else { return }
+            color.setFill()
+            let origin = text.textContainerOrigin
+            for selection in layout.textSelections {
+                for range in selection.textRanges where !range.isEmpty {
+                    guard let visible = range.intersection(viewport) else { continue }
+                    layout.enumerateTextSegments(
+                        in: visible, type: .selection, options: [.rangeNotRequired]
+                    ) { _, frame, _, _ in
+                        let rect = frame.offsetBy(dx: origin.x, dy: origin.y)
+                        self.convert(rect, from: text).intersection(dirtyRect).fill()
+                        return true
+                    }
+                }
+            }
+        }
+    }
+
     /// True while `setMarkedText` runs, so the delegate's `shouldChangeText` can tell the
     /// start of a composition from an ordinary edit.
     private(set) var isSettingMarkedText = false
