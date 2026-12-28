@@ -348,6 +348,37 @@ import TwinPanesCore
         #expect(item.textEncoding == .utf8)
     }
 
+    @Test func aPlaceTakenWhileAnEncodingIsDetectedIsKept() async throws {
+        defer { cleanUp() }
+        let item = try makeItem()
+        item.setMode(.text)
+        let viewer = try await read(item)
+        viewer.place = LargeTextPlace(selectedBytes: 0..<0, topByte: 0)
+        item.readText(as: .macRoman)
+        // No suspension since the command, so the detection has not answered yet.
+        let later = LargeTextPlace(selectedBytes: Self.selection, topByte: 4)
+        viewer.place = later
+        _ = try await read(item)
+        #expect(item.textEncoding == .macRoman)
+        #expect(viewer.place == later)
+    }
+
+    @Test func anEncodingThatMakesTheFileEditableKeepsTheSelection() async throws {
+        defer { cleanUp() }
+        let url = folder.appendingPathComponent("long.bin")
+        // Too long a line in bytes, but not in the two-byte units of UTF-16.
+        try Data(repeating: UInt8(ascii: "a"), count: TextModeLimits.lineByteCount + 2).write(
+            to: url)
+        let item = try EditorItem(url: url)
+        item.setMode(.text)
+        let viewer = try await read(item)
+        viewer.place = LargeTextPlace(selectedBytes: 4..<8, topByte: 0)
+        item.readText(as: .utf16LittleEndian)
+        await item.finishTextLoad()
+        #expect(item.largeText == nil)
+        #expect(item.textView?.selectedRange == NSRange(location: 2, length: 2))
+    }
+
     @Test func viewerEncodingFollowsItsVersionThroughConversionUndoAndRedo() async throws {
         defer { cleanUp() }
         let url = folder.appendingPathComponent("conversion.txt")
