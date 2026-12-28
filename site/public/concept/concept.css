@@ -381,33 +381,6 @@ a.btn-primary, a.btn-secondary { text-decoration: none; }
 .crumb.current { color: var(--pane-accent-soft); font-weight: 600; }
 .crumb-sep { color: var(--text-muted); }
 
-.focus-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 2px 7px;
-  border-radius: 99px;
-  font-family: var(--font-mono);
-  font-size: 10px;
-  font-weight: 600;
-  background: var(--pane-accent-dim);
-  color: var(--pane-accent-soft);
-  border: 1px solid color-mix(in srgb, var(--tint) 30%, transparent);
-  white-space: nowrap;
-}
-
-.pane.pane-focused .focus-pill {
-  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
-}
-
-.focus-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--pane-accent);
-  box-shadow: 0 0 7px var(--pane-accent);
-}
-
 /* =========================================================================
    4. FILE MANAGER TABLE
    ========================================================================= */

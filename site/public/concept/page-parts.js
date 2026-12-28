@@ -14,8 +14,8 @@ const part = (shot, id, box, name, says, dot, details, source, more) =>
 export const PICTURE_PARTS = [
   part('panels', 'tabs', [0, 55, 640, 30], 'WorkspaceKit.TabBarView', 'tabs in each panel', [0.3, 0.5],
     'Each panel has tabs of its own. Drag one along its bar, or onto the other panel’s.', 'WorkspaceKit/UI/TabBarView.swift'),
-  part('panels', 'role', [1212, 92, 68, 24], 'WorkspaceKit.PaneRoleBadge', 'source or destination', [0.2, 0.5],
-    'The active panel is the one commands act on, and the target is the one they copy and move to.', 'WorkspaceKit/UI/PaneRoleBadge.swift'),
+  part('panels', 'role', [642, 53, 638, 6], 'WorkspaceKit.PaneStripeView', 'source or destination', [0.5, 0.5],
+    'A stripe marks each panel: strong on the one commands act on, faded on the one they copy and move to.', 'WorkspaceKit/UI/PaneStripeView.swift'),
   part('panels', 'list', [0, 150, 640, 312], 'BrowserKit.FileListTableView', 'big folders list in batches', [0.4, 0.6],
     'Folders are read off the main thread in batches, so one with 100,000 items shows its first rows right away.', 'BrowserKit/FileListTable.swift'),
   part('panels', 'status', [0, 744, 640, 21], 'WorkspaceKit.PanelStatusView', 'the panel’s status line', [0.2, 0.3],
