@@ -341,8 +341,7 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
             let anchor = layout.flatMap { topVisibleFragment(in: $0) }
             if needsHighlightRepaint, let layout {
                 if !hasHighlightValidator { installHighlightValidator() }
-                layout.removeRenderingAttribute(.backgroundColor, for: layout.documentRange)
-                layout.removeRenderingAttribute(.foregroundColor, for: layout.documentRange)
+                clearPaintedHighlightAttributes(in: layout)
             }
             let fullRange = NSRange(location: 0, length: storage.length)
             storage.beginEditing()
@@ -693,6 +692,7 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
         super.viewDidLayout()
         composingView.refreshSelectionFill()
         syntaxHighlighter?.viewportChanged()
+        scheduleHighlightViewportRefresh()
     }
 
     @objc private func viewportMoved(_ notification: Notification) {
@@ -703,6 +703,7 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
         guard !isRestoringScroll else { return }
         fitWidthToLaidOutLines()
         syntaxHighlighter?.viewportChanged()
+        scheduleHighlightViewportRefresh()
         onViewportScroll?(topVisibleLine)
     }
 
@@ -937,6 +938,14 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
     /// Find All's highlights, as a TextKit rendering attribute: the storage is untouched,
     /// and any content change drops them.
     public private(set) var highlightedUnits: [Range<Int>] = []
+    /// Exact UTF-16 ranges that received highlight rendering attributes, so clearing only
+    /// removes what was painted instead of walking the whole `documentRange` (~174 ms per
+    /// attribute on a 16 MiB file in TextKit 2).
+    private var paintedHighlightRanges: Set<Range<Int>> = []
+    private static let maxTrackedPaintedRanges = 2_000
+    private var paintedRangesOverflowed = false
+    private var paintedHighlightViewport: NSTextRange?
+    private var highlightViewportRefresh: Task<Void, Never>?
 
     /// The shown text, placeholders included; find ranges are UTF-16 offsets into it.
     public var shownText: String { textView.string }
@@ -969,24 +978,69 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
         repaintHighlights()
     }
 
-    /// TextKit keeps a drawn fragment until its rendering attributes are invalidated, and
-    /// invalidating drops what was added by hand. The validator therefore owns the
-    /// highlights: it paints each fragment as TextKit validates it.
+    /// Updates Find All rendering attributes directly and marks TextKit 2's per-paragraph
+    /// subviews for redraw (#201) without editing `NSTextStorage`, avoiding the full
+    /// fragment rebuild that stalls unwrapped large files (#185). The validator stays
+    /// installed so newly laid-out fragments receive highlights too.
     private func repaintHighlights() {
-        guard let storage = textView.textStorage, let layout = textView.textLayoutManager else {
+        guard let layout = textView.textLayoutManager else { return }
+        if !hasHighlightValidator { installHighlightValidator() }
+        paintedHighlightViewport = nil
+        clearPaintedHighlightAttributes(in: layout)
+        // Markdown and structured styling also paint foreground colors; dropping the
+        // cached viewport range ensures scrolled-to fragments restore syntax colors.
+        syntaxHighlighter?.clearPaintedViewport()
+        if let viewport = currentHighlightViewport(in: layout) {
+            syntaxHighlighter?.render(in: viewport, using: layout)
+            paintHighlights(in: viewport, using: layout)
+            paintedHighlightViewport = viewport
+        }
+        SyntaxHighlighter.redrawText(in: textView)
+    }
+
+    private func clearPaintedHighlightAttributes(in layout: NSTextLayoutManager) {
+        defer {
+            paintedHighlightRanges.removeAll(keepingCapacity: true)
+            paintedRangesOverflowed = false
+        }
+        if paintedRangesOverflowed {
+            layout.removeRenderingAttribute(.backgroundColor, for: layout.documentRange)
+            layout.removeRenderingAttribute(.foregroundColor, for: layout.documentRange)
             return
         }
-        if !hasHighlightValidator { installHighlightValidator() }
-        layout.removeRenderingAttribute(.backgroundColor, for: layout.documentRange)
-        // Markdown source styling also paints foreground colors; revalidating restores them.
-        layout.removeRenderingAttribute(.foregroundColor, for: layout.documentRange)
-        let anchor = topVisibleFragment(in: layout)
-        storage.beginEditing()
-        storage.edited(
-            .editedAttributes, range: NSRange(location: 0, length: storage.length),
-            changeInLength: 0)
-        storage.endEditing()
-        if let anchor { restoreScroll(to: anchor, in: layout) }
+        guard let content = layout.textContentManager else { return }
+        let origin = layout.documentRange.location
+        for range in paintedHighlightRanges {
+            guard let from = content.location(origin, offsetBy: range.lowerBound),
+                let to = content.location(from, offsetBy: range.count),
+                let textRange = NSTextRange(location: from, end: to)
+            else { continue }
+            layout.removeRenderingAttribute(.backgroundColor, for: textRange)
+            layout.removeRenderingAttribute(.foregroundColor, for: textRange)
+        }
+    }
+
+    private func currentHighlightViewport(in layout: NSTextLayoutManager) -> NSTextRange? {
+        layout.textViewportLayoutController.viewportRange
+            ?? layout.textLayoutFragment(for: layout.documentRange.location)?.rangeInElement
+    }
+
+    private func scheduleHighlightViewportRefresh() {
+        guard !highlightedUnits.isEmpty, highlightViewportRefresh == nil else { return }
+        highlightViewportRefresh = Task { [weak self] in
+            self?.paintHighlightViewport()
+            self?.highlightViewportRefresh = nil
+        }
+    }
+
+    private func paintHighlightViewport() {
+        guard !highlightedUnits.isEmpty, let layout = textView.textLayoutManager,
+            let viewport = currentHighlightViewport(in: layout),
+            viewport != paintedHighlightViewport
+        else { return }
+        paintedHighlightViewport = viewport
+        paintHighlights(in: viewport, using: layout)
+        SyntaxHighlighter.redrawText(in: textView)
     }
 
     /// The text at the top of the visible rect and how far the rect sits below its fragment.
@@ -1076,8 +1130,20 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
                     .backgroundColor, value: editorColors.findHighlight, for: textRange)
                 layout.addRenderingAttribute(
                     .foregroundColor, value: editorColors.findHighlightText, for: textRange)
+                recordPaintedHighlight(lower..<upper)
             }
             low += 1
+        }
+    }
+
+    private func recordPaintedHighlight(_ range: Range<Int>) {
+        guard !paintedRangesOverflowed else { return }
+        if paintedHighlightRanges.contains(range) { return }
+        if paintedHighlightRanges.count < Self.maxTrackedPaintedRanges {
+            paintedHighlightRanges.insert(range)
+        } else {
+            paintedRangesOverflowed = true
+            paintedHighlightRanges.removeAll(keepingCapacity: false)
         }
     }
 

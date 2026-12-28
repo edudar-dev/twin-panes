@@ -157,7 +157,8 @@ struct TextModeHighlightTests {
             ])
     }
 
-    /// Rebuilding the fragments must not move the text under the scroll origin, wrapped or not.
+    /// Changing or clearing highlights must keep the existing layout fragments and scroll
+    /// origin intact without rebuilding the document, wrapped or not (#185).
     @Test(arguments: [true, false])
     func changingHighlightsKeepsTheVisibleTextInPlace(wraps: Bool) async throws {
         let lines = (0..<5_000).map { "line \($0) with some words to wrap around" }
@@ -175,12 +176,144 @@ struct TextModeHighlightTests {
             return content.offset(from: layout.documentRange.location, to: viewport.location)
         }
         let before = try firstVisibleUnit()
+        let viewportBefore = try #require(layout.textViewportLayoutController.viewportRange)
+        let fragmentBefore = try #require(layout.textLayoutFragment(for: viewportBefore.location))
         fixture.controller.highlight([target.location..<(target.location + 4)])
         fixture.window.layoutIfNeeded()
         #expect(try firstVisibleUnit() == before)
+        let fragmentAfterHighlight = try #require(
+            layout.textLayoutFragment(for: viewportBefore.location))
+        #expect(fragmentBefore === fragmentAfterHighlight)
         fixture.controller.clearHighlights()
         fixture.window.layoutIfNeeded()
         #expect(try firstVisibleUnit() == before)
+        let fragmentAfterClear = try #require(
+            layout.textLayoutFragment(for: viewportBefore.location))
+        #expect(fragmentBefore === fragmentAfterClear)
+    }
+
+    /// TextKit 2 draws each paragraph in its own subview, so updating rendering attributes
+    /// without editing storage must mark those subviews for redraw on add and clear (#185).
+    @Test func highlightChangesMarkEveryTextSubviewForRedraw() async throws {
+        let fixture = try await WindowFixture(utf8(windowLines))
+        let view = fixture.textView
+        func drawingViews(under root: NSView) -> [NSView] {
+            root.subviews.flatMap { child in
+                (child.wantsUpdateLayer ? [] : [child]) + drawingViews(under: child)
+            }
+        }
+        func clearDisplay() {
+            fixture.window.displayIfNeeded()
+            drawingViews(under: view).forEach { $0.layer?.displayIfNeeded() }
+        }
+        clearDisplay()
+        let views = drawingViews(under: view)
+        try #require(!views.isEmpty)
+        try #require(views.allSatisfy { $0.layer?.needsDisplay() != true })
+
+        fixture.controller.highlight([0..<5])
+        #expect(drawingViews(under: view).allSatisfy { $0.layer?.needsDisplay() == true })
+
+        clearDisplay()
+        try #require(drawingViews(under: view).allSatisfy { $0.layer?.needsDisplay() != true })
+
+        fixture.controller.clearHighlights()
+        #expect(drawingViews(under: view).allSatisfy { $0.layer?.needsDisplay() == true })
+    }
+
+    /// TextKit only revalidates fragments it lays out again, so scrolling back into an
+    /// already-laid-out viewport must refresh highlights on its own.
+    @Test func scrollingPaintsHighlightsInPreviouslyLaidOutViewport() async throws {
+        let lines = (0..<200).map { "line \($0) alpha" }
+        let text = lines.joined(separator: "\n") + "\n"
+        let fixture = try await WindowFixture(utf8(text))
+        fixture.controller.setWrapsLines(false)
+        let view = fixture.textView
+        let layout = try #require(view.textLayoutManager)
+        let content = try #require(layout.textContentManager)
+        let match = (text as NSString).range(of: "line 150 alpha")
+        view.scrollRangeToVisible(match)
+        fixture.window.layoutIfNeeded()
+        view.scrollRangeToVisible(NSRange(location: 0, length: 1))
+        fixture.window.layoutIfNeeded()
+        // Drop the validator so only the viewport refresh can paint the scrolled-to fragment.
+        layout.renderingAttributesValidator = nil
+        fixture.controller.highlight([match.location..<(match.location + 8)])
+        view.scrollRangeToVisible(match)
+        fixture.window.layoutIfNeeded()
+        // Let the deferred viewport refresh task run.
+        await Task.yield()
+        await Task.yield()
+        var found = false
+        layout.enumerateRenderingAttributes(
+            from: layout.documentRange.location, reverse: false
+        ) { _, attributes, range in
+            if attributes[.backgroundColor] != nil {
+                let start = content.offset(from: layout.documentRange.location, to: range.location)
+                if start == match.location { found = true }
+            }
+            return true
+        }
+        #expect(found)
+    }
+
+    /// Clearing highlights after scrolling across viewports must remove the attributes
+    /// painted in earlier viewports too, not just the currently visible ones (#185).
+    @Test func clearingRemovesHighlightsPaintedInEarlierViewports() async throws {
+        let lines = (0..<200).map { "line \($0) alpha" }
+        let text = lines.joined(separator: "\n") + "\n"
+        let fixture = try await WindowFixture(utf8(text))
+        let view = fixture.textView
+        let layout = try #require(view.textLayoutManager)
+        let first = (text as NSString).range(of: "line 0 alpha")
+        let later = (text as NSString).range(of: "line 150 alpha")
+        fixture.controller.highlight([
+            first.location..<(first.location + 6), later.location..<(later.location + 8),
+        ])
+        view.scrollRangeToVisible(later)
+        fixture.window.layoutIfNeeded()
+        fixture.controller.clearHighlights()
+        var anyBackground = false
+        var anyForeground = false
+        layout.enumerateRenderingAttributes(
+            from: layout.documentRange.location, reverse: false
+        ) { _, attributes, _ in
+            if attributes[.backgroundColor] != nil { anyBackground = true }
+            if attributes[.foregroundColor] != nil { anyForeground = true }
+            return true
+        }
+        #expect(!anyBackground)
+        #expect(!anyForeground)
+    }
+
+    /// Clearing highlights on the first keystroke after Find All must not rebuild
+    /// unrelated fragments in an unwrapped file (#185).
+    @Test func firstKeystrokeAfterFindAllKeepsUnrelatedFragments() async throws {
+        let lines = (0..<500).map { "line \($0) match" }
+        let fixture = try await WindowFixture(utf8(lines.joined(separator: "\n") + "\n"))
+        fixture.controller.setWrapsLines(false)
+        fixture.controller.canEdit = true
+        let view = fixture.textView
+        let layout = try #require(view.textLayoutManager)
+        let content = try #require(layout.textContentManager)
+        let target = (fixture.storageText as NSString).range(of: "line 250 ")
+        view.scrollRangeToVisible(target)
+        fixture.window.layoutIfNeeded()
+        let firstLine = (fixture.storageText as NSString).range(of: "line 250 match")
+        let match = (fixture.storageText as NSString).range(of: "match", range: firstLine)
+        fixture.controller.highlight([match.location..<(match.location + match.length)])
+        let otherRange = (fixture.storageText as NSString).range(of: "line 245 ")
+        let otherLocation = try #require(
+            content.location(layout.documentRange.location, offsetBy: otherRange.location))
+        let otherBefore = try #require(layout.textLayoutFragment(for: otherLocation))
+
+        fixture.controller.onEdit = { _ in true }
+        view.insertText("x", replacementRange: NSRange(location: target.location, length: 0))
+        #expect(fixture.controller.highlightedUnits.isEmpty)
+        let otherAfterLocation = try #require(
+            content.location(layout.documentRange.location, offsetBy: otherRange.location))
+        let otherAfter = try #require(layout.textLayoutFragment(for: otherAfterLocation))
+        #expect(otherBefore === otherAfter)
     }
 
     @Test func selectingSelectsTheUnits() async throws {

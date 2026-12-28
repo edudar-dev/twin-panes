@@ -48,12 +48,21 @@ extension SmokeTest {
         check(status.stringValue == "1 of 3", "Find All counts the matches: \(status.stringValue)")
         let highlights = item.textHighlightCount
         check(highlights == 3, "Find All highlights every match: \(highlights)")
+        await findHighlightReachesTheScreen(
+            check, textView: textView, sample: sample, match: "fish", occurrence: 2,
+            expected: true, when: "after Find All (wrapped)")
 
         options.setSelected(true, forSegment: 0)
         options.sendAction(options.action, to: options.target)
         check(
             item.textHighlightCount == 0,
             "changing an option drops the highlights")
+        await findHighlightReachesTheScreen(
+            check, textView: textView, sample: sample, match: "fish", occurrence: 2,
+            expected: false, when: "after clearing highlights (wrapped)")
+
+        item.wrapsLines = false
+        window.layoutIfNeeded()
         if let findAll = app.registry.command(.editorFindAll) {
             _ = app.dispatcher.perform(findAll, in: window)
         }
@@ -61,6 +70,9 @@ extension SmokeTest {
         check(
             status.stringValue == "1 of 4", "Ignore Case finds BLUE FISH too: \(status.stringValue)"
         )
+        await findHighlightReachesTheScreen(
+            check, textView: textView, sample: sample, match: "fish", occurrence: 2,
+            expected: true, when: "after Find All (unwrapped)")
 
         options.setSelected(true, forSegment: 1)
         options.sendAction(options.action, to: options.target)
@@ -73,5 +85,52 @@ extension SmokeTest {
             field.isHiddenOrHasHiddenAncestor && item.textHighlightCount == 0
                 && window.firstResponder === textView,
             "closing the bar drops the highlights and returns focus to the text")
+        await findHighlightReachesTheScreen(
+            check, textView: textView, sample: sample, match: "fish", occurrence: 2,
+            expected: false, when: "after closing the bar (unwrapped)")
+    }
+
+    private func findHighlightReachesTheScreen(
+        _ check: (Bool, String) -> Void, textView: NSTextView, sample: String, match: String,
+        occurrence: Int, expected: Bool, when moment: String
+    ) async {
+        #if DEBUG
+            await settle(milliseconds: MarkdownSmoke.displayPassMilliseconds)
+            let ns = sample as NSString
+            var search = NSRange(location: 0, length: ns.length)
+            var found = NSRange(location: NSNotFound, length: 0)
+            for _ in 0..<occurrence {
+                found = ns.range(of: match, range: search)
+                guard found.location != NSNotFound else { break }
+                let next = NSMaxRange(found)
+                search = NSRange(location: next, length: ns.length - next)
+            }
+            guard found.location != NSNotFound,
+                let rect = matchRect(of: found, in: textView),
+                let colored = showsColorOnScreen(textView, in: rect)
+            else { return }
+            check(
+                colored == expected,
+                "Find All highlight pixels \(expected ? "appear" : "clear") on screen \(moment)")
+        #endif
+    }
+
+    private func matchRect(of range: NSRange, in textView: NSTextView) -> NSRect? {
+        guard let layout = textView.textLayoutManager,
+            let content = layout.textContentManager,
+            let from = content.location(layout.documentRange.location, offsetBy: range.location),
+            let to = content.location(from, offsetBy: range.length),
+            let textRange = NSTextRange(location: from, end: to)
+        else { return nil }
+        var rect: NSRect?
+        layout.enumerateTextSegments(
+            in: textRange, type: .highlight, options: [.rangeNotRequired]
+        ) { _, frame, _, _ in
+            let shifted = frame.offsetBy(
+                dx: textView.textContainerOrigin.x, dy: textView.textContainerOrigin.y)
+            rect = rect.map { $0.union(shifted) } ?? shifted
+            return true
+        }
+        return rect
     }
 }
