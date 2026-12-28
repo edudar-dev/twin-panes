@@ -86,8 +86,11 @@ extension EditorItem {
             guard mode.usesTextSurface, !Task.isCancelled else { return }
             if revision != contentRevision { continue }
             // Another encoding can make the file editable: the editor takes the viewer's
-            // selection as it is now.
-            if reason == nil, pendingTextSelection == nil {
+            // selection as it is now. One in a file since replaced says nothing of this one,
+            // and would pull a followed text from its end.
+            if reason == nil, pendingTextSelection == nil,
+                viewerText == nil || viewerText?.buffer.history == target.buffer.history
+            {
                 pendingTextSelection = largeText?.place.selectedBytes
             }
             routeText(reason)
