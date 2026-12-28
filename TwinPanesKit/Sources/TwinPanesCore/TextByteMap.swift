@@ -52,6 +52,37 @@ public struct TextByteMap: Sendable {
         return start.byte + byteLengths(of: measured, from: start.unit).reduce(0, +)
     }
 
+    /// Byte offsets for nondecreasing UTF-16 positions, including duplicates and the end.
+    /// Like the single query, counts each half of a surrogate pair separately.
+    public func byteOffsets(forSortedUnits positions: [Int], in text: NSString) -> [Int] {
+        var offsets: [Int] = []
+        offsets.reserveCapacity(positions.count)
+        var checkpoint = 0
+        while offsets.count < positions.count {
+            let first = positions[offsets.count]
+            while checkpoint + 1 < checkpoints.count, checkpoints[checkpoint + 1].unit <= first {
+                checkpoint += 1
+            }
+            let start = checkpoints[checkpoint]
+            let limit = checkpoint + 1 < checkpoints.count ? checkpoints[checkpoint + 1] : end
+            var stop = offsets.count
+            while stop < positions.count, positions[stop] <= limit.unit {
+                stop += 1
+            }
+            let last = positions[stop - 1]
+            let lengths = byteLengths(of: units(of: text, start.unit..<last), from: start.unit)
+            var cursor = start
+            for unit in positions[offsets.count..<stop] {
+                while cursor.unit < unit {
+                    cursor.byte += lengths[cursor.unit - start.unit]
+                    cursor.unit += 1
+                }
+                offsets.append(cursor.byte)
+            }
+        }
+        return offsets
+    }
+
     /// The unit offset where the character holding byte `byte` starts, rounding down into a
     /// multi-byte character, a surrogate pair or a placeholder; `byte` is in
     /// `0...byteCount`, and `byteCount` answers `unitCount`.

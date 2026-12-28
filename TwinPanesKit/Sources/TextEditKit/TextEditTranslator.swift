@@ -65,22 +65,41 @@ public struct TextEditTranslator: Sendable {
     public func translate(
         _ edit: TextEdit, in text: NSString, map: TextByteMap
     ) -> Result<[RangeReplacement], UnencodableCharacter> {
+        let offsets = byteOffsets(for: edit, in: text, map: map)
+        let shift = UInt64(byteOrderMarkLength)
         var byteEdits: [RangeReplacement] = []
-        for replacement in edit.replacements {
+        byteEdits.reserveCapacity(edit.replacements.count)
+        for (index, replacement) in edit.replacements.enumerated() {
             let encoded: Data
             do {
                 encoded = try TextEncoder.encode(replacement.text, as: encoding)
             } catch {
                 return .failure(error)
             }
-            let units = Self.wholeCharacters(replacement.range, in: text)
-            let start = map.byteOffset(forUnit: units.lowerBound, in: text)
-            let end = map.byteOffset(forUnit: units.upperBound, in: text)
-            let shift = UInt64(byteOrderMarkLength)
+            let start = offsets[2 * index]
+            let end = offsets[2 * index + 1]
             byteEdits.append(
                 RangeReplacement(UInt64(start) + shift..<UInt64(end) + shift, with: encoded))
         }
         return .success(byteEdits)
+    }
+
+    /// Keep isolated edits local. Widening two edits inside the same surrogate pair
+    /// can also make their boundaries overlap, so those need independent lookups.
+    private func byteOffsets(for edit: TextEdit, in text: NSString, map: TextByteMap) -> [Int] {
+        var positions: [Int] = []
+        positions.reserveCapacity(2 * edit.replacements.count)
+        var ordered = true
+        for replacement in edit.replacements {
+            let range = Self.wholeCharacters(replacement.range, in: text)
+            if let previous = positions.last, range.lowerBound < previous { ordered = false }
+            positions.append(range.lowerBound)
+            positions.append(range.upperBound)
+        }
+        guard ordered, edit.replacements.count > 1 else {
+            return positions.map { map.byteOffset(forUnit: $0, in: text) }
+        }
+        return map.byteOffsets(forSortedUnits: positions, in: text)
     }
 
     private static let lineFeed: UInt16 = 0x0A

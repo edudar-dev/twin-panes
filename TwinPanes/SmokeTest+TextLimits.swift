@@ -8,10 +8,6 @@ extension SmokeTest {
     /// D-a's memory budget: footprint growth for a UTF-8 file at the threshold.
     private static let textFootprintBudget: UInt64 = 256_000_000
     private static let lineByteCount = 80
-    /// One line in this many holds a match: about 6,500 in a file at the threshold, past
-    /// `SpanRewrite.matchThreshold`. Far more would make the Debug build's off-main edit
-    /// planning (a walk from a byte map checkpoint per match) outlast the smoke test.
-    private static let linesPerMatch = 32
     private static let searched = "needle"
     private static let replacement = "pin"
     private static let pageByteCount = 4096
@@ -27,12 +23,8 @@ extension SmokeTest {
             .appendingPathComponent("smoke-threshold-\(UUID().uuidString).txt")
         defer { try? FileManager.default.removeItem(at: url) }
         let byteCount = Int(TextModeLimits.fileByteCount)
-        func line(starting word: String) -> String {
-            word + String(repeating: "x", count: Self.lineByteCount - word.utf8.count - 1) + "\n"
-        }
-        let group =
-            line(starting: Self.searched)
-            + String(repeating: line(starting: ""), count: Self.linesPerMatch - 1)
+        let padding = Self.lineByteCount - Self.searched.utf8.count - 1
+        let group = Self.searched + String(repeating: "x", count: padding) + "\n"
         let groupCount = byteCount / group.utf8.count + 1
         let matchCount = (byteCount - Self.searched.utf8.count) / group.utf8.count + 1
         let written = await Task.detached {
@@ -157,6 +149,24 @@ extension SmokeTest {
             let replacement = Self.view(in: root, id: "replaceField") as? NSTextField,
             let replaceAll = app.registry.command(.editorReplaceAll)
         else { return check(false, "the large text tab has a replace row") }
+        field.stringValue = Self.searched
+        replacement.stringValue = Self.replacement
+        guard let findAll = app.registry.command(.editorFindAll) else {
+            return check(false, "Find All is available in Text")
+        }
+        let limit = Searcher.defaultLimit
+        await stalls.check("Find All with \(limit) highlights in wrapped text", check) {
+            let started = ContinuousClock.now
+            check(app.dispatcher.perform(findAll, in: window), "Find All runs on large text")
+            let found = await waitUntil { item.textHighlightCount == limit }
+            window.layoutIfNeeded()
+            textView.display()
+            print("  info Find All with \(limit) highlights took \(started.duration(to: .now))")
+            check(found, "Find All highlights the first \(limit) matches")
+        }
+        check(dispatch(.escape, in: window), "Esc clears the highlights")
+        check(item.textHighlightCount == 0, "Find All highlights are cleared")
+        check(dispatch(KeyChord("f", [.command, .option]), in: window), "Reopen Replace")
         field.stringValue = Self.searched
         replacement.stringValue = Self.replacement
         let lengthBefore = item.length
