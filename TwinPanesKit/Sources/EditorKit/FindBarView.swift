@@ -179,10 +179,7 @@ final class FindBarView: NSView, CommandScopeProviding, NSSearchFieldDelegate {
         }
         field.controlSize = .small
         // AppKit restores the magnifier when the control size changes.
-        if let cell = replaceField.cell as? NSSearchFieldCell {
-            cell.searchButtonCell?.image = NSImage(
-                systemSymbolName: "arrow.2.squarepath", accessibilityDescription: "Replace")
-        }
+        setReplaceIcon()
 
         // The replace row lines up under the find field while there is room.
         for control in replaceRow { control.isHidden = true }
@@ -211,6 +208,25 @@ final class FindBarView: NSView, CommandScopeProviding, NSSearchFieldDelegate {
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
+
+    /// Fit the wider symbol into the magnifier's space so it clears the text.
+    private func setReplaceIcon() {
+        guard let cell = replaceField.cell as? NSSearchFieldCell,
+            let button = cell.searchButtonCell, let size = button.image?.size,
+            let symbol = NSImage(
+                systemSymbolName: "arrow.2.squarepath", accessibilityDescription: "Replace")
+        else { return }
+        let height = size.width * symbol.size.height / symbol.size.width
+        let icon = NSImage(size: size, flipped: false) { bounds in
+            let rect = NSRect(
+                x: 0, y: bounds.midY - height / 2, width: bounds.width, height: height)
+            symbol.draw(in: rect)
+            return true
+        }
+        icon.isTemplate = true
+        icon.accessibilityDescription = symbol.accessibilityDescription
+        button.image = icon
+    }
 
     func apply(_ surface: Surface) {
         isTextMode = surface.isText

@@ -203,6 +203,9 @@ import TwinPanesCore
         #expect(replacement.searchMenuTemplate == nil)
         let cell = try #require(replacement.cell as? NSSearchFieldCell)
         #expect(cell.searchButtonCell?.image?.accessibilityDescription == "Replace")
+        let find = try #require(bar.field.cell as? NSSearchFieldCell)
+        let icon = try #require(cell.searchButtonCell?.image)
+        #expect(icon.size == find.searchButtonCell?.image?.size)
         #expect(cell.cancelButtonCell != nil)
         #expect(bar.options.segmentCount == 1)
         bar.isTextMode = true
