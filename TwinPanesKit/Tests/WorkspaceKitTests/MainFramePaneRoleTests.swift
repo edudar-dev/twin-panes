@@ -40,8 +40,8 @@ private final class AdaptingItem: WorkspaceItem, PaneHeaderAdapting {
     var isUnderPaneHeader = false
 }
 
-/// Which pane is active and which is the target, as the frame shows it under a theme that
-/// restyles the panes (#236, docs/spec/workspace.md#pane-roles).
+/// Which pane is active and which is the target, as the frame shows it, and the header
+/// rows of a theme that restyles the panes (docs/spec/workspace.md#pane-roles).
 @MainActor
 @Suite("Main Frame Pane Roles")
 struct MainFramePaneRoleTests {
@@ -89,20 +89,23 @@ struct MainFramePaneRoleTests {
         shown(PaneStripeView.self, in: view).compactMap { $0.style?.role }
     }
 
-    private func headerCount(in view: NSView) -> Int {
-        shown(PaneHeaderView.self, in: view).count
-    }
-
-    @Test func otherThemesLeaveThePanesUnmarked() throws {
-        try restyle(.graphite)
-        #expect(try stripeRoles(in: root()).isEmpty)
-        #expect(try shown(PaneHeaderView.self, in: root()).isEmpty)
-    }
-
-    @Test func eachPaneHasAStripeAndAHeaderNamingItsFile() throws {
-        try restyle()
+    @Test func thePanesAreMarkedBeforeAnyThemeIsChosen() throws {
+        try window.layoutIfNeeded()
         #expect(try stripeRoles(in: pane(.leftPanel)) == [.active])
         #expect(try stripeRoles(in: pane(.rightPanel)) == [.target])
+    }
+
+    @Test(arguments: AppTheme.allCases)
+    func everyThemeStripesBothPanesAndOnlyARestyledOneAddsAHeader(theme: AppTheme) throws {
+        try restyle(theme)
+        #expect(try stripeRoles(in: pane(.leftPanel)) == [.active])
+        #expect(try stripeRoles(in: pane(.rightPanel)) == [.target])
+        #expect(
+            try shown(PaneHeaderView.self, in: root()).count == (theme.restylesPanes ? 2 : 0))
+    }
+
+    @Test func aPaneHeaderNamesItsFile() throws {
+        try restyle()
         let header = try #require(shown(PaneHeaderView.self, in: try pane(.leftPanel)).first)
         #expect(header.pathLabel.stringValue == left.paneFile?.path)
         #expect(header.pathLabel.font?.isFixedPitch == true)
@@ -143,8 +146,9 @@ struct MainFramePaneRoleTests {
         #expect(drawn.width == header.bounds.width)
     }
 
-    @Test func theRolesFollowFocus() throws {
-        try restyle()
+    @Test(arguments: [AppTheme.system, .indigo])
+    func theRolesFollowFocus(theme: AppTheme) throws {
+        try restyle(theme)
         controller.frameController.switchPanel(nil)
         #expect(try stripeRoles(in: pane(.leftPanel)) == [.target])
         #expect(try stripeRoles(in: pane(.rightPanel)) == [.active])
@@ -152,17 +156,16 @@ struct MainFramePaneRoleTests {
         #expect(try stripeRoles(in: pane(.leftPanel)) == [.active])
     }
 
-    @Test func singlePaneModeShowsNoTarget() throws {
-        try restyle()
+    @Test(arguments: [AppTheme.system, .indigo])
+    func singlePaneModeShowsNoTarget(theme: AppTheme) throws {
+        try restyle(theme)
         layout.toggleZoom()
         try window.layoutIfNeeded()
         #expect(try stripeRoles(in: root()) == [.active])
-        #expect(try headerCount(in: root()) == 1)
         layout.toggleZoom()
         try window.layoutIfNeeded()
         let roles = try [pane(.leftPanel), pane(.rightPanel)].flatMap(stripeRoles)
         #expect(roles == [.active, .target])
-        #expect(try headerCount(in: root()) == 2)
     }
 
     @Test func switchingThemesKeepsFocusAndGivesTheRoomBack() throws {
@@ -176,7 +179,7 @@ struct MainFramePaneRoleTests {
         try restyle(.system)
         #expect(item.frame.height == height)
         #expect(try window.firstResponder === item)
-        #expect(try stripeRoles(in: root()).isEmpty)
+        #expect(try stripeRoles(in: root()).count == 2)
         #expect(try shown(PaneHeaderView.self, in: root()).isEmpty)
     }
 
@@ -193,7 +196,7 @@ struct MainFramePaneRoleTests {
         #expect(!item.isUnderPaneHeader)
     }
 
-    @Test func anItemWithAPathHeaderOfItsOwnShowsTheRoleThere() throws {
+    @Test func anItemWithAPathHeaderOfItsOwnIsRestyledInstead() throws {
         let item = HeaderedItem()
         layout.insert(item)
         try restyle()

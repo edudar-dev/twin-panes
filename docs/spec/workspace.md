@@ -35,13 +35,20 @@ While the divider is dragged, or moved by one of these commands or a double-clic
 
 ## Pane Roles
 
-Under a theme that restyles the panes (Indigo alone, `AppTheme.restylesPanes`, `D82`), each panel shows its role: **Active** for the panel commands act on, **Target** for the other, where copies and moves go.
+Under every theme, each panel shows its role with a stripe: **Active** for the panel commands
+act on, **Target** for the other, where copies and moves go. No header names the role in
+words.
 
-- A `2 pt` stripe lies along the panel's top edge, over the tab bar, so it takes no room: the orange accent when active, the indigo accent at `45%` opacity otherwise.
-- The pane header shows the path in the system monospaced font. A browser's header is its [path bar](browser.md#path-bar-completion-and-navigation) (`PaneRoleShowing`). Other items get a header row above their own controls, with a separator under it, holding the file's path (`WorkspaceItem.paneFile`, truncated at its start), or the title when they show no file. An item under that row is told so (`PaneHeaderAdapting`): [Quick View](browser.md#preview-pane-and-quick-view) then leaves the file name out of its control row. An editor's control row and the separator under it are as tall as a browser's column header (`ColumnHeader.height`), so the lines under them meet across the panels; a row that wraps onto more lines is taller. In a narrow panel the path truncates.
-- Stripes follow the active panel. Single Pane Mode shows the zoomed item as Active and no Target.
+- A `2 pt` stripe lies along the panel's top edge, over the tab bar, so it takes no room: the theme's accent when active, and faded to `45%` opacity otherwise. `System` uses the macOS accent color. A theme with a second accent (Indigo: orange and indigo) draws the target's stripe in that.
+- Stripes follow the active panel and a live theme or appearance switch, which keep focus. Single Pane Mode shows the zoomed item as Active and no Target.
 
-The other themes show no stripe or added header row, and switching themes keeps focus.
+A theme that restyles the panes (Indigo alone, `AppTheme.restylesPanes`, `D82`) also gives
+each panel a path header in the system monospaced font:
+
+- A browser's header is its [path bar](browser.md#path-bar-completion-and-navigation) (`PaneHeaderStyling`).
+- Other items get a header row above their own controls, with a separator under it, holding the file's path (`WorkspaceItem.paneFile`, truncated at its start), or the title when they show no file. An item under that row is told so (`PaneHeaderAdapting`): [Quick View](browser.md#preview-pane-and-quick-view) then leaves the file name out of its control row. An editor's control row and the separator under it are as tall as a browser's column header (`ColumnHeader.height`), so the lines under them meet across the panels; a row that wraps onto more lines is taller.
+
+The other themes keep their path bar's font and add no header row.
 
 ## Focus, Item Hosting, and Multi-Window Behavior
 

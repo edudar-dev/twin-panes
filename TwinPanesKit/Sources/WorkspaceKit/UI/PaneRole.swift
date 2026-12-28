@@ -7,8 +7,8 @@ public enum PaneRole: Equatable, Sendable {
     case target
 }
 
-/// What the stripe at a pane's top is drawn with, which marks its role under a theme that
-/// restyles the panes (docs/spec/workspace.md#pane-roles).
+/// What the stripe at a pane's top is drawn with, which marks its role under every theme
+/// (docs/spec/workspace.md#pane-roles).
 struct PaneStripeStyle: Equatable, Sendable {
     let role: PaneRole
     let color: NSColor

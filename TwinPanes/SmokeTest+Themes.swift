@@ -102,12 +102,12 @@ extension SmokeTest {
                 "\(theme.displayName) keeps the file list's selection and scroll position")
             checkFileListStyle(check, theme: theme, table: table)
             checkFooterStyle(check, theme: theme, in: window)
-            checkPaneMarks(check, theme: theme, window: window)
             for (appearance, surface) in [
                 (AppAppearance.light, palette.light), (.dark, palette.dark),
             ] {
                 app.editorPreferences.settings.appearance = appearance
                 window.layoutIfNeeded()
+                checkPaneStripes(check, theme: theme, window: window)
                 let start = textView.firstRect(forCharacterRange: selection, actualRange: nil)
                 let point = textView.convert(window.convertFromScreen(start).origin, from: nil)
                 let fill = drawnColor(
@@ -177,7 +177,7 @@ extension SmokeTest {
             controller.layout.select(editor.id)
             window.makeFirstResponder(textView)
         }
-        // The last theme is Indigo, which also marks the panes' roles...
+        // The last theme is Indigo, which also has header rows...
         await paneRolesFlow(
             check, in: controller, browser: browser, editorFile: note, editorText: textView)
         // ...and sets names apart by folder.

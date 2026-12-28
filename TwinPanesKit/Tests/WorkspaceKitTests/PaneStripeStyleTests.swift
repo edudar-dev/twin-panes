@@ -4,7 +4,7 @@ import TwinPanesCore
 
 @testable import WorkspaceKit
 
-/// What a theme that restyles the panes draws a pane's stripe with (#236).
+/// What each theme draws a pane's stripe with, and which of them restyle pane headers.
 @MainActor
 @Suite("Pane Stripe Style")
 struct PaneStripeStyleTests {
@@ -20,26 +20,30 @@ struct PaneStripeStyleTests {
         return try #require(resolved)
     }
 
-    @Test func onlyARestyledThemeMarksThePanes() {
-        for theme in AppTheme.allCases {
-            for role in [PaneRole.active, .target] {
-                #expect(
-                    (PaneStripeStyle(role: role, theme: theme) != nil) == theme.restylesPanes,
-                    "\(theme)")
-            }
+    @Test(arguments: AppTheme.allCases)
+    func theStripeIsStrongOnTheActivePaneAndFadedOnTheTarget(theme: AppTheme) {
+        let active = PaneStripeStyle(role: .active, theme: theme)
+        let target = PaneStripeStyle(role: .target, theme: theme)
+        #expect(active.role == .active && target.role == .target)
+        #expect(active.opacity == 1)
+        #expect(target.opacity > 0 && target.opacity < 1)
+    }
+
+    @Test(arguments: AppTheme.allCases)
+    func theStripeTakesTheThemesAccents(theme: AppTheme) throws {
+        let active = PaneStripeStyle(role: .active, theme: theme)
+        let target = PaneStripeStyle(role: .target, theme: theme)
+        for (name, surface) in appearances {
+            let palette = theme.palette?[keyPath: surface]
+            let accent = try palette?.accent ?? rgb(.controlAccentColor, in: name)
+            #expect(try rgb(active.color, in: name) == accent)
+            #expect(try rgb(target.color, in: name) == palette?.secondaryAccent ?? accent)
         }
     }
 
-    @Test func theActivePaneIsOrangeAndTheTargetMutedIndigo() throws {
-        let active = try #require(PaneStripeStyle(role: .active, theme: .indigo))
-        let target = try #require(PaneStripeStyle(role: .target, theme: .indigo))
-        for (name, surface) in appearances {
-            let palette = ThemePalette.indigo[keyPath: surface]
-            let indigo = try #require(palette.secondaryAccent)
-            #expect(try rgb(active.color, in: name) == palette.accent)
-            #expect(try rgb(target.color, in: name) == indigo)
-        }
-        #expect(active.opacity == 1)
-        #expect(target.opacity < 1)
+    @Test(arguments: AppTheme.allCases)
+    func onlyARestyledThemeRestylesThePaneHeaders(theme: AppTheme) {
+        #expect(
+            PaneHeaderStyle(theme: theme) == (theme.restylesPanes ? .restyled : .standard))
     }
 }
