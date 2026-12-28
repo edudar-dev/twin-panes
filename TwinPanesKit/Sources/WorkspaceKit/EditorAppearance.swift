@@ -40,11 +40,6 @@ private struct ResolvedThemeColors: Sendable {
 
     /// How much of its color the target pane's stripe keeps.
     private static let targetStripeAlpha = 0.45
-    /// How far a role label moves from its accent toward the text color; the light orange
-    /// is otherwise too pale to read at its size.
-    private static let activeInkShift = 0.4
-    private static let targetInkShift = 0.3
-
     init(palette: ThemePalette) {
         func pair(_ path: KeyPath<ThemeSurfaceColors, EditorRGBColor>) -> NSColor {
             StructuredSyntaxPalette.dynamicColor(
@@ -72,10 +67,8 @@ private struct ResolvedThemeColors: Sendable {
             dark: palette.dark.findHighlight.contrastingTextColor)
         if let light = palette.light.secondaryAccent, let dark = palette.dark.secondaryAccent {
             self.activePane = Self.paneStyle(
-                .active, light: (palette.light.accent, palette.light.text),
-                dark: (palette.dark.accent, palette.dark.text))
-            self.targetPane = Self.paneStyle(
-                .target, light: (light, palette.light.text), dark: (dark, palette.dark.text))
+                .active, light: palette.light.accent, dark: palette.dark.accent)
+            self.targetPane = Self.paneStyle(.target, light: light, dark: dark)
         } else {
             self.activePane = nil
             self.targetPane = nil
@@ -105,20 +98,11 @@ private struct ResolvedThemeColors: Sendable {
     }
 
     private static func paneStyle(
-        _ role: PaneRole, light: (accent: EditorRGBColor, text: EditorRGBColor),
-        dark: (accent: EditorRGBColor, text: EditorRGBColor)
+        _ role: PaneRole, light: EditorRGBColor, dark: EditorRGBColor
     ) -> PaneRoleStyle {
-        let dot = StructuredSyntaxPalette.dynamicColor(light: light.accent, dark: dark.accent)
-        let stripe =
-            role == .active
-            ? dot
-            : StructuredSyntaxPalette.dynamicColor(
-                light: light.accent, dark: dark.accent, alpha: targetStripeAlpha)
-        let shift = role == .active ? activeInkShift : targetInkShift
-        let ink = StructuredSyntaxPalette.dynamicColor(
-            light: light.accent.mixed(with: light.text, fraction: shift),
-            dark: dark.accent.mixed(with: dark.text, fraction: shift))
-        return PaneRoleStyle(role: role, dot: dot, stripe: stripe, ink: ink)
+        let stripe = StructuredSyntaxPalette.dynamicColor(
+            light: light, dark: dark, alpha: role == .active ? 1 : targetStripeAlpha)
+        return PaneRoleStyle(role: role, stripe: stripe)
     }
 
     private static let byTheme = Dictionary(

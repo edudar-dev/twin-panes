@@ -65,7 +65,6 @@ import { createXRay, optionKeyName, passFocus } from './xray.js';
   const divider = document.getElementById('divider');
 
   const leftBreadcrumbs = document.getElementById('left-breadcrumbs');
-  const leftFocusPill = document.getElementById('left-focus-pill');
   const leftTbody = document.getElementById('left-tbody');
   const leftFooterLeft = document.getElementById('left-footer-left');
 
@@ -538,7 +537,6 @@ import { createXRay, optionKeyName, passFocus } from './xray.js';
       `<div class="breadcrumbs"><span class="crumb current roomy-only">HexView</span><span class="crumb-sep roomy-only">·</span><span>${item ? escapeHtml(item.name) : 'None'}</span></div>` +
       `<div style="display:flex;align-items:center;gap:6px;">` +
       (state.rightMode === 'hex' && !item?.bytes ? `<button class="btn-secondary" id="btn-hex-text" style="padding:2px 8px;font-size:11px;">Text<span class="roomy-only">(⌃⌘T)</span></button>` : '') +
-      `<span class="focus-pill"><span class="focus-dot"></span>${state.activePane === 'right' ? 'ACTIVE' : 'TARGET'}</span>` +
       `</div>`;
     document.getElementById('btn-hex-text')?.addEventListener('click', () => setRightMode(state.textMode));
 
@@ -617,7 +615,7 @@ import { createXRay, optionKeyName, passFocus } from './xray.js';
     `  </div>`;
 
   /** A Markdown file as Quick View shows it: the README or a folder's guide. */
-  function renderMarkdownPane(file, rightRole) {
+  function renderMarkdownPane(file) {
     const item = getSelectedItem('left');
     const isReadme = file.name === README;
     // The guide of a folder at the cursor offers to open the folder instead.
@@ -631,7 +629,6 @@ import { createXRay, optionKeyName, passFocus } from './xray.js';
       `<div class="breadcrumbs"><span class="crumb current roomy-only">MarkdownPreviewView</span><span class="crumb-sep roomy-only">·</span><span>${escapeHtml(file.name)}</span></div>` +
       `<div style="display:flex;align-items:center;gap:6px;">` +
       `  ${action}` +
-      `  <span class="focus-pill"><span class="focus-dot"></span>${rightRole}</span>` +
       `</div>`;
 
     rightBody.innerHTML =
@@ -674,12 +671,10 @@ import { createXRay, optionKeyName, passFocus } from './xray.js';
     hexKeys = null;
     editorWidthObserver.disconnect();
     const item = getSelectedItem('left');
-    const rightRole = state.activePane === 'right' ? 'ACTIVE' : 'TARGET';
 
     if (state.rightMode === 'dual') {
       rightHeader.innerHTML =
-        `<div class="breadcrumbs" id="right-breadcrumbs"></div>` +
-        `<span class="focus-pill"><span class="focus-dot"></span>${rightRole}</span>`;
+        `<div class="breadcrumbs" id="right-breadcrumbs"></div>`;
       rightBody.innerHTML =
         `<div class="file-list-wrap">` +
         `  <table class="file-table" role="grid">` +
@@ -793,14 +788,13 @@ import { createXRay, optionKeyName, passFocus } from './xray.js';
     // PREVIEW MODE (F3)
     const shown = previewedItem();
     if (shown?.type === 'file' && shown.name.endsWith('.md')) {
-      renderMarkdownPane(shown, rightRole);
+      renderMarkdownPane(shown);
       return;
     }
 
     if (!item || item.type === 'dir') {
       rightHeader.innerHTML =
-        `<div class="breadcrumbs"><span class="crumb current">Quick View</span><span class="crumb-sep">·</span><span>${item ? escapeHtml(item.name) + '/' : ''}</span></div>` +
-        `<span class="focus-pill"><span class="focus-dot"></span>${rightRole}</span>`;
+        `<div class="breadcrumbs"><span class="crumb current">Quick View</span><span class="crumb-sep">·</span><span>${item ? escapeHtml(item.name) + '/' : ''}</span></div>`;
       const cnt = item && item.children ? item.children.length : 0;
       rightBody.innerHTML =
         `<div class="right-scroll"><div class="preview-container">` +
@@ -818,8 +812,7 @@ import { createXRay, optionKeyName, passFocus } from './xray.js';
 
     if (item.type === 'app') {
       rightHeader.innerHTML =
-        `<div class="breadcrumbs"><span class="crumb current">Application</span><span class="crumb-sep">·</span><span>${escapeHtml(item.name)}</span></div>` +
-        `<span class="focus-pill"><span class="focus-dot"></span>${rightRole}</span>`;
+        `<div class="breadcrumbs"><span class="crumb current">Application</span><span class="crumb-sep">·</span><span>${escapeHtml(item.name)}</span></div>`;
 
       rightBody.innerHTML =
         `<div class="right-scroll"><div class="preview-container">` +
@@ -1132,9 +1125,6 @@ import { createXRay, optionKeyName, passFocus } from './xray.js';
     state.activePane = side;
     leftPane.classList.toggle('pane-focused', side === 'left');
     rightPane.classList.toggle('pane-focused', side === 'right');
-    leftFocusPill.innerHTML = `<span class="focus-dot"></span>${side === 'left' ? 'ACTIVE' : 'TARGET'}`;
-    const rp = rightHeader.querySelector('.focus-pill');
-    if (rp) rp.innerHTML = `<span class="focus-dot"></span>${side === 'right' ? 'ACTIVE' : 'TARGET'}`;
   }
 
   /** Records what the right pane is to show and marks its buttons. */

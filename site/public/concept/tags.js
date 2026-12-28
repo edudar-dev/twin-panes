@@ -15,7 +15,7 @@ const LEAST_SEEN = 6;
  * What no tag may cover: the title bar, the window's controls, X-Ray's among them, which panel
  * is the active one, and what X-ray says in place.
  */
-const KEPT = '.toolbar, .app-shell button, .xray-fab, .wipe-grip, .focus-pill, .pane-footer .swap-xray, #xray-window-facts, .banner-frame > .xray-facts, .file-row.selected';
+const KEPT = '.toolbar, .app-shell button, .xray-fab, .wipe-grip, .pane-footer .swap-xray, #xray-window-facts, .banner-frame > .xray-facts, .file-row.selected';
 
 /** Below this width the page is laid out for a phone, as in the style sheet. */
 const PHONE_WIDTH = 780;

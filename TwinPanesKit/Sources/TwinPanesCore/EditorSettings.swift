@@ -47,14 +47,6 @@ public struct EditorRGBColor: Equatable, Hashable, Sendable {
         return contrastRatio(with: black) >= contrastRatio(with: white) ? black : white
     }
 
-    /// This color moved `fraction` of the way to `other`, channel by channel in sRGB.
-    public func mixed(with other: EditorRGBColor, fraction: Double) -> EditorRGBColor {
-        func channel(_ from: Double, _ to: Double) -> Double { from + (to - from) * fraction }
-        return EditorRGBColor(
-            red: channel(red, other.red), green: channel(green, other.green),
-            blue: channel(blue, other.blue))
-    }
-
     /// WCAG 2.1 contrast ratio against `other`, in `1.0...21.0`.
     public func contrastRatio(with other: EditorRGBColor) -> Double {
         let l1 = max(relativeLuminance, other.relativeLuminance)
