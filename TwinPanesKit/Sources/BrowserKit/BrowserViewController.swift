@@ -11,8 +11,8 @@ final class BrowserViewController: NSViewController, CommandScopeProviding, NSMe
     let pathField = PathField()
     /// The clickable path above the list (D-h); the field replaces it while editing.
     let pathControl = PathBarControl()
-    /// Set while the pane is marked, which restyles the path bar as its header.
-    var paneStyle: PaneRoleStyle?
+    /// How the path bar is set, as its pane's header.
+    var headerStyle = PaneHeaderStyle.standard
     /// The folder each of the bar's items stands for.
     var pathURLs: [URL] = []
     /// The names path completion offers, kept while the path field is open (D-e).

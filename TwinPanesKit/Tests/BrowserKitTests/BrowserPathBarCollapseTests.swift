@@ -23,7 +23,7 @@ import Testing
         backing: .buffered, defer: false)
 
     private func show(
-        _ name: String, theme: PaneRole? = nil, width: CGFloat = narrowWidth
+        _ name: String, style: PaneHeaderStyle = .standard, width: CGFloat = narrowWidth
     ) async throws -> BrowserItem {
         let folder = root.appendingPathComponent(
             String(repeating: "a-long-folder-name/", count: 3) + name, isDirectory: true)
@@ -33,8 +33,7 @@ import Testing
         let item = BrowserItem(folder: folder, grants: grants) { _, _ in }
         window.isReleasedWhenClosed = false
         window.contentView = item.viewController.view
-        item.showPaneRole(
-            try theme.map { try #require(PaneRoleStyle(role: $0, theme: .indigo)) })
+        item.showHeaderStyle(style)
         await item.listed()
         resize(to: width)
         return item
@@ -61,10 +60,10 @@ import Testing
         }
     }
 
-    @Test(arguments: [nil, PaneRole.active, .target])
-    func aNarrowPanelKeepsTheRootAndTheCurrentFolder(role: PaneRole?) async throws {
+    @Test(arguments: [PaneHeaderStyle.standard, .restyled])
+    func aNarrowPanelKeepsTheRootAndTheCurrentFolder(style: PaneHeaderStyle) async throws {
         defer { cleanUp() }
-        let item = try await show("Music", theme: role)
+        let item = try await show("Music", style: style)
         let bar = item.controller.pathControl
         let shown = try components(bar)
         #expect(shown.map(\.0) == ["/", "…", "Music"])

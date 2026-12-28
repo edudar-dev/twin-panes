@@ -5,8 +5,8 @@ import Testing
 @testable import TwinPanesCore
 @testable import WorkspaceKit
 
-/// The path bar as a pane header under a theme that restyles the panes (#236,
-/// docs/spec/workspace.md#pane-roles): a monospaced path across the row.
+/// The path bar as a pane header (docs/spec/workspace.md#pane-roles), monospaced under a
+/// theme that restyles the panes.
 @MainActor
 @Suite struct BrowserPaneHeaderTests {
     /// The narrowest a panel gets.
@@ -48,8 +48,8 @@ import Testing
 
     private var controller: BrowserViewController { item.controller }
 
-    private func show(_ role: PaneRole?, width: CGFloat = 600) throws {
-        item.showPaneRole(try role.map { try #require(PaneRoleStyle(role: $0, theme: .indigo)) })
+    private func show(_ style: PaneHeaderStyle, width: CGFloat = 600) {
+        item.showHeaderStyle(style)
         window.setContentSize(NSSize(width: width, height: 400))
         window.layoutIfNeeded()
     }
@@ -66,51 +66,52 @@ import Testing
         view.alignmentRect(forFrame: view.frame).maxX
     }
 
-    @Test func anUnmarkedPaneKeepsTheSystemFontAcrossTheRow() throws {
+    @Test(arguments: [PaneHeaderStyle.standard, .restyled])
+    func thePathTakesTheWholeRow(style: PaneHeaderStyle) {
         defer { cleanUp() }
-        try show(nil)
+        show(style)
         #expect(alignedMaxX(controller.pathControl) == pathEnd)
-        #expect(pathFonts().allSatisfy { $0?.isFixedPitch == false })
     }
 
-    @Test func aMarkedPaneSetsThePathInMonospacedTypeAcrossTheRow() throws {
+    @Test func aRestyledHeaderSetsThePathInMonospacedType() {
         defer { cleanUp() }
         let before = pathFonts()
-        try show(.active)
+        show(.standard)
+        #expect(pathFonts().allSatisfy { $0?.isFixedPitch == false })
+        show(.restyled)
         #expect(pathFonts().count > 1)
         #expect(pathFonts().allSatisfy { $0?.isFixedPitch == true })
-        #expect(alignedMaxX(controller.pathControl) == pathEnd)
-        try show(nil)
+        show(.standard)
         #expect(pathFonts() == before, "the other themes keep the fonts they had")
     }
 
-    @Test func theRowLinesUpWithTheHeaderOfOtherPanes() throws {
+    @Test func theRowLinesUpWithTheHeaderOfOtherPanes() {
         defer { cleanUp() }
-        try show(.active)
+        show(.restyled)
         let fromTop = controller.view.bounds.height - controller.pathField.frame.midY
         #expect(abs(fromTop - PaneHeaderView.height / 2) <= Self.rowTolerance)
     }
 
-    @Test func theNextFolderKeepsTheMonospacedPath() async throws {
+    @Test func theNextFolderKeepsTheMonospacedPath() async {
         defer { cleanUp() }
-        try show(.target)
+        show(.restyled)
         item.go(to: root)
         await item.listed()
         window.layoutIfNeeded()
         #expect(pathFonts().allSatisfy { $0?.isFixedPitch == true })
     }
 
-    @Test func aLongPathStaysInsideANarrowPane() throws {
+    @Test func aLongPathStaysInsideANarrowPane() {
         defer { cleanUp() }
-        try show(.target, width: Self.narrowWidth)
+        show(.restyled, width: Self.narrowWidth)
         #expect(controller.view.bounds.width == Self.narrowWidth)
         #expect(alignedMaxX(controller.pathControl) <= pathEnd)
         #expect(controller.pathControl.clipsToBounds, "a squeezed path stays in its pane")
     }
 
-    @Test func pathEditingAndCompletionWorkInAMarkedPane() async throws {
+    @Test func pathEditingAndCompletionWorkInARestyledHeader() async throws {
         defer { cleanUp() }
-        try show(.active, width: Self.narrowWidth)
+        show(.restyled, width: Self.narrowWidth)
         controller.editPath()
         window.layoutIfNeeded()
         #expect(alignedMaxX(controller.pathField) <= pathEnd)
