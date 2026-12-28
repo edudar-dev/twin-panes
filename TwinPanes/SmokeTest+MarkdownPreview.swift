@@ -136,12 +136,12 @@ extension SmokeTest {
         check(dispatch(KeyChord("f", .command), in: window), "⌘F opens Find bar in Preview")
         let findField = Self.view(in: item.viewController.view, id: "findField") as? NSSearchField
         let findStatus = Self.view(in: item.viewController.view, id: "findStatus") as? NSTextField
-        let wholeWord = Self.view(in: item.viewController.view, id: "findWholeWord")
-        let regex = Self.view(in: item.viewController.view, id: "findRegularExpression")
+        let options =
+            Self.view(in: item.viewController.view, id: "findOptions") as? NSSegmentedControl
         let findAll = Self.button("Find All", in: item.viewController.view)
         check(
-            findField?.isHiddenOrHasHiddenAncestor == false && wholeWord?.isHidden == true
-                && regex?.isHidden == true && findAll?.isHidden == true,
+            findField?.isHiddenOrHasHiddenAncestor == false && options?.segmentCount == 1
+                && options?.isHidden == false && findAll?.isHidden == true,
             "Preview Find hides Regex, Whole Word, and Find All")
         findField?.stringValue = "needle"
         if let findNext = app.registry.command(.editorFindNext) {

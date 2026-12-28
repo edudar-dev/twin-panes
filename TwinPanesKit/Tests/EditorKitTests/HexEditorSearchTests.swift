@@ -211,11 +211,11 @@ final class GatedBytes: ByteReading, Sendable {
         controller.findBar.field.stringValue = "Hi"
         for kind in FindBarView.Kind.allCases where kind != .hex {
             controller.findBar.kind = kind
-            #expect(controller.findBar.ignoreCase.isEnabled)
+            #expect(controller.findBar.options.isEnabled(forSegment: 0))
             #expect((try? controller.findBar.pattern()) != nil)
         }
         controller.findBar.kind = .hex
-        #expect(!controller.findBar.ignoreCase.isEnabled)
+        #expect(!controller.findBar.options.isEnabled(forSegment: 0))
         controller.findBar.field.stringValue = "ZZ"
         controller.find(.forward)
         #expect(controller.findBar.statusLabel.stringValue.contains("isn't hex"))

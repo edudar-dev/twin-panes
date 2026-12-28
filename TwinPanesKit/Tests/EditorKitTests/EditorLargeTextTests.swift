@@ -132,9 +132,8 @@ import TwinPanesCore
         let bar = item.controller.findBar
         #expect(isEnabled(#selector(HexEditorViewController.editorFind(_:)), in: item))
         #expect(bar.kindPopUp.isHidden)
-        #expect(bar.wholeWord.isHidden)
-        #expect(bar.regularExpression.isHidden)
-        #expect(!bar.ignoreCase.isHidden)
+        #expect(bar.options.segmentCount == 1)
+        #expect(!bar.options.isHidden)
         #expect(!isEnabled(#selector(HexEditorViewController.editorShowReplace(_:)), in: item))
     }
 

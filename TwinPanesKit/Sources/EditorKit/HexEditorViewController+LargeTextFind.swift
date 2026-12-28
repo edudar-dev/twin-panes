@@ -10,7 +10,7 @@ extension HexEditorViewController {
         do {
             let pattern = try SearchPattern.text(
                 findBar.field.stringValue, encoding: encoding,
-                ignoringCase: findBar.ignoreCase.state == .on)
+                ignoringCase: findBar.ignoresCase)
             let utf16 = encoding == .utf16LittleEndian || encoding == .utf16BigEndian
             return (
                 pattern, Searcher(source: source, alignment: utf16 ? 2 : 1, alignmentOffset: start)

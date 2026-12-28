@@ -196,6 +196,37 @@ import TwinPanesCore
         #expect(!item.controller.findBar.isTextMode)
     }
 
+    @Test func findBarControls() throws {
+        let bar = FindBarView(frame: .zero)
+        let replacement = bar.replaceField
+        #expect(replacement.placeholderString == "Replace")
+        #expect(replacement.searchMenuTemplate == nil)
+        let cell = try #require(replacement.cell as? NSSearchFieldCell)
+        #expect(cell.searchButtonCell?.image?.accessibilityDescription == "Replace")
+        #expect(cell.cancelButtonCell != nil)
+        #expect(bar.options.segmentCount == 1)
+        bar.isTextMode = true
+        let options = bar.options
+        #expect(options.trackingMode == .selectAny)
+        #expect(options.segmentCount == 3)
+        for (index, title) in ["Ignore Case", "Whole Word", "Regular Expression"].enumerated() {
+            let image = try #require(options.image(forSegment: index))
+            #expect(image.isTemplate)
+            #expect(image.size == options.image(forSegment: 0)?.size)
+            #expect(options.width(forSegment: index) == options.width(forSegment: 0))
+            #expect(options.toolTip(forSegment: index) == title)
+            options.setSelected(true, forSegment: index)
+        }
+        let all = TextSearch.Options(
+            ignoresCase: true, matchesWholeWords: true, isRegularExpression: true)
+        #expect(bar.textOptions == all)
+        bar.isMarkdownPreviewMode = true
+        #expect(options.segmentCount == 1)
+        options.setSelected(false, forSegment: 0)
+        bar.isMarkdownPreviewMode = false
+        #expect(bar.textOptions == .init(matchesWholeWords: true, isRegularExpression: true))
+    }
+
     @Test func eachModeKeepsItsOwnOptions() async throws {
         defer { try? FileManager.default.removeItem(at: url) }
         let item = try await makeItem()
@@ -204,14 +235,14 @@ import TwinPanesCore
             ignoresCase: false, matchesWholeWords: true, isRegularExpression: true)
         item.setMode(.hex)
         bar.kind = .hex
-        bar.ignoreCase.state = .on
+        bar.ignoresCase = true
         item.setMode(.text)
         #expect(
             bar.textOptions
                 == .init(ignoresCase: false, matchesWholeWords: true, isRegularExpression: true))
         item.setMode(.hex)
         #expect(bar.kind == .hex)
-        #expect(bar.ignoreCase.state == .on)
+        #expect(bar.ignoresCase)
     }
 
     @Test func useSelectionForFindPutsTheSelectedTextInTheField() async throws {

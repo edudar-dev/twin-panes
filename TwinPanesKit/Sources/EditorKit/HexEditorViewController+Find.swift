@@ -125,7 +125,7 @@ extension HexEditorViewController {
         finishFind()
     }
 
-    /// Done: stops a running search too, so no results outlive the closed bar.
+    /// Stop a running search too, so no results outlive the closed bar.
     func finishFind() {
         if isSearching { cancelSearch() }
         closeFindBar()
