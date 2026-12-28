@@ -8,7 +8,7 @@ import TwinPanesCore
 @MainActor
 final class ItemHostViewController: NSViewController {
     private(set) var current: (any WorkspaceItem)?
-    /// Above an item without a path header of its own, while the panes show their roles.
+    /// Above an item without a path header of its own, while the panes are marked.
     private let header = PaneHeaderView()
     private var itemTop: NSLayoutConstraint?
 
@@ -59,12 +59,12 @@ final class ItemHostViewController: NSViewController {
         ])
     }
 
-    /// The item's own path header shows the role where it has one; else this host's does.
+    /// Restyles the item's own path header where it has one; else shows this host's.
     private func showPaneRole(_ style: PaneRoleStyle?) {
         let ownHeader = current as? any PaneRoleShowing
         ownHeader?.showPaneRole(style)
-        if let current, ownHeader == nil, let style {
-            header.show(path: current.paneFile?.path ?? current.title, style: style)
+        if let current, ownHeader == nil, style != nil {
+            header.show(path: current.paneFile?.path ?? current.title)
             header.isHidden = false
             itemTop?.constant = PaneHeaderView.height
         } else {

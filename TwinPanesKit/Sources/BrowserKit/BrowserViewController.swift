@@ -11,8 +11,8 @@ final class BrowserViewController: NSViewController, CommandScopeProviding, NSMe
     let pathField = PathField()
     /// The clickable path above the list (D-h); the field replaces it while editing.
     let pathControl = PathBarControl()
-    /// The pane's role at the path bar's end, under a theme that restyles the panes.
-    let roleBadge = PaneRoleBadge()
+    /// Set while the pane is marked, which restyles the path bar as its header.
+    var paneStyle: PaneRoleStyle?
     /// The folder each of the bar's items stands for.
     var pathURLs: [URL] = []
     /// The names path completion offers, kept while the path field is open (D-e).
@@ -88,16 +88,14 @@ final class BrowserViewController: NSViewController, CommandScopeProviding, NSMe
         accessPrompt.addArrangedSubview(grant)
 
         let root = NSView()
-        for view in [pathControl, pathField, roleBadge, scrollView, accessPrompt] as [NSView] {
+        for view in [pathControl, pathField, scrollView, accessPrompt] as [NSView] {
             view.translatesAutoresizingMaskIntoConstraints = false
             root.addSubview(view)
         }
         NSLayoutConstraint.activate([
             pathField.topAnchor.constraint(equalTo: root.topAnchor, constant: 6),
             pathField.leadingAnchor.constraint(equalTo: root.leadingAnchor, constant: 6),
-            pathField.trailingAnchor.constraint(equalTo: roleBadge.leadingAnchor),
-            roleBadge.trailingAnchor.constraint(equalTo: root.trailingAnchor, constant: -6),
-            roleBadge.centerYAnchor.constraint(equalTo: pathField.centerYAnchor),
+            pathField.trailingAnchor.constraint(equalTo: root.trailingAnchor, constant: -6),
             pathControl.centerYAnchor.constraint(equalTo: pathField.centerYAnchor),
             pathControl.leadingAnchor.constraint(equalTo: pathField.leadingAnchor),
             pathControl.trailingAnchor.constraint(equalTo: pathField.trailingAnchor),

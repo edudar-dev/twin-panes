@@ -6,7 +6,7 @@ import Testing
 @testable import WorkspaceKit
 
 /// The path bar as a pane header under a theme that restyles the panes (#236,
-/// docs/spec/workspace.md#pane-roles): monospaced path, then the pane's role.
+/// docs/spec/workspace.md#pane-roles): a monospaced path across the row.
 @MainActor
 @Suite struct BrowserPaneHeaderTests {
     /// The narrowest a panel gets.
@@ -14,6 +14,8 @@ import Testing
     /// Some macOS builds make the path field a point shorter, which moves its row's
     /// center by half of that.
     private static let rowTolerance: CGFloat = 0.5
+    /// Between the path and the pane's edge.
+    private static let pathInset: CGFloat = 6
 
     let root = FileManager.default.temporaryDirectory
         .appendingPathComponent("BrowserPaneHeaderTests-\(UUID().uuidString)", isDirectory: true)
@@ -57,22 +59,27 @@ import Testing
         return [controller.pathField.font] + cells.map(\.font)
     }
 
-    @Test func theRoleStaysOffTheHeaderWithoutAStyle() throws {
+    /// Where the path ends: it takes the row's whole width but its inset.
+    private var pathEnd: CGFloat { controller.view.bounds.maxX - Self.pathInset }
+
+    private func alignedMaxX(_ view: NSView) -> CGFloat {
+        view.alignmentRect(forFrame: view.frame).maxX
+    }
+
+    @Test func anUnmarkedPaneKeepsTheSystemFontAcrossTheRow() throws {
         defer { cleanUp() }
         try show(nil)
-        #expect(controller.roleBadge.frame.width == 0)
+        #expect(alignedMaxX(controller.pathControl) == pathEnd)
         #expect(pathFonts().allSatisfy { $0?.isFixedPitch == false })
     }
 
-    @Test func aRoleSetsThePathInMonospacedTypeBesideTheLabel() throws {
+    @Test func aMarkedPaneSetsThePathInMonospacedTypeAcrossTheRow() throws {
         defer { cleanUp() }
         let before = pathFonts()
         try show(.active)
-        #expect(controller.roleBadge.style?.role == .active)
-        #expect(controller.roleBadge.frame.width > 0)
         #expect(pathFonts().count > 1)
         #expect(pathFonts().allSatisfy { $0?.isFixedPitch == true })
-        #expect(controller.pathControl.frame.maxX <= controller.roleBadge.frame.minX)
+        #expect(alignedMaxX(controller.pathControl) == pathEnd)
         try show(nil)
         #expect(pathFonts() == before, "the other themes keep the fonts they had")
     }
@@ -80,7 +87,7 @@ import Testing
     @Test func theRowLinesUpWithTheHeaderOfOtherPanes() throws {
         defer { cleanUp() }
         try show(.active)
-        let fromTop = controller.view.bounds.height - controller.roleBadge.frame.midY
+        let fromTop = controller.view.bounds.height - controller.pathField.frame.midY
         #expect(abs(fromTop - PaneHeaderView.height / 2) <= Self.rowTolerance)
     }
 
@@ -93,25 +100,20 @@ import Testing
         #expect(pathFonts().allSatisfy { $0?.isFixedPitch == true })
     }
 
-    @Test func aLongPathGivesWayToTheRoleInANarrowPane() throws {
+    @Test func aLongPathStaysInsideANarrowPane() throws {
         defer { cleanUp() }
         try show(.target, width: Self.narrowWidth)
         #expect(controller.view.bounds.width == Self.narrowWidth)
-        #expect(controller.roleBadge.frame.maxX <= controller.view.bounds.maxX)
-        #expect(
-            controller.roleBadge.frame.width
-                == controller.roleBadge.intrinsicContentSize.width)
-        #expect(controller.pathControl.frame.maxX <= controller.roleBadge.frame.minX)
-        #expect(controller.pathControl.clipsToBounds, "a squeezed path never draws over it")
+        #expect(alignedMaxX(controller.pathControl) <= pathEnd)
+        #expect(controller.pathControl.clipsToBounds, "a squeezed path stays in its pane")
     }
 
-    @Test func pathEditingAndCompletionWorkBesideTheRole() async throws {
+    @Test func pathEditingAndCompletionWorkInAMarkedPane() async throws {
         defer { cleanUp() }
         try show(.active, width: Self.narrowWidth)
         controller.editPath()
         window.layoutIfNeeded()
-        #expect(controller.pathField.frame.maxX <= controller.roleBadge.frame.minX)
-        #expect(controller.roleBadge.frame.width > 0)
+        #expect(alignedMaxX(controller.pathField) <= pathEnd)
         let editor = try #require(controller.pathField.currentEditor() as? NSTextView)
         editor.string = item.folder.path + "/mu"
         _ = controller.control(

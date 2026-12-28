@@ -18,30 +18,30 @@ extension BrowserViewController: NSTextFieldDelegate {
         // widening the tab (which squeezed the other panel's layout).
         pathControl.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         pathControl.setContentHuggingPriority(.defaultLow, for: .horizontal)
+        // Squeezed past its icons, the bar would draw into the other panel.
+        pathControl.clipsToBounds = true
         pathField.isHidden = true
     }
 
     var isEditingPath: Bool { !pathField.isHidden }
 
-    /// Marks the path bar as its pane's header, or unmarks it.
+    /// Restyles the path bar as its marked pane's header, or restores it.
     func showPaneRole(_ style: PaneRoleStyle?) {
-        let restyles = (style == nil) != (roleBadge.style == nil)
-        roleBadge.style = style
+        let restyles = (style == nil) != (paneStyle == nil)
+        paneStyle = style
         if restyles { applyPathFont() }
     }
 
     /// The path is monospaced under a theme that restyles the panes.
     private var pathFont: NSFont {
         let size = NSFont.smallSystemFontSize
-        return roleBadge.style == nil
+        return paneStyle == nil
             ? .systemFont(ofSize: size) : .monospacedSystemFont(ofSize: size, weight: .regular)
     }
 
     private func applyPathFont() {
         pathControl.font = pathFont
         pathField.font = pathFont
-        // Squeezed past its icons, the bar would draw into the role label.
-        pathControl.clipsToBounds = roleBadge.style != nil
         // New items, so none keeps the font it had.
         showPathItems()
     }
@@ -68,7 +68,7 @@ extension BrowserViewController: NSTextFieldDelegate {
             item.image = IconCache.shared.folder
             return item
         }
-        pathControl.componentFont = roleBadge.style == nil ? nil : pathFont
+        pathControl.componentFont = paneStyle == nil ? nil : pathFont
         pathControl.show(pathURLs, items: items)
     }
 

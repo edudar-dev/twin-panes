@@ -90,8 +90,8 @@ Twin Panes is early and changing quickly. Right now it offers:
   (**System**, **Paper**, **Graphite**, **Harbor**, **Ledger**, **Lichen**, **Kiln**,
   **Indigo**, or **High Contrast**) applied live across the file browser, Hex/Text editors,
   syntax highlighting, selections, and previews (**Indigo** also sets file lists in a
-  monospaced font, with a marker bar on selected rows, marks the panels **Active** and
-  **Target**, restyles footers and progress bars, and draws the function-key bar as
+  monospaced font, with a marker bar on selected rows, marks the active and
+  target panels with a top stripe, restyles footers and progress bars, and draws the function-key bar as
   keycaps), alongside editor font and size, default Hex bytes per row, optional editor color
   overrides, and the editable-text file-size limit—without discarding open files, edits, or
   undo history. The
