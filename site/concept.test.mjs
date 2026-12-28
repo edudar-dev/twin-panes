@@ -7,6 +7,7 @@ import { GUIDE, HOME, locate, makeDisk, openingName } from "./public/concept/dis
 import { bytesOf, formatOf, renderMarkdown } from "./public/concept/files.js";
 import * as GUIDES from "./public/concept/guides.js";
 import { SHOT_HASHES } from "./public/shot-names.js";
+import { SHOT_PATH } from "./shot-store.js";
 import { commandFor, KEYS } from "./public/concept/keys.js";
 import { markdownPreview, PRETTY, recording } from "./public/formats.js";
 import { GUEST_LEDGER_CSV, HOUSEKEEPING_YAML, KEY_CABINET_XML, ROOM_SERVICE_JSON } from "./public/sample-files.js";
@@ -47,8 +48,8 @@ test("the mock's Markdown has tables, its own images and links to files on the d
 /** Every tag the preview may write, with what each of its attributes may hold. */
 const PREVIEW_TAGS = {
   a: { href: /^(#|https:\/\/.*)$/, "data-disk-path": /./ },
-  img: { src: /^\/([\w-]+\.(jpg|png|webp)|shots\/[\w-]+\.webp)$/, alt: /./, loading: /^lazy$/, width: /^\d+$/, height: /^\d+$/ },
-  picture: { "data-shot": /./ }, source: { media: /./, srcset: /^\/shots\/[\w-]+\.webp$/ },
+  img: { src: new RegExp(`^\\/[\\w-]+\\.(?:jpg|png|webp)$|${SHOT_PATH.source}`), alt: /./, loading: /^lazy$/, width: /^\d+$/, height: /^\d+$/ },
+  picture: { "data-shot": /./ }, source: { media: /./, srcset: SHOT_PATH },
   b: { class: /^box( done)?$/ }, li: { class: /^task$/ },
   ...Object.fromEntries(["h1", "h2", "h3", "h4", "h5", "h6", "p", "ul", "ol", "table", "tr", "th", "td", "blockquote", "pre", "code", "strong", "em", "del", "u", "hr"].map(tag => [tag, {}])),
 };
@@ -77,6 +78,33 @@ test("editing a Markdown file can't inject HTML, a script link or a load from an
     const html = renderMarkdown(source);
     assertHarmless(html, source);
     assert.doesNotMatch(html, /(src|href)="(?!#"|https:\/\/|\/[\w-]+\.)/, source);
+  }
+});
+
+test("the preview tag rules accept hashed screenshot addresses and reject any other", () => {
+  const readmeHtml = renderMarkdown(README_MD);
+  assert.match(readmeHtml, /<picture data-shot="hex"><source media="[^"]+" srcset="\/shots\/hex-indigo-dark\.[0-9a-f]{16}\.webp"><img loading="lazy" src="\/shots\/hex-indigo-light\.[0-9a-f]{16}\.webp"/);
+  assertHarmless(readmeHtml, "README.md");
+
+  const single = renderMarkdown("![Hex view](/shots/hex-indigo-dark.webp)");
+  assert.match(single, /<picture data-shot="hex">/);
+  assertHarmless(single, "screenshot markdown");
+
+  const rejected = [
+    "/shots/hex-indigo-dark.webp",
+    "/shots/hex-indigo-dark.0123456789abcdef.webp?to=evil",
+    "/shots/hex-indigo-dark.0123456789abcde.webp",
+    "/shots/hex-indigo-dark.0123456789abcdef0.webp",
+    "/shots/hex-indigo-dark.0123456789abcdeg.webp",
+    "/shots/hex-nope-dark.undefined.webp",
+    "/shots/other.0123456789abcdef.webp",
+    "/shots/../hex.jpg",
+    "https://evil.example/shots/hex-indigo-dark.0123456789abcdef.webp",
+    "//evil.example/shots/hex-indigo-dark.0123456789abcdef.webp",
+  ];
+  for (const url of rejected) {
+    assert.throws(() => assertHarmless(`<img src="${url}" alt="x">`, url), assert.AssertionError, `img.src: ${url}`);
+    assert.throws(() => assertHarmless(`<source srcset="${url}">`, url), assert.AssertionError, `source.srcset: ${url}`);
   }
 });
 
