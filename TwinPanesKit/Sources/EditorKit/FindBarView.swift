@@ -44,16 +44,60 @@ final class FindBarView: NSView, CommandScopeProviding, NSSearchFieldDelegate {
 
     let field = NSSearchField()
     let kindPopUp = NSPopUpButton()
-    let ignoreCase = NSButton(checkboxWithTitle: "Ignore Case", target: nil, action: nil)
-    let wholeWord = NSButton(checkboxWithTitle: "Whole Word", target: nil, action: nil)
-    let regularExpression = NSButton(
-        checkboxWithTitle: "Regular Expression", target: nil, action: nil)
+    /// The search options available on the current surface.
+    let options = NSSegmentedControl()
+    private enum Option: Int, CaseIterable {
+        case ignoreCase, wholeWord, regularExpression
+
+        var title: String {
+            switch self {
+            case .ignoreCase: "Ignore Case"
+            case .wholeWord: "Whole Word"
+            case .regularExpression: "Regular Expression"
+            }
+        }
+
+        var glyph: String {
+            switch self {
+            case .ignoreCase: "Aa"
+            case .wholeWord: "ab"
+            case .regularExpression: ".*"
+            }
+        }
+
+        func image() -> NSImage {
+            let size = NSSize(width: 20, height: 18)
+            let bracketHeight: CGFloat = 3
+            let font = NSFont.systemFont(ofSize: NSFont.smallSystemFontSize, weight: .medium)
+            let label = NSAttributedString(string: glyph, attributes: [.font: font])
+            let image = NSImage(size: size, flipped: false) { rect in
+                let x = (rect.width - label.size().width) / 2
+                label.draw(at: NSPoint(x: x, y: bracketHeight))
+                if self == .wholeWord {
+                    let bracket = NSBezierPath()
+                    let bottom: CGFloat = 0.5
+                    let right = x + label.size().width
+                    bracket.move(to: NSPoint(x: x, y: bracketHeight))
+                    bracket.line(to: NSPoint(x: x, y: bottom))
+                    bracket.line(to: NSPoint(x: right, y: bottom))
+                    bracket.line(to: NSPoint(x: right, y: bracketHeight))
+                    NSColor.black.setStroke()
+                    bracket.stroke()
+                }
+                return true
+            }
+            image.isTemplate = true
+            image.accessibilityDescription = title
+            return image
+        }
+    }
+
     private let steps = NSSegmentedControl()
     let findAll = NSButton(title: "Find All", target: nil, action: nil)
     private let status = FindStatusView()
     var statusLabel: NSTextField { status.label }
-    private let done = NSButton(title: "Done", target: nil, action: nil)
-    let replaceField = NSTextField()
+    private let done = NSButton()
+    let replaceField = NSSearchField()
     private let replace = NSButton(title: "Replace", target: nil, action: nil)
     private let replaceAndFind = NSButton(title: "Replace & Find", target: nil, action: nil)
     private let replaceAll = NSButton(title: "Replace All", target: nil, action: nil)
@@ -84,16 +128,11 @@ final class FindBarView: NSView, CommandScopeProviding, NSSearchFieldDelegate {
         kindPopUp.selectItem(at: Kind.utf8.rawValue)
         kindPopUp.target = self
         kindPopUp.action = #selector(optionsChanged(_:))
-        ignoreCase.target = self
-        ignoreCase.action = #selector(optionsChanged(_:))
-        ignoreCase.setAccessibilityIdentifier("findIgnoreCase")
-        for option in [wholeWord, regularExpression] {
-            option.target = self
-            option.action = #selector(optionsChanged(_:))
-            option.isHidden = true
-        }
-        wholeWord.setAccessibilityIdentifier("findWholeWord")
-        regularExpression.setAccessibilityIdentifier("findRegularExpression")
+        options.trackingMode = .selectAny
+        options.target = self
+        options.action = #selector(optionsChanged(_:))
+        options.setAccessibilityIdentifier("findOptions")
+        updateOptionVisibility()
 
         steps.segmentCount = 2
         steps.trackingMode = .momentary
@@ -109,6 +148,12 @@ final class FindBarView: NSView, CommandScopeProviding, NSSearchFieldDelegate {
         steps.action = #selector(stepClicked(_:))
         findAll.target = self
         findAll.action = #selector(findAllClicked(_:))
+        done.image = NSImage(
+            systemSymbolName: "xmark.circle.fill", accessibilityDescription: "Close Find Bar")
+        done.imagePosition = .imageOnly
+        done.isBordered = false
+        done.toolTip = "Close Find Bar"
+        done.setAccessibilityIdentifier("closeFindBar")
         done.target = self
         done.action = #selector(doneClicked(_:))
         replace.target = self
@@ -117,12 +162,14 @@ final class FindBarView: NSView, CommandScopeProviding, NSSearchFieldDelegate {
         replaceAndFind.action = #selector(replaceAndFindClicked(_:))
         replaceAll.target = self
         replaceAll.action = #selector(replaceAllClicked(_:))
+        replaceField.placeholderString = "Replace"
+        replaceField.searchMenuTemplate = nil
         replaceField.setAccessibilityIdentifier("replaceField")
 
         statusLabel.setAccessibilityIdentifier("findStatus")
 
         let controls: [NSControl] = [
-            kindPopUp, ignoreCase, wholeWord, regularExpression, steps, findAll, done, replaceField,
+            kindPopUp, options, steps, findAll, done, replaceField,
             replace, replaceAndFind,
             replaceAll,
         ]
@@ -131,13 +178,15 @@ final class FindBarView: NSView, CommandScopeProviding, NSSearchFieldDelegate {
             control.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
         }
         field.controlSize = .small
+        // AppKit restores the magnifier when the control size changes.
+        setReplaceIcon()
 
         // The replace row lines up under the find field while there is room.
         for control in replaceRow { control.isHidden = true }
         let rows = WrappingRowView(
             [
                 .init(kindPopUp), .init(field, width: Self.fieldWidth, fills: true),
-                .init(ignoreCase), .init(wholeWord), .init(regularExpression), .init(steps),
+                .init(options), .init(steps),
                 .init(findAll), .init(status, width: Self.statusWidth, fills: true),
                 .init(done, isTrailing: true),
                 .init(
@@ -159,6 +208,25 @@ final class FindBarView: NSView, CommandScopeProviding, NSSearchFieldDelegate {
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
+
+    /// Fit the wider symbol into the magnifier's space so it clears the text.
+    private func setReplaceIcon() {
+        guard let cell = replaceField.cell as? NSSearchFieldCell,
+            let button = cell.searchButtonCell, let size = button.image?.size,
+            let symbol = NSImage(
+                systemSymbolName: "arrow.2.squarepath", accessibilityDescription: "Replace")
+        else { return }
+        let height = size.width * symbol.size.height / symbol.size.width
+        let icon = NSImage(size: size, flipped: false) { bounds in
+            let rect = NSRect(
+                x: 0, y: bounds.midY - height / 2, width: bounds.width, height: height)
+            symbol.draw(in: rect)
+            return true
+        }
+        icon.isTemplate = true
+        icon.accessibilityDescription = symbol.accessibilityDescription
+        button.image = icon
+    }
 
     func apply(_ surface: Surface) {
         isTextMode = surface.isText
@@ -185,11 +253,11 @@ final class FindBarView: NSView, CommandScopeProviding, NSSearchFieldDelegate {
         didSet {
             guard isTextMode != oldValue else { return }
             if isTextMode {
-                hexIgnoresCase = ignoreCase.state == .on
+                hexIgnoresCase = ignoresCase
                 textOptions = savedTextOptions
             } else {
                 savedTextOptions = textOptions
-                ignoreCase.state = hexIgnoresCase ? .on : .off
+                ignoresCase = hexIgnoresCase
             }
             updateOptionVisibility()
             optionsChanged(nil)
@@ -214,23 +282,52 @@ final class FindBarView: NSView, CommandScopeProviding, NSSearchFieldDelegate {
 
     private func updateOptionVisibility() {
         kindPopUp.isHidden = isTextMode
-        let hideAdvanced = !isTextMode || isLargeTextMode || isMarkdownPreviewMode
-        wholeWord.isHidden = hideAdvanced
-        regularExpression.isHidden = hideAdvanced
+        let count =
+            isTextMode && !isLargeTextMode && !isMarkdownPreviewMode
+            ? Option.allCases.count : 1
+        if count != options.segmentCount {
+            // AppKit discards the selections of removed segments.
+            let current = isTextMode ? textOptions : savedTextOptions
+            options.segmentCount = count
+            for option in Option.allCases.prefix(count) {
+                options.setImage(option.image(), forSegment: option.rawValue)
+                options.setToolTip(option.title, forSegment: option.rawValue)
+            }
+            if isTextMode {
+                textOptions = current
+            } else {
+                ignoresCase = hexIgnoresCase
+            }
+            options.invalidateIntrinsicContentSize()
+        }
         findAll.isHidden = isMarkdownPreviewMode
         rows?.reflow()
     }
 
+    var ignoresCase: Bool {
+        get { options.isSelected(forSegment: Option.ignoreCase.rawValue) }
+        set { options.setSelected(newValue, forSegment: Option.ignoreCase.rawValue) }
+    }
+
     var textOptions: TextSearch.Options {
         get {
-            TextSearch.Options(
-                ignoresCase: ignoreCase.state == .on, matchesWholeWords: wholeWord.state == .on,
-                isRegularExpression: regularExpression.state == .on)
+            var current = savedTextOptions
+            current.ignoresCase = ignoresCase
+            if options.segmentCount == Option.allCases.count {
+                current.matchesWholeWords = options.isSelected(
+                    forSegment: Option.wholeWord.rawValue)
+                current.isRegularExpression = options.isSelected(
+                    forSegment: Option.regularExpression.rawValue)
+            }
+            return current
         }
         set {
-            ignoreCase.state = newValue.ignoresCase ? .on : .off
-            wholeWord.state = newValue.matchesWholeWords ? .on : .off
-            regularExpression.state = newValue.isRegularExpression ? .on : .off
+            savedTextOptions = newValue
+            ignoresCase = newValue.ignoresCase
+            guard options.segmentCount == Option.allCases.count else { return }
+            options.setSelected(newValue.matchesWholeWords, forSegment: Option.wholeWord.rawValue)
+            options.setSelected(
+                newValue.isRegularExpression, forSegment: Option.regularExpression.rawValue)
         }
     }
 
@@ -239,7 +336,7 @@ final class FindBarView: NSView, CommandScopeProviding, NSSearchFieldDelegate {
     /// The pattern the bar describes; throws `SearchPattern.ParseError` for bad input.
     func pattern() throws -> SearchPattern {
         let text = field.stringValue
-        let fold = ignoreCase.state == .on
+        let fold = ignoresCase
         switch kind {
         case .hex: return try .hex(text)
         case .utf8: return try .text(text, encoding: .utf8, ignoringCase: fold)
@@ -315,10 +412,9 @@ final class FindBarView: NSView, CommandScopeProviding, NSSearchFieldDelegate {
     @objc private func replaceAllClicked(_ sender: Any?) { onReplaceAll?() }
 
     @objc private func optionsChanged(_ sender: Any?) {
-        ignoreCase.isEnabled = isTextMode || kind != .hex
+        options.setEnabled(isTextMode || kind != .hex, forSegment: Option.ignoreCase.rawValue)
         let isHex = !isTextMode && kind == .hex
         field.placeholderString = isHex ? "Hex bytes, e.g. 4F 2A" : "Find text"
-        replaceField.placeholderString = isHex ? "Replace with hex bytes" : "Replace with"
         if sender != nil { onPatternChange?() }
     }
 

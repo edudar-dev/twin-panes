@@ -25,7 +25,8 @@ extension SmokeTest {
         let root = item.viewController.view
         guard item.markdownLayout == .split, window.makeFirstResponder(text),
             let field = Self.view(in: root, id: "findField") as? NSSearchField,
-            let replacement = Self.view(in: root, id: "replaceField") as? NSTextField,
+            let replacement = Self.view(in: root, id: "replaceField") as? NSSearchField,
+            let options = Self.view(in: root, id: "findOptions") as? NSSegmentedControl,
             let status = Self.view(in: root, id: "findStatus") as? NSTextField,
             let findNext = app.registry.command(.editorFindNext),
             let findAll = app.registry.command(.editorFindAll),
@@ -113,7 +114,8 @@ extension SmokeTest {
             item.setMarkdownLayout(layout)
             await item.finishMarkdownPreviewUpdates()
             check(
-                field.stringValue == Self.repeatedWord && status.stringValue.isEmpty,
+                field.stringValue == Self.repeatedWord && status.stringValue.isEmpty
+                    && options.segmentCount == (layout == .preview ? 1 : 3),
                 "switching to \(layout) keeps the find text and drops the results "
                     + "(\(field.stringValue), \(status.stringValue))")
         }

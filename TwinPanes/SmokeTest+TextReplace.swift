@@ -24,11 +24,15 @@ extension SmokeTest {
         else { return check(false, "the sample opens in Text") }
         check(dispatch(KeyChord("f", [.command, .option]), in: window), "⌥⌘F is handled in Text")
         guard let field = Self.view(in: root, id: "findField") as? NSSearchField,
-            let replacement = Self.view(in: root, id: "replaceField") as? NSTextField,
-            let regex = Self.view(in: root, id: "findRegularExpression") as? NSButton,
+            let replacement = Self.view(in: root, id: "replaceField") as? NSSearchField,
+            let options = Self.view(in: root, id: "findOptions") as? NSSegmentedControl,
+            options.segmentCount == 3,
             let replace = app.registry.command(.editorReplace),
             let replaceAndFind = app.registry.command(.editorReplaceAndFind),
-            let replaceAll = app.registry.command(.editorReplaceAll)
+            app.registry.command(.editorReplaceAll) != nil,
+            let replaceButton = Self.button("Replace", in: root),
+            let replaceAndFindButton = Self.button("Replace & Find", in: root),
+            let replaceAllButton = Self.button("Replace All", in: root)
         else {
             return check(false, "the sample opens in Text with a find bar and Replace commands")
         }
@@ -44,7 +48,7 @@ extension SmokeTest {
         check(
             textView.selectedRange() == NSRange(location: 0, length: 3) && bytes() == sample,
             "Replace with no match selected finds the first one")
-        check(app.dispatcher.perform(replace, in: window), "Replace runs on the match")
+        replaceButton.performClick(nil)
         await waitFor { bytes() != sample }
         let afterReplace = "dog 1\ncat 2\ncat 3\ncat 4\n"
         check(bytes() == afterReplace, "Replace writes the bytes: \(bytes() ?? "unreadable")")
@@ -54,8 +58,7 @@ extension SmokeTest {
         check(
             textView.selectedRange() == NSRange(location: 6, length: 3),
             "Replace & Find with no match selected finds the next one")
-        check(
-            app.dispatcher.perform(replaceAndFind, in: window), "Replace & Find runs on the match")
+        replaceAndFindButton.performClick(nil)
         await waitFor { textView.selectedRange().location == 12 }
         check(
             bytes() == "dog 1\ndog 2\ncat 3\ncat 4\n"
@@ -63,10 +66,11 @@ extension SmokeTest {
             "Replace & Find replaces and selects the next match: \(bytes() ?? "unreadable")")
 
         let beforeAll = "dog 1\ndog 2\ncat 3\ncat 4\n"
-        regex.performClick(nil)
+        options.setSelected(true, forSegment: 2)
+        options.sendAction(options.action, to: options.target)
         field.stringValue = "(cat) (\\d)"
         replacement.stringValue = "$2 $1"
-        check(app.dispatcher.perform(replaceAll, in: window), "Replace All runs in Text")
+        replaceAllButton.performClick(nil)
         let afterAll = "dog 1\ndog 2\n3 cat\n4 cat\n"
         await waitFor { bytes() == afterAll }
         check(bytes() == afterAll, "Replace All with $1 templates writes the bytes")

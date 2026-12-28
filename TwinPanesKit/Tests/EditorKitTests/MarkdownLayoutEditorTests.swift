@@ -133,16 +133,14 @@ import WorkspaceKit
         ctrl.editorShowReplace(nil)
         #expect(!ctrl.findBar.isHidden)
         #expect(ctrl.findBar.showsReplace)
-        #expect(!ctrl.findBar.wholeWord.isHidden)
-        #expect(!ctrl.findBar.regularExpression.isHidden)
+        #expect(ctrl.findBar.options.segmentCount == 3)
         #expect(!ctrl.findBar.findAll.isHidden)
 
         // Switching to Preview hides Replace row, Whole Word, Regex, and Find All.
         md.setMarkdownLayout(.preview)
         await md.finishMarkdownPreviewUpdates()
         #expect(!ctrl.findBar.showsReplace)
-        #expect(ctrl.findBar.wholeWord.isHidden)
-        #expect(ctrl.findBar.regularExpression.isHidden)
+        #expect(ctrl.findBar.options.segmentCount == 1)
         #expect(ctrl.findBar.findAll.isHidden)
 
         let refused: [Selector] = [
@@ -172,8 +170,7 @@ import WorkspaceKit
 
         // Returning to Split restores Whole Word, Regex, and Find All.
         md.setMarkdownLayout(.split)
-        #expect(!ctrl.findBar.wholeWord.isHidden)
-        #expect(!ctrl.findBar.regularExpression.isHidden)
+        #expect(ctrl.findBar.options.segmentCount == 3)
         #expect(!ctrl.findBar.findAll.isHidden)
     }
 

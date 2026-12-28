@@ -333,15 +333,23 @@ struct SmokeTest {
             window.makeFirstResponder(editor.preferredFirstResponder)
             let findMenu = NSApp.mainMenu?.item(withTitle: "Edit")?.submenu?
                 .item(withTitle: "Find")?.submenu
-            let findNext = findMenu?.items.first {
-                $0.action == #selector(HexEditorActions.editorFindNext(_:))
-            }
+            let expected: [(String, String, NSEvent.ModifierFlags)] = [
+                ("Find…", "f", .command),
+                ("Find and Replace…", "f", [.command, .option]),
+                ("Find Next", "g", .command),
+                ("Find Previous", "g", [.command, .shift]),
+                ("Use Selection for Find", "e", .command),
+            ]
+            let items = findMenu?.items ?? []
+            check(
+                items.count == expected.count
+                    && zip(items, expected).allSatisfy { item, entry in
+                        item.title == entry.0 && item.keyEquivalent.lowercased() == entry.1
+                            && item.keyEquivalentModifierMask == entry.2
+                    }, "Find shows the five navigation commands with their default shortcuts")
             let browserView = viewMenu.items.first {
                 $0.action == #selector(BrowserActions.browserView(_:))
             }
-            check(
-                findNext?.keyEquivalent == "g" && findNext?.keyEquivalentModifierMask == .command,
-                "menu automatically shows ⌘G on Find Next in editor")
             check(browserView?.keyEquivalent == "", "menu shows no key on View in editor")
         } else {
             check(false, "View menu exists")

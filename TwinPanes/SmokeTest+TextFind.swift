@@ -4,7 +4,7 @@ import TwinPanesCore
 import WorkspaceKit
 
 /// Find in the text mode in the running app (docs/spec/editors.md#in-file-find-and-replace): the real find bar
-/// opened with ⌘F, Find Next, Find All's count and highlights, and the option checkboxes.
+/// opened with ⌘F, Find Next, Find All's count and highlights, and the option segments.
 extension SmokeTest {
     func findInText(_ check: (Bool, String) -> Void, window: NSWindow) async {
         let url = FileManager.default.temporaryDirectory
@@ -24,13 +24,13 @@ extension SmokeTest {
         check(dispatch(KeyChord("f", .command), in: window), "⌘F opens the find bar in Text")
         guard let field = Self.view(in: root, id: "findField") as? NSSearchField,
             let status = Self.view(in: root, id: "findStatus") as? NSTextField,
-            let ignoreCase = Self.view(in: root, id: "findIgnoreCase") as? NSButton,
-            let wholeWord = Self.view(in: root, id: "findWholeWord") as? NSButton,
-            let regex = Self.view(in: root, id: "findRegularExpression") as? NSButton
+            let options = Self.view(in: root, id: "findOptions") as? NSSegmentedControl,
+            let close = Self.view(in: root, id: "closeFindBar") as? NSButton,
+            let findAllButton = Self.button("Find All", in: root)
         else { return check(false, "the sample opens in Text with a find bar") }
 
         check(
-            !wholeWord.isHidden && !regex.isHidden && !ignoreCase.isHidden,
+            options.segmentCount == 3 && !options.isHidden,
             "Text shows Ignore Case, Whole Word and Regular Expression")
         field.stringValue = "fish"
         field.sendAction(field.action, to: field.target)
@@ -49,7 +49,8 @@ extension SmokeTest {
         let highlights = item.textHighlightCount
         check(highlights == 3, "Find All highlights every match: \(highlights)")
 
-        ignoreCase.performClick(nil)
+        options.setSelected(true, forSegment: 0)
+        options.sendAction(options.action, to: options.target)
         check(
             item.textHighlightCount == 0,
             "changing an option drops the highlights")
@@ -61,16 +62,15 @@ extension SmokeTest {
             status.stringValue == "1 of 4", "Ignore Case finds BLUE FISH too: \(status.stringValue)"
         )
 
-        wholeWord.performClick(nil)
-        if let findAll = app.registry.command(.editorFindAll) {
-            _ = app.dispatcher.perform(findAll, in: window)
-        }
+        options.setSelected(true, forSegment: 1)
+        options.sendAction(options.action, to: options.target)
+        findAllButton.performClick(nil)
         for _ in 0..<50 where !status.stringValue.contains("of") { await settle(milliseconds: 20) }
         check(
             status.stringValue == "1 of 3", "Whole Word leaves out fishing: \(status.stringValue)")
-        check(dispatch(.escape, in: window), "Esc in the find field is handled")
+        close.performClick(nil)
         check(
-            item.textHighlightCount == 0
+            field.isHiddenOrHasHiddenAncestor && item.textHighlightCount == 0
                 && window.firstResponder === textView,
             "closing the bar drops the highlights and returns focus to the text")
     }

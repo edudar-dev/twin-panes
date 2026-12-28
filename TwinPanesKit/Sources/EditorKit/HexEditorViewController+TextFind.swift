@@ -34,7 +34,7 @@ extension HexEditorViewController {
         searchTask?.cancel()
         searchGeneration += 1
         let generation = searchGeneration
-        let ignoresCase = findBar.ignoreCase.state == .on
+        let ignoresCase = findBar.ignoresCase
         searchTask = Task { [weak self, weak preview] in
             guard let self, let preview else { return }
             let found = await preview.find(
