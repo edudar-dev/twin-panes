@@ -155,6 +155,29 @@ import TextEditKit
         #expect(text.isScrolledToEnd)
     }
 
+    @Test func aFileReplacedWhileAnEncodingIsDetectedIsShownFromItsEnd() async throws {
+        let longLine = String(repeating: "a", count: TextModeLimits.lineByteCount + 1)
+        try Data(longLine.utf8).write(to: url)
+        let (item, window) = try await makeItem()
+        defer { close(item, window) }
+        let viewer = try #require(item.largeText)
+        item.setFollowing(true)
+        await item.session.followLook?.value
+        await item.finishTextLoad()
+        viewer.place = LargeTextPlace(selectedBytes: 2..<5, topByte: 0)
+
+        item.readText(as: .macRoman)
+        // No suspension since the command, so the detection has not answered yet.
+        let replacement = Self.lines(0..<Self.lineCount * 2)
+        try Data(replacement.utf8).write(to: url, options: .atomic)
+        try item.session.reloadDiscardingEdits()
+        await item.finishTextLoad()
+
+        let text = try #require(item.textEditor)
+        #expect(item.largeText == nil)
+        #expect(text.isScrolledToEnd)
+    }
+
     @Test func aViewScrolledAwayKeepsItsPlace() async throws {
         let (item, window) = try await makeItem()
         defer { close(item, window) }
