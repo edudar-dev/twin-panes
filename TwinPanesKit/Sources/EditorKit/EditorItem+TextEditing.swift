@@ -65,10 +65,11 @@ extension EditorItem {
 
     /// Whether Replace and Replace All can edit the text now: in Text, editable, with the
     /// shown text loaded and the same as the session's, and nothing else rewriting it.
+    /// Marked text can extend past the session's byte map until composition ends.
     var canReplaceInText: Bool {
         guard mode.usesTextSurface, !isMarkdownPreviewOnly, canSave, textRewrite == nil,
             textSync == nil, textRevision == contentRevision,
-            case .loaded = textEditor?.loadState
+            textView?.hasMarkedText() == false, case .loaded = textEditor?.loadState
         else { return false }
         return true
     }

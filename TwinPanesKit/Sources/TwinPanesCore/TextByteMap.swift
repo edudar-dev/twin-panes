@@ -52,7 +52,7 @@ public struct TextByteMap: Sendable {
         return start.byte + byteLengths(of: measured, from: start.unit).reduce(0, +)
     }
 
-    /// Byte offsets for nondecreasing UTF-16 positions, including duplicates and the end.
+    /// Byte offsets for nondecreasing UTF-16 positions in `0...unitCount`, including duplicates.
     /// Like the single query, counts each half of a surrogate pair separately.
     public func byteOffsets(forSortedUnits positions: [Int], in text: NSString) -> [Int] {
         var offsets: [Int] = []
@@ -60,6 +60,7 @@ public struct TextByteMap: Sendable {
         var checkpoint = 0
         while offsets.count < positions.count {
             let first = positions[offsets.count]
+            precondition((0...unitCount).contains(first), "unit offset out of the text")
             while checkpoint + 1 < checkpoints.count, checkpoints[checkpoint + 1].unit <= first {
                 checkpoint += 1
             }
@@ -73,6 +74,7 @@ public struct TextByteMap: Sendable {
             let lengths = byteLengths(of: units(of: text, start.unit..<last), from: start.unit)
             var cursor = start
             for unit in positions[offsets.count..<stop] {
+                precondition(unit >= cursor.unit, "unit offsets out of order")
                 while cursor.unit < unit {
                     cursor.byte += lengths[cursor.unit - start.unit]
                     cursor.unit += 1
