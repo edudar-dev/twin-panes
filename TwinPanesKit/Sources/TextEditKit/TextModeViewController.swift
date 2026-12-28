@@ -332,6 +332,7 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
         textView.drawsBackground = true
         textView.insertionPointColor = colors.text
         textView.selectedTextAttributes = [.backgroundColor: colors.selection]
+        composingView.inactiveSelection = colors.theme == .system ? nil : colors.unfocusedSelection
         textView.defaultParagraphStyle = TextLineMetrics.paragraphStyle(for: font)
         textView.typingAttributes = textAttributes
         if (fontChanged || textColorChanged), let storage = textView.textStorage, storage.length > 0
@@ -392,6 +393,8 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
         textView.drawsBackground = true
         textView.insertionPointColor = editorColors.text
         textView.selectedTextAttributes = [.backgroundColor: editorColors.selection]
+        composingView.inactiveSelection =
+            editorColors.theme == .system ? nil : editorColors.unfocusedSelection
         textView.defaultParagraphStyle = TextLineMetrics.paragraphStyle(for: editorFont)
         textView.typingAttributes = textAttributes
         textView.isVerticallyResizable = true
@@ -688,10 +691,12 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
 
     override public func viewDidLayout() {
         super.viewDidLayout()
+        composingView.refreshSelectionFill()
         syntaxHighlighter?.viewportChanged()
     }
 
     @objc private func viewportMoved(_ notification: Notification) {
+        composingView.refreshSelectionFill()
         trackEnd()
         placeWaitingDots()
         newRows.refresh()
@@ -1077,6 +1082,7 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
     }
 
     public func textViewDidChangeSelection(_ notification: Notification) {
+        composingView.refreshSelectionFill()
         // Typing moves the cursor before `textDidChange` brings the indexes up to date, and
         // composing leaves them describing the text without the marked text.
         guard pendingMapEdit == nil, composition == nil, !isReplacingShownText else { return }
