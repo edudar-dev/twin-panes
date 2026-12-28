@@ -1,0 +1,23 @@
+{
+  "commit" : "c828fef",
+  "date" : "2026-12-28T22:50:40Z",
+  "formatVersion" : 1,
+  "hasTestsPage" : true,
+  "lines" : {
+    "covered" : 0,
+    "total" : 0
+  },
+  "modules" : [
+
+  ],
+  "subject" : "Site tests: accept hashed screenshot paths in preview tag rules (#447) (#499)",
+  "testGroups" : [
+
+  ],
+  "tests" : {
+    "failed" : 0,
+    "skipped" : 0,
+    "total" : 0
+  },
+  "unavailable" : "The package tests did not run"
+}
