@@ -136,6 +136,25 @@ import TextEditKit
         #expect(text.isScrolledToEnd)
     }
 
+    @Test func aReplacedFileThatLeavesTheViewerIsShownFromItsEnd() async throws {
+        let longLine = String(repeating: "a", count: TextModeLimits.lineByteCount + 1)
+        try Data(longLine.utf8).write(to: url)
+        let (item, window) = try await makeItem()
+        defer { close(item, window) }
+        #expect(item.largeText != nil)
+        item.setFollowing(true)
+        await item.session.followLook?.value
+        await item.finishTextLoad()
+
+        let replacement = Self.lines(0..<Self.lineCount * 2)
+        try Data(replacement.utf8).write(to: url, options: .atomic)
+        await shown(replacement.utf8.count, in: item)
+
+        let text = try #require(item.textEditor)
+        #expect(item.largeText == nil)
+        #expect(text.isScrolledToEnd)
+    }
+
     @Test func aViewScrolledAwayKeepsItsPlace() async throws {
         let (item, window) = try await makeItem()
         defer { close(item, window) }

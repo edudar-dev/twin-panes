@@ -36,8 +36,8 @@ extension EditorItem {
         if let largeText {
             controller.cancelSearch()
             controller.clearFindResults()
-            pendingViewerPlace = largeText.place
-            pendingTextSelection = largeText.place.selectedBytes
+            // The viewer keeps its own place: one saved here would undo what is scrolled to
+            // or selected while the encoding is detected.
             let target = currentVersion
             viewerText = nil
             shownText = nil
