@@ -30,8 +30,8 @@ private struct ResolvedThemeColors: Sendable {
     let findHighlight: NSColor
     let findHighlightText: NSColor
     /// How the panes are marked, under a theme with a second accent to mark the target.
-    let activePane: PaneRoleStyle?
-    let targetPane: PaneRoleStyle?
+    let activePane: PaneStripeStyle?
+    let targetPane: PaneStripeStyle?
 
     /// Under a theme with a hairline, which restyles the bars.
     let barStyle: BarStyle?
@@ -99,10 +99,10 @@ private struct ResolvedThemeColors: Sendable {
 
     private static func paneStyle(
         _ role: PaneRole, light: EditorRGBColor, dark: EditorRGBColor
-    ) -> PaneRoleStyle {
-        let stripe = StructuredSyntaxPalette.dynamicColor(
-            light: light, dark: dark, alpha: role == .active ? 1 : targetStripeAlpha)
-        return PaneRoleStyle(role: role, stripe: stripe)
+    ) -> PaneStripeStyle {
+        PaneStripeStyle(
+            role: role, color: StructuredSyntaxPalette.dynamicColor(light: light, dark: dark),
+            opacity: role == .active ? 1 : targetStripeAlpha)
     }
 
     private static let byTheme = Dictionary(
@@ -169,9 +169,9 @@ public struct BrowserColors: Equatable, Sendable {
     }
 }
 
-extension PaneRoleStyle {
+extension PaneStripeStyle {
     /// `nil` under a theme that leaves the panes as they are.
-    public init?(role: PaneRole, theme: AppTheme) {
+    init?(role: PaneRole, theme: AppTheme) {
         let resolved = theme.restylesPanes ? ResolvedThemeColors.forTheme(theme) : nil
         guard let style = role == .active ? resolved?.activePane : resolved?.targetPane else {
             return nil

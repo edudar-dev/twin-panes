@@ -6,7 +6,7 @@ import TwinPanesCore
 
 /// A pane whose item draws a path header of its own, as a browser does.
 @MainActor
-private final class HeaderedItem: WorkspaceItem, PaneRoleShowing {
+private final class HeaderedItem: WorkspaceItem, PaneHeaderStyling {
     let id = ItemID()
     let kind: ItemKind = "headered"
     let title = "headered"
@@ -18,9 +18,9 @@ private final class HeaderedItem: WorkspaceItem, PaneRoleShowing {
     }()
     weak var host: WorkspaceHost?
     var onChange: (() -> Void)?
-    private(set) var style: PaneRoleStyle?
+    private(set) var style: PaneHeaderStyle?
 
-    func showPaneRole(_ style: PaneRoleStyle?) { self.style = style }
+    func showHeaderStyle(_ style: PaneHeaderStyle) { self.style = style }
 }
 
 /// An item without a path header that is told when the pane's header is above it.
@@ -197,12 +197,10 @@ struct MainFramePaneRoleTests {
         let item = HeaderedItem()
         layout.insert(item)
         try restyle()
-        #expect(item.style?.role == .active)
+        #expect(item.style == .restyled)
         #expect(try shown(PaneHeaderView.self, in: pane(.leftPanel)).isEmpty)
-        layout.activate(.rightPanel)
-        #expect(item.style?.role == .target)
         try restyle(.system)
-        #expect(item.style == nil)
+        #expect(item.style == .standard)
     }
 }
 

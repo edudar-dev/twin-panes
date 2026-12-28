@@ -4,7 +4,7 @@ import AppKit
 final class PaneStripeView: NSView {
     static let height: CGFloat = 2
 
-    var style: PaneRoleStyle? {
+    var style: PaneStripeStyle? {
         didSet {
             isHidden = style == nil
             if style != oldValue { needsDisplay = true }
@@ -25,7 +25,7 @@ final class PaneStripeView: NSView {
 
     override func draw(_ dirtyRect: NSRect) {
         guard let style else { return }
-        style.stripe.setFill()
+        style.color.withAlphaComponent(style.opacity).setFill()
         bounds.fill(using: .sourceOver)
     }
 }

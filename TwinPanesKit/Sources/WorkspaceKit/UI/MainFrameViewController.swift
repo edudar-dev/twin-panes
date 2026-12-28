@@ -245,13 +245,11 @@ public final class MainFrameViewController: NSViewController, WorkspaceHost,
             controller.update(
                 items: layout.items(in: slot),
                 showing: selected?.id == zoomed?.id ? nil : selected,
-                isActive: layout.activePanel == slot,
-                paneStyle: paneStyle(layout.activePanel == slot ? .active : .target))
+                isActive: layout.activePanel == slot, theme: theme)
         }
         // Single Pane Mode shows the active pane only, and no target.
-        let zoomStyle = zoomed == nil ? nil : paneStyle(.active)
-        zoomStripe.style = zoomStyle
-        zoomHost.display(zoomed, paneStyle: zoomStyle)
+        zoomStripe.style = zoomed == nil ? nil : PaneStripeStyle(role: .active, theme: theme)
+        zoomHost.display(zoomed, headerStyle: PaneHeaderStyle(theme: theme))
         zoomHost.view.isHidden = zoomed == nil
         split.isHidden = zoomed != nil
         let items = layout.allItems
@@ -271,12 +269,8 @@ public final class MainFrameViewController: NSViewController, WorkspaceHost,
         onUpdate?()
     }
 
-    /// How the window's theme marks a pane in `role`; `nil` while it leaves them as they are.
-    private func paneStyle(_ role: PaneRole) -> PaneRoleStyle? {
-        (viewIfLoaded?.window as? MainWindow).flatMap {
-            PaneRoleStyle(role: role, theme: $0.theme)
-        }
-    }
+    /// The window's theme. The frame renders before it has a window, under System.
+    private var theme: AppTheme { (viewIfLoaded?.window as? MainWindow)?.theme ?? .system }
 
     /// Hands the window theme's bar style to the footers and the Activity popover.
     private func showBarStyle() {
@@ -1097,16 +1091,16 @@ final class SlotViewController: NSViewController, CommandScopeProviding {
 
     func update(
         items: [any WorkspaceItem], showing: (any WorkspaceItem)?, isActive: Bool,
-        paneStyle: PaneRoleStyle?
+        theme: AppTheme
     ) {
         _ = view
-        stripe.style = paneStyle
+        stripe.style = PaneStripeStyle(role: isActive ? .active : .target, theme: theme)
         StepTiming.measure("tab bar") {
             tabBar.update(
                 items: items, selected: frame?.layout.selection[slot], isActivePanel: isActive,
                 canClose: { [weak self] id in self?.frame?.layout.canRemove(id) ?? false })
         }
-        host.display(showing, paneStyle: paneStyle)
+        host.display(showing, headerStyle: PaneHeaderStyle(theme: theme))
     }
 }
 

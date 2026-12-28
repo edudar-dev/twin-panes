@@ -25,17 +25,16 @@ extension BrowserViewController: NSTextFieldDelegate {
 
     var isEditingPath: Bool { !pathField.isHidden }
 
-    /// Restyles the path bar as its marked pane's header, or restores it.
-    func showPaneRole(_ style: PaneRoleStyle?) {
-        let restyles = (style == nil) != (paneStyle == nil)
-        paneStyle = style
-        if restyles { applyPathFont() }
+    func showHeaderStyle(_ style: PaneHeaderStyle) {
+        guard style != headerStyle else { return }
+        headerStyle = style
+        applyPathFont()
     }
 
     /// The path is monospaced under a theme that restyles the panes.
     private var pathFont: NSFont {
         let size = NSFont.smallSystemFontSize
-        return paneStyle == nil
+        return headerStyle == .standard
             ? .systemFont(ofSize: size) : .monospacedSystemFont(ofSize: size, weight: .regular)
     }
 
@@ -68,7 +67,7 @@ extension BrowserViewController: NSTextFieldDelegate {
             item.image = IconCache.shared.folder
             return item
         }
-        pathControl.componentFont = paneStyle == nil ? nil : pathFont
+        pathControl.componentFont = headerStyle == .standard ? nil : pathFont
         pathControl.show(pathURLs, items: items)
     }
 
@@ -159,9 +158,9 @@ extension BrowserViewController: NSTextFieldDelegate {
     }
 }
 
-extension BrowserItem: PaneRoleShowing {
-    public func showPaneRole(_ style: PaneRoleStyle?) {
-        controller.showPaneRole(style)
+extension BrowserItem: PaneHeaderStyling {
+    public func showHeaderStyle(_ style: PaneHeaderStyle) {
+        controller.showHeaderStyle(style)
     }
 
     /// The menu a click on the path bar's ellipsis shows, empty while the whole path

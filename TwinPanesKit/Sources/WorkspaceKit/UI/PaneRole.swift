@@ -7,20 +7,30 @@ public enum PaneRole: Equatable, Sendable {
     case target
 }
 
-/// How a theme that restyles the panes marks one pane (#233,
-/// docs/spec/workspace.md#pane-roles).
-public struct PaneRoleStyle: Equatable, Sendable {
-    public let role: PaneRole
-    /// The stripe at the pane's top, muted in the target.
-    public let stripe: NSColor
+/// What the stripe at a pane's top is drawn with, which marks its role under a theme that
+/// restyles the panes (docs/spec/workspace.md#pane-roles).
+struct PaneStripeStyle: Equatable, Sendable {
+    let role: PaneRole
+    let color: NSColor
+    /// How much of `color` shows: all of it on the active pane, less on the target.
+    let opacity: CGFloat
 }
 
-/// An item whose view has a path header of its own, such as a browser with its path bar,
-/// which a marked pane restyles.
+/// How a pane's header is set. Only a theme that restyles the panes changes it: paths are
+/// monospaced, and an item without a path header gets one (#233).
+public enum PaneHeaderStyle: Equatable, Sendable {
+    case standard
+    case restyled
+
+    public init(theme: AppTheme) {
+        self = theme.restylesPanes ? .restyled : .standard
+    }
+}
+
+/// An item whose view has a path header of its own, such as a browser with its path bar.
 @MainActor
-public protocol PaneRoleShowing: AnyObject {
-    /// `nil` under a theme that doesn't restyle the panes.
-    func showPaneRole(_ style: PaneRoleStyle?)
+public protocol PaneHeaderStyling: AnyObject {
+    func showHeaderStyle(_ style: PaneHeaderStyle)
 }
 
 /// An item without a path header of its own that says less while the pane's header row,

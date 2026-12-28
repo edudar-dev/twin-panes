@@ -8,7 +8,7 @@ import TwinPanesCore
 @MainActor
 final class ItemHostViewController: NSViewController {
     private(set) var current: (any WorkspaceItem)?
-    /// Above an item without a path header of its own, while the panes are marked.
+    /// Above an item without a path header of its own, under a theme that restyles the panes.
     private let header = PaneHeaderView()
     private var itemTop: NSLayoutConstraint?
 
@@ -24,10 +24,9 @@ final class ItemHostViewController: NSViewController {
         ])
     }
 
-    /// Shows `item`, marked with the pane's role if the theme restyles the panes.
-    func display(_ item: (any WorkspaceItem)?, paneStyle: PaneRoleStyle?) {
+    func display(_ item: (any WorkspaceItem)?, headerStyle: PaneHeaderStyle) {
         attach(item)
-        showPaneRole(paneStyle)
+        showHeader(headerStyle)
     }
 
     private func attach(_ item: (any WorkspaceItem)?) {
@@ -60,10 +59,10 @@ final class ItemHostViewController: NSViewController {
     }
 
     /// Restyles the item's own path header where it has one; else shows this host's.
-    private func showPaneRole(_ style: PaneRoleStyle?) {
-        let ownHeader = current as? any PaneRoleShowing
-        ownHeader?.showPaneRole(style)
-        if let current, ownHeader == nil, style != nil {
+    private func showHeader(_ style: PaneHeaderStyle) {
+        let ownHeader = current as? any PaneHeaderStyling
+        ownHeader?.showHeaderStyle(style)
+        if let current, ownHeader == nil, style == .restyled {
             header.show(path: current.paneFile?.path ?? current.title)
             header.isHidden = false
             itemTop?.constant = PaneHeaderView.height
@@ -75,5 +74,5 @@ final class ItemHostViewController: NSViewController {
     }
 
     /// Releases the item if this host still shows it.
-    func release() { display(nil, paneStyle: nil) }
+    func release() { display(nil, headerStyle: .standard) }
 }
