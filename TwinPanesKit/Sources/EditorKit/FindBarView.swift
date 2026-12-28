@@ -271,13 +271,17 @@ final class FindBarView: NSView, CommandScopeProviding, NSSearchFieldDelegate {
             ? Option.allCases.count : 1
         if count != options.segmentCount {
             // AppKit discards the selections of removed segments.
-            let current = options.segmentCount == 0 ? savedTextOptions : textOptions
+            let current = isTextMode ? textOptions : savedTextOptions
             options.segmentCount = count
             for option in Option.allCases.prefix(count) {
                 options.setImage(option.image(), forSegment: option.rawValue)
                 options.setToolTip(option.title, forSegment: option.rawValue)
             }
-            textOptions = current
+            if isTextMode {
+                textOptions = current
+            } else {
+                ignoresCase = hexIgnoresCase
+            }
             options.invalidateIntrinsicContentSize()
         }
         findAll.isHidden = isMarkdownPreviewMode

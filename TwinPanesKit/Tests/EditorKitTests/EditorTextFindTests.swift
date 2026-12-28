@@ -243,6 +243,14 @@ import TwinPanesCore
         item.setMode(.hex)
         #expect(bar.kind == .hex)
         #expect(bar.ignoresCase)
+
+        bar.ignoresCase = false
+        item.setMode(.text)
+        bar.ignoresCase = true
+        item.setMode(.hex)
+        #expect(!bar.ignoresCase)
+        item.setMode(.text)
+        #expect(bar.ignoresCase)
     }
 
     @Test func useSelectionForFindPutsTheSelectedTextInTheField() async throws {
