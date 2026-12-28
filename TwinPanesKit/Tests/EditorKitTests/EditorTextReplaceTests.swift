@@ -104,6 +104,30 @@ import TwinPanesCore
         #expect(try contents(item) == "one fish\ntwo fish\nend")
     }
 
+    @Test func replaceAllWaitsForMarkedTextToBeCommitted() async throws {
+        defer { try? FileManager.default.removeItem(at: url) }
+        let original = "aa"
+        let item = try await makeItem(Data(original.utf8))
+        let view = try #require(item.textView)
+        fill(item, find: "a", with: "b")
+        let command = NSMenuItem(
+            title: "Replace All", action: #selector(HexEditorViewController.editorReplaceAll(_:)),
+            keyEquivalent: "")
+        view.setMarkedText(
+            "a", selectedRange: NSRange(location: 1, length: 0),
+            replacementRange: NSRange(location: original.utf16.count, length: 0))
+        try #require(view.hasMarkedText())
+        try #require(!item.controller.validateMenuItem(command))
+        item.controller.editorReplaceAll(nil)
+        #expect(!item.controller.isSearching)
+        #expect(try contents(item) == original)
+        #expect(view.hasMarkedText())
+        view.insertText("a", replacementRange: NSRange(location: NSNotFound, length: 0))
+        #expect(item.controller.validateMenuItem(command))
+        await run(item) { $0.editorReplaceAll(nil) }
+        #expect(try contents(item) == "bbb\n")
+    }
+
     @Test func replaceAllChangesEveryMatchInOneUndoStep() async throws {
         defer { try? FileManager.default.removeItem(at: url) }
         let item = try await makeItem()

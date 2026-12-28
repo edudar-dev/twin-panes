@@ -79,7 +79,13 @@ Files exceeding the configured editable-text limit (`1`–`64 MiB`, default `16 
 - **Closing and highlights:** In Text mode (including the Markdown Source and Split layouts), Find All's highlights pair the find color with contrasting foreground text (black by default, or whichever of white and black contrasts more with a custom Find Highlight color, over Markdown syntax colors too), so matches stay readable in Light and Dark Mode; large-text mode and Hex mode fill matches with the opaque find color and draw the matched text in that same contrasting color, over syntax colors too; selected text and bytes keep the selection fill and their normal color, and a matched modified byte shows the find color alone. The × button (Close Find Bar) stops a running search, clears every highlight and closes the bar; `Esc` first stops a running search, then closes the bar on the next press.
 - **Text & Markdown Find/Replace:** Source and Split layouts support plain text, case-insensitive, whole-word, and regex searches. Replace All applies `<= 5,000` matches as one multi-range edit and `> 5,000` matches as one off-main-actor `SpanRewrite` (`D72`). Text Replace refuses matches containing invalid-byte placeholders. In Markdown **Preview**-only layout, Find searches rendered content via `WKWebView.find` (supporting Ignore Case, hiding Whole Word, Regular Expression, Find All, and the replace row, and reporting `"Found"` or `"Not found"`).
 
-> **Intentional limitations:** Text Replace All planning rescans `TextByteMap` per match ([#147](https://github.com/edudar-dev/twin-panes/issues/147)).
+Text Replace and Replace All require committed text. While an input method has marked
+text, the shown text can differ from the session's byte map.
+
+Text Replace All plans byte edits on the search pool. For ordered match boundaries,
+`TextByteMap` walks each needed checkpoint interval once, skipping intervals without
+boundaries. The wrapped-text smoke check measures main-thread stalls for Find All at
+the match limit and Replace All with one match per 80-byte line in a 16 MiB file.
 
 ## Narrow panels
 

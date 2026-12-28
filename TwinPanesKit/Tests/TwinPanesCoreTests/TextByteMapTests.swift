@@ -66,6 +66,9 @@ private typealias ModelText = [(scalar: Unicode.Scalar, byteCount: Int)]
         let (text, boundaries) = (text(model), boundaries(model))
         #expect(map.unitCount == text.length, context)
         #expect(map.byteCount == boundaries[boundaries.count - 1].byte, context)
+        let positions = boundaries.flatMap { [$0.unit, $0.unit] }
+        let expected = boundaries.flatMap { [$0.byte, $0.byte] }
+        #expect(map.byteOffsets(forSortedUnits: positions, in: text) == expected, context)
         for (index, boundary) in boundaries.enumerated() {
             let byte = map.byteOffset(forUnit: boundary.unit, in: text)
             #expect(byte == boundary.byte, "unit \(boundary.unit), \(context)")
