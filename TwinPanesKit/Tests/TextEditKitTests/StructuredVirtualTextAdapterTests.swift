@@ -233,6 +233,36 @@ private let settleRoundLimit = 50
         #expect(!view.isAtTextEnd)
     }
 
+    @Test func scrollingUpDuringASlideKeepsTheVisibleTextUntilResuming() async {
+        let adapter = makeAdapter()
+        let view = adapter.textView
+        let tail = { (lines: Range<Int>) in
+            StructuredDocument(text: self.numbered(lines).text, isTruncated: true)
+        }
+        adapter.follow(tail(100..<200), jumping: true)
+        await settle { visibleTexts(adapter).contains("line 199\n") }
+        view.viewport?.move { $0.scroll(by: -$0.viewHeight * 2) }
+        await settle()
+        let rows = visibleTexts(adapter)
+        #expect(!rows.isEmpty)
+        view.scrollToTextEnd()
+        await settle()
+
+        view.select(0..<6)
+        adapter.follow(tail(110..<210), jumping: false)
+        queue.sync {}
+        view.viewport?.move { $0.scroll(by: -$0.viewHeight * 2) }
+        view.onUserNavigation?()
+        await settle { visibleTexts(adapter).count == rows.count }
+        #expect(visibleTexts(adapter) == rows)
+        #expect(view.selectedBytes == 0..<6)
+
+        adapter.scrollToEndButton.performClick(nil)
+        await settle { visibleTexts(adapter).contains("line 209\n") }
+        #expect(visibleTexts(adapter).contains("line 209\n"))
+        #expect(view.selectedBytes.isEmpty)
+    }
+
     @Test func aTailArrivingBeforeTheScrollIsSeenKeepsThePlace() async {
         let adapter = makeAdapter()
         let view = adapter.textView

@@ -143,10 +143,6 @@ final class StructuredVirtualTextAdapter: NSViewController, VirtualTextPreviewin
         if jumping { followsEnd = true }
         guard followsEnd else { return held = document }
         held = nil
-        // A tail that has slid puts other text at the selected bytes.
-        if let shown = self.document, !document.text.utf8.starts(with: shown.text.utf8) {
-            textView.select(0..<0)
-        }
         self.document = document
         prepare(document, width: availableWidth, placement: .end)
     }
@@ -224,6 +220,19 @@ final class StructuredVirtualTextAdapter: NSViewController, VirtualTextPreviewin
             let jumps =
                 placement == .end && (followsEnd || textView.viewport?.topByte == requestedTop)
             let previous = displayed
+            // A sliding tail changes the text at every kept byte, including the selection.
+            if isFollowed, let previous, !document.text.utf8.starts(with: previous.text.utf8) {
+                if !jumps {
+                    held = document
+                    self.document = previous
+                    // A resize or wrap change may have superseded the original preparation.
+                    if placement == .kept {
+                        prepare(previous, width: width, placement: .kept)
+                    }
+                    return
+                }
+                textView.select(0..<0)
+            }
             displayed = document
             textView.copyLimit = UInt64(prepared.extent.textBytes.count)
             if placement != .start, textView.content != nil {
