@@ -97,6 +97,12 @@ final class SyntaxHighlighter {
         paintViewport(force: true)
     }
 
+    /// Drops the cached viewport range after an external clear of rendering attributes so
+    /// the next scroll repaints previously visited fragments.
+    func clearPaintedViewport() {
+        paintedViewport = nil
+    }
+
     /// Drops old ranges before a full reload, mode change, or input-method composition.
     func invalidate() {
         revision += 1
@@ -203,12 +209,16 @@ final class SyntaxHighlighter {
 
     /// TextKit 2 draws each paragraph in its own subview, and marking the text view alone
     /// leaves them showing their old colors (#201). Only the viewport has subviews.
-    private func redrawText() {
+    static func redrawText(in textView: NSTextView?) {
         func mark(_ view: NSView) {
             view.needsDisplay = true
             view.subviews.forEach(mark)
         }
         textView.map(mark)
+    }
+
+    private func redrawText() {
+        Self.redrawText(in: textView)
     }
 
     private func parsePendingSource() async {
@@ -247,7 +257,7 @@ final class SyntaxHighlighter {
 
     /// TextKit asks for one layout fragment at a time. Only its intersecting spans
     /// become rendering attributes, leaving storage and Find backgrounds alone.
-    private func render(in fragment: NSTextRange, using layout: NSTextLayoutManager) {
+    func render(in fragment: NSTextRange, using layout: NSTextLayoutManager) {
         guard let content = layout.textContentManager else { return }
         layout.removeRenderingAttribute(.foregroundColor, for: fragment)
         let start = content.offset(from: layout.documentRange.location, to: fragment.location)
