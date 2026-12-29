@@ -1,0 +1,23 @@
+{
+  "commit" : "a6a4b46",
+  "date" : "2026-12-29T19:15:00Z",
+  "formatVersion" : 1,
+  "hasTestsPage" : true,
+  "lines" : {
+    "covered" : 0,
+    "total" : 0
+  },
+  "modules" : [
+
+  ],
+  "subject" : "Markdown: preserve Split scroll across full preview reloads (#503)",
+  "testGroups" : [
+
+  ],
+  "tests" : {
+    "failed" : 0,
+    "skipped" : 0,
+    "total" : 0
+  },
+  "unavailable" : "The package tests did not run"
+}
