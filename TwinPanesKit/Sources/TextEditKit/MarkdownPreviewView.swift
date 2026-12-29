@@ -266,7 +266,7 @@ public final class MarkdownPreviewView: NSView, WKNavigationDelegate {
     }
 
     public func scrollToSourceLine(_ line: Double) {
-        guard hasCompletedInitialLoad, let webView else {
+        guard hasCompletedInitialLoad, !needsFullReload, let webView else {
             pendingScrollLine = line
             return
         }
