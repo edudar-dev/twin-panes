@@ -166,62 +166,6 @@ extension SmokeTest {
         }
         check(dispatch(.escape, in: window), "Esc clears the highlights")
         check(item.textHighlightCount == 0, "Find All highlights are cleared")
-        item.wrapsLines = false
-        window.layoutIfNeeded()
-        textView.display()
-        await stalls.check("Find All with \(limit) highlights in unwrapped text", check) {
-            let started = ContinuousClock.now
-            check(app.dispatcher.perform(findAll, in: window), "Find All runs unwrapped")
-            let found = await waitUntil { item.textHighlightCount == limit }
-            window.layoutIfNeeded()
-            textView.display()
-            print(
-                "  info Find All unwrapped with \(limit) highlights took \(started.duration(to: .now))"
-            )
-            check(found, "Find All highlights the first \(limit) matches unwrapped")
-        }
-        window.makeFirstResponder(field)
-        await stalls.check("clearing \(limit) highlights in unwrapped text", check) {
-            let started = ContinuousClock.now
-            check(dispatch(.escape, in: window), "Esc clears the unwrapped highlights")
-            window.layoutIfNeeded()
-            textView.display()
-            print("  info clearing unwrapped highlights took \(started.duration(to: .now))")
-            check(item.textHighlightCount == 0, "unwrapped Find All highlights are cleared")
-        }
-        // Record AppKit's own unwrapped text-edit cost separately from clearing highlights:
-        // with widthTracksTextView off, NSTextView.insertText measures the whole document
-        // even with zero highlights.
-        window.makeFirstResponder(textView)
-        let baselineStarted = ContinuousClock.now
-        textView.insertText("q", replacementRange: NSRange(location: 0, length: 0))
-        window.layoutIfNeeded()
-        textView.display()
-        print(
-            "  info unwrapped keystroke without highlights took "
-                + "\(baselineStarted.duration(to: .now))"
-        )
-        await sendEditMenu(#selector(HexEditorActions.undo(_:)), in: window, item: item)
-
-        check(app.dispatcher.perform(findAll, in: window), "Find All runs before typing")
-        _ = await waitUntil { item.textHighlightCount == limit }
-        window.layoutIfNeeded()
-        textView.display()
-        window.makeFirstResponder(textView)
-        let firstKeyStarted = ContinuousClock.now
-        textView.insertText("z", replacementRange: NSRange(location: 0, length: 0))
-        window.layoutIfNeeded()
-        textView.display()
-        print(
-            "  info first keystroke after Find All unwrapped took "
-                + "\(firstKeyStarted.duration(to: .now))"
-        )
-        check(item.textHighlightCount == 0, "first keystroke clears unwrapped highlights")
-        await sendEditMenu(#selector(HexEditorActions.undo(_:)), in: window, item: item)
-        window.makeFirstResponder(field)
-        check(dispatch(.escape, in: window), "Esc closes the find bar before Replace")
-        item.wrapsLines = true
-        window.layoutIfNeeded()
         check(dispatch(KeyChord("f", [.command, .option]), in: window), "Reopen Replace")
         field.stringValue = Self.searched
         replacement.stringValue = Self.replacement
@@ -246,6 +190,72 @@ extension SmokeTest {
                 && (textView.string as NSString).range(of: Self.searched).location == NSNotFound,
             "Replace All in a large text file replaces every match as one undo step")
         check(dispatch(.escape, in: window), "Esc closes the find bar")
+        await unwrappedFindAllHighlights(
+            check, item: item, textView: textView, field: field, findAll: findAll, window: window,
+            stalls: stalls)
+    }
+
+    private func unwrappedFindAllHighlights(
+        _ check: (Bool, String) -> Void, item: EditorItem, textView: NSTextView,
+        field: NSSearchField, findAll: Command, window: NSWindow, stalls: StallGate
+    ) async {
+        let limit = Searcher.defaultLimit
+        field.stringValue = Self.replacement
+        item.wrapsLines = false
+        window.layoutIfNeeded()
+        textView.display()
+        await stalls.check("Find All with \(limit) highlights in unwrapped text", check) {
+            let started = ContinuousClock.now
+            check(app.dispatcher.perform(findAll, in: window), "Find All runs unwrapped")
+            let found = await waitUntil { item.textHighlightCount == limit }
+            window.layoutIfNeeded()
+            textView.display()
+            print(
+                "  info Find All unwrapped with \(limit) highlights took \(started.duration(to: .now))"
+            )
+            check(found, "Find All highlights the first \(limit) matches unwrapped")
+        }
+        window.makeFirstResponder(field)
+        await stalls.check("clearing \(limit) highlights in unwrapped text", check) {
+            let started = ContinuousClock.now
+            check(dispatch(.escape, in: window), "Esc clears the unwrapped highlights")
+            window.layoutIfNeeded()
+            textView.display()
+            print("  info clearing unwrapped highlights took \(started.duration(to: .now))")
+            check(item.textHighlightCount == 0, "unwrapped Find All highlights are cleared")
+        }
+        // Record AppKit's own unwrapped text-edit cost alongside the first keystroke after
+        // Find All: with widthTracksTextView off, NSTextView.insertText measures the whole
+        // document even with zero highlights.
+        check(app.dispatcher.perform(findAll, in: window), "Find All runs before typing")
+        _ = await waitUntil { item.textHighlightCount == limit }
+        window.layoutIfNeeded()
+        textView.display()
+        window.makeFirstResponder(textView)
+        let firstKeyStarted = ContinuousClock.now
+        textView.insertText("z", replacementRange: NSRange(location: 0, length: 0))
+        window.layoutIfNeeded()
+        textView.display()
+        print(
+            "  info first keystroke after Find All unwrapped took "
+                + "\(firstKeyStarted.duration(to: .now))"
+        )
+        check(item.textHighlightCount == 0, "first keystroke clears unwrapped highlights")
+        await sendEditMenu(#selector(HexEditorActions.undo(_:)), in: window, item: item)
+
+        window.makeFirstResponder(textView)
+        let baselineStarted = ContinuousClock.now
+        textView.insertText("q", replacementRange: NSRange(location: 0, length: 0))
+        window.layoutIfNeeded()
+        textView.display()
+        print(
+            "  info unwrapped keystroke without highlights took "
+                + "\(baselineStarted.duration(to: .now))"
+        )
+        window.makeFirstResponder(field)
+        check(dispatch(.escape, in: window), "Esc closes the find bar")
+        item.wrapsLines = true
+        window.layoutIfNeeded()
     }
 
     func hexReplaceAllOverALargeFile(_ check: (Bool, String) -> Void, window: NSWindow) async {
