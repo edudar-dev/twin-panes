@@ -363,6 +363,20 @@ import TwinPanesCore
         #expect(viewer.place == later)
     }
 
+    @Test func aChangeMadeWhileAnEncodingIsDetectedReachesTheViewer() async throws {
+        defer { cleanUp() }
+        let item = try makeItem()
+        item.setMode(.text)
+        _ = try await read(item)
+        item.readText(as: .macRoman)
+        // No suspension since the command, so the detection has not answered yet.
+        #expect(item.replace(0..<1, with: Data("\r\n".utf8), selecting: 0..<0))
+        let viewer = try await read(item)
+        #expect(viewer.status.lineEndings?.crlf == 1)
+        #expect(viewer.status.encoding == .macRoman)
+        #expect(item.canReadTextAsAnotherEncoding)
+    }
+
     @Test func anEncodingThatMakesTheFileEditableKeepsTheSelection() async throws {
         defer { cleanUp() }
         let url = folder.appendingPathComponent("long.bin")

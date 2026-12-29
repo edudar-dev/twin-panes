@@ -51,23 +51,32 @@ extension EditorItem {
     }
 
     private func reinterpretViewer(_ target: ShownText, as encoding: TextEncoding?) async {
-        do {
-            let snapshot = target.snapshot
-            let detection = try await Task.detached {
-                try encoding.map { try EncodingDetector.detect(snapshot, as: $0) }
-                    ?? EncodingDetector.detectFromSample(snapshot)
-            }.value
-            guard mode.usesTextSurface, target.holdsSameBytes(as: currentVersion), !Task.isCancelled
-            else {
+        let snapshot = target.snapshot
+        let detection = await Task.detached {
+            try encoding.map { try EncodingDetector.detect(snapshot, as: $0) }
+                ?? EncodingDetector.detectFromSample(snapshot)
+        }.result
+        guard mode.usesTextSurface, !Task.isCancelled else {
+            textSync = nil
+            return
+        }
+        // A change made during detection found `textSync` set, so nothing else will show
+        // it: `runTextSync` does, and the detection of the old bytes no longer matters.
+        if target.holdsSameBytes(as: currentVersion) {
+            switch detection {
+            case .success(let detection):
+                recordedEncodings.record(target.snapshot.tree, as: detection, in: target.buffer)
+            case .failure(let error):
                 textSync = nil
+                host?.showStatus("Couldn't read: \(error.localizedDescription)")
                 return
             }
-            recordedEncodings.record(target.snapshot.tree, as: detection, in: target.buffer)
-            await runTextSync()
-        } catch {
-            textSync = nil
-            host?.showStatus("Couldn't read: \(error.localizedDescription)")
+        } else if target.buffer.history != session.buffer.history {
+            // The viewer still shows the replaced file, whose selection `runTextSync`
+            // must not carry into the new one.
+            viewerText = target
         }
+        await runTextSync()
     }
 
     private func runReinterpretation() async {
