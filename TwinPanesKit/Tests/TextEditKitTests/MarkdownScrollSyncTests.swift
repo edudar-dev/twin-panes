@@ -162,6 +162,30 @@ struct MarkdownScrollSyncTests {
         #expect(abs(restored - expected) < Self.offsetTolerance)
     }
 
+    @Test(.timeLimit(.minutes(1))) func changingFoldersKeepsScrollSyncBeforeTheNextRender()
+        async throws
+    {
+        let (window, controller, preview) = try await splitAtMiddle()
+        defer { window.close() }
+        let loads = preview.fullLoadCount
+        let expected = try await Self.offset(of: preview, at: Self.targetLine)
+        try #require(expected > 0)
+        _ = try await Self.offset(of: preview, at: 1)
+
+        controller.updateDocumentLocation(
+            parentFolder: FileManager.default.temporaryDirectory.deletingLastPathComponent(),
+            grantAccess: { _ in (false, nil) })
+        let current = try await Self.offset(of: preview, at: Self.targetLine)
+        #expect(abs(current - expected) < Self.offsetTolerance)
+
+        preview.update(source: Self.sectionedDocument, immediate: true)
+        await preview.waitForPageLoad()
+        await preview.finishScrolling()
+        try #require(preview.fullLoadCount == loads + 1)
+        let restored = try await Self.number(preview, "return window.scrollY")
+        #expect(abs(restored - expected) < Self.offsetTolerance)
+    }
+
     private static let targetLine = 41.0
 
     private func splitAtMiddle(
