@@ -139,9 +139,58 @@ struct MarkdownScrollSyncTests {
         #expect(try await Self.number(preview, "return window.scrollY") > middle)
     }
 
+    @Test(.timeLimit(.minutes(1))) func returningFromSourceRestoresScrollAfterImageReload()
+        async throws
+    {
+        let document = Self.sectionedDocument + "![Image](relative.png)"
+        let (window, controller, preview) = try await splitAtMiddle(document: document)
+        defer { window.close() }
+        let loads = preview.fullLoadCount
+
+        controller.setLayout(.source)
+        window.layoutIfNeeded()
+        controller.setLayout(.split)
+        window.layoutIfNeeded()
+        let line = controller.textController.topVisibleLine
+        await preview.waitForPageLoad()
+        await preview.finishScrolling()
+
+        try #require(preview.fullLoadCount == loads + 1)
+        let restored = try await Self.number(preview, "return window.scrollY")
+        let expected = try await Self.offset(of: preview, at: line)
+        try #require(expected > 0)
+        #expect(abs(restored - expected) < Self.offsetTolerance)
+    }
+
+    @Test(.timeLimit(.minutes(1))) func changingFoldersKeepsScrollSyncBeforeTheNextRender()
+        async throws
+    {
+        let (window, controller, preview) = try await splitAtMiddle()
+        defer { window.close() }
+        let loads = preview.fullLoadCount
+        let expected = try await Self.offset(of: preview, at: Self.targetLine)
+        try #require(expected > 0)
+        _ = try await Self.offset(of: preview, at: 1)
+
+        controller.updateDocumentLocation(
+            parentFolder: FileManager.default.temporaryDirectory.deletingLastPathComponent(),
+            grantAccess: { _ in (false, nil) })
+        let current = try await Self.offset(of: preview, at: Self.targetLine)
+        #expect(abs(current - expected) < Self.offsetTolerance)
+
+        preview.update(source: Self.sectionedDocument, immediate: true)
+        await preview.waitForPageLoad()
+        await preview.finishScrolling()
+        try #require(preview.fullLoadCount == loads + 1)
+        let restored = try await Self.number(preview, "return window.scrollY")
+        #expect(abs(restored - expected) < Self.offsetTolerance)
+    }
+
     private static let targetLine = 41.0
 
-    private func splitAtMiddle() async throws -> (
+    private func splitAtMiddle(
+        document: String = Self.sectionedDocument
+    ) async throws -> (
         NSWindow, MarkdownModeViewController, MarkdownPreviewView
     ) {
         let textController = TextModeViewController()
@@ -154,7 +203,7 @@ struct MarkdownScrollSyncTests {
         window.isReleasedWhenClosed = false
         window.contentViewController = modeController
         window.setContentSize(size)
-        await textController.load(InMemoryByteSource(data: Data(Self.sectionedDocument.utf8)))
+        await textController.load(InMemoryByteSource(data: Data(document.utf8)))
         window.layoutIfNeeded()
 
         modeController.setLayout(.split)

@@ -270,7 +270,10 @@ public final class MarkdownPreviewView: NSView, WKNavigationDelegate {
             pendingScrollLine = line
             return
         }
-        pendingScrollLine = nil
+        // A folder change marks the page for replacement without starting a render.
+        // Keep the visible page in sync until a render is scheduled.
+        pendingScrollLine = needsFullReload ? line : nil
+        if needsFullReload, renderTask != nil { return }
         scrollTask = Task { [weak webView] in
             guard let webView else { return }
             // A failure means the page is going away, and the next load scrolls again.
