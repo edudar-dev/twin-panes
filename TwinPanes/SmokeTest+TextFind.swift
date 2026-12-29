@@ -108,7 +108,10 @@ extension SmokeTest {
             guard found.location != NSNotFound,
                 let rect = matchRect(of: found, in: textView),
                 let colored = showsColorOnScreen(textView, in: rect)
-            else { return }
+            else {
+                check(false, "capture Find All highlight pixels \(moment)")
+                return
+            }
             check(
                 colored == expected,
                 "Find All highlight pixels \(expected ? "appear" : "clear") on screen \(moment)")

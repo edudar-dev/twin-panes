@@ -140,7 +140,7 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
         } else {
             syntaxHighlighter?.invalidate()
             // Dropping the syntax colors also dropped the find text color. With no highlights
-            // there is nothing to restore, and repainting would rebuild every fragment.
+            // there is nothing to restore, and repainting is unnecessary.
             if !highlightedUnits.isEmpty { repaintHighlights() }
         }
     }
@@ -964,9 +964,9 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
 
     /// Replaces the highlights with `units` (sorted, within the shown text).
     public func highlight(_ units: [Range<Int>]) {
-        // A search that finds nothing must not rebuild every fragment to paint nothing.
+        // A search that finds nothing has nothing to paint.
         guard !units.isEmpty else { return clearHighlights() }
-        // The same matches are already painted; rebuilding the fragments would change nothing.
+        // The same matches are already painted; repainting would change nothing.
         guard units != highlightedUnits else { return }
         highlightedUnits = units
         repaintHighlights()

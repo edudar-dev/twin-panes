@@ -286,6 +286,119 @@ struct TextModeHighlightTests {
         #expect(!anyForeground)
     }
 
+    /// Clearing highlights with syntax highlighting active must restore syntax foreground
+    /// colors immediately in the current viewport and on scroll-back to earlier viewports.
+    @Test func clearingHighlightsRestoresSyntaxColorsInCurrentAndEarlierViewports() async throws {
+        let body = (0..<180).map { "plain body line \($0)" }.joined(separator: "\n")
+        let text = "# Top Heading\n" + body + "\n# Bottom Heading\n"
+        let fixture = try await WindowFixture(utf8(text))
+        fixture.controller.setSyntaxHighlightMode(.markdown)
+        await fixture.controller.finishSyntaxHighlighting()
+        let view = fixture.textView
+        let layout = try #require(view.textLayoutManager)
+        let content = try #require(layout.textContentManager)
+        let ns = text as NSString
+        let topMatch = ns.range(of: "Heading")
+        let bottomMatch = ns.range(of: "Heading", options: .backwards)
+
+        fixture.controller.highlight([
+            topMatch.location..<(topMatch.location + topMatch.length),
+            bottomMatch.location..<(bottomMatch.location + bottomMatch.length),
+        ])
+        view.scrollRangeToVisible(bottomMatch)
+        fixture.window.layoutIfNeeded()
+        await fixture.controller.finishSyntaxHighlighting()
+
+        func attributes(at offset: Int) -> (background: NSColor?, foreground: NSColor?) {
+            var bg: NSColor?
+            var fg: NSColor?
+            layout.enumerateRenderingAttributes(
+                from: layout.documentRange.location, reverse: false
+            ) { _, attrs, range in
+                let start = content.offset(from: layout.documentRange.location, to: range.location)
+                let end = start + content.offset(from: range.location, to: range.endLocation)
+                if start <= offset && offset < end {
+                    bg = attrs[.backgroundColor] as? NSColor
+                    fg = attrs[.foregroundColor] as? NSColor
+                    return false
+                }
+                return true
+            }
+            return (bg, fg)
+        }
+
+        let headingKind = try #require(
+            MarkdownSource.tokens(in: "# Top Heading\n").first {
+                $0.range.location <= topMatch.location
+                    && NSMaxRange($0.range) > topMatch.location
+            }?.kind)
+        func resolved(_ color: NSColor?) -> NSColor? {
+            var rgb: NSColor?
+            NSAppearance(named: .aqua)?.performAsCurrentDrawingAppearance {
+                rgb = color?.usingColorSpace(.sRGB)
+            }
+            return rgb
+        }
+        let headingColor = resolved(StructuredSyntaxPalette.color(for: headingKind, theme: .system))
+        let bottomBeforeClear = attributes(at: bottomMatch.location)
+        #expect(bottomBeforeClear.background != nil)
+        #expect(bottomBeforeClear.foreground == TextModeViewController.findHighlightText)
+
+        fixture.controller.clearHighlights()
+        let bottomAfterClear = attributes(at: bottomMatch.location)
+        #expect(bottomAfterClear.background == nil)
+        #expect(resolved(bottomAfterClear.foreground) == headingColor)
+
+        view.scrollRangeToVisible(topMatch)
+        fixture.window.layoutIfNeeded()
+        await Task.yield()
+        await Task.yield()
+        await fixture.controller.finishSyntaxHighlighting()
+        let topAfterScroll = attributes(at: topMatch.location)
+        #expect(topAfterScroll.background == nil)
+        #expect(resolved(topAfterScroll.foreground) == headingColor)
+    }
+
+    /// Painting more than 2,000 distinct ranges overflows `paintedHighlightRanges` and
+    /// falls back to clearing `documentRange`; clearing must wipe every range and reset the
+    /// overflow state for subsequent highlight/clear cycles.
+    @Test func clearingAfterOverflowFallsBackToDocumentRangeAndResets() async throws {
+        let count = 2_050
+        let text = String(repeating: "a ", count: count) + "\n"
+        let fixture = try await WindowFixture(utf8(text))
+        let layout = try #require(fixture.textView.textLayoutManager)
+        let matches = (0..<count).map { ($0 * 2)..<($0 * 2 + 1) }
+
+        fixture.controller.highlight(matches)
+        // Ensure every fragment validates so all 2,050 ranges are painted and tracked.
+        layout.ensureLayout(for: layout.documentRange)
+
+        func hasAnyHighlightAttribute() -> Bool {
+            var seen = false
+            layout.enumerateRenderingAttributes(
+                from: layout.documentRange.location, reverse: false
+            ) { _, attrs, _ in
+                if attrs[.backgroundColor] != nil || attrs[.foregroundColor] != nil {
+                    seen = true
+                    return false
+                }
+                return true
+            }
+            return seen
+        }
+
+        #expect(hasAnyHighlightAttribute())
+        fixture.controller.clearHighlights()
+        #expect(!hasAnyHighlightAttribute())
+
+        // Confirm a subsequent normal highlight/clear cycle works after overflow reset.
+        fixture.controller.highlight([0..<1])
+        layout.textViewportLayoutController.layoutViewport()
+        #expect(hasAnyHighlightAttribute())
+        fixture.controller.clearHighlights()
+        #expect(!hasAnyHighlightAttribute())
+    }
+
     /// Clearing highlights on the first keystroke after Find All must not rebuild
     /// unrelated fragments in an unwrapped file (#185).
     @Test func firstKeystrokeAfterFindAllKeepsUnrelatedFragments() async throws {

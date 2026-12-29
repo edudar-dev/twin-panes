@@ -228,7 +228,10 @@ extension SmokeTest {
         // Find All: with widthTracksTextView off, NSTextView.insertText measures the whole
         // document even with zero highlights.
         check(app.dispatcher.perform(findAll, in: window), "Find All runs before typing")
-        _ = await waitUntil { item.textHighlightCount == limit }
+        let highlightedBeforeTyping = await waitUntil { item.textHighlightCount == limit }
+        check(
+            highlightedBeforeTyping,
+            "Find All highlights the first \(limit) matches before typing")
         window.layoutIfNeeded()
         textView.display()
         window.makeFirstResponder(textView)

@@ -84,8 +84,9 @@ text, the shown text can differ from the session's byte map.
 
 Text Replace All plans byte edits on the search pool. For ordered match boundaries,
 `TextByteMap` walks each needed checkpoint interval once, skipping intervals without
-boundaries. The wrapped-text smoke check measures main-thread stalls for Find All at
-the match limit and Replace All with one match per 80-byte line in a 16 MiB file.
+boundaries. The smoke suite measures main-thread stalls for Find All at the match
+limit (wrapped and unwrapped), clearing those unwrapped highlights, and Replace All
+with one match per 80-byte line in a 16 MiB file.
 
 ## Narrow panels
 
