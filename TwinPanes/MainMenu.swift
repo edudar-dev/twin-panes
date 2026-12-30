@@ -8,6 +8,8 @@ import WorkspaceKit
 /// equivalents from `MenuBindingUpdater`; Edit menu items are the standard AppKit ones.
 @MainActor
 enum MainMenu {
+    private static let bookmarks = BookmarkList()
+
     static func build(updater: MenuBindingUpdater, recentFiles: RecentFiles) -> NSMenu {
         let main = NSMenu()
         func submenu(_ title: String, _ items: [NSMenuItem]) -> NSMenu {
@@ -95,6 +97,8 @@ enum MainMenu {
                 .separator(),
                 find,
             ])
+        let marks = nestedSubmenu("Bookmarks", [])
+        marks.submenu?.delegate = bookmarks
         _ = submenu(
             "View",
             [
@@ -112,6 +116,8 @@ enum MainMenu {
                 command(.browserBack), command(.browserForward),
                 command(.browserToggleHidden),
                 .separator(), command(.goToOffset), command(.toggleInspector), .separator(),
+                command(.toggleByteBookmark), command(.nextByteBookmark),
+                command(.previousByteBookmark), marks, .separator(),
                 options(
                     "Bytes per Row", #selector(HexEditorActions.setBytesPerRow(_:)),
                     [("8", 8), ("16", 16), ("32", 32), ("Fit Window", 0)]),
@@ -195,5 +201,17 @@ enum MainMenu {
         let holder = NSMenuItem(title: title, action: nil, keyEquivalent: "")
         holder.submenu = menu
         return holder
+    }
+}
+
+/// Ask the active responder each time, since a tab switch or edit can change every entry.
+@MainActor
+private final class BookmarkList: NSObject, NSMenuDelegate {
+    func menuNeedsUpdate(_ menu: NSMenu) {
+        menu.removeAllItems()
+        NSApp.sendAction(#selector(HexEditorActions.listByteBookmarks(_:)), to: nil, from: menu)
+        if menu.items.isEmpty {
+            menu.addItem(withTitle: "No Bookmarks", action: nil, keyEquivalent: "")
+        }
     }
 }

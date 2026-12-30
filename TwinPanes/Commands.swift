@@ -37,6 +37,9 @@ extension CommandID {
     static let quit: CommandID = "app.quit"
     static let newWindow: CommandID = "app.newWindow"
     static let openFile: CommandID = "file.open"
+    static let toggleByteBookmark: CommandID = "editor.toggleByteBookmark"
+    static let nextByteBookmark: CommandID = "editor.nextByteBookmark"
+    static let previousByteBookmark: CommandID = "editor.previousByteBookmark"
     static let goToOffset: CommandID = "editor.goToOffset"
     static let editorInsertMode: CommandID = "editor.insertMode"
     static let editorModeText: CommandID = "editor.mode.text"
@@ -154,6 +157,15 @@ enum DefaultCommands {
         add(.quit, "Quit Twin Panes", #selector(NSApplication.terminate(_:)))
         add(.newWindow, "New Window", #selector(AppActions.newMainWindow(_:)))
         add(.openFile, "Open…", #selector(NSDocumentController.openDocument(_:)))
+        add(
+            .toggleByteBookmark, "Toggle Bookmark",
+            #selector(HexEditorActions.toggleByteBookmark(_:)), scope: editor)
+        add(
+            .nextByteBookmark, "Next Bookmark",
+            #selector(HexEditorActions.nextByteBookmark(_:)), scope: editor)
+        add(
+            .previousByteBookmark, "Previous Bookmark",
+            #selector(HexEditorActions.previousByteBookmark(_:)), scope: editor)
         add(.goToOffset, "Go to Offset…", #selector(HexEditorActions.goToOffset(_:)), scope: editor)
         add(
             .editorInsertMode, "Insert Mode", #selector(HexEditorActions.toggleInsertMode(_:)),

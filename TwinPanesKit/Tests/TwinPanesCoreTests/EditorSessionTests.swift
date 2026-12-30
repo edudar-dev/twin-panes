@@ -30,6 +30,43 @@ import Testing
         var changes: [EditorSession.Change] = []
     }
 
+    @Test func byteBookmarksTrackEditsAndHistory() throws {
+        defer { cleanUp() }
+        let session = try session()
+        session.toggleByteBookmark(at: 4)
+        session.toggleByteBookmark(at: 8)
+        session.toggleByteBookmark(at: session.length)
+        #expect(!session.isDirty && !session.canUndo)
+        try session.replace(
+            4..<4, with: Data([1]), selectionBefore: 4..<4, selectionAfter: 5..<5)
+        #expect(session.byteBookmarks == [5, 9, session.length])
+        try session.replace(
+            3..<10, with: Data(), selectionBefore: 3..<10, selectionAfter: 3..<3,
+            coalescing: true)
+        #expect(session.byteBookmarks == [3, session.length])
+        _ = session.undo()
+        #expect(session.byteBookmarks == [4, 8, session.length])
+        session.toggleByteBookmark(at: 8)
+        _ = session.redo()
+        _ = session.undo()
+        #expect(session.byteBookmarks == [4, session.length])
+        session.revert()
+        #expect(session.byteBookmarks.isEmpty)
+    }
+
+    @Test func byteBookmarksTrackBatchReplacements() throws {
+        defer { cleanUp() }
+        let session = try session()
+        session.toggleByteBookmark(at: 5)
+        session.toggleByteBookmark(at: 12)
+        try session.replace(
+            [RangeReplacement(0..<2, with: Data()), RangeReplacement(4..<8, with: Data([1, 2]))],
+            selectionBefore: 0..<0, selectionAfter: 0..<0)
+        #expect(session.byteBookmarks == [3, 8])
+        session.toggleByteBookmark(at: 3)
+        #expect(session.byteBookmarks == [8])
+    }
+
     @Test func opensCleanWithTheFilesIdentityAndAccess() throws {
         defer { cleanUp() }
         let session = try session()

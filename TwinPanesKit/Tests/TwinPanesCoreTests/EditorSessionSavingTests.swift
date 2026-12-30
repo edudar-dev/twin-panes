@@ -97,8 +97,10 @@ final class GatedFileSystem: FileSystem {
         let changes = Changes()
         session.observe(changes) { changes.list.append($0) }
         let opened = session.identity
+        session.toggleByteBookmark(at: 5)
         try type(session, 0xAA, at: 5)
         try await session.save()
+        #expect(session.byteBookmarks == [5])
         #expect(try !session.isDirty && !session.isSaving && disk(5) == 0xAA)
         #expect(try session.identity != opened && session.identity == FileIdentity(url: url))
         // `.saving` comes at the start and end, and with progress between (D-f).

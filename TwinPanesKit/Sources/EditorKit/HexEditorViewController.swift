@@ -11,6 +11,13 @@ import WorkspaceKit
     @objc optional func editorSave(_ sender: Any?)
     @objc optional func editorRevertToSaved(_ sender: Any?)
     @objc optional func editorSaveAs(_ sender: Any?)
+    /// Toggle the current byte position and cycle through the session's marks.
+    @objc optional func toggleByteBookmark(_ sender: Any?)
+    @objc optional func nextByteBookmark(_ sender: Any?)
+    @objc optional func previousByteBookmark(_ sender: Any?)
+    /// Populate the active editor's menu and jump to a represented offset.
+    @objc optional func listByteBookmarks(_ sender: Any?)
+    @objc optional func goToByteBookmark(_ sender: Any?)
     @objc optional func goToOffset(_ sender: Any?)
     @objc optional func copyAsHex(_ sender: Any?)
     @objc optional func copyAsText(_ sender: Any?)

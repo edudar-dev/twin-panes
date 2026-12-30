@@ -61,9 +61,11 @@ import Testing
             session.stopWatching()
             session.close()
         }
+        session.toggleByteBookmark(at: 5)
         let waiter = await wait(for: .edited, from: session)
         try rewrite(0x11)
         await waiter.signal.wait()
+        #expect(session.byteBookmarks == [])
         #expect(try session.snapshot.read(0..<2) == Data([0x11, 0x11]) && !session.isDirty)
         #expect(waiter.fileChanges == 0 && session.fileState == .unchanged)
     }

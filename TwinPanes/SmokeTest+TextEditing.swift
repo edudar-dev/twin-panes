@@ -107,10 +107,44 @@ extension SmokeTest {
         check(shown.contains("\u{FFFD}\u{FFFD}"), "the invalid bytes show as placeholders")
         func bytes() -> Data? { try? item.read(0..<item.length) }
 
+        guard let toggle = app.registry.command(.toggleByteBookmark),
+            let next = app.registry.command(.nextByteBookmark),
+            let previous = app.registry.command(.previousByteBookmark)
+        else { return check(false, "bookmark commands are registered") }
+        textView.setSelectedRange(NSRange(location: 2, length: 0))
+        check(app.dispatcher.perform(toggle, in: window), "mark after é")
+        textView.setSelectedRange(NSRange(location: 0, length: 0))
+        check(
+            app.dispatcher.perform(next, in: window)
+                && textView.selectedRange.location == 2, "jump by byte offset in Text")
+        if let list = NSApp.mainMenu?.item(withTitle: "View")?.submenu?
+            .item(withTitle: "Bookmarks")?.submenu
+        {
+            // Isolated runs have no key window. Use the same responder chain explicitly.
+            let populate = #selector(HexEditorActions.listByteBookmarks(_:))
+            let target = CommandDispatcher.target(for: populate, in: window)
+            check(NSApp.sendAction(populate, to: target, from: list), "populate Bookmarks")
+            check(list.items.map(\.title) == ["0x3  (3)"], "list the marked byte in View")
+            textView.setSelectedRange(NSRange(location: 0, length: 0))
+            if let entry = list.items.first, let action = entry.action {
+                NSApp.sendAction(
+                    action, to: CommandDispatcher.target(for: action, in: window), from: entry)
+            }
+            check(textView.selectedRange.location == 2, "choose a bookmark from the menu")
+        } else {
+            check(false, "View contains the Bookmarks submenu")
+        }
         textView.setSelectedRange(NSRange(location: 0, length: 0))
         sendKey("A", to: window)
         let typed = Data("A".utf8) + original
         check(press("h", modifiers: [.control, .command], in: window), "⌃⌘H leaves Text mid-edit")
+        let markedByte: UInt64 = 4
+        check(
+            app.dispatcher.perform(previous, in: window)
+                && item.hexView.selection.cursor == markedByte, "wrap to the shifted mark in Hex")
+        check(
+            app.dispatcher.perform(toggle, in: window)
+                && item.session.byteBookmarks.isEmpty, "remove the mark in Hex")
         item.isInsertMode = false
         let tailOffset = typed.count - " tail\n".utf8.count + 1
         item.hexView.go(to: UInt64(tailOffset))
