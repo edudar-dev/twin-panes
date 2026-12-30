@@ -263,6 +263,22 @@ private let settleRoundLimit = 50
         #expect(view.selectedBytes.isEmpty)
     }
 
+    @Test func aSlidePreservesThePartialTopRow() async {
+        let adapter = makeAdapter()
+        let view = adapter.textView
+        adapter.follow(numbered(100..<200), jumping: true)
+        await settle { visibleTexts(adapter).contains("line 199\n") }
+        adapter.follow(numbered(110..<210), jumping: false)
+        queue.sync {}
+        view.viewport?.move { $0.scroll(by: -$0.viewHeight * 2 - view.rowHeight / 2) }
+        view.onUserNavigation?()
+        let inset = view.viewport?.scroll.topRowInset
+        #expect(inset != 0)
+        await settle()
+        await settle()
+        #expect(view.viewport?.scroll.topRowInset == inset)
+    }
+
     @Test func firstFollowClearsASelectionOnDisplacedText() async {
         let adapter = makeAdapter()
         adapter.show(numbered(0..<100))
@@ -343,6 +359,17 @@ private let settleRoundLimit = 50
         adapter.follow(numbered(0..<100), jumping: true)
         adapter.textView.onUserNavigation?()
         await settle()
+        adapter.follow(numbered(0..<120), jumping: false)
+        await settle { visibleTexts(adapter).contains("line 119\n") }
+        #expect(visibleTexts(adapter).contains("line 119\n"))
+    }
+
+    @Test func aChangeAfterNavigationWithoutMovementDuringTheFirstJumpIsShown() async {
+        let adapter = makeAdapter()
+        adapter.show(numbered(0..<100))
+        await settle()
+        adapter.follow(numbered(0..<100), jumping: true)
+        adapter.textView.onUserNavigation?()
         adapter.follow(numbered(0..<120), jumping: false)
         await settle { visibleTexts(adapter).contains("line 119\n") }
         #expect(visibleTexts(adapter).contains("line 119\n"))
