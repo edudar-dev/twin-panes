@@ -29,13 +29,15 @@ final class StructuredVirtualTextAdapter: NSViewController, VirtualTextPreviewin
     private let preparationQueue: DispatchQueue
     private let requests = ShowRequests()
     nonisolated private static let unwrappedWidth: CGFloat = 1_000_000
+    /// The document on screen, or the initial preview while it is being prepared.
     private var document: StructuredDocument?
     private var wrapping = false
     private var measuredWidth: CGFloat?
-    /// The document on screen, which the next one is compared with.
-    private var displayed: StructuredDocument?
-    /// A followed file's newer text, not shown while the view is scrolled away from the end.
+    /// A layout change still needs to reach the visible document if a tail is held.
+    private var needsReflow = false
+    /// The latest tail until it reaches the screen, including while it is being prepared.
     private var held: StructuredDocument?
+    private var hasFollowedBaseline = false
     private var isFollowed = false {
         didSet {
             textView.showsFollowTail = isFollowed
@@ -105,12 +107,8 @@ final class StructuredVirtualTextAdapter: NSViewController, VirtualTextPreviewin
         let fontChanged = textView.font != nextFont
         textView.font = nextFont
         textView.colors = EditorAppearance.colors(for: settings)
-        if fontChanged, let document {
-            prepare(document, width: availableWidth, placement: keptPlacement)
-        }
+        if fontChanged { reflowDocument(width: availableWidth) }
     }
-
-    private var keptPlacement: Placement { followsEnd ? .end : .kept }
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
@@ -124,11 +122,12 @@ final class StructuredVirtualTextAdapter: NSViewController, VirtualTextPreviewin
     func show(_ document: StructuredDocument?, wrapping: Bool) {
         self.document = document
         held = nil
-        displayed = nil
+        hasFollowedBaseline = false
         isFollowed = false
         followsEnd = false
         self.wrapping = wrapping
         measuredWidth = nil
+        needsReflow = false
         textView.wraps = wrapping
         textView.content = nil
         guard let document else { _ = requests.next(); return }
@@ -137,17 +136,10 @@ final class StructuredVirtualTextAdapter: NSViewController, VirtualTextPreviewin
 
     func follow(_ document: StructuredDocument, jumping: Bool) {
         lookAtNavigation()
-        // What was shown before following is not what this text gained.
-        if !isFollowed { displayed = nil }
         isFollowed = true
         if jumping { followsEnd = true }
-        guard followsEnd else { return held = document }
-        held = nil
-        // A tail that has slid puts other text at the selected bytes.
-        if let shown = self.document, !document.text.utf8.starts(with: shown.text.utf8) {
-            textView.select(0..<0)
-        }
-        self.document = document
+        held = document
+        guard followsEnd else { return }
         prepare(document, width: availableWidth, placement: .end)
     }
 
@@ -176,11 +168,11 @@ final class StructuredVirtualTextAdapter: NSViewController, VirtualTextPreviewin
     func setWrapping(_ wraps: Bool) {
         guard wrapping != wraps else { return }
         wrapping = wraps
-        guard let document else {
+        guard document != nil || held != nil else {
             textView.wraps = wraps
             return
         }
-        prepare(document, width: availableWidth, placement: keptPlacement)
+        reflowDocument(width: availableWidth)
     }
 
     private var availableWidth: CGFloat {
@@ -188,8 +180,15 @@ final class StructuredVirtualTextAdapter: NSViewController, VirtualTextPreviewin
     }
 
     private func reflow(_ width: CGFloat) {
-        guard wrapping, let document, width != measuredWidth else { return }
-        prepare(document, width: width, placement: keptPlacement)
+        guard wrapping, width != measuredWidth else { return }
+        reflowDocument(width: width)
+    }
+
+    private func reflowDocument(width: CGFloat) {
+        // A paused view lays out the text on screen. Resuming supersedes this request.
+        guard let target = followsEnd ? held ?? document : document else { return }
+        needsReflow = true
+        prepare(target, width: width, placement: followsEnd ? .end : .kept)
     }
 
     private func markNewRows(of document: StructuredDocument, after previous: StructuredDocument?) {
@@ -223,8 +222,17 @@ final class StructuredVirtualTextAdapter: NSViewController, VirtualTextPreviewin
             // Moving away while this was prepared keeps the place; a view not moved jumps.
             let jumps =
                 placement == .end && (followsEnd || textView.viewport?.topByte == requestedTop)
-            let previous = displayed
-            displayed = document
+            let previous = textView.content == nil ? nil : self.document
+            if placement == .end, !jumps, let previous {
+                // Replacing unchanged content would lose a partial row's scroll offset.
+                if needsReflow { prepare(previous, width: width, placement: .kept) }
+                return
+            }
+            if isFollowed, let previous, !document.text.utf8.starts(with: previous.text.utf8) {
+                textView.select(0..<0)
+            }
+            self.document = document
+            needsReflow = false
             textView.copyLimit = UInt64(prepared.extent.textBytes.count)
             if placement != .start, textView.content != nil {
                 textView.replaceContentPreservingPosition(prepared, wrapping: wrapping)
@@ -232,8 +240,11 @@ final class StructuredVirtualTextAdapter: NSViewController, VirtualTextPreviewin
                 textView.wraps = wrapping
                 textView.content = prepared
             }
-            markNewRows(of: document, after: previous)
+            if hasFollowedBaseline { markNewRows(of: document, after: previous) }
             if jumps {
+                // Navigation without movement can pause a newer read during the first jump.
+                if held == document { held = nil }
+                hasFollowedBaseline = true
                 followsEnd = true
                 textView.scrollToTextEnd()
                 if let held { follow(held, jumping: false) }

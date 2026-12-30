@@ -233,6 +233,108 @@ private let settleRoundLimit = 50
         #expect(!view.isAtTextEnd)
     }
 
+    @Test func scrollingUpDuringASlideKeepsTheVisibleTextUntilResuming() async {
+        let adapter = makeAdapter()
+        let view = adapter.textView
+        let tail = { (lines: Range<Int>) in
+            StructuredDocument(text: self.numbered(lines).text, isTruncated: true)
+        }
+        adapter.follow(tail(100..<200), jumping: true)
+        await settle { visibleTexts(adapter).contains("line 199\n") }
+        view.viewport?.move { $0.scroll(by: -$0.viewHeight * 2) }
+        await settle()
+        let rows = visibleTexts(adapter)
+        #expect(!rows.isEmpty)
+        view.scrollToTextEnd()
+        await settle()
+
+        view.select(0..<6)
+        adapter.follow(tail(110..<210), jumping: false)
+        queue.sync {}
+        view.viewport?.move { $0.scroll(by: -$0.viewHeight * 2) }
+        view.onUserNavigation?()
+        await settle { visibleTexts(adapter).count == rows.count }
+        #expect(visibleTexts(adapter) == rows)
+        #expect(view.selectedBytes == 0..<6)
+
+        adapter.scrollToEndButton.performClick(nil)
+        await settle { visibleTexts(adapter).contains("line 209\n") }
+        #expect(visibleTexts(adapter).contains("line 209\n"))
+        #expect(view.selectedBytes.isEmpty)
+    }
+
+    @Test func aSlidePreservesThePartialTopRow() async {
+        let adapter = makeAdapter()
+        let view = adapter.textView
+        adapter.follow(numbered(100..<200), jumping: true)
+        await settle { visibleTexts(adapter).contains("line 199\n") }
+        adapter.follow(numbered(110..<210), jumping: false)
+        queue.sync {}
+        view.viewport?.move { $0.scroll(by: -$0.viewHeight * 2 - view.rowHeight / 2) }
+        view.onUserNavigation?()
+        let inset = view.viewport?.scroll.topRowInset
+        #expect(inset != 0)
+        await settle()
+        await settle()
+        #expect(view.viewport?.scroll.topRowInset == inset)
+    }
+
+    @Test func firstFollowClearsASelectionOnDisplacedText() async {
+        let adapter = makeAdapter()
+        adapter.show(numbered(0..<100))
+        await settle()
+        adapter.textView.select(0..<6)
+        adapter.follow(numbered(10..<110), jumping: true)
+        await settle { visibleTexts(adapter).contains("line 109\n") }
+        #expect(adapter.textView.selectedBytes.isEmpty)
+    }
+
+    @Test func aNewerTailWinsWhileTheSlideIsWaitingToDisplay() async {
+        let adapter = makeAdapter()
+        let view = adapter.textView
+        adapter.follow(numbered(100..<200), jumping: true)
+        await settle { visibleTexts(adapter).contains("line 199\n") }
+        adapter.follow(numbered(110..<210), jumping: false)
+        queue.sync {}
+        view.viewport?.move { $0.scroll(by: -$0.viewHeight * 2) }
+        view.onUserNavigation?()
+        adapter.follow(numbered(120..<220), jumping: false)
+        await settle()
+        adapter.scrollToEndButton.performClick(nil)
+        await settle { visibleTexts(adapter).contains("line 219\n") }
+        #expect(visibleTexts(adapter).contains("line 219\n"))
+    }
+
+    @Test(arguments: [false, true])
+    func wrappingDuringASlideHonorsNavigation(resumeDuringReflow: Bool) async {
+        let adapter = makeAdapter()
+        let view = adapter.textView
+        adapter.follow(numbered(100..<200), jumping: true)
+        await settle { visibleTexts(adapter).contains("line 199\n") }
+        queue.suspend()
+        adapter.follow(numbered(110..<210), jumping: false)
+        if !resumeDuringReflow { adapter.setWrapping(true) }
+        view.viewport?.move { $0.scroll(by: -$0.viewHeight * 2) }
+        view.onUserNavigation?()
+        if resumeDuringReflow {
+            await withCheckedContinuation { done in
+                DispatchQueue.main.async { done.resume() }
+            }
+            adapter.setWrapping(true)
+            queue.resume()
+            adapter.scrollToEndButton.performClick(nil)
+        } else {
+            queue.resume()
+            await settle { view.wraps }
+            #expect(view.wraps)
+            #expect(!view.isAtTextEnd)
+            adapter.scrollToEndButton.performClick(nil)
+        }
+        await settle { visibleTexts(adapter).contains("line 209\n") }
+        #expect(view.wraps)
+        #expect(visibleTexts(adapter).contains("line 209\n"))
+    }
+
     @Test func aTailArrivingBeforeTheScrollIsSeenKeepsThePlace() async {
         let adapter = makeAdapter()
         let view = adapter.textView
@@ -257,6 +359,17 @@ private let settleRoundLimit = 50
         adapter.follow(numbered(0..<100), jumping: true)
         adapter.textView.onUserNavigation?()
         await settle()
+        adapter.follow(numbered(0..<120), jumping: false)
+        await settle { visibleTexts(adapter).contains("line 119\n") }
+        #expect(visibleTexts(adapter).contains("line 119\n"))
+    }
+
+    @Test func aChangeAfterNavigationWithoutMovementDuringTheFirstJumpIsShown() async {
+        let adapter = makeAdapter()
+        adapter.show(numbered(0..<100))
+        await settle()
+        adapter.follow(numbered(0..<100), jumping: true)
+        adapter.textView.onUserNavigation?()
         adapter.follow(numbered(0..<120), jumping: false)
         await settle { visibleTexts(adapter).contains("line 119\n") }
         #expect(visibleTexts(adapter).contains("line 119\n"))
