@@ -80,7 +80,7 @@ extension HexEditorViewController: NSMenuItemValidation {
         if !item.mode.usesTextSurface {
             hexView.go(to: offset)
         } else if let viewer = item.largeText {
-            viewer.showSelection(offset..<offset)
+            viewer.selectSearchMatch(offset..<offset)
         } else {
             item.pendingTextSelection = offset..<offset
             item.applyPendingTextSelection()

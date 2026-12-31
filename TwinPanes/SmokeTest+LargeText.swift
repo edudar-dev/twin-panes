@@ -244,6 +244,20 @@ extension SmokeTest {
         guard let surface = item.viewController.view.window?.firstResponder as? NSView else {
             return check(false, "the long-line viewer takes focus")
         }
+        if let window = surface.window, let next = app.registry.command(.nextByteBookmark),
+            let bar = surface.subviews.compactMap({ $0 as? VirtualScroller }).first(where: {
+                $0.frame.width > $0.frame.height
+            })
+        {
+            let column: UInt64 = 2_000
+            item.session.toggleByteBookmark(at: column)
+            check(app.dispatcher.perform(next, in: window), "jump to a long-line bookmark")
+            let revealed = await waitUntil { bar.doubleValue > 0 }
+            check(revealed, "the viewer reveals the marked column")
+            item.session.toggleByteBookmark(at: column)
+        } else {
+            check(false, "find the long-line viewer's horizontal scroller")
+        }
         var marksDrawn = false
         for _ in 0..<200 where !marksDrawn {
             await settle(milliseconds: 20)
