@@ -459,6 +459,7 @@ final class HexEditorViewController: NSViewController, CommandScopeProviding, He
     // MARK: HexViewDelegate
 
     func hexViewSelectionDidChange(_ view: HexView) {
+        roundedBookmark = nil
         if applyingTypingEdit {
             applyingTypingEdit = false
         } else {

@@ -235,6 +235,7 @@ extension HexEditorViewController {
             self?.markdownController?.sourceDidChange()
         }
         text.onSelectionChange = { [weak self] in
+            self?.roundedBookmark = nil
             if self?.item?.mode.usesTextSurface == true { self?.item?.updateStatus() }
         }
         if let item, item.isMarkdownType {
