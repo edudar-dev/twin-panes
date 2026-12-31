@@ -1,3 +1,5 @@
+import Foundation
+
 /// Undo as a stack of earlier versions
 /// (docs/spec/storage.md#sessions-registry-and-first-edit-protection): each entry keeps the
 /// tree and
@@ -6,6 +8,7 @@
 public struct UndoStack: Sendable {
     /// A version plus the selection to restore with it.
     public struct State: Sendable {
+        var bookmarks: [UUID: UInt64] = [:]
         public var tree: PieceTree
         public var selection: Range<UInt64>
 

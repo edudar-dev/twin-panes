@@ -100,6 +100,7 @@ extension EditorSession {
         if keepingHistory { buffer.history = history }
         identity = source.identity
         savedTree = buffer.tree
+        if !keepingHistory { bookmarks.removeAll() }
         undoStack = UndoStack()
         notify(.edited)
     }
@@ -110,6 +111,7 @@ extension EditorSession {
     public func close() {
         guard !isClosed else { return }
         isClosed = true
+        bookmarks.removeAll()
         closeFolder()
         notify(.closed)
     }

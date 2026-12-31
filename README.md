@@ -75,6 +75,10 @@ Twin Panes is early and changing quickly. Right now it offers:
   Reads UTF-8, UTF-16, Windows-1252, ISO Latin-1 and Mac Roman, keeps bytes that aren't
   valid text exactly as they were, converts to UTF-8 and between LF, CRLF and CR line
   endings, and goes to a line with `⌘L`.
+- **Bookmarks:** use **View › Toggle Bookmark** to mark or unmark a position. Jump
+  through the current file with **Next Bookmark**, **Previous Bookmark** or the
+  **Bookmarks** submenu. Marks follow edits across Text and Hex until you close,
+  reload or revert the file.
 - **Following logs:** the **Follow** button in the editor or Quick View header (or
   **View › Follow**)
   shows new lines as another process writes them, like `tail -f`, marked until you have
@@ -145,7 +149,7 @@ and saved positions between Text and Hex. Encoding choices reinterpret the same 
 
 In rough order:
 
-1. **Polish:** More text encodings in the hex view and bookmarks within a file.
+1. **Polish:** More text encodings in the hex view.
 2. **Power-user workspace:** Multiple windows and a built-in terminal.
 3. **More file-manager features:** Dragging files between panels and Finder, remote
    connections, folder compare and sync, batch rename, archives, and Norton

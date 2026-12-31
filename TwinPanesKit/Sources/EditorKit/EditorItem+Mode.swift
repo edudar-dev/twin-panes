@@ -54,6 +54,7 @@ extension EditorItem {
     /// carrying the selection across.
     public func setMode(_ newMode: EditorMode) {
         guard newMode != mode else { return }
+        controller.roundedBookmark = nil
         let step = StepTiming.start("set mode")
         defer { step?.end() }
         controller.textController?.endComposition()

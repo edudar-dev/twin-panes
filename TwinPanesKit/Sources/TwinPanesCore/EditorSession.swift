@@ -217,6 +217,36 @@ public final class EditorSession {
         buffer.tree.isSameVersion(as: tree) || savedTree.isSameVersion(as: tree)
             || undoStack.containsVersion(tree)
     }
+    /// Bound both the menu and the cost of each undo snapshot.
+    public static let bookmarkLimit = 32
+    var bookmarks: [UUID: UInt64] = [:]
+
+    /// Sorted, distinct navigation positions, including the end of the file.
+    public var byteBookmarks: [UInt64] { Set(bookmarks.values).sorted() }
+
+    /// Adds or removes the mark at a valid byte position.
+    public func toggleByteBookmark(at offset: UInt64) {
+        guard offset <= length, !isClosed else { return }
+        if bookmarks.values.contains(offset) {
+            bookmarks = bookmarks.filter { $0.value != offset }
+        } else if bookmarks.count < Self.bookmarkLimit {
+            bookmarks[UUID()] = offset
+        }
+    }
+
+    /// Keep the relative position inside a replacement, clamped to its end.
+    /// A mark at an insertion follows the original bytes to the right.
+    private func moveBookmarks(in range: Range<UInt64>, inserted: UInt64) {
+        guard !bookmarks.isEmpty, range.upperBound - range.lowerBound != inserted else { return }
+        bookmarks = bookmarks.mapValues { offset in
+            guard offset >= range.lowerBound else { return offset }
+            if offset < range.upperBound {
+                return min(offset, range.lowerBound + inserted)
+            }
+            return offset - range.upperBound + range.lowerBound + inserted
+        }
+    }
+
     public var canUndo: Bool { undoStack.canUndo }
     public var canRedo: Bool { undoStack.canRedo }
 
@@ -247,6 +277,7 @@ public final class EditorSession {
         guard !range.isEmpty || !bytes.isEmpty else { return }
         try edit(from: selectionBefore, to: selectionAfter, coalescing: coalescing) {
             try buffer.replace(range, with: bytes)
+            moveBookmarks(in: range, inserted: UInt64(bytes.count))
         }
     }
 
@@ -262,6 +293,11 @@ public final class EditorSession {
         guard edits.contains(where: { !$0.range.isEmpty || !$0.bytes.isEmpty }) else { return }
         try edit(from: selectionBefore, to: selectionAfter, coalescing: coalescing) {
             try buffer.replace(edits)
+            if !bookmarks.isEmpty {
+                for edit in edits.reversed() {
+                    moveBookmarks(in: edit.range, inserted: UInt64(edit.bytes.count))
+                }
+            }
         }
     }
 
@@ -296,6 +332,8 @@ public final class EditorSession {
         guard !written.span.isEmpty || !written.added.isEmpty else { return }
         try edit(from: selectionBefore, to: selectionAfter, coalescing: false) {
             buffer.replace(written.span, withAdded: written.added)
+            moveBookmarks(
+                in: written.span, inserted: written.added.upperBound - written.added.lowerBound)
         }
     }
 
@@ -320,9 +358,11 @@ public final class EditorSession {
     ) throws {
         if case .readOnly(let reason) = access { throw EditorSessionError.readOnly(reason) }
         if folder == nil { try protectBeforeFirstEdit() }
-        let before = UndoStack.State(tree: buffer.tree, selection: selectionBefore)
+        var before = UndoStack.State(tree: buffer.tree, selection: selectionBefore)
+        before.bookmarks = bookmarks
         try change()
-        let after = UndoStack.State(tree: buffer.tree, selection: selectionAfter)
+        var after = UndoStack.State(tree: buffer.tree, selection: selectionAfter)
+        after.bookmarks = bookmarks
         undoStack.record(before: before, after: after, coalescing: coalescing)
         journalChange(from: before.tree)
         notify(.edited)
@@ -341,6 +381,7 @@ public final class EditorSession {
         let old = buffer.tree
         buffer.restore(savedTree)
         journalChange(from: old)
+        bookmarks.removeAll()
         undoStack = UndoStack()
         notify(.edited)
     }
@@ -354,6 +395,10 @@ public final class EditorSession {
         guard let state else { return nil }
         let old = buffer.tree
         buffer.restore(state.tree)
+        // Only move live marks. A mark created after this step has no earlier position.
+        for (id, offset) in bookmarks {
+            bookmarks[id] = state.bookmarks[id] ?? min(offset, length)
+        }
         journalChange(from: old)
         notify(.edited)
         return state

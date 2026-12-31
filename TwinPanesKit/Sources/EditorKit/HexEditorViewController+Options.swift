@@ -10,6 +10,88 @@ extension HexEditorViewController: NSMenuItemValidation {
         item?.isInsertMode = sender.selectedSegment == 0
     }
 
+    private var bookmarkPosition: UInt64? {
+        guard let item, !item.isMarkdownPreviewOnly, !isStreamingInput else { return nil }
+        guard item.mode.usesTextSurface else { return hexView.selection.cursor }
+        if item.largeText != nil { return item.selectedBytesInViewer?.lowerBound }
+        return item.selectedBytesInText()?.lowerBound
+    }
+
+    /// Continue from the raw target while the caret still represents that jump.
+    private var navigationPosition: UInt64? {
+        guard let item, let position = bookmarkPosition else { return nil }
+        guard let jump = roundedBookmark, jump.caret == position, jump.mode == item.mode,
+            jump.revision == item.contentRevision, item.session.byteBookmarks.contains(jump.target)
+        else { return position }
+        return jump.target
+    }
+
+    @objc func toggleByteBookmark(_ sender: Any?) {
+        guard let item, let offset = bookmarkPosition else { return }
+        roundedBookmark = nil
+        let session = item.session
+        let marked = session.byteBookmarks.contains(offset)
+        session.toggleByteBookmark(at: offset)
+        if !marked && !session.byteBookmarks.contains(offset) {
+            item.host?.showStatus("Limit of \(EditorSession.bookmarkLimit) bookmarks reached")
+            return
+        }
+        let action = marked ? "Removed bookmark" : "Added bookmark"
+        item.host?.showStatus("\(action) at \(EditorItem.hex(offset))")
+    }
+
+    @objc func nextByteBookmark(_ sender: Any?) {
+        guard let offset = navigationPosition, let marks = item?.session.byteBookmarks,
+            let target = marks.first(where: { $0 > offset }) ?? marks.first
+        else { return }
+        jumpToBookmark(target)
+    }
+
+    @objc func previousByteBookmark(_ sender: Any?) {
+        guard let offset = navigationPosition, let marks = item?.session.byteBookmarks,
+            let target = marks.last(where: { $0 < offset }) ?? marks.last
+        else { return }
+        jumpToBookmark(target)
+    }
+
+    @objc func listByteBookmarks(_ sender: Any?) {
+        guard let menu = sender as? NSMenu, let item, let current = navigationPosition else {
+            return
+        }
+        for offset in item.session.byteBookmarks {
+            let entry = NSMenuItem(
+                title: "\(EditorItem.hex(offset))  (\(offset))",
+                action: #selector(goToByteBookmark(_:)), keyEquivalent: "")
+            entry.representedObject = offset
+            entry.state = offset == current ? .on : .off
+            menu.addItem(entry)
+        }
+    }
+
+    @objc func goToByteBookmark(_ sender: Any?) {
+        guard let offset = (sender as? NSMenuItem)?.representedObject as? UInt64,
+            bookmarkPosition != nil, item?.session.byteBookmarks.contains(offset) == true
+        else { return }
+        jumpToBookmark(offset)
+    }
+
+    private func jumpToBookmark(_ offset: UInt64) {
+        guard let item else { return }
+        if !item.mode.usesTextSurface {
+            hexView.go(to: offset)
+        } else if let viewer = item.largeText {
+            viewer.selectSearchMatch(offset..<offset)
+        } else {
+            item.pendingTextSelection = offset..<offset
+            item.applyPendingTextSelection()
+            if let text = item.textView { text.window?.makeFirstResponder(text) }
+        }
+        roundedBookmark = nil
+        if let caret = bookmarkPosition, caret != offset {
+            roundedBookmark = (offset, caret, item.mode, item.contentRevision)
+        }
+    }
+
     @objc func toggleInsertMode(_ sender: Any?) { item?.isInsertMode.toggle() }
 
     @objc func toggleWrapLines(_ sender: Any?) {
@@ -175,6 +257,12 @@ extension HexEditorViewController: NSMenuItemValidation {
             return canConvertLineEndings(menuItem)
         case #selector(convertToUTF8(_:)):
             return item?.utf8ConversionOffer != .unavailable
+        case #selector(toggleByteBookmark(_:)):
+            guard let offset = bookmarkPosition else { return false }
+            menuItem.state = item?.session.byteBookmarks.contains(offset) == true ? .on : .off
+        case #selector(nextByteBookmark(_:)), #selector(previousByteBookmark(_:)),
+            #selector(goToByteBookmark(_:)):
+            return bookmarkPosition != nil && item?.session.byteBookmarks.isEmpty == false
         case #selector(goToOffset(_:)):
             let isText = item?.mode.usesTextSurface == true
             menuItem.title = isText ? "Go to Line…" : "Go to Offset…"

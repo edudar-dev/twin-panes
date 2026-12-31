@@ -8,6 +8,26 @@
 - **Shared state across modes:** Switching modes preserves unsaved edits, undo history, dirty state, and selection (mapping between byte offsets and UTF-16 character offsets or `LargeTextPlace`).
 - **Restoration:** `EditorState` (version `4`) persists mode, byte selection, scroll position (`topOffset` or `LargeTextPlace`), hex options, insert/overwrite mode, line wrapping, encoding override, `markdownLayout`, `markdownSplitFraction` (clamped to `0.15...0.85`, default `0.5`), and per-tab zoom (`zoomPercent` and `markdownPreviewZoomPercent`, omitted when `100%`); versions `1`–`3` decode cleanly (including v3 `"markdown"` modes restored as `.text`, defaulting layout to `source` / `0.5` and zoom to `100%`, `D63`).
 
+## In-file bookmarks
+
+Each editor session holds up to 32 byte positions in memory, including end of file.
+They grant no access and are separate from [security-scoped bookmarks](sandbox.md).
+They survive mode changes, saves, Save As and followed appends. Closing, reverting or
+reloading the file clears them. They are absent from restoration and crash recovery.
+
+View › Toggle Bookmark uses the Hex cursor or the start of the Text selection. View ›
+Bookmarks lists distinct offsets in ascending order in hex and decimal. Next and Previous
+wrap around. Text navigation uses the existing byte-to-character mapping. When the caret
+rounds a target, cycling continues from that mark while the caret stays there. Commands require
+a current selection and are unavailable in Markdown Preview-only layout.
+
+Insertions move marks at or after the insertion forward. Replacements shift later marks by
+the length change and preserve relative positions inside the span up to the new end.
+Deletion collapses marks to the start. Toggling a shared position removes all marks there.
+Undo and redo restore the positions of surviving marks, including marks that coincided.
+A mark absent from the restored step keeps its current offset, capped at the file length.
+Toggling a mark changes neither the file nor its edit history.
+
 ## Following a File
 
 **Follow** (the header toggle and `View › Follow`) keeps a Text-mode tab showing a file another process writes, such as a log. It is off by default, per tab, not saved with the window, and unavailable in Hex mode. The session follows the file as [storage](storage.md#following-a-file) describes.

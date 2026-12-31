@@ -11,6 +11,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     let registry = DefaultCommands.makeRegistry()
     lazy var dispatcher = CommandDispatcher(registry: registry)
     lazy var menuUpdater = MenuBindingUpdater(registry: registry)
+    private lazy var bookmarkList = BookmarkList { [weak self] in self?.activeController?.window }
     let workspace = WorkspaceRegistry()
     lazy var closeCoordinator = CloseCoordinator(
         openItems: { [workspace] in workspace.allItems },
@@ -268,7 +269,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
             self?.applyAppearance(settings.appearance)
             self?.applyWindowTheme(settings.theme)
         }
-        NSApp.mainMenu = MainMenu.build(updater: menuUpdater, recentFiles: recentFiles)
+        NSApp.mainMenu = MainMenu.build(
+            updater: menuUpdater, recentFiles: recentFiles, bookmarks: bookmarkList)
         guard !Self.isIsolatedRun else { return }
         launchRecovery = LaunchRecovery(crashedSessions(), registry: sessions)
     }

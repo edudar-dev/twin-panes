@@ -38,6 +38,65 @@ import WorkspaceKit
             keyEquivalent: "")
     }
 
+    @Test func bookmarksCycleAcrossRoundedTextPositions() async throws {
+        defer { try? FileManager.default.removeItem(at: url) }
+        let item = try makeItem(bytes: Data("éab".utf8))
+        item.session.toggleByteBookmark(at: 1)
+        item.session.toggleByteBookmark(at: 3)
+        let text = try #require(await showText(item))
+        text.setSelectedRange(NSRange(location: 0, length: 0))
+        item.controller.nextByteBookmark(nil)
+        #expect(text.selectedRange.location == 0)
+        item.controller.nextByteBookmark(nil)
+        #expect(text.selectedRange.location == 2)
+        item.controller.nextByteBookmark(nil)
+        #expect(text.selectedRange.location == 0)
+        item.controller.previousByteBookmark(nil)
+        #expect(text.selectedRange.location == 2)
+    }
+
+    @Test func bookmarksCyclePastEndInOverwriteMode() throws {
+        defer { try? FileManager.default.removeItem(at: url) }
+        let item = try makeItem()
+        _ = item.viewController.view
+        item.isInsertMode = false
+        item.session.toggleByteBookmark(at: 1)
+        item.session.toggleByteBookmark(at: item.length)
+        item.hexView.go(to: 1)
+        item.controller.nextByteBookmark(nil)
+        #expect(item.hexView.selection.cursor == item.length - 1)
+        item.controller.nextByteBookmark(nil)
+        #expect(item.hexView.selection.cursor == 1)
+        item.controller.previousByteBookmark(nil)
+        #expect(item.hexView.selection.cursor == item.length - 1)
+    }
+
+    @Test func bookmarksForgetRoundedTargetsAfterLeavingAndReturning() async throws {
+        defer { try? FileManager.default.removeItem(at: url) }
+        let item = try makeItem(bytes: Data("éab".utf8))
+        _ = item.viewController.view
+        item.isInsertMode = false
+        item.session.toggleByteBookmark(at: 1)
+        item.session.toggleByteBookmark(at: item.length)
+        item.hexView.go(to: 1)
+        item.controller.nextByteBookmark(nil)
+        item.isInsertMode = true
+        item.hexView.go(to: 1)
+        item.hexView.go(to: item.length - 1)
+        item.controller.nextByteBookmark(nil)
+        #expect(item.hexView.selection.cursor == item.length)
+
+        let text = try #require(await showText(item))
+        item.controller.nextByteBookmark(nil)
+        #expect(text.selectedRange.location == 0)
+        text.setSelectedRange(NSRange(location: 1, length: 0))
+        text.setSelectedRange(NSRange(location: 0, length: 0))
+        let menu = NSMenu()
+        item.controller.listByteBookmarks(menu)
+        #expect(menu.items.count == 2)
+        #expect(menu.items.allSatisfy { $0.state == .off })
+    }
+
     @Test func hexKeepsGoToOffsetEnabled() throws {
         defer { try? FileManager.default.removeItem(at: url) }
         let item = try makeItem()

@@ -8,7 +8,9 @@ import WorkspaceKit
 /// equivalents from `MenuBindingUpdater`; Edit menu items are the standard AppKit ones.
 @MainActor
 enum MainMenu {
-    static func build(updater: MenuBindingUpdater, recentFiles: RecentFiles) -> NSMenu {
+    static func build(
+        updater: MenuBindingUpdater, recentFiles: RecentFiles, bookmarks: BookmarkList
+    ) -> NSMenu {
         let main = NSMenu()
         func submenu(_ title: String, _ items: [NSMenuItem]) -> NSMenu {
             let menu = NSMenu(title: title)
@@ -95,6 +97,7 @@ enum MainMenu {
                 .separator(),
                 find,
             ])
+        let marks = nestedSubmenu("Bookmarks", [])
         _ = submenu(
             "View",
             [
@@ -112,6 +115,8 @@ enum MainMenu {
                 command(.browserBack), command(.browserForward),
                 command(.browserToggleHidden),
                 .separator(), command(.goToOffset), command(.toggleInspector), .separator(),
+                command(.toggleByteBookmark), command(.nextByteBookmark),
+                command(.previousByteBookmark), marks, .separator(),
                 options(
                     "Bytes per Row", #selector(HexEditorActions.setBytesPerRow(_:)),
                     [("8", 8), ("16", 16), ("32", 32), ("Fit Window", 0)]),
@@ -175,7 +180,9 @@ enum MainMenu {
             ])
         NSApp.windowsMenu = window
         updater.attach(to: main)
-        recent.delegate = recentFiles  // after attach, which sets every submenu's delegate
+        // Attach sets every submenu's delegate, including the two dynamic lists.
+        recent.delegate = recentFiles
+        marks.submenu?.delegate = bookmarks
         return main
     }
 
@@ -195,5 +202,26 @@ enum MainMenu {
         let holder = NSMenuItem(title: title, action: nil, keyEquivalent: "")
         holder.submenu = menu
         return holder
+    }
+}
+
+/// Ask the active responder each time, since a tab switch or edit can change every entry.
+@MainActor
+final class BookmarkList: NSObject, NSMenuDelegate {
+    private let activeWindow: () -> NSWindow?
+
+    init(activeWindow: @escaping () -> NSWindow?) {
+        self.activeWindow = activeWindow
+    }
+
+    func menuNeedsUpdate(_ menu: NSMenu) {
+        menu.removeAllItems()
+        let action = #selector(HexEditorActions.listByteBookmarks(_:))
+        if let target = CommandDispatcher.target(for: action, in: activeWindow()) {
+            NSApp.sendAction(action, to: target, from: menu)
+        }
+        if menu.items.isEmpty {
+            menu.addItem(withTitle: "No Bookmarks", action: nil, keyEquivalent: "")
+        }
     }
 }

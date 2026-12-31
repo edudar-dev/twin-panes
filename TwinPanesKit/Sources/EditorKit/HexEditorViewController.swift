@@ -11,6 +11,13 @@ import WorkspaceKit
     @objc optional func editorSave(_ sender: Any?)
     @objc optional func editorRevertToSaved(_ sender: Any?)
     @objc optional func editorSaveAs(_ sender: Any?)
+    /// Toggle the current byte position and cycle through the session's marks.
+    @objc optional func toggleByteBookmark(_ sender: Any?)
+    @objc optional func nextByteBookmark(_ sender: Any?)
+    @objc optional func previousByteBookmark(_ sender: Any?)
+    /// Populate the active editor's menu and jump to a represented offset.
+    @objc optional func listByteBookmarks(_ sender: Any?)
+    @objc optional func goToByteBookmark(_ sender: Any?)
     @objc optional func goToOffset(_ sender: Any?)
     @objc optional func copyAsHex(_ sender: Any?)
     @objc optional func copyAsText(_ sender: Any?)
@@ -52,6 +59,8 @@ import WorkspaceKit
 @MainActor
 final class HexEditorViewController: NSViewController, CommandScopeProviding, HexViewDelegate {
     weak var item: EditorItem?
+    /// The raw target of a jump that the active surface rounded to a nearby caret.
+    var roundedBookmark: (target: UInt64, caret: UInt64, mode: EditorMode, revision: UInt64)?
     let preferences: HexViewPreferences?
     let editorPreferences: EditorPreferences?
     let hexView = HexView(frame: NSRect(x: 0, y: 0, width: 600, height: 400))
@@ -450,6 +459,7 @@ final class HexEditorViewController: NSViewController, CommandScopeProviding, He
     // MARK: HexViewDelegate
 
     func hexViewSelectionDidChange(_ view: HexView) {
+        roundedBookmark = nil
         if applyingTypingEdit {
             applyingTypingEdit = false
         } else {
