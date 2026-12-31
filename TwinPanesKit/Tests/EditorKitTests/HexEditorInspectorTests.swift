@@ -44,6 +44,21 @@ import Testing
         #expect(panel.checksumValue.stringValue.isEmpty)
     }
 
+    @Test func checksumCommandRequiresVisibleSelection() throws {
+        defer { try? FileManager.default.removeItem(at: url) }
+        let item = try makeItem(bytes: 12)
+        let controller = item.controller
+        _ = controller.view
+        let command = NSMenuItem(
+            title: "", action: #selector(HexEditorActions.toggleChecksum(_:)), keyEquivalent: "")
+        controller.toggleInspector(nil)
+        #expect(!controller.validateMenuItem(command))
+        item.hexView.select(1..<10)
+        #expect(controller.validateMenuItem(command))
+        controller.toggleInspector(nil)
+        #expect(!controller.validateMenuItem(command))
+    }
+
     @Test func cancelStopsPublicationEvenForACompletedRead() async throws {
         defer { try? FileManager.default.removeItem(at: url) }
         let item = try makeItem(bytes: 12)

@@ -20,7 +20,7 @@ import Testing
         }
         #expect(checksum == JournalFormat.crc32c(source.data))
         #expect(progress.last == source.length)
-        #expect(progress.count > 1)
+        #expect(progress.contains { $0 > 0 && $0 < source.length })
         #expect(throws: SelectionChecksum.Failure.cancelled) {
             try SelectionChecksum.calculate(source, range: 0..<source.length) { $0 == 0 }
         }

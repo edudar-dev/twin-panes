@@ -84,6 +84,7 @@ extension HexEditorViewController: NSMenuItemValidation {
         #selector(copyAsHex(_:)), #selector(copyAsText(_:)), #selector(saveSelection(_:)),
         #selector(insertFromFile(_:)),
         #selector(toggleInspector(_:)), #selector(toggleInsertMode(_:)),
+        #selector(toggleChecksum(_:)),
         #selector(setBytesPerRow(_:)), #selector(setGrouping(_:)), #selector(setOffsetBase(_:)),
         #selector(setTextEncoding(_:)), #selector(setByteOrder(_:)),
     ]
@@ -221,6 +222,8 @@ extension HexEditorViewController: NSMenuItemValidation {
             return isFindBarShown
         case #selector(toggleInspector(_:)):
             menuItem.title = isInspectorShown ? "Hide Inspector" : "Show Inspector"
+        case #selector(toggleChecksum(_:)):
+            return isInspectorShown && checksumSelection != nil
         default:
             break
         }

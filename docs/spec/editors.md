@@ -35,6 +35,8 @@
   and Cancel stops the scan between chunks. A read error or short read shows Read failed.
   Changing the span or content revision, hiding the inspector or leaving Hex clears the
   result and cancels pending work. Closing the tab cancels the scan.
+  Calculate or Cancel CRC-32C (`editor.toggleChecksum`) is bindable in Settings › Shortcuts
+  without a default key. It requires a visible inspector and a selection.
 
 ## Editable Text Mode
 

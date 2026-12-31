@@ -41,6 +41,7 @@ import WorkspaceKit
     /// Text › Line Endings; the menu item's `representedObject` carries the ending.
     @objc optional func convertLineEndings(_ sender: Any?)
     @objc optional func toggleInspector(_ sender: Any?)
+    @objc optional func toggleChecksum(_ sender: Any?)
     /// View options; the menu item's `representedObject` carries the value.
     @objc optional func setBytesPerRow(_ sender: Any?)
     @objc optional func setGrouping(_ sender: Any?)
