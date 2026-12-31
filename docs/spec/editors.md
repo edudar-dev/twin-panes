@@ -17,7 +17,8 @@ reloading the file clears them. They are absent from restoration and crash recov
 
 View › Toggle Bookmark uses the Hex cursor or the start of the Text selection. View ›
 Bookmarks lists distinct offsets in ascending order in hex and decimal. Next and Previous
-wrap around. Text navigation uses the existing byte-to-character mapping. Commands require
+wrap around. Text navigation uses the existing byte-to-character mapping. When the caret
+rounds a target, cycling continues from that mark while the caret stays there. Commands require
 a current selection and are unavailable in Markdown Preview-only layout.
 
 Insertions move marks at or after the insertion forward. Replacements shift later marks by

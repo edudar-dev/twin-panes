@@ -59,6 +59,8 @@ import WorkspaceKit
 @MainActor
 final class HexEditorViewController: NSViewController, CommandScopeProviding, HexViewDelegate {
     weak var item: EditorItem?
+    /// The raw target of a jump that the active surface rounded to a nearby caret.
+    var roundedBookmark: (target: UInt64, caret: UInt64, mode: EditorMode, revision: UInt64)?
     let preferences: HexViewPreferences?
     let editorPreferences: EditorPreferences?
     let hexView = HexView(frame: NSRect(x: 0, y: 0, width: 600, height: 400))

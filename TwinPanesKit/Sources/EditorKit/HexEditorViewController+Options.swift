@@ -17,8 +17,18 @@ extension HexEditorViewController: NSMenuItemValidation {
         return item.selectedBytesInText()?.lowerBound
     }
 
+    /// Continue from the raw target while the caret still represents that jump.
+    private var navigationPosition: UInt64? {
+        guard let item, let position = bookmarkPosition else { return nil }
+        guard let jump = roundedBookmark, jump.caret == position, jump.mode == item.mode,
+            jump.revision == item.contentRevision, item.session.byteBookmarks.contains(jump.target)
+        else { return position }
+        return jump.target
+    }
+
     @objc func toggleByteBookmark(_ sender: Any?) {
         guard let item, let offset = bookmarkPosition else { return }
+        roundedBookmark = nil
         let session = item.session
         let marked = session.byteBookmarks.contains(offset)
         session.toggleByteBookmark(at: offset)
@@ -31,21 +41,23 @@ extension HexEditorViewController: NSMenuItemValidation {
     }
 
     @objc func nextByteBookmark(_ sender: Any?) {
-        guard let offset = bookmarkPosition, let marks = item?.session.byteBookmarks,
+        guard let offset = navigationPosition, let marks = item?.session.byteBookmarks,
             let target = marks.first(where: { $0 > offset }) ?? marks.first
         else { return }
         jumpToBookmark(target)
     }
 
     @objc func previousByteBookmark(_ sender: Any?) {
-        guard let offset = bookmarkPosition, let marks = item?.session.byteBookmarks,
+        guard let offset = navigationPosition, let marks = item?.session.byteBookmarks,
             let target = marks.last(where: { $0 < offset }) ?? marks.last
         else { return }
         jumpToBookmark(target)
     }
 
     @objc func listByteBookmarks(_ sender: Any?) {
-        guard let menu = sender as? NSMenu, let item, let current = bookmarkPosition else { return }
+        guard let menu = sender as? NSMenu, let item, let current = navigationPosition else {
+            return
+        }
         for offset in item.session.byteBookmarks {
             let entry = NSMenuItem(
                 title: "\(EditorItem.hex(offset))  (\(offset))",
@@ -73,6 +85,10 @@ extension HexEditorViewController: NSMenuItemValidation {
             item.pendingTextSelection = offset..<offset
             item.applyPendingTextSelection()
             if let text = item.textView { text.window?.makeFirstResponder(text) }
+        }
+        roundedBookmark = nil
+        if let caret = bookmarkPosition, caret != offset {
+            roundedBookmark = (offset, caret, item.mode, item.contentRevision)
         }
     }
 
