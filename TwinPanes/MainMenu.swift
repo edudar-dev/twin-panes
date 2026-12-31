@@ -8,9 +8,9 @@ import WorkspaceKit
 /// equivalents from `MenuBindingUpdater`; Edit menu items are the standard AppKit ones.
 @MainActor
 enum MainMenu {
-    private static let bookmarks = BookmarkList()
-
-    static func build(updater: MenuBindingUpdater, recentFiles: RecentFiles) -> NSMenu {
+    static func build(
+        updater: MenuBindingUpdater, recentFiles: RecentFiles, bookmarks: BookmarkList
+    ) -> NSMenu {
         let main = NSMenu()
         func submenu(_ title: String, _ items: [NSMenuItem]) -> NSMenu {
             let menu = NSMenu(title: title)
@@ -98,7 +98,6 @@ enum MainMenu {
                 find,
             ])
         let marks = nestedSubmenu("Bookmarks", [])
-        marks.submenu?.delegate = bookmarks
         _ = submenu(
             "View",
             [
@@ -181,7 +180,9 @@ enum MainMenu {
             ])
         NSApp.windowsMenu = window
         updater.attach(to: main)
-        recent.delegate = recentFiles  // after attach, which sets every submenu's delegate
+        // Attach sets every submenu's delegate, including the two dynamic lists.
+        recent.delegate = recentFiles
+        marks.submenu?.delegate = bookmarks
         return main
     }
 
@@ -206,10 +207,19 @@ enum MainMenu {
 
 /// Ask the active responder each time, since a tab switch or edit can change every entry.
 @MainActor
-private final class BookmarkList: NSObject, NSMenuDelegate {
+final class BookmarkList: NSObject, NSMenuDelegate {
+    private let activeWindow: () -> NSWindow?
+
+    init(activeWindow: @escaping () -> NSWindow?) {
+        self.activeWindow = activeWindow
+    }
+
     func menuNeedsUpdate(_ menu: NSMenu) {
         menu.removeAllItems()
-        NSApp.sendAction(#selector(HexEditorActions.listByteBookmarks(_:)), to: nil, from: menu)
+        let action = #selector(HexEditorActions.listByteBookmarks(_:))
+        if let target = CommandDispatcher.target(for: action, in: activeWindow()) {
+            NSApp.sendAction(action, to: target, from: menu)
+        }
         if menu.items.isEmpty {
             menu.addItem(withTitle: "No Bookmarks", action: nil, keyEquivalent: "")
         }

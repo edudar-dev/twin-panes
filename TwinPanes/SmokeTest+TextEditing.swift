@@ -120,10 +120,7 @@ extension SmokeTest {
         if let list = NSApp.mainMenu?.item(withTitle: "View")?.submenu?
             .item(withTitle: "Bookmarks")?.submenu
         {
-            // Isolated runs have no key window. Use the same responder chain explicitly.
-            let populate = #selector(HexEditorActions.listByteBookmarks(_:))
-            let target = CommandDispatcher.target(for: populate, in: window)
-            check(NSApp.sendAction(populate, to: target, from: list), "populate Bookmarks")
+            list.delegate?.menuNeedsUpdate?(list)
             check(list.items.map(\.title) == ["0x3  (3)"], "list the marked byte in View")
             textView.setSelectedRange(NSRange(location: 0, length: 0))
             if let entry = list.items.first, let action = entry.action {
