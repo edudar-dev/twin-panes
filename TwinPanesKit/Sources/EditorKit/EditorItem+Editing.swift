@@ -140,6 +140,7 @@ extension EditorItem {
     func sessionChanged(_ change: EditorSession.Change) {
         let wasTextCurrent = textRevision == contentRevision
         if change != .saving { contentRevision &+= 1 }
+        if controller.isInspectorShown { controller.updateChecksumSelection() }
         if change == .edited { dropUnreachableEncodings() }
         guard change == .edited else {  // a save, or the file changing on disk
             updateTextEditability()  // the file's access may have changed

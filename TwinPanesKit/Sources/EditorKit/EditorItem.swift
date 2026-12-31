@@ -304,6 +304,7 @@ public final class EditorItem: WorkspaceItem {
     /// keep the file open) after the tab is gone, and closes the session.
     public func willClose() {
         controller.cancelSearch()
+        controller.checksumTask?.cancel()
         controller.cancelStreamInput()
         controller.textController?.setSyntaxHighlightMode(nil)
         controller.markdownController?.tearDownPreview()

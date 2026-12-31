@@ -24,6 +24,9 @@ public final class InspectorView: NSView, NSTableViewDataSource, NSTableViewDele
     /// The width the full names take, measured before any narrowing.
     private lazy var fullOrderWidth = order.intrinsicContentSize.width
     let table = NSTableView()
+    public let checksumButton = NSButton(title: "Calculate CRC-32C", target: nil, action: nil)
+    let checksumRange = NSTextField(labelWithString: "")
+    let checksumValue = NSTextField(labelWithString: "")
 
     /// The editor's theme, so the panel is part of the themed window. A custom editor
     /// background is left out: the labels keep system colors and could not be read on it.
@@ -73,7 +76,20 @@ public final class InspectorView: NSView, NSTableViewDataSource, NSTableViewDele
         scroll.hasHorizontalScroller = true
         scroll.autohidesScrollers = true
 
-        for view in [order, scroll] as [NSView] {
+        let footer = NSStackView(views: [checksumRange, checksumValue, checksumButton])
+        footer.orientation = .vertical
+        footer.alignment = .centerX
+        footer.spacing = 4
+        checksumButton.controlSize = .small
+        checksumButton.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
+        checksumButton.setAccessibilityIdentifier("inspectorChecksum")
+        for field in [checksumRange, checksumValue] {
+            field.font = .monospacedSystemFont(ofSize: NSFont.smallSystemFontSize, weight: .regular)
+            field.isSelectable = true
+            field.lineBreakMode = .byTruncatingMiddle
+            field.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        }
+        for view in [order, scroll, footer] as [NSView] {
             view.translatesAutoresizingMaskIntoConstraints = false
             addSubview(view)
         }
@@ -83,13 +99,34 @@ public final class InspectorView: NSView, NSTableViewDataSource, NSTableViewDele
             scroll.topAnchor.constraint(equalTo: order.bottomAnchor, constant: 8),
             scroll.leadingAnchor.constraint(equalTo: leadingAnchor),
             scroll.trailingAnchor.constraint(equalTo: trailingAnchor),
-            scroll.bottomAnchor.constraint(equalTo: bottomAnchor),
+            scroll.bottomAnchor.constraint(equalTo: footer.topAnchor, constant: -8),
+            footer.centerXAnchor.constraint(equalTo: centerXAnchor),
+            footer.widthAnchor.constraint(lessThanOrEqualTo: widthAnchor),
+            footer.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -8),
         ])
         show(Data())
     }
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
+
+    /// Inclusive offsets stay visible alongside the result, even after completion.
+    public func showChecksumRange(_ offsets: String?) {
+        checksumRange.stringValue = offsets ?? "Select bytes"
+        checksumRange.toolTip = offsets
+        checksumButton.isEnabled = offsets != nil
+        showChecksum("")
+    }
+
+    public func showChecksum(_ value: String) {
+        checksumValue.stringValue = value
+        checksumButton.title = "Calculate CRC-32C"
+    }
+
+    public func showChecksumProgress(_ percent: Int) {
+        checksumValue.stringValue = "CRC-32C  \(percent)%"
+        checksumButton.title = "Cancel"
+    }
 
     override public func layout() {
         nameByteOrder(bounds.width < fullOrderWidth ? Self.shortOrderLabels : Self.orderLabels)

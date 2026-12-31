@@ -59,7 +59,8 @@ Twin Panes is early and changing quickly. Right now it offers:
   scrolling and low memory use, reading only the visible slice of the file.
 - **Search and data inspection:** Searches hex or text (UTF-8, UTF-16 LE/BE)
   across huge files with progress and cancel, highlights all matches, and
-  decodes bytes under the cursor in a live data inspector.
+  decodes bytes under the cursor in a live data inspector. Select bytes in Hex mode
+  and click Calculate CRC-32C to check the selection, including unsaved edits.
 - **Fast, safe hex editing:** Inserts, deletes and overwrites hex or text with unlimited
   undo/redo, patches only changed ranges on save, protects against concurrent
   external edits, and recovers unsaved changes after a crash. Backspace and forward
