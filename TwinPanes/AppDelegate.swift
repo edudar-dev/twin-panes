@@ -656,10 +656,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     }
 
     /// Opens `url` as an editor tab in `target` (or the active window), in `mode` or else
-    /// the default one (D69, docs/spec/editors.md#editor-item-and-mode-routing), or brings forward the tab already
-    /// editing that file, wherever it is. `scope` keeps sandbox
-    /// access when the URL came from a bookmark; panel, drop and Finder URLs carry their
-    /// own access for this run.
+    /// the default one (D69, docs/spec/editors.md#editor-item-and-mode-routing), or brings
+    /// forward the tab already editing that file (preferring `target` or the active
+    /// window when several views share the session). `scope` keeps sandbox access when
+    /// the URL came from a bookmark; panel, drop and Finder URLs carry their own access
+    /// for this run.
     @discardableResult
     func openFile(
         _ url: URL, scope: SecurityScope? = nil, in target: MainWindowController? = nil,
@@ -671,7 +672,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
                 try sessions.open(url, scope: scope)
             }
             StepTiming.measure("note recent file") { recentFiles.note(url) }
-            if !isNew, let item = editorItem(showing: session),
+            if !isNew,
+                let item = editorItem(showing: session, preferring: target ?? activeController),
                 let controller = controller(containing: item.id)
             {
                 if controller.layout.zoomedItem != nil { controller.layout.exitZoom() }
@@ -697,15 +699,50 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         }
     }
 
-    /// The editor tab showing `session`, in any window.
-    func editorItem(showing session: EditorSession) -> EditorItem? {
-        workspace.allItems.lazy.compactMap { $0 as? EditorItem }
+    /// Opens an additional editor view sharing `editor.session`, preserving `editor.mode`.
+    @discardableResult
+    func newView(
+        of editor: EditorItem, in target: MainWindowController? = nil, slot: SlotID? = nil
+    ) -> EditorItem {
+        let view = EditorItem(
+            session: editor.session, preferences: hexViewPreferences,
+            editorPreferences: editorPreferences)
+        configureEditor(view)
+        show(view, in: target, slot: slot)
+        view.setMode(editor.mode)
+        return view
+    }
+
+    /// An editor tab showing `session`, preferring `target` when several views exist.
+    func editorItem(
+        showing session: EditorSession, preferring target: MainWindowController? = nil
+    ) -> EditorItem? {
+        if let target,
+            let match = target.layout.allItems.lazy.compactMap({ $0 as? EditorItem })
+                .first(where: { $0.session === session })
+        {
+            return match
+        }
+        return workspace.allItems.lazy.compactMap { $0 as? EditorItem }
             .first { $0.session === session }
     }
 
     func configureEditor(_ item: EditorItem) {
         item.markdownWebViewSpare = markdownWebViewSpare
         item.didSaveAs = { [weak self] url in self?.recentFiles.note(url) }
+        item.shouldPresentOutsideChange = { [weak self, weak item] in
+            guard let self, let item else { return false }
+            let views = self.windowControllers.flatMap(\.layout.allItems)
+                .compactMap { $0 as? EditorItem }
+                .filter { $0.session === item.session }
+            guard views.count > 1 else { return true }
+            if let keyView = views.first(where: {
+                self.controller(containing: $0.id)?.window?.isKeyWindow == true
+            }) {
+                return keyView === item
+            }
+            return views.first === item
+        }
         item.markdownFolderGrantScope = { [weak self] url in
             self?.folderGrants.scope(covering: url)
         }
@@ -851,9 +888,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     @objc func newEditorTab(_ sender: Any?) { show(makeEditorSession().makeView()) }
 
     @objc func newEditorView(_ sender: Any?) {
-        guard let editor = activeController?.layout.focusedPanelItem as? PlaceholderEditorItem
-        else { return }
-        show(editor.session.makeView())
+        let focused =
+            activeController?.layout.zoomedItem ?? activeController?.layout.focusedPanelItem
+        if let editor = focused as? EditorItem {
+            newView(of: editor)
+        } else if let placeholder = focused as? PlaceholderEditorItem {
+            show(placeholder.session.makeView())
+        }
     }
 
     @objc func showTestSheet(_ sender: Any?) {
@@ -902,7 +943,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
             menuItem.title = isFunctionKeyBarShown ? "Hide Function Keys" : "Show Function Keys"
             return true
         case #selector(newEditorView(_:)):
-            return activeController?.layout.focusedPanelItem is PlaceholderEditorItem
+            let focused =
+                activeController?.layout.zoomedItem ?? activeController?.layout.focusedPanelItem
+            return focused is EditorItem || focused is PlaceholderEditorItem
         default:
             return true
         }

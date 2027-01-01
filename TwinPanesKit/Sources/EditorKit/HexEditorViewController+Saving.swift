@@ -81,7 +81,12 @@ extension HexEditorViewController {
     /// The file changed on disk under unsaved edits: Keep Mine leaves them (the next save
     /// writes the whole file), Reload drops them for the file on disk, Save As keeps both.
     func outsideChange() async {
-        guard let item, item.isDirty, item.session.fileState == .changed else { return }
+        guard let item, item.isDirty, item.session.fileState == .changed,
+            item.shouldPresentOutsideChange?() ?? true,
+            !item.session.isHandlingOutsideChange
+        else { return }
+        item.session.isHandlingOutsideChange = true
+        defer { item.session.isHandlingOutsideChange = false }
         switch await askAboutOutsideChange(self, item.title) {
         case .keepMine: break
         case .saveAs: editorSaveAs(nil)

@@ -193,6 +193,7 @@ struct SmokeTest {
         await previewAndQuickView(check, in: first)
         await viewerZoom(check, in: first)
         await followFile(check, in: first)
+        await multiWindowSharedSessions(check, from: first)
         await fileOperations(check, in: first)
         await largeCopy(check, in: first)
         table.selectRowIndexes([1], byExtendingSelection: false)
