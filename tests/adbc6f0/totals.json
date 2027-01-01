@@ -1,0 +1,23 @@
+{
+  "commit" : "adbc6f0",
+  "date" : "2027-01-01T01:33:21Z",
+  "formatVersion" : 1,
+  "hasTestsPage" : true,
+  "lines" : {
+    "covered" : 0,
+    "total" : 0
+  },
+  "modules" : [
+
+  ],
+  "subject" : "Hex Inspector: calculate CRC-32C for selected bytes (#507)",
+  "testGroups" : [
+
+  ],
+  "tests" : {
+    "failed" : 0,
+    "skipped" : 0,
+    "total" : 0
+  },
+  "unavailable" : "The package tests did not run"
+}
