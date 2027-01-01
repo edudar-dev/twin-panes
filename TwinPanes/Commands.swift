@@ -117,6 +117,7 @@ extension CommandID {
     static let editorReplaceAndFind: CommandID = "editor.replaceAndFind"
     static let editorReplaceAll: CommandID = "editor.replaceAll"
     static let toggleInspector: CommandID = "editor.toggleInspector"
+    static let toggleChecksum: CommandID = "editor.toggleChecksum"
     static let showTestSheet: CommandID = "debug.showTestSheet"
     static let probeFile: CommandID = "debug.probeFile"
     static let probeFolder: CommandID = "debug.probeFolder"
@@ -343,6 +344,9 @@ enum DefaultCommands {
         add(
             .toggleInspector, "Show Inspector", #selector(HexEditorActions.toggleInspector(_:)),
             scope: editor)
+        add(
+            .toggleChecksum, "Calculate or Cancel CRC-32C",
+            #selector(HexEditorActions.toggleChecksum(_:)), scope: editor)
         add(
             .showTestSheet, "Show Test Sheet", #selector(AppActions.showTestSheet(_:)),
             configurable: false)

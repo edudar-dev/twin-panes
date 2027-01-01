@@ -109,6 +109,7 @@ extension HexEditorViewController {
     func showText() {
         inspectorWasShown = isInspectorShown
         builtInspector?.isHidden = true
+        updateChecksumSelection()
         hexView.isHidden = true
         applyVisibility()
         finishModeSwitch(focus: unhideTextSurface())
@@ -118,6 +119,7 @@ extension HexEditorViewController {
     func showTextLoading() {
         inspectorWasShown = isInspectorShown
         builtInspector?.isHidden = true
+        updateChecksumSelection()
         hexView.isHidden = true
         (markdownController?.view ?? textController?.view)?.isHidden = true
         largeTextController?.view.isHidden = true

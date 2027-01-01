@@ -48,6 +48,7 @@ import WorkspaceKit
     /// Text › Line Endings; the menu item's `representedObject` carries the ending.
     @objc optional func convertLineEndings(_ sender: Any?)
     @objc optional func toggleInspector(_ sender: Any?)
+    @objc optional func toggleChecksum(_ sender: Any?)
     /// View options; the menu item's `representedObject` carries the value.
     @objc optional func setBytesPerRow(_ sender: Any?)
     @objc optional func setGrouping(_ sender: Any?)
@@ -74,6 +75,9 @@ final class HexEditorViewController: NSViewController, CommandScopeProviding, He
     }
     /// Nil until first used; see `inspector`.
     private(set) var builtInspector: InspectorView?
+    /// The current calculation, if any.
+    var checksumTask: Task<Void, Never>?
+    var checksumSelection: (span: Range<UInt64>, revision: UInt64)?
     var isInspectorShown: Bool { builtInspector?.isHidden == false }
     let insertModeControl = NSSegmentedControl()
     let followButton = HeaderToggleButton.make(
@@ -353,6 +357,8 @@ final class HexEditorViewController: NSViewController, CommandScopeProviding, He
         let panel = InspectorView(
             frame: NSRect(x: 0, y: 0, width: Self.inspectorWidth, height: 400))
         panel.isHidden = true
+        panel.checksumButton.target = self
+        panel.checksumButton.action = #selector(toggleChecksum(_:))
         panel.colors = EditorAppearance.colors(for: editorPreferences?.settings ?? .default)
         builtInspector = panel
         install(panel)
@@ -487,6 +493,7 @@ final class HexEditorViewController: NSViewController, CommandScopeProviding, He
     /// Shows the bytes at the cursor; waits for the page if it isn't cached yet without
     /// cancelling the hex view's own viewport prefetch.
     func updateInspector() {
+        updateChecksumSelection()
         guard let inspector = builtInspector, !inspector.isHidden, let item else { return }
         let cursor = hexView.selection.cursor
         let range = cursor..<min(item.length, cursor + UInt64(Inspector.byteCount))

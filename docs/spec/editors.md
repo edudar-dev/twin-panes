@@ -48,6 +48,16 @@ Toggling a mark changes neither the file nor its edit history.
 - **Bounded clipboard and streamed large input (`D66`):** Cut and Copy (`Copy as Hex`, `Copy as Text`) format on a serial background queue (`ClipboardWork`) with a **16 MiB decoded limit** (`HexCopy.maxBytes`); selections exceeding 16 MiB offer `Save Selection…` instead of Copy. Small pastes (`<= 256 KiB` raw UTF-8, `HexCopy.streamPasteThreshold`) parse off `@MainActor` via `ClipboardWork`; larger clipboard inputs (including above 16 MiB where the pasteboard provides UTF-8 `.string` data) and `Edit › Insert from File…` (`editor.insertFromFile`, Hex mode, using `NSOpenPanel` + `SecurityScope` + uncached `ByteSource.readSequential`) stream in bounded chunks into `AddBuffer` via `SpanRewrite` off `@MainActor`, displaying an inline progress bar with Cancel (`StreamProgressBarView`), checking disk space upfront, and committing as one logical undo step and crash-journaled piece while leaving the session coherent on cancellation or failure.
 - **Data Inspector (`⌥⌘I`):** Toggleable trailing panel decoding up to 8 bytes at the cursor (signed/unsigned 8/16/32/64-bit integers, Float16/32/64, binary, UTF-8/UTF-16 characters, Unix/Mac/FILETIME dates as ISO 8601 UTC) with an endianness toggle and non-superseding `ByteSource.prefetch` reads.
 
+- **Selection checksum:** Calculate CRC-32C (Castagnoli) reads the single contiguous Hex
+  selection in file order, including unsaved edits. The inspector shows inclusive hex
+  offsets and eight hex digits. A lone cursor disables calculation. A serial background
+  queue reads the session snapshot sequentially in 256 KiB chunks. Progress is a percentage
+  and Cancel stops the scan between chunks. A read error or short read shows Read failed.
+  Changing the span or content revision, hiding the inspector or leaving Hex clears the
+  result and cancels pending work. Closing the tab cancels the scan.
+  Calculate or Cancel CRC-32C (`editor.toggleChecksum`) is bindable in Settings › Shortcuts
+  without a default key. It requires a visible inspector and a selection.
+
 ## Editable Text Mode
 
 - **Thresholds:** Available for files `<= 16 MiB` by default (configurable from `1` to `64 MiB` in `Settings…`, defaulting to `TextModeLimits.fileByteCount`) whose longest line is `<= 64 KiB` (`TextModeLimits.lineByteCount`, measured in UTF-8 bytes of decoded text).
