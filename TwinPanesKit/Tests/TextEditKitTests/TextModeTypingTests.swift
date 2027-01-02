@@ -199,11 +199,12 @@ struct TextModeTypingTests {
         await load(Data("short\nline\n".utf8))
         controller.setWrapsLines(false)
         window.layoutIfNeeded()
-        let widthBefore = textView.frame.width
+        let clip = textView.enclosingScrollView?.contentView
+        let widthBefore = clip?.documentRect.width ?? 0
         type(
             String(repeating: "w", count: Self.longLineLength), at: NSRange(location: 5, length: 0))
         window.layoutIfNeeded()
-        #expect(textView.frame.width > widthBefore)
+        #expect((clip?.documentRect.width ?? 0) > widthBefore)
     }
 
     @Test func typingKeepsTextKit2() async {

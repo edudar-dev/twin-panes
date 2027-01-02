@@ -1,6 +1,31 @@
 import AppKit
 import WorkspaceKit
 
+/// TextKit 2 needs a stable layout width in unwrapped mode. Expose only the laid-out
+/// text to the horizontal scroller, without forcing another viewport layout.
+@MainActor
+final class TextClipView: NSClipView {
+    override var documentRect: NSRect {
+        var rect = super.documentRect
+        guard enclosingScrollView?.hasHorizontalScroller == true,
+            let text = documentView as? NSTextView, let layout = text.textLayoutManager
+        else { return rect }
+        let used = ceil(layout.usageBoundsForTextContainer.width)
+        rect.size.width = max(bounds.width, used + 2 * text.textContainerInset.width)
+        return rect
+    }
+
+    override func constrainBoundsRect(_ proposedBounds: NSRect) -> NSRect {
+        var constrained = super.constrainBoundsRect(proposedBounds)
+        if enclosingScrollView?.hasHorizontalScroller == true {
+            // AppKit can scroll to the wide frame even when the scroller uses documentRect.
+            let rightmost = max(0, documentRect.maxX - constrained.width)
+            constrained.origin.x = min(constrained.minX, rightmost)
+        }
+        return constrained
+    }
+}
+
 /// An `NSTextView` that tells its owner about the calls an input method makes. AppKit
 /// doesn't always call a delegate method when a composition ends, and the delegate can't
 /// tell `setMarkedText` from typing, so the owner learns of both here.
@@ -12,6 +37,18 @@ final class ComposingTextView: NSTextView {
     }
 
     private let selectionFill = SelectionFill()
+
+    override func layout() {
+        super.layout()
+        guard let scroll = enclosingScrollView, scroll.hasHorizontalScroller else { return }
+        let clip = scroll.contentView
+        // A smaller font can leave the old horizontal origin beyond the end of the text.
+        if clip.bounds.maxX > clip.documentRect.maxX {
+            let x = clip.constrainBoundsRect(clip.bounds).minX
+            clip.scroll(to: NSPoint(x: x, y: clip.bounds.minY))
+        }
+        scroll.reflectScrolledClipView(clip)
+    }
 
     override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()

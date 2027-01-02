@@ -86,12 +86,18 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
     /// Maximum file size scanned during automatic encoding detection.
     public var detectionByteLimit: UInt64 = TextModeLimits.fileByteCount
     /// Matches `VirtualTextView.inset` (top/bottom 4 pt, leading 8 pt) so switching between
-    /// Quick View, Large-Text, and editable Text mode keeps consistent margins. Unwrapped,
-    /// TextKit 2 sizes the view without the line fragment padding (spike finding), so the
-    /// horizontal inset replaces the padding.
+    /// Quick View, Large-Text, and editable Text mode keeps consistent margins. The
+    /// horizontal inset replaces line fragment padding.
     private static let textInset = NSSize(width: 8, height: 4)
     /// A text container's size in the direction it doesn't limit.
     private static let unlimited = CGFloat.greatestFiniteMagnitude
+    /// Leave room for a full editable line at the largest zoomed font, including wide glyphs.
+    /// A finite frame keeps AppKit's coordinates usable even when the file is very tall.
+    private static let unwrappedWidth: CGFloat = {
+        let zoom = ViewerZoom(percent: ViewerZoom.maxPercent)
+        let pointSize = zoom.scaledFontSize(base: EditorSettings.maxFontSize)
+        return CGFloat(TextModeLimits.lineByteCount) * CGFloat(pointSize) + 2 * textInset.width
+    }()
 
     /// What `load` produces off the main actor: the text with its placeholders, and the
     /// encoding and map that go with it.
@@ -264,6 +270,7 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
 
     override public func loadView() {
         let scrollView = NSScrollView()
+        scrollView.contentView = TextClipView(frame: scrollView.bounds)
         scrollView.hasVerticalScroller = true
         scrollView.documentView = textView
         fillScroller(of: scrollView)
@@ -369,7 +376,6 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
         loadedLineNumberRuler?.gutterBackgroundColor = colors.gutterBackground
         if fontChanged {
             loadedLineNumberRuler?.needsDisplay = true
-            fitWidthToLaidOutLines()
         }
         textView.needsDisplay = true
     }
@@ -541,7 +547,6 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
             scrollView.reflectScrolledClipView(clipView)
         }
         isReplacingShownText = false
-        fitWidthToLaidOutLines()
         scheduleSyntaxHighlighting()
         onShownTextChange?()
         onSelectionChange?()
@@ -637,7 +642,7 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
     }
 
     /// Wraps lines to the view, or lays each out on one line with horizontal scrolling,
-    /// the view as wide as the longest line laid out so far. The selection stays and is
+    /// the scrollable width set by the text laid out so far. The selection stays and is
     /// scrolled into view.
     public func setWrapsLines(_ wraps: Bool) {
         wrapsLines = wraps
@@ -661,31 +666,12 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
     private func applyWrapping() {
         guard let scrollView, let container = textView.textContainer else { return }
         scrollView.hasHorizontalScroller = !wrapsLines
-        textView.isHorizontallyResizable = !wrapsLines
         textView.autoresizingMask = wrapsLines ? [.width] : []
-        container.widthTracksTextView = wrapsLines
-        if wrapsLines {
-            let clipWidth = scrollView.contentView.bounds.width
-            textView.setFrameSize(NSSize(width: clipWidth, height: textView.frame.height))
-            container.size = NSSize(width: clipWidth, height: Self.unlimited)
-        } else {
-            container.size = NSSize(width: Self.unlimited, height: Self.unlimited)
-            fitWidthToLaidOutLines()
-        }
-    }
-
-    /// Unwrapped, TextKit 2 leaves the view at the clip view's width and doesn't count the
-    /// inset (spike finding, D-a), so the view is sized to the longest line laid out so
-    /// far. Only the viewport is laid out here: a longer line further away widens the view
-    /// once it has scrolled into view.
-    private func fitWidthToLaidOutLines() {
-        guard !wrapsLines, let scrollView, let layout = textView.textLayoutManager else { return }
-        layout.textViewportLayoutController.layoutViewport()
-        let usedWidth = ceil(layout.usageBoundsForTextContainer.width)
-        let width = max(
-            scrollView.contentView.bounds.width, usedWidth + 2 * Self.textInset.width)
-        guard width != textView.frame.width else { return }
+        // With width tracking off, AppKit measures the entire document on each insertion.
+        // Keep tracking a stable, wide frame and let the clip view limit horizontal scrolling.
+        let width = wrapsLines ? scrollView.contentView.bounds.width : Self.unwrappedWidth
         textView.setFrameSize(NSSize(width: width, height: textView.frame.height))
+        container.size = NSSize(width: width - 2 * Self.textInset.width, height: Self.unlimited)
     }
 
     override public func viewDidLayout() {
@@ -701,7 +687,6 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
         placeWaitingDots()
         newRows.refresh()
         guard !isRestoringScroll else { return }
-        fitWidthToLaidOutLines()
         syntaxHighlighter?.viewportChanged()
         scheduleHighlightViewportRefresh()
         onViewportScroll?(topVisibleLine)
@@ -1087,7 +1072,6 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
             textView.enclosingScrollView?.reflectScrolledClipView(clip)
             layout.textViewportLayoutController.layoutViewport()
         }
-        fitWidthToLaidOutLines()
     }
 
     /// Chains onto the validator already installed (Markdown's), which is replaced.
@@ -1412,7 +1396,6 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
             }
         }
         pendingMapEdit = nil
-        fitWidthToLaidOutLines()
         scheduleSyntaxHighlighting()
         onShownTextChange?()
         onSelectionChange?()
@@ -1604,7 +1587,6 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
         loadState = .loaded(file.loaded)
         updateEditability()
         lineNumberRuler?.lineStarts = file.loaded.lineStarts
-        fitWidthToLaidOutLines()
         highlightShownText()
         onShownTextChange?()
     }
