@@ -110,7 +110,9 @@ The smoke suite ([TwinPanes/SmokeTest.swift](../TwinPanes/SmokeTest.swift) and
 menus and key events across browsing (including a 100,000-file stall check timed in
 main-thread CPU time between 5 ms heartbeats, scaled up to 4× on slower runners), Quick
 View, file operations, hex/text/large-text/Markdown editing, saves and crash/window
-restoration. Isolated runs never become the active app and keep windows one level below
+restoration. For the small-file tab opening checks, smoke reports the first Hex open
+separately and discards that tab before applying the stall limit to fresh Hex and
+default-mode tabs. Isolated runs never become the active app and keep windows one level below
 `.normal` ([docs/spec/workspace.md](spec/workspace.md#state-restoration-vs-crash-recovery)); a run takes roughly one to two and a half minutes. Run it with:
 
 ```bash

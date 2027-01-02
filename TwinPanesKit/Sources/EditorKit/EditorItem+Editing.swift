@@ -26,11 +26,9 @@ extension EditorItem {
     public func save() async throws { try await session.save() }
 
     /// Saves the session to `url` and keeps editing that file (File › Save As…).
+    /// URL-dependent view state refreshes on every attached view in `sessionChanged(.saved)`.
     public func saveAs(to url: URL, scope: SecurityScope? = nil) async throws {
         try await session.saveAs(to: url, scope: scope)
-        controller.updateMarkdownDocumentLocation()
-        leaveMarkdownIfNoLongerMarkdown()
-        controller.syncMode()
         didSaveAs?(url)
     }
     public var canUndo: Bool { session.canUndo }
@@ -143,6 +141,12 @@ extension EditorItem {
         if controller.isInspectorShown { controller.updateChecksumSelection() }
         if change == .edited { dropUnreachableEncodings() }
         guard change == .edited else {  // a save, or the file changing on disk
+            if change == .saved, session.url != lastObservedURL {
+                lastObservedURL = session.url
+                controller.updateMarkdownDocumentLocation()
+                leaveMarkdownIfNoLongerMarkdown()
+                controller.syncMode()
+            }
             updateTextEditability()  // the file's access may have changed
             if change == .fileChanged, session.fileState == .changed, session.readsLiveFile {
                 outsideRewrites &+= 1

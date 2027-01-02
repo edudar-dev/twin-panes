@@ -117,16 +117,37 @@ extension SmokeTest {
         let lineCount = Self.smallFileByteCount / Self.lineByteCount
         guard (try? Data(String(repeating: text, count: lineCount).utf8).write(to: url)) != nil
         else { return check(false, "write a small text file") }
+
+        func openAndDraw(_ mode: EditorMode?) async -> EditorItem? {
+            let item = app.openFile(url, startingIn: mode)
+            showNow(item)
+            await item?.finishTextLoad()
+            showNow(item)
+            return item
+        }
+
+        // The first editor pays for one-time view setup. Report that cost separately
+        // so the stall gate measures the work repeated for each new tab.
+        var opened: EditorItem?
+        await stalls.measure("warming up editor views in Hex") {
+            opened = await openAndDraw(.hex)
+        }
+        guard let warmup = opened else { return check(false, "open the Hex warm-up tab") }
+        let warmupID = warmup.id
+        opened = nil
+        discard(warmup)
+        check(
+            warmup.mode == .hex && app.controller(containing: warmupID) == nil,
+            "open and discard the Hex warm-up tab")
+        await settle()
+
         for mode in [EditorMode.hex, nil] {
-            var opened: EditorItem?
             let what = "opening a small file " + (mode == nil ? "in its default mode" : "in Hex")
             await stalls.check(what, check) {
-                opened = app.openFile(url, startingIn: mode)
-                showNow(opened)
-                await opened?.finishTextLoad()
-                showNow(opened)
+                opened = await openAndDraw(mode)
             }
             guard let item = opened else { return check(false, what) }
+            check(item.id != warmupID && item.mode == (mode ?? .text), "\(what) opens a new tab")
             discard(item)
             await settle()
         }
