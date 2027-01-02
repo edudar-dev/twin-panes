@@ -736,12 +736,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
                 .compactMap { $0 as? EditorItem }
                 .filter { $0.session === item.session }
             guard views.count > 1 else { return true }
-            if let keyView = views.first(where: {
-                self.controller(containing: $0.id)?.window?.isKeyWindow == true
+            let presentable = views.filter {
+                guard let window = $0.viewController.viewIfLoaded?.window else { return false }
+                return window.attachedSheet == nil
+            }
+            guard !presentable.isEmpty else { return false }
+            if let keyView = presentable.first(where: {
+                $0.viewController.viewIfLoaded?.window?.isKeyWindow == true
             }) {
                 return keyView === item
             }
-            return views.first === item
+            return presentable.first === item
         }
         item.markdownFolderGrantScope = { [weak self] url in
             self?.folderGrants.scope(covering: url)

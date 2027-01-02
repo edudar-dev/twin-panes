@@ -79,6 +79,43 @@ extension SmokeTest {
             app.openFile(fileURL, in: extra, startingIn: .text) === viewB,
             "openFile prefers the existing view in the target window")
 
+        // Outside-change prompt selection skips unselected tabs and sheet-blocked windows.
+        let browserInFirst =
+            first.layout.items(in: .leftPanel).first { $0 is BrowserItem }
+            ?? first.layout.items(in: .rightPanel).first { $0 is BrowserItem }
+        if let browserInFirst {
+            first.layout.select(browserInFirst.id)
+            await settle()
+            check(
+                viewA.viewController.viewIfLoaded?.window == nil
+                    && viewB.viewController.viewIfLoaded?.window === extra.window,
+                "unselected tab is detached while the other window's view stays visible")
+            check(
+                viewA.shouldPresentOutsideChange?() == false
+                    && viewB.shouldPresentOutsideChange?() == true,
+                "outside-change prompt skips unselected tab and picks the visible view")
+            first.layout.select(viewA.id)
+            await settle()
+        } else {
+            check(false, "first window has a browser tab to hide viewA")
+        }
+        if let firstWindow = first.window, let extraWindow = extra.window {
+            let blocker = NSWindow(
+                contentRect: NSRect(x: 0, y: 0, width: 200, height: 100),
+                styleMask: [.titled], backing: .buffered, defer: true)
+            firstWindow.beginSheet(blocker) { _ in }
+            await settle()
+            check(
+                firstWindow.attachedSheet === blocker && extraWindow.attachedSheet == nil,
+                "sheet blocks only the first window")
+            check(
+                viewA.shouldPresentOutsideChange?() == false
+                    && viewB.shouldPresentOutsideChange?() == true,
+                "outside-change prompt skips a sheet-blocked window and picks the clear one")
+            firstWindow.endSheet(blocker)
+            await settle()
+        }
+
         // Shared edit, dirty state, undo, and save across windows.
         do {
             try session.replace(
