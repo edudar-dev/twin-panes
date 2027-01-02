@@ -179,7 +179,8 @@ public final class MainWindowController: NSWindowController, NSWindowDelegate {
         self.workspace = workspace
         self.closeCoordinator = closeCoordinator
         frameController = MainFrameViewController(
-            layout: layout, closeCoordinator: closeCoordinator, dispatcher: dispatcher)
+            layout: layout, closeCoordinator: closeCoordinator, dispatcher: dispatcher,
+            workspace: workspace)
         let window = MainWindow(
             contentRect: NSRect(x: 0, y: 0, width: 1120, height: 700),
             styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
