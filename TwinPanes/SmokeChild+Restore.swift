@@ -12,9 +12,18 @@ enum SmokeChildError: Error {
 /// Each window's state goes through a separate file in the test folder, keeping the
 /// user's AppKit state private (D47, docs/spec/workspace.md#state-restoration-vs-crash-recovery).
 extension SmokeChild {
-    var stateFile: URL { folder.appendingPathComponent("window.state") }
+    private static let firstArchive = "window.state"
+    private static let movedArchive = "moved.state"
 
-    var movedFile: URL { folder.appendingPathComponent("moved.state") }
+    var stateFile: URL { folder.appendingPathComponent(Self.firstArchive) }
+    var movedFile: URL { folder.appendingPathComponent(Self.movedArchive) }
+
+    /// Simulates a launch where AppKit reopens no windows after a crash.
+    static func removeArchives(in folder: URL) throws {
+        for name in [firstArchive, movedArchive] {
+            try FileManager.default.removeItem(at: folder.appendingPathComponent(name))
+        }
+    }
 
     /// Saves two windows after moving a second view of the same file to a new window.
     func saveWindow(app: AppDelegate) async throws {

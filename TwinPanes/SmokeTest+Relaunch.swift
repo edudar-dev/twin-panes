@@ -17,8 +17,8 @@ extension SmokeTest {
         }
         await selfLaunch(check)
         await restoreRelaunch(check)
-        await crashRelaunch(check, restoreWindows: true)
-        await crashRelaunch(check, restoreWindows: false)
+        await recoverWithWindows(check)
+        await recoverWithoutWindows(check)
     }
 
     /// Self-launch check (D47, docs/DEVELOPMENT.md#test): the sandboxed app can start its own executable
@@ -164,9 +164,27 @@ extension SmokeTest {
 }
 
 extension SmokeTest {
-    /// Crash relaunch check (D15, D47, docs/spec/storage.md#crash-recovery-and-external-change-detection): edits survive the app being killed, and come
-    /// back in the restored tab on their file, dirty.
-    func crashRelaunch(_ check: (Bool, String) -> Void, restoreWindows: Bool) async {
+    private func recoverWithWindows(_ check: (Bool, String) -> Void) async {
+        guard let recovered = await crashRelaunch(check) else { return }
+        check(
+            recovered.recoveredSessions == 1 && recovered.unclaimedSessions == 0
+                && recovered.editorTabs == 2,
+            "two restored windows share one recovered session")
+    }
+
+    private func recoverWithoutWindows(_ check: (Bool, String) -> Void) async {
+        guard let recovered = await crashRelaunch(check, afterCrash: SmokeChild.removeArchives)
+        else { return }
+        check(
+            recovered.recoveredSessions == 1 && recovered.unclaimedSessions == 1
+                && recovered.editorTabs == 1,
+            "recovery opens one dirty tab even without saved windows")
+    }
+
+    /// Both launches must recover the edit from the journal (D15, D47).
+    private func crashRelaunch(
+        _ check: (Bool, String) -> Void, afterCrash: (URL) throws -> Void = { _ in }
+    ) async -> RecoveredEdits? {
         let fm = FileManager.default
         let folder = fm.temporaryDirectory
             .appendingPathComponent("smoke-crash-\(UUID().uuidString)", isDirectory: true)
@@ -176,33 +194,29 @@ extension SmokeTest {
             try fm.createDirectory(at: folder, withIntermediateDirectories: true)
             try Data(repeating: 0, count: 256).write(to: folder.appendingPathComponent("data.bin"))
         } catch {
-            return check(false, "create the crash relaunch's folder: \(error)")
+            check(false, "create the crash relaunch's folder: \(error)")
+            return nil
         }
         let (edited, editOutcome) = await crashChild("crash-edit", in: folder)
         guard edited != nil else {
-            return check(false, "the first launch edits before it's killed (\(editOutcome))")
+            check(false, "the first launch edits before it's killed (\(editOutcome))")
+            return nil
         }
-        if !restoreWindows {
-            do {
-                try fm.removeItem(at: folder.appendingPathComponent("window.state"))
-            } catch {
-                return check(false, "omit saved windows before recovery: \(error)")
-            }
+        do {
+            try afterCrash(folder)
+        } catch {
+            check(false, "prepare recovery after the crash: \(error)")
+            return nil
         }
         let (loaded, loadOutcome) = await launchChild("crash-recover", in: folder)
         guard let recovered = loaded?.recovered else {
-            return check(false, "the launch after the crash recovers (\(loadOutcome))")
+            check(false, "the launch after the crash recovers (\(loadOutcome))")
+            return nil
         }
         print("  info after the crash: \(recovered)")
         check(
-            recovered.recoveredSessions == 1
-                && recovered.unclaimedSessions == (restoreWindows ? 0 : 1)
-                && recovered.editorTabs == (restoreWindows ? 2 : 1),
-            restoreWindows
-                ? "two restored windows share one recovered session"
-                : "recovery opens one dirty tab even without saved windows")
-        check(
             recovered.isDirty == true && recovered.editedByte == 0x7E,
             "and shows the edit typed before the crash, unsaved")
+        return recovered
     }
 }
