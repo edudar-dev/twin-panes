@@ -1046,7 +1046,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
             menuItem.title = isFunctionKeyBarShown ? "Hide Function Keys" : "Show Function Keys"
             return true
         case #selector(newEditorView(_:)):
-        case #selector(newEditorView(_:)):
             let focused =
                 activeController?.layout.zoomedItem ?? activeController?.layout.focusedPanelItem
             return focused is EditorItem || focused is PlaceholderEditorItem
