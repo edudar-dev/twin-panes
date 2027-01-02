@@ -77,7 +77,7 @@ extension SmokeTest {
         check(
             !hex.wrapsLines && textMenu.items.first?.state == .off
                 && scrollView.hasHorizontalScroller
-                && textView.textContainer?.widthTracksTextView == false
+                && textView.textContainer?.widthTracksTextView == true
                 && textView.frame.width >= scrollView.contentView.bounds.width,
             "the Wrap Lines menu item unwraps the view: no checkmark, a horizontal scroller")
         textMenu.performActionForItem(at: 0)

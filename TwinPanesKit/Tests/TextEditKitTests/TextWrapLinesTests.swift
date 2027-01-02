@@ -46,12 +46,14 @@ struct TextWrapLinesTests {
 
     private var longLine: String { String(repeating: "w", count: Self.longLineLength) }
 
-    private func expectFrameCoversUsedBounds() throws {
+    private func expectScrollingCoversUsedBounds() throws {
         let layout = try #require(textView.textLayoutManager)
         let origin = textView.textContainerOrigin
         let used = layout.usageBoundsForTextContainer.offsetBy(dx: origin.x, dy: origin.y)
         #expect(used.width > Self.windowSize.width)
-        #expect(textView.frame.width >= used.maxX)
+        let clip = try #require(scrollView?.contentView)
+        #expect(clip.documentRect.width >= used.maxX)
+        #expect(textView.frame.width >= clip.documentRect.width)
     }
 
     @Test func linesWrapByDefault() async {
@@ -61,27 +63,45 @@ struct TextWrapLinesTests {
         #expect(scrollView?.hasHorizontalScroller == false)
     }
 
-    @Test func togglingSwitchesTheContainerTrackingAndTheScroller() async {
+    @Test func togglingKeepsWidthTrackingAndSwitchesTheScroller() async {
         await show("a\n" + longLine)
         controller.setWrapsLines(false)
         #expect(!controller.wrapsLines)
-        #expect(textView.textContainer?.widthTracksTextView == false)
+        #expect(textView.textContainer?.widthTracksTextView == true)
         #expect(scrollView?.hasHorizontalScroller == true)
         controller.setWrapsLines(true)
         #expect(textView.textContainer?.widthTracksTextView == true)
         #expect(scrollView?.hasHorizontalScroller == false)
     }
 
-    @Test func theUnwrappedFrameCoversALongLine() async throws {
-        await show("a\n" + longLine)
+    @Test func unwrappedScrollingStopsAtTheLaidOutText() async throws {
+        await show("short")
         controller.setWrapsLines(false)
-        try expectFrameCoversUsedBounds()
+        let clip = try #require(scrollView?.contentView)
+        window.layoutIfNeeded()
+        #expect(clip.documentRect.width == clip.bounds.width)
+        controller.canEdit = true
+        controller.onEdit = { _ in true }
+        textView.insertText(longLine, replacementRange: NSRange(location: 0, length: 0))
+        window.layoutIfNeeded()
+        try expectScrollingCoversUsedBounds()
+        #expect(clip.documentRect.width < textView.frame.width)
+        textView.scrollRangeToVisible(NSRange(location: Self.longLineLength, length: 0))
+        #expect(clip.bounds.minX > 0)
+        #expect(clip.bounds.maxX <= clip.documentRect.maxX)
     }
 
-    @Test func aLoadWhileUnwrappedSizesTheFrameToTheLine() async throws {
+    @Test func unwrappingMakesTheWholeLineReachable() async throws {
+        await show("a\n" + longLine)
+        controller.setWrapsLines(false)
+        window.layoutIfNeeded()
+        try expectScrollingCoversUsedBounds()
+    }
+
+    @Test func aLoadWhileUnwrappedMakesTheWholeLineReachable() async throws {
         controller.setWrapsLines(false)
         await show(longLine)
-        try expectFrameCoversUsedBounds()
+        try expectScrollingCoversUsedBounds()
     }
 
     @Test func unwrappedTextIsHitTestableBesideTheRuler() async throws {

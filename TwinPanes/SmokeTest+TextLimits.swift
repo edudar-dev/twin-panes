@@ -224,9 +224,8 @@ extension SmokeTest {
             print("  info clearing unwrapped highlights took \(started.duration(to: .now))")
             check(item.textHighlightCount == 0, "unwrapped Find All highlights are cleared")
         }
-        // Record AppKit's own unwrapped text-edit cost alongside the first keystroke after
-        // Find All: with widthTracksTextView off, NSTextView.insertText measures the whole
-        // document even with zero highlights.
+        // Check both paths because AppKit can remeasure the whole document even without
+        // highlights when the container stops tracking the view's width.
         check(app.dispatcher.perform(findAll, in: window), "Find All runs before typing")
         let highlightedBeforeTyping = await waitUntil { item.textHighlightCount == limit }
         check(
@@ -235,26 +234,20 @@ extension SmokeTest {
         window.layoutIfNeeded()
         textView.display()
         window.makeFirstResponder(textView)
-        let firstKeyStarted = ContinuousClock.now
-        textView.insertText("z", replacementRange: NSRange(location: 0, length: 0))
-        window.layoutIfNeeded()
-        textView.display()
-        print(
-            "  info first keystroke after Find All unwrapped took "
-                + "\(firstKeyStarted.duration(to: .now))"
-        )
+        await stalls.check("first keystroke after Find All unwrapped", check) {
+            textView.insertText("z", replacementRange: NSRange(location: 0, length: 0))
+            window.layoutIfNeeded()
+            textView.display()
+        }
         check(item.textHighlightCount == 0, "first keystroke clears unwrapped highlights")
         await sendEditMenu(#selector(HexEditorActions.undo(_:)), in: window, item: item)
 
         window.makeFirstResponder(textView)
-        let baselineStarted = ContinuousClock.now
-        textView.insertText("q", replacementRange: NSRange(location: 0, length: 0))
-        window.layoutIfNeeded()
-        textView.display()
-        print(
-            "  info unwrapped keystroke without highlights took "
-                + "\(baselineStarted.duration(to: .now))"
-        )
+        await stalls.check("unwrapped keystroke without highlights", check) {
+            textView.insertText("q", replacementRange: NSRange(location: 0, length: 0))
+            window.layoutIfNeeded()
+            textView.display()
+        }
         window.makeFirstResponder(field)
         check(dispatch(.escape, in: window), "Esc closes the find bar")
         item.wrapsLines = true
