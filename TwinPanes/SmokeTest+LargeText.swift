@@ -87,7 +87,9 @@ extension SmokeTest {
         let copied = await copiedText(from: surface, expecting: String(line(shownLine).dropLast()))
         check(copied, "the viewer reads the file and Copy takes the selection made in Hex")
         if let state = item.restorableState, let saved = EditorItem.editorState(from: state) {
-            let restored = EditorItem(session: item.session)
+            guard let restored = try? EditorItem(url: url) else {
+                return check(false, "reopen the large file for restoration")
+            }
             restored.restoreView(saved)
             guard let layout = app.controller(containing: item.id)?.layout else {
                 restored.willClose()

@@ -151,7 +151,7 @@ import TwinPanesCore
         let state = try #require(EditorItem.editorState(from: saved))
         #expect(state.encodingOverride == TextEncoding.macRoman.rawValue)
 
-        let tab = EditorItem(session: item.session)
+        let tab = try EditorItem(url: url)
         tab.restoreView(state)
         await tab.finishTextLoad()
         #expect(tab.textEncoding == .macRoman)
@@ -163,7 +163,7 @@ import TwinPanesCore
         let item = try await makeItem()
         let state = try savedState(of: item)
         #expect(state.encodingOverride == nil)
-        let tab = EditorItem(session: item.session)
+        let tab = try EditorItem(url: url)
         tab.restoreView(state)
         await tab.finishTextLoad()
         #expect(tab.textEncoding == .windowsLatin1)
@@ -174,7 +174,7 @@ import TwinPanesCore
         let item = try await makeItem()
         var state = try savedState(of: item)
         state.encodingOverride = "shift-jis"
-        let tab = EditorItem(session: item.session)
+        let tab = try EditorItem(url: url)
         tab.restoreView(state)
         await tab.finishTextLoad()
         #expect(tab.textEncoding == .windowsLatin1)

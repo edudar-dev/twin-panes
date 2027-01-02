@@ -50,10 +50,40 @@ extension EditorItem {
         controller.textController != nil && controller.markdownController == nil
     }
 
+    /// A session permits only one Text surface, including while preflight runs.
+    var canEnterTextMode: Bool { !otherViews.contains { $0.mode == .text } }
+
+    private var otherViews: [EditorItem] {
+        session.attachedViews.compactMap { $0 as? EditorItem }.filter { $0 !== self }
+    }
+
+    func refreshOtherTextControls() {
+        for peer in otherViews where peer.controller.isViewLoaded {
+            peer.controller.syncTextAvailability()
+        }
+    }
+
+    /// Hex normally caches the decoded document for a quick return to Text. Drop
+    /// that cache before another tab builds its own TextKit stack.
+    private func releaseTextSurface() {
+        guard let text = controller.textController else { return }
+        let child: NSViewController = controller.markdownController ?? text
+        child.view.removeFromSuperview()
+        child.removeFromParent()
+        controller.markdownController = nil
+        controller.textController = nil
+        shownText = nil
+        textRevision = nil
+    }
+
     /// Shows `newMode`, keeping the session, its undo history and dirty state, and
     /// carrying the selection across.
     public func setMode(_ newMode: EditorMode) {
         guard newMode != mode else { return }
+        if newMode == .text {
+            guard canEnterTextMode else { return }
+            for peer in otherViews { peer.releaseTextSurface() }
+        }
         controller.roundedBookmark = nil
         let step = StepTiming.start("set mode")
         defer { step?.end() }
@@ -65,6 +95,7 @@ extension EditorItem {
         case .text: switchToText()
         case .hex: switchToHex()
         }
+        refreshOtherTextControls()
         updateStatus()
     }
 
@@ -91,7 +122,7 @@ extension EditorItem {
         UTType(filenameExtension: url.pathExtension)
     }
 
-    /// The text view, once Text has been shown.
+    /// The text view, while this tab owns the cached Text surface.
     public var textView: NSTextView? { textEditor?.textView }
 
     /// Returns once the text view shows the session's current text.

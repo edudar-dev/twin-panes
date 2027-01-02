@@ -36,6 +36,81 @@ import WorkspaceKit
         return item
     }
 
+    @Test func textOwnershipCoversPreflightCompositionHandoffAndReload() async throws {
+        defer { cleanUp() }
+        let url = try writeFile("notes.txt", Data("abc".utf8))
+        let session = try EditorSession(url: url, sessionsRoot: root)
+        let first = await makeView(for: session)
+        let second = await makeView(for: session)
+        defer {
+            first.willClose()
+            second.willClose()
+        }
+        first.setMode(.text)
+        second.setMode(.text)
+        await first.finishTextLoad()
+        await second.finishTextLoad()
+        #expect(second.mode == .hex)
+        #expect(second.textView == nil)
+        second.hexView.select(1..<2)
+        let source = try #require(first.textView)
+        let end = NSRange(location: 3, length: 0)
+        source.setSelectedRange(end)
+        source.setMarkedText(
+            "か", selectedRange: NSRange(location: 1, length: 0), replacementRange: end)
+        #expect(source.hasMarkedText())
+        second.setMode(.text)
+        #expect(second.mode == .hex)
+        #expect(!session.isDirty)
+        #expect(second.hexView.selection.range == 1..<2)
+
+        first.setMode(.hex)
+        second.setMode(.text)
+        await second.finishTextLoad()
+        #expect(first.textView == nil)
+        #expect(second.textView?.string == "abcか\n")
+        #expect(second.textView?.selectedRange() == NSRange(location: 1, length: 1))
+        #expect(first.isDirty && second.isDirty)
+        #expect(first.undo() != nil)
+        await second.finishTextLoad()
+        #expect(second.textView?.string == "abc")
+        #expect(!session.canUndo)
+
+        try Data("fresh".utf8).write(to: url, options: .atomic)
+        try session.reloadDiscardingEdits()
+        await second.finishTextLoad()
+        #expect(second.textView?.string == "fresh")
+        #expect(try first.read(0..<5) == Data("fresh".utf8))
+    }
+
+    @Test func restoringAnotherTextViewKeepsHexSelectionAndScrollIndependent() async throws {
+        defer { cleanUp() }
+        let lines = String(repeating: "a line of text\n", count: 500)
+        let url = try writeFile("notes.md", Data(lines.utf8))
+        let session = try EditorSession(url: url, sessionsRoot: root)
+        let first = await makeView(for: session, mode: .text)
+        let second = await makeView(for: session)
+        defer {
+            first.willClose()
+            second.willClose()
+        }
+        let state = try #require(first.restorableState)
+        second.restoreView(try #require(EditorItem.editorState(from: state)))
+        #expect(second.mode == .hex)
+        second.hexView.select(4..<7)
+        let scrolledRow: UInt64 = 40
+        second.hexView.scroll(toTopRow: scrolledRow)
+        first.textView?.setSelectedRange(NSRange(location: 1, length: 1))
+        first.setMode(.hex)
+        #expect(second.hexView.topRow == scrolledRow)
+        #expect(second.hexView.selection.range == 4..<7)
+        second.setMode(.text)
+        await second.finishTextLoad()
+        #expect(first.textView == nil)
+        #expect(second.textView?.selectedRange() == NSRange(location: 4, length: 3))
+        #expect(first.hexView.selection.range == 1..<2)
+    }
+
     @Test func sharedEditsDirtyUndoAndSaveSyncAcrossHexAndTextViews() async throws {
         defer { cleanUp() }
         let url = try writeFile("notes.txt", Data("hello world\n".utf8))
@@ -45,14 +120,14 @@ import WorkspaceKit
 
         let hexView = await makeView(for: session, mode: .hex)
         let textView = await makeView(for: session, mode: .text)
-        let textView2 = await makeView(for: session, mode: .text)
+        let peer = await makeView(for: session)
         var changes = (hex: 0, text: 0, text2: 0)
         hexView.onChange = { changes.hex += 1 }
         textView.onChange = { changes.text += 1 }
-        textView2.onChange = { changes.text2 += 1 }
+        peer.onChange = { changes.text2 += 1 }
         #expect(session.viewCount == 3)
 
-        // Edit in hexView propagates to both text views and marks all dirty.
+        // Edit in hexView propagates to the Text and Hex peers and marks all dirty.
         hexView.hexView.select(0..<1)
         #expect(
             hexView.apply(
@@ -61,49 +136,52 @@ import WorkspaceKit
                     cursorAfter: 1, kind: .typing),
                 selectionBefore: 0..<1))
         await textView.finishTextLoad()
-        await textView2.finishTextLoad()
-        #expect(hexView.isDirty && textView.isDirty && textView2.isDirty)
+        await peer.finishTextLoad()
+        #expect(hexView.isDirty && textView.isDirty && peer.isDirty)
         #expect(textView.textView?.string == "Hello world\n")
-        #expect(textView2.textView?.string == "Hello world\n")
+        #expect(try peer.read(0..<12) == Data("Hello world\n".utf8))
         #expect(changes.hex > 0 && changes.text > 0 && changes.text2 > 0)
 
-        // Edit in textView propagates to textView2 and hexView.
+        // Edit in textView propagates to peer and hexView.
         textView.textView?.setSelectedRange(NSRange(location: 11, length: 0))
         textView.textView?.insertText("!", replacementRange: NSRange(location: 11, length: 0))
-        await textView2.finishTextLoad()
+        await peer.finishTextLoad()
         #expect(textView.textView?.string == "Hello world!\n")
-        #expect(textView2.textView?.string == "Hello world!\n")
+        textView.setMode(.hex)
+        peer.setMode(.text)
+        await peer.finishTextLoad()
+        #expect(peer.textView?.string == "Hello world!\n")
         #expect(hexView.length == 13)
         #expect(try hexView.read(0..<13) == Data("Hello world!\n".utf8))
 
-        // Undo from textView2 undoes across all views.
-        textView2.undoInText()
+        // Undo from peer undoes across all views.
+        peer.undoInText()
         await textView.finishTextLoad()
-        await textView2.finishTextLoad()
-        #expect(textView.textView?.string == "Hello world\n")
-        #expect(textView2.textView?.string == "Hello world\n")
+        await peer.finishTextLoad()
+        #expect(try textView.read(0..<12) == Data("Hello world\n".utf8))
+        #expect(peer.textView?.string == "Hello world\n")
         #expect(session.isDirty)
 
         // Saving from hexView cleans all views and keeps registry keyed to new inode.
         try await hexView.save()
-        #expect(!hexView.isDirty && !textView.isDirty && !textView2.isDirty)
+        #expect(!hexView.isDirty && !textView.isDirty && !peer.isDirty)
         #expect(try Data(contentsOf: url) == Data("Hello world\n".utf8))
         #expect(registry.session(for: url) === session)
 
         // Undo after save makes all views dirty again; redo restores clean state.
         #expect(hexView.undo() != nil)
         await textView.finishTextLoad()
-        await textView2.finishTextLoad()
-        #expect(hexView.isDirty && textView.isDirty && textView2.isDirty)
-        #expect(textView.textView?.string == "hello world\n")
+        await peer.finishTextLoad()
+        #expect(hexView.isDirty && textView.isDirty && peer.isDirty)
+        #expect(peer.textView?.string == "hello world\n")
         #expect(hexView.redo() != nil)
         await textView.finishTextLoad()
-        await textView2.finishTextLoad()
-        #expect(!hexView.isDirty && !textView.isDirty && !textView2.isDirty)
+        await peer.finishTextLoad()
+        #expect(!hexView.isDirty && !textView.isDirty && !peer.isDirty)
 
         hexView.willClose()
         textView.willClose()
-        textView2.willClose()
+        peer.willClose()
     }
 
     @Test func closingNonFinalViewPreservesSessionUntilLastViewCloses() async throws {

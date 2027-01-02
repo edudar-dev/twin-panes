@@ -98,7 +98,7 @@ final class HexEditorViewController: NSViewController, CommandScopeProviding, He
     }()
     let encodingPopUp = NSPopUpButton(frame: .zero, pullsDown: false)
     let lineEndingPopUp = NSPopUpButton(frame: .zero, pullsDown: false)
-    /// Built when Text is first shown, then kept while the tab lives.
+    /// Built when Text is first shown, cached until another view enters Text.
     var textController: TextModeViewController?
     /// Hosts `textController` beside `MarkdownPreviewView` for recognized Markdown files.
     var markdownController: MarkdownModeViewController?

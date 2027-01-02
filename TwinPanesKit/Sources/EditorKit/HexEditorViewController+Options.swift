@@ -224,6 +224,7 @@ extension HexEditorViewController: NSMenuItemValidation {
         switch menuItem.action {
         case #selector(showTextMode(_:)):
             menuItem.state = item?.mode == .text ? .on : .off
+            return item?.canEnterTextMode == true
         case #selector(showHexMode(_:)):
             menuItem.state = item?.mode == .hex ? .on : .off
         case #selector(toggleFollow(_:)):

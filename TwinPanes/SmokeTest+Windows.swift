@@ -72,7 +72,21 @@ extension SmokeTest {
         let viewB = app.newView(of: viewA, in: extra)
         await viewB.finishTextLoad()
         check(viewB !== viewA && viewB.session === session, "second view shares the same session")
+        check(viewB.mode == .hex && viewB.textView == nil, "new view uses Hex beside Text")
         check(session.viewCount == 2, "session tracks both attached views")
+
+        await settle()
+        guard
+            let control = Self.view(in: viewB.viewController.view, id: "editorMode")
+                as? NSSegmentedControl
+        else {
+            check(false, "second window has a mode switch")
+            return
+        }
+        check(
+            control.selectedSegment == 1 && !control.isEnabled(forSegment: 0)
+                && control.visibleRect.contains(control.bounds) && !control.bounds.isEmpty,
+            "Hex selected and Text unavailable in the second window")
 
         // openFile prefers the view in the requested window when both show the session.
         check(
@@ -129,7 +143,7 @@ extension SmokeTest {
         check(
             viewA.isDirty && viewB.isDirty
                 && viewA.textView?.string == "HELLO windows"
-                && viewB.textView?.string == "HELLO windows",
+                && (try? viewB.read(0..<13)) == Data("HELLO windows".utf8),
             "shared edits and dirty state sync across windows")
 
         // Closing a non-final view does not prompt or close the session.
@@ -144,6 +158,10 @@ extension SmokeTest {
             "closing a non-final view keeps the session alive and dirty")
 
         // Undo from the remaining view clears dirty state; closing the last view closes session.
+        check(control.isEnabled(forSegment: 0), "closing the Text view enables Text")
+        viewB.setMode(.text)
+        await viewB.finishTextLoad()
+        check(viewB.textView?.string == "HELLO windows", "remaining view can take over Text")
         check(viewB.session.undo() != nil, "undo works from the remaining view")
         await viewB.finishTextLoad()
         check(!viewB.isDirty && viewB.textView?.string == "hello windows", "undo syncs back")

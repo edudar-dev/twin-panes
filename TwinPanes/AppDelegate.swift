@@ -797,7 +797,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         }
     }
 
-    /// Opens an additional editor view sharing `editor.session`, preserving `editor.mode`.
+    /// Opens an additional editor view sharing `editor.session`, in Hex.
     @discardableResult
     func newView(
         of editor: EditorItem, in target: MainWindowController? = nil, slot: SlotID? = nil
@@ -807,7 +807,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
             editorPreferences: editorPreferences)
         configureEditor(view)
         show(view, in: target, slot: slot)
-        view.setMode(editor.mode)
         return view
     }
 

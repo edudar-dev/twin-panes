@@ -33,7 +33,16 @@ extension HexEditorViewController {
         item?.setMarkdownLayout(layout)
     }
 
+    func syncTextAvailability() {
+        let available = item?.canEnterTextMode ?? true
+        modeControl.setEnabled(available, forSegment: Self.textSegment)
+        modeControl.setToolTip(
+            available ? nil : "Switch the other Text view to Hex or close it to use Text here.",
+            forSegment: Self.textSegment)
+    }
+
     func syncMode() {
+        syncTextAvailability()
         modeControl.selectedSegment =
             item?.mode == .text ? Self.textSegment : Self.hexSegment
         syncMarkdownAvailability()

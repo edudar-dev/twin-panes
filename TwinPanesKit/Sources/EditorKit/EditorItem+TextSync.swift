@@ -110,6 +110,12 @@ extension EditorItem {
                 ? text.textLength : nil
             await bringText(text, to: target)
             guard mode.usesTextSurface, !Task.isCancelled else { return }
+            // Another tab may have taken Text and handed it back during the decode.
+            // A detached controller cannot satisfy the new surface's pending load.
+            if text !== controller.textController {
+                textRevision = nil
+                continue
+            }
             if let appendedFrom {
                 text.markAppended(from: appendedFrom)
             } else if !isSameFile {

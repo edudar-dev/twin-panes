@@ -73,6 +73,8 @@ Twin Panes is early and changing quickly. Right now it offers:
   configurable editable-text limit (default 16 MiB, adjustable from 1 to 64 MiB in
   **Settings…**, `⌘,`) or with very long lines open in the read-only large-text viewer.
   `⌃⌘T` and `⌃⌘H` switch between Text and Hex over the same edits and undo history.
+  **File › New View of This Editor** opens another view in Hex. Only one view of a
+  file can use Text at a time. Switch that view to Hex or close it to use Text elsewhere.
   Reads UTF-8, UTF-16, Windows-1252, ISO Latin-1 and Mac Roman, keeps bytes that aren't
   valid text exactly as they were, converts to UTF-8 and between LF, CRLF and CR line
   endings, and goes to a line with `⌘L`.

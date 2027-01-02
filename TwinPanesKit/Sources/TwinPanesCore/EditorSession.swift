@@ -408,6 +408,9 @@ public final class EditorSession {
         return views.isEmpty
     }
 
+    /// A snapshot for coordinating presentation across the session's live views.
+    package var attachedViews: [AnyObject] { views.compactMap(\.owner) }
+
     /// How many live editor views are currently attached to this session.
     public var viewCount: Int { views.count { $0.owner != nil } }
 
