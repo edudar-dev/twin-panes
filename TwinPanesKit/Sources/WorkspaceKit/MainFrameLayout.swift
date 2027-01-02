@@ -211,6 +211,41 @@ public final class MainFrameLayout {
         notify()
     }
 
+    /// Moves every panel and bottom-drawer tab from each source layout into the matching
+    /// slot of this layout, in source order, clearing zoom on both sides and retaining
+    /// this layout's preview pane (D8,
+    /// docs/spec/workspace.md#focus-item-hosting-and-multi-window-behavior).
+    ///
+    /// Items are reparented without recreating or closing them. Source panel and drawer
+    /// slots are left empty (without refilling) and notified after all items have been
+    /// placed into this layout, so app-wide observers never see moved items disappear.
+    public func merge(from sources: [MainFrameLayout]) {
+        var seen: Set<ObjectIdentifier> = [ObjectIdentifier(self)]
+        let validSources = sources.filter { seen.insert(ObjectIdentifier($0)).inserted }
+        guard !validSources.isEmpty else { return }
+        var existingIDs = Set(allItems.map(\.id))
+        zoomedItemID = nil
+        for source in validSources {
+            source.zoomedItemID = nil
+            for slot in [SlotID.leftPanel, .rightPanel, .drawer] {
+                let moved = source.tabs.removeValue(forKey: slot) ?? []
+                source.selection[slot] = nil
+                guard !moved.isEmpty else { continue }
+                var list = tabs[slot] ?? []
+                for item in moved {
+                    precondition(
+                        existingIDs.insert(item.id).inserted,
+                        "item \(item.id) is already in this layout")
+                    list.append(item)
+                }
+                tabs[slot] = list
+                if selection[slot] == nil { selection[slot] = moved.first?.id }
+            }
+        }
+        for source in validSources { source.notify() }
+        notify()
+    }
+
     // MARK: Observation
 
     /// Registers a change handler. Keep the returned token to stay subscribed.

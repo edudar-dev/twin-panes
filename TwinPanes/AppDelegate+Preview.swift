@@ -79,12 +79,12 @@ extension AppDelegate {
                 controller.layout.selectInBackground(existing.id)
                 return
             }
-            let quickView = makeQuickView(isFollowing: true, in: controller)
+            let quickView = makeQuickView(isFollowing: true)
             quickViewSources[quickView.id] = browser.id
             quickView.show(entry, scope: browser.activeScope)
             controller.layout.insertInBackground(quickView, in: targetPanel)
         case .samePanel:
-            let quickView = makeQuickView(isFollowing: false, in: controller)
+            let quickView = makeQuickView(isFollowing: false)
             quickView.show(entry, scope: browser.activeScope)
             controller.layout.insert(quickView, in: sourceSlot)
         }
@@ -115,17 +115,16 @@ extension AppDelegate {
         controller.frameController.previewPane as? PreviewPaneViewController
     }
 
-    private func makeQuickView(
-        isFollowing: Bool, in controller: MainWindowController
-    ) -> QuickViewItem {
+    private func makeQuickView(isFollowing: Bool) -> QuickViewItem {
         weak var created: QuickViewItem?
         let item = QuickViewItem(
             viewerFactory: viewerFactory, virtualTextFactory: virtualTextFactory,
             sessions: sessions, isFollowing: isFollowing,
             formatOverrides: PreviewFormatOverrides(defaults: preferences)
-        ) { [weak self, weak controller] url, scope in
-            let slot = created.flatMap { controller?.layout.slot(of: $0.id) }
-            self?.openFile(url, scope: scope, in: controller, slot: slot)
+        ) { [weak self] url, scope in
+            let owner = created.flatMap { self?.controller(containing: $0.id) }
+            let slot = created.flatMap { owner?.layout.slot(of: $0.id) }
+            self?.openFile(url, scope: scope, in: owner, slot: slot)
         }
         created = item
         return item
