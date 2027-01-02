@@ -143,6 +143,26 @@ import TwinPanesCore
         #expect(item.textEncoding == .macRoman)
     }
 
+    @Test func queuedEncodingChangeSurvivesTextHandoff() async throws {
+        defer { try? FileManager.default.removeItem(at: url) }
+        let item = try await makeItem()
+        let peer = EditorItem(session: item.session)
+        defer {
+            peer.willClose()
+            item.willClose()
+        }
+        await read(item, as: .windowsLatin1)
+        item.readText(as: .macRoman)
+        item.setMode(.hex)
+        peer.setMode(.text)
+        peer.setMode(.hex)
+        item.setMode(.text)
+        await item.finishTextLoad()
+        #expect(item.textEncoding == .macRoman)
+        #expect(item.textView?.string == Self.macRomanText)
+        #expect(item.textView?.isEditable == true)
+    }
+
     @Test func theChoiceIsSavedWithTheTab() async throws {
         defer { try? FileManager.default.removeItem(at: url) }
         let item = try await makeItem()
