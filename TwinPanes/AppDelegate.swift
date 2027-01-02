@@ -650,12 +650,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         return result
     }
 
+    var canMergeAllWindows: Bool {
+        windowControllers.count > 1
+            && windowControllers.allSatisfy { $0.window?.attachedSheet == nil }
+    }
+
     /// Consolidates all open main windows into the frontmost window while preserving
     /// panel sides and bottom-drawer items (D8,
     /// docs/spec/workspace.md#focus-item-hosting-and-multi-window-behavior).
     @objc func mergeAllMainWindows(_ sender: Any?) {
         let ordered = orderedWindowControllers()
-        guard ordered.count > 1 else { return }
+        guard canMergeAllWindows, ordered.count > 1 else { return }
         let keyOrMain =
             windowControllers.first { $0.window === NSApp.keyWindow }
             ?? windowControllers.first { $0.window === NSApp.mainWindow }
@@ -664,12 +669,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
 
     func mergeAllWindows(into target: MainWindowController) {
         let sources = orderedWindowControllers().filter { $0 !== target }
-        guard !sources.isEmpty else { return }
+        guard !sources.isEmpty, target.window?.attachedSheet == nil,
+            sources.allSatisfy({ $0.window?.attachedSheet == nil })
+        else { return }
         target.frameController.merge(from: sources.map(\.frameController))
         for source in sources {
             source.closeWithoutAsking()
         }
-        target.window?.makeKeyAndOrderFront(nil)
+        if let window = target.window {
+            if window.isMiniaturized { window.deminiaturize(nil) }
+            window.makeKeyAndOrderFront(nil)
+        }
     }
 
     // MARK: Opening files
@@ -946,7 +956,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         case #selector(newEditorView(_:)):
             return activeController?.layout.focusedPanelItem is PlaceholderEditorItem
         case #selector(mergeAllMainWindows(_:)):
-            return windowControllers.count > 1
+            return canMergeAllWindows
         default:
             return true
         }

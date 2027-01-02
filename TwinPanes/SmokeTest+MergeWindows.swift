@@ -126,7 +126,11 @@ extension SmokeTest {
         }
         let targetHadPreview = target.frameController.isPreviewPaneShown
         let sources = ordered.filter { $0 !== target }
-        check(target === first, "frontmost window is the merge target")
+        check(
+            target === first
+                && sources.map(ObjectIdentifier.init)
+                    == [third, second].map(ObjectIdentifier.init),
+            "frontmost window is the merge target and sources follow z-order")
         let expectedLeft = ([target] + sources).flatMap {
             $0.layout.items(in: .leftPanel).map(\.id)
         }
@@ -138,6 +142,30 @@ extension SmokeTest {
             expectedLeft.count >= 4 && expectedRight.count >= 5 && expectedDrawer.count == 3,
             "pre-merge counts ready (L:\(expectedLeft.count) R:\(expectedRight.count) D:\(expectedDrawer.count))"
         )
+
+        // An open modal sheet on any window blocks merging so beginSheetModal never hangs.
+        if let sourceWindow = second.window {
+            let sheet = NSWindow(
+                contentRect: NSRect(x: 0, y: 0, width: 240, height: 100),
+                styleMask: [.titled], backing: .buffered, defer: true)
+            sourceWindow.beginSheet(sheet) { _ in }
+            await settle()
+            check(
+                sourceWindow.attachedSheet === sheet
+                    && mergeMenuItem.map { !app.validateMenuItem($0) } == true,
+                "Merge All Windows is disabled while a source window has a modal sheet")
+            app.mergeAllWindows(into: target)
+            await settle()
+            check(
+                app.windowControllers.count == 3 && sourceWindow.attachedSheet === sheet,
+                "mergeAllWindows refuses to merge while a source window has a modal sheet")
+            sourceWindow.endSheet(sheet)
+            await settle()
+            second.window?.orderFront(nil)
+            third.window?.orderFront(nil)
+            first.window?.makeKeyAndOrderFront(nil)
+            await settle()
+        }
 
         // Invoke through the command dispatcher targeting the frontmost window.
         let dispatched = app.dispatcher.perform(mergeCommand, in: target.window)
