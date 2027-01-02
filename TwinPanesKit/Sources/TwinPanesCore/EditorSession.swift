@@ -114,9 +114,16 @@ public final class EditorSession {
     /// How much of the running save is written, from 0 to 1; nil when none runs or it
     /// hasn't reported yet. A change of it is announced as `.saving`.
     public internal(set) var saveProgress: Double?
+    /// True while one view is already asking the user about an outside change.
+    public var isHandlingOutsideChange = false
     /// Counts the saves started, so a report from an earlier one is told apart.
     var saveNumber = 0
+    private var views: [ViewRef] = []
     private var observers: [Observer] = []
+
+    private struct ViewRef {
+        weak var owner: AnyObject?
+    }
 
     private struct Observer {
         weak var owner: AnyObject?
@@ -386,9 +393,32 @@ public final class EditorSession {
         notify(.edited)
     }
 
+    /// Records a live editor view displaying this session.
+    public func attachView(_ owner: AnyObject) {
+        views.removeAll { $0.owner == nil }
+        guard !views.contains(where: { $0.owner === owner }) else { return }
+        views.append(ViewRef(owner: owner))
+    }
+
+    /// Removes `owner` from the session's live views and returns whether no live views
+    /// remain attached (so the caller should stop watching and close the session).
+    @discardableResult
+    public func detachView(_ owner: AnyObject) -> Bool {
+        views.removeAll { $0.owner == nil || $0.owner === owner }
+        return views.isEmpty
+    }
+
+    /// How many live editor views are currently attached to this session.
+    public var viewCount: Int { views.count { $0.owner != nil } }
+
     /// Calls `handler` after every change for as long as `owner` lives.
     public func observe(_ owner: AnyObject, _ handler: @escaping @MainActor (Change) -> Void) {
         observers.append(Observer(owner: owner, handler: handler))
+    }
+
+    /// Stops delivering change notifications to `owner`.
+    public func unobserve(_ owner: AnyObject) {
+        observers.removeAll { $0.owner == nil || $0.owner === owner }
     }
 
     private func restore(_ state: UndoStack.State?) -> UndoStack.State? {

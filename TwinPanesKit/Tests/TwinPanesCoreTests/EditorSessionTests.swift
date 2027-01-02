@@ -67,6 +67,31 @@ import Testing
         #expect(session.byteBookmarks == [8])
     }
 
+    @Test func viewAttachmentTracksLiveViewsAndUnobserveStopsDelivery() throws {
+        defer { cleanUp() }
+        let session = try session()
+        final class View {}
+        let first = View()
+        var second: View? = View()
+        session.attachView(first)
+        session.attachView(first)  // idempotent
+        session.attachView(second!)
+        #expect(session.viewCount == 2)
+
+        let counter = Counter()
+        session.observe(first) { counter.changes.append($0) }
+        try session.overwrite(Data([0xAA]), at: 0, selectionBefore: 0..<1, selectionAfter: 1..<2)
+        #expect(counter.changes == [.edited])
+        session.unobserve(first)
+        try session.overwrite(Data([0xBB]), at: 1, selectionBefore: 1..<2, selectionAfter: 2..<3)
+        #expect(counter.changes == [.edited])
+
+        second = nil
+        #expect(session.viewCount == 1)
+        #expect(session.detachView(first))
+        #expect(session.viewCount == 0)
+    }
+
     @Test func opensCleanWithTheFilesIdentityAndAccess() throws {
         defer { cleanUp() }
         let session = try session()

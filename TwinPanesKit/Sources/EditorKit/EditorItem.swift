@@ -29,6 +29,12 @@ public final class EditorItem: WorkspaceItem {
     /// Called after Save As moved the session to another file (the app notes it as a
     /// recent file).
     public var didSaveAs: ((URL) -> Void)?
+    /// Decides whether this view should present an external-change sheet when several
+    /// views share one session (the app prefers the view in the key window).
+    public var shouldPresentOutsideChange: (@MainActor () -> Bool)?
+    /// Last URL observed on `session`, so Save As from another view updates this view's
+    /// Markdown location and highlighting.
+    var lastObservedURL: URL
     /// Injected Markdown folder-grant and relative-link callbacks (the app supplies these
     /// using `FolderGrants` and `MainFrameLayout` without `EditorKit` importing `BrowserKit`).
     public var markdownFolderGrantScope: (@MainActor (URL) -> SecurityScope?)?
@@ -142,9 +148,11 @@ public final class EditorItem: WorkspaceItem {
         largeTextIndexer: BackgroundLineIndexer? = nil
     ) {
         self.session = session
+        self.lastObservedURL = session.url
         self.preferences = preferences
         self.editorPreferences = editorPreferences
         self.largeTextIndexer = largeTextIndexer
+        session.attachView(self)
         session.observe(self) { [weak self] change in self?.sessionChanged(change) }
     }
 
@@ -301,7 +309,8 @@ public final class EditorItem: WorkspaceItem {
     }
 
     /// Stops a running search or streamed input, which would otherwise keep scanning (and
-    /// keep the file open) after the tab is gone, and closes the session.
+    /// keep the file open) after the tab is gone. Stops watching and closes the session
+    /// only when this was its last attached view (docs/spec/storage.md#sessions-registry-and-first-edit-protection).
     public func willClose() {
         controller.cancelSearch()
         controller.checksumTask?.cancel()
@@ -311,10 +320,11 @@ public final class EditorItem: WorkspaceItem {
         textRewrite?.cancel()
         textSync?.cancel()
         stopViewer()
-        // One tab per session for now (the registry brings an open file's tab forward),
-        // so this tab closing ends the session: its folder goes (docs/spec/storage.md#sessions-registry-and-first-edit-protection).
-        session.stopWatching()
-        session.close()
+        session.unobserve(self)
+        if session.detachView(self) {
+            session.stopWatching()
+            session.close()
+        }
     }
 
     static func hex(_ value: UInt64) -> String {
