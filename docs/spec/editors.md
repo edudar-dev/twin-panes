@@ -63,11 +63,11 @@ Toggling a mark changes neither the file nor its edit history.
 - **Thresholds:** Available for files `<= 16 MiB` by default (configurable from `1` to `64 MiB` in `Settings…`, defaulting to `TextModeLimits.fileByteCount`) whose longest line is `<= 64 KiB` (`TextModeLimits.lineByteCount`, measured in UTF-8 bytes of decoded text).
 - **TextKit 2 surface (`D71`):** Uses `NSTextView` with `NSTextContentStorage`, `NSTextLayoutManager`, an `NSRulerView` line-number gutter backed by incremental `LineStarts`, `Wrap Long Lines` toggle, and file-drop forwarding to the window. Vertical line metrics (`TextLineMetrics`, `+3 pt` row spacing applied via `NSParagraphStyle.minimumLineHeight`) and text insets (`8 pt` horizontal, `4 pt` vertical) align with `VirtualTextView` so switching between Quick View, Large-Text, and editable Text mode preserves line spacing across fonts and sizes. Smart substitutions, spell checking, system find bar, and `NSTextView`'s native undo manager are disabled so `EditorSession.UndoStack` remains the sole history.
 - **Wrap Long Lines:** The text container tracks the view width in both modes. With wrapping
-  off, the editor uses a fixed layout width of 64 KiB times the maximum font size in points,
-  plus the insets. The clip view limits horizontal scrolling to the width of laid-out text
-  plus insets, at least the viewport width. If the text narrows, the editor brings the
-  horizontal scroll position back within that range. This avoids AppKit measuring the entire document
-  on insertion and avoids forcing a viewport layout to size the view after each edit.
+  off, the editor uses a fixed layout width of 64 KiB times the maximum zoomed font size in
+  points, plus the insets. The clip view limits horizontal scrolling to the width of laid-out
+  text plus insets, at least the viewport width. If the text narrows, the editor brings the
+  horizontal scroll position back within that range. This avoids AppKit measuring the entire
+  document on insertion and avoids forcing a viewport layout to size the view after each edit.
 - **Encodings and lossless invalid bytes (`D70`):** Supports UTF-8, UTF-16 LE/BE, Windows-1252, ISO Latin-1, and Mac Roman. Detection checks BOM and full UTF-8 validity up to the configured editable-text limit (`1`–`64 MiB`, default `16 MiB`; or a `64 KiB` prefix in the large-text viewer), then samples up to `64 KiB` in order: BOM-less UTF-16 null-byte heuristic -> mostly valid UTF-8 -> Foundation heuristic -> Windows-1252 fallback. Undecodable bytes display as tinted `U+FFFD` placeholders mapped back to original bytes via `TextByteMap`; untouched invalid bytes survive edits and saves verbatim.
 - **Encoding & line-ending commands (`D72`, `D73`):** `Text › Encoding` and the header pop-up reinterpret the same bytes (recorded per version in `RecordedEncodings`). Typing or pasting unrepresentable characters beeps and offers `Convert to UTF-8…`. `Convert to UTF-8…` (refused on UTF-16 files containing placeholders) and `Line Endings` (`LF` / `CRLF` / `CR`) rewrite the file as one undoable edit.
 - **Sync invariants:** Marked IME composition stays local until committed; `TextTreeDiff` applies changes `<= 1 MiB` as one storage edit and larger changes or disk reloads as full decodes (invalidating TextKit 2 layout before reuse).

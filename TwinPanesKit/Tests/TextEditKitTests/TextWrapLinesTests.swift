@@ -107,6 +107,19 @@ struct TextWrapLinesTests {
         #expect(clip.bounds.minX > 0)
     }
 
+    @Test func aMaximumLengthLineStaysOnOneRowAtMaximumZoom() async throws {
+        let settings = EditorSettings(fontSize: EditorSettings.maxFontSize)
+        let zoom = ViewerZoom(percent: ViewerZoom.maxPercent)
+        controller.applyAppearance(
+            font: EditorAppearance.font(for: settings, zoom: zoom), colors: controller.editorColors)
+        controller.setWrapsLines(false)
+        await show(String(repeating: "w", count: TextModeLimits.lineByteCount))
+        let layout = try #require(textView.textLayoutManager)
+        let first = try #require(layout.textLayoutFragment(for: layout.documentRange.location))
+        #expect(first.textLineFragments.count == 1)
+        try expectScrollingCoversUsedBounds()
+    }
+
     @Test func unwrappingMakesTheWholeLineReachable() async throws {
         await show("a\n" + longLine)
         controller.setWrapsLines(false)

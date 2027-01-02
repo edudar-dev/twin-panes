@@ -91,11 +91,13 @@ public final class TextModeViewController: NSViewController, NSTextViewDelegate 
     private static let textInset = NSSize(width: 8, height: 4)
     /// A text container's size in the direction it doesn't limit.
     private static let unlimited = CGFloat.greatestFiniteMagnitude
-    /// Leave room for a full editable line at the largest font, including wide glyphs.
+    /// Leave room for a full editable line at the largest zoomed font, including wide glyphs.
     /// A finite frame keeps AppKit's coordinates usable even when the file is very tall.
-    private static let unwrappedWidth =
-        CGFloat(TextModeLimits.lineByteCount) * CGFloat(EditorSettings.maxFontSize)
-        + 2 * textInset.width
+    private static let unwrappedWidth: CGFloat = {
+        let zoom = ViewerZoom(percent: ViewerZoom.maxPercent)
+        let pointSize = zoom.scaledFontSize(base: EditorSettings.maxFontSize)
+        return CGFloat(TextModeLimits.lineByteCount) * CGFloat(pointSize) + 2 * textInset.width
+    }()
 
     /// What `load` produces off the main actor: the text with its placeholders, and the
     /// encoding and map that go with it.
