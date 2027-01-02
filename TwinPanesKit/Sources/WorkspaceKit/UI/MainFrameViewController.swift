@@ -26,6 +26,7 @@ public final class MainFrameViewController: NSViewController, WorkspaceHost,
 {
     public let layout: MainFrameLayout
     private let closeCoordinator: CloseCoordinator
+    private weak var workspace: WorkspaceRegistry?
 
     private var slotControllers: [SlotID: SlotViewController] = [:]
     private let zoomHost = ItemHostViewController()
@@ -96,10 +97,11 @@ public final class MainFrameViewController: NSViewController, WorkspaceHost,
     /// docs/spec/workspace.md#single-main-frame-and-layout).
     public init(
         layout: MainFrameLayout, closeCoordinator: CloseCoordinator,
-        dispatcher: CommandDispatcher? = nil
+        dispatcher: CommandDispatcher? = nil, workspace: WorkspaceRegistry? = nil
     ) {
         self.layout = layout
         self.closeCoordinator = closeCoordinator
+        self.workspace = workspace
         functionKeyBar = dispatcher.map(FunctionKeyBar.init(dispatcher:))
         super.init(nibName: nil, bundle: nil)
     }
@@ -286,6 +288,13 @@ public final class MainFrameViewController: NSViewController, WorkspaceHost,
             KeycapStyle(theme: $0.theme)
         }
 
+    }
+
+    /// Moves keyboard focus back into the current item (e.g. after moving a tab in or
+    /// bringing its window to the front).
+    public func focusCurrentItem() {
+        lastFocusedItemID = nil
+        focusCurrentItemIfChanged()
     }
 
     /// Moves keyboard focus into the item that just became current.
@@ -944,23 +953,79 @@ public final class MainFrameViewController: NSViewController, WorkspaceHost,
         return (item, other)
     }
 
-    // MARK: Dragging tabs
+    /// Called by Window › Move Tab to New Window with the active/zoomed movable tab's ID.
+    public var onMoveTabToNewWindow: ((ItemID) -> Void)?
 
-    /// Whether a dragged tab can land on `slot`'s tab bar: it's from this window and the
-    /// layout lets it go there. Tabs from other windows wait for M11.
+    /// Moves the active or zoomed tab into a new main window, unless the layout won't let
+    /// it go (a panel's only browser).
+    @objc public func moveTabToNewWindow(_ sender: Any?) {
+        guard let item = movableTabToNewWindow else { return }
+        onMoveTabToNewWindow?(item.id)
+    }
+
+    private var movableTabToNewWindow: (any WorkspaceItem)? {
+        guard onMoveTabToNewWindow != nil,
+            let item = layout.zoomedItem ?? layout.focusedPanelItem,
+            layout.canRemove(item.id)
+        else { return nil }
+        return item
+    }
+
+    // MARK: Dragging and moving tabs across windows
+
+    private func sourceLayout(for id: ItemID) -> MainFrameLayout? {
+        if layout.item(id) != nil { return layout }
+        return workspace?.layout(containing: id)
+    }
+
+    /// Moves `id` from `source` into `slot` of this frame's layout at `index` without
+    /// recreating the item or losing its status, grants, session, or undo history.
+    /// Returns the moved item, or nil when `source` cannot give it up.
+    @discardableResult
+    public func acceptTab(
+        _ id: ItemID, from source: MainFrameLayout, in slot: SlotID, at index: Int? = nil
+    ) -> (any WorkspaceItem)? {
+        guard slot.isPanel, source !== layout, source.canRemove(id),
+            let existing = source.item(id)
+        else { return nil }
+        let savedStatus = (existing.host as? ItemStatusHost).map { ($0.message, $0.trailing) }
+        if layout.zoomedItem != nil { layout.exitZoom() }
+        guard let item = source.remove(id) else { return nil }
+        if let (message, trailing) = savedStatus {
+            itemHosts[item.id] = ItemStatusHost(frame: self, message: message, trailing: trailing)
+        }
+        layout.insert(item, in: slot, at: index, select: true)
+        focusCurrentItem()
+        return item
+    }
+
+    /// Whether a dragged tab can land on `slot`'s tab bar: either from this window
+    /// (when `layout.canMove` allows it) or from another registered window (when that
+    /// window's layout lets it go).
     func canDropTab(_ id: ItemID, in slot: SlotID) -> Bool {
-        layout.item(id) != nil && layout.canMove(id, to: slot)
+        guard slot.isPanel, let source = sourceLayout(for: id) else { return false }
+        if source === layout { return layout.canMove(id, to: slot) }
+        return layout.zoomedItem == nil && source.canRemove(id)
     }
 
     /// Moves a dropped tab into `slot` at `insertion`, an index into the slot's tabs as
-    /// the tab bar shows them during the drag, with the dragged tab still in its place.
+    /// the tab bar shows them during the drag. For same-window moves the dragged tab is
+    /// still in its place during the drag.
     func dropTab(_ id: ItemID, in slot: SlotID, at insertion: Int) {
-        guard canDropTab(id, in: slot) else { return }
-        // `move` takes the tab out before putting it back, so a tab moving right
-        // within its own bar lands one place earlier than the bar's index.
-        let current = layout.items(in: slot).firstIndex { $0.id == id }
-        let index = current.map { $0 < insertion ? insertion - 1 : insertion } ?? insertion
-        layout.move(id, to: slot, at: index)
+        guard canDropTab(id, in: slot), let source = sourceLayout(for: id) else { return }
+        if source === layout {
+            // `move` takes the tab out before putting it back, so a tab moving right
+            // within its own bar lands one place earlier than the bar's index.
+            let current = layout.items(in: slot).firstIndex { $0.id == id }
+            let index = current.map { $0 < insertion ? insertion - 1 : insertion } ?? insertion
+            layout.move(id, to: slot, at: index)
+        } else {
+            guard acceptTab(id, from: source, in: slot, at: insertion) != nil else { return }
+            if let window = viewIfLoaded?.window, window.isVisible {
+                window.makeKeyAndOrderFront(nil)
+                focusCurrentItem()
+            }
+        }
     }
 
     /// Merges every source frame's panel and drawer tabs into this frame in order,
@@ -995,6 +1060,8 @@ public final class MainFrameViewController: NSViewController, WorkspaceHost,
             return canSwitchPanel
         case #selector(moveTabToOtherPanel(_:)):
             return movableTab != nil
+        case #selector(moveTabToNewWindow(_:)):
+            return movableTabToNewWindow != nil
         case #selector(toggleSidebarShown(_:)):
             menuItem.title = isSidebarShown ? "Hide Sidebar" : "Show Sidebar"
             return sidebar != nil

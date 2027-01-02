@@ -434,6 +434,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     func openMainWindow(
         restoring saved: WindowState? = nil, show: Bool = true
     ) -> MainWindowController {
+        let controller = makeMainWindow()
+        if let saved {
+            controller.frameController.restore(saved, using: itemRestorer)
+        } else {
+            controller.layout.fillEmptyPanels()
+        }
+        if show {
+            if let frame = NSApp.keyWindow?.frame {
+                controller.window?.setFrameTopLeftPoint(
+                    NSPoint(x: frame.minX + 24, y: frame.maxY - 24))
+            } else {
+                controller.window?.center()
+            }
+            controller.showWindow(nil)
+        }
+        return controller
+    }
+
+    private func makeMainWindow() -> MainWindowController {
         let layout = MainFrameLayout(
             // Holds the app strongly: the app delegate lives as long as the process.
             filler: PanelFiller(kind: .browser) { panel, layout in
@@ -464,23 +483,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
             window.restorationClass = MainWindowRestoration.self
             window.identifier = MainWindowRestoration.identifier
         }
+        controller.frameController.onMoveTabToNewWindow = { [weak self, weak controller] id in
+            guard let self, let controller else { return }
+            self.moveTabToNewWindow(id, from: controller)
+        }
         addSidebar(to: controller)
         attachPreviewPane(to: controller)
         wireFrameUpdates(for: controller)
-        if let saved {
-            controller.frameController.restore(saved, using: itemRestorer)
-        } else {
-            layout.fillEmptyPanels()
-        }
-        if show {
-            if let frame = NSApp.keyWindow?.frame {
-                controller.window?.setFrameTopLeftPoint(
-                    NSPoint(x: frame.minX + 24, y: frame.maxY - 24))
-            } else {
-                controller.window?.center()
-            }
-            controller.showWindow(nil)
-        }
         return controller
     }
 
@@ -680,6 +689,43 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
             if window.isMiniaturized { window.deminiaturize(nil) }
             window.makeKeyAndOrderFront(nil)
         }
+    }
+
+    /// Moves `id` from `source` into the left panel of a new main window without
+    /// recreating it or losing its session, grants, selection, edits, or undo history.
+    @discardableResult
+    func moveTabToNewWindow(
+        _ id: ItemID, from source: MainWindowController, show: Bool = true
+    ) -> MainWindowController? {
+        guard source.layout.canRemove(id), let existing = source.layout.item(id) else {
+            return nil
+        }
+        let oppositeBrowser =
+            source.layout.slot(of: id)?.otherPanel.flatMap {
+                source.layout.selectedItem(in: $0) as? BrowserItem
+            }
+        let fallbackFolder =
+            (existing as? BrowserItem)?.folder
+            ?? oppositeBrowser?.folder
+            ?? (source.layout.focusedPanelItem as? BrowserItem)?.folder
+        let destination = makeMainWindow()
+        guard destination.frameController.acceptTab(id, from: source.layout, in: .leftPanel) != nil
+        else {
+            destination.closeWithoutAsking()
+            return nil
+        }
+        destination.layout.insertInBackground(makeBrowser(at: fallbackFolder), in: .rightPanel)
+        if show {
+            if let frame = source.window?.frame {
+                destination.window?.setFrameTopLeftPoint(
+                    NSPoint(x: frame.minX + 24, y: frame.maxY - 24))
+            } else {
+                destination.window?.center()
+            }
+            destination.showWindow(nil)
+            destination.frameController.focusCurrentItem()
+        }
+        return destination
     }
 
     // MARK: Opening files

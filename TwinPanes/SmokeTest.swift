@@ -140,6 +140,7 @@ struct SmokeTest {
         // would hide its footprint.
         await textModeAtTheThreshold(check, in: first)
         await twoPanels(check, in: second)
+        await tabMoves(check)
         await panelDivider(check, in: second)
         await sidebar(check, in: second, alongside: first)
         await relaunchChecks(check)

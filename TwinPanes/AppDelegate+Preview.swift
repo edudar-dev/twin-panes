@@ -122,9 +122,9 @@ extension AppDelegate {
             sessions: sessions, isFollowing: isFollowing,
             formatOverrides: PreviewFormatOverrides(defaults: preferences)
         ) { [weak self] url, scope in
-            let owner = created.flatMap { self?.controller(containing: $0.id) }
-            let slot = created.flatMap { owner?.layout.slot(of: $0.id) }
-            self?.openFile(url, scope: scope, in: owner, slot: slot)
+            let current = created.flatMap { self?.controller(containing: $0.id) }
+            let slot = created.flatMap { current?.layout.slot(of: $0.id) }
+            self?.openFile(url, scope: scope, in: current, slot: slot)
         }
         created = item
         return item
@@ -145,12 +145,11 @@ extension AppDelegate {
         let liveIDs = Set(workspace.allItems.map(\.id))
         quickViewSources = quickViewSources.filter { liveIDs.contains($0.key) }
         for item in controller.layout.allItems {
-            guard let quickView = item as? QuickViewItem,
-                quickView.isFollowing,
-                let sourceID = quickViewSources[quickView.id]
-            else { continue }
+            guard let quickView = item as? QuickViewItem, quickView.isFollowing else { continue }
             let quickViewSlot = controller.layout.slot(of: quickView.id)
-            let sourceSlot = controller.layout.slot(of: sourceID)
+            let sourceSlot = quickViewSources[quickView.id].flatMap {
+                controller.layout.slot(of: $0)
+            }
             if sourceSlot == nil || quickViewSlot == sourceSlot {
                 quickView.detachFromSource()
                 quickViewSources.removeValue(forKey: quickView.id)
