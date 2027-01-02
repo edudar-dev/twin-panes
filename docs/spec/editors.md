@@ -61,6 +61,12 @@ Toggling a mark changes neither the file nor its edit history.
 ## Editable Text Mode
 
 - **Thresholds:** Available for files `<= 16 MiB` by default (configurable from `1` to `64 MiB` in `Settings…`, defaulting to `TextModeLimits.fileByteCount`) whose longest line is `<= 64 KiB` (`TextModeLimits.lineByteCount`, measured in UTF-8 bytes of decoded text).
+- **One Text view per session (D86).** The first tab entering Text reserves the mode
+  before the asynchronous line scan, including Markdown and the read-only large-text
+  viewer. Other tabs stay in Hex, including on restoration. Their Text controls become
+  available when the owner closes or switches to Hex. Entering Text drops any other
+  tab's cached editable surface. Each view retains its own selection and scroll state.
+  Edits, dirty state and undo belong to the session.
 - **TextKit 2 surface (`D71`):** Uses `NSTextView` with `NSTextContentStorage`, `NSTextLayoutManager`, an `NSRulerView` line-number gutter backed by incremental `LineStarts`, `Wrap Long Lines` toggle, and file-drop forwarding to the window. Vertical line metrics (`TextLineMetrics`, `+3 pt` row spacing applied via `NSParagraphStyle.minimumLineHeight`) and text insets (`8 pt` horizontal, `4 pt` vertical) align with `VirtualTextView` so switching between Quick View, Large-Text, and editable Text mode preserves line spacing across fonts and sizes. Smart substitutions, spell checking, system find bar, and `NSTextView`'s native undo manager are disabled so `EditorSession.UndoStack` remains the sole history.
 - **Wrap Long Lines:** The text container tracks the view width in both modes. With wrapping
   off, the editor uses a fixed layout width of 64 KiB times the maximum zoomed font size in
@@ -73,7 +79,7 @@ Toggling a mark changes neither the file nor its edit history.
 - **Sync invariants:** Marked IME composition stays local until committed; `TextTreeDiff` applies changes `<= 1 MiB` as one storage edit and larger changes or disk reloads as full decodes (invalidating TextKit 2 layout before reuse).
 - **Structured syntax highlighting:** Editable Text mode shares `SyntaxHighlighter` (`TextEditKit`) with Markdown source mode to color structured formats recognized by `PreviewClassifier` (`JSON`, `XML`, `plist`, `YAML`, `TOML`, `CSV`, `TSV`, `.properties`) via `StructuredTokenizer` (`TwinPanesCore`) up to **3 MiB** (`EditorMode.syntaxHighlightByteLimit`); files above 3 MiB stay uncolored. Tokenizing runs off `@MainActor` after a `160 ms` typing debounce (immediately on load or mode enable), shifting existing tokens across edits and dropping stale results on revision mismatch so colors do not flash off while typing. Only viewport foreground rendering attributes (`StructuredSyntaxPalette`) are applied—never `NSTextStorage` attributes—so untouched bytes are preserved verbatim on save. Because TextKit 2 rendering attributes cannot change `.font` weight without shifting layout metrics, `.header` tokens (CSV/TOML headers) intentionally remain regular weight in editable Text mode, whereas Quick View (`ShapedTextLine`) derives a bold variant of the active editor font.
 
-> **Intentional limitations:** Multi-range / >1 MiB neighbourhood re-decoding gaps, IME multiline ruler staleness, and live external-write / initial-load save edge cases are tracked in [#148](https://github.com/edudar-dev/twin-panes/issues/148); per-tab `NSTextContentStorage` rather than cross-view sharing is tracked in [#26](https://github.com/edudar-dev/twin-panes/issues/26).
+> **Intentional limitations:** Multi-range / >1 MiB neighbourhood re-decoding gaps, IME multiline ruler staleness, and live external-write / initial-load save edge cases are tracked in [#148](https://github.com/edudar-dev/twin-panes/issues/148).
 
 ## Read-Only Large-Text Viewer
 

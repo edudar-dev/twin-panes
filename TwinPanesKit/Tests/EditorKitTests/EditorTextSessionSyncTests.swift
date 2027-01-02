@@ -64,6 +64,31 @@ import WorkspaceKit
         #expect(item.controller.textController?.view.isHidden == false)
     }
 
+    @Test func handingOffDuringDecodeLoadsTheReplacementSurface() async throws {
+        defer { try? FileManager.default.removeItem(at: url) }
+        try Data("hello\n".utf8).write(to: url)
+        let item = try EditorItem(url: url)
+        let peer = EditorItem(session: item.session)
+        defer {
+            peer.willClose()
+            item.willClose()
+        }
+        item.host = host
+        host.onStatus = { [weak host] message in
+            guard message == Self.loadingNotice else { return }
+            host?.onStatus = nil
+            item.setMode(.hex)
+            peer.setMode(.text)
+            peer.setMode(.hex)
+            item.setMode(.text)
+        }
+        item.setMode(.text)
+        await item.finishTextLoad()
+        #expect(host.onStatus == nil)
+        #expect(item.textView?.string == "hello\n")
+        #expect(item.textView?.isEditable == true)
+    }
+
     @Test func aPreflightReadFailureRemainsInTheStatus() async throws {
         defer { try? FileManager.default.removeItem(at: url) }
         try Data("hello\n".utf8).write(to: url)

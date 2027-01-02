@@ -28,6 +28,7 @@ import WorkspaceKit
     }
 
     func restoredTab(_ state: EditorState) async -> EditorItem {
+        item.setMode(.hex)
         let tab = EditorItem(session: item.session)
         tab.restoreView(state)
         await tab.finishTextLoad()
@@ -63,7 +64,7 @@ import WorkspaceKit
         state.markdownSplitFraction = nil
         let v3 = ItemState(kind: .editor, version: 3, payload: try JSONEncoder().encode(state))
         let decoded = try #require(EditorItem.editorState(from: v3))
-        let restored = EditorItem(session: mdItem.session)
+        let restored = try EditorItem(url: mdURL)
         restored.restoreView(decoded)
         await restored.finishTextLoad()
         #expect(restored.mode == .text)
@@ -84,7 +85,7 @@ import WorkspaceKit
         mdItem.markdownSplitFraction = 0.65
         let payload = try #require(mdItem.restorableState)
         let decoded = try #require(EditorItem.editorState(from: payload))
-        let restored = EditorItem(session: mdItem.session)
+        let restored = try EditorItem(url: mdURL)
         restored.restoreView(decoded)
         await restored.finishTextLoad()
         #expect(restored.markdownLayout == .split)
@@ -107,7 +108,7 @@ import WorkspaceKit
             (-1.0, MarkdownModeViewController.clampedSplitFraction(0)),
         ] {
             state.markdownSplitFraction = saved
-            let restored = EditorItem(session: mdItem.session)
+            let restored = try EditorItem(url: mdURL)
             restored.restoreView(state)
             await restored.finishTextLoad()
             #expect(restored.markdownSplitFraction == expected)

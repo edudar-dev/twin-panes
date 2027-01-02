@@ -41,7 +41,9 @@ extension EditorItem {
             let target = currentVersion
             viewerText = nil
             shownText = nil
-            textSync = Task { [weak self] in await self?.reinterpretViewer(target, as: encoding) }
+            textSync = Task { [weak self] in
+                await self?.reinterpretWithoutEditor(target, as: encoding)
+            }
             controller.view.window?.invalidateRestorableState()
             return
         }
@@ -50,13 +52,15 @@ extension EditorItem {
         controller.view.window?.invalidateRestorableState()
     }
 
-    private func reinterpretViewer(_ target: ShownText, as encoding: TextEncoding?) async {
+    private func reinterpretWithoutEditor(_ target: ShownText, as encoding: TextEncoding?) async {
         let snapshot = target.snapshot
+        let limit = largeText == nil ? activeEditableTextByteLimit : nil
         let detection = await Task.detached {
             try encoding.map { try EncodingDetector.detect(snapshot, as: $0) }
+                ?? limit.map { try EncodingDetector.detect(snapshot, limit: $0) }
                 ?? EncodingDetector.detectFromSample(snapshot)
         }.result
-        guard mode.usesTextSurface, !Task.isCancelled else {
+        guard !Task.isCancelled else {
             textSync = nil
             return
         }
@@ -76,12 +80,20 @@ extension EditorItem {
             // must not carry into the new one.
             viewerText = target
         }
+        guard mode.usesTextSurface else {
+            textSync = nil
+            return
+        }
         await runTextSync()
     }
 
     private func runReinterpretation() async {
         defer { textSync = nil }
-        guard let text = controller.textController else { return }
+        guard let text = controller.textController else {
+            // A peer took the cached surface before this task started. Record the
+            // new choice before syncing so an earlier pick cannot override it.
+            return await reinterpretWithoutEditor(currentVersion, as: encodingOverride)
+        }
         let revision = contentRevision
         let target = currentVersion
         host?.showStatus(Self.loadingNotice)

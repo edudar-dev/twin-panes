@@ -313,6 +313,7 @@ extension SmokeTest {
         check(binary.mode == .hex, "a binary file opens in Hex")
         guard let state = text.restorableState, let saved = EditorItem.editorState(from: state)
         else { return check(false, "capture the text tab's state") }
+        text.setMode(.hex)
         let restored = EditorItem(session: text.session)
         restored.restoreView(saved)
         await restored.finishTextLoad()

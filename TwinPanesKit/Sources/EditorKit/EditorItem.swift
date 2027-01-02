@@ -321,7 +321,9 @@ public final class EditorItem: WorkspaceItem {
         textSync?.cancel()
         stopViewer()
         session.unobserve(self)
-        if session.detachView(self) {
+        let lastView = session.detachView(self)
+        refreshOtherTextControls()
+        if lastView {
             session.stopWatching()
             session.close()
         }

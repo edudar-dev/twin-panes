@@ -143,6 +143,26 @@ import TwinPanesCore
         #expect(item.textEncoding == .macRoman)
     }
 
+    @Test func queuedEncodingChangeSurvivesTextHandoff() async throws {
+        defer { try? FileManager.default.removeItem(at: url) }
+        let item = try await makeItem()
+        let peer = EditorItem(session: item.session)
+        defer {
+            peer.willClose()
+            item.willClose()
+        }
+        await read(item, as: .windowsLatin1)
+        item.readText(as: .macRoman)
+        item.setMode(.hex)
+        peer.setMode(.text)
+        peer.setMode(.hex)
+        item.setMode(.text)
+        await item.finishTextLoad()
+        #expect(item.textEncoding == .macRoman)
+        #expect(item.textView?.string == Self.macRomanText)
+        #expect(item.textView?.isEditable == true)
+    }
+
     @Test func theChoiceIsSavedWithTheTab() async throws {
         defer { try? FileManager.default.removeItem(at: url) }
         let item = try await makeItem()
@@ -151,7 +171,7 @@ import TwinPanesCore
         let state = try #require(EditorItem.editorState(from: saved))
         #expect(state.encodingOverride == TextEncoding.macRoman.rawValue)
 
-        let tab = EditorItem(session: item.session)
+        let tab = try EditorItem(url: url)
         tab.restoreView(state)
         await tab.finishTextLoad()
         #expect(tab.textEncoding == .macRoman)
@@ -163,7 +183,7 @@ import TwinPanesCore
         let item = try await makeItem()
         let state = try savedState(of: item)
         #expect(state.encodingOverride == nil)
-        let tab = EditorItem(session: item.session)
+        let tab = try EditorItem(url: url)
         tab.restoreView(state)
         await tab.finishTextLoad()
         #expect(tab.textEncoding == .windowsLatin1)
@@ -174,7 +194,7 @@ import TwinPanesCore
         let item = try await makeItem()
         var state = try savedState(of: item)
         state.encodingOverride = "shift-jis"
-        let tab = EditorItem(session: item.session)
+        let tab = try EditorItem(url: url)
         tab.restoreView(state)
         await tab.finishTextLoad()
         #expect(tab.textEncoding == .windowsLatin1)

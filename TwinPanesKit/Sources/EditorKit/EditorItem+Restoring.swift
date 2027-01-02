@@ -139,7 +139,9 @@ extension EditorItem {
             case let raw?: EditorMode(rawValue: raw)
             case nil: nil
             }
-        guard let savedMode = restoredMode, savedMode.usesTextSurface else { return }
+        guard let savedMode = restoredMode, savedMode.usesTextSurface, canEnterTextMode else {
+            return
+        }
         if isMarkdownType {
             if let fraction = state.markdownSplitFraction {
                 markdownSplitFraction = MarkdownModeViewController.clampedSplitFraction(fraction)
