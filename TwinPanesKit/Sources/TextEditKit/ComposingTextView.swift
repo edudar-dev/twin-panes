@@ -40,9 +40,14 @@ final class ComposingTextView: NSTextView {
 
     override func layout() {
         super.layout()
-        if let scroll = enclosingScrollView, scroll.hasHorizontalScroller {
-            scroll.reflectScrolledClipView(scroll.contentView)
+        guard let scroll = enclosingScrollView, scroll.hasHorizontalScroller else { return }
+        let clip = scroll.contentView
+        // A smaller font can leave the old horizontal origin beyond the end of the text.
+        if clip.bounds.maxX > clip.documentRect.maxX {
+            let x = clip.constrainBoundsRect(clip.bounds).minX
+            clip.scroll(to: NSPoint(x: x, y: clip.bounds.minY))
         }
+        scroll.reflectScrolledClipView(clip)
     }
 
     override func viewDidMoveToWindow() {

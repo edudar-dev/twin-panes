@@ -3,6 +3,7 @@ import Foundation
 import Synchronization
 import Testing
 import TwinPanesCore
+import WorkspaceKit
 
 @testable import TextEditKit
 
@@ -89,6 +90,21 @@ struct TextWrapLinesTests {
         textView.scrollRangeToVisible(NSRange(location: Self.longLineLength, length: 0))
         #expect(clip.bounds.minX > 0)
         #expect(clip.bounds.maxX <= clip.documentRect.maxX)
+    }
+
+    @Test func zoomingOutAtTheRightEdgeKeepsTextVisible() async throws {
+        await show(longLine)
+        controller.setWrapsLines(false)
+        let clip = try #require(scrollView?.contentView)
+        window.layoutIfNeeded()
+        textView.scrollRangeToVisible(NSRange(location: Self.longLineLength, length: 0))
+        #expect(clip.bounds.minX > 0)
+        let smaller = EditorAppearance.font(for: .default, zoom: ViewerZoom.actualSize.zoomedOut())
+        controller.applyAppearance(font: smaller, colors: controller.editorColors)
+        window.layoutIfNeeded()
+        window.displayIfNeeded()
+        #expect(clip.bounds.maxX <= clip.documentRect.maxX)
+        #expect(clip.bounds.minX > 0)
     }
 
     @Test func unwrappingMakesTheWholeLineReachable() async throws {
