@@ -7,7 +7,7 @@ import WorkspaceKit
 extension SmokeChild {
     static let editedOffset: UInt64 = 0x10
 
-    /// Types a byte into an editor with real key events and saves the window's state.
+    /// Types a byte into an editor with real key events and saves both windows.
     /// Each journal record is written at once, so it survives the SIGKILL that follows.
     func editAndWait(app: AppDelegate) async throws {
         let controller = app.openMainWindow()
@@ -28,19 +28,29 @@ extension SmokeChild {
             window.sendEvent(event)
         }
         guard editor.isDirty else { throw SmokeChildError.missing("the typed edit") }
-        try controller.frameController.windowState.encoded().write(to: stateFile)
+        let second = app.newView(of: editor, in: controller)
+        guard let moved = app.moveTabToNewWindow(second.id, from: controller) else {
+            throw SmokeChildError.missing("a second view of the dirty session")
+        }
+        try archive(controller).write(to: stateFile)
+        try archive(moved).write(to: movedFile)
     }
 
-    /// Restarts as the app does after a crash: recovery holds the crashed sessions, the
-    /// window is restored, and its editor tab claims its file's session.
+    /// Recovery holds the session while saved windows claim it, if any.
     func recover(app: AppDelegate) async throws -> RecoveredEdits {
         let found = app.crashedSessions(in: sessionsRoot)
         let recovery = LaunchRecovery(found, registry: app.sessions)
-        let state = try WindowState(decoding: Data(contentsOf: stateFile))
-        app.openMainWindow(restoring: state)
+        let archives = [stateFile, movedFile]
+        for archive in archives where FileManager.default.fileExists(atPath: archive.path) {
+            try restore(Data(contentsOf: archive), app: app)
+        }
+        if app.windowControllers.isEmpty { app.openMainWindow() }
         let unclaimed = recovery.takeUnclaimed { app.editorItem(showing: $0) != nil }
         app.showRecovered(unclaimed)
         let editors = app.workspace.allItems.compactMap { $0 as? EditorItem }
+        guard let session = found.first,
+            editors.allSatisfy({ $0.session === session && $0.isDirty })
+        else { throw SmokeChildError.missing("shared dirty views of the recovered session") }
         let offset = Self.editedOffset
         return RecoveredEdits(
             recoveredSessions: found.count, unclaimedSessions: unclaimed.count,

@@ -28,8 +28,9 @@ Twin Panes is early and changing quickly. Right now it offers:
   resizing; keyboard focus switching; and Safari-style tabs in each panel that you can
   reorder or move between sides.
 - **Sidebar, restore and path completion:** A Finder-style sidebar of favorites
-  and mounted volumes (with eject), windows that come back after a relaunch with
-  their panels and tabs, and Tab completion in the path field, like a shell's.
+  and mounted volumes (with eject), and Tab completion in the path field, like a shell's.
+  When macOS reopens windows, each comes back with its own panels, tabs and zoom.
+  Views of the same file share edits across windows, including recovered edits.
 - **File operations, Norton Commander style:** Copy and move to the other panel (F5,
   F6), rename (F2), new folder (F7), new file (⇧F4), trash (F8) and delete (⇧F8)
   with an optional function-key bar. Copies and moves queue and run one at a time, with a
@@ -153,7 +154,7 @@ and saved positions between Text and Hex. Encoding choices reinterpret the same 
 In rough order:
 
 1. **Polish:** More text encodings in the hex view.
-2. **Power-user workspace:** Multiple windows and a built-in terminal.
+2. **Power-user workspace:** A built-in terminal.
 3. **More file-manager features:** Dragging files between panels and Finder, remote
    connections, folder compare and sync, batch rename, archives, and Norton
    Commander-style marking.

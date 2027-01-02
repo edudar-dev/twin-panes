@@ -15,7 +15,7 @@ public struct ItemState: Codable, Equatable, Sendable {
     }
 }
 
-/// One panel's tabs, left to right, and which of them is selected.
+/// One slot's tabs, left to right, and which of them is selected.
 public struct PanelState: Codable, Equatable, Sendable {
     public var items: [ItemState]
     public var selectedIndex: Int?
@@ -37,6 +37,8 @@ public struct WindowState: Codable, Equatable, Sendable {
     public var version = Self.currentVersion
     public var left: PanelState
     public var right: PanelState
+    /// Bottom drawer tabs and selection. Absent in older archives and empty drawers.
+    public var drawer: PanelState?
     public var activePanel: SlotID
     public var zoomed: TabPosition?
     /// The left panel's share of the split, 0...1; nil starts the panels as halves.
@@ -129,45 +131,45 @@ extension MainFrameLayout {
     /// The tabs to save. Items without `restorableState` are left out, and the
     /// selection and zoom are kept only when they name a saved tab.
     public var savedState: WindowState {
-        let leftEntries = savedEntries(in: .leftPanel)
-        let rightEntries = savedEntries(in: .rightPanel)
-        let zoomed = zoomedItemID.flatMap { id in
-            [(SlotID.leftPanel, leftEntries), (.rightPanel, rightEntries)].lazy
-                .compactMap { panel, entries in
-                    entries.firstIndex { $0.0 == id }.map { TabPosition(panel: panel, index: $0) }
-                }.first
+        func save(_ slot: SlotID) -> (tabs: PanelState, zoomed: TabPosition?) {
+            let entries = items(in: slot).compactMap { item in
+                item.restorableState.map { (item.id, $0) }
+            }
+            let tabs = PanelState(
+                items: entries.map(\.1),
+                selectedIndex: entries.firstIndex { $0.0 == selection[slot] })
+            let zoomed = entries.firstIndex { $0.0 == zoomedItemID }
+                .map { TabPosition(panel: slot, index: $0) }
+            return (tabs, zoomed)
         }
+        let left = save(.leftPanel)
+        let right = save(.rightPanel)
+        let drawer = save(.drawer)
         return WindowState(
-            left: panelState(for: .leftPanel, entries: leftEntries),
-            right: panelState(for: .rightPanel, entries: rightEntries),
-            activePanel: activePanel, zoomed: zoomed)
-    }
-
-    private func savedEntries(in panel: SlotID) -> [(ItemID, ItemState)] {
-        items(in: panel).compactMap { item in item.restorableState.map { (item.id, $0) } }
-    }
-
-    private func panelState(for panel: SlotID, entries: [(ItemID, ItemState)]) -> PanelState {
-        PanelState(
-            items: entries.map(\.1),
-            selectedIndex: selection[panel].flatMap { id in entries.firstIndex { $0.0 == id } })
+            left: left.tabs, right: right.tabs,
+            drawer: drawer.tabs.items.isEmpty ? nil : drawer.tabs,
+            activePanel: activePanel, zoomed: left.zoomed ?? right.zoomed ?? drawer.zoomed)
     }
 
     /// Adds the tabs `state` describes. Tabs the restorer can't rebuild are skipped; a
-    /// skipped selection falls back to the panel's first tab and a skipped zoom to
+    /// skipped selection falls back to the slot's first tab and a skipped zoom to
     /// none. Panels left empty get the filler's tab, so a window that restores nothing
     /// opens with the default browsers.
     public func restore(_ state: WindowState, using restorer: ItemRestorer) {
         var zoomed: ItemID?
-        for (panel, saved) in [(SlotID.leftPanel, state.left), (.rightPanel, state.right)] {
+        let slots: [(SlotID, PanelState?)] = [
+            (.leftPanel, state.left), (.rightPanel, state.right), (.drawer, state.drawer),
+        ]
+        for (slot, saved) in slots {
+            guard let saved else { continue }
             var selected: ItemID?
             for (index, itemState) in saved.items.enumerated() {
                 guard let item = restorer.item(from: itemState) else { continue }
-                insert(item, in: panel, at: items(in: panel).count, select: false)
+                insert(item, in: slot, at: items(in: slot).count, select: false)
                 if index == saved.selectedIndex { selected = item.id }
-                if state.zoomed == TabPosition(panel: panel, index: index) { zoomed = item.id }
+                if state.zoomed == TabPosition(panel: slot, index: index) { zoomed = item.id }
             }
-            if let first = selected ?? items(in: panel).first?.id { select(first) }
+            if let first = selected ?? items(in: slot).first?.id { select(first) }
         }
         fillEmptyPanels()
         // Saved state is data from disk: a slot that isn't a panel is ignored.
