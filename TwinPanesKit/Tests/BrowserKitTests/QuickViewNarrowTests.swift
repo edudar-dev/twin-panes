@@ -45,6 +45,27 @@ import WorkspaceKit
         }
     }
 
+    @Test func longFolderNameTruncatesInsideThePanelMinimum() throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        let item = try makeItem()
+        defer { item.willClose() }
+        let folder = root.appendingPathComponent(Self.longName, isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: false)
+        let entry = DirectoryEntry(
+            url: folder, name: Self.longName, isDirectory: true, isPackage: false,
+            isSymbolicLink: false, isHidden: false, size: nil, modified: nil, type: .folder)
+        item.retarget(to: entry, scope: nil)
+        let content = narrowed(item)
+        let title = try #require(
+            view(withID: "quickViewPlaceholderTitle", in: content) as? NSTextField)
+        let shown = title.convert(title.bounds, to: content)
+        #expect(content.frame.width == Self.panelMinimum)
+        #expect(!title.isHiddenOrHasHiddenAncestor)
+        #expect(title.stringValue == Self.longName)
+        #expect(shown.width > 0 && shown.minX >= 0 && shown.maxX <= content.bounds.maxX)
+        #expect(title.lineBreakMode == .byTruncatingMiddle)
+    }
+
     @Test func theStructuredNoticeDoesNotHoldThePanelWide() throws {
         defer { try? FileManager.default.removeItem(at: root) }
         let item = try makeItem()

@@ -9,6 +9,7 @@ final class QuickViewViewController: NSViewController, CommandScopeProviding, NS
 
     /// How much of the header's first line a long file name keeps before it truncates.
     private static let titleShare: CGFloat = 80
+    private static let placeholderInset: CGFloat = 16
     private static let headerMetrics = WrappingRowLayout.Metrics(
         horizontalInset: 10, verticalInset: 6, spacing: 8, lineSpacing: 6)
 
@@ -34,7 +35,7 @@ final class QuickViewViewController: NSViewController, CommandScopeProviding, NS
     private let placeholderStack = NSStackView()
     private let placeholderIcon = NSImageView()
     private let placeholderTitle = NSTextField(labelWithString: "")
-    private let placeholderSubtitle = NSTextField(labelWithString: "")
+    private let placeholderSubtitle = NSTextField(wrappingLabelWithString: "")
 
     private var quickLookHost: QuickLookHostView?
     private(set) var structuredController: StructuredTextViewController?
@@ -182,8 +183,13 @@ final class QuickViewViewController: NSViewController, CommandScopeProviding, NS
         placeholderIcon.symbolConfiguration = NSImage.SymbolConfiguration(
             pointSize: 32, weight: .regular)
         placeholderIcon.contentTintColor = .secondaryLabelColor
+        placeholderTitle.setAccessibilityIdentifier("quickViewPlaceholderTitle")
         placeholderTitle.font = .systemFont(ofSize: NSFont.systemFontSize, weight: .medium)
         placeholderTitle.textColor = .secondaryLabelColor
+        placeholderTitle.lineBreakMode = .byTruncatingMiddle
+        placeholderTitle.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        placeholderSubtitle.alignment = .center
+        placeholderSubtitle.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         placeholderSubtitle.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
         placeholderSubtitle.textColor = .tertiaryLabelColor
         placeholderStack.orientation = .vertical
@@ -197,6 +203,8 @@ final class QuickViewViewController: NSViewController, CommandScopeProviding, NS
         NSLayoutConstraint.activate([
             placeholderStack.centerXAnchor.constraint(equalTo: bodyContainer.centerXAnchor),
             placeholderStack.centerYAnchor.constraint(equalTo: bodyContainer.centerYAnchor),
+            placeholderStack.widthAnchor.constraint(
+                lessThanOrEqualTo: bodyContainer.widthAnchor, constant: -2 * Self.placeholderInset),
         ])
     }
 
