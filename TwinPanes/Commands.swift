@@ -80,6 +80,7 @@ extension CommandID {
     static let viewActualSize: CommandID = "view.actualSize"
     static let switchPanel: CommandID = "panel.switch"
     static let moveTabToOtherPanel: CommandID = "panel.moveTab"
+    static let moveTabToNewWindow: CommandID = "window.moveTabToNewWindow"
     static let browserView: CommandID = "browser.view"
     static let browserViewInSamePanel: CommandID = "browser.viewInSamePanel"
     static let browserEdit: CommandID = "browser.edit"
@@ -255,6 +256,9 @@ enum DefaultCommands {
         add(
             .moveTabToOtherPanel, "Move Tab to Other Panel",
             #selector(MainFrameViewController.moveTabToOtherPanel(_:)), scope: .mainFrame)
+        add(
+            .moveTabToNewWindow, "Move Tab to New Window",
+            #selector(MainFrameViewController.moveTabToNewWindow(_:)), scope: .mainFrame)
         add(.browserView, "View", #selector(BrowserActions.browserView(_:)), scope: browser)
         add(
             .browserViewInSamePanel, "View in This Panel",
