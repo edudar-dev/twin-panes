@@ -68,6 +68,34 @@ private final class CountingItem: WorkspaceItem {
         #expect(restored.zoomedItem?.title == "b")
     }
 
+    @Test func mergedDrawerKeepsOrderSelectionAndZoomAcrossSkippedItems() throws {
+        let source = MainFrameLayout(filler: .testBrowsers)
+        saved.insert(restorable("left"))
+        saved.insert(restorable("right"), in: .rightPanel)
+        saved.insert(restorable("first"), in: .drawer)
+        source.insert(TestItem("transient"), in: .drawer)
+        source.insert(restorable("future", version: 2), in: .drawer)
+        let last = restorable("last")
+        source.insert(last, in: .drawer)
+        saved.merge(from: [source])
+        saved.select(last.id)
+        saved.toggleZoom(last.id)
+        try roundTrip()
+        #expect(titles(restored, .drawer) == ["first", "last"])
+        #expect(restored.selectedItem(in: .drawer)?.title == "last")
+        #expect(restored.zoomedItem?.title == "last")
+        #expect(restored.activePanel == .rightPanel)
+    }
+
+    @Test func missingDrawerSelectionFallsBackWithoutFillingTheDrawer() throws {
+        saved.insert(restorable("first"), in: .drawer)
+        saved.insert(restorable("future", version: 2), in: .drawer)
+        saved.toggleZoom(saved.selectedItem(in: .drawer)?.id)
+        try roundTrip()
+        #expect(restored.selectedItem(in: .drawer)?.title == "first")
+        #expect(restored.zoomedItem == nil)
+    }
+
     @Test func itemsWithoutStateArentSaved() throws {
         saved.insert(restorable("a"))
         saved.insert(TestItem("unsaved"))
@@ -105,6 +133,7 @@ private final class CountingItem: WorkspaceItem {
         try roundTrip()
         #expect(restored.items(in: .leftPanel).map(\.kind) == ["filler"])
         #expect(restored.items(in: .rightPanel).map(\.kind) == ["filler"])
+        #expect(restored.items(in: .drawer).isEmpty)
     }
 
     @Test func stateFromANewerBuildIsRefused() throws {
@@ -146,6 +175,7 @@ private final class CountingItem: WorkspaceItem {
         #expect(!legacyJSON.contains("previewShown") && !legacyJSON.contains("previewWidth"))
         let decodedLegacy = try WindowState(decoding: legacyData)
         #expect(decodedLegacy.version == 1)
+        #expect(decodedLegacy.drawer == nil)
         #expect(decodedLegacy.previewShown == nil && decodedLegacy.previewWidth == nil)
 
         state.previewShown = true

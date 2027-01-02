@@ -6,8 +6,6 @@ import WorkspaceKit
 /// "Close windows when quitting an app" setting, and calls this class for each saved
 /// window before `applicationDidFinishLaunching`.
 final class MainWindowRestoration: NSObject, NSWindowRestoration {
-    static let identifier = NSUserInterfaceItemIdentifier("mainWindow")
-
     static func restoreWindow(
         withIdentifier identifier: NSUserInterfaceItemIdentifier, state: NSCoder,
         completionHandler: @escaping (NSWindow?, (any Error)?) -> Void
@@ -18,7 +16,11 @@ final class MainWindowRestoration: NSObject, NSWindowRestoration {
             }
             do {
                 let saved = try WindowState(restorableStateFrom: state)
-                completionHandler(app.openMainWindow(restoring: saved, show: false).window, nil)
+                let window = app.openMainWindow(restoring: saved, show: false).window
+                // Older builds used one identifier for every window. Keep the new
+                // identifier for those windows so they can be saved independently.
+                if identifier.rawValue != "mainWindow" { window?.identifier = identifier }
+                completionHandler(window, nil)
             } catch {
                 // AppKit leaves the window out; with none restored, the app opens a new
                 // one as on a first launch.

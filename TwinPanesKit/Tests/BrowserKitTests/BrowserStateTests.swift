@@ -109,6 +109,28 @@ private final class StatusHost: WorkspaceHost {
         #expect(host.statuses.last?.contains("no longer there") == true)
     }
 
+    @Test func aLostGrantKeepsTheFolderForTheAccessPrompt() async throws {
+        defer { cleanUp() }
+        let folder = url("a")
+        try grants.add(folder)
+        await go("a/inner")
+        let granted = try await restored()
+        let scope = try #require(granted.activeScope)
+        #expect(BookmarkStore.pathsEqual(scope.url, folder))
+        granted.willClose()
+        grants.forget(folder)
+        let fm = FileManager.default
+        try fm.setAttributes([.posixPermissions: 0], ofItemAtPath: folder.path)
+        defer {
+            // Restore traversal so the fixture can be removed.
+            try? fm.setAttributes([.posixPermissions: 0o700], ofItemAtPath: folder.path)
+        }
+        let tab = try await restored()
+        #expect(tab.folder.path == url("a/inner").path)
+        #expect(tab.needsAccess)
+        #expect(tab.activeScope == nil)
+    }
+
     @Test func aPayloadThatIsntABrowsersIsRefused() {
         defer { cleanUp() }
         let state = ItemState(kind: .browser, version: 1, payload: Data("not json".utf8))

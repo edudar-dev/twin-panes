@@ -212,14 +212,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         return restorer
     }()
 
-    /// An editor tab on the file `state` names, opened the way Open Recent opens one,
-    /// with its view put back. Nil when the file can't be reached any more: the
-    /// restorer skips the tab.
+    /// Each saved tab gets its own view, even when another window already claimed the
+    /// session. Opening a file interactively still focuses an existing view.
     private func restoredEditor(from state: ItemState) -> EditorItem? {
         guard let saved = EditorItem.editorState(from: state),
             let (url, _) = BookmarkStore.resolve(saved.fileBookmark),
-            let (session, _) = try? sessions.open(url, scope: SecurityScope(url: url)),
-            editorItem(showing: session) == nil
+            let (session, _) = try? sessions.open(url, scope: SecurityScope(url: url))
         else { return nil }
         let item = EditorItem(
             session: session, preferences: hexViewPreferences, editorPreferences: editorPreferences)
@@ -481,7 +479,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
             window.isRestorable = !Self.isIsolatedRun
             if Self.isBackgroundRun { window.level = Self.isolatedWindowLevel }
             window.restorationClass = MainWindowRestoration.self
-            window.identifier = MainWindowRestoration.identifier
+            window.identifier = NSUserInterfaceItemIdentifier(UUID().uuidString)
         }
         controller.frameController.onMoveTabToNewWindow = { [weak self, weak controller] id in
             guard let self, let controller else { return }

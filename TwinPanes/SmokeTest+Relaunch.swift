@@ -17,7 +17,8 @@ extension SmokeTest {
         }
         await selfLaunch(check)
         await restoreRelaunch(check)
-        await crashRelaunch(check)
+        await recoverWithWindows(check)
+        await recoverWithoutWindows(check)
     }
 
     /// Self-launch check (D47, docs/DEVELOPMENT.md#test): the sandboxed app can start its own executable
@@ -107,8 +108,7 @@ extension SmokeTest {
 }
 
 extension SmokeTest {
-    /// Restore relaunch check (D47, docs/spec/workspace.md#state-restoration-vs-crash-recovery): a window comes back after a relaunch with
-    /// its panels, tabs, folders, history, sort order, hidden files and editor view.
+    /// Restores moved views in two windows, then merges and restores the result (D47).
     func restoreRelaunch(_ check: (Bool, String) -> Void) async {
         let fm = FileManager.default
         let folder = fm.temporaryDirectory
@@ -128,12 +128,16 @@ extension SmokeTest {
         }
         let (saved, saveOutcome) = await launchChild("restore-save", in: folder)
         guard saved != nil else {
-            return check(false, "the first launch saves its window (\(saveOutcome))")
+            return check(false, "the first launch saves both windows (\(saveOutcome))")
         }
         let (loaded, loadOutcome) = await launchChild("restore-load", in: folder)
         guard let shown = loaded?.shown else {
-            return check(false, "the second launch restores the window (\(loadOutcome))")
+            return check(false, "the second launch restores both windows (\(loadOutcome))")
         }
+        check(
+            loaded?.isSandboxed == true,
+            "sandboxed restore checks moved and merged tabs, shared views, zoom and drawer selection"
+        )
         print("  info restored window: \(shown)")
         check(
             shown.leftTabs == ["a"] && shown.rightTabs == ["b", "data.bin"]
@@ -160,9 +164,27 @@ extension SmokeTest {
 }
 
 extension SmokeTest {
-    /// Crash relaunch check (D15, D47, docs/spec/storage.md#crash-recovery-and-external-change-detection): edits survive the app being killed, and come
-    /// back in the restored tab on their file, dirty.
-    func crashRelaunch(_ check: (Bool, String) -> Void) async {
+    private func recoverWithWindows(_ check: (Bool, String) -> Void) async {
+        guard let recovered = await crashRelaunch(check) else { return }
+        check(
+            recovered.recoveredSessions == 1 && recovered.unclaimedSessions == 0
+                && recovered.editorTabs == 2,
+            "two restored windows share one recovered session")
+    }
+
+    private func recoverWithoutWindows(_ check: (Bool, String) -> Void) async {
+        guard let recovered = await crashRelaunch(check, afterCrash: SmokeChild.removeArchives)
+        else { return }
+        check(
+            recovered.recoveredSessions == 1 && recovered.unclaimedSessions == 1
+                && recovered.editorTabs == 1,
+            "recovery opens one dirty tab even without saved windows")
+    }
+
+    /// Both launches must recover the edit from the journal (D15, D47).
+    private func crashRelaunch(
+        _ check: (Bool, String) -> Void, afterCrash: (URL) throws -> Void = { _ in }
+    ) async -> RecoveredEdits? {
         let fm = FileManager.default
         let folder = fm.temporaryDirectory
             .appendingPathComponent("smoke-crash-\(UUID().uuidString)", isDirectory: true)
@@ -172,23 +194,29 @@ extension SmokeTest {
             try fm.createDirectory(at: folder, withIntermediateDirectories: true)
             try Data(repeating: 0, count: 256).write(to: folder.appendingPathComponent("data.bin"))
         } catch {
-            return check(false, "create the crash relaunch's folder: \(error)")
+            check(false, "create the crash relaunch's folder: \(error)")
+            return nil
         }
         let (edited, editOutcome) = await crashChild("crash-edit", in: folder)
         guard edited != nil else {
-            return check(false, "the first launch edits before it's killed (\(editOutcome))")
+            check(false, "the first launch edits before it's killed (\(editOutcome))")
+            return nil
+        }
+        do {
+            try afterCrash(folder)
+        } catch {
+            check(false, "prepare recovery after the crash: \(error)")
+            return nil
         }
         let (loaded, loadOutcome) = await launchChild("crash-recover", in: folder)
         guard let recovered = loaded?.recovered else {
-            return check(false, "the launch after the crash recovers (\(loadOutcome))")
+            check(false, "the launch after the crash recovers (\(loadOutcome))")
+            return nil
         }
         print("  info after the crash: \(recovered)")
         check(
-            recovered.recoveredSessions == 1 && recovered.unclaimedSessions == 0
-                && recovered.editorTabs == 1,
-            "after a crash, the restored editor tab takes its file's recovered session")
-        check(
             recovered.isDirty == true && recovered.editedByte == 0x7E,
             "and shows the edit typed before the crash, unsaved")
+        return recovered
     }
 }
