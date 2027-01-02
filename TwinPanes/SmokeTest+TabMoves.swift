@@ -5,9 +5,7 @@ import TwinPanesCore
 import WorkspaceKit
 
 extension SmokeTest {
-    /// Moving tabs between windows and into a new window (#24): preserves identity,
-    /// sessions, grants, selections, unsaved edits, undo history, and status; refills
-    /// emptied source panels with browsers; detaches moved Quick Views; restores focus.
+    /// Moving tabs between windows and into a new window (#24).
     func tabMoves(_ check: (Bool, String) -> Void) async {
         let root = FileManager.default.temporaryDirectory
             .appendingPathComponent("smoke-tabmoves-\(UUID().uuidString)", isDirectory: true)
@@ -30,21 +28,15 @@ extension SmokeTest {
         let target = app.openMainWindow()
         var createdWindows: [MainWindowController] = [source, target]
         defer {
-            for controller in createdWindows {
-                if app.windowControllers.contains(where: { $0 === controller }) {
-                    controller.closeWithoutAsking()
-                }
+            for controller in createdWindows
+            where app.windowControllers.contains(where: { $0 === controller }) {
+                controller.closeWithoutAsking()
             }
         }
-        guard let sourceWindow = source.window,
-            let targetWindow = target.window,
+        guard let sourceWindow = source.window, let targetWindow = target.window,
             let sourceLeft = source.layout.selectedItem(in: .leftPanel) as? BrowserItem,
             let sourceRight = source.layout.selectedItem(in: .rightPanel) as? BrowserItem
-        else {
-            return check(false, "tab-move windows show browsers")
-        }
-
-        // Move Tab to New Window is disabled on a panel's sole browser tab.
+        else { return check(false, "tab-move windows show browsers") }
         guard let moveToNewCommand = app.registry.command(.moveTabToNewWindow) else {
             return check(false, "Move Tab to New Window is registered in the command catalog")
         }
@@ -54,14 +46,7 @@ extension SmokeTest {
             !app.dispatcher.perform(moveToNewCommand, in: sourceWindow),
             "Move Tab to New Window is disabled on a panel's sole browser tab")
 
-        // 1. Browser tab moved across windows keeps identity, folder, listing, selection,
-        //    sort order, hidden-file setting, and back history.
-        sourceLeft.go(to: folderA)
-        await sourceLeft.listed()
-        sourceLeft.go(to: folderB)
-        await sourceLeft.listed()
-        sourceLeft.sort(by: ListingOrder(column: .size, ascending: false))
-        sourceLeft.showHidden(true)
+        // 1. Browser tab moved across windows and into a new window.
         let movedBrowser = app.makeBrowser(at: folderA)
         source.layout.insert(movedBrowser, in: .leftPanel)
         await movedBrowser.listed()
@@ -77,11 +62,9 @@ extension SmokeTest {
             table.selectRowIndexes(IndexSet(integer: 1), byExtendingSelection: false)
         }
         let selectedBeforeMove = movedBrowser.selectedEntry?.name
-        let backCountBeforeMove = movedBrowser.backStackCountForSmoke
         check(
-            selectedBeforeMove != nil && backCountBeforeMove >= 1,
+            selectedBeforeMove != nil && movedBrowser.canGoBack,
             "browser fixture has selection and navigation history before move")
-
         target.frameController.acceptTab(movedBrowser.id, from: source.layout, in: .rightPanel)
         await settle()
         check(
@@ -90,18 +73,15 @@ extension SmokeTest {
                 && target.layout.slot(of: movedBrowser.id) == .rightPanel,
             "dragging a browser tab across windows moves the same instance")
         check(
-            movedBrowser.folder == folderA
-                && movedBrowser.order == expectedSort
+            movedBrowser.folder == folderA && movedBrowser.order == expectedSort
                 && movedBrowser.showsHidden
                 && movedBrowser.selectedEntry?.name == selectedBeforeMove
-                && movedBrowser.backStackCountForSmoke == backCountBeforeMove,
+                && movedBrowser.canGoBack,
             "moved browser preserves folder, sort order, hidden setting, selection, and history")
         check(
             target.layout.focusedPanelItem === movedBrowser
                 && targetWindow.firstResponder === movedBrowser.preferredFirstResponder,
             "focus lands in the moved browser's file list")
-
-        // Move the browser into a new window via the menu command.
         guard let browserNewWindow = app.moveTabToNewWindow(movedBrowser.id, from: target) else {
             return check(false, "Move Tab to New Window moves a browser tab")
         }
@@ -113,13 +93,9 @@ extension SmokeTest {
                     == folderA,
             "Move Tab to New Window opens a browser's folder in the new window's opposite panel")
 
-        // 2. Dirty editor moved across windows and into a new window preserves item,
-        //    session, unsaved edits, undo/redo history, and selection, and refills an
-        //    emptied source panel with a browser.
+        // 2. Dirty editor moved across windows and into a new window.
         guard let editor = app.openFile(fileURL, in: source, slot: .leftPanel, startingIn: .hex)
-        else {
-            return check(false, "open editor fixture for tab move")
-        }
+        else { return check(false, "open editor fixture for tab move") }
         let session = editor.session
         source.layout.remove(sourceLeft.id)
         sourceRight.go(to: folderB)
@@ -131,7 +107,6 @@ extension SmokeTest {
         check(
             editor.isDirty && session.canUndo && source.layout.items(in: .leftPanel).count == 1,
             "dirty editor is the sole tab in source left panel with undo history")
-
         target.frameController.acceptTab(editor.id, from: source.layout, in: .leftPanel, at: 0)
         await settle()
         let refilled = source.layout.items(in: .leftPanel).first as? BrowserItem
@@ -139,10 +114,8 @@ extension SmokeTest {
             source.layout.items(in: .leftPanel).count == 1 && refilled?.folder == folderB,
             "moving a panel's last editor refills the source panel from the opposite browser")
         check(
-            target.layout.item(editor.id) === editor
-                && editor.session === session
-                && editor.isDirty
-                && session.canUndo
+            target.layout.item(editor.id) === editor && editor.session === session
+                && editor.isDirty && session.canUndo
                 && editor.hexView.selection.range == 4..<6
                 && (try? editor.read(4..<6)) == Data([0xAA, 0xBB]),
             "moved editor preserves instance, session, unsaved bytes, undo, and selection")
@@ -150,29 +123,19 @@ extension SmokeTest {
             target.layout.focusedPanelItem === editor
                 && targetWindow.firstResponder === editor.hexView,
             "focus lands in the moved editor view")
-
-        // Move the dirty editor into a new window via the menu command.
         targetWindow.makeKeyAndOrderFront(nil)
         targetWindow.makeFirstResponder(editor.hexView)
         guard app.dispatcher.perform(moveToNewCommand, in: targetWindow),
             let editorNewWindow = app.controller(containing: editor.id),
-            editorNewWindow !== target
-        else {
-            return check(false, "Move Tab to New Window runs for the active dirty editor")
-        }
+            editorNewWindow !== target, let editorWindow = editorNewWindow.window
+        else { return check(false, "Move Tab to New Window runs for the active dirty editor") }
         createdWindows.append(editorNewWindow)
         await settle()
         check(
             target.layout.item(editor.id) == nil
                 && editorNewWindow.layout.focusedPanelItem === editor
-                && editor.session === session
-                && editor.isDirty
-                && session.canUndo,
+                && editor.session === session && editor.isDirty && session.canUndo,
             "Move Tab to New Window preserves the dirty editor and its undo history")
-        // Verify undo and redo still work through the menu/responder chain after moves.
-        guard let editorWindow = editorNewWindow.window else {
-            return check(false, "new editor window has an NSWindow")
-        }
         editorWindow.makeKeyAndOrderFront(nil)
         editorWindow.makeFirstResponder(editor.hexView)
         check(
@@ -180,8 +143,7 @@ extension SmokeTest {
             "Undo menu command dispatches in destination window")
         await settle()
         check(
-            (try? editor.read(4..<6)) == Data([0x04, 0x05]) && !editor.isDirty
-                && session.canRedo,
+            (try? editor.read(4..<6)) == Data([0x04, 0x05]) && !editor.isDirty && session.canRedo,
             "undo works in the destination window after cross-window moves")
         check(
             menu(
@@ -193,8 +155,7 @@ extension SmokeTest {
             (try? editor.read(4..<6)) == Data([0xAA, 0xBB]) && editor.isDirty,
             "redo works in the destination window after cross-window moves")
 
-        // 3. Following Quick View moved across windows detaches from its source browser
-        //    and routes Edit to its new window.
+        // 3. Following Quick View detaches on cross-window move and routes Edit to new window.
         sourceRight.go(to: folderA)
         await sourceRight.listed()
         if let table = sourceRight.preferredFirstResponder as? NSTableView,
@@ -213,11 +174,10 @@ extension SmokeTest {
         check(
             !quickView.isFollowing && quickView.isPinned,
             "Quick View moved to another window detaches from its old source browser")
-        quickView.editCurrentFileForSmoke()
+        quickView.viewController.tryToPerform(#selector(BrowserActions.browserEdit(_:)), with: nil)
         await settle()
-        let openedFromQV = (try? app.sessions.open(otherFileURL).0).flatMap {
-            app.editorItem(showing: $0)
-        }
+        let openedFromQV = app.workspace.allItems.compactMap { $0 as? EditorItem }
+            .first { $0.url.resolvingSymlinksInPath() == otherFileURL }
         if let openedFromQV {
             check(
                 app.controller(containing: openedFromQV.id) === target,
@@ -227,24 +187,6 @@ extension SmokeTest {
         } else {
             check(false, "moved Quick View opens its file in an editor")
         }
-
-        // Discard edits before defer closes the windows so no modal sheet blocks smoke.
         editor.discardChanges()
-        editorNewWindow.closeWithoutAsking()
-        browserNewWindow.closeWithoutAsking()
-    }
-}
-
-extension BrowserItem {
-    fileprivate var backStackCountForSmoke: Int {
-        // `canGoBack` is checked through navigation state without exposing internals.
-        canGoBack ? 1 : 0
-    }
-}
-
-extension QuickViewItem {
-    fileprivate func editCurrentFileForSmoke() {
-        // Invokes the `openEdit` closure installed by `AppDelegate.makeQuickView`.
-        viewController.tryToPerform(#selector(BrowserActions.browserEdit(_:)), with: nil)
     }
 }
