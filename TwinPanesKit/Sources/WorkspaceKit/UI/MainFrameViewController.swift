@@ -1028,6 +1028,22 @@ public final class MainFrameViewController: NSViewController, WorkspaceHost,
         }
     }
 
+    /// Merges every source frame's panel and drawer tabs into this frame in order,
+    /// preserving each moved tab's last status text and clearing zoom on all frames.
+    public func merge(from sources: [MainFrameViewController]) {
+        var seen: Set<ObjectIdentifier> = [ObjectIdentifier(self)]
+        let validSources = sources.filter { seen.insert(ObjectIdentifier($0)).inserted }
+        guard !validSources.isEmpty else { return }
+        for source in validSources {
+            for (id, host) in source.itemHosts {
+                guard let slot = source.layout.slot(of: id), slot != .preview else { continue }
+                itemHosts[id] = ItemStatusHost(
+                    frame: self, message: host.message, trailing: host.trailing)
+            }
+        }
+        layout.merge(from: validSources.map(\.layout))
+    }
+
     @objc public func selectNextTab(_ sender: Any?) { layout.selectAdjacentTab(1) }
     @objc public func selectPreviousTab(_ sender: Any?) { layout.selectAdjacentTab(-1) }
 

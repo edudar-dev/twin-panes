@@ -169,6 +169,7 @@ enum MainMenu {
                 standard("Minimize", #selector(NSWindow.performMiniaturize(_:)), "m"),
                 standard("Zoom", #selector(NSWindow.performZoom(_:)), ""),
                 .separator(), command(.moveTabToOtherPanel), command(.moveTabToNewWindow),
+                command(.mergeAllWindows),
                 .separator(),
                 standard("Bring All to Front", #selector(NSApplication.arrangeInFront(_:)), ""),
             ])

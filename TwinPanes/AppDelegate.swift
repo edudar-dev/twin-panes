@@ -269,6 +269,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
             self?.applyAppearance(settings.appearance)
             self?.applyWindowTheme(settings.theme)
         }
+        NSWindow.allowsAutomaticWindowTabbing = false
         NSApp.mainMenu = MainMenu.build(
             updater: menuUpdater, recentFiles: recentFiles, bookmarks: bookmarkList)
         guard !Self.isIsolatedRun else { return }
@@ -639,6 +640,57 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
 
     @objc func newMainWindow(_ sender: Any?) { openMainWindow() }
 
+    /// Main windows ordered front-to-back by `NSApp.orderedWindows`, followed by any
+    /// minimized or ordered-out main windows in `windowControllers` order.
+    func orderedWindowControllers() -> [MainWindowController] {
+        var result: [MainWindowController] = []
+        var seen: Set<ObjectIdentifier> = []
+        for window in NSApp.orderedWindows {
+            if let controller = windowControllers.first(where: { $0.window === window }),
+                seen.insert(ObjectIdentifier(controller)).inserted
+            {
+                result.append(controller)
+            }
+        }
+        for controller in windowControllers
+        where seen.insert(ObjectIdentifier(controller)).inserted {
+            result.append(controller)
+        }
+        return result
+    }
+
+    var canMergeAllWindows: Bool {
+        windowControllers.count > 1
+            && windowControllers.allSatisfy { $0.window?.attachedSheet == nil }
+    }
+
+    /// Consolidates all open main windows into the frontmost window while preserving
+    /// panel sides and bottom-drawer items (D8,
+    /// docs/spec/workspace.md#focus-item-hosting-and-multi-window-behavior).
+    @objc func mergeAllMainWindows(_ sender: Any?) {
+        let ordered = orderedWindowControllers()
+        guard canMergeAllWindows, ordered.count > 1 else { return }
+        let keyOrMain =
+            windowControllers.first { $0.window === NSApp.keyWindow }
+            ?? windowControllers.first { $0.window === NSApp.mainWindow }
+        mergeAllWindows(into: keyOrMain ?? ordered[0])
+    }
+
+    func mergeAllWindows(into target: MainWindowController) {
+        let sources = orderedWindowControllers().filter { $0 !== target }
+        guard !sources.isEmpty, target.window?.attachedSheet == nil,
+            sources.allSatisfy({ $0.window?.attachedSheet == nil })
+        else { return }
+        target.frameController.merge(from: sources.map(\.frameController))
+        for source in sources {
+            source.closeWithoutAsking()
+        }
+        if let window = target.window {
+            if window.isMiniaturized { window.deminiaturize(nil) }
+            window.makeKeyAndOrderFront(nil)
+        }
+    }
+
     /// Moves `id` from `source` into the left panel of a new main window without
     /// recreating it or losing its session, grants, selection, edits, or undo history.
     @discardableResult
@@ -997,6 +1049,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
             let focused =
                 activeController?.layout.zoomedItem ?? activeController?.layout.focusedPanelItem
             return focused is EditorItem || focused is PlaceholderEditorItem
+        case #selector(mergeAllMainWindows(_:)):
+            return canMergeAllWindows
         default:
             return true
         }

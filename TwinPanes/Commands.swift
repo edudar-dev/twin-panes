@@ -10,6 +10,7 @@ import WorkspaceKit
     @objc optional func showAbout(_ sender: Any?)
     @objc optional func showSettings(_ sender: Any?)
     @objc optional func newMainWindow(_ sender: Any?)
+    @objc optional func mergeAllMainWindows(_ sender: Any?)
     @objc optional func openRecentFile(_ sender: Any?)
     @objc optional func clearRecentFiles(_ sender: Any?)
     @objc optional func locateRecentFile(_ sender: Any?)
@@ -81,6 +82,7 @@ extension CommandID {
     static let switchPanel: CommandID = "panel.switch"
     static let moveTabToOtherPanel: CommandID = "panel.moveTab"
     static let moveTabToNewWindow: CommandID = "window.moveTabToNewWindow"
+    static let mergeAllWindows: CommandID = "window.mergeAll"
     static let browserView: CommandID = "browser.view"
     static let browserViewInSamePanel: CommandID = "browser.viewInSamePanel"
     static let browserEdit: CommandID = "browser.edit"
@@ -259,6 +261,9 @@ enum DefaultCommands {
         add(
             .moveTabToNewWindow, "Move Tab to New Window",
             #selector(MainFrameViewController.moveTabToNewWindow(_:)), scope: .mainFrame)
+        add(
+            .mergeAllWindows, "Merge All Windows",
+            #selector(AppActions.mergeAllMainWindows(_:)))
         add(.browserView, "View", #selector(BrowserActions.browserView(_:)), scope: browser)
         add(
             .browserViewInSamePanel, "View in This Panel",

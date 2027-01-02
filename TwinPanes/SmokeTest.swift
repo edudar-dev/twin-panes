@@ -375,6 +375,8 @@ struct SmokeTest {
         second.closeWithoutAsking()
         await settle()
         check(app.workspace.allLayouts.isEmpty, "closed windows unregister their layouts")
+
+        await mergeWindows(check)
     }
 
     private func resolve(_ chord: KeyChord, _ chain: [BindingScope]) -> CommandID? {
